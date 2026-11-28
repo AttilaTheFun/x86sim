@@ -6,6 +6,8 @@
   documents  sim_documents add puts a file and a folder into the Files app's On My iPhone, list shows them (with the
              folder's file), Files shows the file and opens it (Quick Look shows its text), remove deletes it and Files
              no longer lists it
+  text       labels in another Unicode normalization: Files labels a decomposed (NFD) name decomposed; tap / wait_for /
+             expect with the composed (NFC) text find it (accents, and a Hangul + Japanese name)
   hung       SpringBoard stopped (SIGSTOP by its pid, SIGCONT after): phones_list reports the phone unresponsive (not
              running), a tool failing on it says so and names sim_restart; back to running once it answers
 
@@ -130,6 +132,33 @@ class Run:
         text, _, err, _ = self.m.call("sim_documents", action="remove", path="../etc")
         self.check("documents: a path outside refused", err, text[:200])
 
+    # -- text
+    def text(self):
+        src = os.path.join(self.out, "textsrc")
+        shutil.rmtree(src, ignore_errors=True)
+        os.makedirs(src)
+        names = [NFD("Café Über.txt"), NFD("한글 ガイド.txt")]
+        for n in names:
+            with open(os.path.join(src, n), "w") as f:
+                f.write("text %s\n" % NFC(n))
+            self.m.call("sim_documents", action="remove", path=n)
+        self.m.call("sim_documents", action="add", paths=[os.path.join(src, n) for n in names])
+        self.files_home()
+        text, _, err, _ = self.m.call("wait_for", target=NFC("Café Über"), timeout=15)
+        self.check("text: wait_for composed finds it", not err, text[:200])
+        labels = [l for l in self.labels() if "ber" in l]
+        self.check("text: Files labels it decomposed", any(l != NFC(l) for l in labels), repr(labels)[:200])
+        text, _, err, _ = self.m.call("expect", target=NFC("Café Über"), exists=True)
+        self.check("text: expect composed", not err, text[:200])
+        text, _, err, _ = self.m.call("tap", target=NFC("한글 ガイド"))
+        self.check("text: tap composed Hangul / kana", not err, text[:200])
+        text, _, err, _ = self.m.call("wait_for", target=NFC("text 한글 ガイド"), timeout=15)
+        self.check("text: and it opened", not err, text[:200])
+        self.m.call("tap", target="id:QLOverlayDoneButtonAccessibilityIdentifier")
+        for n in names:
+            self.m.call("sim_documents", action="remove", path=n)
+        self.m.call("app_terminate", bundle_id=FILES)
+
     # -- hung
     def hung(self):
         pid = self.springboard_pid()
@@ -171,7 +200,7 @@ def main():
     r = Run(m, a.out)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name, fn in [("check", r.check_host), ("documents", r.documents), ("hung", r.hung)]:
+        for name, fn in [("check", r.check_host), ("documents", r.documents), ("text", r.text), ("hung", r.hung)]:
             if not only or name in only:
                 fn()
     finally:
