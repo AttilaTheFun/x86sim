@@ -70,6 +70,10 @@ Options:
                           split each target's classes over N worker processes (xcodebuild -parallel-testing-enabled,
                           -parallel-testing-worker-count; default 2; the .xctestrun's ParallelizationEnabled turns it
                           on): logic tests run at once, tests hosted in an app and UI tests the others on clones
+  --enumerate-tests       list the tests the run would run instead of running them (xcodebuild -enumerate-tests):
+                          every test of each selected target, the others "(disabled)"; with
+                          --enumeration-style flat|hierarchical, --enumeration-format text|json,
+                          --enumeration-output PATH (- : standard output, the default)
   --test-language L, --test-region R
                           run the tests in language L / region R (xcodebuild -testLanguage / -testRegion with a
                           scheme): the test process gets -AppleLanguages (L), -AppleTextDirection, -AppleLocale
@@ -1962,7 +1966,7 @@ class Runner:
             rows = [ln.split() for ln in open(listing).read().splitlines() if ln.strip()]
         except OSError:
             rows = []
-        classes = [(r[0].split(".")[-1], int(r[1])) for r in rows if len(r) == 2]
+        classes = [(r[0].split(".")[-1], int(r[1])) for r in rows if len(r) >= 2]   # (then its tests' names)
         n = max(1, int(self.a.get("parallel_workers") or 2))
         if len(classes) < 2 or n < 2:
             return self.run_target(t)
@@ -2059,7 +2063,54 @@ class Runner:
             shutil.rmtree(work, ignore_errors=True)
         return runs
 
-    def run_relaunching(self, t, **kw):
+    def enumerate(self, targets, t0):
+        """xcodebuild -enumerate-tests: each selected target's XCTest tests (libsimshim lists the bundle's classes
+        and their tests: X86SIM_XCTEST_ENUMERATE), enabled or not by the selection, sorted by name as Xcode 27.2;
+        nothing runs. Swift Testing tests are not listed."""
+        tree = []
+        for t in targets:
+            sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
+            if sel is None:
+                continue
+            listing = os.path.join(self.work, "%s.tests" % re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]))
+            quiet, self.a["quiet"] = self.a["quiet"], True
+            try:
+                r0 = self.run_target(t, rerun=[], extra_env={"X86SIM_XCTEST_ENUMERATE": dv(listing)})
+            finally:
+                self.a["quiet"] = quiet
+            for f in (r0 or {}).get("log"), (r0 or {}).get("session_log"):   # the listing run's files: not a run
+                if f and os.path.exists(f):
+                    os.unlink(f)
+            try:
+                rows = [ln.split() for ln in open(listing).read().splitlines() if ln.strip()]
+            except OSError:
+                rows = []
+            only, skip = sel
+
+            def match(ids, cls, test):
+                for i in ids:
+                    p = [x for x in i.split("/") if x]
+                    if p and p[0] == cls and (len(p) == 1 or re.sub(r"\(\)$", "", p[1]) == test):
+                        return True
+                return False
+            classes = []
+            for r in rows:
+                full, cls, tests = r[0], r[0].split(".")[-1], r[2:]
+                swift = "." in full   # a Swift class (Module.Class): its tests named with "()", as Xcode
+                items = [{"name": x + ("()" if swift else ""),
+                          "disabled": bool((only and not match(only, cls, x)) or match(skip, cls, x))}
+                         for x in sorted(tests)]
+                classes.append({"name": cls, "tests": items, "disabled": all(i["disabled"] for i in items)})
+            tree.append({"name": t["_name"], "classes": sorted(classes, key=lambda c: c["name"])})
+        tree.sort(key=lambda x: x["name"])
+        import xcresult
+        info = xcresult.xctestrun_info({"xctestrun": self.a.get("xctestrun")}, self.root) if self.a.get("xctestrun") else {}
+        s = summary(self, [], t0)
+        s["result"] = "passed"
+        s["enumeration"] = {"plan": info.get("plan") or info.get("scheme") or info.get("project") or "Tests",
+                            "targets": tree, "style": self.a["enum_style"], "format": self.a["enum_format"],
+                            "output": self.a["enum_output"]}
+        return s
         """A target's run, relaunched after its test process crashed with the tests it had not run yet, as Xcode
         ("Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous
         launches."): the crashed test failed ("Crash: ..."), the runs are one result (logs per launch)"""
@@ -2544,6 +2595,8 @@ class Runner:
             t["CommandLineArguments"] = list(t.get("CommandLineArguments") or []) + loc
         t0 = time.time()
         err = start_error(self.a, self.names)
+        if not err and self.a.get("enumerate"):
+            return self.enumerate(targets, t0)
         if err:   # xcodebuild's: nothing runs, the bundle's action "failed to start" with the error
             s = summary(self, [], t0)
             s["start_error"] = s["error"] = err
@@ -2711,6 +2764,58 @@ def start_error(a, names):
     return None
 
 
+def enumeration_text(e, style, fmt):
+    """xcodebuild -enumerate-tests' output (Xcode 27.2): text ("Plan P", tab-indented "Target T" / "Class C" /
+    "Test t()", "(disabled)") or JSON (NSJSONSerialization's pretty print: sorted keys, " : "), hierarchical or flat
+    ("T/C/t()" identifiers)"""
+    flat = [("%s/%s/%s" % (t["name"], c["name"], x["name"]), x["disabled"])
+            for t in e["targets"] for c in t["classes"] for x in c["tests"]]
+    off = lambda d: " (disabled)" if d else ""   # noqa: E731
+    if fmt == "json":
+        if style == "flat":
+            v = {"disabledTests": [{"identifier": i} for i, d in flat if d],
+                 "enabledTests": [{"identifier": i} for i, d in flat if not d], "testPlan": e["plan"]}
+        else:
+            def node(kind, name, disabled, children=None):
+                n = {"kind": kind, "name": name}
+                if disabled:
+                    n["disabled"] = True
+                if children is not None:
+                    n["children"] = children
+                return n
+            v = node("plan", e["plan"], False, [node("target", t["name"], False, [
+                node("class", c["name"], c["disabled"], [node("test", x["name"], x["disabled"]) for x in c["tests"]])
+                for c in t["classes"]]) for t in e["targets"]])
+        return ns_json({"errors": [], "values": [v]})
+    if style == "flat":
+        return "Plan %s\n" % e["plan"] + "\n".join("\t%s%s" % (i, off(d)) for i, d in flat)
+    out = ["Plan %s" % e["plan"]]
+    for t in e["targets"]:
+        out.append("\tTarget %s" % t["name"])
+        for c in t["classes"]:
+            out.append("\t\tClass %s%s" % (c["name"], off(c["disabled"])))
+            out += ["\t\t\tTest %s%s" % (x["name"], off(x["disabled"])) for x in c["tests"]]
+    return "\n".join(out) + "\n"
+
+
+def ns_json(v, ind=0):
+    """JSON as Foundation's NSJSONSerialization pretty-prints it (sorted keys, slashes not escaped): 2-space indent,
+    " : ", an empty array as "[", a blank line, "]" """
+    pad, sub = "  " * ind, "  " * (ind + 1)
+    if isinstance(v, dict):
+        if not v:
+            return "{\n\n%s}" % pad
+        return "{\n" + ",\n".join("%s%s : %s" % (sub, json.dumps(k, ensure_ascii=False), ns_json(v[k], ind + 1))
+                                   for k in sorted(v)) + "\n%s}" % pad
+    if isinstance(v, list):
+        if not v:
+            return "[\n\n%s]" % pad
+        return "[\n" + ",\n".join(sub + ns_json(x, ind + 1) for x in v) + "\n%s]" % pad
+    if v is True or v is False:
+        return "true" if v else "false"
+    return json.dumps(v, ensure_ascii=False)
+
+
 def summary(run, results, t0):
     tests = [x for r in results for x in r["tests"]]
     counts = {k: sum(1 for x in tests if x["result"] == k) for k in ("passed", "failed", "skipped")}
@@ -2852,6 +2957,22 @@ def report(s, quiet, action=None):
     """x86sim test's closing lines: the failing tests and TEST SUCCEEDED / FAILED (--xcodebuild: xcodebuild's own)"""
     c = s["counts"]
     p = (lambda *x: print(*x, file=sys.stderr)) if quiet == "json" else print
+    if s.get("enumeration"):   # xcodebuild -enumerate-tests: its closing lines, then the list (or the file)
+        e = s["enumeration"]
+        text = enumeration_text(e, e.get("style"), e.get("format"))
+        if action:
+            p("")
+            p("Test session results, code coverage, and logs:")
+            p("\t%s" % (s.get("result_bundle") or s["out"]))
+            p("")
+            p("** TEST %sSUCCEEDED **" % ("EXECUTE " if action == "test-without-building" else ""))
+            p("")
+        if e.get("output") in (None, "-"):
+            print(text, flush=True)
+        else:
+            with open(e["output"], "w") as f:
+                f.write(text)
+        return
     if action and s.get("start_error"):   # xcodebuild's one line, no report
         name = s.get("scheme_name") or "Tests"
         print("xcodebuild: error: Failed to build workspace %s with scheme %s.: %s" % (s.get("project_name") or name, name,
@@ -2920,7 +3041,8 @@ def parse(argv):
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
          "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
          "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
-         "parallel_workers": None, "test_language": None, "test_region": None, "record_baselines": False, "baselines_project": None,
+         "parallel_workers": None, "enumerate": False, "enum_style": "hierarchical", "enum_format": "text",
+         "enum_output": "-", "test_language": None, "test_region": None, "record_baselines": False, "baselines_project": None,
          "console_device": None, "worker_child": False}
     it = iter(argv)
     for x in it:
@@ -2969,6 +3091,14 @@ def parse(argv):
             a["parallel"] = val().upper() in ("YES", "1", "TRUE") if "=" in x else True
         elif k == "--parallel-workers":
             a["parallel_workers"] = int(val())
+        elif k == "--enumerate-tests":
+            a["enumerate"] = True
+        elif k == "--enumeration-style":
+            a["enum_style"] = val()
+        elif k == "--enumeration-format":
+            a["enum_format"] = val()
+        elif k == "--enumeration-output":
+            a["enum_output"] = val()
         elif k == "--test-language":
             a["test_language"] = val()
         elif k == "--test-region":
@@ -3108,6 +3238,8 @@ def main(argv):
                 report(x, a["quiet"])
     if any(x.get("start_error") for x in summaries):
         return 70   # xcodebuild's exit status for it
+    if all(x.get("enumeration") for x in summaries):
+        return 0   # (-enumerate-tests: nothing ran)
     if not all(x["targets"] for x in summaries):
         return 2
     return 0 if all(x["result"] == "passed" for x in summaries) else 1

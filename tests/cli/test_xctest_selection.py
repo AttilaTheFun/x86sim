@@ -56,6 +56,10 @@ Rows (expected values are Xcode's, copied from the captured configurations):
      -only-testing whose first part is no target is refused ("Tests in the target ... isn't a member of the
      specified test plan or scheme.", exit 70) and a -skip-testing of no target skips nothing; x86sim test alone
      takes a bare Class for every target
+ 22  xcodebuild -enumerate-tests' output (Xcode 27.2, XCTestDemo on Apple's simulator, 2026-11-28): text "Plan P" /
+     tab-indented "Target" / "Class" / "Test t()" with "(disabled)" (a class only when all its tests are), flat
+     "T/C/t()" lines (no newline after the last), JSON as NSJSONSerialization pretty-prints it (sorted keys, " : ",
+     an empty array as "[", blank line, "]"; "disabled" only when true)
 Mutants (each must fail its row; checked by hand when the test was written):
   M1  both XCTest method forms in a run list (the old double run)          -> rows 2, 3, 5
   M2  a=[] on the class form (made Swift Testing run every test)            -> row 1
@@ -73,6 +77,7 @@ Mutants (each must fail its row; checked by hand when the test was written):
   M13 an attachment outside its activity (the old one activity per attachment) / no tree -> row 17
   M14 a value's children dropped / subexpressions synthesized for unlabelled children too -> row 18
   M15 strict ignored (a bare skip applied to every target) / start_error without --xcodebuild -> row 21
+  M16 "disabled": false written / keys unsorted / a trailing newline on the flat list -> row 22
 """
 import importlib.util
 import json
@@ -146,6 +151,28 @@ class Selection(unittest.TestCase):
                          "\u201cCalcTests\u201d isn\u2019t a member of the specified test plan or scheme.")
         self.assertIsNone(X.start_error(dict(a, only=["XCTestDemoTests/CalcTests"]), names))
         self.assertIsNone(X.start_error(dict(a, xcodebuild=None), names))
+
+
+class Enumeration(unittest.TestCase):
+    E = {"plan": "XCTestDemo", "targets": [{"name": "T", "classes": [
+        {"name": "C", "disabled": False, "tests": [{"name": "a()", "disabled": False}, {"name": "b()", "disabled": True}]},
+        {"name": "D", "disabled": True, "tests": [{"name": "c()", "disabled": True}]}]}]}
+
+    def test_row22_text(self):
+        self.assertEqual(X.enumeration_text(self.E, "hierarchical", "text"),
+                         "Plan XCTestDemo\n\tTarget T\n\t\tClass C\n\t\t\tTest a()\n\t\t\tTest b() (disabled)\n"
+                         "\t\tClass D (disabled)\n\t\t\tTest c() (disabled)\n")
+        self.assertEqual(X.enumeration_text(self.E, "flat", "text"),
+                         "Plan XCTestDemo\n\tT/C/a()\n\tT/C/b() (disabled)\n\tT/D/c() (disabled)")
+
+    def test_row22_json(self):
+        j = X.enumeration_text(self.E, "flat", "json")
+        self.assertTrue(j.startswith('{\n  "errors" : [\n\n  ],\n  "values" : [\n    {\n      "disabledTests" : ['))
+        self.assertTrue(j.endswith('"testPlan" : "XCTestDemo"\n    }\n  ]\n}'))
+        h = json.loads(X.enumeration_text(self.E, "hierarchical", "json"))
+        c = h["values"][0]["children"][0]["children"]
+        self.assertNotIn("disabled", c[0])
+        self.assertEqual((c[1]["disabled"], c[0]["children"][1]["disabled"]), (True, True))
 
 
 MANIFEST = """client:

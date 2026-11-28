@@ -189,6 +189,10 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   `RUN_DESTINATION_DEVICE_*` variables, …; not `XCTestSessionIdentifier`, which makes XCTest wait for Xcode), so
   `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
   Xcode, logic tests too. Thread ids in those lines are the process id.
+- **Listing the tests** (`--enumerate-tests`, the stand-in's `-enumerate-tests` with `-test-enumeration-style`,
+  `-format` and `-output-path`): every XCTest test of each selected target, the others "(disabled)", as Xcode 27.2
+  lists them (text and JSON, hierarchical and flat: equal to Xcode's for XCTestDemo); nothing runs, and the result
+  bundle is Xcode's for it (no tests, no action log). Swift Testing tests are not listed yet.
 - **Language and region** (`--test-language L`, `--test-region R`; the stand-in's `-testLanguage` / `-testRegion`
   with a scheme): the test process gets Xcode's `-AppleLanguages (L)`, `-AppleTextDirection` and `-AppleLocale`
   arguments (Xcode 27.2 applies them to a scheme's run only, not to an `-xctestrun` given on the command line).

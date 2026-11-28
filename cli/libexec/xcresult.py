@@ -1324,6 +1324,10 @@ class Writer:
                    metrics=metrics(errors=len(a_err)),
                    issues=issues(self.issues, a_err), coverage=cov, logRef=Ref(log_ref, "ActivityLogSection"),
                    testsRef=Ref(tests_ref, "ActionTestPlanRunSummaries"), diagnosticsRef=Ref(diag) if diag else None)
+        if s.get("enumeration"):   # xcodebuild -enumerate-tests: nothing ran (Xcode's: no tests, no action log)
+            action.f.pop("testsRef", None)
+            action.f.pop("logRef", None)
+            action.f.pop("diagnosticsRef", None)
         # Xcode's build action: "notRequested" for test-without-building (x86sim test), "succeeded" / "failed" when the
         # run built the products first (the xcodebuild stand-in's test: x86sim test --built / --build-log), with the
         # build's activity log when there is one

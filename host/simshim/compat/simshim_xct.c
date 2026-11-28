@@ -159,7 +159,8 @@ static double xct_now(void)
 // really ran (Xcode's ActionTestSummary times come from the IDE session's test-started / -finished messages)
 // X86SIM_XCTEST_ENUMERATE=<file>: list the bundle's test classes instead of running tests (x86sim test's parallel
 // testing splits a target by class, as Xcode's workers do): at the first test XCTest performs, every XCTestCase
-// subclass outside XCTest with tests is one line of <file> ("<class name> <test count>"), and the process exits.
+// subclass outside XCTest with tests is one line of <file> ("<class name> <test count> <test> <test> ...": its
+// tests' method names, for xcodebuild -enumerate-tests too), and the process exits.
 static void xct_enumerate(const char* path)
 {
 	FILE* f = fopen(path, "w");
@@ -174,8 +175,19 @@ static void xct_enumerate(const char* path)
 		id c = ((id (*)(id, SEL, long)) objc_msgSend)(all, sel_registerName("objectAtIndex:"), i);
 		id suite = ((id (*)(id, SEL)) objc_msgSend)(c, sel_registerName("defaultTestSuite"));
 		long count = suite ? ((long (*)(id, SEL)) objc_msgSend)(suite, sel_registerName("testCaseCount")) : 0;
-		if (count > 0)
-			fprintf(f, "%s %ld\n", class_getName((Class) c), count);
+		if (count <= 0)
+			continue;
+		fprintf(f, "%s %ld", class_getName((Class) c), count);
+		id tests = ((id (*)(id, SEL)) objc_msgSend)(suite, sel_registerName("tests"));
+		long k = tests ? ((long (*)(id, SEL)) objc_msgSend)(tests, sel_registerName("count")) : 0;
+		for (long j = 0; j < k; j++) {
+			id t = ((id (*)(id, SEL, long)) objc_msgSend)(tests, sel_registerName("objectAtIndex:"), j);
+			const char* nm = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(t, sel_registerName("name")));
+			const char* sp = nm ? strrchr(nm, ' ') : NULL;   // "-[Module.Class testName]"
+			if (sp && sp[1])
+				fprintf(f, " %.*s", (int) strcspn(sp + 1, "]"), sp + 1);
+		}
+		fputc('\n', f);
 	}
 	fclose(f);
 	_exit(0);
