@@ -901,7 +901,7 @@ class Writer:
             out += [m for m, _ in node["tests"]]
             return out, total + sum(d for _, d in node["tests"])
         for t in tests:
-            if t.get("swift_testing"):
+            if t.get("swift_testing") or t.get("system"):
                 continue
             cls = (t.get("class") or "").split(".")[-1]
             if cls not in classes:
@@ -925,6 +925,23 @@ class Writer:
             r = self.attachment(a, start, end, "keepAlways")
             if r:
                 bundle.f["activitySummaries"].append(self.activity(a, r[0], r[1], start, (target["name"], target.get("configuration"), "_run", i)))
+        sf = target.get("system_failure")
+        if sf and not groups and not swift_tests:
+            # the test process ended before any test ran: Xcode 27.2's "System Failures" group, its one failed test
+            # ("XCTestDemo (60721) encountered an error"), the failure also the target's own (top-level)
+            fail = O("ActionTestFailureSummary", message=S(sf["message"]), fileName=S(""), lineNumber=I(1),
+                     isPerformanceFailure=B(False), issueType=S("System"), isTopLevelFailure=B(True),
+                     timestamp=T(float(sf.get("time") or start)), uuid=S(uid("sysfail", target["name"], sf["name"])))
+            test = O("ActionTestSummary", name=S(sf["name"]), identifier=S(sf["name"]), testStatus=S("Failure"),
+                     duration=D(0.0), failureSummaries=[fail], activitySummaries=[], arguments=[], documentation=[],
+                     expectedFailures=[], performanceMetrics=[], tags=[], trackedIssues=[], warningSummaries=[])
+            group = O("ActionTestSummaryGroup", name=S("System Failures"), identifier=S("System Failures"),
+                      duration=D(0.0), subtests=[test], failureSummaries=[], warningSummaries=[], expectedFailures=[],
+                      activitySummaries=[], documentation=[], trackedIssues=[], tags=[])
+            return O("ActionTestableSummary", name=S(target["name"]), identifierURL=S(self.url(target["name"])),
+                     projectRelativePath=S(self.project + ".xcodeproj"), targetName=S(target["name"]),
+                     testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=[group],
+                     diagnosticsDirectoryName=S(""), failureSummaries=[fail], testLanguage=S(""), testRegion=S(""))
         # Xcode: a target without XCTest tests has an empty "All tests"
         top = self.group(target["name"], "All tests", "All tests",
                          [bundle] if groups or bundle.f["activitySummaries"] or not swift_tests else [], total)
@@ -1397,6 +1414,9 @@ class Writer:
         built_failed = s.get("build") == "failed"
         a_err = [O("IssueSummary", issueType=S("Uncategorized"), message=S("Testing cancelled because the build failed."))] \
             if built_failed else []
+        a_err += [O("IssueSummary", issueType=S("Uncategorized"),   # (a test process that ended before any test ran)
+                    message=S("%s (%s)" % (t["system_failure"]["name"], t["system_failure"]["message"])))
+                  for t in targets if t.get("system_failure")]
 
         def metrics(tests=True, errors=0, warnings=0):
             return O("ResultMetrics", analyzerWarningCount=I(0), errorCount=I(errors), warningCount=I(warnings),

@@ -2419,7 +2419,20 @@ class Runner:
             if not parser.tests and how == "done":
                 res["note"] = "no test matched (-only-testing: Target/Class/test, the target first)"
                 print("x86sim test: %s: %s" % (name, res["note"]), file=sys.stderr)
-            if not parser.tests and how != "done":
+            if not parser.tests and how == "exited" and not (extra_env or {}).get("X86SIM_XCTEST_ENUMERATE"):
+                # Xcode 27.2: a "System Failures" test of the target ("XCTestDemo (60721) encountered an error"),
+                # failed with "The test runner crashed before establishing connection: XCTestDemo"; no relaunch
+                proc = res.get("process") or "xctest"
+                sf = {"name": "%s (%s) encountered an error" % (proc, pid if pid and pid > 0 else 0),
+                      "message": "The test runner crashed before establishing connection: %s" % proc, "time": time.time()}
+                res["system_failure"] = sf
+                parser.tests.append({"class": "System Failures", "name": sf["name"], "identifier": sf["name"],
+                                     "result": "failed", "duration": 0.0, "system": True, "started": sf["time"],
+                                     "failures": [{"file": None, "line": None, "message": sf["message"]}]})
+                if not self.a["xcodebuild"]:
+                    print("x86sim test: %s: the test process ended before any test ran (see %s)" % (name, log),
+                          file=sys.stderr)
+            elif not parser.tests and how != "done":
                 res["error"] = {"timeout": "no test started in %d s" % self.a["timeout"],
                                 "exited": "the test process ended before any test ran (see %s)" % log}.get(how, how)
             res["pid"] = pid
@@ -2971,7 +2984,9 @@ def xcodebuild_report(s, action, p):
     p("\t%s" % (s.get("result_bundle") or s["out"]))
     p("")
     names, seen = [], set()   # each failing test once per failure (a test plan runs it once per configuration)
-    for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if t["result"] == "failed"):
+    system = ["%s (%s)" % (r["system_failure"]["name"], r["system_failure"]["message"])
+              for r in s["targets"] if r.get("system_failure")]
+    for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if t["result"] == "failed" and not t.get("system")):
         if t.get("swift_testing"):
             n = ".".join((t.get("suite") or [])[-1:] + [t["name"]])
         else:
@@ -2985,6 +3000,11 @@ def xcodebuild_report(s, action, p):
     if names:
         p("Failing tests:")
         for n in names:
+            p("\t%s" % n)
+        p("")
+    if system:   # (a test process that ended before any test ran: Xcode's "encountered an error")
+        p("Testing failed:")
+        for n in system:
             p("\t%s" % n)
         p("")
     p("** TEST %s%s **" % ("EXECUTE " if action == "test-without-building" else "",

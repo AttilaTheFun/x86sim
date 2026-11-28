@@ -200,6 +200,10 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   `-format` and `-output-path`): every XCTest test of each selected target, the others "(disabled)", as Xcode 27.2
   lists them (text and JSON, hierarchical and flat: equal to Xcode's for XCTestDemo); nothing runs, and the result
   bundle is Xcode's for it (no tests, no action log). Swift Testing tests are not listed yet.
+- **A test process that ends before any test runs** (a host app that crashes at launch): as Xcode, the target has
+  one failed "System Failures" test ("XCTestDemo (60721) encountered an error": "The test runner crashed before
+  establishing connection: XCTestDemo"), xcodebuild's "Testing failed:" block, no relaunch (console and xcresulttool's
+  tree equal to Xcode's; Xcode also attaches the crash report).
 - **Language and region** (`--test-language L`, `--test-region R`; the stand-in's `-testLanguage` / `-testRegion`
   with a scheme): the test process gets Xcode's `-AppleLanguages (L)`, `-AppleTextDirection` and `-AppleLocale`
   arguments (Xcode 27.2 applies them to a scheme's run only, not to an `-xctestrun` given on the command line).

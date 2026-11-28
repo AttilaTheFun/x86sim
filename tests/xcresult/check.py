@@ -213,8 +213,11 @@ def mac_tool(remote, name, run):
             bad.append(tid)
         else:
             res["details"][tid] = json.loads(o1)
-    # a run whose build failed has no tests (Xcode's too)
-    check((ids or not res["summary"].get("totalTestCount")) and not bad,
+    # a run whose build failed has no tests (Xcode's too); a test process that ended before any test ran has only
+    # its "System Failures" test, which has no identifier URL (Xcode's neither)
+    sysfail = sum(1 for f in res["summary"].get("testFailures") or [] if "testIdentifierURL" not in f)
+    check((ids or not res["summary"].get("totalTestCount") or sysfail == res["summary"].get("totalTestCount"))
+          and not bad,
           "%s: test-details + activities for all %d tests%s" % (name, len(ids), " (bad: %s)" % bad if bad else ""))
     # attachments: every one in results.json comes out of export attachments, byte for byte
     want = {}
