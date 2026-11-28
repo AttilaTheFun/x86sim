@@ -93,6 +93,12 @@ fn pick(phone: Option<&str>) -> Result<instance::Instance> {
 fn main() {
     if let Err(e) = run() {
         eprintln!("x86sim: {e:#}");
+        // an error on a phone whose SpringBoard is stuck: say so, and how to restart it
+        let a: Vec<String> = std::env::args().collect();
+        let phone = a.iter().position(|x| x == "--phone" || x == "-p").and_then(|i| a.get(i + 1)).map(String::as_str);
+        if let Some(h) = x86sim_core::liveness::unresponsive_hint(phone, &format!("{e:#}")) {
+            eprintln!("x86sim: {h}");
+        }
         std::process::exit(1);
     }
 }

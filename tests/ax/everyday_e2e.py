@@ -3,6 +3,8 @@
 
   check      host_check (aot=false): ready, the host checks there (Darling, GPU for phones, runtimes) and the phone
              listed as running with SpringBoard answering
+  hung       SpringBoard stopped (SIGSTOP by its pid, SIGCONT after): phones_list reports the phone unresponsive (not
+             running), a tool failing on it says so and names sim_restart; back to running once it answers
 
 Usage: tests/ax/everyday_e2e.py --phone NAME [--mcp PATH] [--only check,documents,...] [--out DIR]
   --phone: a running iPhone of yours. The apps: $X86SIM_SCRATCH/apps/{x86signin,x86forms}.app (tests/apps/build.sh).
@@ -87,6 +89,33 @@ class Run:
         self.check("check: this phone running, SpringBoard answering", bool(me) and me[0]["state"] == "running" and me[0]["responsive"] is True, json.dumps(me)[:300])
         self.check("check: short text lines", "ready: a phone can boot here" in st.get("text", ""), st.get("text", "")[-200:])
 
+    # -- hung
+    def hung(self):
+        pid = self.springboard_pid()
+        self.check("hung: SpringBoard's pid", bool(pid), str(pid))
+        if not pid:
+            return
+        os.kill(pid, signal.SIGSTOP)
+        try:
+            state, t0 = "", time.monotonic()
+            while time.monotonic() - t0 < 60:
+                state = self.phone().get("state")
+                if state == "unresponsive":
+                    break
+                time.sleep(3)
+            self.check("hung: phones_list says unresponsive", state == "unresponsive", "after %.0f s" % (time.monotonic() - t0))
+            text, _, err, _ = self.m.call("tap", target="Settings")
+            self.check("hung: a tool failing on it says unresponsive and names sim_restart", err and "unresponsive" in text and "sim_restart" in text, text[-300:])
+        finally:
+            os.kill(pid, signal.SIGCONT)
+        state, t0 = "", time.monotonic()
+        while time.monotonic() - t0 < 30:
+            state = self.phone().get("state")
+            if state == "running":
+                break
+            time.sleep(3)
+        self.check("hung: running again once it answers", state == "running", state)
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -101,7 +130,7 @@ def main():
     r = Run(m, a.out)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name, fn in [("check", r.check_host)]:
+        for name, fn in [("check", r.check_host), ("hung", r.hung)]:
             if not only or name in only:
                 fn()
     finally:
