@@ -47,6 +47,7 @@ What to run (one of):
   --ui-test-runner R.app --app A.app
                           UI tests: R's PlugIns/*.xctest drive A (needs the device's xctest feature)
   --spm DIR               a Swift package: swift build --build-tests for the phone's simulator, then its tests
+                          (--build-only: the build alone, as xcodebuild build-for-testing)
 Options:
   --only-testing T, --skip-testing T
                           Target[/Class[/test]] or Class[/test] (repeatable), as xcodebuild -only-testing:
@@ -3282,6 +3283,8 @@ def parse(argv):
             a["parallel"] = val().upper() in ("YES", "1", "TRUE") if "=" in x else True
         elif k == "--parallel-workers":
             a["parallel_workers"] = int(val())
+        elif k == "--build-only":
+            a["build_only"] = True
         elif k == "--parallel-clones-only":
             a["clones_only"] = True
         elif k == "--collect-test-diagnostics":
@@ -3578,6 +3581,8 @@ def run_on_device(a, blog):
             root, targets = load_xctestrun(a["xctestrun"], a["products"])
         elif a["spm"]:
             root, targets = spm_targets(a, run.plat)
+            if a.get("build_only"):   # (xcodebuild build-for-testing of a package: built, nothing runs)
+                sys.exit(0)
         else:
             root, targets = explicit_targets(a)
     except (RuntimeError, OSError, plistlib.InvalidFileException) as e:
