@@ -35,6 +35,7 @@ static unsigned xct_seq;
 // one's address is soon another's (a list of addresses dropped the failure triage's "App UI hierarchy" text)
 static char xct_seen_key;
 static IMP xct_invoke_orig, xct_act_orig, xct_issue_orig, xct_case_orig, xct_perform_orig, xct_finish_orig, xct_debug_orig;
+static IMP xct_suite_orig;
 static IMP xct_measure_orig;
 
 static const char* xct_cstr(id s)
@@ -209,6 +210,39 @@ static void xct_perform(id self, SEL sel, id run)
 	pthread_mutex_unlock(&xct_mu);
 }
 
+// the tests this process will run, as XCTest planned them (the root suite: the selection applied), one
+// "-[Module.Class test]" per line of <dir>/planned.txt: after a crash x86sim test relaunches the ones that did not run,
+// as Xcode does ("Restarting after unexpected exit, crash, or test timeout")
+static void xct_plan(FILE* f, id test, Class suite)
+{
+	if (((BOOL (*)(id, SEL, Class)) objc_msgSend)(test, sel_registerName("isKindOfClass:"), suite)) {
+		id tests = ((id (*)(id, SEL)) objc_msgSend)(test, sel_registerName("tests"));
+		long n = tests ? ((long (*)(id, SEL)) objc_msgSend)(tests, sel_registerName("count")) : 0;
+		for (long i = 0; i < n; i++)
+			xct_plan(f, ((id (*)(id, SEL, long)) objc_msgSend)(tests, sel_registerName("objectAtIndex:"), i), suite);
+		return;
+	}
+	const char* nm = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(test, sel_registerName("name")));
+	if (nm && *nm)
+		fprintf(f, "%s\n", nm);
+}
+
+static void xct_suite_perform(id self, SEL sel, id run)
+{
+	static bool planned;
+	if (!planned && xct_dir) {
+		planned = true;
+		char p[1200];
+		snprintf(p, sizeof p, "%s/planned.txt", xct_dir);
+		FILE* f = fopen(p, "w");
+		if (f) {
+			xct_plan(f, self, objc_getClass("XCTestSuite"));
+			fclose(f);
+		}
+	}
+	((void (*)(id, SEL, id)) xct_suite_orig)(self, sel, run);
+}
+
 static double xct_time(id date)
 {
 	return date ? ((double (*)(id, SEL)) objc_msgSend)(date, sel_registerName("timeIntervalSince1970")) : 0;
@@ -363,6 +397,15 @@ static void xct_added(const struct mach_header* mh, intptr_t slide)
 	if (!xct_issue_orig) xct_issue_orig = xct_hook("XCTMutableIssue", "addAttachment:", (IMP) xct_issue_add);
 	if (!xct_case_orig) xct_case_orig = xct_hook("XCTestCase", "addAttachment:", (IMP) xct_case_add);
 	if (!xct_perform_orig) xct_perform_orig = xct_hook("XCTestCase", "performTest:", (IMP) xct_perform);
+	// (XCTestSuite's own -performTest:, not XCTest's: only when the class defines it)
+	if (!xct_suite_orig && objc_getClass("XCTestSuite")) {
+		unsigned n = 0;
+		Method* ms = class_copyMethodList(objc_getClass("XCTestSuite"), &n);
+		for (unsigned i = 0; i < n; i++)
+			if (method_getName(ms[i]) == sel_registerName("performTest:"))
+				xct_suite_orig = method_setImplementation(ms[i], (IMP) xct_suite_perform);
+		free(ms);
+	}
 	if (!xct_finish_orig) xct_finish_orig = xct_hook("XCActivityRecord", "setFinish:", (IMP) xct_finish);
 	if (!xct_debug_orig) xct_debug_orig = xct_hook("XCTDefaultDebugLogHandler", "logDebugMessage:", (IMP) xct_debug);
 	xct_set_as_logger();

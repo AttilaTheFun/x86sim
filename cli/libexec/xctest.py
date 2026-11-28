@@ -2056,6 +2056,45 @@ class Runner:
             shutil.rmtree(work, ignore_errors=True)
         return runs
 
+    def run_relaunching(self, t, **kw):
+        """A target's run, relaunched after its test process crashed with the tests it had not run yet, as Xcode
+        ("Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous
+        launches."): the crashed test failed ("Crash: ..."), the runs are one result (logs per launch)"""
+        r = self.run_target(t, **kw)
+        runs = [r] if r else []
+        while r and r.get("crashed") and r.get("planned") and len(runs) < 100:
+            # (planned names have no module: "-[CrashProbe testB_crash]")
+            done = {"%s %s" % (x["class"].split(".")[-1], x["name"]) for x in (y for q in runs for y in q["tests"])}
+            left = []
+            for p in r["planned"]:
+                m = re.match(r"^-\[(\S+) (\S+)\]$", p)
+                if m and "%s %s" % (m.group(1).split(".")[-1], m.group(2)) not in done:
+                    left.append("%s/%s" % (m.group(1).split(".")[-1], m.group(2)))
+            if not left:
+                break
+            if not self.a["quiet"]:
+                print("\nRestarting after unexpected exit, crash, or test timeout; summary will include totals from "
+                      "previous launches.\n", flush=True)
+            r = self.run_target(t, rerun=left, launch=len(runs), **kw)
+            if r:
+                runs.append(r)
+        if len(runs) < 2:
+            return r if not runs else runs[0]
+        res = dict(runs[-1])   # Xcode's action log: the last launch's process (its test results: every launch's)
+        res["started"] = runs[0].get("started")
+        res["tests"] = [x for q in runs for x in q["tests"]]
+        res["logs"] = [q["log"] for q in runs]
+        res["launches"] = [q.get("launch") for q in runs if q.get("launch")]
+        res["attachments"] = [x for q in runs for x in q.get("attachments") or []]
+        res["duration"] = round(sum(float(q.get("duration") or 0) for q in runs), 3)
+        res.pop("crashed", None)
+        res.pop("planned", None)
+        errs = [q["error"] for q in runs if q.get("error")]
+        if errs:
+            res["error"] = "; ".join(errs)
+        res["result"] = "failed" if errs or any(x["result"] == "failed" for x in res["tests"]) else "passed"
+        return res
+
     def run_repeated(self, t):
         """A target with -test-repetition-relaunch-enabled: each repetition a new test process, as Xcode relaunches it
         ("Running tests repeatedly N times."): fixed iterations run it N times, until-failure until a test fails,
@@ -2065,7 +2104,7 @@ class Runner:
         if not (rep and self.a.get("relaunch")):
             if self.a.get("parallel") or (self.a.get("parallel") is None and t.get("ParallelizationEnabled")):
                 return self.run_parallel(t)
-            return self.run_target(t)
+            return self.run_relaunching(t)
         mode, total, name = rep
         if selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"])) is None:
             return None   # not selected
@@ -2115,7 +2154,7 @@ class Runner:
         res["result"] = "failed" if any(x["result"] == "failed" for x in res["tests"]) or "error" in res else "passed"
         return res
 
-    def run_target(self, t, iteration=None, worker=None, classes=None, extra_env=None):
+    def run_target(self, t, iteration=None, worker=None, classes=None, extra_env=None, rerun=None, launch=None):
         """One run of a target's test process. worker / classes: a parallel worker's number and its test classes
         (run_parallel()); extra_env: more of the test process's environment"""
         name, kind = t["_name"], kind_of(t)
@@ -2125,9 +2164,13 @@ class Runner:
             stem += "-run%d" % iteration
         if worker is not None:
             stem += "-w%d" % worker
+        if launch:
+            stem += "-l%d" % launch
         sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
         if sel is not None and classes is not None:
             sel = (list(classes), sel[1])
+        if sel is not None and rerun is not None:
+            sel = (list(rerun), [])   # a relaunch after a crash: the tests that did not run yet
         res = {"name": name, "kind": kind, "result": "failed", "tests": [], "duration": 0.0, "log": None}
         if t.get("_config"):
             res["configuration"] = t["_config"]   # the test plan configuration it ran in
@@ -2257,7 +2300,20 @@ class Runner:
             if how == "timeout":
                 parser.finish("timed out after %d s" % self.a["timeout"])
             elif how == "exited":
-                parser.finish("the test process exited before XCTest finished (crash? see x86sim logs %s)" % (bid or "xctest"))
+                # Xcode's failure for the test that was running ("Crash: <process> at <frame>"; Xcode names a frame
+                # of the crash report, here the test itself), and a relaunch of the ones left (run_relaunching)
+                cur = next((x for x in parser.tests if x["result"] == "running"), None)
+                where = "%s.%s" % (cur["class"].split(".")[-1], cur["name"] if cur["name"].endswith(")")
+                                   else cur["name"] + "()") if cur else None
+                parser.finish("Crash: %s at %s" % (res.get("process") or "xctest", where) if where else
+                              "the test process exited before XCTest finished (crash? see x86sim logs %s)" % (bid or "xctest"))
+                if parser.tests:
+                    res["crashed"] = True
+                try:
+                    with open(os.path.join(att, "planned.txt")) as f:
+                        res["planned"] = [ln.strip() for ln in f if ln.strip()]
+                except OSError:
+                    pass
             if bid and how != "exited":
                 try:
                     self.simctl.request("terminate", bundle=bid)
@@ -2738,13 +2794,14 @@ def xcodebuild_report(s, action, p):
     p("Test session results, code coverage, and logs:")
     p("\t%s" % (s.get("result_bundle") or s["out"]))
     p("")
-    names = []   # each failing test once (a test plan runs it once per configuration)
-    for t in (t for r in s["targets"] for t in r["tests"] if t["result"] == "failed"):
+    names, seen = [], set()   # each failing test once per target (a test plan runs it once per configuration)
+    for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if t["result"] == "failed"):
         if t.get("swift_testing"):
             n = ".".join((t.get("suite") or [])[-1:] + [t["name"]])
         else:
             n = "%s.%s" % (t["class"].split(".")[-1], t["name"] if t["name"].endswith(")") else t["name"] + "()")
-        if n not in names:
+        if (r["name"], n) not in seen:   # (two targets' tests of one name: listed for each, as Xcode)
+            seen.add((r["name"], n))
             names.append(n)
     if names:
         p("Failing tests:")

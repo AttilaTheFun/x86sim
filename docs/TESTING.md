@@ -189,6 +189,11 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   `RUN_DESTINATION_DEVICE_*` variables, …; not `XCTestSessionIdentifier`, which makes XCTest wait for Xcode), so
   `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
   Xcode, logic tests too. Thread ids in those lines are the process id.
+- **A crashing test**: as Xcode, the test fails ("Crash: <process> at …"), "Restarting after unexpected exit, crash,
+  or test timeout; summary will include totals from previous launches." and a new test process runs the tests
+  that had not run (libsimshim lists the ones XCTest planned); the bundle has every launch's results, the action log
+  the last process, as Xcode's. Xcode's failure names a frame of the crash report and attaches the report (`.ips`);
+  here it names the test, with no report attached.
 - **Selection**: `x86sim test` takes a bare `--only-testing Class` / `--skip-testing Class` (no target) for that
   class in every target. The `xcodebuild` stand-in follows Xcode: an `-only-testing` whose first part is no test
   target is refused ("Tests in the target “X” can’t be run because “X” isn’t a member of the specified test plan or

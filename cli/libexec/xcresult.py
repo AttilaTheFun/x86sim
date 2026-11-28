@@ -379,14 +379,15 @@ R_SKIP = re.compile(r"^(.*?):(\d+): -\[(\S+) (\S+)\] : Test skipped")
 
 def skip_locations(log):
     out = {}
-    try:
-        with open(log, errors="replace") as f:
-            for ln in f:
-                m = R_SKIP.match(ln)
-                if m:
-                    out[(m.group(3), m.group(4))] = (m.group(1), int(m.group(2)))
-    except (OSError, TypeError):
-        pass
+    for one in log if isinstance(log, list) else [log]:   # (several: a target relaunched after a crash)
+        try:
+            with open(one, errors="replace") as f:
+                for ln in f:
+                    m = R_SKIP.match(ln)
+                    if m:
+                        out[(m.group(3), m.group(4))] = (m.group(1), int(m.group(2)))
+        except (OSError, TypeError):
+            pass
     return out
 
 
@@ -865,7 +866,7 @@ class Writer:
                  activitySummaries=[], documentation=[], trackedIssues=[], tags=[])
 
     def testable(self, target, start):
-        skips = skip_locations(target.get("log"))
+        skips = skip_locations(target.get("logs") or target.get("log"))
         classes, order = {}, []
         tests = target.get("tests") or []
         # each test where it really started (x86sim test's "started": libsimshim's / libsimswt's wall clock); without
@@ -1065,9 +1066,8 @@ class Writer:
         def notes(lines):
             return [O("ActivityLogMessage", type=S("notice"), title=S(x), shortTitle=S(x), annotations=[]) for x in lines]
         subs = []
-        for t in targets:
-            ln = t.get("launch")
-            if not ln:
+        for t, ln in ((t, ln) for t in targets for ln in (t.get("launches") or [t.get("launch")])):
+            if not ln:   # (a target relaunched after a crash: each launch)
                 continue
             start = float(ln["time"])
             kids = []
@@ -1099,7 +1099,7 @@ class Writer:
                           result=S("succeeded"), subsections=kids, messages=notes(dev), attachments=[]))
             # each launch of the app under test (XCUIApplication: the tests' "Launch <bundle id>" activities)
             tg = ln.get("target")
-            if tg:
+            if tg and ln is (t.get("launches") or [t.get("launch")])[-1]:   # (the tests' app launches: once per target)
                 app = os.path.splitext(os.path.basename(tg["path"]))[0]
                 pids = (t.get("app_output") or {}).get("pids") or []
                 for k, x in enumerate(sorted(self.app_launches(t, tg["bid"]))):
@@ -1132,11 +1132,12 @@ class Writer:
         each XCUIApplication launch), the ones launched fewest times first (Xcode 27.2's order for XCTestDemo)"""
         counts = {}
         for t in targets:
-            ln = t.get("launch") or {}
-            if not ln:
+            lns = [x for x in (t.get("launches") or [t.get("launch")]) if x]   # (relaunched after a crash: each)
+            if not lns:
                 continue
+            ln = lns[-1]
             key = ln.get("bid") or "xctest command-line tool"
-            counts[key] = counts.get(key, 0) + 1
+            counts[key] = counts.get(key, 0) + len(lns)
             tg = ln.get("target")
             if tg:
                 n = len((t.get("app_output") or {}).get("pids") or []) or len(Writer.app_launches(t, tg["bid"]))
