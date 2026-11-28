@@ -173,8 +173,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   Xcode; the runner is told so (`-DisableDiagnosticScreenshots YES`), and XCTest then records the UI snapshot Xcode's
   run has instead of screenshots.
 - **Result bundles**: tests, attachments and targets carry the times they really ran (`started` in `results.json`,
-  from `libsimshim` and `libsimswt`). The build action is "not requested", as in `test-without-building`. After the
-  `xcodebuild` stand-in's `test`, the build log has Xcode's sections for the same build (XCTestDemo: 256 against
+  from `libsimshim` and `libsimswt`). The build action is "not requested" in `test-without-building`; after the
+  `xcodebuild` stand-in's `test` it is the build's, and the build log has Xcode's sections for the same build (XCTestDemo: 256 against
   Xcode's 251; Swift Build on Linux has no "Build stat cache" step and runs two more each of "Generate DER
   entitlements", "Process product packaging" and "Write Entitlements-Simulated.plist"); the Swift driver's per-file
   jobs and explicit modules are timed from the files they wrote, and their compiler output is only the diagnostics
@@ -184,7 +184,11 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   policy, resume and per-app profile download lines), and a Swift Testing test's summary is its own last line
   (Xcode's, as Swift Testing runs tests in parallel, is often another test's). How often a UI test's "Waiting …" activity re-checks before it times out
   depends on timing, so a slow host can record a different count than Apple's.
-- **Selection**: a bare `-only-testing Class` (no target) selects that class in every target; Xcode refuses it.
+- **Selection**: `x86sim test` takes a bare `--only-testing Class` / `--skip-testing Class` (no target) for that
+  class in every target. The `xcodebuild` stand-in follows Xcode: an `-only-testing` whose first part is no test
+  target is refused ("Tests in the target “X” can’t be run because “X” isn’t a member of the specified test plan or
+  scheme.", exit 70, a result bundle equal to Xcode's: the action failed to start), a `-skip-testing` of no target
+  skips nothing.
 - **Swift packages**: SwiftPM builds one `<Package>PackageTests` bundle; `x86sim test --spm` relinks it once per test
   target (as Xcode's bundles are). If that relink fails it runs the one bundle and says so; Swift Testing selections
   and skips then match no test target (XCTest ones still work).

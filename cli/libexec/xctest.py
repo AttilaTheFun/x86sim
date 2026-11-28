@@ -855,11 +855,12 @@ def bundle_info(name, old):
     return info
 
 
-def selection(t, only, skip, names):
+def selection(t, only, skip, names, strict=False):
     """(identifiers to run, identifiers to skip) of a target from -only-testing / -skip-testing (Target, Target/Class,
     Target/Class/test, Target/Suite/test(), or Class[/test] for every target) and the .xctestrun's own lists; None:
     the target is left out. An empty run list means every test. A Swift package's bundle also answers to the names
-    of the test targets it holds (_modules)."""
+    of the test targets it holds (_modules). strict (xcodebuild's): the first part is always a target, so a
+    -skip-testing of no target skips nothing (an -only-testing of none is refused before: start_error())."""
     mine_names = {t["_name"]} | set(t.get("_modules", ()))
 
     def mine(ids):
@@ -875,6 +876,8 @@ def selection(t, only, skip, names):
                 if len(p) == 1:
                     return "all"
                 out.append("/".join(p[1:]))
+            elif strict:
+                continue
             else:
                 out.append("/".join(p))
         return out or None
@@ -1915,7 +1918,7 @@ class Runner:
         workers do. Here the workers share the device: logic tests (the xctest tool) run at once, up to
         --parallel-workers; tests hosted in an app (one copy per device) run one worker after another. The classes
         come from the bundle itself (libsimshim: X86SIM_XCTEST_ENUMERATE). The result is the target's, as one run."""
-        sel = selection(t, self.a["only"], self.a["skip"], self.names)
+        sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
         if sel is None:
             return None
         if sel[0]:   # a selection of tests: they run as chosen, in one process
@@ -2042,7 +2045,7 @@ class Runner:
                 return self.run_parallel(t)
             return self.run_target(t)
         mode, total, name = rep
-        if selection(t, self.a["only"], self.a["skip"], self.names) is None:
+        if selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"])) is None:
             return None   # not selected
         if not self.a["quiet"] and not getattr(self, "_noted", False):   # xcodebuild's line for each kind, once
             self._noted = True
@@ -2100,7 +2103,7 @@ class Runner:
             stem += "-run%d" % iteration
         if worker is not None:
             stem += "-w%d" % worker
-        sel = selection(t, self.a["only"], self.a["skip"], self.names)
+        sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
         if sel is not None and classes is not None:
             sel = (list(classes), sel[1])
         res = {"name": name, "kind": kind, "result": "failed", "tests": [], "duration": 0.0, "log": None}
@@ -2451,6 +2454,11 @@ class Runner:
         self.names = {n for t in targets for n in [t["_name"]] + list(t.get("_modules", ()))}
         self.scheme = self.scheme_info(targets)
         t0 = time.time()
+        err = start_error(self.a, self.names)
+        if err:   # xcodebuild's: nothing runs, the bundle's action "failed to start" with the error
+            s = summary(self, [], t0)
+            s["start_error"] = s["error"] = err
+            return s
         results = [r for r in (self.run_repeated(t) for t in targets) if r]
         cov = coverage(self.profraw, self.root, os.path.join(self.out, "coverage"), self.say) if self.a["coverage"] else None
         try:
@@ -2572,6 +2580,19 @@ def coverage(profraw, root, out, say):
         f.write("\n".join(lines) + "\n")
     say("\nCode coverage (%s):\n" % out + "\n".join(lines))
     return res
+
+
+def start_error(a, names):
+    """--xcodebuild: Xcode's error for an -only-testing whose first part is no test target of the run (Xcode 27.2
+    refuses it, exit 70; x86sim test alone takes a bare Class for every target), else None"""
+    if not a["xcodebuild"]:
+        return None
+    for i in a["only"]:
+        p = [x for x in i.split("/") if x]
+        if p and p[0] not in names:
+            return ("Tests in the target \u201c%s\u201d can\u2019t be run because \u201c%s\u201d isn\u2019t a member of the "
+                    "specified test plan or scheme." % (p[0], p[0]))
+    return None
 
 
 def summary(run, results, t0):
@@ -2713,6 +2734,11 @@ def report(s, quiet, action=None):
     """x86sim test's closing lines: the failing tests and TEST SUCCEEDED / FAILED (--xcodebuild: xcodebuild's own)"""
     c = s["counts"]
     p = (lambda *x: print(*x, file=sys.stderr)) if quiet == "json" else print
+    if action and s.get("start_error"):   # xcodebuild's one line, no report
+        name = s.get("scheme_name") or "Tests"
+        print("xcodebuild: error: Failed to build workspace %s with scheme %s.: %s" % (s.get("project_name") or name, name,
+              s["start_error"]), file=sys.stderr, flush=True)
+        return
     if action:
         return xcodebuild_report(s, action, p)
     p("\nTest session results: %s" % s["out"])
@@ -2958,6 +2984,8 @@ def main(argv):
         else:
             for x in summaries:
                 report(x, a["quiet"])
+    if any(x.get("start_error") for x in summaries):
+        return 70   # xcodebuild's exit status for it
     if not all(x["targets"] for x in summaries):
         return 2
     return 0 if all(x["result"] == "passed" for x in summaries) else 1
@@ -3025,7 +3053,12 @@ def concurrent_destinations(argv, a, phones):
             products = None
             if a["xctestrun"]:
                 products = load_xctestrun(a["xctestrun"], a["products"])[0]
-            xcresult.write_many(summaries, a["result_bundle"], products) if len(summaries) > 1 else \
+            failed_start = [x for x in summaries if x.get("start_error")]
+            if failed_start:   # Xcode's bundle of a run that failed to start: one action, no destination
+                xcresult.write(failed_start[0], a["result_bundle"], products)
+            elif len(summaries) > 1:
+                xcresult.write_many(summaries, a["result_bundle"], products)
+            else:
                 xcresult.write(summaries[0], a["result_bundle"], products)
             for x in summaries:
                 x["result_bundle"] = os.path.abspath(a["result_bundle"])
@@ -3038,6 +3071,9 @@ def concurrent_destinations(argv, a, phones):
         else:
             with open(a["json"], "w") as f:
                 json.dump(summaries, f, indent=1)
+    if any(x.get("start_error") for x in summaries):   # (the same selection on each device: Xcode's one error)
+        report(next(x for x in summaries if x.get("start_error")), a["quiet"], a["xcodebuild"])
+        return 70
     ok = all(x["result"] == "passed" for x in summaries) and not missing
     merged = dict(summaries[0], targets=[t for x in summaries for t in x["targets"]], _multi=True,
                   result="passed" if ok else "failed")
@@ -3100,6 +3136,10 @@ def run_on_device(a, blog):
     if a["multi"] and a["xcodebuild"] and not a["quiet"] and not a["worker_child"]:
         print("Testing started", flush=True)
     s = run.run(root, targets)
+    if s.get("start_error"):   # xcodebuild's error line names the .xctestrun's project and scheme
+        import xcresult
+        info = xcresult.xctestrun_info({"xctestrun": a["xctestrun"]}, root) if a["xctestrun"] else {}
+        s["project_name"], s["scheme_name"] = info.get("project"), info.get("scheme")
     if a["built"] or blog:
         s["build"] = "succeeded"   # the result bundle's build action (xcodebuild test built the products)
     if blog:
@@ -3117,7 +3157,8 @@ def run_on_device(a, blog):
         with open(a["junit"], "w") as f:
             f.write(x)
     if a["multi"] and a["xcodebuild"] and not a["quiet"] and not a["worker_child"]:
-        print("Testing %s on '%s'" % ("passed" if s["result"] == "passed" else "failed", s["phone"]), flush=True)
+        if not s.get("start_error"):
+            print("Testing %s on '%s'" % ("passed" if s["result"] == "passed" else "failed", s["phone"]), flush=True)
     return s, run, root
 
 

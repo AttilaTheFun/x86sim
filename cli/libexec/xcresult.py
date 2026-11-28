@@ -1183,8 +1183,57 @@ class Writer:
                 ents.append((outer, ("dir", self.st.directory([(inner, ("dir", self.st.directory(files)))]))))
         return self.st.directory(ents) if ents else None
 
+    def write_failed_start(self):
+        """Xcode's bundle of a test run refused before it started (x86sim test --xcodebuild's start_error: an
+        -only-testing of no test target): the action "failedToStart" with the error, the build "succeeded" without a
+        log, an empty run destination, an action log of the error alone (Xcode 27.2's)"""
+        err = self.s["start_error"]
+        issue = O("IssueSummary", issueType=S("Uncategorized"), message=S(err))
+        log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"), title=S(self.scheme),
+                                startTime=T(self.t0), duration=D(0.0), result=S("failed"), subsections=[], attachments=[],
+                                messages=[O("ActivityLogMessage", type=S("error"), title=S(err), shortTitle=S(err),
+                                            annotations=[])]))
+
+        def metrics(errors):
+            return O("ResultMetrics", analyzerWarningCount=I(0), errorCount=I(errors), warningCount=I(0),
+                     testsCount=I(0), testsFailedCount=I(0), testsSkippedCount=I(0))
+
+        def issues(errors):
+            return O("ResultIssueSummaries", analyzerWarningSummaries=[], errorSummaries=errors, testFailureSummaries=[],
+                     warningSummaries=[], testWarningSummaries=[])
+
+        nocov = O("CodeCoverageInfo", hasCoverageData=B(False))
+
+        def nodev():
+            return O("ActionDeviceRecord", name=S(""), isConcreteDevice=B(False), operatingSystemVersion=S(""),
+                     operatingSystemVersionWithBuildNumber=S(""), nativeArchitecture=S(""), modelName=S(""),
+                     modelCode=S(""), modelUTI=S(""), identifier=S(""), isWireless=B(False), cpuKind=S(""),
+                     platformRecord=O("ActionPlatformRecord", identifier=S(""), userDescription=S("")))
+        dest = O("ActionRunDestinationRecord", displayName=S(""), targetArchitecture=S(""), targetDeviceRecord=nodev(),
+                 localComputerRecord=nodev(), targetSDKRecord=O("ActionSDKRecord", name=S(""), identifier=S(""),
+                                                                 operatingSystemVersion=S(""), isInternal=B(False)))
+        action = O("ActionResult", resultName=S("All Tests"), status=S("failedToStart"), metrics=metrics(1),
+                   issues=issues([issue]), coverage=nocov, logRef=Ref(log_ref, "ActivityLogSection"))
+        build = O("ActionResult", resultName=S("Build Succeeded"), status=S("succeeded"), metrics=metrics(0),
+                  issues=issues([]), coverage=nocov)
+        rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction"), title=S(self.scheme),
+                startedTime=T(self.t0), endedTime=T(self.t0), runDestination=dest, buildResult=build, actionResult=action,
+                testPlanName=S(self.plan))
+        ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
+        meta = self.st.obj(O("ActionsInvocationMetadata", creatingWorkspaceFilePath=S(ws),
+                             uniqueIdentifier=S(uid("run", self.s.get("out"), self.s.get("started"))),
+                             schemeIdentifier=O("EntityIdentifier", entityName=S(self.scheme),
+                                                containerName=S("%s project" % self.project), entityType=S("scheme"),
+                                                sharedState=S("shared"))))
+        top, iss = metrics(1), issues([issue])
+        self.parts = {"action": rec, "metrics": top, "issues": iss, "meta": meta}
+        return self.st.obj(O("ActionsInvocationRecord", metadataRef=Ref(meta, "ActionsInvocationMetadata"), metrics=top,
+                             issues=iss, actions=[rec]))
+
     def write(self):
         s, di = self.s, self.di
+        if s.get("start_error"):
+            return self.write_failed_start()
         targets = s.get("targets") or []
         clock, logs = self.t0, []
         runs = {}   # a test plan's configurations: one run summary each, in the order they ran

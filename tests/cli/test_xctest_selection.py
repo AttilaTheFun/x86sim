@@ -52,6 +52,10 @@ Rows (expected values are Xcode's, copied from the captured configurations):
      simulator, 2026-11-28): TestValue label + children (an array's elements, a dictionary's key/value pairs, an
      optional's "some", a struct's properties), and for an expression without subexpressions of its own one per
      labelled child of its value ("x", "y" under Point(...), "some" under v; none under an array or dictionary)
+ 21  xcodebuild's selection (Xcode 27.2, XCTestDemo on Apple's simulator, 2026-11-28): with --xcodebuild an
+     -only-testing whose first part is no target is refused ("Tests in the target ... isn't a member of the
+     specified test plan or scheme.", exit 70) and a -skip-testing of no target skips nothing; x86sim test alone
+     takes a bare Class for every target
 Mutants (each must fail its row; checked by hand when the test was written):
   M1  both XCTest method forms in a run list (the old double run)          -> rows 2, 3, 5
   M2  a=[] on the class form (made Swift Testing run every test)            -> row 1
@@ -68,6 +72,7 @@ Mutants (each must fail its row; checked by hand when the test was written):
   M12 the host's frames left unnamed (the old stack) / every image named by symbol -> row 16
   M13 an attachment outside its activity (the old one activity per attachment) / no tree -> row 17
   M14 a value's children dropped / subexpressions synthesized for unlabelled children too -> row 18
+  M15 strict ignored (a bare skip applied to every target) / start_error without --xcodebuild -> row 21
 """
 import importlib.util
 import json
@@ -129,6 +134,18 @@ class Selection(unittest.TestCase):
         self.assertEqual(X.selection(t, ["CalcKitPackageTests/C/m"], ["CalcKitTests/f()"], names), (["C/m"], ["f()"]))
         self.assertIsNone(X.selection(t, ["Other/C/m"], [], names))
         self.assertEqual(X.selection(t, [], ["CalcKitTests"], names), None)   # the whole target skipped
+
+    def test_row21_xcodebuild_selection(self):
+        t = {"_name": "XCTestDemoTests"}
+        names = {"XCTestDemoTests", "XCTestDemoLogicTests"}
+        self.assertEqual(X.selection(t, [], ["CalcTests"], names), ([], ["CalcTests"]))   # x86sim test: every target
+        self.assertEqual(X.selection(t, [], ["CalcTests"], names, True), ([], []))       # xcodebuild: no such target
+        self.assertEqual(X.selection(t, [], ["XCTestDemoTests/CalcTests"], names, True), ([], ["CalcTests"]))
+        a = {"xcodebuild": "test-without-building", "only": ["XCTestDemoTests/CalcTests", "CalcTests/testAdd"]}
+        self.assertEqual(X.start_error(a, names), "Tests in the target \u201cCalcTests\u201d can\u2019t be run because "
+                         "\u201cCalcTests\u201d isn\u2019t a member of the specified test plan or scheme.")
+        self.assertIsNone(X.start_error(dict(a, only=["XCTestDemoTests/CalcTests"]), names))
+        self.assertIsNone(X.start_error(dict(a, xcodebuild=None), names))
 
 
 MANIFEST = """client:
