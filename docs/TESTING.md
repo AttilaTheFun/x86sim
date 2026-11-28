@@ -180,8 +180,9 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   jobs and explicit modules are timed from the files they wrote, and their compiler output is only the diagnostics
   (Xcode keeps the whole output, the failed frontend command with it). The run destination's host record describes
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
-  "Launch actions" and "Generating coverage report" have Xcode's steps but not all of its notes (Xcode's console
-  policy, resume and per-app profile download lines), and a Swift Testing test's summary is its own last line
+  "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches
+  the test processes running, so there is no "Launching suspended …" / "Resumed target process." (and llvm-profdata
+  shows its own version, not Apple's), and a Swift Testing test's summary is its own last line
   (Xcode's, as Swift Testing runs tests in parallel, is often another test's). How often a UI test's "Waiting …" activity re-checks before it times out
   depends on timing, so a slow host can record a different count than Apple's.
 - **Test output**: the test processes get Xcode's environment (`NSUnbufferedIO`, `OS_ACTIVITY_DT_MODE`, the

@@ -107,6 +107,10 @@ SUPER = {
     "TestFailureIssueSummary": ["IssueSummary"],
 }
 
+# Xcode's note on each launch: how it gets the process's output. True here too: os_log is mirrored to stderr
+# (OS_ACTIVITY_DT_MODE) and stdout / stderr are read from the files they go to. (Xcode also launches suspended and
+# resumes the process; x86sim test launches it running, so those two notes are left out.)
+CONSOLE_POLICY = "Console logging policy: Mirror os_logs to std:err, and read stdio from File Descriptors"
 PLATFORMS = {   # x86sim platform -> (platform identifier, description, sdk prefix, OS name)
     "ios": ("com.apple.platform.iphonesimulator", "iOS Simulator", "iphonesimulator", "iOS"),
     "tvos": ("com.apple.platform.appletvsimulator", "tvOS Simulator", "appletvsimulator", "tvOS"),
@@ -1087,7 +1091,8 @@ class Writer:
                           messages=notes(["Launching %s" % (t["name"] if not ln.get("bid") else what),
                                           "Launching from %s" % ln.get("path"),
                                           "Successfully launched %s" % t["name"]]
-                                         + (["Process with pid %s launched" % ln["pid"]] if ln.get("pid") else []))))
+                                         + (["Process with pid %s launched" % ln["pid"]] if ln.get("pid") else [])
+                                         + [CONSOLE_POLICY])))
             first = min([start] + ([ins[0]] if ins else []))
             subs.append(O("ActivityLogSection", domainType=S("com.apple.dt.IDE.LogSection"), title=S("Launch %s" % t["name"]),
                           startTime=T(first), duration=D(start + float(ln.get("duration") or 0) - first),
@@ -1096,7 +1101,9 @@ class Writer:
             tg = ln.get("target")
             if tg:
                 app = os.path.splitext(os.path.basename(tg["path"]))[0]
-                for x in sorted(self.app_launches(t, tg["bid"])):
+                pids = (t.get("app_output") or {}).get("pids") or []
+                for k, x in enumerate(sorted(self.app_launches(t, tg["bid"]))):
+                    pid = pids[k] if k < len(pids) else None
                     subs.append(O("ActivityLogSection", domainType=S("com.apple.dt.IDE.LogSection"), title=S("Launch %s" % app),
                                   startTime=T(x[0]), duration=D(x[1] - x[0]), result=S("succeeded"), messages=notes(dev),
                                   attachments=[], subsections=[
@@ -1108,7 +1115,8 @@ class Writer:
                           title=S("Launching %s" % app), startTime=T(x[0]), duration=D(x[1] - x[0]), result=S("succeeded"),
                           subsections=[], attachments=[], commandDetails=S(""), emittedOutput=S(""), exitCode=I(0),
                           messages=notes(["Launching %s" % tg["bid"], "Launching from %s" % tg["path"],
-                                          "Successfully launched %s" % app]))]))
+                                          "Successfully launched %s" % app]
+                                         + (["Process with pid %s launched" % pid] if pid else []) + [CONSOLE_POLICY]))]))
         if not subs:
             return None
         t0 = min(float(t["launch"].get("install", [t["launch"]["time"]])[0] if t["launch"].get("install") else t["launch"]["time"])
@@ -1117,7 +1125,27 @@ class Writer:
         return O("ActivityLogSection", domainType=S("Xcode.IDEActivityLogDomainType.LaunchLog"), title=S("Launch actions"),
                  startTime=T(t0), duration=D(t1 - t0), result=S("succeeded"), subsections=subs, messages=[], attachments=[])
 
-    def coverage_log(self, cov):
+    @staticmethod
+    def profile_sources(targets):
+        """Xcode's "Downloading profiles for <process> from N directories": each instrumented process with a profile
+        directory per launch (the xctest tool for logic tests, a hosted test's app, a UI test's runner and its app at
+        each XCUIApplication launch), the ones launched fewest times first (Xcode 27.2's order for XCTestDemo)"""
+        counts = {}
+        for t in targets:
+            ln = t.get("launch") or {}
+            if not ln:
+                continue
+            key = ln.get("bid") or "xctest command-line tool"
+            counts[key] = counts.get(key, 0) + 1
+            tg = ln.get("target")
+            if tg:
+                n = len((t.get("app_output") or {}).get("pids") or []) or len(Writer.app_launches(t, tg["bid"]))
+                if n:
+                    counts[tg["bid"]] = counts.get(tg["bid"], 0) + n
+        order = list(counts)
+        return sorted(counts.items(), key=lambda kv: (kv[1], order.index(kv[0])))
+
+    def coverage_log(self, cov, targets=()):
         """Xcode's "Generating coverage report" steps (from x86sim test's coverage record): the profiles, their merge
         with llvm-profdata, the source files with line coverage, an entry per product"""
         if not cov or not cov.get("started") or not cov.get("products"):
@@ -1136,7 +1164,9 @@ class Writer:
         t0, tm, t1 = float(cov["started"]), float(cov.get("merged") or cov["started"]), float(cov.get("finished") or cov["started"])
         files = sorted({f["file"] for p in cov["products"] for f in p.get("files") or []})
         ver = " (%s)" % cov["profdata_version"] if cov.get("profdata_version") else ""
-        subs = [step("Downloading profiles from %s" % self.di["name"], t0, t0),
+        dl = ["Downloading profiles for %s from %d director%s" % (k, n, "y" if n == 1 else "ies")
+              for k, n in self.profile_sources(targets)]
+        subs = [step("Downloading profiles from %s" % self.di["name"], t0, t0, dl),
                 step("Merging %d profiles using llvm-profdata%s" % (cov.get("profiles") or 0, ver), t0, tm, details=False),
                 step("Pre-processing target built products", tm, tm),
                 step("Processing source file data", tm, t1,
@@ -1242,7 +1272,7 @@ class Writer:
             runs.setdefault(t.get("configuration") or RUN_NAME, []).append(self.testable(t, at))
             logs.append(self.log_section(t, at))
             clock = at + float(t.get("duration") or 0)
-        launches, covlog = self.launch_actions(targets), self.coverage_log(s.get("coverage"))
+        launches, covlog = self.launch_actions(targets), self.coverage_log(s.get("coverage"), targets)
         if covlog:
             logs.insert(0, covlog)
         if launches:

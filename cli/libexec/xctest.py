@@ -2287,10 +2287,15 @@ class Runner:
             outs = sorted((os.path.join(appout, f) for f in os.listdir(appout)), key=os.path.getmtime)
             if outs:
                 res["app_output"] = {"bid": tbid, "path": os.path.join(self.out, stem + ".app.log")}
+                pids = []
                 with open(res["app_output"]["path"], "w") as f:
                     for o in outs:
                         with open(o, errors="replace") as g:
-                            f.write(g.read())
+                            text = g.read()
+                        f.write(text)
+                        m = re.match(r"Standard output and standard error from \S+ with process ID (\d+)", text)
+                        pids.append(int(m.group(1)) if m else None)
+                res["app_output"]["pids"] = pids   # each launch's process (the action log's "Process with pid N")
             shutil.rmtree(appout, ignore_errors=True)
         sess = os.path.join(att, "session.log")
         res["session_log"] = os.path.join(self.out, stem + ".session.log")
