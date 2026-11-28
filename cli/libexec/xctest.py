@@ -913,6 +913,7 @@ def selection(t, only, skip, names, strict=False):
 
 # an XCTest failure without a location (a thrown error, when XCTest cannot symbolicate the throw in-process)
 R_UNLOCATED = re.compile(r"^<unknown>:0: error: -\[(\S+) (\S+)\] : (.*)$")
+R_UNLOCATED_XFAIL = re.compile(r"^Expected failure in -\[(\S+) (\S+)\]: (.*)$")
 # XCTest's own check of a test's execution time allowance (-test-timeouts-enabled YES), and its os_log copy
 R_ALLOWANCE = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' exceeded execution time allowance of (.+?)\. The test may have hung")
 R_ALLOWANCE_LOG = re.compile(r"^\S+ \S+ \S+\[\d+:\d+\] \[Default\] Test Case '-\[\S+ \S+\]' exceeded execution time allowance")
@@ -1937,6 +1938,11 @@ class Runner:
                         loc = locate(m.group(1), m.group(2))
                         if loc:
                             s = "%s:%d: error: -[%s %s] : %s" % (loc[0], loc[1], m.group(1), m.group(2), m.group(3))
+                    m = R_UNLOCATED_XFAIL.match(s)
+                    if m and locate:   # (the same for an XCTExpectFailure matched by a thrown error: file name only)
+                        loc = locate(m.group(1), m.group(2), True)
+                        if loc:
+                            s = "%s:%d: %s" % (os.path.basename(loc[0]), loc[1], s)
                     m = R_ALLOWANCE.match(s)
                     if m and kill and not getattr(parser, "hung", None):
                         # past its execution time allowance: Xcode ends the test process (after a spindump) and
@@ -2203,7 +2209,7 @@ class Runner:
                             "output": self.a["enum_output"]}
         return s
 
-    def throw_site(self, issues, cls, name):
+    def throw_site(self, issues, cls, name, expected=False):
         """(file, line) of the last issue recorded without a location for -[cls name] (libsimswt's issue stacks, as
         issue_stacks() reads them): where the error was thrown, else None"""
         try:
@@ -2217,7 +2223,8 @@ class Runner:
                 e = json.loads(ln)
             except ValueError:
                 continue
-            if e.get("test") in (short, "-[%s %s]" % (cls, name)) and not e.get("file") and not e.get("expected"):
+            if e.get("test") in (short, "-[%s %s]" % (cls, name)) and not e.get("file") and \
+                    bool(e.get("expected")) == expected:
                 return throw_location(e.get("frames") or [], self.root)
         return None
 
@@ -2470,7 +2477,7 @@ class Runner:
             with open(log, "wb") as raw:
                 how = self.wait(parser, outf, self.a["timeout"], alive, raw, label,
                                 kill=(lambda: self.simctl.request("kill", pid=pid)) if pid and pid > 0 else None,
-                                locate=lambda c, n: self.throw_site(swt_issues, c, n))
+                                locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
