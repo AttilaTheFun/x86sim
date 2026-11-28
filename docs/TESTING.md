@@ -184,6 +184,10 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   policy, resume and per-app profile download lines), and a Swift Testing test's summary is its own last line
   (Xcode's, as Swift Testing runs tests in parallel, is often another test's). How often a UI test's "Waiting …" activity re-checks before it times out
   depends on timing, so a slow host can record a different count than Apple's.
+- **Test output**: the test processes get Xcode's environment (`NSUnbufferedIO`, `OS_ACTIVITY_DT_MODE`, the
+  `RUN_DESTINATION_DEVICE_*` variables, …; not `XCTestSessionIdentifier`, which makes XCTest wait for Xcode), so
+  `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
+  Xcode, logic tests too. Thread ids in those lines are the process id.
 - **Selection**: `x86sim test` takes a bare `--only-testing Class` / `--skip-testing Class` (no target) for that
   class in every target. The `xcodebuild` stand-in follows Xcode: an `-only-testing` whose first part is no test
   target is refused ("Tests in the target “X” can’t be run because “X” isn’t a member of the specified test plan or

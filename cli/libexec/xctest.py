@@ -1731,6 +1731,26 @@ class Runner:
         self.install_times[app] = (t0, time.time())
         return bid, path
 
+    def xcode_env(self):
+        """What Xcode 27.2 adds to every test process's environment (its action log's "Environment variables"):
+        unbuffered stdio (NSUnbufferedIO: print lands among XCTest's lines, not at the exit), the run destination, the
+        Core Animation / SQLite / Swift backtrace settings. Left out: XCTestSessionIdentifier (XCTest then waits for
+        Xcode's IDE session and exits: "Failed to establish connection to the IDE"), libRPAC's PERFC_* and
+        XCTestBundleInjectPath (Xcode's performance-diagnostics libraries, not loaded here)."""
+        if getattr(self, "_xcode_env", None) is None:
+            import xcresult
+            di = xcresult.device_info({"platform": self.plat, "device": self.dev, "runtime": self.rt,
+                                       "phone": self.phone})
+            self._xcode_env = {
+                "NSUnbufferedIO": "YES", "TERM": "dumb",
+                "RUN_DESTINATION_DEVICE_UDID": di["udid"], "RUN_DESTINATION_DEVICE_NAME": di["name"],
+                "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": di["platform"],
+                "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0", "CA_DEBUG_TRANSACTIONS": "0",
+                "SQLITE_ENABLE_THREAD_ASSERTIONS": "1", "SWIFT_BACKTRACE": "enable=no",
+                "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore", "NSApplicationQuitWithoutSuddenTermination": "YES",
+                "IDE_CHOSEN_LOGGING_METHOD": "1"}
+        return self._xcode_env
+
     def device_ids(self):
         """(model code, platform identifier) of the device, as a baseline's targetDevice names it"""
         import xcresult
@@ -1841,6 +1861,8 @@ class Runner:
         if ins:
             env["DYLD_INSERT_LIBRARIES"] = ":".join(ins)
         env.setdefault("OS_ACTIVITY_DT_MODE", "YES")
+        for k, v in self.xcode_env().items():
+            env.setdefault(k, v)
         env.update(self.profile_env(t["_name"]))
         for k in [k for k in env if k.startswith("DYLD_")]:
             env["X86SIM_A64_GENV_" + k] = env[k]
@@ -2707,6 +2729,7 @@ def multi_line(s, where, parallel=False):
 def xcodebuild_report(s, action, p):
     """xcodebuild's own closing lines (Xcode 27.2): where the result bundle is, the failing tests as it names them
     (XCTest's "Class.test()", Swift Testing's "<innermost suite>.test()" or the function alone), its verdict"""
+    p("")   # (Xcode 27.2: a blank line after the tests' output, every run)
     p("Test session results, code coverage, and logs:")
     p("\t%s" % (s.get("result_bundle") or s["out"]))
     p("")
