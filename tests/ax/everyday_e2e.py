@@ -3,6 +3,9 @@
 
   check      host_check (aot=false): ready, the host checks there (Darling, GPU for phones, runtimes) and the phone
              listed as running with SpringBoard answering
+  documents  sim_documents add puts a file and a folder into the Files app's On My iPhone, list shows them (with the
+             folder's file), Files shows the file and opens it (Quick Look shows its text), remove deletes it and Files
+             no longer lists it
   hung       SpringBoard stopped (SIGSTOP by its pid, SIGCONT after): phones_list reports the phone unresponsive (not
              running), a tool failing on it says so and names sim_restart; back to running once it answers
 
@@ -89,6 +92,44 @@ class Run:
         self.check("check: this phone running, SpringBoard answering", bool(me) and me[0]["state"] == "running" and me[0]["responsive"] is True, json.dumps(me)[:300])
         self.check("check: short text lines", "ready: a phone can boot here" in st.get("text", ""), st.get("text", "")[-200:])
 
+    # -- documents
+    def documents(self):
+        # a clean storage: what earlier runs left would push the files out of view
+        _, st, _, _ = self.m.call("sim_documents", action="list")
+        for e in (st or {}).get("entries", []):
+            if "/" not in e["path"]:
+                self.m.call("sim_documents", action="remove", path=e["path"])
+        src = os.path.join(self.out, "docsrc")
+        shutil.rmtree(src, ignore_errors=True)
+        os.makedirs(os.path.join(src, "Reports"))
+        with open(os.path.join(src, "x86sim notes.txt"), "w") as f:
+            f.write("documents check text\n")
+        with open(os.path.join(src, "Reports", "q1.txt"), "w") as f:
+            f.write("q1\n")
+        for p in ("x86sim notes.txt", "Reports"):
+            self.m.call("sim_documents", action="remove", path=p)
+        text, st, err, _ = self.m.call("sim_documents", action="add", paths=[os.path.join(src, "x86sim notes.txt"), os.path.join(src, "Reports")])
+        self.check("documents: added", not err and len((st or {}).get("added", [])) == 2, text[:200])
+        _, st, err, _ = self.m.call("sim_documents", action="list")
+        paths = [e["path"] for e in (st or {}).get("entries", [])]
+        self.check("documents: listed with the folder's file", {"x86sim notes.txt", "Reports", "Reports/q1.txt"} <= set(paths), str(paths))
+        ok, text = self.files_home()
+        text, _, err, _ = self.m.call("wait_for", target="x86sim notes", timeout=15)
+        self.check("documents: Files lists it", not err, text[:200])
+        self.m.call("tap", target="x86sim notes")
+        text, _, err, _ = self.m.call("wait_for", target="documents check text", timeout=15)
+        self.check("documents: Files opens it", not err, text[:200])
+        self.m.call("tap", target="id:QLOverlayDoneButtonAccessibilityIdentifier")
+        text, st, err, _ = self.m.call("sim_documents", action="remove", path="x86sim notes.txt")
+        self.check("documents: removed", not err, text[:200])
+        _, st, _, _ = self.m.call("sim_documents", action="list")
+        self.check("documents: gone from the list", "x86sim notes.txt" not in [e["path"] for e in (st or {}).get("entries", [])])
+        text, _, err, _ = self.m.call("wait_for", target="x86sim notes", gone=True, timeout=15)
+        self.check("documents: Files no longer lists it", not err, text[:200])
+        self.m.call("sim_documents", action="remove", path="Reports")
+        text, _, err, _ = self.m.call("sim_documents", action="remove", path="../etc")
+        self.check("documents: a path outside refused", err, text[:200])
+
     # -- hung
     def hung(self):
         pid = self.springboard_pid()
@@ -130,7 +171,7 @@ def main():
     r = Run(m, a.out)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name, fn in [("check", r.check_host), ("hung", r.hung)]:
+        for name, fn in [("check", r.check_host), ("documents", r.documents), ("hung", r.hung)]:
             if not only or name in only:
                 fn()
     finally:

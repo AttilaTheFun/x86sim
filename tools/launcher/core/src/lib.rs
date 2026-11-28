@@ -32,6 +32,7 @@ pub mod hot;
 pub mod instance;
 /// SpringBoard liveness: a phone whose shell stopped answering is "hung"
 pub mod liveness;
+pub mod documents;
 pub mod key;
 pub mod keymap;
 pub mod logs;

@@ -187,6 +187,10 @@ Apps (as xcrun simctl install/uninstall/launch)
                        the host's GPUs and the one the device renders on (Metal through the GPU helper, mtlvk); set
                        picks it for the next start: auto, cpu (no GPU: lavapipe), or a GPU by name (nvidia, amd), id
                        or list index. Devices on the same GPU share one helper (launcher: Advanced > GPU; MCP sim_gpu)
+  documents [PHONE] [list] [--folder F] [--json] | add PATH... [--folder F] | remove PATH
+                       the Files app's On My iPhone (the device's local File Provider storage): what it holds, copy
+                       files or folders into it, delete one (names match in any Unicode normalization; MCP
+                       sim_documents)
   net [PHONE] capture APP on|off [--relaunch] | log [APP] [--filter F] [--since S] [--follow S] | show ID | clear
   net [PHONE] mock add URL [--status N] [--body B|--body-file F] [--latency MS] [--fail KIND] | mock list|remove ID|clear
                        an app's network traffic (URLSession requests with headers, bodies, timings; other stacks as
@@ -337,6 +341,12 @@ case $c in
 		if [ $# -ge 1 ] && case $1 in list|ls|set|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		ax gpu "$@" ;;
+	documents|docs)
+		# the Files app's On My iPhone (x86sim-ax documents, core documents.rs); a leading <device> as for gpu
+		. "$X/cli/lib/pickdevice.sh"
+		if [ $# -ge 1 ] && case $1 in list|ls|add|remove|rm|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
+		export X86SIM_DEVICE
+		ax documents "$@" ;;
 	net)
 		# network capture of native apps (x86sim-ax net, core net.rs); a leading <device> as for keyboard
 		. "$X/cli/lib/pickdevice.sh"
