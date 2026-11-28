@@ -209,7 +209,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   tree equal to Xcode's; Xcode also attaches the crash report).
 - **Language and region** (`--test-language L`, `--test-region R`; the stand-in's `-testLanguage` / `-testRegion`
   with a scheme): the test process gets Xcode's `-AppleLanguages (L)`, `-AppleTextDirection` and `-AppleLocale`
-  arguments (Xcode 27.2 applies them to a scheme's run only, not to an `-xctestrun` given on the command line).
+  arguments, and so does the app a UI test launches (XCTestConfiguration's `targetApplicationArguments`, as Xcode);
+  Xcode 27.2 applies them to a scheme's run only, not to an `-xctestrun` given on the command line.
 - **A crashing test**: as Xcode, the test fails ("Crash: <process> at …"), "Restarting after unexpected exit, crash,
   or test timeout; summary will include totals from previous launches." and a new test process runs the tests
   that had not run (libsimshim lists the ones XCTest planned); the bundle has every launch's results, the action log

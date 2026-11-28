@@ -2694,6 +2694,8 @@ class Runner:
         loc = locale_args(self.a.get("test_language"), self.a.get("test_region"), self.data)
         for t in targets if loc else ():
             t["CommandLineArguments"] = list(t.get("CommandLineArguments") or []) + loc
+            if t.get("UITargetAppPath"):   # (and the app a UI test launches: XCTestConfiguration's targetApplicationArguments)
+                t["UITargetAppCommandLineArguments"] = list(t.get("UITargetAppCommandLineArguments") or []) + loc
         t0 = time.time()
         err = start_error(self.a, self.names)
         if not err and self.a.get("enumerate"):
