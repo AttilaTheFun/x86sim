@@ -3085,7 +3085,9 @@ def xcodebuild_report(s, action, p):
     names, seen = [], set()   # each failing test once per failure (a test plan runs it once per configuration)
     system = ["%s (%s)" % (r["system_failure"]["name"], r["system_failure"]["message"])
               for r in s["targets"] if r.get("system_failure")]
-    for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if t["result"] == "failed" and not t.get("system")):
+    def failed_once(t):   # (Xcode 27.2 lists a test that failed in any run, a retried flaky one too)
+        return t["result"] == "failed" or any(i.get("result") == "failed" for i in t.get("iterations") or [])
+    for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if failed_once(t) and not t.get("system")):
         if t.get("swift_testing"):
             n = ".".join((t.get("suite") or [])[-1:] + [t["name"]])
         else:
