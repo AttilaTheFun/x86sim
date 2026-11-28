@@ -10,6 +10,9 @@
              expect with the composed (NFC) text find it (accents, and a Hangul + Japanese name)
   install    app_install of an archive holding the .app (a .tar.gz, as cloud builds hand out) and of an http URL of a
              .zip (served here; downloaded into ~/.cache/x86sim/downloads); each installed and uninstalled
+  signin     Sign in with Apple (tests/apps/x86signin): the request brings up Apple's "Sign in to your Apple Account"
+             alert (no account on the device), Close answers it (ASAuthorizationError 1000, as on Apple's simulator)
+             instead of an immediate error 1000 with no alert
   hung       SpringBoard stopped (SIGSTOP by its pid, SIGCONT after): phones_list reports the phone unresponsive (not
              running), a tool failing on it says so and names sim_restart; back to running once it answers
 
@@ -202,6 +205,21 @@ class Run:
         self.check("install: downloaded into the user's cache", any(f == "ci-artifact.zip" for _, _, fs in os.walk(cache) for f in fs), cache)
         self.m.call("app_uninstall", bundle_id=bid)
 
+    # -- signin
+    def signin(self):
+        bid = "com.x86sim.test.x86signin"
+        text, _, err, _ = self.m.call("app_install", path=os.path.join(APPS, "x86signin.app"))
+        self.check("signin: installed", not err, text[:200])
+        self.m.call("app_terminate", bundle_id=bid)
+        self.m.call("app_launch", bundle_id=bid)
+        text, _, err, dt = self.m.call("wait_for", target="Sign in to your Apple Account", timeout=20)
+        self.check("signin: Apple's no-account alert", not err, "%.1f s %s" % (dt, text[:200]))
+        self.m.call("tap", target="Close")
+        text, _, err, _ = self.m.call("wait_for", target="after the alert", timeout=15)
+        self.check("signin: Close answers the request (1000 after the alert, as Apple)", not err, text[:300])
+        self.m.call("app_terminate", bundle_id=bid)
+        self.m.call("app_uninstall", bundle_id=bid)
+
     # -- hung
     def hung(self):
         pid = self.springboard_pid()
@@ -243,7 +261,7 @@ def main():
     r = Run(m, a.out)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name, fn in [("check", r.check_host), ("documents", r.documents), ("text", r.text), ("install", r.install), ("hung", r.hung)]:
+        for name, fn in [("check", r.check_host), ("documents", r.documents), ("text", r.text), ("install", r.install), ("signin", r.signin), ("hung", r.hung)]:
             if not only or name in only:
                 fn()
     finally:
