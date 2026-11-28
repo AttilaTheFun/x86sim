@@ -70,6 +70,9 @@ Options:
                           split each target's classes over N worker processes (xcodebuild -parallel-testing-enabled,
                           -parallel-testing-worker-count; default 2; the .xctestrun's ParallelizationEnabled turns it
                           on): logic tests run at once, tests hosted in an app and UI tests the others on clones
+  --collect-test-diagnostics on-failure|never
+                          on a failure (the default) the result bundle's diagnostics also have the device's logs and
+                          the host's version (simctl_diagnostics, as xcodebuild -collect-test-diagnostics); never: not
   --enumerate-tests       list the tests the run would run instead of running them (xcodebuild -enumerate-tests):
                           every test of each selected target, the others "(disabled)"; with
                           --enumeration-style flat|hierarchical, --enumeration-format text|json,
@@ -1994,7 +1997,8 @@ class Runner:
         res["tests"] = sorted([x for r in runs for x in r["tests"]], key=lambda x: (x.get("started") or 0))
         res["attachments"] = [x for r in runs for x in r.get("attachments") or []]
         res["logs"] = [r["log"] for r in runs]
-        res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"]} for g, r in zip(groups, runs)]
+        res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"], "device": r.get("device_name")}
+                          for g, r in zip(groups, runs)]
         res["duration"] = round(time.monotonic() - t0, 3)
         errs = [r["error"] for r in runs if r.get("error")]
         if errs:
@@ -2045,7 +2049,10 @@ class Runner:
             try:
                 with open(js) as f:
                     sm = json.load(f)
-                return next((r for r in sm["targets"] if r["name"] == t["_name"]), None)
+                r = next((r for r in sm["targets"] if r["name"] == t["_name"]), None)
+                if r:
+                    r["device_name"] = label   # (the scheduling log's worker: "Clone 1 of <phone>")
+                return r
             except (OSError, ValueError, KeyError):
                 return None
         try:
@@ -2111,6 +2118,8 @@ class Runner:
                             "targets": tree, "style": self.a["enum_style"], "format": self.a["enum_format"],
                             "output": self.a["enum_output"]}
         return s
+
+    def run_relaunching(self, t, **kw):
         """A target's run, relaunched after its test process crashed with the tests it had not run yet, as Xcode
         ("Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous
         launches."): the crashed test failed ("Crash: ..."), the runs are one result (logs per launch)"""
@@ -3041,7 +3050,7 @@ def parse(argv):
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
          "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
          "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
-         "parallel_workers": None, "enumerate": False, "enum_style": "hierarchical", "enum_format": "text",
+         "parallel_workers": None, "collect_diagnostics": "on-failure", "enumerate": False, "enum_style": "hierarchical", "enum_format": "text",
          "enum_output": "-", "test_language": None, "test_region": None, "record_baselines": False, "baselines_project": None,
          "console_device": None, "worker_child": False}
     it = iter(argv)
@@ -3091,6 +3100,8 @@ def parse(argv):
             a["parallel"] = val().upper() in ("YES", "1", "TRUE") if "=" in x else True
         elif k == "--parallel-workers":
             a["parallel_workers"] = int(val())
+        elif k == "--collect-test-diagnostics":
+            a["collect_diagnostics"] = val()
         elif k == "--enumerate-tests":
             a["enumerate"] = True
         elif k == "--enumeration-style":
@@ -3398,6 +3409,7 @@ def run_on_device(a, blog):
         s["build"] = "succeeded"   # the result bundle's build action (xcodebuild test built the products)
     if blog:
         s["build_log"], s["build_issues"] = blog.get("log"), blog.get("issues") or []
+    s["collect_diagnostics"] = a["collect_diagnostics"]
     if a.get("spm_project"):   # the package: the .xcresult's project and scheme, as Xcode names them
         s.setdefault("project", a["spm_project"])
     if a["record_baselines"]:

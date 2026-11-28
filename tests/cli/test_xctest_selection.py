@@ -175,6 +175,12 @@ class Enumeration(unittest.TestCase):
         self.assertEqual((c[1]["disabled"], c[0]["children"][1]["disabled"]), (True, True))
 
 
+class RunnerShape(unittest.TestCase):
+    def test_runner_methods(self):   # (an edit once dropped run_relaunching's def: every run failed)
+        for m in ("run", "run_target", "run_relaunching", "run_repeated", "run_parallel", "run_on_clones", "enumerate"):
+            self.assertTrue(callable(getattr(X.Runner, m, None)), m)
+
+
 MANIFEST = """client:
   name: basic
 commands:

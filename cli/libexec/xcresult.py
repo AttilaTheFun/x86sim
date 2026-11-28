@@ -1211,8 +1211,106 @@ class Writer:
                               ("file", self.st.put(self.output({"log": ao["path"]}).encode()))))
             if files:
                 outer, inner = self.diag_dirs(t)
-                ents.append((outer, ("dir", self.st.directory([(inner, ("dir", self.st.directory(files)))]))))
+                sched = self.scheduling_log(t)
+                ents.append((outer, ("dir", self.st.directory(
+                    [(inner, ("dir", self.st.directory(files)))] +
+                    ([("scheduling.log", ("file", self.st.put(sched.encode())))] if sched else [])))))
+        extra = self.failure_diagnostics()
+        if extra:
+            ents.append(("simctl_diagnostics", ("dir", extra)))
         return self.st.directory(ents) if ents else None
+
+    def scheduling_log(self, t):
+        """Xcode's scheduling.log of a test target: each test process ("worker") it ran, when it was up, how the
+        tests went to it (one process: "driven by the test process"; parallel workers: a class at a time), when it
+        ended. From x86sim test's launch records (the process's pid, its device)."""
+        def ts(x):
+            return time.strftime("%Y-%m-%d %H:%M:%S +0000", time.gmtime(float(x)))
+        name, udid = self.di["name"], self.di["udid"]
+        workers = t.get("workers")
+        out = []
+        if workers:
+            ws = []
+            for k, w in enumerate(workers):
+                dev = w.get("device") or name
+                tag = "<XCTHTestRunner: 0x%010x, PID: %%s, device: %s (%s)>" % (
+                    int(hashlib.sha256(("%s %s %d" % (t["name"], dev, k)).encode()).hexdigest()[:8], 16) << 4, dev,
+                    w.get("udid") or udid)
+                ws.append((tag, w))
+            t0 = float(t.get("started") or self.t0)
+            for tag, w in ws:
+                out.append("%s: Received worker from worker provider: %s" % (ts(t0), tag % 0))
+            for tag, w in ws:
+                out.append("%s: Worker %s finished bootstrapping" % (ts(t0), tag % w.get("pid")))
+            out.append("%s: Parallelization enabled; test execution driven by the IDE" % ts(t0))
+            for tag, w in ws:
+                for c in w.get("classes") or []:
+                    out.append("%s: Dispatching tests <XCTTestIdentifier container, class [\"%s\"]> to worker: %s" % (
+                        ts(t0), c, tag % w.get("pid")))
+            end = t0 + float(t.get("duration") or 0)
+            out.append("%s: Scheduler finished dispatching test classes" % ts(end))
+            for tag, w in ws:
+                out.append("%s: Worker %s finished successfully" % (ts(end), tag % w.get("pid")))
+        else:
+            lns = [x for x in (t.get("launches") or [t.get("launch")]) if x]
+            if not lns:
+                return None
+            end = float(t.get("started") or self.t0) + float(t.get("duration") or 0)
+            for k, ln in enumerate(lns):
+                tag = "<XCTHTestRunner: 0x%010x, PID: %%s, device: %s (%s)>" % (
+                    int(hashlib.sha256(("%s %d" % (t["name"], k)).encode()).hexdigest()[:8], 16) << 4, name, udid)
+                up = float(ln["time"]) + float(ln.get("duration") or 0)
+                out.append("%s: Received worker from worker provider: %s" % (ts(ln["time"]), tag % 0))
+                out.append("%s: Worker %s finished bootstrapping" % (ts(up), tag % ln.get("pid")))
+                out.append("%s: Parallelization disabled; test execution driven by the test process" % ts(up))
+                if k + 1 < len(lns):   # it crashed: the next launch runs the tests left
+                    out.append("%s: Worker %s finished with failure" % (ts(lns[k + 1]["time"]), tag % ln.get("pid")))
+                else:
+                    out.append("%s: Worker %s finished successfully" % (ts(end), tag % ln.get("pid")))
+        out.append("%s: Finished executing tests (cancelled: No)" % ts(float(t.get("started") or self.t0) +
+                                                                       float(t.get("duration") or 0)))
+        return "\n".join(out) + "\n"
+
+    def failure_diagnostics(self):
+        """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: what simctl diagnose gathers
+        that x86Sim has: the device's logs (<UDID>/logs: its Library/Logs, CrashReporter and system.log as on Apple's
+        simulator), the host's version, what was gathered (diagnose.log). Not the system log archive (Apple's
+        <UDID>/system.logarchive) nor the Mac's own diagnostic reports."""
+        s = self.s
+        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or s.get("result") == "passed":
+            return None
+        dev = s.get("device")
+        logs = os.path.join(dev, "data", "Library", "Logs") if dev else None
+        if not logs or not os.path.isdir(logs):
+            return None
+        budget = [64 * 1024 * 1024]   # (a device's logs can grow: at most 64 MB of them)
+
+        def tree(d):
+            ents = []
+            for n in sorted(os.listdir(d)):
+                p = os.path.join(d, n)
+                if os.path.islink(p):
+                    continue
+                if os.path.isdir(p):
+                    sub = tree(p)
+                    if sub:
+                        ents.append((n, ("dir", sub)))
+                elif os.path.isfile(p) and os.path.getsize(p) <= budget[0]:
+                    budget[0] -= os.path.getsize(p)
+                    oid, _ = self.st.file(p)
+                    ents.append((n, ("file", oid)))
+            return self.st.directory(ents) if ents else None
+        logs_dir = tree(logs)
+        u = platform.uname()
+        host = "Software:\n\n    System Software Overview:\n\n      System Version: %s %s\n      Kernel Version: %s %s\n" % (
+            u.system, u.version, u.system, u.release)
+        what = "%s %s (%s) - %s (%s)" % (PLATFORMS.get(s.get("platform") or "ios", PLATFORMS["ios"])[3],
+                                          self.di["version"], self.di["build"], self.di["name"], self.di["udid"])
+        diag = "Gathering device info for %s\nGathering logs for %s\n" % (what, what)
+        ents = [("diagnose.log", ("file", self.st.put(diag.encode()))), ("host_version.log", ("file", self.st.put(host.encode())))]
+        if logs_dir:
+            ents.insert(0, (self.di["udid"], ("dir", self.st.directory([("logs", ("dir", logs_dir))]))))
+        return self.st.directory(ents)
 
     def write_failed_start(self):
         """Xcode's bundle of a test run refused before it started (x86sim test --xcodebuild's start_error: an
