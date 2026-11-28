@@ -40,6 +40,8 @@ mod mcp_devices;
 // ---- the GPU a device renders on: sim_gpu ----
 #[path = "mcp_parts/gpu.rs"]
 mod mcp_gpu;
+#[path = "mcp_parts/hostcheck.rs"]
+mod mcp_hostcheck;
 
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
@@ -171,6 +173,7 @@ fn tools() -> Value {
         v.iter_mut().for_each(mcp_devices::extend_terminate);
         v.extend(mcp_devices::tools(&phone));
         v.extend(mcp_gpu::tools(&phone));
+        v.extend(mcp_hostcheck::tools());
     }
     t
 }
@@ -363,6 +366,9 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         return r.map(Answer::Json);
     }
     if let Some(r) = mcp_gpu::call(name, a, &|| phone_of(a, &cfg)) {
+        return r.map(Answer::Json);
+    }
+    if let Some(r) = mcp_hostcheck::call(name, a) {
         return r.map(Answer::Json);
     }
     if name == "batch" {

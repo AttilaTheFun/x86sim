@@ -11,6 +11,7 @@
 //!   x86sim-aot [--jc DIR] gc                              the cleanup alone (AOT cache 1: appcache.rs)
 //!   x86sim-aot features list|get ID|set ID on|off|preset full|lean|minimal [--device DIR]
 //!   x86sim-aot sim status|start|stop|restart|show [--device DIR|NAME]   status: every phone
+//!   x86sim-aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
 //!   x86sim-aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
 //!   x86sim-aot runtime delete BUILD [--all] [--stop] [--yes] [--dry-run] [--json]   delete an installed OS version
 use anyhow::{bail, Context, Result};
@@ -236,6 +237,18 @@ fn run() -> Result<()> {
                     println!("preset {name} (restart the sim to apply)");
                 }
                 _ => bail!("features list|get|set|preset"),
+            }
+        }
+        "check" => {
+            // can a phone run here, what is missing (core hostcheck.rs; MCP host_check)
+            let r = x86sim_core::hostcheck::run(!args.iter().any(|a| a == "--no-aot"));
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r)?);
+            } else {
+                print!("{}", x86sim_core::hostcheck::text(&r));
+            }
+            if !r.ready {
+                std::process::exit(1);
             }
         }
         "setup" => {

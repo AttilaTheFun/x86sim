@@ -27,6 +27,7 @@ pub mod features;
 pub mod gpu;
 pub mod hid;
 pub mod host;
+pub mod hostcheck;
 pub mod hot;
 pub mod instance;
 /// SpringBoard liveness: a phone whose shell stopped answering is "hung"
