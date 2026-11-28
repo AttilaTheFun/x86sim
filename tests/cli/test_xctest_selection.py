@@ -154,9 +154,10 @@ class Selection(unittest.TestCase):
 
 
 class Enumeration(unittest.TestCase):
-    E = {"plan": "XCTestDemo", "targets": [{"name": "T", "classes": [
-        {"name": "C", "disabled": False, "tests": [{"name": "a()", "disabled": False}, {"name": "b()", "disabled": True}]},
-        {"name": "D", "disabled": True, "tests": [{"name": "c()", "disabled": True}]}]}]}
+    E = {"plan": "XCTestDemo", "targets": [{"name": "T", "kind": "target", "children": [
+        {"name": "C", "kind": "class", "disabled": False, "children": [
+            {"name": "a()", "kind": "test", "disabled": False}, {"name": "b()", "kind": "test", "disabled": True}]},
+        {"name": "D", "kind": "class", "disabled": True, "children": [{"name": "c()", "kind": "test", "disabled": True}]}]}]}
 
     def test_row22_text(self):
         self.assertEqual(X.enumeration_text(self.E, "hierarchical", "text"),
@@ -164,6 +165,21 @@ class Enumeration(unittest.TestCase):
                          "\t\tClass D (disabled)\n\t\t\tTest c() (disabled)\n")
         self.assertEqual(X.enumeration_text(self.E, "flat", "text"),
                          "Plan XCTestDemo\n\tT/C/a()\n\tT/C/b() (disabled)\n\tT/D/c() (disabled)")
+
+    def test_row22_swift_testing(self):   # spm-multi's GammaTests as Xcode 27.2 lists it
+        e = {"plan": "Multi", "targets": [{"name": "GammaTests", "kind": "target", "children": [
+            {"name": "Second", "kind": "class", "disabled": False, "children": [
+                {"name": "Inner", "kind": "suite", "disabled": False, "children": [
+                    {"name": "off()", "kind": "test", "disabled": False}]},
+                {"name": "check()", "kind": "test", "disabled": False}]},
+            {"name": "gammaOnly()", "kind": "test", "disabled": True}]}]}
+        self.assertEqual(X.enumeration_text(e, "hierarchical", "text"),
+                         "Plan Multi\n\tTarget GammaTests\n\t\tClass Second\n\t\t\tSuite Inner\n\t\t\t\tTest off()\n"
+                         "\t\t\tTest check()\n\t\tClass gammaOnly() (disabled)\n")
+        self.assertEqual(X.enumeration_text(e, "flat", "text"), "Plan Multi\n\tGammaTests/Second/Inner/off()\n"
+                         "\tGammaTests/Second/check()\n\tGammaTests/gammaOnly() (disabled)")
+        j = json.loads(X.enumeration_text(e, "hierarchical", "json"))["values"][0]["children"][0]["children"]
+        self.assertEqual((j[0]["children"][0]["kind"], j[1]["kind"], "children" in j[1]), ("suite", "test", False))
 
     def test_row22_json(self):
         j = X.enumeration_text(self.E, "flat", "json")

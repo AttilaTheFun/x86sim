@@ -190,6 +190,11 @@ static void xct_enumerate(const char* path)
 		fputc('\n', f);
 	}
 	fclose(f);
+	// and the Swift Testing tests (libsimswt, when x86sim test inserted it): X86SIM_SWT_LIST=<file>
+	const char* sl = getenv("X86SIM_SWT_LIST");
+	int (*swt_list)(const char*) = sl && *sl ? (int (*)(const char*)) dlsym(RTLD_DEFAULT, "x86sim_swt_list") : NULL;
+	if (swt_list)
+		swt_list(sl);
 	_exit(0);
 }
 
@@ -241,6 +246,9 @@ static void xct_plan(FILE* f, id test, Class suite)
 
 static void xct_suite_perform(id self, SEL sel, id run)
 {
+	const char* en = getenv("X86SIM_XCTEST_ENUMERATE");   // (before any test: also a bundle of Swift Testing tests only)
+	if (en && *en)
+		xct_enumerate(en);
 	static bool planned;
 	if (!planned && xct_dir) {
 		planned = true;

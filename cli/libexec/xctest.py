@@ -2100,9 +2100,13 @@ class Runner:
             if sel is None:
                 continue
             listing = os.path.join(self.work, "%s.tests" % re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]))
+            swt_listing = listing + ".swt"
+            env = {"X86SIM_XCTEST_ENUMERATE": dv(listing)}
+            if self.swt:   # (libsimswt lists the Swift Testing tests: Testing's own entry point, "listTests")
+                env["X86SIM_SWT_LIST"] = dv(swt_listing)
             quiet, self.a["quiet"] = self.a["quiet"], True
             try:
-                r0 = self.run_target(t, rerun=[], extra_env={"X86SIM_XCTEST_ENUMERATE": dv(listing)})
+                r0 = self.run_target(t, rerun=[], extra_env=env)
             finally:
                 self.a["quiet"] = quiet
             for f in (r0 or {}).get("log"), (r0 or {}).get("session_log"):   # the listing run's files: not a run
@@ -2112,29 +2116,75 @@ class Runner:
                 rows = [ln.split() for ln in open(listing).read().splitlines() if ln.strip()]
             except OSError:
                 rows = []
+            swt = []
+            try:
+                for ln in open(swt_listing):
+                    try:
+                        j = json.loads(ln)
+                    except ValueError:
+                        continue
+                    if j.get("kind") == "test" and isinstance(j.get("payload"), dict):
+                        swt.append(j["payload"])
+            except OSError:
+                pass
             only, skip = sel
 
-            def match(ids, cls, test):
+            def norm(x):
+                return re.sub(r"\(\)$", "", x)
+
+            def match(ids, path):   # a selection's identifier names this test or a suite / class above it
                 for i in ids:
-                    p = [x for x in i.split("/") if x]
-                    if p and p[0] == cls and (len(p) == 1 or re.sub(r"\(\)$", "", p[1]) == test):
+                    p = [norm(x) for x in i.split("/") if x]
+                    if p and [norm(x) for x in path[:len(p)]] == p:
                         return True
                 return False
-            classes = []
-            for r in rows:
-                full, cls, tests = r[0], r[0].split(".")[-1], r[2:]
-                swift = "." in full   # a Swift class (Module.Class): its tests named with "()", as Xcode
-                items = [{"name": x + ("()" if swift else ""),
-                          "disabled": bool((only and not match(only, cls, x)) or match(skip, cls, x))}
-                         for x in sorted(tests)]
-                classes.append({"name": cls, "tests": items, "disabled": all(i["disabled"] for i in items)})
-            tree.append({"name": t["_name"], "classes": sorted(classes, key=lambda c: c["name"])})
+            root = {"children": {}}
+
+            def add(path, kind):   # path under the target: [class / suite ..., test]
+                node = root
+                for k, part in enumerate(path):
+                    last = k == len(path) - 1
+                    node = node["children"].setdefault(part, {
+                        "name": part, "children": {},
+                        "kind": kind if last else ("class" if k == 0 else "suite")})
+                if not node["children"]:
+                    node["disabled"] = bool((only and not match(only, path)) or match(skip, path))
+            for r in rows:   # XCTest: class, its tests (a Swift class, Module.Class: tests named with "()", as Xcode)
+                full, cls = r[0], r[0].split(".")[-1]
+                for x in r[2:]:
+                    add([cls, x + ("()" if "." in full else "")], "test")
+            mods = {t["_name"]} | set(t.get("_modules", ()))
+            for p in swt:   # Swift Testing: suites (nested: "suite") and functions, from their ids
+                comps = [c for c in (p.get("id") or "").split("/") if c]
+                if comps and re.search(r"\.swift:\d+:\d+$", comps[-1]):
+                    comps = comps[:-1]   # (a function's id ends with its source location)
+                if not comps or "." not in comps[0] or comps[0].split(".", 1)[0] not in mods:
+                    continue
+                comps[0] = comps[0].split(".", 1)[1]
+                if p.get("kind") == "suite":
+                    node = root
+                    for k, part in enumerate(comps):
+                        node = node["children"].setdefault(part, {"name": part, "children": {},
+                                                                  "kind": "class" if k == 0 else "suite"})
+                else:
+                    add(comps, "test")
+
+            def finish(node):   # sorted children (ASCII, as Xcode), a class / suite disabled when all its tests are
+                kids = [finish(c) for _, c in sorted(node["children"].items())]
+                out = {"name": node["name"], "kind": node["kind"], "children": kids}
+                out["disabled"] = all(c["disabled"] for c in kids) if kids else bool(node.get("disabled"))
+                if node["kind"] == "test" and not kids:
+                    out.pop("children")
+                return out
+            tree.append({"name": t["_name"], "kind": "target",
+                         "children": [finish(c) for _, c in sorted(root["children"].items())]})
         tree.sort(key=lambda x: x["name"])
         import xcresult
         info = xcresult.xctestrun_info({"xctestrun": self.a.get("xctestrun")}, self.root) if self.a.get("xctestrun") else {}
         s = summary(self, [], t0)
         s["result"] = "passed"
-        s["enumeration"] = {"plan": info.get("plan") or info.get("scheme") or info.get("project") or "Tests",
+        s["enumeration"] = {"plan": info.get("plan") or info.get("scheme") or info.get("project") or
+                            self.a.get("spm_project") or "Tests",
                             "targets": tree, "style": self.a["enum_style"], "format": self.a["enum_format"],
                             "output": self.a["enum_output"]}
         return s
@@ -2816,36 +2866,48 @@ def start_error(a, names):
 
 
 def enumeration_text(e, style, fmt):
-    """xcodebuild -enumerate-tests' output (Xcode 27.2): text ("Plan P", tab-indented "Target T" / "Class C" /
-    "Test t()", "(disabled)") or JSON (NSJSONSerialization's pretty print: sorted keys, " : "), hierarchical or flat
-    ("T/C/t()" identifiers)"""
-    flat = [("%s/%s/%s" % (t["name"], c["name"], x["name"]), x["disabled"])
-            for t in e["targets"] for c in t["classes"] for x in c["tests"]]
+    """xcodebuild -enumerate-tests' output (Xcode 27.2): text ("Plan P", tab-indented "Target T", then per depth
+    "Class C" (a class, a top-level suite, or a free Swift Testing function), "Suite S" (a nested suite) / "Test t()",
+    "(disabled)") or JSON (NSJSONSerialization's pretty print: sorted keys, " : "; kinds target / class / suite /
+    test), hierarchical or flat ("T/C/t()" identifiers of the tests)"""
+    flat = []
+
+    def leaves(n, path):
+        if n.get("children"):
+            for c in n["children"]:
+                leaves(c, path + [c["name"]])
+        elif n["kind"] == "test":
+            flat.append(("/".join(path), n["disabled"]))
+    for t in e["targets"]:
+        leaves(t, [t["name"]])
     off = lambda d: " (disabled)" if d else ""   # noqa: E731
     if fmt == "json":
         if style == "flat":
             v = {"disabledTests": [{"identifier": i} for i, d in flat if d],
                  "enabledTests": [{"identifier": i} for i, d in flat if not d], "testPlan": e["plan"]}
         else:
-            def node(kind, name, disabled, children=None):
-                n = {"kind": kind, "name": name}
-                if disabled:
-                    n["disabled"] = True
-                if children is not None:
-                    n["children"] = children
-                return n
-            v = node("plan", e["plan"], False, [node("target", t["name"], False, [
-                node("class", c["name"], c["disabled"], [node("test", x["name"], x["disabled"]) for x in c["tests"]])
-                for c in t["classes"]]) for t in e["targets"]])
+            def node(n):
+                out = {"kind": n["kind"], "name": n["name"]}
+                if n.get("disabled"):
+                    out["disabled"] = True
+                if "children" in n:
+                    out["children"] = [node(c) for c in n["children"]]
+                return out
+            v = node({"kind": "plan", "name": e["plan"], "children": e["targets"]})
         return ns_json({"errors": [], "values": [v]})
     if style == "flat":
         return "Plan %s\n" % e["plan"] + "\n".join("\t%s%s" % (i, off(d)) for i, d in flat)
     out = ["Plan %s" % e["plan"]]
+
+    def text(n, depth):
+        label = "Class" if depth == 2 else "Suite" if n["kind"] == "suite" else "Test"
+        out.append("\t" * depth + "%s %s%s" % (label, n["name"], off(n.get("disabled"))))
+        for c in n.get("children") or []:
+            text(c, depth + 1)
     for t in e["targets"]:
         out.append("\tTarget %s" % t["name"])
-        for c in t["classes"]:
-            out.append("\t\tClass %s%s" % (c["name"], off(c["disabled"])))
-            out += ["\t\t\tTest %s%s" % (x["name"], off(x["disabled"])) for x in c["tests"]]
+        for c in t["children"]:
+            text(c, 2)
     return "\n".join(out) + "\n"
 
 
