@@ -1885,7 +1885,8 @@ class Runner:
                     if (self.a.get("multi") or self.a.get("_parallel_now")) and xb:
                         # xcodebuild on several destinations: a line per suite start and test end, on the device
                         if not quiet and own:
-                            out = multi_line(s, label or self.phone)
+                            out = multi_line(s, label or self.phone,
+                                             self.a.get("_parallel_now") or self.a.get("worker_child"))
                             if out:
                                 print(out, flush=True)
                     elif not quiet and (verbose or own or (xb and not X86SIM_LINE.match(s))):
@@ -1951,7 +1952,7 @@ class Runner:
                 with concurrent.futures.ThreadPoolExecutor(max_workers=len(groups)) as ex:
                     runs = list(ex.map(lambda ig: self.run_target(t, worker=ig[0] + 1, classes=ig[1]), enumerate(groups)))
             else:
-                runs = [self.run_target(t, worker=i + 1, classes=g) for i, g in enumerate(groups)]
+                runs = self.run_on_clones(t, groups)
         finally:
             self.a["_parallel_now"] = False
         runs = [r for r in runs if r]
@@ -1970,6 +1971,65 @@ class Runner:
             res.pop("error", None)
         res["result"] = "failed" if errs or any(x["result"] == "failed" for x in res["tests"]) else "passed"
         return res
+
+    def run_on_clones(self, t, groups):
+        """Workers of a target hosted in an app (one copy per device): the first on this device, each other on a
+        clone of it, as Xcode clones the simulator ("Clone 1 of iPhone 18 Pro"): booted phones of the same model and
+        OS from an x86sim pool of this device's (x86sim pool up / take: memory permitting), leased for this run and
+        stopped after it. A worker without a clone runs here after the others."""
+        model = (open(os.path.join(self.dev, "model")).read().strip() if os.path.exists(os.path.join(self.dev, "model"))
+                 else "")
+        ver = (self.rt.split("-") + ["", ""])[1]
+        pool = "xct-%s" % re.sub(r"[^A-Za-z0-9_-]+", "-", self.phone)
+        x = os.path.join(ROOT, "cli", "x86sim")
+        clones = []
+        if len(groups) > 1 and model:
+            subprocess.run([x, "pool", "up", str(len(groups) - 1), "--pool", pool, "--model", model] +
+                           (["--os", ver] if ver else []), capture_output=True, text=True)
+            for _ in range(len(groups) - 1):
+                r = subprocess.run([x, "pool", "take", "--pool", pool, "--pid", str(os.getpid()), "--wait", "120",
+                                    "--reset", "apps"], capture_output=True, text=True)
+                name = r.stdout.strip().splitlines()[-1] if r.returncode == 0 and r.stdout.strip() else None
+                if not name or not device_path(name):
+                    break
+                clones.append(name)
+        if len(groups) > 1 and not clones:
+            self.say("x86sim test: no clone of %s could be booted: the workers run here one after another" % self.phone)
+        import concurrent.futures
+        work = tempfile.mkdtemp(prefix="workers-", dir=x86config.get("X86SIM_SCRATCH"))
+
+        def on_clone(i, name, g):
+            js = os.path.join(work, "%d.json" % i)
+            label = "Clone %d of %s" % (i, self.phone)
+            cmd = [sys.executable, os.path.abspath(__file__)] + strip_args(
+                ORIG_ARGV, ("--also-on", "--result-bundle", "--json", "--junit", "--out", "--only-testing",
+                            "--skip-testing", "--parallel-workers", "--max-concurrent-destinations"),
+                drop=("--parallel-testing", "--multi-child", "--record-baselines"))
+            cmd += ["--parallel-testing=NO", "--json", js, "--out", os.path.join(self.out, "clone%d" % i),
+                    "--console-device", label, "--worker-child"]
+            for c in g:
+                cmd += ["--only-testing", "%s/%s" % (t["_name"], c)]
+            subprocess.run(cmd, env=dict(os.environ, X86SIM_DEVICE=device_path(name)))
+            try:
+                with open(js) as f:
+                    sm = json.load(f)
+                return next((r for r in sm["targets"] if r["name"] == t["_name"]), None)
+            except (OSError, ValueError, KeyError):
+                return None
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(clones) + 1) as ex:
+                futs = [ex.submit(on_clone, i + 1, name, groups[i + 1]) for i, name in enumerate(clones)]
+                runs = [self.run_target(t, worker=1, classes=groups[0])]
+                runs += [f.result() for f in futs]
+            for i, g in enumerate(groups[len(clones) + 1:], len(clones) + 2):   # no clone for them: here, after
+                runs.append(self.run_target(t, worker=i, classes=g))
+        finally:
+            for name in clones:
+                subprocess.run([x, "pool", "release", name, "--pool", pool, "--reset", "none"], capture_output=True)   # (stopped next: no reset racing the stop)
+            if clones:   # Xcode deletes its clones: the phones stop (the pool's template stays for the next run)
+                subprocess.run([x, "pool", "down", "--pool", pool], capture_output=True)
+            shutil.rmtree(work, ignore_errors=True)
+        return runs
 
     def run_repeated(self, t):
         """A target with -test-repetition-relaunch-enabled: each repetition a new test process, as Xcode relaunches it
@@ -2164,7 +2224,7 @@ class Runner:
                     res["launch"]["target"] = {"path": tapp, "bid": tbid, "install": list(tins) if tins else None}
                 alive = lambda: self.simctl.pidof(bid) is not None   # noqa: E731
                 time.sleep(1)
-            label = "%s - %s (%s)" % (self.phone, res.get("process") or name, pid)   # the console's "on '...'"
+            label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as raw:
                 how = self.wait(parser, outf, self.a["timeout"], alive, raw, label)
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
@@ -2229,7 +2289,7 @@ class Runner:
         res["duration"] = round(time.monotonic() - t0, 3)
         failed = any(x["result"] == "failed" for x in parser.tests) or "error" in res
         res["result"] = "failed" if failed else "passed"
-        if "error" in res:
+        if "error" in res and not (extra_env or {}).get("X86SIM_XCTEST_ENUMERATE"):   # (the listing run runs no test)
             print("x86sim test: %s: %s" % (name, res["error"]), file=sys.stderr)
         return res
 
@@ -2605,11 +2665,15 @@ def junit(s):
     return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
-def multi_line(s, where):
+def multi_line(s, where, parallel=False):
     """an XCTest line as xcodebuild prints it when it tests on several destinations ("Test suite 'X' started on
-    'iPhone 18 Pro - xctest (7668)'", "Test case 'C.t()' passed on '...' (0.117 seconds)"); None for the others"""
+    'iPhone 18 Pro - xctest (7668)'", "Test case 'C.t()' passed on '...' (0.117 seconds)"); None for the others.
+    parallel: a parallel testing worker's, where xcodebuild prints the class suites only (no "Selected tests",
+    "All tests" or "<bundle>.xctest" one)"""
     m = R_SUITE.match(s)
     if m and m.group(2) == "started":
+        if parallel and (m.group(1) in ("Selected tests", "All tests") or m.group(1).endswith(".xctest")):
+            return None
         return "Test suite '%s' started on '%s'" % (m.group(1), where)
     m = R_CASE_END.match(s)
     if m:
@@ -2712,7 +2776,8 @@ def parse(argv):
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
          "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
          "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
-         "parallel_workers": None, "record_baselines": False, "baselines_project": None}
+         "parallel_workers": None, "record_baselines": False, "baselines_project": None,
+         "console_device": None, "worker_child": False}
     it = iter(argv)
     for x in it:
         k, _, v = x.partition("=") if x.startswith("--") else (x, "", "")
@@ -2748,6 +2813,10 @@ def parse(argv):
             a["json"] = val()
         elif k == "--junit":
             a["junit"] = val()
+        elif k == "--console-device":
+            a["console_device"] = val()
+        elif k == "--worker-child":
+            a["worker_child"] = True
         elif k == "--record-baselines":
             a["record_baselines"] = True
         elif k == "--baselines-project":
@@ -2814,7 +2883,12 @@ def parse(argv):
     return a
 
 
+ORIG_ARGV = []
+
+
 def main(argv):
+    global ORIG_ARGV
+    ORIG_ARGV = list(argv)
     if argv and argv[0] == "fetch-platform":
         return fetch_platform(argv[1:])
     a = parse(argv)
@@ -2830,7 +2904,7 @@ def main(argv):
     if not (a["xctestrun"] or a["app"] or a["bundles"] or a["runner"] or a["spm"]):
         die("nothing to run\n" + USAGE)
     phones = [None] + list(a["more_phones"])   # None: the device x86sim picked (X86SIM_DEVICE)
-    a["multi"] = len(phones) > 1 or a["multi_child"]
+    a["multi"] = len(phones) > 1 or a["multi_child"] or a["worker_child"]
     first_dev = os.environ.get("X86SIM_DEVICE")
     if len(phones) > 1 and not a["serial_destinations"]:
         return concurrent_destinations(argv, a, phones)
@@ -2872,8 +2946,8 @@ def main(argv):
     elif a["json"]:
         with open(a["json"], "w") as f:
             json.dump(s if len(summaries) == 1 else summaries, f, indent=1)
-    if a["multi_child"]:
-        pass   # one of several destinations: the parent reports
+    if a["multi_child"] or a["worker_child"]:
+        pass   # one of several destinations / a parallel worker on a clone: the parent reports
     elif len(summaries) == 1:
         report(s, a["quiet"], a["xcodebuild"])
     else:
@@ -3023,7 +3097,7 @@ def run_on_device(a, blog):
             root, targets = explicit_targets(a)
     except (RuntimeError, OSError, plistlib.InvalidFileException) as e:
         die(str(e))
-    if a["multi"] and a["xcodebuild"] and not a["quiet"]:
+    if a["multi"] and a["xcodebuild"] and not a["quiet"] and not a["worker_child"]:
         print("Testing started", flush=True)
     s = run.run(root, targets)
     if a["built"] or blog:
@@ -3042,7 +3116,7 @@ def run_on_device(a, blog):
     if a["junit"] and not a["multi"]:
         with open(a["junit"], "w") as f:
             f.write(x)
-    if a["multi"] and a["xcodebuild"] and not a["quiet"]:
+    if a["multi"] and a["xcodebuild"] and not a["quiet"] and not a["worker_child"]:
         print("Testing %s on '%s'" % ("passed" if s["result"] == "passed" else "failed", s["phone"]), flush=True)
     return s, run, root
 

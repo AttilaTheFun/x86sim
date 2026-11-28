@@ -17,10 +17,12 @@ resolve containers under HOME at runtime), so the rest are caches and preference
   - lsd's csstores (CSStore2: bplists inside length-prefixed units, no rewrite possible): deleted; lsd rebuilds the
     store at boot from the runtime's apps and MobileInstallation's registrations with this device's paths;
   - CoreSpotlight indexes and e5rt bundle caches: deleted (rebuilt);
+  - Biome stream segments (framed binary event logs): deleted (only past events go);
   - anything else that still has the old path is reported (exit 1).
 Only DEVICE's files are written (a reflinked file is copied on write; the base phone is never touched).
 """
 import os
+import re
 import plistlib
 import shutil
 import sqlite3
@@ -149,6 +151,10 @@ def main():
         if rel.startswith("var/db/lsd/") and p.endswith(".csstore"):
             os.unlink(p)
             print(f"  deleted {rel} (lsd rebuilds it)")
+            continue
+        if "/db/biome/streams/" in p and re.search(r"/local/\d+$", p):
+            os.unlink(p)  # a Biome stream segment: fixed-size framed event log, no rewrite in place; old events only
+            print(f"  deleted {rel} (Biome stream segment)")
             continue
         cut = None
         for key in ("/index.spotlightV2/", "/CoreSpotlight/Priority/", "/com.apple.e5rt.e5bundlecache/"):

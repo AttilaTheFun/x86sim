@@ -59,9 +59,13 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
 - **Parallel testing** (`--parallel-testing`, `--parallel-workers N`; the stand-in's `-parallel-testing-enabled YES`
   and `-parallel-testing-worker-count N`; an `.xctestrun` target's `ParallelizationEnabled`): a target's XCTest
   classes are split over workers (the biggest first, each to the least loaded), each a test process of its own, as
-  Xcode's workers; the classes come from the bundle itself. Xcode clones the simulator for its workers; here they
-  share the device: logic tests run at the same time, tests hosted in an app (one copy per device) one worker after
-  another. The results are the target's, as one run.
+  Xcode's workers; the classes come from the bundle itself. Logic tests' workers run at the same time on the
+  device. Tests hosted in an app (one copy per device) and UI tests need a device per worker: Xcode clones the
+  simulator ("Clone 1 of iPhone 18 Pro"); here the first worker runs on the device and each other on a clone of it
+  from an x86sim pool (`xct-<phone>`: reflink copies of the device, booted for the run and stopped after it, the
+  pool's template kept for the next run), named as Xcode's in the console. Without memory for a clone, the workers
+  left run on the device one after another. The results are the target's, on the device, as one run (as Xcode's).
+  The console prints each worker's class suites only, as `xcodebuild` does in parallel.
 - **Several devices** (`--also-on PHONE`, repeatable; the stand-in's several `-destination`s): the devices test at
   the same time, as Xcode's destinations (at most 4, `--max-concurrent-destinations` /
   `-maximum-concurrent-test-simulator-destinations`; `--serial-destinations` / `-disable-concurrent-destination-testing`
