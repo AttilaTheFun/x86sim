@@ -77,6 +77,8 @@ Options:
                           every test of each selected target, the others "(disabled)"; with
                           --enumeration-style flat|hierarchical, --enumeration-format text|json,
                           --enumeration-output PATH (- : standard output, the default)
+  --parallel-clones-only  parallel workers of hosted and UI tests all on clones, as Xcode (the device runs none;
+                          default: the first on the device, which saves a boot)
   --test-language L, --test-region R
                           run the tests in language L / region R (xcodebuild -testLanguage / -testRegion with a
                           scheme): the test process gets -AppleLanguages (L), -AppleTextDirection, -AppleLocale
@@ -2019,10 +2021,12 @@ class Runner:
         pool = "xct-%s" % re.sub(r"[^A-Za-z0-9_-]+", "-", self.phone)
         x = os.path.join(ROOT, "cli", "x86sim")
         clones = []
-        if len(groups) > 1 and model:
-            subprocess.run([x, "pool", "up", str(len(groups) - 1), "--pool", pool, "--model", model] +
+        # --parallel-clones-only: every worker on a clone, as Xcode (the device itself runs none; one boot more)
+        want = len(groups) if self.a.get("clones_only") else len(groups) - 1
+        if want > 0 and model:
+            subprocess.run([x, "pool", "up", str(want), "--pool", pool, "--model", model] +
                            (["--os", ver] if ver else []), capture_output=True, text=True)
-            for _ in range(len(groups) - 1):
+            for _ in range(want):
                 r = subprocess.run([x, "pool", "take", "--pool", pool, "--pid", str(os.getpid()), "--wait", "120",
                                     "--reset", "apps"], capture_output=True, text=True)
                 name = r.stdout.strip().splitlines()[-1] if r.returncode == 0 and r.stdout.strip() else None
@@ -2055,12 +2059,14 @@ class Runner:
                 return r
             except (OSError, ValueError, KeyError):
                 return None
+        here = 0 if self.a.get("clones_only") and clones else 1   # groups run on the device itself, first
         try:
             with concurrent.futures.ThreadPoolExecutor(max_workers=len(clones) + 1) as ex:
-                futs = [ex.submit(on_clone, i + 1, name, groups[i + 1]) for i, name in enumerate(clones)]
-                runs = [self.run_target(t, worker=1, classes=groups[0])]
+                futs = [ex.submit(on_clone, i + 1, name, groups[i + here]) for i, name in enumerate(clones)
+                        if i + here < len(groups)]
+                runs = [self.run_target(t, worker=1, classes=groups[0])] if here else []
                 runs += [f.result() for f in futs]
-            for i, g in enumerate(groups[len(clones) + 1:], len(clones) + 2):   # no clone for them: here, after
+            for i, g in enumerate(groups[len(clones) + here:], len(clones) + here + 1):   # no clone for them: here
                 runs.append(self.run_target(t, worker=i, classes=g))
         finally:
             for name in clones:
@@ -3050,7 +3056,7 @@ def parse(argv):
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
          "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
          "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
-         "parallel_workers": None, "collect_diagnostics": "on-failure", "enumerate": False, "enum_style": "hierarchical", "enum_format": "text",
+         "parallel_workers": None, "clones_only": False, "collect_diagnostics": "on-failure", "enumerate": False, "enum_style": "hierarchical", "enum_format": "text",
          "enum_output": "-", "test_language": None, "test_region": None, "record_baselines": False, "baselines_project": None,
          "console_device": None, "worker_child": False}
     it = iter(argv)
@@ -3100,6 +3106,8 @@ def parse(argv):
             a["parallel"] = val().upper() in ("YES", "1", "TRUE") if "=" in x else True
         elif k == "--parallel-workers":
             a["parallel_workers"] = int(val())
+        elif k == "--parallel-clones-only":
+            a["clones_only"] = True
         elif k == "--collect-test-diagnostics":
             a["collect_diagnostics"] = val()
         elif k == "--enumerate-tests":

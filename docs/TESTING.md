@@ -63,7 +63,8 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   device. Tests hosted in an app (one copy per device) and UI tests need a device per worker: Xcode clones the
   simulator ("Clone 1 of iPhone 18 Pro"); here the first worker runs on the device and each other on a clone of it
   from an x86sim pool (`xct-<phone>`: reflink copies of the device, booted for the run and stopped after it, the
-  pool's template kept for the next run), named as Xcode's in the console. Without memory for a clone, the workers
+  pool's template kept for the next run), named as Xcode's in the console; `--parallel-clones-only` puts every
+  worker on a clone, as Xcode does (one boot more; the device itself runs none). Without memory for a clone, the workers
   left run on the device one after another. The results are the target's, on the device, as one run (as Xcode's).
   The console prints each worker's class suites only, as `xcodebuild` does in parallel.
 - **Several devices** (`--also-on PHONE`, repeatable; the stand-in's several `-destination`s): the devices test at
