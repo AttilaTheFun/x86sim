@@ -80,6 +80,14 @@ fn run() -> Result<()> {
             }
             println!("translator codegen {:#x} (from {:?})", st.codegen, st.codegen_source);
             println!("image {} ({})", st.image, if st.image_current { "current" } else if st.image_present { "present, not current" } else { "missing" });
+            if st.image_mb > 0 {
+                println!(
+                    "image code {} MB: {} MB of each process's code cache left for its own code{}",
+                    st.image_mb,
+                    st.process_room_mb,
+                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim-aot build --full trims the image)" } else { "" }
+                );
+            }
             println!(
                 "scope {} budget {} MB; {} chunks: {} up to date, {} stale, {} missing ({} libraries over budget stay lazy); training: {} profiles, {} hot blocks",
                 st.scope, st.budget_mb, st.total, st.up_to_date, st.stale, st.missing, st.dropped, st.training_files, st.hot_blocks
