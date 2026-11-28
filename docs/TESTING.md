@@ -207,7 +207,10 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   or test timeout; summary will include totals from previous launches." and a new test process runs the tests
   that had not run (libsimshim lists the ones XCTest planned); the bundle has every launch's results, the action log
   the last process, as Xcode's. Xcode's failure names a frame of the crash report and attaches the report (`.ips`);
-  here it names the test, with no report attached.
+  here it names the test, with no report attached. A test past its execution time allowance (`-test-timeouts-enabled
+  YES`; XCTest notices it, "exceeded execution time allowance of 1 minute") is handled the same way: the process is
+  ended, the test fails ("Test exceeded execution time allowance of 1 minute") and the rest run in a new process, as
+  Xcode (which also attaches a spindump; none here).
 - **Selection**: `x86sim test` takes a bare `--only-testing Class` / `--skip-testing Class` (no target) for that
   class in every target. The `xcodebuild` stand-in follows Xcode: an `-only-testing` whose first part is no test
   target is refused ("Tests in the target “X” can’t be run because “X” isn’t a member of the specified test plan or

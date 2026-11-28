@@ -907,6 +907,9 @@ def selection(t, only, skip, names, strict=False):
 # ---------------------------------------------------------------------------------------------------------------------
 # XCTest's log -> results
 
+# XCTest's own check of a test's execution time allowance (-test-timeouts-enabled YES), and its os_log copy
+R_ALLOWANCE = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' exceeded execution time allowance of (.+?)\. The test may have hung")
+R_ALLOWANCE_LOG = re.compile(r"^\S+ \S+ \S+\[\d+:\d+\] \[Default\] Test Case '-\[\S+ \S+\]' exceeded execution time allowance")
 R_CASE_START = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' started(?: \(Iteration (\d+) of (\d+)\))?\.")
 R_CASE_END = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' (passed|failed|skipped) \((\d+(?:\.\d+)?) seconds\)\.")
 R_FAIL = re.compile(r"^(.*?):(\d+): error: -\[(\S+) (\S+)\] : (.*)$")
@@ -1895,7 +1898,7 @@ class Runner:
             f.write(data)
         return dv(p)
 
-    def wait(self, parser, outf, timeout, alive, raw, label=None):
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'."""
         pos, buf = 0, b""
@@ -1918,6 +1921,17 @@ class Runner:
                 *lines, buf = buf.split(b"\n")
                 for l in lines:
                     s = l.decode(errors="replace").rstrip("\r")
+                    if R_ALLOWANCE_LOG.match(s):
+                        continue   # XCTest's os_log copy of the line below (Xcode's console has it once)
+                    m = R_ALLOWANCE.match(s)
+                    if m and kill and not getattr(parser, "hung", None):
+                        # past its execution time allowance: Xcode ends the test process (after a spindump) and
+                        # relaunches it with the tests left (run_relaunching)
+                        parser.hung = m.group(3)
+                        try:
+                            kill()
+                        except (SystemExit, RuntimeError, OSError):
+                            pass
                     own = parser.line(s)
                     if (self.a.get("multi") or self.a.get("_parallel_now")) and xb:
                         # xcodebuild on several destinations: a line per suite start and test end, on the device
@@ -2142,6 +2156,10 @@ class Runner:
             if not left:
                 break
             if not self.a["quiet"]:
+                if r.get("hung") and self.a["xcodebuild"]:   # (xcodebuild's note after a test timeout)
+                    print("\n\n*** If you believe this error represents a bug, please attach the result bundle at %s\n"
+                          % (os.path.abspath(self.a["result_bundle"]) if self.a.get("result_bundle") else self.out),
+                          flush=True)
                 print("\nRestarting after unexpected exit, crash, or test timeout; summary will include totals from "
                       "previous launches.\n", flush=True)
             r = self.run_target(t, rerun=left, launch=len(runs), **kw)
@@ -2363,7 +2381,8 @@ class Runner:
                 time.sleep(1)
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as raw:
-                how = self.wait(parser, outf, self.a["timeout"], alive, raw, label)
+                how = self.wait(parser, outf, self.a["timeout"], alive, raw, label,
+                                kill=(lambda: self.simctl.request("kill", pid=pid)) if pid and pid > 0 else None)
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
@@ -2374,10 +2393,14 @@ class Runner:
                 cur = next((x for x in parser.tests if x["result"] == "running"), None)
                 where = "%s.%s" % (cur["class"].split(".")[-1], cur["name"] if cur["name"].endswith(")")
                                    else cur["name"] + "()") if cur else None
-                parser.finish("Crash: %s at %s" % (res.get("process") or "xctest", where) if where else
+                hung = getattr(parser, "hung", None)
+                parser.finish("Test exceeded execution time allowance of %s" % hung if hung and where else
+                              "Crash: %s at %s" % (res.get("process") or "xctest", where) if where else
                               "the test process exited before XCTest finished (crash? see x86sim logs %s)" % (bid or "xctest"))
                 if parser.tests:
                     res["crashed"] = True
+                    if hung:
+                        res["hung"] = hung
                 try:
                     with open(os.path.join(att, "planned.txt")) as f:
                         res["planned"] = [ln.strip() for ln in f if ln.strip()]
@@ -2947,14 +2970,17 @@ def xcodebuild_report(s, action, p):
     p("Test session results, code coverage, and logs:")
     p("\t%s" % (s.get("result_bundle") or s["out"]))
     p("")
-    names, seen = [], set()   # each failing test once per target (a test plan runs it once per configuration)
+    names, seen = [], set()   # each failing test once per failure (a test plan runs it once per configuration)
     for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if t["result"] == "failed"):
         if t.get("swift_testing"):
             n = ".".join((t.get("suite") or [])[-1:] + [t["name"]])
         else:
             n = "%s.%s" % (t["class"].split(".")[-1], t["name"] if t["name"].endswith(")") else t["name"] + "()")
-        if (r["name"], n) not in seen:   # (two targets' tests of one name: listed for each, as Xcode)
-            seen.add((r["name"], n))
+        # (Xcode 27.2 lists a name once per failure message: two targets' testB_crash() twice, "Crash: XCTestDemo
+        # at ..." and "Crash: xctest at ..."; their testB_hang() once, both "Test exceeded execution time ...")
+        key = (n, tuple(f.get("message") for f in t.get("failures") or []))
+        if key not in seen:
+            seen.add(key)
             names.append(n)
     if names:
         p("Failing tests:")

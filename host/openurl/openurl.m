@@ -125,6 +125,7 @@ static void openViaLS(NSURL* url, NSString* u) {
 //              authorization SPI to locationd; other services: TCC)
 //   addmedia   {paths}: PHPhotoLibrary performChangesAndWait: creationRequestForAssetFrom{Image,Video}AtFileURL:
 //   spawn      {path, args, env, stdout, stderr}: run a program in the device (simctl spawn), see spawnProgram
+//   kill       {pid, signal}: signal a process in the device (default SIGKILL)
 static NSString* home_;
 
 static void answer(NSString* rid, NSDictionary* r) {
@@ -544,6 +545,11 @@ static void request(NSString* rest) {
 	else if ([c isEqual:@"xpcping"]) r = xpcPing(q[@"service"]);
 	else if ([c isEqual:@"addmedia"]) r = addMedia(q[@"paths"]);
 	else if ([c isEqual:@"spawn"]) r = spawnProgram(q);
+	else if ([c isEqual:@"kill"]) {   // x86Sim: {pid, signal}: a test process past its time allowance (x86sim test)
+		int pid = [q[@"pid"] intValue], sig = q[@"signal"] ? [q[@"signal"] intValue] : SIGKILL;
+		r = pid > 1 && kill(pid, sig) == 0 ? @{ @"ok": @YES } :
+		    @{ @"ok": @NO, @"error": [NSString stringWithFormat:@"kill %d: %s", pid, strerror(errno)] };
+	}
 	else if ((r = devctlRequest(c, q))) {}
 	else r = @{ @"ok": @NO, @"error": [NSString stringWithFormat:@"unknown cmd %@", c] };
 	answer(rid, r);

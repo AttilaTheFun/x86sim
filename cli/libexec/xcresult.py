@@ -970,7 +970,7 @@ class Writer:
         the translator, dyld_sim's note on DYLD_SHARED_REGION)"""
         try:
             with open(target.get("log") or "", errors="replace") as f:
-                return "".join(ln for ln in f if not X86SIM_LINE.match(ln))
+                return "".join(ln for ln in f if not X86SIM_LINE.match(ln) and not ALLOWANCE_LOG.match(ln))
         except OSError:
             return ""
 
@@ -1481,6 +1481,8 @@ def build_issue(i):
 
 
 X86SIM_LINE = re.compile(r"^(simshim: |arm64host: |a64: |DYLD_SHARED_REGION=avoid not supported for simulator$)")
+# XCTest's os_log copy of its "exceeded execution time allowance" line (no IDE session here: Xcode's has it once)
+ALLOWANCE_LOG = re.compile(r"^\S+ \S+ \S+\[\d+:\d+\] \[Default\] Test Case '-\[\S+ \S+\]' exceeded execution time allowance")
 SUITE_START = re.compile(r"^Test Suite '(.+)' started at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\.?$")
 SUITE_END = re.compile(r"^Test Suite '(.+)' (passed|failed) at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\.?$")
 EXECUTED = re.compile(r"^\s+Executed (\d+) tests?, with (?:(\d+) tests? skipped and )?(\d+) failures? \((\d+) unexpected\)")
