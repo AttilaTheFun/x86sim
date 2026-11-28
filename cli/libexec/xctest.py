@@ -27,7 +27,7 @@ when one failed, 2 when nothing could run.
 """
 import atexit, fcntl
 import glob, hashlib, tempfile
-import json, os, plistlib, re, shutil, signal, struct, subprocess, sys, threading, time, urllib.parse, uuid
+import json, os, plistlib, random, re, shutil, signal, struct, subprocess, sys, threading, time, urllib.parse, uuid
 import xml.etree.ElementTree as ET
 from plistlib import UID
 
@@ -426,7 +426,9 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
         "multiDevicePlatformVersionMap": None,
         "multiDeviceRemoteRunnerPlatformMap": None, "multiDeviceRequirementsFilePath": None,
         "performanceTestConfiguration": None, "preferredScreenCaptureFormat": 1, "productModuleName": module,
-        "randomExecutionOrderingSeed": None,
+        # a test plan's random order (the .xctestrun's TestExecutionOrdering): XCTest's ordering 1 with a seed of
+        # this run's, as Xcode picks one
+        "randomExecutionOrderingSeed": Num(opts["_seed"]) if (t or {}).get("TestExecutionOrdering") == "random" else None,
         "repetitionPolicy": Obj(["XCTRepetitionPolicy", "NSObject"],
                                 {"XCTMaximumIterations": rep[1] if rep else 1,
                                  "XCTRepeatInNewRunnerProcess": bool(rep and opts.get("relaunch")),
@@ -447,7 +449,8 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
         "targetApplicationPath": target_path, "testApplicationDependencies": None,
         "testApplicationUserOverrides": None,
         "testBundleRelativePath": rel_bundle(bundle), "testBundleURL": URL(bundle.rstrip("/") + "/"),
-        "testExecutionOrdering": 0, "testIdentifiersToRun": to_run, "testInstructionsSet": None,
+        "testExecutionOrdering": 1 if (t or {}).get("TestExecutionOrdering") == "random" else 0,
+        "testIdentifiersToRun": to_run, "testInstructionsSet": None,
         "testInteropMode": interop, "testSelection": sel, "testTimeoutsEnabled": bool(opts["timeouts"] if opts.get("timeouts") is not None else t.get("TestTimeoutsEnabled")),
         "testsDrivenByIDE": False, "testsMustRunOnMainThread": ui, "traceCollectionEnabled_v2": None,
         "treatMissingBaselinesAsFailures": False,
@@ -2696,6 +2699,17 @@ class Runner:
             t["_multi"] = multi
         self.names = {n for t in targets for n in [t["_name"]] + list(t.get("_modules", ()))}
         self.scheme = self.scheme_info(targets)
+        # a test plan's repetitions (the .xctestrun's TestRepetitionPolicy) when no option sets them, as Xcode
+        if not repetition(self.a):
+            pol = next((t["TestRepetitionPolicy"] for t in targets if t.get("TestRepetitionPolicy")), None)
+            kind = {1: "until_failure", 2: "retry"}.get((pol or {}).get("XCTRepetitionMode"))
+            if pol and (kind or pol.get("XCTRepetitionMode") == 3):
+                if kind:
+                    self.a[kind] = True
+                self.a["iterations"] = int(pol.get("XCTMaximumIterations") or 0) or None
+                if pol.get("XCTRepeatInNewRunnerProcess"):
+                    self.a["relaunch"] = True
+        self.a.setdefault("_seed", random.SystemRandom().randrange(1, 2 ** 32))
         loc = locale_args(self.a.get("test_language"), self.a.get("test_region"), self.data)
         for t in targets if loc else ():
             t["CommandLineArguments"] = list(t.get("CommandLineArguments") or []) + loc
@@ -2710,7 +2724,8 @@ class Runner:
             s["start_error"] = s["error"] = err
             return s
         results = [r for r in (self.run_repeated(t) for t in targets) if r]
-        cov = coverage(self.profraw, self.root, os.path.join(self.out, "coverage"), self.say) if self.a["coverage"] else None
+        cov = coverage(self.profraw, self.root, os.path.join(self.out, "coverage"), self.say,
+                       report_products(self.a.get("xctestrun"))) if self.a["coverage"] else None
         try:
             shutil.rmtree(self.work)
         except OSError:
@@ -2767,7 +2782,20 @@ def covered_binaries(root):
     return out
 
 
-def coverage(profraw, root, out, say):
+def report_products(xctestrun):
+    """The products a test plan's code coverage reports (its codeCoverage targets: the .xctestrun's
+    CodeCoverageBuildableInfos with IncludeInReport, as Xcode writes them), None: every one"""
+    try:
+        with open(xctestrun, "rb") as f:
+            infos = plistlib.load(f).get("CodeCoverageBuildableInfos")
+    except (OSError, TypeError, ValueError, plistlib.InvalidFileException):
+        return None
+    if not infos:
+        return None
+    return {i.get("Name") for i in infos if i.get("IncludeInReport")}
+
+
+def coverage(profraw, root, out, say, include=None):
     """Merge the test processes' profiles and report line coverage per product and file, as xccov view --report"""
     os.makedirs(out, exist_ok=True)
     raws = sorted(glob_dirs(profraw, "*.profraw")) if os.path.isdir(profraw) else []
@@ -2797,6 +2825,8 @@ def coverage(profraw, root, out, say):
     lcov = []
     tot_c = tot_n = 0
     for product, bins in sorted(covered_binaries(root).items()):
+        if include is not None and product not in include:
+            continue   # (not one of the test plan's code coverage targets)
         objs = [x for b in bins for x in ("-object", b)][1:]
         r = subprocess.run([cov, "export", "-format=text", "-summary-only", "-instr-profile", pd] + objs,
                            capture_output=True, text=True)

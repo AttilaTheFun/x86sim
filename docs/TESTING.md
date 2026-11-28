@@ -85,6 +85,13 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   into the project's `xcbaselines`, for this machine (its CPU and board, as Xcode's `localComputer`) and the
   device (MCP `xctest_run record_baselines: true`; the stand-in `xcodebuild` with `X86SIM_RECORD_BASELINES=YES`,
   as Xcode has the button but no flag); a baseline recorded on a Mac names that Mac, so it is not this machine's, as in Xcode.
+- **Test plan options** Swift Build's `.xctestrun` writer refuses (`codeCoverage` and its targets,
+  `testExecutionOrdering`, `testRepetitionMode` / `maximumTestRepetitions`, the attachment lifetimes): the stand-in
+  builds with the plan without them and writes what Xcode 27.2 writes (`CodeCoverageBuildableInfos` with
+  `IncludeInReport`, `TestExecutionOrdering`, `TestRepetitionPolicy`, the lifetimes); `x86sim test` runs them as Xcode:
+  a random order with a seed of the run's, the plan's repetitions, a coverage report of the plan's targets only (the
+  Opts plan: the same xccov report as Xcode's). The plan's targets run in its order, and a configuration's language and
+  region are its testables' in the bundle.
 - **Test plans**: a scheme's test plan (`.xctestplan`) gives an `.xctestrun` with one set of targets per
   configuration (Swift Build writes it in `build-for-testing`: each configuration's environment, arguments,
   language and region, skipped and selected tests, time limits); `x86sim test` runs every configuration in turn
