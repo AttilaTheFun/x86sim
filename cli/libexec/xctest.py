@@ -2311,6 +2311,11 @@ class Runner:
         res = {"name": name, "kind": kind, "result": "failed", "tests": [], "duration": 0.0, "log": None}
         if t.get("_config"):
             res["configuration"] = t["_config"]   # the test plan configuration it ran in
+        # the language / region it ran in (a test plan configuration's, or -testLanguage / -testRegion): the bundle's
+        for k, opt in (("language", "TestLanguage"), ("region", "TestRegion")):   # testable keeps them, as Xcode's
+            v = t.get(opt) or self.a.get("test_" + k)
+            if v:
+                res[k] = v
         if sel is None:
             return None
         only, skip = sel

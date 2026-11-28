@@ -948,7 +948,7 @@ class Writer:
         return O("ActionTestableSummary", name=S(target["name"]), identifierURL=S(self.url(target["name"])),
                  projectRelativePath=S(self.project + ".xcodeproj"), targetName=S(target["name"]),
                  testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=[top] + swift_tests, diagnosticsDirectoryName=S(""),
-                 failureSummaries=[], testLanguage=S(""), testRegion=S(""))
+                 failureSummaries=[], testLanguage=S(target.get("language") or ""), testRegion=S(target.get("region") or ""))
 
     def build_log(self, log):
         """The build's ActivityLogSection (log: `xcresulttool get log --type build`'s shape, which the xcodebuild
