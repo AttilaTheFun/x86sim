@@ -910,6 +910,8 @@ def selection(t, only, skip, names, strict=False):
 # ---------------------------------------------------------------------------------------------------------------------
 # XCTest's log -> results
 
+# an XCTest failure without a location (a thrown error, when XCTest cannot symbolicate the throw in-process)
+R_UNLOCATED = re.compile(r"^<unknown>:0: error: -\[(\S+) (\S+)\] : (.*)$")
 # XCTest's own check of a test's execution time allowance (-test-timeouts-enabled YES), and its os_log copy
 R_ALLOWANCE = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' exceeded execution time allowance of (.+?)\. The test may have hung")
 R_ALLOWANCE_LOG = re.compile(r"^\S+ \S+ \S+\[\d+:\d+\] \[Default\] Test Case '-\[\S+ \S+\]' exceeded execution time allowance")
@@ -1627,7 +1629,8 @@ class Parser:
             first = (e.get("message") or "").split("\n")[0]
             f = next((x for x in t.get("failures", []) if id(x) not in taken
                       and x.get("message", "").split("\n")[0] == first
-                      and (x.get("file") is None if not e.get("file") else
+                      # (a thrown error's: the console line may have its location already, R_UNLOCATED)
+                      and (True if not e.get("file") else
                            (os.path.basename(x.get("file") or "") == os.path.basename(e["file"])
                             and x.get("line") == e.get("line")))), None)
             if f is None:
@@ -1901,7 +1904,7 @@ class Runner:
             f.write(data)
         return dv(p)
 
-    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None):
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'."""
         pos, buf = 0, b""
@@ -1926,6 +1929,13 @@ class Runner:
                     s = l.decode(errors="replace").rstrip("\r")
                     if R_ALLOWANCE_LOG.match(s):
                         continue   # XCTest's os_log copy of the line below (Xcode's console has it once)
+                    m = R_UNLOCATED.match(s)
+                    if m and locate:
+                        # a thrown error: XCTest finds no location in-process here ("<unknown>:0"); Xcode's console has
+                        # the throw's file:line, which the stack libsimswt kept for the issue gives (throw_location())
+                        loc = locate(m.group(1), m.group(2))
+                        if loc:
+                            s = "%s:%d: error: -[%s %s] : %s" % (loc[0], loc[1], m.group(1), m.group(2), m.group(3))
                     m = R_ALLOWANCE.match(s)
                     if m and kill and not getattr(parser, "hung", None):
                         # past its execution time allowance: Xcode ends the test process (after a spindump) and
@@ -2192,6 +2202,24 @@ class Runner:
                             "output": self.a["enum_output"]}
         return s
 
+    def throw_site(self, issues, cls, name):
+        """(file, line) of the last issue recorded without a location for -[cls name] (libsimswt's issue stacks, as
+        issue_stacks() reads them): where the error was thrown, else None"""
+        try:
+            with open(issues, encoding="utf-8", errors="replace") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            return None
+        short = "-[%s %s]" % (cls.split(".")[-1], name)
+        for ln in reversed(lines):
+            try:
+                e = json.loads(ln)
+            except ValueError:
+                continue
+            if e.get("test") in (short, "-[%s %s]" % (cls, name)) and not e.get("file") and not e.get("expected"):
+                return throw_location(e.get("frames") or [], self.root)
+        return None
+
     def run_relaunching(self, t, **kw):
         """A target's run, relaunched after its test process crashed with the tests it had not run yet, as Xcode
         ("Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous
@@ -2440,7 +2468,8 @@ class Runner:
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as raw:
                 how = self.wait(parser, outf, self.a["timeout"], alive, raw, label,
-                                kill=(lambda: self.simctl.request("kill", pid=pid)) if pid and pid > 0 else None)
+                                kill=(lambda: self.simctl.request("kill", pid=pid)) if pid and pid > 0 else None,
+                                locate=lambda c, n: self.throw_site(swt_issues, c, n))
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
