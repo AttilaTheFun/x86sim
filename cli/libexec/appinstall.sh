@@ -1,11 +1,13 @@
 #!/bin/bash
 # x86Sim: `x86sim install|uninstall`, as `xcrun simctl install|uninstall` on a Mac (`x86sim launch`: simctl.py).
-#   install <path.app|.ipa|.xcarchive>
+#   install <path.app|.ipa|.xcarchive|.zip|.tar.gz|.tgz|.tar|http(s) URL>
 #                                  copy the bundle into the device and have installd install it (through
 #                                  LaunchServices -> InstallCoordination -> installd, in host/openurl inside the device).
 #                                  A device build (.ipa, .xcarchive, device .app) is made a simulator .app first by
 #                                  x86sim-devapp (tools/launcher core/src/devapp.rs: Mach-O platform retag, Info.plist,
-#                                  ad-hoc re-sign keeping entitlements); FairPlay-encrypted App Store apps are refused
+#                                  ad-hoc re-sign keeping entitlements); FairPlay-encrypted App Store apps are refused.
+#                                  A zip / tarball holding the .app (a CI artifact) is unpacked first; a URL downloaded
+#                                  into ~/.cache/x86sim/downloads (both by x86sim-devapp)
 #   uninstall <bundle id>
 # An optional first argument names the device, as simctl's <device>: a device dir, or an arm64 phone's name / folder
 # (var/device-a64-<name>, as `x86sim device list` shows; "booted" = the default). Else X86SIM_DEVICE.
@@ -33,7 +35,9 @@ request() {  # request LINE PATTERN TIMEOUT
 case $cmd in
 install)
 	app=${1%/}
-	[ -n "$app" ] && [ -e "$app" ] || { echo "usage: x86sim install <path.app|path.ipa|path.xcarchive>" >&2; exit 2; }
+	usage="usage: x86sim install <path.app|.ipa|.xcarchive|.zip|.tar.gz|.tar, or an http(s) URL of one>"
+	case $app in http://*|https://*) [ -z "${X86SIM_NO_CONVERT:-}" ] || { echo "x86sim install: a URL needs x86sim-devapp" >&2; exit 2; } ;;
+	*) [ -n "$app" ] && [ -e "$app" ] || { echo "$usage" >&2; exit 2; } ;; esac
 	# device builds: converted into a work dir under the scratch dir (never /tmp: RAM), removed when this ends.
 	# X86SIM_NO_CONVERT: the caller (the launcher's apps::install) already did it
 	if [ -z "${X86SIM_NO_CONVERT:-}" ]; then
@@ -41,11 +45,11 @@ install)
 		if [ -x "$conv" ]; then
 			W=$X86SIM_SCRATCH/devapp/install-$$; trap 'rm -rf "$W"' EXIT
 			app=$("$conv" convert "$app" --work "$W") || exit 1
-		elif [ ! -f "$app/Info.plist" ]; then
+		elif [ ! -f "$app/Info.plist" ] || [[ $app == http*://* ]]; then
 			echo "x86sim install: $app needs x86sim-devapp (cd tools/launcher && cargo build --release)" >&2; exit 1
 		fi
 	fi
-	[ -f "$app/Info.plist" ] || { echo "usage: x86sim install <path.app|path.ipa|path.xcarchive>" >&2; exit 2; }
+	[ -f "$app/Info.plist" ] || { echo "$usage" >&2; exit 2; }
 	# staging copy inside the device's data directory (visible inside Darling); installd copies it again
 	S=$D/tmp/x86sim-install; mkdir -p "$S"; rm -rf "$S/$(basename "$app")"
 	cp -a "$app" "$S/" || exit 1

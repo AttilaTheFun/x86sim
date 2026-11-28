@@ -442,7 +442,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             features::apply_preset(&device, n)?;
             json!({"phone": inst.name, "preset": n, "features": features::list(&device), "note": "applies at the next boot (sim_restart)"})
         }
-        "app_install" => json!({"phone": inst.name, "installed": apps::install(&inst, std::path::Path::new(a["path"].as_str().unwrap_or("")))?}),
+        "app_install" => json!({"phone": inst.name, "installed": apps::install(&inst, &x86sim_core::devapp::fetch(a["path"].as_str().unwrap_or(""))?)?}),
         "app_uninstall" => json!({"phone": inst.name, "answer": apps::uninstall(&inst, a["bundle_id"].as_str().unwrap_or(""))?}),
         "app_launch" => {
             let args: Vec<String> = a["args"].as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
@@ -742,8 +742,8 @@ mod pool_mcp {
         if let Some(arr) = tools.as_array_mut() {
             for t in arr.iter_mut() {
                 if t["name"] == "app_install" {
-                    t["description"] = json!("Install an app on a running device, as simctl install: installd installs it and the home screen shows its icon. Takes a simulator .app, or a device build: an .ipa, an .xcarchive or a device .app (converted for the simulator first: every Mach-O retagged to the simulator platform, Info.plist platform keys, ad-hoc re-signed keeping entitlements; arm64 only; FairPlay-encrypted App Store downloads are refused). Returns the bundle id and, for a device build, what was converted.");
-                    t["inputSchema"]["properties"]["path"]["description"] = json!("the .app directory, .ipa file or .xcarchive on this machine");
+                    t["description"] = json!("Install an app on a running device, as simctl install: installd installs it and the home screen shows its icon. Takes a simulator .app, or a device build: an .ipa, an .xcarchive or a device .app, also inside a .zip / .tar.gz / .tgz / .tar (a CI or cloud build's simulator artifact), or an http(s) URL of any of these (downloaded into ~/.cache/x86sim/downloads; asked again, kept unless it changed). Device builds are converted for the simulator first: every Mach-O retagged to the simulator platform, Info.plist platform keys, ad-hoc re-signed keeping entitlements; arm64 only; FairPlay-encrypted App Store downloads are refused). Returns the bundle id and, for a device build, what was converted.");
+                    t["inputSchema"]["properties"]["path"]["description"] = json!("the .app directory, .ipa, .xcarchive, or .zip / .tar.gz / .tgz / .tar holding one, on this machine; or an http(s) URL of one");
                 }
             }
             let pool = json!({"type": "string", "description": "the pool (default \"pool\"; x86sim pool up N --pool NAME makes one)"});

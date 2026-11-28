@@ -8,6 +8,8 @@
              no longer lists it
   text       labels in another Unicode normalization: Files labels a decomposed (NFD) name decomposed; tap / wait_for /
              expect with the composed (NFC) text find it (accents, and a Hangul + Japanese name)
+  install    app_install of an archive holding the .app (a .tar.gz, as cloud builds hand out) and of an http URL of a
+             .zip (served here; downloaded into ~/.cache/x86sim/downloads); each installed and uninstalled
   hung       SpringBoard stopped (SIGSTOP by its pid, SIGCONT after): phones_list reports the phone unresponsive (not
              running), a tool failing on it says so and names sim_restart; back to running once it answers
 
@@ -159,6 +161,47 @@ class Run:
             self.m.call("sim_documents", action="remove", path=n)
         self.m.call("app_terminate", bundle_id=FILES)
 
+    # -- install
+    def install(self):
+        app = os.path.join(APPS, "x86forms.app")
+        bid = "com.x86sim.test.x86forms"
+        d = os.path.join(self.out, "archives")
+        shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(d)
+        tgz = os.path.join(d, "build-artifact.tar.gz")
+        with tarfile.open(tgz, "w:gz") as t:
+            t.add(app, arcname="x86forms.app")
+        zp = os.path.join(d, "ci-artifact.zip")
+        with zipfile.ZipFile(zp, "w") as z:
+            for r, _, fs in os.walk(app):
+                for f in fs:
+                    p = os.path.join(r, f)
+                    z.write(p, os.path.join("Build/Products/Debug-iphonesimulator", os.path.relpath(p, os.path.dirname(app))))
+        self.m.call("app_uninstall", bundle_id=bid)
+        text, st, err, dt = self.m.call("app_install", path=tgz)
+        self.check("install: a .tar.gz holding the app", not err and bid in text, "%.1f s %s" % (dt, text[:200]))
+        self.m.call("app_uninstall", bundle_id=bid)
+
+        class Q(http.server.SimpleHTTPRequestHandler):
+            def __init__(s, *a, **k):
+                super().__init__(*a, directory=d, **k)
+
+            def log_message(s, *a):
+                pass
+        srv = socketserver.TCPServer(("127.0.0.1", 0), Q)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d/ci-artifact.zip" % srv.server_address[1]
+        try:
+            text, st, err, dt = self.m.call("app_install", path=url)
+            self.check("install: an http URL of a .zip (app a few folders down)", not err and bid in text, "%.1f s %s" % (dt, text[:200]))
+            text, st, err, dt = self.m.call("app_install", path="http://127.0.0.1:%d/missing.zip" % srv.server_address[1])
+            self.check("install: a URL that fails says so", err and "404" in text, text[:200])
+        finally:
+            srv.shutdown()
+        cache = os.path.expanduser(os.path.join(os.environ.get("XDG_CACHE_HOME", "~/.cache"), "x86sim/downloads"))
+        self.check("install: downloaded into the user's cache", any(f == "ci-artifact.zip" for _, _, fs in os.walk(cache) for f in fs), cache)
+        self.m.call("app_uninstall", bundle_id=bid)
+
     # -- hung
     def hung(self):
         pid = self.springboard_pid()
@@ -200,7 +243,7 @@ def main():
     r = Run(m, a.out)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name, fn in [("check", r.check_host), ("documents", r.documents), ("text", r.text), ("hung", r.hung)]:
+        for name, fn in [("check", r.check_host), ("documents", r.documents), ("text", r.text), ("install", r.install), ("hung", r.hung)]:
             if not only or name in only:
                 fn()
     finally:

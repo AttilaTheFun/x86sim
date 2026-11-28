@@ -351,10 +351,10 @@ pub struct Prepared {
     pub notes: Vec<String>,
 }
 
-/// Is `p` something `prepare` takes (an .app / .ipa / .xcarchive)?
+/// Is `p` something `prepare` takes (an .app / .ipa / .xcarchive, or a zip / tarball holding one)?
 pub fn accepts(p: &Path) -> bool {
     let e = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    matches!(e.as_str(), "app" | "ipa" | "xcarchive" | "zip")
+    matches!(e.as_str(), "app" | "ipa" | "xcarchive" | "zip" | "tar" | "tgz") || p.to_string_lossy().to_lowercase().ends_with(".tar.gz")
 }
 
 /// Work dir for conversions: $X86SIM_SCRATCH/devapp/<n> (never /tmp: it is RAM on this host).
@@ -477,6 +477,152 @@ fn unpack(ipa: &Path, un: &Path, max_bytes: u64, max_files: u64) -> Result<()> {
     check_contained(un)
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Archive {
+    Zip,
+    /// plain or gzip-compressed (.tar, .tar.gz, .tgz)
+    Tar,
+}
+
+/// What kind of archive a file is, by its first bytes (its name may say nothing: a download, `artifact`)
+fn archive_format(p: &Path) -> Result<Archive> {
+    let mut h = vec![0u8; 512];
+    let mut f = std::fs::File::open(p).with_context(|| format!("reading {}", p.display()))?;
+    let n = std::io::Read::read(&mut f, &mut h).context("reading the archive")?;
+    h.truncate(n);
+    if h.starts_with(b"PK\x03\x04") {
+        Ok(Archive::Zip)
+    } else if h.starts_with(&[0x1f, 0x8b]) || h.get(257..262) == Some(b"ustar") {
+        Ok(Archive::Tar)
+    } else {
+        bail!("{} is not an .ipa, a .zip or a .tar / .tar.gz archive", p.display())
+    }
+}
+
+/// unpack() for a tarball (plain or gzip): member names checked first and every member a plain file, directory or
+/// symlink (no devices, hard links or fifos), tar watched against the same caps, links checked to stay inside
+fn unpack_tar(tarball: &Path, un: &Path, max_bytes: u64, max_files: u64) -> Result<()> {
+    let out = Command::new("tar").args(["-tvf"]).arg(tarball).env("LC_ALL", "C").output().context("running tar")?;
+    anyhow::ensure!(out.status.success(), "tar -t: {}", String::from_utf8_lossy(&out.stderr).trim());
+    let names = Command::new("tar").args(["-tf"]).arg(tarball).output().context("running tar")?;
+    let (mut n, mut declared) = (0u64, 0u64);
+    for (long, name) in String::from_utf8_lossy(&out.stdout).lines().zip(String::from_utf8_lossy(&names.stdout).lines()) {
+        anyhow::ensure!(safe_entry_name(name), "the archive has an entry outside its own folder: {name:?}");
+        anyhow::ensure!(matches!(long.chars().next(), Some('-' | 'd' | 'l')), "the archive has an entry that is not a file, folder or symbolic link: {name:?}");
+        declared += long.split_whitespace().nth(2).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+        n += 1;
+    }
+    anyhow::ensure!(n <= max_files, "the archive has {n} entries (more than {max_files})");
+    anyhow::ensure!(declared <= max_bytes, "the archive unpacks to {declared} bytes (more than {max_bytes})");
+    let mut child = Command::new("tar")
+        .args(["-xf"])
+        .arg(tarball)
+        .args(["--no-same-owner", "--no-overwrite-dir", "-C"])
+        .arg(un)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .context("running tar")?;
+    let status = loop {
+        if let Some(st) = child.try_wait()? {
+            break st;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        let (b, f) = tree_size(un);
+        if b > max_bytes || f > max_files {
+            let _ = child.kill();
+            let _ = child.wait();
+            bail!("the archive unpacks to more than {max_bytes} bytes or {max_files} files: stopped");
+        }
+    };
+    let mut err = String::new();
+    if let Some(mut e) = child.stderr.take() {
+        let _ = std::io::Read::read_to_string(&mut e, &mut err);
+    }
+    anyhow::ensure!(status.success(), "tar: {}", err.trim());
+    check_contained(un)
+}
+
+/// The one .app in an unpacked archive: at its top or a few folders down (`Build/Products/Debug-iphonesimulator/`),
+/// or the app of the one .xcarchive in it. macOS's __MACOSX resource-fork folder is skipped.
+fn app_in_archive(un: &Path, what: &str) -> Result<PathBuf> {
+    let (mut apps, mut archives) = (vec![], vec![]);
+    let mut stack = vec![(un.to_path_buf(), 0)];
+    while let Some((d, depth)) = stack.pop() {
+        for e in std::fs::read_dir(&d)?.flatten() {
+            let p = e.path();
+            if !e.file_type().is_ok_and(|t| t.is_dir()) || e.file_name() == "__MACOSX" {
+                continue;
+            }
+            match p.extension().and_then(|x| x.to_str()) {
+                Some("app") => apps.push(p),
+                Some("xcarchive") => archives.push(p),
+                _ if depth < 5 => stack.push((p, depth + 1)),
+                _ => {}
+            }
+        }
+    }
+    match (apps.len(), archives.len()) {
+        (1, 0) => only_app(apps[0].parent().unwrap_or(un), what),
+        (0, 1) => only_app(&archives[0].join("Products/Applications"), what),
+        (0, 0) => bail!("{what}: no .app or .xcarchive in it"),
+        _ => {
+            let rel: Vec<String> = apps.iter().chain(&archives).map(|p| p.strip_prefix(un).unwrap_or(p).display().to_string()).collect();
+            bail!("{what}: more than one app in it ({}): unpack it and give the one to install", rel.join(", "))
+        }
+    }
+}
+
+/// Where `fetch` keeps downloads: $XDG_CACHE_HOME/x86sim/downloads, else ~/.cache/x86sim/downloads (never /tmp: RAM)
+pub fn downloads_dir() -> PathBuf {
+    let base = std::env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"));
+    base.join("x86sim/downloads")
+}
+
+pub fn is_url(s: &str) -> bool {
+    let l = s.get(..8).unwrap_or(s).to_ascii_lowercase();
+    l.starts_with("https://") || l.starts_with("http://")
+}
+
+/// An http(s) URL downloaded (curl) into downloads_dir()/<hash of the URL>/<its file name>; asked again, the copy is
+/// kept when the server says it has not changed (If-Modified-Since). Anything else is returned as it is.
+pub fn fetch(input: &str) -> Result<PathBuf> {
+    if !is_url(input) {
+        return Ok(PathBuf::from(input));
+    }
+    use sha2::Digest;
+    let key: String = sha2::Sha256::digest(input.as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect();
+    let name = input.split(['?', '#']).next().unwrap_or("").rsplit('/').next().filter(|n| !n.is_empty() && *n != "." && *n != "..").unwrap_or("download");
+    let name: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || "._-+".contains(c) { c } else { '_' }).collect();
+    let dir = downloads_dir().join(key);
+    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    let file = dir.join(&name);
+    let part = dir.join(format!(".{name}.part"));
+    let _ = std::fs::remove_file(&part);
+    let mut c = Command::new("curl");
+    c.args(["-fsSL", "--retry", "2", "--proto", "=https,http", "--proto-redir", "=https,http", "--max-filesize"]).arg(MAX_UNPACKED_BYTES.to_string());
+    c.args(["-H", "User-Agent: x86sim", "-w", "%{http_code}", "-o"]).arg(&part);
+    if file.is_file() {
+        c.arg("-z").arg(&file);
+    }
+    let out = c.arg("--").arg(input).stdin(std::process::Stdio::null()).output().context("running curl")?;
+    let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if !out.status.success() {
+        let _ = std::fs::remove_file(&part);
+        bail!("downloading {input}: {} (HTTP {code})", String::from_utf8_lossy(&out.stderr).trim());
+    }
+    if code == "304" && file.is_file() {
+        let _ = std::fs::remove_file(&part);
+        return Ok(file);
+    }
+    std::fs::rename(&part, &file)?;
+    // a download of an .app is a zip or tarball whatever its name ends in: install reads its first bytes
+    Ok(file)
+}
+
 /// Turns `input` (.app, .ipa, .xcarchive) into a simulator .app. `work`: a fresh dir for the unpacked / converted copy
 /// (made; its old contents removed).
 pub fn prepare(input: &Path, work: &Path) -> Result<Prepared> {
@@ -504,18 +650,25 @@ fn prepare_opts(input: &Path, work: &Path, convert: bool) -> Result<Prepared> {
     } else if input.is_dir() && ext == "xcarchive" {
         (only_app(&input.join("Products/Applications"), "xcarchive")?, "xcarchive", false)
     } else if input.is_file() {
-        let mut h = [0u8; 4];
-        std::fs::File::open(&input).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut h)).context("reading the archive")?;
-        anyhow::ensure!(&h == b"PK\x03\x04", "{} is not an .ipa (zip) archive", input.display());
+        let format = archive_format(&input)?;
         fresh(work)?;
         let un = work.join("unpacked");
         std::fs::create_dir_all(&un)?;
         // X86SIM_DEVAPP_MAX_MB: a lower cap (tests/devapp/hostile.sh); never a higher one
         let max = std::env::var("X86SIM_DEVAPP_MAX_MB").ok().and_then(|v| v.parse::<u64>().ok()).map(|m| (m << 20).min(MAX_UNPACKED_BYTES)).unwrap_or(MAX_UNPACKED_BYTES);
-        unpack(&input, &un, max, MAX_UNPACKED_FILES)?;
-        (only_app(&un.join("Payload"), "ipa")?, "ipa", true)
+        match format {
+            Archive::Zip => unpack(&input, &un, max, MAX_UNPACKED_FILES)?,
+            Archive::Tar => unpack_tar(&input, &un, max, MAX_UNPACKED_FILES)?,
+        }
+        if un.join("Payload").is_dir() {
+            (only_app(&un.join("Payload"), "ipa")?, "ipa", true)
+        } else {
+            // a CI / cloud build's artifact: the .app (or an .xcarchive) somewhere in a zip or tarball
+            let what = if format == Archive::Zip { "zip archive" } else { "tar archive" };
+            (app_in_archive(&un, what)?, what, true)
+        }
     } else {
-        bail!("{}: give an .app, .ipa or .xcarchive", input.display());
+        bail!("{}: give an .app, .ipa, .xcarchive, or a .zip / .tar.gz / .tar holding one", input.display());
     };
     anyhow::ensure!(src.join("Info.plist").is_file(), "{} is not an app bundle (no Info.plist)", src.display());
 
@@ -909,5 +1062,54 @@ mod tests {
         std::os::unix::fs::symlink(root.join("A.app"), d.join("Payload/Evil.app")).unwrap();
         assert!(only_app(&d.join("Payload"), "ipa").unwrap_err().to_string().contains("symbolic link"));
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn apps_in_zips_and_tarballs() {
+        let d = crate::aot::scratch().join(format!("devapp-arch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let src = d.join("src");
+        std::fs::create_dir_all(src.join("Build/Products/Debug-iphonesimulator/My App.app")).unwrap();
+        std::fs::write(src.join("Build/Products/Debug-iphonesimulator/My App.app/Info.plist"), b"x").unwrap();
+        std::fs::create_dir_all(src.join("__MACOSX/Other.app")).unwrap();
+        let run = |c: &mut Command| assert!(c.current_dir(&src).output().unwrap().status.success());
+        run(Command::new("tar").args(["-czf", "../a.tar.gz", "Build", "__MACOSX"]));
+        run(Command::new("tar").args(["-cf", "../a.tar", "Build"]));
+        run(Command::new("zip").args(["-qr", "../a.zip", "Build"]));
+        for (f, kind) in [("a.tar.gz", Archive::Tar), ("a.tar", Archive::Tar), ("a.zip", Archive::Zip)] {
+            assert_eq!(archive_format(&d.join(f)).unwrap(), kind, "{f}");
+            let un = d.join(format!("un-{f}"));
+            std::fs::create_dir_all(&un).unwrap();
+            match kind {
+                Archive::Zip => unpack(&d.join(f), &un, 1 << 20, 100).unwrap(),
+                Archive::Tar => unpack_tar(&d.join(f), &un, 1 << 20, 100).unwrap(),
+            }
+            assert!(app_in_archive(&un, "t").unwrap().ends_with("Debug-iphonesimulator/My App.app"), "{f}");
+        }
+        // two apps: refused, naming both
+        std::fs::create_dir_all(src.join("Build/B.app")).unwrap();
+        run(Command::new("tar").args(["-czf", "../two.tgz", "Build"]));
+        let un = d.join("un-two");
+        std::fs::create_dir_all(&un).unwrap();
+        unpack_tar(&d.join("two.tgz"), &un, 1 << 20, 100).unwrap();
+        assert!(app_in_archive(&un, "t").unwrap_err().to_string().contains("more than one app"));
+        // a hard link or a member outside the folder: refused before anything is written
+        std::fs::hard_link(src.join("Build/Products/Debug-iphonesimulator/My App.app/Info.plist"), src.join("Build/B.app/Info.plist")).unwrap();
+        run(Command::new("tar").args(["-cf", "../hard.tar", "Build"]));
+        let un = d.join("un-hard");
+        std::fs::create_dir_all(&un).unwrap();
+        assert!(unpack_tar(&d.join("hard.tar"), &un, 1 << 20, 100).unwrap_err().to_string().contains("not a file"));
+        run(Command::new("tar").args(["-cf", "../dots.tar", "-P", "--transform", "s,^Build,../Build,", "Build"]));
+        assert!(unpack_tar(&d.join("dots.tar"), &un, 1 << 20, 100).unwrap_err().to_string().contains("outside"));
+        // too big for the cap
+        assert!(unpack_tar(&d.join("a.tar"), &d.join("un-hard"), 0, 100).unwrap_err().to_string().contains("bytes"));
+        assert!(archive_format(&src.join("Build/B.app/Info.plist")).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn urls() {
+        assert!(is_url("https://example.com/a.tar.gz") && is_url("HTTP://x/y") && !is_url("/srv/a.app") && !is_url("ftp://x"));
+        assert_eq!(fetch("/srv/a.app").unwrap(), PathBuf::from("/srv/a.app"));
     }
 }

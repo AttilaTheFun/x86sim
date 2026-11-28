@@ -150,10 +150,12 @@ Display and input
                        isInspectable; --url opens the first page whose URL or title has PATTERN; --list only lists
 
 Apps (as xcrun simctl install/uninstall/launch)
-  install PATH.app|PATH.ipa|PATH.xcarchive
+  install PATH.app|PATH.ipa|PATH.xcarchive|ARCHIVE|URL
                        install an app through installd; it gets a container and an icon. A device build (.ipa,
                        .xcarchive, a device .app) is converted for the simulator first (arm64 only; FairPlay-encrypted
-                       App Store downloads are refused); x86sim-devapp inspect PATH shows what it is
+                       App Store downloads are refused); x86sim-devapp inspect PATH shows what it is. ARCHIVE: a .zip,
+                       .tar.gz, .tgz or .tar holding the .app (a CI / cloud build's artifact); URL: an http(s) link
+                       to any of these, downloaded into ~/.cache/x86sim/downloads
   uninstall BUNDLEID   remove an installed app
   launch [--console|--console-pty] [-w|--wait-for-debugger] [--terminate-running-process] [--oslog] [--env K=V] BUNDLEID [args...]
                        open an app through FrontBoard with arguments and environment (SIMCTL_CHILD_NAME=value in
