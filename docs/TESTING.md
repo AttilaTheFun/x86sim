@@ -189,6 +189,9 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   `RUN_DESTINATION_DEVICE_*` variables, …; not `XCTestSessionIdentifier`, which makes XCTest wait for Xcode), so
   `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
   Xcode, logic tests too. Thread ids in those lines are the process id.
+- **Language and region** (`--test-language L`, `--test-region R`; the stand-in's `-testLanguage` / `-testRegion`
+  with a scheme): the test process gets Xcode's `-AppleLanguages (L)`, `-AppleTextDirection` and `-AppleLocale`
+  arguments (Xcode 27.2 applies them to a scheme's run only, not to an `-xctestrun` given on the command line).
 - **A crashing test**: as Xcode, the test fails ("Crash: <process> at …"), "Restarting after unexpected exit, crash,
   or test timeout; summary will include totals from previous launches." and a new test process runs the tests
   that had not run (libsimshim lists the ones XCTest planned); the bundle has every launch's results, the action log

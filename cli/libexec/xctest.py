@@ -69,7 +69,10 @@ Options:
   --parallel-testing[=YES|NO], --parallel-workers N
                           split each target's classes over N worker processes (xcodebuild -parallel-testing-enabled,
                           -parallel-testing-worker-count; default 2; the .xctestrun's ParallelizationEnabled turns it
-                          on): logic tests run at once, tests hosted in an app one worker after another
+                          on): logic tests run at once, tests hosted in an app and UI tests the others on clones
+  --test-language L, --test-region R
+                          run the tests in language L / region R (xcodebuild -testLanguage / -testRegion with a
+                          scheme): the test process gets -AppleLanguages (L), -AppleTextDirection, -AppleLocale
   --serial-destinations   one device after another (xcodebuild -disable-concurrent-destination-testing)
   --max-concurrent-destinations N
                           at most N at once (default 4: xcodebuild -maximum-concurrent-test-simulator-destinations)
@@ -2221,7 +2224,7 @@ class Runner:
                 res["process"], res["runnable"] = "xctest", undv(agent)
                 rel = os.path.relpath(outf, self.data)
                 t_launch = time.time()
-                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=[bundle] + t.get("CommandLineArguments", []),
+                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=t.get("CommandLineArguments", []),
                                                           env=env, stdout=rel), "spawn")
                 res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": undv(agent),
                                  "env": env, "pid": r.get("pid")}
@@ -2536,6 +2539,9 @@ class Runner:
             t["_multi"] = multi
         self.names = {n for t in targets for n in [t["_name"]] + list(t.get("_modules", ()))}
         self.scheme = self.scheme_info(targets)
+        loc = locale_args(self.a.get("test_language"), self.a.get("test_region"), self.data)
+        for t in targets if loc else ():
+            t["CommandLineArguments"] = list(t.get("CommandLineArguments") or []) + loc
         t0 = time.time()
         err = start_error(self.a, self.names)
         if err:   # xcodebuild's: nothing runs, the bundle's action "failed to start" with the error
@@ -2663,6 +2669,33 @@ def coverage(profraw, root, out, say):
         f.write("\n".join(lines) + "\n")
     say("\nCode coverage (%s):\n" % out + "\n".join(lines))
     return res
+
+
+RTL = {"ar", "arc", "ckb", "dv", "fa", "he", "iw", "ks", "ku", "pa-Arab", "ps", "sd", "syr", "ug", "ur", "yi"}
+
+
+def locale_args(language, region, data=None):
+    """The test process's arguments for xcodebuild -testLanguage L / -testRegion R (Xcode 27.2 with a scheme):
+    "-AppleLanguages (L) -AppleTextDirection YES|NO" (YES: a right-to-left language), "-AppleLocale <lang>_R" (the
+    language L, else the device's first)"""
+    out = []
+    if language:
+        base = re.split(r"[-_]", language)[0]
+        out += ["-AppleLanguages", "(%s)" % language, "-AppleTextDirection",
+                "YES" if base in RTL or language in RTL else "NO"]
+    if region:
+        lang = language
+        if not lang:
+            lang = "en"
+            try:
+                with open(os.path.join(data or "", "Library/Preferences/.GlobalPreferences.plist"), "rb") as f:
+                    langs = plistlib.load(f).get("AppleLanguages") or []
+                if langs:
+                    lang = langs[0]
+            except (OSError, ValueError, plistlib.InvalidFileException):
+                pass
+        out += ["-AppleLocale", "%s_%s" % (re.split(r"[-_]", lang)[0], region)]
+    return out
 
 
 def start_error(a, names):
@@ -2887,7 +2920,7 @@ def parse(argv):
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
          "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
          "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
-         "parallel_workers": None, "record_baselines": False, "baselines_project": None,
+         "parallel_workers": None, "test_language": None, "test_region": None, "record_baselines": False, "baselines_project": None,
          "console_device": None, "worker_child": False}
     it = iter(argv)
     for x in it:
@@ -2936,6 +2969,10 @@ def parse(argv):
             a["parallel"] = val().upper() in ("YES", "1", "TRUE") if "=" in x else True
         elif k == "--parallel-workers":
             a["parallel_workers"] = int(val())
+        elif k == "--test-language":
+            a["test_language"] = val()
+        elif k == "--test-region":
+            a["test_region"] = val()
         elif k == "--multi-child":
             a["multi_child"] = True
         elif k == "--serial-destinations":
