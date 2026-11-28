@@ -7,7 +7,7 @@ agent does (snapshots, `expect`, `batch`), see [AGENT-TOOLS.md](AGENT-TOOLS.md).
 
 `x86sim test` runs test bundles on a phone as `xcodebuild test-without-building` does in Apple's simulator, and the
 MCP tool `xctest_run` does the same for agents (with `result_bundle`, `test_iterations`, `retry_tests_on_failure`,
-`run_tests_until_failure` and `only_test_configuration`):
+`run_tests_until_failure`, `only_test_configuration`, `parallel_testing` / `parallel_workers` and `record_baselines`):
 
 ```sh
 x86sim test qa --xctestrun Products/MyApp_iphonesimulator27.2-arm64.xctestrun   # what build-for-testing wrote
@@ -81,7 +81,8 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   the one for this machine and device (`baselineFileRelativePath` / `baselineFileURL`, as Xcode's harness), which
   then compares and fails a regression. `--record-baselines` is Xcode's "Set Baseline": each metric's average
   into the project's `xcbaselines`, for this machine (its CPU and board, as Xcode's `localComputer`) and the
-  device; a baseline recorded on a Mac names that Mac, so it is not this machine's, as in Xcode.
+  device (MCP `xctest_run record_baselines: true`; the stand-in `xcodebuild` with `X86SIM_RECORD_BASELINES=YES`,
+  as Xcode has the button but no flag); a baseline recorded on a Mac names that Mac, so it is not this machine's, as in Xcode.
 - **Test plans**: a scheme's test plan (`.xctestplan`) gives an `.xctestrun` with one set of targets per
   configuration (Swift Build writes it in `build-for-testing`: each configuration's environment, arguments,
   language and region, skipped and selected tests, time limits); `x86sim test` runs every configuration in turn

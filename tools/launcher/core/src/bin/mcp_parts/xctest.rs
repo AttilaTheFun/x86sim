@@ -6,7 +6,7 @@ use x86sim_core::{aot::repo_root, instance};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     let list = json!({"type": "array", "items": {"type": "string"}});
-    vec![json!({"name": "xctest_run", "description": "Run XCTest unit / logic tests and XCUITest UI tests on a running device, as xcodebuild test-without-building: give an .xctestrun (what `xcodebuild build-for-testing` writes next to its products), or app (+ test_bundle) for unit tests hosted in the app, test_bundle alone for logic tests, ui_test_runner + app for UI tests, or spm (a Swift package dir: its tests are built on Linux for the device's simulator). Answers per test: result (passed / failed / skipped / expected_failure: XCTExpectFailure, withKnownIssue), duration, failures with file, line and message; counts; the result; and out, a dir with each target's log, results.json and junit.xml. UI tests need the device's xctest feature (feature_set id=xctest, then sim_restart). coverage: true collects code coverage as xcodebuild -enableCodeCoverage YES (products built with CLANG_COVERAGE_MAPPING=YES; spm builds them so): coverage per product and file in the answer, lcov.info and Coverage.profdata in out/coverage. result_bundle writes an Xcode .xcresult; test_iterations / retry_tests_on_failure / run_tests_until_failure repeat tests as xcodebuild does (each run in the answer's iterations); a test plan's .xctestrun runs every configuration (only_test_configuration picks). Can take minutes.",
+    vec![json!({"name": "xctest_run", "description": "Run XCTest unit / logic tests and XCUITest UI tests on a running device, as xcodebuild test-without-building: give an .xctestrun (what `xcodebuild build-for-testing` writes next to its products), or app (+ test_bundle) for unit tests hosted in the app, test_bundle alone for logic tests, ui_test_runner + app for UI tests, or spm (a Swift package dir: its tests are built on Linux for the device's simulator). Answers per test: result (passed / failed / skipped / expected_failure: XCTExpectFailure, withKnownIssue), duration, failures with file, line and message; counts; the result; and out, a dir with each target's log, results.json and junit.xml. UI tests need the device's xctest feature (feature_set id=xctest, then sim_restart). coverage: true collects code coverage as xcodebuild -enableCodeCoverage YES (products built with CLANG_COVERAGE_MAPPING=YES; spm builds them so): coverage per product and file in the answer, lcov.info and Coverage.profdata in out/coverage. result_bundle writes an Xcode .xcresult; test_iterations / retry_tests_on_failure / run_tests_until_failure repeat tests as xcodebuild does (each run in the answer's iterations); a test plan's .xctestrun runs every configuration (only_test_configuration picks); parallel_testing splits classes over workers; record_baselines sets performance baselines (the answer's baselines: the files written). Can take minutes.",
         "inputSchema": {"type": "object", "properties": {"phone": phone,
             "xctestrun": {"type": "string", "description": "path of the .xctestrun"},
             "products": {"type": "string", "description": "the products dir when it is not next to the .xctestrun"},
@@ -21,7 +21,11 @@ pub fn tools(phone: &Value) -> Vec<Value> {
             "test_iterations": {"type": "integer", "description": "run each test this many times (xcodebuild -test-iterations; with retry / until_failure, their maximum)"},
             "retry_tests_on_failure": {"type": "boolean", "description": "run a failed test again (up to 3 times, or test_iterations): it passes when a run passes"},
             "run_tests_until_failure": {"type": "boolean", "description": "run each test until it fails (up to 100 times, or test_iterations)"},
-            "only_test_configuration": {"type": "array", "items": {"type": "string"}, "description": "a test plan's configurations to run (default: all)"}}}})]
+            "only_test_configuration": {"type": "array", "items": {"type": "string"}, "description": "a test plan's configurations to run (default: all)"},
+            "parallel_testing": {"type": "boolean", "description": "split each target's classes over worker processes (xcodebuild -parallel-testing-enabled; hosted and UI tests: the other workers on clones of the device)"},
+            "parallel_workers": {"type": "integer", "description": "workers for parallel_testing (default 2)"},
+            "record_baselines": {"type": "boolean", "description": "set the performance tests' baselines from this run (Xcode's Set Baseline): into the project's xcshareddata/xcbaselines, for this machine and device; rebuild to use them"},
+            "baselines_project": {"type": "string", "description": "the .xcodeproj for record_baselines (default: the .xctestrun's project)"}}}})]
 }
 
 /// Some(result) for xctest_run, None for other tools.
@@ -59,6 +63,18 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             if a[k].as_bool() == Some(true) {
                 c.arg(flag);
             }
+        }
+        if let Some(p) = a["parallel_testing"].as_bool() {
+            c.arg(if p { "--parallel-testing=YES" } else { "--parallel-testing=NO" });
+        }
+        if let Some(n) = a["parallel_workers"].as_u64() {
+            c.arg("--parallel-workers").arg(n.to_string());
+        }
+        if a["record_baselines"].as_bool() == Some(true) {
+            c.arg("--record-baselines");
+        }
+        if let Some(v) = a["baselines_project"].as_str().filter(|v| !v.is_empty()) {
+            c.arg("--baselines-project").arg(v);
         }
         for v in a["only_test_configuration"].as_array().into_iter().flatten().filter_map(|v| v.as_str()) {
             c.arg("--only-test-configuration").arg(v);
