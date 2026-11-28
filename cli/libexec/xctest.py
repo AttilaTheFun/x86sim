@@ -3091,7 +3091,7 @@ def report(s, quiet, action=None):
             p("** TEST %sSUCCEEDED **" % ("EXECUTE " if action == "test-without-building" else ""))
             p("")
         if e.get("output") in (None, "-"):
-            print(text, flush=True)
+            p(text)   # (--json -: on stderr, the JSON answer has the tree)
         else:
             with open(e["output"], "w") as f:
                 f.write(text)
