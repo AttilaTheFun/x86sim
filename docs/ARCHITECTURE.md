@@ -91,6 +91,10 @@ Inside libarm64jit (`linux/arm64jit`):
   runtimes other than 27.0 use `$X86SIM_SCRATCH/jc-<build>`), keyed by the dyld cache UUID and a build id that includes
   the codegen version and the placement table's hash. Per-process `.bin` files record what each program ran; the
   `.aot` image holds pre-translated code and is loaded at process start (`X86SIM_A64_AOT=0` disables it).
+  Each process's code cache holds the image plus 384 MB for its own translations (at most 2000 MB, the rel32 reach of
+  translated code). Translated code is never freed, so when the cache fills, new code continues in an overflow region
+  reserved below it (up to 2016 MB, `X86SIM_A64_CODECACHE_OVERFLOW_MB`); `x86sim-aot status` shows how much room an
+  image leaves, and updates keep at least 256 MB of it.
 
 Non-cache Mach-Os (runtime binaries, apps) get fixed addresses from a placement table
 (`cli/libexec/arm64/placement-<build>.txt`, `mkplacement.py`), copied into the cache dir; the AOT image must be built

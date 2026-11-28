@@ -776,6 +776,19 @@ static u64 code_cache_mb() {
     }();
     return mb;
 }
+// Shared translations never free code, so a full cache aborted the process ("shared code cache full"): with a large
+// image (1.7 GB after training on many apps) Safari, Maps or Photos with accessibility on ran out of the ~260 MB left.
+// The cache's prelude and constant pool sit at its start, and every host call goes through the stub page, so a second
+// region right below (under the stub page and FixedData) is within rel32 reach of all a block needs: the cache goes on
+// there when full (BlockOfCode::SwitchToOverflow). Only address space until then (PROT_NONE, no commit). Blocks there
+// link to blocks in the cache only within rel32 reach (else through fast dispatch). The AOT builders lay out their
+// chunks in the main cache only: none there. X86SIM_A64_CODECACHE_OVERFLOW_MB=N overrides (0: none).
+constexpr u64 kOverflowMb = 2016;
+static u64 code_cache_overflow_mb() {
+    if (getenv("X86SIM_A64_AOT_BUILD") || getenv("X86SIM_A64_AOT_JOB")) return 0;
+    if (const char *e = getenv("X86SIM_A64_CODECACHE_OVERFLOW_MB")) return std::min<u64>(std::max(atoi(e), 0), kOverflowMb);
+    return kOverflowMb;
+}
 static u64 code_cache_base() {
     static const u64 base = []() -> u64 {
         // the cache ends where the 768 MB one always ended (kNoAslrCodeBase + 768 MB) and grows downwards
@@ -862,7 +875,11 @@ static std::shared_ptr<Dynarmic::A64::Jit::SharedCode> shared_code(const Dynarmi
         // Speed 12: 768 MB. The image trained on SpringBoard after home, Settings sub-pages, the keyboard and the stock
         // apps holds ~380 MB of code and filled 384 MB (SpringBoard aborted in a loop).
         c.code_cache_size = (size_t)code_cache_mb() << 20;
-        if (const u64 b = code_cache_base()) Dynarmic::A64::Jit::SetCodeCacheAddress(b);
+        if (const u64 b = code_cache_base()) {
+            Dynarmic::A64::Jit::SetCodeCacheAddress(b);
+            if (const u64 ov = code_cache_overflow_mb()) Dynarmic::A64::Jit::SetCodeCacheOverflow(b - (8ull << 20), (size_t)ov << 20);
+            Dynarmic::A64::Jit::SetNoticeHook([](const char *line) { logf("%s", line); });
+        }
         host_call_stubs();
         auto sc = Dynarmic::A64::Jit::MakeSharedCode(c);
         jitcache_set_shared(sc);
@@ -1138,9 +1155,10 @@ void memlog_shared_stats(bool with_save) {
     // g_shared_code is set when the first GuestThread's Jit is made, so a thread with a GuestThread always has it
     if (!shared_translations() || !g_shared_code) return;
     auto st = Dynarmic::A64::Jit::GetSharedStats(*g_shared_code);
-    logf("memlog: shared blocks %llu insns %llu code %.1f MB translate %.1fs lookups %llu threads %d",
+    logf("memlog: shared blocks %llu insns %llu code %.1f MB translate %.1fs lookups %llu threads %d overflow %.1f/%llu MB",
          (unsigned long long)st.blocks, (unsigned long long)st.guest_instructions, st.code_bytes / 1048576.0,
-         st.translate_ns / 1e9, (unsigned long long)st.lookups, g_live_threads.load());
+         st.translate_ns / 1e9, (unsigned long long)st.lookups, g_live_threads.load(),
+         Dynarmic::A64::Jit::OverflowUsed(*g_shared_code) / 1048576.0, (unsigned long long)(Dynarmic::A64::Jit::OverflowSize(*g_shared_code) >> 20));
     logf("memlog: maps (MB) %s", Dynarmic::A64::Jit::GetMemoryReport(*g_shared_code).c_str());
     if (!with_save) return;  // RAM 3: the periodic MEMLOG thread: the maps line only
     native_objc_stats();
