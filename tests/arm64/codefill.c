@@ -6,7 +6,9 @@
 // through a top-byte-tagged pointer (a host fault the translator's handler resolves: it must know the overflow region
 // as translated code). Run with a small cache so the overflow region is used:
 //   X86SIM_A64_CODECACHE_MB=64 tests/arm64/run.sh tests/arm64/codefill.sim      (exit 0, "codefill: ok")
-// and X86SIM_A64_CODECACHE_OVERFLOW_MB=0 for the old abort. Argument: number of functions (default 100000).
+// and X86SIM_A64_CODECACHE_OVERFLOW_MB=0 for the old abort, which with X86SIM_A64_LOG=/private/var/tmp/x86sim-a64 leaves
+// "translator fatal: dynarmic assertion failed: ... shared code cache full" in <prefix>/private/var/tmp/x86sim-a64/
+// codefill.sim.<pid>.log (where a phone's app_logs / app_state look). Argument: number of functions (default 100000).
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>

@@ -33,8 +33,8 @@ Devices
                        or Apple Watch model takes the newest tvOS / watchOS runtime in runtimes/
   device delete NAME [--stop] [--privileged]
                        delete a device: its folder, state and run folders, prefix and overlay work folder, frame ring;
-                       --stop stops a running one first; --privileged removes the overlay's root-owned work folder
-                       through pkexec (else it is reported with the command; exit 3)
+                       --stop stops a running one first. Darling's launcher removes the overlay's root-owned work
+                       folder; with an older Darling, --privileged does through pkexec (else it is reported; exit 3)
   runtime list [ios|tvos|watchos|all] | url B | fetch B
                        27.x simulator runtimes from Apple (no Mac / Apple ID): fetch downloads build B into runtimes/
   runtime delete B [--all] [--stop] [--yes] [--dry-run] [--json]
@@ -70,7 +70,8 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
                        Refs stay with their element across snapshots. --diff: only changes since the last snapshot.
                        Text in large Metal / game / canvas views with no elements is read from pixels ([ocr] lines);
                        --ocr: the whole screen's text that no element says too
-  find TARGET          what a target matches. TARGET: @e3 | id:IDENTIFIER | "label text" | X Y (points)
+  find TARGET          what a target matches. TARGET: @e3 | id:IDENTIFIER | "label text" | ROLE:text (icon:Siri,
+                       button:Save, control:Siri: anything that acts) | X Y (points)
   tap TARGET | long-press TARGET [--ms N]
                        touch an element (scrolled into view first if needed); answers with the screen after it settled
                        (--after diff|none). tap X Y with two numbers stays device pixels (below)
@@ -95,7 +96,10 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
                        check the screen: PASS, or FAIL (exit 1) with what is there instead / the nearest by text
   app-state [BUNDLEID]
                        installed, running, pid(s), foreground / background / suspended, memory, CPU, uptime, last
-                       exit (launchd's line); no BUNDLEID: every running app
+                       exit (launchd's line); no BUNDLEID: every running app; a launchd label: that system process
+  ps [FILTER] [--sort pid|name|cpu|rss|pss] [--json]
+                       the phone's processes: pid inside the phone, Linux pid, RSS / PSS, CPU %, state, name, launchd
+                       label; FILTER: a pid or part of a name, label, bundle id or path
   press BUTTON | open URL
                        a hardware button / a URL, answering with the screen
   ax-inspect [TARGET | X Y] [--json]
@@ -189,6 +193,10 @@ Apps (as xcrun simctl install/uninstall/launch)
                        the host's GPUs and the one the device renders on (Metal through the GPU helper, mtlvk); set
                        picks it for the next start: auto, cpu (no GPU: lavapipe), or a GPU by name (nvidia, amd), id
                        or list index. Devices on the same GPU share one helper (launcher: Advanced > GPU; MCP sim_gpu)
+  translator [PHONE] [show] | set [--program P] KEY=VALUE... | unset [--program P|--all] KEY... | clear
+                       the device's translator settings (X86SIM_A64_* knobs, <device>/translator.conf) for all its
+                       processes or one program; read by each process at its start (docs/DEBUGGING.md; MCP
+                       sim_translator)
   documents [PHONE] [list] [--folder F] [--json] | add PATH... [--folder F] | remove PATH
                        the Files app's On My iPhone (the device's local File Provider storage): what it holds, copy
                        files or folders into it, delete one (names match in any Unicode normalization; MCP
@@ -318,7 +326,7 @@ case $c in
 	view) cmd_view "$@" ;;
 	# marks / one element: the agent screenshot (x86sim-ax, points)
 	screenshot|shot) case " $* " in *" --marks"*|*" --target "*) ax screenshot "$@" ;; *) cmd_screenshot "$@" ;; esac ;;
-	snapshot|snap|find|long-press|scroll|scroll-to|wait-for|press|open|fill|drag|set-value|expect|app-state) ax "$c" "$@" ;;
+	snapshot|snap|find|long-press|scroll|scroll-to|wait-for|press|open|fill|drag|set-value|expect|app-state|ps) ax "$c" "$@" ;;
 	# the Accessibility Inspector (x86sim-ax inspect / audit / action): a leading phone name as for the device commands
 	ax-audit|ax-inspect|ax-action)
 		if [ $# -ge 1 ] && case $1 in -*) false ;; *) true ;; esac && [ "$c" = ax-audit ]; then
@@ -343,6 +351,12 @@ case $c in
 		if [ $# -ge 1 ] && case $1 in list|ls|set|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		ax gpu "$@" ;;
+	translator)
+		# the device's translator settings (x86sim-ax translator, core jitconf.rs); a leading <device> as for gpu
+		. "$X/cli/lib/pickdevice.sh"
+		if [ $# -ge 1 ] && case $1 in show|list|ls|set|unset|rm|clear|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
+		export X86SIM_DEVICE
+		ax translator "$@" ;;
 	documents|docs)
 		# the Files app's On My iPhone (x86sim-ax documents, core documents.rs); a leading <device> as for gpu
 		. "$X/cli/lib/pickdevice.sh"

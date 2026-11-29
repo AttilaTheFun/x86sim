@@ -8,6 +8,7 @@ pub mod axact;
 /// Accessibility Inspector: properties, element at a point, accessibility actions; the audit
 pub mod axaudit;
 pub mod axinspect;
+pub mod bootwatch;
 pub mod appcache;
 pub mod apps;
 pub mod appstate;
@@ -30,6 +31,7 @@ pub mod host;
 pub mod hostcheck;
 pub mod hot;
 pub mod instance;
+pub mod jitconf;
 /// SpringBoard liveness: a phone whose shell stopped answering is "hung"
 pub mod liveness;
 pub mod documents;
@@ -37,6 +39,7 @@ pub mod key;
 pub mod keymap;
 pub mod logs;
 pub mod pool;
+pub mod procs;
 pub mod profile;
 pub mod record;
 pub mod macho;

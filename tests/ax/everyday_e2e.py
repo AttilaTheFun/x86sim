@@ -15,7 +15,8 @@
              instead of an immediate error 1000 with no alert
   siri       the Siri app (home screen icon) opens Siri (com.apple.campo in front: its orb and "New Conversation"), and
              the Siri button brings up Siri's overlay ("Listen"); before, assistantd crashed at every start (the device
-             tree had no platform-name: MobileGestalt's HardwarePlatform was NULL) and neither did anything
+             tree had no platform-name: MobileGestalt's HardwarePlatform was NULL) and neither did anything; a second
+             press right after Siri went away brings it up again (a slim boot without corespeechd closed it at once)
   hung       SpringBoard stopped (SIGSTOP by its pid, SIGCONT after): phones_list reports the phone unresponsive (not
              running), a tool failing on it says so and names sim_restart; back to running once it answers
 
@@ -225,15 +226,21 @@ class Run:
 
     # -- siri
     def siri(self):
-        # the button first, then the app (on the slim profile a second Siri request after one was dismissed brings up
-        # nothing yet)
+        # the button first (twice: the second press right after Siri went away), then the app
         self.m.call("sim_button", name="home")
         time.sleep(3)  # (a press or tap right after Home is lost while SpringBoard settles)
         self.m.call("sim_button", name="siri", ms=1200)
         text, _, err, dt = self.m.call("wait_for", target="Listen", timeout=30)
         self.check("siri: the Siri button brings up Siri", not err, "%.1f s %s" % (dt, text[:200]))
+        # Siri listens (simaudio's input) until its end-of-speech timeout (~7 s) and goes; before, a slim boot had no
+        # corespeechd: the recording failed at once and the overlay closed itself ~0.5 s after it came up, so a press
+        # looked lost (often while the button was still held)
         self.m.call("sim_button", name="home")
-        self.m.call("wait_for", target="Listen", gone=True, timeout=15)
+        self.m.call("wait_for", target="Listen", gone=True, timeout=20)
+        self.m.call("sim_button", name="siri", ms=1200)
+        text, _, err, dt = self.m.call("wait_for", target="Listen", timeout=10)
+        self.check("siri: a press right after Siri went away brings it up again (and it listens)", not err, "%.1f s %s" % (dt, text[:200]))
+        self.m.call("wait_for", target="Listen", gone=True, timeout=20)
         time.sleep(3)
         st, _ = self.m.snap()
         icon = els(st, role="^icon$", label="^Siri$")

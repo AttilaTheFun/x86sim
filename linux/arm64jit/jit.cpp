@@ -3,6 +3,7 @@
 // call() then runs a nested Jit::Run (re-entrant in our dynarmic fork) on a stack frame 128 bytes below the guest's
 // current SP and restores the full guest state afterwards.
 #include <dlfcn.h>
+#include <exception>
 #include <new>
 #include <sys/personality.h>
 #include "a64.h"
@@ -1601,11 +1602,31 @@ u64 GuestThread::GetCNTPCT() {
 }
 
 bool g_trace;
+// The translator's own fatal messages (die(), dynarmic's assertions, an uncaught C++ exception) go to the process's
+// a64 log too, as "translator fatal: ...": stderr of a launchd job is gone, so a phone's abort loop showed only
+// SIGABRT and a backtrace. app_logs / app_state take that line as the abort reason (appstate.rs abort_line).
+static void log_fatal(const char *msg) { logf("translator fatal: %s", msg); }
 void die(const char *fmt, ...) {
+    char buf[900];
     va_list ap; va_start(ap, fmt);
-    fputs("arm64host: ", stderr); vfprintf(stderr, fmt, ap); fputc('\n', stderr);
+    vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
+    log_fatal(buf);
     abort();
+}
+// libstdc++'s default handler prints "terminate called after throwing ..." to stderr only (xbyak's code-size errors,
+// a std::bad_alloc in the translator)
+__attribute__((constructor)) static void fatal_terminate_handler() {
+    std::set_terminate([] {
+        char buf[600] = "std::terminate";
+        if (std::exception_ptr e = std::current_exception()) {
+            try { std::rethrow_exception(e); }
+            catch (const std::exception &x) { snprintf(buf, sizeof buf, "uncaught exception: %s", x.what()); }
+            catch (...) { snprintf(buf, sizeof buf, "uncaught exception"); }
+        }
+        log_fatal(buf);
+        abort();
+    });
 }
 thread_local bool g_non_darling_thread = false;
 thread_local bool g_log_linux_path = false;
@@ -1702,3 +1723,14 @@ void agout_dump(u32 attr) {
          w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[1], w[2], (unsigned long)v0, (unsigned long)v1, (unsigned long)base);
 }
 }  // namespace a64
+
+// dynarmic's ASSERT / ASSERT_MSG / UNREACHABLE (mcl) print to stderr only, then std::terminate: this definition
+// replaces mcl's (its assert.o then never comes out of libmcl.a) and logs the message as a translator fatal line.
+#include <fmt/format.h>
+namespace mcl::detail {
+[[noreturn]] void assert_terminate_impl(const char *expr_str, fmt::string_view msg, fmt::format_args args) {
+    const std::string m = fmt::vformat(msg, args);
+    a64::logf("translator fatal: dynarmic assertion failed: %s: %s", expr_str, m.c_str());
+    std::abort();
+}
+}  // namespace mcl::detail

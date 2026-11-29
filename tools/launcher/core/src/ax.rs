@@ -118,6 +118,9 @@ pub struct El {
     /// text read from the pixels (OCR: ocr.rs), not an accessibility element
     #[serde(skip_serializing_if = "is_false", default)]
     pub ocr: bool,
+    /// a table / collection view on screen that shows no cell (yet): its rows are usually still loading
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub empty: bool,
 }
 
 impl El {
@@ -149,7 +152,7 @@ impl El {
                 s += &format!(" id={i}");
             }
         }
-        for (on, f) in [(!self.enabled, "disabled"), (self.selected, "selected"), (self.focused, "focused"), (self.offscreen, "offscreen"), (self.covered, "covered"), (self.ocr, "ocr")] {
+        for (on, f) in [(!self.enabled, "disabled"), (self.selected, "selected"), (self.focused, "focused"), (self.offscreen, "offscreen"), (self.covered, "covered"), (self.ocr, "ocr"), (self.empty, "no cells yet")] {
             if on {
                 s += &format!(" [{f}]");
             }
@@ -969,6 +972,7 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
                 rot,
                 frame_url: s(&e["frame_url"]),
                 ocr: false,
+                empty: e["empty"].as_bool().unwrap_or(false),
             });
         }
         for p in v["pixels"].as_array().into_iter().flatten() {
@@ -1110,12 +1114,41 @@ pub fn last(inst: &Instance) -> Option<Snapshot> {
 // Finding elements
 
 /// What an agent names: `@e3` / `e3` (a ref), `id:xyz` (an accessibility identifier), `x,y` / `x y` (a point), or
-/// text (a label: exact, then prefix, then substring, case-insensitive; also matches values and identifiers)
+/// text (a label: exact, then prefix, then substring, case-insensitive; also matches values and identifiers), or
+/// `<role>:text` (`icon:Siri`, `button:"Save"`, `control:Siri`): text matched only by elements of that role
 pub enum Target {
     Ref(String),
     Id(String),
     Point(f64, f64),
     Text(String),
+    Role(String, String),
+}
+
+impl Target {
+    /// text, with or without a role: what is matched against labels
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            Target::Text(t) | Target::Role(_, t) => Some(t),
+            _ => None,
+        }
+    }
+}
+
+/// The roles a target may name before a colon (the snapshot's roles, docs/protocols/SIMAX.md), and the groups:
+/// `field` (textfield, searchfield), `control` (anything that acts: not text, heading, image, element, webview)
+pub const TARGET_ROLES: &[&str] = &[
+    "icon", "button", "link", "switch", "adjustable", "slider", "textfield", "searchfield", "field", "key", "tabbar", "tab", "cell", "heading", "image", "text", "node", "element", "list", "control",
+];
+
+/// Whether an element of `role` is one a `<want>:` target names
+pub fn role_is(role: &str, want: &str) -> bool {
+    match want {
+        "field" => matches!(role, "textfield" | "searchfield" | "securefield"),
+        "slider" => role == "adjustable",
+        "tab" => matches!(role, "tab" | "tabbar" | "button"),
+        "control" => actionable(role),
+        w => role == w,
+    }
 }
 
 /// Text as label matching compares it: composed (NFC: Foundation-backed labels such as the Files app's file names come
@@ -1141,6 +1174,14 @@ pub fn parse_target(t: &str) -> Target {
     if let Some(i) = t.strip_prefix("id:").or_else(|| t.strip_prefix("id=")) {
         return Target::Id(i.to_string());
     }
+    if let Some((r, rest)) = t.split_once(':') {
+        let r = r.trim().to_lowercase();
+        let rest = rest.trim();
+        let rest = rest.strip_prefix('"').and_then(|x| x.strip_suffix('"')).unwrap_or(rest);
+        if TARGET_ROLES.contains(&r.as_str()) && !rest.is_empty() {
+            return Target::Role(r, rest.to_string());
+        }
+    }
     let nums: Vec<f64> = t.split([',', ' ']).filter(|s| !s.is_empty()).filter_map(|s| s.parse().ok()).collect();
     if nums.len() == 2 && t.split([',', ' ']).filter(|s| !s.is_empty()).count() == 2 {
         return Target::Point(nums[0], nums[1]);
@@ -1159,7 +1200,7 @@ fn layer_rank(l: &str) -> u8 {
 }
 
 fn actionable(role: &str) -> bool {
-    !matches!(role, "text" | "heading" | "image" | "element" | "webview")
+    !matches!(role, "text" | "heading" | "image" | "element" | "webview" | "list")
 }
 
 /// Every element matching a target, best first: on screen, top layer (SpringBoard's alerts over the app), how well
@@ -1174,16 +1215,14 @@ pub fn find_all_q<'a>(snap: &'a Snapshot, target: &Target, worst: u8) -> Vec<&'a
     // the label exactly as written, case and all: "Sign Up" is the button scrolled out of view, not the title "Sign
     // up" on screen (case-blind, both were exact matches and the one on screen won)
     let ws = canon;
-    let as_written = match target {
-        Target::Text(t) => Some(ws(t)),
-        _ => None,
-    };
+    let as_written = target.text().map(ws);
     for e in &snap.elements {
         let q = match target {
             Target::Ref(r) => (e.r == *r).then_some(0),
             Target::Id(i) => (e.id.as_deref() == Some(i.as_str())).then_some(0),
             Target::Point(..) => None,
-            Target::Text(t) => {
+            Target::Role(r, _) if !role_is(&e.role, r) => None,
+            Target::Text(t) | Target::Role(_, t) => {
                 // case, space and normalization blind: labels carry no-break spaces ("Apple\u{a0}TV", "8:14\u{202f}AM")
                 // and decomposed accents (file names)
                 let n = fold;
@@ -1216,7 +1255,9 @@ pub fn find_all_q<'a>(snap: &'a Snapshot, target: &Target, worst: u8) -> Vec<&'a
     }
     // the front-most app's element wins a tie (iPadOS: two windows with a Back button each)
     let front_rank = |app: &str| snap.front.iter().position(|f| f == app).unwrap_or(usize::MAX);
-    v.sort_by_key(|(q, exact_case, e)| (!*exact_case, e.offscreen || e.covered, layer_rank(&e.layer), *q, front_rank(&e.app), !actionable(&e.role), e.role == "webview"));
+    // among the good matches (the label, an id or value), controls before plain text: a stray "Siri" text is not the
+    // Siri icon
+    v.sort_by_key(|(q, exact_case, e)| (!*exact_case, e.offscreen || e.covered, *q >= 2, !actionable(&e.role), layer_rank(&e.layer), *q, front_rank(&e.app), e.role == "webview"));
     v.into_iter().map(|x| x.2).collect()
 }
 
@@ -1454,7 +1495,7 @@ pub fn resolve(inst: &Instance, target: &str) -> Result<(El, Snapshot)> {
             // text that matched only case-blind ("Sign up" for "Sign Up"): an element out of view with the label as
             // written is what was meant (the default snapshot leaves far ones out)
             let ws = canon;
-            if let Target::Text(t) = parse_target(target) {
+            if let Some(t) = parse_target(target).text().map(String::from) {
                 if e.label.as_deref().map(ws) != Some(ws(&t)) && e.label.as_deref().is_some_and(|l| fold(l) == fold(&t)) {
                     if let Ok(s2) = snapshot(inst, SnapOpts { all: true, ..Default::default() }) {
                         if let Some(x) = find_all(&s2, &parse_target(target)).into_iter().next().filter(|x| x.label.as_deref().map(ws) == Some(ws(&t))) {
@@ -2484,6 +2525,31 @@ mod tests {
             got,
             [("text", "Unity on x86Sim"), ("button", "Play"), ("textfield", "Your name"), ("text", "Score: 0"), ("text", "Play"), ("text", "Play")]
         );
+    }
+
+    #[test]
+    fn role_targets_and_controls_first() {
+        // a stray text "Siri" in a higher layer and the Siri icon on the home screen
+        let mut text = el("e1", 1, "1", "text", "Siri", 100.0);
+        text.layer = "system".into();
+        let mut icon = el("e2", 2, "2", "icon", "Siri", 300.0);
+        icon.layer = "home".into();
+        let button = el("e3", 3, "3", "button", "Siri & Search", 400.0);
+        let snap = Snapshot { elements: vec![text, icon, button], ..Default::default() };
+        assert_eq!(find(&snap, "Siri").unwrap().r, "e2");
+        assert_eq!(find(&snap, "icon:Siri").unwrap().r, "e2");
+        assert_eq!(find(&snap, "icon:\"Siri\"").unwrap().r, "e2");
+        assert_eq!(find(&snap, "text:Siri").unwrap().r, "e1");
+        assert_eq!(find(&snap, "button:Siri").unwrap().r, "e3");
+        assert_eq!(find(&snap, "control:siri").unwrap().r, "e2");
+        assert!(find(&snap, "switch:Siri").is_err());
+        // a weak match on a control does not beat an exact text: "Siri" is not "Siri & Search" when only those two
+        let snap2 = Snapshot { elements: vec![snap.elements[0].clone(), snap.elements[2].clone()], ..Default::default() };
+        assert_eq!(find(&snap2, "Siri").unwrap().r, "e1");
+        // an unknown word before a colon is text ("Note: hello"), and id: stays an identifier
+        assert!(matches!(parse_target("Note: hello"), Target::Text(_)));
+        assert!(matches!(parse_target("id:x"), Target::Id(_)));
+        assert!(matches!(parse_target("Icon:Siri"), Target::Role(r, t) if r == "icon" && t == "Siri"));
     }
 
     #[test]

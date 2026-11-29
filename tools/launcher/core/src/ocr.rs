@@ -334,6 +334,7 @@ pub fn worth_a_look(inst: &crate::instance::Instance, t: &crate::ax::Target) -> 
     enabled(inst)
         && match t {
             crate::ax::Target::Text(_) => true,
+            crate::ax::Target::Role(r, _) => r == "text",
             crate::ax::Target::Ref(r) => crate::ax::ocr_refs(inst).contains(r),
             _ => false,
         }

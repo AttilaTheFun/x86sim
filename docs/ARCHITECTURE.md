@@ -95,6 +95,9 @@ Inside libarm64jit (`linux/arm64jit`):
   translated code). Translated code is never freed, so when the cache fills, new code continues in an overflow region
   reserved below it (up to 2016 MB, `X86SIM_A64_CODECACHE_OVERFLOW_MB`); `x86sim-aot status` shows how much room an
   image leaves, and updates keep at least 256 MB of it.
+  A device's own translator settings (`<device>/translator.conf`, `x86sim translator`, read by every process at its
+  start; [DEBUGGING.md](DEBUGGING.md#translator-settings-per-device)) go into the build id when they may change
+  translated code, so such a process never shares an image or `.bin` files made without them.
 
 Non-cache Mach-Os (runtime binaries, apps) get fixed addresses from a placement table
 (`cli/libexec/arm64/placement-<build>.txt`, `mkplacement.py`), copied into the cache dir; the AOT image must be built

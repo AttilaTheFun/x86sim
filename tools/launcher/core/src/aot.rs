@@ -1987,6 +1987,36 @@ fn merge_pools(pools: &[&[u8]]) -> (Vec<u8>, Vec<usize>) {
 
 /// Marks a chunk record evicted: same key, no slot, no file (up to date, not in the image; a later update re-admits it
 /// into free space). Its chunk file stays until the chunk is rebuilt.
+/// x86sim-aot maintain: an image that leaves each process under FULL_LIVE_ROOM_MB of its code cache (slots an update
+/// placed up to the slab end before every placement kept that room) loses its topmost chunks until its code (which
+/// ends where the highest chunk's code ends: slot offset + used) ends within the limit, and no more. They are recorded
+/// as evicted (files in aot/evicted, which the cleanup removes): a later update re-admits them into free space under
+/// the limit, and an app's own device rebuilds its chunk (maintain, install). Seconds instead of a full build.
+/// Returns the names left out (empty: the image fits).
+pub fn evict_past_room(p: &Paths) -> Result<Vec<String>> {
+    let mut man = p.load_manifest();
+    let limit = (SLAB_MB - FULL_LIVE_ROOM_MB) << 20;
+    let mut top: Vec<(u64, String)> = man.chunks.iter().filter(|(_, r)| r.file.is_some() && r.slot_size > 0).map(|(n, r)| (r.slot_off + r.used, n.clone())).collect();
+    top.sort();
+    let mut names = vec![];
+    while top.last().is_some_and(|t| t.0 > limit) {
+        names.push(top.pop().unwrap().1);
+    }
+    if names.is_empty() {
+        return Ok(names);
+    }
+    let dir = p.aot.join("evicted");
+    std::fs::create_dir_all(&dir)?;
+    for n in &names {
+        if let Some(f) = man.chunks.get_mut(n).and_then(|r| r.file.take()) {
+            let _ = std::fs::rename(p.chunks().join(&f), dir.join(&f));
+        }
+        evict_rec(&mut man, n);
+    }
+    write_json(&p.manifest(), &man)?;
+    Ok(names)
+}
+
 fn evict_rec(man: &mut Manifest, name: &str) {
     if let Some(r) = man.chunks.get_mut(name) {
         r.slot_off = 0;
@@ -2069,6 +2099,28 @@ mod tests {
         assert_eq!(process_room_mb(1842), 158);
         assert_eq!(process_room_mb(2100), 0);
         assert!(process_room_mb(SLAB_MB - FULL_LIVE_ROOM_MB) >= FULL_LIVE_ROOM_MB);
+    }
+
+    #[test]
+    fn evict_past_room_leaves_out_slots_past_the_limit() {
+        let d = std::env::temp_dir().join(format!("aot-room-test-{}", std::process::id()));
+        let p = Paths::new(&d);
+        std::fs::create_dir_all(p.chunks()).unwrap();
+        let mut man = Manifest::default();
+        let mb = 1u64 << 20;
+        // as the 24N120 image of 2026-11-28: B's slot ends past the limit, its code does not; C's code ends at 1842 MB
+        for (n, off, size, used) in [("lib/A", 0, 1690 * mb, 1680 * mb), ("lib/B", 1690 * mb, 55 * mb, 48 * mb), ("app/C", 1744 * mb, 171 * mb, 98 * mb)] {
+            std::fs::write(p.chunks().join(format!("{}.chunk", n.replace('/', "_"))), b"x").unwrap();
+            man.chunks.insert(n.into(), ChunkRec { name: n.into(), slot_off: off, slot_size: size, used, file: Some(format!("{}.chunk", n.replace('/', "_"))), state: "built".into(), ..Default::default() });
+        }
+        write_json(&p.manifest(), &man).unwrap();
+        assert_eq!(evict_past_room(&p).unwrap(), ["app/C"]);
+        let m = p.load_manifest();
+        assert_eq!((m.chunks["app/C"].state.as_str(), m.chunks["app/C"].slot_size, m.chunks["app/C"].file.is_none()), ("evicted", 0, true));
+        assert_eq!(m.chunks["lib/B"].state, "built");
+        assert!(p.aot.join("evicted/app_C.chunk").exists() && !p.chunks().join("app_C.chunk").exists());
+        assert!(evict_past_room(&p).unwrap().is_empty());
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]

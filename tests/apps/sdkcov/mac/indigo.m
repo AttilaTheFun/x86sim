@@ -2,6 +2,7 @@
 //   key <usage> [modusage]       a key press (HID page 7 usage), with a modifier held (227 = left command)
 //   touch down|move|up <nx> <ny> one touch event, 0..1 of the screen
 //   tap <nx> <ny>                a tap (down, 80 ms, up: two `touch` runs take a long press on Apple)
+//   hid <page> <usage> <ms>      a HID button held for ms (Siri: 0xc 0xcf), as Simulator.app's hardware buttons
 //   sleep <ms>                   just wait (between the commands of one INPUT sequence)
 //   press <nx> <ny> <ms>          touch down, held still for ms, up (no moves: inputs.sh press)
 //   drag <nx1> <ny1> <nx2> <ny2> <holdms> <ms>   touch down, hold, move, up (a drag and drop)
@@ -86,6 +87,13 @@ int main(int argc, char **argv) { @autoreleasepool {
 	} else if (!strcmp(c, "home")) {
 		void *(*btn)(int, int, int) = dlsym(sk, "IndigoHIDMessageForButton");
 		sendm(btn(0, 1, 0x33)); usleep(100000); sendm(btn(0, 2, 0x33));
+	} else if (!strcmp(c, "hid") && argc > 5) {
+		// hid <page> <usage> <ms>: a HID button held for ms, as Simulator.app sends the ones without an Indigo button code
+		// (SimulatorKit: Lock, Home and the Watch side button go by IndigoHIDMessageForButton, the rest by
+		// IndigoHIDMessageForHIDArbitrary(target, page, usage, op 1 down / 2 up)); e.g. Siri: hid 0xc 0xcf 1200
+		void *(*arb)(int, int, int, int) = dlsym(sk, "IndigoHIDMessageForHIDArbitrary");
+		int pg = (int)strtol(argv[3], NULL, 0), us = (int)strtol(argv[4], NULL, 0);
+		sendm(arb(0x33, pg, us, 1)); usleep(atoi(argv[5]) * 1000); sendm(arb(0x33, pg, us, 2));
 	} else if (!strcmp(c, "msg")) {
 		void *(*f)(void) = dlsym(sk, argv[3]); if (!f) { fprintf(stderr, "no %s\n", argv[3]); return 1; } sendm(f());
 	} else { fprintf(stderr, "unknown %s\n", c); return 1; }

@@ -608,7 +608,7 @@ def prefix_dir():
     return os.environ.get("A64_DPREFIX") or os.path.join(x86config.get("X86SIM_SCRATCH"), "a64prefix" + sfx)
 
 
-CRASH = re.compile(r"no guest handler|SIGABRT \(code|fatal native fault|guest fault at pc|stack overflow")
+CRASH = re.compile(r"no guest handler|SIGABRT \(code|fatal native fault|guest fault at pc|stack overflow|translator fatal: ")
 
 
 def last_crash(exe):
@@ -640,6 +640,10 @@ def last_abort(exe):
             lines = open(p, errors="replace").read().splitlines()
         except OSError:
             continue
+        # the translator's own fatal message (jit.cpp log_fatal) is why that process died: before any abort_with_*
+        fatal = [l.split("translator fatal: ", 1)[1].strip() for l in lines if "translator fatal: " in l]
+        if fatal:
+            return p, "translator: " + fatal[-1]
         for l in reversed(lines):
             m = ABORT.search(l)
             if m:
