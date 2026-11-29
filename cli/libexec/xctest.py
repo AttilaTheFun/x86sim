@@ -389,6 +389,13 @@ def repetition_mode(a, t=None):
     return r[2] if r else None
 
 
+def tag_selection(tags):
+    """XCTTagSelection of Swift Testing tag names (Xcode 27.2's: mode 1, XCTest's tests not included)"""
+    return Obj(["XCTTagSelection", "NSObject"], {
+        "XCTTagSelectionIncludeXCTests": False, "XCTTagSelectionMode": 1,
+        "XCTTagSelectionTagSet": {Obj(["XCTTag", "NSObject"], {"XCTTagSourceCodeRepresentation": str(x)}) for x in tags or []}})
+
+
 def configuration(bundle, module, target_path=None, target_bid=None, target_args=(), target_env=None, ui=False,
                   only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None):
     """The XCTestConfiguration Xcode 27.2 hands a test process in `xcodebuild test-without-building` (read on the Mac
@@ -401,9 +408,11 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
     to_run = identifier_set(only) if only else None
     sel = Obj(["XCTTestSelection", "NSObject"], {
         "IdentifiersToRun": to_run, "IdentifiersToSkip": identifier_set(skip, skip=True),
-        "TagsToRun": None,
-        "TagsToSkip": Obj(["XCTTagSelection", "NSObject"], {"XCTTagSelectionIncludeXCTests": False,
-                                                          "XCTTagSelectionMode": 1, "XCTTagSelectionTagSet": set()})})
+        # a test plan target's Swift Testing tags (selectedTags / skippedTags: the .xctestrun's OnlyTestingTags /
+        # SkipTestingTags), as Xcode 27.2 hands them over: XCTTag objects by their source name, XCTest's own tests
+        # not included (with tags to run, XCTest bypasses its tests, as on Apple's simulator)
+        "TagsToRun": tag_selection((t.get("OnlyTestingTags") or {}).get("Tags")) if t.get("OnlyTestingTags") else None,
+        "TagsToSkip": tag_selection((t.get("SkipTestingTags") or {}).get("Tags") or [])})
     f = {
         "ApplicationBundleInfos": scheme.get("bundle_infos") if ui else None,
         "EnablePerformanceTestsDiagnostics": None, "IDECapabilities": None,

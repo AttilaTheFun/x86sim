@@ -90,7 +90,9 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   builds with the plan without them and writes what Xcode 27.2 writes (`CodeCoverageBuildableInfos` with
   `IncludeInReport`, `TestExecutionOrdering`, `TestRepetitionPolicy`, the lifetimes); `x86sim test` runs them as Xcode:
   a random order with a seed of the run's, the plan's repetitions, a coverage report of the plan's targets only (the
-  Opts plan: the same xccov report as Xcode's). The plan's targets run in its order, and a configuration's language and
+  Opts plan: the same xccov report as Xcode's); a plan target's Swift Testing `selectedTags` / `skippedTags`
+  (the `.xctestrun`'s `OnlyTestingTags` / `SkipTestingTags`, XCTestConfiguration's tag selection: only / all but the
+  tagged tests run, XCTest's own bypassed with tags to run, as on Apple's simulator). The plan's targets run in its order, and a configuration's language and
   region are its testables' in the bundle.
 - **Test plans**: a scheme's test plan (`.xctestplan`) gives an `.xctestrun` with one set of targets per
   configuration (Swift Build writes it in `build-for-testing`: each configuration's environment, arguments,
