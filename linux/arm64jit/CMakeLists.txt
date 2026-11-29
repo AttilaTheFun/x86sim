@@ -24,7 +24,7 @@ add_executable(a64hugecopy a64hugecopy.c)
 add_library(arm64jit SHARED host.cpp jit.cpp boundary.cpp handlers.cpp malloc.cpp objc.cpp gheap.cpp signals.cpp fp16.cpp stubdylib.cpp jitcache.cpp dyldsim.cpp guestlibc.cpp swiftconf.cpp swiftscan.cpp astc.cpp lzfse.cpp gdbstub.cpp prof.cpp callconv.S)
 target_compile_options(arm64jit PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-O2 -mcx16 -Wall -fvisibility=hidden>)
 target_link_options(arm64jit PRIVATE -static-libstdc++ -static-libgcc -Wl,--no-undefined)
-target_link_libraries(arm64jit PRIVATE dynarmic pthread)
+target_link_libraries(arm64jit PRIVATE dynarmic fmt::fmt pthread)  # fmt: jit.cpp's replacement of mcl's assert handler
 # Speed 31: ARM's astc-encoder (third_party/astcenc, Apache-2.0) for the native libate ASTC decode (astc.cpp)
 file(GLOB ASTCENC_SRC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/astcenc/astcenc_*.cpp)
 add_library(astcenc_x86sim STATIC ${ASTCENC_SRC})

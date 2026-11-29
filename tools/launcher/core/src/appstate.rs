@@ -187,8 +187,12 @@ fn launchd_log(inst: &Instance) -> String {
 }
 
 /// The newest abort line in a file: simshim's records ("<time> abort_with_reason namespace 1 code 0x2a: ...") or the
-/// translator's ("_abort_with_payload: namespace 6 code 0x4: Symbol not found: ... (lr 0x...)")
+/// translator's ("_abort_with_payload: namespace 6 code 0x4: Symbol not found: ... (lr 0x...)"). The translator's own
+/// fatal message ("translator fatal: dynarmic assertion failed: ...") comes first: it is why that process died.
 fn abort_line(text: &str) -> Option<String> {
+    if let Some(l) = text.lines().filter_map(|l| l.split_once("translator fatal: ")).last() {
+        return Some(format!("translator: {}", l.1.trim()));
+    }
     let l = text.lines().filter(|l| l.contains("abort_with_payload") || l.contains("abort_with_reason")).filter(|l| l.contains("namespace")).last()?;
     let i = l.find("namespace")?;
     let mut r = l[i..].to_string();
@@ -441,5 +445,9 @@ mod tests {
             Some("dyld: Symbol not found: _x86sim_no_such_symbol | Referenced from: /x")
         );
         assert_eq!(abort_line("2026-11-25T13:00:00Z abort_with_reason namespace 1 code 0x2a: test abort\n").as_deref(), Some("namespace 1 code 0x2a: test abort"));
+        assert_eq!(
+            abort_line("_abort_with_payload: namespace 6 code 0x4: x (lr 0x1)\ntranslator fatal: dynarmic assertion failed: !conf.shared_translations: dynarmic: shared code cache full (67108864 bytes)\nSIGABRT (code -6 pid 7) on tid 7\n").as_deref(),
+            Some("translator: dynarmic assertion failed: !conf.shared_translations: dynarmic: shared code cache full (67108864 bytes)")
+        );
     }
 }
