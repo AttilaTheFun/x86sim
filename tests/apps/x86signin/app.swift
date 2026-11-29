@@ -6,7 +6,68 @@
 // shows the alert, and its Close answers ASAuthorizationError 1000; 1000 at once means the system service (akd) is
 // missing.
 // The label shows the same. The button asks again.
+// watchOS (no UIKit): the same request and log lines from a SwiftUI view (WatchSignin below).
 import AuthenticationServices
+#if os(watchOS)
+import SwiftUI
+
+final class WatchSignin: NSObject, ObservableObject, ASAuthorizationControllerDelegate {
+    @Published var state = "waiting"
+    var answered = false, shown = false
+    var asked = Date()
+    var controller: ASAuthorizationController?
+
+    func ask() {
+        answered = false
+        shown = false
+        asked = Date()
+        let r = ASAuthorizationAppleIDProvider().createRequest()
+        r.requestedScopes = [.fullName, .email]
+        let c = ASAuthorizationController(authorizationRequests: [r])
+        c.delegate = self
+        controller = c
+        state = "asked"
+        c.performRequests()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+            if !self.answered {
+                self.shown = true
+                X86Test.log("request", true, "shown")
+                self.state = "shown"
+            }
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        answered = true
+        X86Test.log("result", true, "credential \(type(of: authorization.credential))")
+        state = "credential"
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        answered = true
+        let e = error as NSError
+        let late = shown || Date().timeIntervalSince(asked) > 1
+        let what = "error \(e.domain) \(e.code)\(late ? " after the alert" : " at once")"
+        X86Test.log("result", e.code == ASAuthorizationError.canceled.rawValue || late, what)
+        state = what
+    }
+}
+
+@main
+struct X86SigninWatch: App {
+    @StateObject var s = WatchSignin()
+    init() { X86Test.reset() }
+    var body: some Scene {
+        WindowGroup {
+            VStack {
+                Text("x86signin\n\(s.state)").multilineTextAlignment(.center).accessibilityIdentifier("signin-result")
+                Button("Sign in") { s.ask() }
+            }
+            .onAppear { if s.state == "waiting" { s.ask() } }
+        }
+    }
+}
+#else
 import UIKit
 
 final class VC: UIViewController, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
@@ -17,7 +78,11 @@ final class VC: UIViewController, ASAuthorizationControllerDelegate, ASAuthoriza
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        #if os(tvOS)
+        view.backgroundColor = .black
+        #else
         view.backgroundColor = .systemBackground
+        #endif
         label.numberOfLines = 0
         label.textAlignment = .center
         label.accessibilityIdentifier = "signin-result"
@@ -109,3 +174,4 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         return c
     }
 }
+#endif
