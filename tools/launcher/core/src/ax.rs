@@ -1118,6 +1118,18 @@ pub enum Target {
     Text(String),
 }
 
+/// Text as label matching compares it: composed (NFC: Foundation-backed labels such as the Files app's file names come
+/// decomposed, "e" + U+0301, while typed text is "\u{e9}"), every kind of space a plain one, case kept
+pub(crate) fn canon(s: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    s.nfc().map(|c| if c.is_whitespace() { ' ' } else { c }).collect()
+}
+
+/// canon, case-blind
+pub(crate) fn fold(s: &str) -> String {
+    canon(s).to_lowercase()
+}
+
 pub fn parse_target(t: &str) -> Target {
     let t = t.trim();
     if let Some(r) = t.strip_prefix('@') {
@@ -1161,7 +1173,7 @@ pub fn find_all_q<'a>(snap: &'a Snapshot, target: &Target, worst: u8) -> Vec<&'a
     let mut v: Vec<(u8, bool, &El)> = Vec::new();
     // the label exactly as written, case and all: "Sign Up" is the button scrolled out of view, not the title "Sign
     // up" on screen (case-blind, both were exact matches and the one on screen won)
-    let ws = |s: &str| s.chars().map(|c| if c.is_whitespace() { ' ' } else { c }).collect::<String>();
+    let ws = canon;
     let as_written = match target {
         Target::Text(t) => Some(ws(t)),
         _ => None,
@@ -1172,8 +1184,9 @@ pub fn find_all_q<'a>(snap: &'a Snapshot, target: &Target, worst: u8) -> Vec<&'a
             Target::Id(i) => (e.id.as_deref() == Some(i.as_str())).then_some(0),
             Target::Point(..) => None,
             Target::Text(t) => {
-                // case and space blind: labels carry no-break spaces ("Apple\u{a0}TV", "8:14\u{202f}AM")
-                let n = |s: &str| s.chars().map(|c| if c.is_whitespace() { ' ' } else { c }).collect::<String>().to_lowercase();
+                // case, space and normalization blind: labels carry no-break spaces ("Apple\u{a0}TV", "8:14\u{202f}AM")
+                // and decomposed accents (file names)
+                let n = fold;
                 let t = n(t);
                 let l = n(e.label.as_deref().unwrap_or(""));
                 let val = n(e.value.as_deref().unwrap_or(""));
@@ -1440,9 +1453,9 @@ pub fn resolve(inst: &Instance, target: &str) -> Result<(El, Snapshot)> {
         Ok(e) => {
             // text that matched only case-blind ("Sign up" for "Sign Up"): an element out of view with the label as
             // written is what was meant (the default snapshot leaves far ones out)
-            let ws = |s: &str| s.chars().map(|c| if c.is_whitespace() { ' ' } else { c }).collect::<String>();
+            let ws = canon;
             if let Target::Text(t) = parse_target(target) {
-                if e.label.as_deref().map(ws) != Some(ws(&t)) && e.label.as_deref().is_some_and(|l| l.to_lowercase() == t.to_lowercase()) {
+                if e.label.as_deref().map(ws) != Some(ws(&t)) && e.label.as_deref().is_some_and(|l| fold(l) == fold(&t)) {
                     if let Ok(s2) = snapshot(inst, SnapOpts { all: true, ..Default::default() }) {
                         if let Some(x) = find_all(&s2, &parse_target(target)).into_iter().next().filter(|x| x.label.as_deref().map(ws) == Some(ws(&t))) {
                             return Ok((x.clone(), s2));
@@ -2452,6 +2465,22 @@ mod tests {
             got,
             [("text", "Unity on x86Sim"), ("button", "Play"), ("textfield", "Your name"), ("text", "Score: 0"), ("text", "Play"), ("text", "Play")]
         );
+    }
+
+    #[test]
+    fn any_normalization_matches() {
+        // a file name as the Files app labels it (decomposed) found by what was typed (composed), and the other way round
+        let snap = |label: &str| Snapshot { elements: vec![el("e1", 1, "1", "cell", label, 100.0)], ..Default::default() };
+        let nfd = "Cafe\u{301} Mu\u{308}ller.txt";
+        let nfc = "Caf\u{e9} M\u{fc}ller.txt";
+        assert_eq!(find_all_q(&snap(nfd), &parse_target(nfc), 0).len(), 1);
+        assert_eq!(find_all_q(&snap(nfc), &parse_target(nfd), 0).len(), 1);
+        assert_eq!(find_all_q(&snap(nfd), &parse_target("caf\u{e9}"), 2).len(), 1);
+        // non-Latin: Hangul syllables come decomposed into jamo; Japanese voiced kana
+        assert_eq!(find_all_q(&snap("\u{1112}\u{1161}\u{11ab}\u{1100}\u{1173}\u{11af}"), &parse_target("\u{d55c}\u{ae00}"), 0).len(), 1);
+        assert_eq!(find_all_q(&snap("\u{30ab}\u{3099}\u{30a4}\u{30c9}"), &parse_target("\u{30ac}\u{30a4}\u{30c9}"), 0).len(), 1);
+        // accents still matter: "Cafe" is not "Caf\u{e9}" exactly
+        assert!(find_all_q(&snap(nfd), &parse_target("Cafe M\u{fc}ller.txt"), 0).is_empty());
     }
 
     #[test]

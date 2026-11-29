@@ -40,12 +40,16 @@ mod mcp_devices;
 // ---- the GPU a device renders on: sim_gpu ----
 #[path = "mcp_parts/gpu.rs"]
 mod mcp_gpu;
+#[path = "mcp_parts/documents.rs"]
+mod mcp_documents;
+#[path = "mcp_parts/hostcheck.rs"]
+mod mcp_hostcheck;
 
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
     let after = json!({"type": "string", "enum": ["full", "diff", "none"], "description": "what to answer with after the action settled: the whole screen (default), only what changed, or nothing"});
     let mut t = json!([
-        {"name": "phones_list", "description": "Every device, as the hub shows it: name, model, iOS version and whether it is installed, state (off / starting / running / stopping), home screen reached, memory (MB), CPU %, processes, uptime; the GPU helper's memory and the GPU it renders on (gpu_name, gpu_id; sim_gpu); responsive (SpringBoard answers; null while not known) and hung (running, but SpringBoard has not answered for 10 s or more: restart the device).",
+        {"name": "phones_list", "description": "Every device, as the hub shows it: name, model, iOS version and whether it is installed, state (off / starting / running / stopping, or unresponsive: its processes run but SpringBoard has not answered for 10 s or more, restart it with sim_restart), home screen reached, memory (MB), CPU %, processes, uptime; the GPU helper's memory and the GPU it renders on (gpu_name, gpu_id; sim_gpu); responsive (SpringBoard answers; null while not known) and hung (running, but SpringBoard has not answered for 10 s or more: restart the device).",
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": "sim_status", "description": "Same as phones_list (kept for older clients).",
          "inputSchema": {"type": "object", "properties": {}}},
@@ -121,7 +125,7 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {"phone": phone, "url": {"type": "string"}, "after": after}, "required": ["url"]}},
         {"name": "app_terminate", "description": "Stop a running app by bundle id (simctl terminate) and answer with the screen.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}, "after": after}, "required": ["bundle_id"]}},
-        {"name": "aot_status", "description": "Pre-translated code of a device's iOS version: parts up to date / stale (with reasons) / missing, and the translator's codegen version.",
+        {"name": "aot_status", "description": "Pre-translated code of a device's iOS version: parts up to date / stale (with reasons) / missing, the translator's codegen version, and the image's size with the room it leaves each process for its own code (room_low: under 256 MB).",
          "inputSchema": {"type": "object", "properties": {"phone": phone}}}
     ]);
     // ---- Share (browser streaming): share_start / share_stop / share_status / share_link, x86sim_core::share ----
@@ -171,6 +175,8 @@ fn tools() -> Value {
         v.iter_mut().for_each(mcp_devices::extend_terminate);
         v.extend(mcp_devices::tools(&phone));
         v.extend(mcp_gpu::tools(&phone));
+        v.extend(mcp_documents::tools(&phone));
+        v.extend(mcp_hostcheck::tools());
     }
     t
 }
@@ -365,6 +371,12 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
     if let Some(r) = mcp_gpu::call(name, a, &|| phone_of(a, &cfg)) {
         return r.map(Answer::Json);
     }
+    if let Some(r) = mcp_documents::call(name, a, &|| phone_of(a, &cfg)) {
+        return r.map(Answer::Json);
+    }
+    if let Some(r) = mcp_hostcheck::call(name, a) {
+        return r.map(Answer::Json);
+    }
     if name == "batch" {
         return mcp_actions::batch(a, &|n, args| call(n, args).map(parts_of), &|| phone_of(a, &cfg)).map(Answer::Parts);
     }
@@ -430,7 +442,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             features::apply_preset(&device, n)?;
             json!({"phone": inst.name, "preset": n, "features": features::list(&device), "note": "applies at the next boot (sim_restart)"})
         }
-        "app_install" => json!({"phone": inst.name, "installed": apps::install(&inst, std::path::Path::new(a["path"].as_str().unwrap_or("")))?}),
+        "app_install" => json!({"phone": inst.name, "installed": apps::install(&inst, &x86sim_core::devapp::fetch(a["path"].as_str().unwrap_or(""))?)?}),
         "app_uninstall" => json!({"phone": inst.name, "answer": apps::uninstall(&inst, a["bundle_id"].as_str().unwrap_or(""))?}),
         "app_launch" => {
             let args: Vec<String> = a["args"].as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
@@ -651,7 +663,8 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             let st = aot::plan(&p, &cfg)?.status(&p);
             let attention: Vec<_> = st.chunks.iter().filter(|c| c.state != "up-to-date").take(50).collect();
             json!({"phone": inst.name, "ios": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
-                   "stale": st.stale, "missing": st.missing, "codegen": format!("{:#x}", st.codegen), "codegen_source": st.codegen_source, "need_rebuild": attention})
+                   "stale": st.stale, "missing": st.missing, "codegen": format!("{:#x}", st.codegen), "codegen_source": st.codegen_source,
+                   "image_mb": st.image_mb, "process_room_mb": st.process_room_mb, "room_low": st.room_low, "need_rebuild": attention})
         }
         _ => anyhow::bail!("unknown tool {name}"),
     }))
@@ -696,7 +709,14 @@ fn main() {
                     Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": v}),
                     Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
                     Ok(Answer::Parts(p)) => json!({"content": p}),
-                    Err(e) => json!({"content": [{"type": "text", "text": format!("{e:#}")}], "isError": true}),
+                    Err(e) => {
+                        // an error on a phone whose SpringBoard is stuck: say so, and how to restart it
+                        let mut t = format!("{e:#}");
+                        if let Some(h) = x86sim_core::liveness::unresponsive_hint(args["phone"].as_str().or(args["device"].as_str()), &t) {
+                            t = format!("{t}\n{h}");
+                        }
+                        json!({"content": [{"type": "text", "text": t}], "isError": true})
+                    }
                 })
             }
             m if m.starts_with("notifications/") => continue,
@@ -723,8 +743,8 @@ mod pool_mcp {
         if let Some(arr) = tools.as_array_mut() {
             for t in arr.iter_mut() {
                 if t["name"] == "app_install" {
-                    t["description"] = json!("Install an app on a running device, as simctl install: installd installs it and the home screen shows its icon. Takes a simulator .app, or a device build: an .ipa, an .xcarchive or a device .app (converted for the simulator first: every Mach-O retagged to the simulator platform, Info.plist platform keys, ad-hoc re-signed keeping entitlements; arm64 only; FairPlay-encrypted App Store downloads are refused). Returns the bundle id and, for a device build, what was converted.");
-                    t["inputSchema"]["properties"]["path"]["description"] = json!("the .app directory, .ipa file or .xcarchive on this machine");
+                    t["description"] = json!("Install an app on a running device, as simctl install: installd installs it and the home screen shows its icon. Takes a simulator .app, or a device build: an .ipa, an .xcarchive or a device .app, also inside a .zip / .tar.gz / .tgz / .tar (a CI or cloud build's simulator artifact), or an http(s) URL of any of these (downloaded into ~/.cache/x86sim/downloads; asked again, kept unless it changed). Device builds are converted for the simulator first: every Mach-O retagged to the simulator platform, Info.plist platform keys, ad-hoc re-signed keeping entitlements; arm64 only; FairPlay-encrypted App Store downloads are refused). Returns the bundle id and, for a device build, what was converted.");
+                    t["inputSchema"]["properties"]["path"]["description"] = json!("the .app directory, .ipa, .xcarchive, or .zip / .tar.gz / .tgz / .tar holding one, on this machine; or an http(s) URL of one");
                 }
             }
             let pool = json!({"type": "string", "description": "the pool (default \"pool\"; x86sim pool up N --pool NAME makes one)"});

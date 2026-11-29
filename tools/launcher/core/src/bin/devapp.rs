@@ -1,4 +1,5 @@
-//! x86sim-devapp: turn an .ipa / .xcarchive / device .app into a simulator .app (x86sim-core's devapp module).
+//! x86sim-devapp: turn an .ipa / .xcarchive / device .app into a simulator .app (x86sim-core's devapp module). INPUT
+//! may be a .zip / .tar.gz / .tgz / .tar holding the app, and an http(s) URL of any of these (downloaded first).
 //! `x86sim install` runs it before installing; on its own:
 //!   x86sim-devapp convert INPUT [--work DIR] [--json]   prints the .app to install (the input for a simulator .app)
 //!   x86sim-devapp inspect INPUT [--json]                what it is: platform, encryption, slices per binary (changes
@@ -10,11 +11,11 @@ fn main() {
     let json = a.iter().any(|x| x == "--json");
     let work = a.iter().position(|x| x == "--work").and_then(|i| a.get(i + 1)).map(std::path::PathBuf::from);
     let (Some(cmd), Some(input)) = (a.first(), a.iter().skip(1).find(|x| !x.starts_with("--") && Some(*x) != work.as_ref().map(|w| w.to_string_lossy().into_owned()).as_ref())) else {
-        eprintln!("usage: x86sim-devapp convert|inspect INPUT(.ipa|.app|.xcarchive) [--work DIR] [--json]");
+        eprintln!("usage: x86sim-devapp convert|inspect INPUT(.ipa|.app|.xcarchive|.zip|.tar.gz|URL) [--work DIR] [--json]");
         std::process::exit(2);
     };
     let work = work.unwrap_or_else(|| devapp::work_dir().join(format!("{}-{}", if cmd == "inspect" { "inspect" } else { "convert" }, std::process::id())));
-    let r = if cmd == "inspect" { devapp::inspect(std::path::Path::new(input), &work) } else { devapp::prepare(std::path::Path::new(input), &work) };
+    let r = devapp::fetch(input).and_then(|f| if cmd == "inspect" { devapp::inspect(&f, &work) } else { devapp::prepare(&f, &work) });
     match r {
         Ok(p) => {
             if json {

@@ -10,6 +10,9 @@ mod ax_net;
 // ---- the GPU a device renders on (x86sim gpu) ----
 #[path = "ax_parts/gpu.rs"]
 mod ax_gpu;
+// ---- the Files app's On My iPhone (x86sim documents) ----
+#[path = "ax_parts/documents.rs"]
+mod ax_documents;
 
 const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
   snapshot [--json] [--all] [--diff] [--ocr]
@@ -71,6 +74,7 @@ const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
                                        custom
 {NET}
 {GPU}
+{DOCUMENTS}
 Actions print what they did and the screen after it (--after diff: only changes, --after none: nothing; --json).
 The phone: --phone NAME (name, folder or path), else $X86SIM_DEVICE, else the only running phone.";
 
@@ -93,6 +97,12 @@ fn pick(phone: Option<&str>) -> Result<instance::Instance> {
 fn main() {
     if let Err(e) = run() {
         eprintln!("x86sim: {e:#}");
+        // an error on a phone whose SpringBoard is stuck: say so, and how to restart it
+        let a: Vec<String> = std::env::args().collect();
+        let phone = a.iter().position(|x| x == "--phone" || x == "-p").and_then(|i| a.get(i + 1)).map(String::as_str);
+        if let Some(h) = x86sim_core::liveness::unresponsive_hint(phone, &format!("{e:#}")) {
+            eprintln!("x86sim: {h}");
+        }
         std::process::exit(1);
     }
 }
@@ -105,6 +115,11 @@ fn run() -> Result<()> {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
         return ax_net::run(&pick(phone.as_deref())?, rest);
+    }
+    if args.get(first).map(String::as_str) == Some("documents") {
+        let phone = (first == 2).then(|| args[1].clone());
+        let rest = args.split_off(first + 1);
+        return ax_documents::run(&pick(phone.as_deref())?, rest);
     }
     if args.get(first).map(String::as_str) == Some("gpu") {
         let phone = (first == 2).then(|| args[1].clone());
@@ -181,7 +196,7 @@ fn run() -> Result<()> {
         None => None,
     };
     if args.is_empty() || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-        println!("{}", USAGE.replace("{NET}", ax_net::USAGE).replace("{GPU}", ax_gpu::USAGE));
+        println!("{}", USAGE.replace("{NET}", ax_net::USAGE).replace("{GPU}", ax_gpu::USAGE).replace("{DOCUMENTS}", ax_documents::USAGE));
         return Ok(());
     }
     // device-delete NAME [--stop] [--privileged] (cli/x86sim device delete): the device named, never a default one

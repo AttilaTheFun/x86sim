@@ -300,7 +300,8 @@ pub struct Summary {
     pub model: String,
     pub ios: String,
     pub installed: bool,
-    /// "off" | "starting" | "running" | "stopping"
+    /// "off" | "starting" | "running" | "stopping", or "unresponsive": running, but SpringBoard has not answered for
+    /// a while (`hung`; sim_restart)
     pub state: String,
     pub home: bool,
     pub memory_mb: f64,
@@ -383,7 +384,8 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
             model: i.model.clone(),
             ios: i.ios.clone(),
             installed: i.runtime_present,
-            state: format!("{:?}", s.phase).to_lowercase(),
+            // processes running, SpringBoard stuck (liveness): not "running", whatever the processes say
+            state: if l.as_ref().is_some_and(|l| l.hung) { "unresponsive".into() } else { format!("{:?}", s.phase).to_lowercase() },
             home: s.home,
             memory_mb: (s.pss_mb * 10.0).round() / 10.0,
             gpu_memory_mb: s.gpu.as_ref().map(|g| (g.pss_mb * 10.0).round() / 10.0),

@@ -38,6 +38,23 @@ pub const DEFAULT_BUDGET_MB: u64 = SLAB_MB - 384;
 /// per-process live allowance (code cache = min(image + 384, SLAB_MB) MB): with scope "hot" a full build packed the slab to
 /// 1216 MB and Maps' route (search, place card, directions) aborted "shared code cache full" 3 of 3 times.
 pub const FULL_LIVE_ROOM_MB: u64 = 256;
+/// libarm64jit's per-process code cache: image + PROCESS_ROOM_MB, at least 768 MB, at most SLAB_MB (jit.cpp
+/// code_cache_mb). What a process translates past it goes to the overflow region below the cache (no abort since
+/// 2026-11-28), where its blocks link to image blocks only within rel32 reach.
+pub const PROCESS_ROOM_MB: u64 = 384;
+
+/// MB left in each process's code cache for its own translations, for an image of `image_mb` MB of code
+pub fn process_room_mb(image_mb: u64) -> u64 {
+    (image_mb + PROCESS_ROOM_MB).clamp(768, SLAB_MB).saturating_sub(image_mb)
+}
+
+/// the code size in an image's header (PersistHeader::code_size, at byte 32, as libarm64jit reads it)
+pub fn image_code_bytes(path: &Path) -> Option<u64> {
+    use std::io::Read;
+    let mut h = [0u8; 40];
+    std::fs::File::open(path).ok()?.read_exact(&mut h).ok()?;
+    Some(u64::from_le_bytes(h[32..40].try_into().ok()?))
+}
 const HOT_BYTES_PER_BLOCK: f64 = 260.0;
 /// x86 bytes per arm64 code byte for full static coverage (default until a measurement sets it in the manifest)
 const DEFAULT_STATIC_RATIO: f64 = 3.0;
@@ -337,6 +354,11 @@ pub struct Status {
     /// the installed translator's codegen version (and where it was read): keys and the image name follow it
     pub codegen: u64,
     pub codegen_source: key::CodegenSource,
+    /// MB of code in the image on disk (0: none) and what that leaves each process's code cache for its own code;
+    /// room_low: under FULL_LIVE_ROOM_MB (busy apps continue in the overflow region; a full build trims the image)
+    pub image_mb: u64,
+    pub process_room_mb: u64,
+    pub room_low: bool,
     pub chunks: Vec<ChunkStatus>,
 }
 
@@ -777,8 +799,16 @@ impl Plan {
             hot_blocks: self.hot.total,
             codegen: key::codegen_info().0,
             codegen_source: key::codegen_info().1,
+            image_mb: 0,
+            process_room_mb: 0,
+            room_low: false,
             chunks: vec![],
         };
+        if let Some(code) = st.image_present.then(|| image_code_bytes(&p.jc.join(&self.image_name))).flatten() {
+            st.image_mb = code >> 20;
+            st.process_room_mb = process_room_mb(st.image_mb);
+            st.room_low = st.process_room_mb < FULL_LIVE_ROOM_MB;
+        }
         for c in &self.chunks {
             if c.want == 0 {
                 st.dropped += 1;
@@ -1260,6 +1290,10 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
             let h: u64 = live_names.get(n).map(|c| c.hot.iter().map(|h| h.1 as u64).sum()).unwrap_or(0);
             h as f64 / size.max(1) as f64
         };
+        // 2026-11-28: a new slot never ends past FULL_LIVE_ROOM_MB below the slab end, as a full build and re-admitted
+        // chunks (was the slab end - 8 MB: updates grew images to 1.7-1.9 GB, leaving each process 100-260 MB for its
+        // own code; busy apps then aborted "shared code cache full"). Chunks rebuilt in their slot keep it.
+        let place_limit = slab - (FULL_LIVE_ROOM_MB << 20);
         let fit = |occ: &mut Vec<(u64, u64, String)>, size: u64| -> Option<u64> {
             occ.sort_by_key(|o| o.0);
             let mut at = 0u64;
@@ -1269,7 +1303,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                 }
                 at = at.max(o.0 + o.1);
             }
-            (at + size <= limit).then_some(at)
+            (at + size <= place_limit).then_some(at)
         };
         let mut need: Vec<&&PlanChunk> = todo.iter().filter(|c| !slots.contains_key(&c.src.name)).collect();
         need.sort_by_key(|c| std::cmp::Reverse(c.want));
@@ -1300,7 +1334,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                         lazy.push(c.src.name.clone());
                         break;
                     }
-                    bail!("the slab is full ({} MB used) and nothing is left to evict: run a full rebuild (x86sim-aot build --full)", limit >> 20);
+                    bail!("the slab is full ({} MB used) and nothing is left to evict: run a full rebuild (x86sim-aot build --full)", place_limit >> 20);
                 };
                 let (_, _, n) = occ.remove(i);
                 evicted.push(n);
@@ -1946,6 +1980,17 @@ fn builder_exe(runtime_root: &Path) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn process_room_follows_the_translator() {
+        // jit.cpp code_cache_mb: clamp(image + 384, 768, 2000)
+        assert_eq!(process_room_mb(0), 768);
+        assert_eq!(process_room_mb(955), 384);
+        assert_eq!(process_room_mb(1736), 264);
+        assert_eq!(process_room_mb(1842), 158);
+        assert_eq!(process_room_mb(2100), 0);
+        assert!(process_room_mb(SLAB_MB - FULL_LIVE_ROOM_MB) >= FULL_LIVE_ROOM_MB);
+    }
 
     #[test]
     fn config_follows_the_rename_move() {
