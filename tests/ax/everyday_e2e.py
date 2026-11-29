@@ -230,7 +230,14 @@ class Run:
         self.m.call("sim_button", name="home")
         time.sleep(3)  # (a press or tap right after Home is lost while SpringBoard settles)
         self.m.call("sim_button", name="siri", ms=1200)
-        text, _, err, dt = self.m.call("wait_for", target="Listen", timeout=30)
+        text, _, err, dt = self.m.call("wait_for", target="Listen", timeout=15)
+        if err:
+            # Apple's simulator too: the first press after a fresh boot only starts assistant_service (no Siri UI);
+            # the next one brings Siri up in ~2 s (iPhone 17, iOS 27.2, Indigo HID 0xc/0xcf, 2026-11-29)
+            self.m.call("sim_button", name="siri", ms=1200)
+            text, _, err, dt2 = self.m.call("wait_for", target="Listen", timeout=30)
+            dt += dt2
+            text = "(a second press, as after a fresh boot on Apple's simulator) " + text
         self.check("siri: the Siri button brings up Siri", not err, "%.1f s %s" % (dt, text[:200]))
         # Siri listens (simaudio's input) until its end-of-speech timeout (~7 s) and goes; before, a slim boot had no
         # corespeechd: the recording failed at once and the overlay closed itself ~0.5 s after it came up, so a press

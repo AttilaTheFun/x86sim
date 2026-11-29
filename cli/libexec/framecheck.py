@@ -4,7 +4,10 @@ smoke test. Samples a 118x256 grid of the frame.
     framecheck.py stats                 print seq, dark/bright fractions (luma < 30 / > 200), mean saturation
     framecheck.py home                  exit 0 if the frame looks like the home screen: not the boot logo (~98% dark)
                                         and either colourful wallpaper (mean sat > 25) or enough bright pixels for the
-                                        black-wallpaper software-render case (icons/dock, bright > 5%)
+                                        black-wallpaper software-render case (icons/dock, bright > 5%); on a tvOS
+                                        device ($X86SIM_DEVICE's runtime) the dim grey shelf of the TV home, told from
+                                        the black boot screen by its share of dark pixels alone (< 90%), as the
+                                        launcher's ring.rs home_frame does
     framecheck.py app [ref.json]        exit 0 if the frame looks like a light-mode app page (> 60% bright) and,
                                         with ref.json (from `stats`), differs from that frame (mean abs diff > 20)
     framecheck.py wait home|app <secs> [ref.json]
@@ -52,6 +55,15 @@ def stats():
             "sat": sum(max(p) - min(p) for p in pts) / n, "grid": [round(l) for l in luma[::7]]}
 
 
+def _tvos():
+    """Is the device ($X86SIM_DEVICE, set by cli/x86sim) on a tvOS runtime?"""
+    d = os.environ.get("X86SIM_DEVICE")
+    try:
+        return bool(d) and open(os.path.join(d, "runtime")).read().startswith("tvos")
+    except OSError:
+        return False
+
+
 def check(kind, ref=None):
     st = stats()
     if not st:
@@ -59,6 +71,10 @@ def check(kind, ref=None):
     if kind == "home":
         # Colourful wallpaper, or black wallpaper with icons/dock (stage 2/3 arm64 software render: ~21% bright, ~74% dark).
         ok = st["dark"] < 0.95 and (st["sat"] > 25 or st["bright"] > 0.05)
+        # tvOS: the home is a dim grey shelf (75% dark, 4.5% bright, almost no colour), which the rule above never
+        # passed (`x86sim wait home` timed out on every Apple TV); the boot screen is black with a white logo (~98% dark)
+        if _tvos():
+            ok = st["dark"] < 0.9
     else:
         ok = st["bright"] > 0.6
         if ok and ref:
