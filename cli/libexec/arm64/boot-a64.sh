@@ -1175,7 +1175,8 @@ fi
 # Speed 18: 90 s in, check the chunked AOT image against this runtime / placement / codegen (tools/launcher x86sim-aot
 # status, low priority) and note in $ST/aot-status.txt how many chunks need rebuilding: a translator rebuild with a new
 # CODEGEN_VERSION, a runtime update or a newly placed app no longer silently boots without an image. The launcher
-# offers the rebuild; X86SIM_AOT_AUTOUPDATE=1 runs `x86sim-aot update` (2 builders, nice 19, idle IO) right away.
+# offers the rebuild; a missing image is rebuilt right away (`x86sim-aot update`, 2 builders, nice 19, idle IO), and
+# X86SIM_AOT_AUTOUPDATE=1 does that for a partly stale one too (=0: never).
 AOTBIN=$X/tools/launcher/target/release/x86sim-aot
 if [ -x "$AOTBIN" ]; then
 	# Launch 1: and only once the phone is idle (its scope used under half a core over 5 s; at most 5 min more): the
@@ -1202,8 +1203,15 @@ if [ -x "$AOTBIN" ]; then
 	 fi
 	 nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" maintain > "$ST/aot-maintain.log" 2>&1
 	 nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" status > "$ST/aot-status.txt" 2>&1
-	 if [ "${X86SIM_AOT_AUTOUPDATE:-0}" = 1 ] && grep -q "need rebuilding" "$ST/aot-status.txt"; then
-		"$AOTBIN" --jc "$JC" --device "$D" update --workers 2 > "$ST/aot-update.log" 2>&1
+	 # Load 1: after a translator update (a new codegen: every chunk stale; maintain then assembles an image of the
+	 # few app chunks it rebuilt, so the image is "present" but nearly empty) or with no image at all, every process
+	 # translated nearly everything itself, far more CPU and RAM per phone, until someone pressed Pre-translate (the
+	 # launcher does it on its own, a headless phone never did). That is rebuilt by default, niced like the check;
+	 # X86SIM_AOT_AUTOUPDATE=1 also updates a partly stale image (as before), =0 never.
+	 au=${X86SIM_AOT_AUTOUPDATE:-translator}
+	 if { [ "$au" = 1 ] && grep -q "need rebuilding" "$ST/aot-status.txt"; } ||
+	    { [ "$au" = translator ] && grep -qE '^image .* \(missing\)$|\[translator update \(codegen' "$ST/aot-status.txt"; }; then
+		nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" update --workers 2 > "$ST/aot-update.log" 2>&1
 	 fi) < /dev/null > /dev/null 2>&1 &
 fi
 # Speed 11: 60 s in (home is up), record which ranges of the dyld cache and the AOT image this boot's processes

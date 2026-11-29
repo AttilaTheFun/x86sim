@@ -136,7 +136,9 @@ built empty although it has training counts as stale.
 Upkeep is incremental. 90 s after a boot, once the phone is idle, `boot-a64.sh` runs `x86sim-aot maintain` (an image
 for the current placement assembled from the chunks that are up to date, then the cleanup of images, chunks and
 per-process caches nothing uses any more) and `x86sim-aot status`, which notes in `$ST/aot-status.txt` how many chunks
-need rebuilding (`X86SIM_AOT_AUTOUPDATE=1` runs `x86sim-aot update` right away). Only stale chunks are rebuilt, each
+need rebuilding. After a translator update (chunks stale for a new codegen) or with no image, `x86sim-aot update` runs
+right away, so headless phones (MCP, CLI, no launcher) do not run without one; `X86SIM_AOT_AUTOUPDATE=1` does that for a partly stale
+image too, `=0` never. Only stale chunks are rebuilt, each
 into its own slot. The launcher runs the same update by itself: at start, after a device stops, when versions
 change and every 30 min (Pre-translate > Options > Automatic, or `X86SIM_NO_AUTO_AOT=1`, turns that off: runs
 then start only from Start / Update).
