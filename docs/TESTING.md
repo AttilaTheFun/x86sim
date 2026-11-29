@@ -245,8 +245,10 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   destination specifier" (exit 70).
 - **`xcodebuild test` in a package's directory** (the stand-in; `-scheme <Package>`): Xcode's "Resolve Package
   Graph" / "Resolved source packages:" lines, then `x86sim test --spm` with the same options (`build-for-testing`:
-  the build alone, `x86sim test --spm DIR --build-only`). SwiftPM's build output goes to stderr (Xcode prints its
-  build log).
+  the build alone, `x86sim test --spm DIR --build-only`). For `test`, SwiftPM's output is on stdout where Xcode prints
+  its build log (its own lines, not Xcode's); a failed build ends as Xcode's ("Testing failed:", each error, "Testing
+  cancelled because the build failed.", `** TEST FAILED **`) with Xcode's bundle for it (the action "Testing workspace
+  <Package> with scheme <Package>", the errors as Swift Compiler Errors).
 - **Swift packages**: SwiftPM builds one `<Package>PackageTests` bundle; `x86sim test --spm` relinks it once per test
   target (as Xcode's bundles are). If that relink fails it runs the one bundle and says so; Swift Testing selections
   and skips then match no test target (XCTest ones still work).

@@ -706,7 +706,33 @@ def spm_targets(a, plat):
         v = next((p.get("version") for p in desc.get("platforms") or [] if p.get("name") == "visionos"), None) or "1.0"
         cmd += ["-Xswiftc", "-target", "-Xswiftc", "arm64-apple-xros%s-simulator" % v]
     print("x86sim test: " + " ".join(cmd[1:]), file=sys.stderr)
-    if subprocess.run(cmd, stdout=sys.stderr).returncode:
+    # SwiftPM's output as it comes (xcodebuild test: on stdout, where Xcode prints its build log), kept for its errors
+    shown = sys.stdout if a.get("xcodebuild") == "test" else sys.stderr
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    out_lines = []
+    for ln in p.stdout:
+        out_lines.append(ln)
+        shown.write(ln)
+        shown.flush()
+    if p.wait():
+        if a.get("xcodebuild"):   # Xcode's end of a test whose build failed: its errors, testing cancelled
+            issues = []
+            for ln in out_lines:
+                m = re.match(r"^(/.+?):(\d+):(\d+): error: (.*)$", ln.rstrip())
+                if m and not any(i["message"] == m.group(4)[:1].upper() + m.group(4)[1:] and i["file"] == m.group(1)
+                                 for i in issues):
+                    issues.append({"severity": "error", "file": m.group(1), "line": int(m.group(2)),
+                                   "column": int(m.group(3)), "message": m.group(4)[:1].upper() + m.group(4)[1:],
+                                   "type": "Swift Compiler Error" if m.group(1).endswith(".swift") else None})
+            q = dict(a, quiet=True)
+            build_failed(q, {"log": {}, "issues": issues, "project": a["spm_project"], "scheme": a["spm_project"],
+                             "container": "workspace"})
+            print("\nTest session results, code coverage, and logs:\n\t%s\n\nTesting failed:" % (
+                os.path.abspath(a["result_bundle"]) if a.get("result_bundle") else a.get("out") or ""))
+            for i in issues or [{"message": "the build failed"}]:
+                print("\t%s" % i["message"])
+            print("\tTesting cancelled because the build failed.\n\n** TEST FAILED **\n", flush=True)
+            sys.exit(1)
         die("swift build --build-tests failed", 1)
     out = subprocess.run(cmd[1:] + ["--show-bin-path"], capture_output=True, text=True).stdout.strip().splitlines()
     bindir = out[-1] if out else os.path.join(d, ".build", triple, "debug")
@@ -3261,7 +3287,7 @@ def build_failed(a, blog):
          "counts": {"passed": 0, "failed": 0, "skipped": 0, "expected_failures": 0, "total": 0}, "out": out,
          "targets": [], "build": "failed", "build_log": log, "build_issues": blog.get("issues") or [],
          "error": "the build failed"}
-    for k in ("project", "scheme"):
+    for k in ("project", "scheme", "container"):
         if blog.get(k):
             s[k] = blog[k]
     with open(os.path.join(out, "results.json"), "w") as f:
@@ -3835,6 +3861,7 @@ def run_on_device(a, blog):
         s["build_log"], s["build_issues"] = blog.get("log"), blog.get("issues") or []
     s["collect_diagnostics"] = a["collect_diagnostics"]
     if a.get("spm_project"):   # the package: the .xcresult's project and scheme, as Xcode names them
+        s.setdefault("container", "workspace")   # (Xcode tests a package as a workspace)
         s.setdefault("project", a["spm_project"])
     if a["record_baselines"]:
         record_run_baselines(a, run, s)

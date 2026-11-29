@@ -1461,7 +1461,8 @@ class Writer:
                                    operatingSystemVersion=S(di["version"]), isInternal=B(False)))
         rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("Action"),
                 # test-without-building's action has no title (Xcode 27.2), xcodebuild test's names the project
-                title=S("Testing project %s with scheme %s" % (self.project, self.scheme)) if s.get("build") else None,
+                title=S("Testing %s %s with scheme %s" % (s.get("container") or "project", self.project, self.scheme))
+                if s.get("build") else None,   # (a package: Xcode's "workspace")
                 startedTime=T(self.t0),
                 endedTime=T(end), runDestination=dest, buildResult=build, actionResult=action, testPlanName=S(self.plan))
         ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
