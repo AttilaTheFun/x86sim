@@ -1191,8 +1191,12 @@ if [ "${A64_PREFETCH:-1}" != 0 ]; then
 fi
 sleep 3
 (timeout $((SECS + 2)) tail -n +1 -F "$L" 2>/dev/null | grep --line-buffered -v -E "failed lookup|Last log repeated" > "$ST/launchd.log" &)
-# a boot that hangs before home (black, every process idle): diagnostics + one restart (cli/libexec/arm64/bootwatch.sh)
-[ "${A64_BOOTWATCH:-0}" = 1 ] && (bash "$X/cli/libexec/arm64/bootwatch.sh" "$D" "$ST" "$DPREFIX" < /dev/null > /dev/null 2>&1 &)
+# a boot that stalls before home (no frame in 3 min, or no CPU for 30 s): diagnostics + one restart, a line in this
+# log (cli/libexec/arm64/bootwatch.sh; A64_BOOTWATCH=0: off)
+if [ -f "$D/.stall-restart" ] && [ $(( $(date +%s) - $(head -1 "$D/.stall-restart" 2>/dev/null || echo 0) )) -lt 120 ]; then
+	echo "bootwatch: this boot restarts one that stalled: $(sed -n 2p "$D/.stall-restart")"
+fi
+[ "${A64_BOOTWATCH:-1}" = 1 ] && (bash "$X/cli/libexec/arm64/bootwatch.sh" "$D" "$ST" "$DPREFIX" < /dev/null 2>&1 &)
 sleep "$SECS"
 echo "== spawns/exits"
 grep -E "Successfully spawned|exited due|exited with" "$ST/launchd.log" | sed "s/^[0-9-]* [0-9:.]* //; s/\[[0-9]*\]//g; s/ because.*//; s/, ran for.*//; s/<Notice>: //" | sort | uniq -c | cut -c1-140

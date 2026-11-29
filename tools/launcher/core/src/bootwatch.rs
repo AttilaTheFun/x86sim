@@ -1,0 +1,186 @@
+//! A boot that stalls before its home screen (`x86sim-ax bootwatch DEVICE`, run for every boot by
+//! cli/libexec/arm64/bootwatch.sh): the phone is restarted once. A boot counts as stalled when, its launchd_sim up and
+//! no home screen yet,
+//!   - no frame with anything on it came within `A64_STALL_NOFRAME` s (default 180: a boot takes 8-20 s, a fresh
+//!     device's first one up to a few minutes, with frames all along), or
+//!   - the phone's processes used no CPU (under `A64_STALL_IDLE_CPU` %, default 5) for `A64_STALL_IDLE` s in a row
+//!     (default 30) after the first GRACE s: a slow boot is a busy one; a hung one sits in its run loops (a lost Mach
+//!     message or wakeup, a fresh device's LaunchServices database).
+//! A phone whose shell (SpringBoard ...) answers its simax reader is up, whatever the frames say (liveness.rs). The
+//! restart is recorded in `<device>/.stall-restart` (its time and why): within `A64_STALL_COOLDOWN` s (default 600) of
+//! one, a phone that stalls again is left as it is, for a look. The launcher's and the pool's first-boot check
+//! (instance::first_boot_stalled) read and write the same record, so a stall is restarted once whoever sees it.
+use crate::instance::{self, Instance, Phase};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+/// the phone's CPU % (all its processes) under which it counts as idle (A64_STALL_IDLE_CPU)
+const IDLE_CPU: f64 = 5.0;
+const GRACE_S: f64 = 20.0;
+const POLL: Duration = Duration::from_secs(5);
+
+fn env_s(name: &str, default: f64) -> f64 {
+    std::env::var(name).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(default)
+}
+
+fn now() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+}
+
+pub fn marker(dir: &Path) -> PathBuf {
+    dir.join(".stall-restart")
+}
+
+/// The phone was restarted for a stall within the cooldown
+pub fn restarted_recently(dir: &Path) -> bool {
+    let t: f64 = std::fs::read_to_string(marker(dir)).ok().and_then(|s| s.lines().next().and_then(|l| l.trim().parse().ok())).unwrap_or(0.0);
+    now() - t < env_s("A64_STALL_COOLDOWN", 600.0)
+}
+
+/// Records a restart for a stall (`why`): the time, then the reason
+pub fn note_restart(dir: &Path, why: &str) {
+    let _ = std::fs::write(marker(dir), format!("{:.0}\n{why}\n", now()));
+}
+
+/// The newest frame came after `after` (unix s) and has something on it (not all black)
+fn lit_frame(inst: &Instance, after: f64) -> bool {
+    let lit = |path: &Path| {
+        crate::ring::Ring::new(path)
+            .latest()
+            .filter(|f| f.t_ns as f64 / 1e9 >= after && f.w > 0 && f.h > 0)
+            .is_some_and(|f| {
+                let (mut n, mut lit) = (0usize, 0usize);
+                for gy in 0..64usize {
+                    let y = gy * f.h as usize / 64;
+                    for gx in 0..32usize {
+                        let o = y * f.stride as usize + (gx * f.w as usize / 32) * 4;
+                        if let Some(p) = f.bgra.get(o..o + 3) {
+                            n += 1;
+                            if p.iter().any(|c| *c > 24) {
+                                lit += 1;
+                            }
+                        }
+                    }
+                }
+                n > 0 && lit * 100 >= n
+            })
+    };
+    lit(&inst.ring) || inst.inner.as_ref().is_some_and(|d| lit(&d.ring))
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Verdict {
+    /// at its home screen (or its shell answers)
+    Home,
+    /// stopped (or never started) while watched
+    Off,
+    /// stalled: why, in a sentence
+    Stalled(String),
+}
+
+/// What the stall rules make of one moment of a boot: `uptime` s since launchd_sim started, a lit frame seen this boot,
+/// `idle_for` s without CPU in a row
+fn judge(uptime: f64, framed: bool, idle_for: f64, no_frame_s: f64, idle_s: f64) -> Option<String> {
+    if !framed && uptime >= no_frame_s {
+        return Some(format!("no frame {uptime:.0} s into the boot"));
+    }
+    if uptime >= GRACE_S && idle_for >= idle_s {
+        return Some(format!("no CPU for {idle_for:.0} s, {uptime:.0} s into the boot, before its home screen"));
+    }
+    None
+}
+
+/// Watches a boot until it reaches home, stops, or stalls. `test` (A64_STALL_TEST=1): home never counts.
+pub fn watch(inst: &Instance, test: bool) -> Verdict {
+    let (no_frame_s, idle_s, idle_cpu) = (env_s("A64_STALL_NOFRAME", 180.0), env_s("A64_STALL_IDLE", 30.0), env_s("A64_STALL_IDLE_CPU", IDLE_CPU));
+    let mut mon = instance::Monitor::default();
+    let t0 = Instant::now();
+    let (mut framed, mut idle_since): (bool, Option<Instant>) = (false, None);
+    let mut boot = None;
+    loop {
+        let Some(st) = mon.poll(std::slice::from_ref(inst)).into_iter().next() else { return Verdict::Off };
+        match st.phase {
+            Phase::Running if !test => return Verdict::Home,
+            Phase::Off | Phase::Stopping if t0.elapsed() > Duration::from_secs(60) || st.phase == Phase::Stopping => return Verdict::Off,
+            _ => {}
+        }
+        if let (Some(b), Some(up)) = (st.boot_time, st.uptime_s) {
+            if boot.is_some_and(|x: f64| (x - b).abs() > 1.0) {
+                // another boot (restarted by someone else): start over
+                framed = false;
+                idle_since = None;
+            }
+            boot = Some(b);
+            framed = framed || lit_frame(inst, b - 2.0);
+            // the first poll has no CPU figure yet (sampled between polls)
+            let now = Instant::now();
+            if st.cpu_pct < idle_cpu && t0.elapsed() > POLL / 2 {
+                idle_since.get_or_insert(now);
+            } else {
+                idle_since = None;
+            }
+            let idle_for = idle_since.map(|t| now.duration_since(t).as_secs_f64()).unwrap_or(0.0);
+            if let Some(why) = judge(up, framed, idle_for, no_frame_s, idle_s) {
+                // a shell that answers its reader is up: its home frame is only not recognised
+                if !test && crate::liveness::check(inst, b).responsive == Some(true) {
+                    return Verdict::Home;
+                }
+                return Verdict::Stalled(why);
+            }
+        } else {
+            idle_since = None;
+        }
+        std::thread::sleep(POLL);
+    }
+}
+
+/// `x86sim-ax bootwatch DEVICE_DIR`: prints the verdict; exit status 0 home or off, 3 stalled (bootwatch.sh then saves
+/// what the stall looks like and restarts the phone), 4 stalled again within the cooldown (left as it is)
+pub fn cli(args: &[String]) -> anyhow::Result<i32> {
+    let dir = args.first().ok_or_else(|| anyhow::anyhow!("bootwatch DEVICE_DIR"))?;
+    let inst = instance::load(Path::new(dir));
+    let test = std::env::var("A64_STALL_TEST").is_ok_and(|v| v == "1");
+    Ok(match watch(&inst, test) {
+        Verdict::Home => {
+            println!("{}: home", inst.name);
+            0
+        }
+        Verdict::Off => {
+            println!("{}: off", inst.name);
+            0
+        }
+        Verdict::Stalled(why) if restarted_recently(&inst.dir) => {
+            println!("{}: stalled again ({why}), within {:.0} s of the last restart: left as it is", inst.name, env_s("A64_STALL_COOLDOWN", 600.0));
+            4
+        }
+        Verdict::Stalled(why) => {
+            note_restart(&inst.dir, &why);
+            println!("{}: boot stalled ({why}): restarting it once", inst.name);
+            3
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stall_rules() {
+        // a busy boot with frames: never
+        assert_eq!(judge(400.0, true, 0.0, 180.0, 30.0), None);
+        // no frame: only after the limit
+        assert_eq!(judge(170.0, false, 0.0, 180.0, 30.0), None);
+        assert!(judge(181.0, false, 0.0, 180.0, 30.0).unwrap().starts_with("no frame"));
+        // idle: 30 s in a row, after the grace
+        assert_eq!(judge(40.0, true, 29.0, 180.0, 30.0), None);
+        assert!(judge(40.0, true, 30.0, 180.0, 30.0).unwrap().starts_with("no CPU for 30 s"));
+        assert_eq!(judge(15.0, true, 30.0, 180.0, 30.0), None);
+        let d = std::env::temp_dir().join(format!("bootwatch-test-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        assert!(!restarted_recently(&d));
+        note_restart(&d, "test");
+        assert!(restarted_recently(&d));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}

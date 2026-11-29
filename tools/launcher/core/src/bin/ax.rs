@@ -124,6 +124,10 @@ fn run() -> Result<()> {
         let rest = args.split_off(first + 1);
         return ax_documents::run(&pick(phone.as_deref())?, rest);
     }
+    // the boot watchdog (cli/libexec/arm64/bootwatch.sh): a device dir, no phone lookup
+    if args.first().map(String::as_str) == Some("bootwatch") {
+        std::process::exit(x86sim_core::bootwatch::cli(&args[1..])?);
+    }
     if args.get(first).map(String::as_str) == Some("ps") {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
