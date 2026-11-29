@@ -564,6 +564,20 @@ static void file_from_ring(void) {   // on dump_q: the ring's latest slot (only 
 	file_seq = seq;
 }
 
+// Load 1: is the surface the ring's latest frame? A frame that changed almost always differs in one of 32 rows spread
+// over the screen, so those are compared first; only a frame that matches them all (a repeated present) is compared
+// whole. Before, every changed frame was compared from the top down to its first difference (a scroll: the status
+// and navigation bars first), then copied: ~10% of backboardd's CPU while scrolling.
+static bool same_frame(const char* a, const char* b, size_t stride, uint32_t h) {
+	enum { PROBES = 32 };
+	if (h >= 2 * PROBES)
+		for (uint32_t k = 0; k < PROBES; k++) {
+			size_t row = (size_t)(2 * k + 1) * h / (2 * PROBES);
+			if (memcmp(a + row * stride, b + row * stride, stride)) return false;
+		}
+	return !memcmp(a, b, stride * h);
+}
+
 static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // on dump_q
 	struct disp* D = sc->d ?: &disps[0];
 	uint64_t t0 = now_ns();
@@ -578,7 +592,7 @@ static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // 
 	// latest slot is republished at most once a second (seq and time only) for readers waiting on a newer frame.
 	struct ring_slot* cur = ring && ring->seq ? &ring->slots[atomic_load_explicit(&ring->latest, memory_order_relaxed)] : NULL;
 	if (cur && cur->width == w && cur->height == h && cur->stride == stride && (size_t)stride * h <= ring_slot_bytes &&
-	    !memcmp((char*)ring + RING_HDR + (size_t)(cur - ring->slots) * ring_slot_bytes, IOSurfaceGetBaseAddress(s), (size_t)stride * h)) {
+	    same_frame((char*)ring + RING_HDR + (size_t)(cur - ring->slots) * ring_slot_bytes, IOSurfaceGetBaseAddress(s), stride, h)) {
 		IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL);
 		if (now_ns() - D->ring_pub_ns >= 1000000000ull) {
 			D->ring_pub_ns = now_ns();
