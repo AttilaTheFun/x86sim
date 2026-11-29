@@ -2036,12 +2036,31 @@ pub fn scroll(inst: &Instance, direction: &str, amount: f64, at: Option<&str>, a
         "left" => (area.0 * 0.6 * amount, 0.0),
         o => bail!("direction {o:?}: up, down, left or right"),
     };
-    // centred on the point, kept off the screen edges (an edge touch is a system gesture)
+    // centred on the point, kept off the screen edges (an edge touch is a system gesture). Load 1: and inside the content
+    // band (15-85% of the height: below a navigation bar, above a bottom search field or tab bar, away from the status
+    // bar / Dynamic Island and the home indicator); a scroll longer than the band is several drags. A 2-screen scroll
+    // used to be one drag clamped to 6% of the *width* (24 pt) from the edges: it started on the Dynamic Island (whose
+    // zero-delay long press re-ran SpringBoard's whole island preference stack every frame: ~23% of SpringBoard's CPU,
+    // none on Apple's simulator) or on Settings' navigation bar / search field, and the list did not move at all.
     let m = 0.06 * scr.0;
-    let cl = |v: f64, hi: f64| v.clamp(m, hi - m);
-    let from = (cl(cx - dx / 2.0, scr.0), cl(cy - dy / 2.0, scr.1));
-    let to = (cl(cx + dx / 2.0, scr.0), cl(cy + dy / 2.0, scr.1));
-    drag(inst, sp, from, to, 400, 150);
+    let my = (0.15 * scr.1).max(m);
+    let (lo, hi) = ((m, my), (scr.0 - m, scr.1 - my));
+    let band = if dy != 0.0 { hi.1 - lo.1 } else { hi.0 - lo.0 };
+    let len = dx.abs().max(dy.abs());
+    let n = (len / band.max(1.0)).ceil().clamp(1.0, 4.0);
+    let (sx, sy) = (dx / n, dy / n);
+    // the centre of each drag, so that both its ends stay in the band
+    let mid = |v: f64, lo: f64, hi: f64, s: f64| {
+        let (a, b) = (lo + s.abs() / 2.0, hi - s.abs() / 2.0);
+        if a <= b { v.clamp(a, b) } else { (lo + hi) / 2.0 }
+    };
+    let c = (mid(cx, lo.0, hi.0, sx), mid(cy, lo.1, hi.1, sy));
+    for i in 0..n as u32 {
+        if i > 0 {
+            std::thread::sleep(Duration::from_millis(120));
+        }
+        drag(inst, sp, (c.0 - sx / 2.0, c.1 - sy / 2.0), (c.0 + sx / 2.0, c.1 + sy / 2.0), 400, 150);
+    }
     Ok(outcome(inst, format!("scrolled {direction} {amount}"), before, after))
 }
 

@@ -860,16 +860,20 @@ fn stop_one_gpu_helper(pidfile: &Path) {
         return;
     }
     let sock = pidfile.with_extension("sock");
-    let want = format!("X86SIM_MTLVK_SOCKET={}", sock.display());
-    let booting = format!("A64_MTLVK_SOCKET={}", sock.display());
+    // Load 1: paths compared resolved (same_path), as boot-a64.sh's a64_mtlvk_users does since RAM 14. A phone booted
+    // through another root that reaches this state dir by a symlink (a worktree's var -> the main var, a mirror root)
+    // names its socket by that root's path; compared as text, any stop from the other root found the helper unused
+    // and SIGTERMed it: that phone's metalhostd, backboardd and SpringBoard went down and it came back on software
+    // rendering (backboardd ~2 cores under a scroll load instead of ~5% of one).
     let used = std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|e| {
         let p = e.path();
         let env = || read(&format!("{}/environ", p.display()));
+        let names = |env: &str, key: &str| env.split('\0').filter_map(|kv| kv.strip_prefix(key)).any(|v| same_path(Path::new(v), &sock));
         match read(&format!("{}/comm", p.display())).trim() {
-            "darlingserver" => env().split('\0').any(|kv| kv == want),
+            "darlingserver" => names(&env(), "X86SIM_MTLVK_SOCKET="),
             "boot-a64.sh" => {
                 let env = env();
-                !env.split('\0').any(|kv| kv == "A64_STOP_ONLY=1") && env.split('\0').any(|kv| kv == booting)
+                !env.split('\0').any(|kv| kv == "A64_STOP_ONLY=1") && names(&env, "A64_MTLVK_SOCKET=")
             }
             _ => false,
         }
@@ -894,6 +898,18 @@ fn stop_one_gpu_helper(pidfile: &Path) {
     let _ = std::fs::remove_file(pidfile);
     let _ = std::fs::remove_file(&sock);
     let _ = std::fs::remove_file(pidfile.with_extension("gpu"));
+}
+
+/// Are `a` and `b` the same file? Text first, then both resolved (the directory, so a socket already unlinked still
+/// compares by where it was).
+fn same_path(a: &Path, b: &Path) -> bool {
+    if a == b {
+        return true;
+    }
+    let canon = |p: &Path| -> Option<PathBuf> {
+        std::fs::canonicalize(p).ok().or_else(|| Some(std::fs::canonicalize(p.parent()?).ok()?.join(p.file_name()?)))
+    };
+    matches!((canon(a), canon(b)), (Some(x), Some(y)) if x == y)
 }
 
 /// Stops a phone's container only (the dirs the running boot really uses, from its status).
@@ -1028,5 +1044,21 @@ mod models2_tests {
         assert_eq!((d.id, d.size, d.rotation, d.upright()), (3, (2007, 2853), 270, (2853, 2007)));
         assert_eq!(d.ring, std::path::PathBuf::from("/run/user/1/x86sim-a64-d-simfb-3.ring"));
         assert!(super::inner_display("iPhone18,3", std::path::Path::new("/x.ring")).is_none());
+    }
+
+    #[test]
+    fn same_path_through_a_symlinked_state_dir() {
+        // a worktree's var -> the main var: one socket, two spellings (Load 1: its mtlvk was stopped as unused)
+        let t = std::env::temp_dir().join(format!("x86sim-samepath-{}", std::process::id()));
+        let real = t.join("main/var/run-a64-p");
+        std::fs::create_dir_all(&real).unwrap();
+        std::fs::create_dir_all(t.join("wt")).unwrap();
+        std::os::unix::fs::symlink(t.join("main/var"), t.join("wt/var")).unwrap();
+        std::fs::write(real.join("mtlvk.sock"), b"").unwrap();
+        let (a, b) = (real.join("mtlvk.sock"), t.join("wt/var/run-a64-p/mtlvk.sock"));
+        assert!(super::same_path(&a, &b));
+        assert!(super::same_path(&real.join("gone.sock"), &t.join("wt/var/run-a64-p/gone.sock")));  // unlinked
+        assert!(!super::same_path(&a, &real.join("mtlvk-cpu.sock")));
+        std::fs::remove_dir_all(&t).unwrap();
     }
 }

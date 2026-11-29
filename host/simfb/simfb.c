@@ -109,6 +109,10 @@ struct disp {
 	uint64_t ring_last_ns;   // RAM 15: last frame copied; ring_trimmed: the slots but the latest given back
 	uint64_t ring_pub_ns;    // RAM 14: last publish (a copy, or a repeated frame republished)
 	bool ring_trimmed;
+	// Load 1: the newest present held while no reader wants frames (lazy_publish)
+	IOSurfaceRef lazy_s;
+	SFBSwapchainRef lazy_sc;
+	uint64_t lazy_t0ns, st_lazy;
 	// presents waiting for the GPU, refresh pacing (see below)
 	struct waiting present[PRESENT_QUEUE];
 	size_t npresent;
@@ -435,7 +439,8 @@ struct ring_slot { _Atomic uint64_t seq; uint64_t time_ns; uint32_t width, heigh
 struct ring_hdr {
 	uint32_t magic, version, nslots, slot_bytes, width, height, stride, pad0;
 	_Atomic uint64_t seq; _Atomic uint32_t latest; uint32_t pad1;
-	uint64_t pad2[2];
+	_Atomic uint64_t want_ns;   // at 48 (Load 1): CLOCK_REALTIME ns until which a reader wants frames (readers write it)
+	_Atomic uint64_t held;      // at 56 (Load 1): 1 while a present is held unpublished (a reader then waits for seq)
 	struct ring_slot slots[RING_SLOT_RECS];                // at 64 (RING_SLOTS used)
 
 	// statistics (at 64 + 32 * RING_SLOT_RECS = 192): counts since the process started
@@ -444,6 +449,8 @@ struct ring_hdr {
 	uint64_t st_pid;
 };
 _Static_assert(__builtin_offsetof(struct ring_hdr, slots) == 64, "ring layout");
+_Static_assert(__builtin_offsetof(struct ring_hdr, want_ns) == 48, "ring layout");
+_Static_assert(__builtin_offsetof(struct ring_hdr, held) == 56, "ring layout");
 _Static_assert(__builtin_offsetof(struct ring_hdr, st_submits) == 192, "ring layout");
 static uint64_t file_last_ns;
 static dispatch_source_t file_timer;
@@ -513,7 +520,8 @@ static void ring_open(struct disp* D, size_t stride, size_t height) {
 	if (m == MAP_FAILED) { unlink(tmp); fprintf(stderr, "simfb: frame ring mmap failed\n"); return; }
 	D->ring = ring = m;
 	ring->magic = 'RBFS';   // "SFBR" in memory (little-endian)
-	ring->version = 2;   // 2: every publish wakes futex waiters on the low word of seq (ring_wake)
+	ring->version = 3;   // 2: every publish wakes futex waiters on the low word of seq (ring_wake); 3: want_ns (Load 1)
+	atomic_store(&ring->want_ns, wall_ns() + 20000000000ull);   // the boot's first frames go out as before
 	ring->nslots = RING_SLOTS;
 	ring->slot_bytes = (uint32_t)ring_slot_bytes;
 	ring->st_pid = getpid();
@@ -564,8 +572,74 @@ static void file_from_ring(void) {   // on dump_q: the ring's latest slot (only 
 	file_seq = seq;
 }
 
+// Load 1: is the surface the ring's latest frame? A frame that changed almost always differs in one of 32 rows spread
+// over the screen, so those are compared first; only a frame that matches them all (a repeated present) is compared
+// whole. Before, every changed frame was compared from the top down to its first difference (a scroll: the status
+// and navigation bars first), then copied: ~10% of backboardd's CPU while scrolling.
+static bool same_frame(const char* a, const char* b, size_t stride, uint32_t h) {
+	enum { PROBES = 32 };
+	if (h >= 2 * PROBES)
+		for (uint32_t k = 0; k < PROBES; k++) {
+			size_t row = (size_t)(2 * k + 1) * h / (2 * PROBES);
+			if (memcmp(a + row * stride, b + row * stride, stride)) return false;
+		}
+	return !memcmp(a, b, stride * h);
+}
+
+// Load 1: frames no one reads are not copied. Every present was copied into the ring (12-32 MB, ~20% of backboardd's
+// CPU under a scroll load) though a phone an agent or a test drives has no viewer between its reads. Readers (fbring.py,
+// the launcher's ring.rs: viewers, settles, screenshots, recordings) move the header's want_ns 3 s ahead on every read.
+// Past it, a present is published only if the last publish is SIMFB_LAZY_MS old (default 1000; 0 = every present, as
+// before); otherwise it is held (retained; a newer one replaces it) and lazy_tick publishes it once that time is up or
+// as soon as a reader wants frames again (checked every 100 ms), so the ring always ends on the last frame. A held
+// surface is CA's newest presented one, which it does not draw into again before two newer presents.
+static uint64_t lazy_ns = 1;   // 1: not read yet
+static dispatch_source_t lazy_timer;
+static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns);
+static bool lazy_wanted(struct disp* D) { return wall_ns() < atomic_load_explicit(&D->ring->want_ns, memory_order_relaxed); }
+static void lazy_release(struct disp* D) {
+	if (D->lazy_s) { CFRelease(D->lazy_s); CFRelease(D->lazy_sc); D->lazy_s = NULL; D->lazy_sc = NULL; }
+}
+static void lazy_tick(void) {   // on dump_q
+	for (int i = 0; i < ndisps; i++) {
+		struct disp* D = &disps[i];
+		if (!D->lazy_s || (!lazy_wanted(D) && now_ns() - D->ring_pub_ns < lazy_ns)) continue;
+		IOSurfaceRef s = D->lazy_s; SFBSwapchainRef sc = D->lazy_sc;
+		D->lazy_s = NULL; D->lazy_sc = NULL;
+		atomic_store(&D->ring->held, 0);
+		D->ring_pub_ns = 0;   // publish now (dump's own lazy check passes)
+		dump(sc, s, D->lazy_t0ns);
+		CFRelease(s); CFRelease(sc);
+	}
+}
+static bool lazy_hold(struct disp* D, SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // on dump_q
+	if (lazy_ns == 1) {
+		const char* e = getenv("SIMFB_LAZY_MS");
+		long ms = e ? atol(e) : 1000;
+		lazy_ns = ms > 0 ? (uint64_t)ms * 1000000ull : 0;
+	}
+	if (!lazy_ns || !D->ring || lazy_wanted(D) || now_ns() - D->ring_pub_ns >= lazy_ns) {
+		lazy_release(D);   // this one is published: an older held one is stale
+		if (D->ring) atomic_store(&D->ring->held, 0);
+		return false;
+	}
+	atomic_store(&D->ring->held, 1);
+	lazy_release(D);
+	D->lazy_s = (IOSurfaceRef)CFRetain(s); D->lazy_sc = (SFBSwapchainRef)CFRetain(sc); D->lazy_t0ns = submit_ns;
+	if (D->st_lazy++ == 0) fprintf(stderr, "simfb: display %u: no reader, changed frames published at most every %llu ms\n",
+		D->id, (unsigned long long)(lazy_ns / 1000000));
+	if (!lazy_timer) {
+		lazy_timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dump_q);
+		dispatch_source_set_timer(lazy_timer, dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), 100 * NSEC_PER_MSEC, 20 * NSEC_PER_MSEC);
+		dispatch_source_set_event_handler(lazy_timer, ^{ lazy_tick(); });
+		dispatch_resume(lazy_timer);
+	}
+	return true;
+}
+
 static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // on dump_q
 	struct disp* D = sc->d ?: &disps[0];
+	if (lazy_hold(D, sc, s, submit_ns)) return;
 	uint64_t t0 = now_ns();
 	IOSurfaceLock(s, kIOSurfaceLockReadOnly, NULL);
 	uint32_t w = (uint32_t)IOSurfaceGetWidth(s), h = (uint32_t)IOSurfaceGetHeight(s), stride = (uint32_t)IOSurfaceGetBytesPerRow(s);
@@ -578,7 +652,7 @@ static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // 
 	// latest slot is republished at most once a second (seq and time only) for readers waiting on a newer frame.
 	struct ring_slot* cur = ring && ring->seq ? &ring->slots[atomic_load_explicit(&ring->latest, memory_order_relaxed)] : NULL;
 	if (cur && cur->width == w && cur->height == h && cur->stride == stride && (size_t)stride * h <= ring_slot_bytes &&
-	    !memcmp((char*)ring + RING_HDR + (size_t)(cur - ring->slots) * ring_slot_bytes, IOSurfaceGetBaseAddress(s), (size_t)stride * h)) {
+	    same_frame((char*)ring + RING_HDR + (size_t)(cur - ring->slots) * ring_slot_bytes, IOSurfaceGetBaseAddress(s), stride, h)) {
 		IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL);
 		if (now_ns() - D->ring_pub_ns >= 1000000000ull) {
 			D->ring_pub_ns = now_ns();

@@ -1138,10 +1138,45 @@ cli/libexec/limited.sh env \
 	A64_CMDFILE="$CMDFILE" \
 	A64_PREFETCH_HOT="$([ "${A64_PREFETCH:-1}" != 0 ] && echo "$PF_INNER")" \
 	"$X/cli/libexec/arm64/boot-inner.sh" > "$ST/lsim.out" 2>&1 &)
+# Load 1: the GPU helper comes back if it goes while the phone runs. An mtlvk that ended under a running phone (a stop
+# from another root that did not see the phone using it, a crash, a host OOM) left metalhostd refusing every client
+# for good: backboardd and SpringBoard restarted onto software rendering (backboardd ~2 cores under a scroll load
+# instead of a few % of one) until the phone was rebooted. While this boot's darlingserver runs and names this socket,
+# a watcher (1 s poll) starts a new mtlvk on the same socket when none serves it, inside the 5 s metalhostd retries
+# its connect for after a restart. Every stop path ends mtlvk only when no darlingserver uses it, so the watcher never
+# races them; it ends with the darlingserver. A64_MTLVK_WATCH=0: off. Log: $ST/mtlvk-watch.log.
+# The helper watched is the one this phone renders through: its own ($M), or the one it shares (A64_MTLVK_SOCKET, another
+# phone's state dir: a new helper there gets that dir's pidfile, so its owner's stops treat it as before). A shared one
+# whose owner's root stopped it as unused took the sharing phone down the same way.
+if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ "${A64_MTLVK_WATCH:-1}" != 0 ] &&
+   [ -n "${X86SIM_MTLVK_SOCKET:-}" ] && [ -n "${MTLVK_BIN:-}" ] && [ -x "$MTLVK_BIN" ]; then
+	(W=${X86SIM_MTLVK_SOCKET%.sock}
+	 ds=
+	 for _ in $(seq 180); do
+		for p in /proc/[0-9]*; do
+			[ "$(cat "$p/comm" 2>/dev/null)" = darlingserver ] || continue
+			tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -q "^darlingserver $DPREFIX " && { ds=${p#/proc/}; break; }
+		done
+		[ -n "$ds" ] && break; sleep 1
+	 done
+	 [ -n "$ds" ] || exit 0
+	 while [ "$(cat "/proc/$ds/comm" 2>/dev/null)" = darlingserver ]; do
+		sleep 1
+		a64_mtlvk_live "$W" && continue
+		tr '\0' '\n' < "/proc/$ds/environ" 2>/dev/null | grep -qxF "X86SIM_MTLVK_SOCKET=$W.sock" || exit 0
+		sleep 0.3; a64_mtlvk_live "$W" && continue   # a boot of this state dir may be starting one right now
+		echo "$(date +%T) mtlvk gone under a running phone (pid $(cat "$W.pid" 2>/dev/null), $W.sock): starting a new one" >> "$ST/mtlvk-watch.log"
+		rm -f "$W.sock"
+		(setsid "$MTLVK_BIN" "$W.sock" >> "$W.log" 2>&1 < /dev/null & echo $! > "$W.pid")
+		for _ in $(seq 50); do [ -S "$W.sock" ] && break; sleep 0.1; done
+		echo "$(date +%T) mtlvk $(a64_mtlvk_live "$W" && echo "up (pid $(cat "$W.pid"))" || echo "did not start")" >> "$ST/mtlvk-watch.log"
+	 done) < /dev/null > /dev/null 2>&1 &
+fi
 # Speed 18: 90 s in, check the chunked AOT image against this runtime / placement / codegen (tools/launcher x86sim-aot
 # status, low priority) and note in $ST/aot-status.txt how many chunks need rebuilding: a translator rebuild with a new
 # CODEGEN_VERSION, a runtime update or a newly placed app no longer silently boots without an image. The launcher
-# offers the rebuild; X86SIM_AOT_AUTOUPDATE=1 runs `x86sim-aot update` (2 builders, nice 19, idle IO) right away.
+# offers the rebuild; a missing image is rebuilt right away (`x86sim-aot update`, 2 builders, nice 19, idle IO), and
+# X86SIM_AOT_AUTOUPDATE=1 does that for a partly stale one too (=0: never).
 AOTBIN=$X/tools/launcher/target/release/x86sim-aot
 if [ -x "$AOTBIN" ]; then
 	# Launch 1: and only once the phone is idle (its scope used under half a core over 5 s; at most 5 min more): the
@@ -1168,8 +1203,15 @@ if [ -x "$AOTBIN" ]; then
 	 fi
 	 nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" maintain > "$ST/aot-maintain.log" 2>&1
 	 nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" status > "$ST/aot-status.txt" 2>&1
-	 if [ "${X86SIM_AOT_AUTOUPDATE:-0}" = 1 ] && grep -q "need rebuilding" "$ST/aot-status.txt"; then
-		"$AOTBIN" --jc "$JC" --device "$D" update --workers 2 > "$ST/aot-update.log" 2>&1
+	 # Load 1: after a translator update (a new codegen: every chunk stale; maintain then assembles an image of the
+	 # few app chunks it rebuilt, so the image is "present" but nearly empty) or with no image at all, every process
+	 # translated nearly everything itself, far more CPU and RAM per phone, until someone pressed Pre-translate (the
+	 # launcher does it on its own, a headless phone never did). That is rebuilt by default, niced like the check;
+	 # X86SIM_AOT_AUTOUPDATE=1 also updates a partly stale image (as before), =0 never.
+	 au=${X86SIM_AOT_AUTOUPDATE:-translator}
+	 if { [ "$au" = 1 ] && grep -q "need rebuilding" "$ST/aot-status.txt"; } ||
+	    { [ "$au" = translator ] && grep -qE '^image .* \(missing\)$|\[translator update \(codegen' "$ST/aot-status.txt"; }; then
+		nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" update --workers 2 > "$ST/aot-update.log" 2>&1
 	 fi) < /dev/null > /dev/null 2>&1 &
 fi
 # Speed 11: 60 s in (home is up), record which ranges of the dyld cache and the AOT image this boot's processes

@@ -20,6 +20,7 @@ mod proto;
 mod udmabuf;
 
 use metal2vulkan_runtime::Device;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::UnixListener;
 
 pub const DEFAULT_SOCKET: &str = "var/run/mtlvk.sock";
@@ -156,13 +157,24 @@ impl Drop for ConnGuard {
 /// Darlingservers (one per running phone) whose environment names `sock` as their phone's mtlvk.
 fn phone_users(sock: &str) -> usize {
     let want = format!("X86SIM_MTLVK_SOCKET={sock}");
+    // Load 1: also a path naming the same socket through another root (a symlinked var dir), compared resolved
+    let canon = |p: &std::path::Path| -> Option<std::path::PathBuf> {
+        std::fs::canonicalize(p).ok().or_else(|| Some(std::fs::canonicalize(p.parent()?).ok()?.join(p.file_name()?)))
+    };
+    let mine = canon(std::path::Path::new(sock));
+    let same = |kv: &[u8]| {
+        kv == want.as_bytes()
+            || kv.strip_prefix(b"X86SIM_MTLVK_SOCKET=").is_some_and(|v| {
+                mine.is_some() && canon(std::path::Path::new(std::ffi::OsStr::from_bytes(v))) == mine
+            })
+    };
     let rd = |p: &std::path::Path, f: &str| std::fs::read(p.join(f)).unwrap_or_default();
     std::fs::read_dir("/proc")
         .into_iter()
         .flatten()
         .flatten()
         .filter(|e| rd(&e.path(), "comm") == b"darlingserver\n")
-        .filter(|e| rd(&e.path(), "environ").split(|b| *b == 0).any(|kv| kv == want.as_bytes()))
+        .filter(|e| rd(&e.path(), "environ").split(|b| *b == 0).any(same))
         .count()
 }
 
