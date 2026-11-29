@@ -370,17 +370,22 @@ def record_baselines(project, target, tests, device_code, platform_id):
     return d
 
 
-def repetition(a):
-    """(XCTRepetitionMode, XCTMaximumIterations, result bundle name) of x86sim test's options, None for one run each"""
+def repetition(a, t=None):
+    """(XCTRepetitionMode, XCTMaximumIterations, result bundle name) of x86sim test's options, else of the target's
+    test plan configuration (the .xctestrun's TestRepetitionPolicy, as Xcode), None for one run each"""
     kind = "until" if a.get("until_failure") else "retry" if a.get("retry") else "fixed" if a.get("iterations") else None
     if not kind:
-        return None
+        pol = (t or {}).get("TestRepetitionPolicy") or {}
+        kind = {1: "until", 2: "retry", 3: "fixed"}.get(pol.get("XCTRepetitionMode"))
+        if not kind:
+            return None
+        return REPETITION[kind][0], int(pol.get("XCTMaximumIterations") or REPETITION[kind][1]), REPETITION[kind][2]
     mode, default, name = REPETITION[kind]
     return mode, a.get("iterations") or default, name
 
 
-def repetition_mode(a):
-    r = repetition(a)
+def repetition_mode(a, t=None):
+    r = repetition(a, t)
     return r[2] if r else None
 
 
@@ -392,7 +397,7 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
     lifetimes); scheme: Runner.scheme_info() (the project's name and the scheme's products: crash report emphasis,
     symbolication, the apps' bundle infos), None for none."""
     t, scheme, opts = t or {}, scheme or {}, opts or {}
-    rep = repetition(opts)
+    rep = repetition(opts, t)
     to_run = identifier_set(only) if only else None
     sel = Obj(["XCTTestSelection", "NSObject"], {
         "IdentifiersToRun": to_run, "IdentifiersToSkip": identifier_set(skip, skip=True),
@@ -2276,8 +2281,10 @@ class Runner:
         ("Running tests repeatedly N times."): fixed iterations run it N times, until-failure until a test fails,
         retry-on-failure again while a test fails (all of them, as Xcode); the runs are kept per test as in-process
         repetitions ("iterations", Xcode's verdicts; none when it ran once)."""
-        rep = repetition(self.a)
-        if not (rep and self.a.get("relaunch")):
+        rep = repetition(self.a, t)
+        relaunch = self.a.get("relaunch") or (not repetition(self.a) and
+                                              (t.get("TestRepetitionPolicy") or {}).get("XCTRepeatInNewRunnerProcess"))
+        if not (rep and relaunch):
             if self.a.get("parallel") or (self.a.get("parallel") is None and t.get("ParallelizationEnabled")):
                 return self.run_parallel(t)
             return self.run_relaunching(t)
@@ -2535,7 +2542,7 @@ class Runner:
             res["error"] = str(e)
         except SystemExit as e:   # simctl's die(): no answer from the phone
             res["error"] = "the device did not answer (%s)" % e
-        parser.close(repetition_mode(self.a))
+        parser.close(repetition_mode(self.a, t))
         res["tests"] = parser.tests
         # XCTest's debug log (libsimshim: Xcode's session log, which XCTest otherwise prints among the output)
         appout = os.path.join(att, "app-output")
@@ -2736,16 +2743,7 @@ class Runner:
             t["_multi"] = multi
         self.names = {n for t in targets for n in [t["_name"]] + list(t.get("_modules", ()))}
         self.scheme = self.scheme_info(targets)
-        # a test plan's repetitions (the .xctestrun's TestRepetitionPolicy) when no option sets them, as Xcode
-        if not repetition(self.a):
-            pol = next((t["TestRepetitionPolicy"] for t in targets if t.get("TestRepetitionPolicy")), None)
-            kind = {1: "until_failure", 2: "retry"}.get((pol or {}).get("XCTRepetitionMode"))
-            if pol and (kind or pol.get("XCTRepetitionMode") == 3):
-                if kind:
-                    self.a[kind] = True
-                self.a["iterations"] = int(pol.get("XCTMaximumIterations") or 0) or None
-                if pol.get("XCTRepeatInNewRunnerProcess"):
-                    self.a["relaunch"] = True
+        # (a test plan configuration's repetitions: repetition(a, t), each target its own, as Xcode)
         self.a.setdefault("_seed", random.SystemRandom().randrange(1, 2 ** 32))
         loc = locale_args(self.a.get("test_language"), self.a.get("test_region"), self.data)
         for t in targets if loc else ():
