@@ -223,6 +223,7 @@ void swiftconf_step(GuestThread &t);
 void swiftconf_verify(GuestThread &t);
 std::optional<u32> swifttype_read_code(u64 a);  // swiftscan.cpp: svc at the type-by-name conformance walk
 void swifttype_step(GuestThread &t);
+u32 device_conf_key_bits();  // host.cpp: hash of <device>/translator.conf's code-shaping settings, 0 without
 const std::string &scratch_dir();  // jitcache.cpp: $X86SIM_SCRATCH, else <real user home>/scratch/x86sim
 const std::string &jitcache_cache_file();  // jitcache.cpp: the main dyld cache file
 u32 swift_text_word(u64 a);  // swiftscan.cpp: a code word of the cache, read from its file

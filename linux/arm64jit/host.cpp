@@ -1567,6 +1567,8 @@ using namespace a64;
 
 // Speed 30: set by the a64-penv constructor (end of this file) when it applied a variable
 static bool g_penv_applied = false;
+// "K=V K=V" applied from <device>/translator.conf (a64_penv), for the log line in main
+static char g_conf_applied[1024];
 extern "C" __attribute__((visibility("default"))) int a64_host_main(int argc, char **argv, char **envp, char **apple, const DarwinApi *api) {
     clock_gettime(CLOCK_MONOTONIC, &g_t0);
     g_darwin = api;
@@ -1585,6 +1587,7 @@ extern "C" __attribute__((visibility("default"))) int a64_host_main(int argc, ch
     if (const char *sp = getenv("X86SIM_A64_STEP_PROC"); sp && getenv("X86SIM_A64_EXE")) g_step = exe_listed(sp);
     d_open = (int (*)(const char *, int, ...))dsym("open");
     boundary_init();
+    if (g_conf_applied[0]) logf("translator settings (device): %s", g_conf_applied);
 
     // The guest executable: from mldr (X86SIM_A64_EXE, argv untouched) or "arm64host <exe> [args]".
     std::string exe;
@@ -1742,6 +1745,48 @@ extern "C" __attribute__((visibility("default"))) int a64_host_main(int argc, ch
 // Speed 29 debug: per-process environment from a file, applied before every other static initializer of this library
 // (many knobs are read once into static consts). File: $X86SIM_A64_PENV_FILE or <scratch_dir()>/a64-penv,
 // lines "<program basename> K=V [K=V...]" ("*" for every program; '#' comments). Used to bisect one app's knobs without rebooting the phone.
+// Per-device translator settings: the same format in <device>/translator.conf, named by $X86SIM_A64_DEVICE_CONF (sim.env,
+// mksimdevice.py), read after the a64-penv file (it wins). Written by `x86sim translator` / MCP sim_translator
+// (core jitconf.rs). Only X86SIM_A64_* names apply from it. A setting that is not runtime-only (kRuntimeOnly) may
+// change translated code: those go into the cache key (device_conf_key_bits, jitcache.cpp), so such a process uses
+// a key of its own (no shared AOT image, its own .bin files) instead of mixing its code into the shared ones.
+static u32 g_conf_key_bits;         // hash of its code-shaping settings (0: none)
+// Knobs that never change translated code (keep in step with core/src/jitconf.rs RUNTIME_ONLY)
+static const char *const kRuntimeOnly[] = {
+    "CODECACHE_MB", "CODECACHE_OVERFLOW_MB", "INTERP", "STATS", "GBT", "PROFILE", "PERFMAP", "THP", "AOT_HUGE", "AOT",
+    "JITCACHE", "JITCACHE_AUTOSAVE", "AOT_AUTOSAVE", "TRACE", "DEBUG", "MEMLOG", "RSS", "FAULTLOG", "MADVLOG",
+    "UNMAPLOG", "CHECKLOG", "ICLOG", "MSG_STATS", "SVC_TIME", "THUNK_HIST", "GUEST_CORE", "SLIM_PARK", "VMANAME",
+    "FILETRIM", "FILETRIM_LOG", "GHEAP_SCAVENGE", "ABORT_MSG", "ABORT_STRINGS", "ABORT_TSD", "COUNT",
+};
+u32 a64::device_conf_key_bits() { return g_conf_key_bits; }
+static void penv_file(const char *path, const char *b, bool device) {
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[1024];
+    while (fgets(line, sizeof line, f)) {
+        char *save = nullptr, *tok = strtok_r(line, " \t\n", &save);
+        if (!tok || *tok == '#' || (strcmp(tok, b) != 0 && strcmp(tok, "*") != 0)) continue;  // "*": every program
+        while ((tok = strtok_r(nullptr, " \t\n", &save))) {
+            char *eq = strchr(tok, '=');
+            if (!eq) continue;
+            *eq = 0;
+            if (device) {
+                if (strncmp(tok, "X86SIM_A64_", 11) != 0 || !strcmp(tok, "X86SIM_A64_EXE") || !strcmp(tok, "X86SIM_A64_LOG")) continue;
+                bool rt = false;
+                for (const char *k : kRuntimeOnly) rt |= !strcmp(tok + 11, k);
+                if (!rt)  // FNV-1a over "K=V;" of each code-shaping setting, in file order
+                    for (const char *s : {(const char *)tok, "=", (const char *)eq + 1, ";"})
+                        for (; *s; s++) g_conf_key_bits = (g_conf_key_bits ^ (unsigned char)*s) * 16777619u;
+                const size_t n = strlen(g_conf_applied);
+                snprintf(g_conf_applied + n, sizeof g_conf_applied - n, "%s%s=%s%s", n ? " " : "", tok + 11, eq + 1, rt ? "" : " (code)");
+            }
+            setenv(tok, eq + 1, 1);
+            g_penv_applied = true;
+        }
+    }
+    fclose(f);
+    if (g_conf_key_bits) g_conf_key_bits = (g_conf_key_bits & 0x3ff) | 0x400;  // 11 bits, never 0 when set
+}
 __attribute__((constructor(101))) static void a64_penv() {
     // (g_penv_applied: declared above main's environment loop)
     const char *exe = getenv("X86SIM_A64_EXE");
@@ -1749,16 +1794,8 @@ __attribute__((constructor(101))) static void a64_penv() {
     const char *b = strrchr(exe, '/');
     b = b ? b + 1 : exe;
     const char *fn = getenv("X86SIM_A64_PENV_FILE");
-    FILE *f = fopen(fn ? fn : (scratch_dir() + "/a64-penv").c_str(), "r");
-    if (!f) return;
-    char line[1024];
-    while (fgets(line, sizeof line, f)) {
-        char *save = nullptr, *tok = strtok_r(line, " \t\n", &save);
-        if (!tok || *tok == '#' || (strcmp(tok, b) != 0 && strcmp(tok, "*") != 0)) continue;  // "*": every program
-        while ((tok = strtok_r(nullptr, " \t\n", &save)))
-            if (char *eq = strchr(tok, '=')) { *eq = 0; setenv(tok, eq + 1, 1); g_penv_applied = true; }
-    }
-    fclose(f);
+    penv_file(fn ? fn : (scratch_dir() + "/a64-penv").c_str(), b, false);
+    if (const char *d = getenv("X86SIM_A64_DEVICE_CONF"); d && *d) penv_file(d, b, true);
 }
 
 // RAM 1: no transparent huge pages for anonymous memory in guest processes. With THP "always" on the host, the

@@ -251,7 +251,8 @@ void jitcache_prepare(const std::string &cache_path, const std::string &exe) {
     auto on = [](const char *e, bool dflt) { const char *v = getenv(e); return v ? atoi(v) == 1 : dflt; };
     g_build = kCodegenVersion | (u64)on("X86SIM_A64_FUSE_SVC", false) << 16 | (u64)on("X86SIM_A64_INLINE_OBJC", true) << 17 |
               (u64)timebase_apple() << 18 |
-              (u64)strict_monitor() << 19 | (u64)memcheck() << 20;  // CNTFRQ and the Swift deadline patch are in the code
+              (u64)strict_monitor() << 19 | (u64)memcheck() << 20 |  // CNTFRQ and the Swift deadline patch are in the code
+              (u64)device_conf_key_bits() << 21;  // code-shaping settings from <device>/translator.conf (host.cpp)
     if (u32 ph = placement_load(g_dir)) {
         g_build |= (u64)ph << 32;
         if (getenv("X86SIM_A64_STATS")) logf("placement: %zu files, table %08x", g_place.size(), ph);

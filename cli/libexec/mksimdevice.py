@@ -599,6 +599,10 @@ def main():
         "SIMULATOR_ARCHS": DEVTYPE["arch"],
         # x86Sim: libarm64jit's log (guest crashes, unimplemented thunks) per process, inside the container
         "X86SIM_A64_LOG": "/private/var/tmp/x86sim-a64",
+        # x86Sim: the device's translator settings ("<program|*> X86SIM_A64_K=V ..." lines, `x86sim translator`, MCP
+        # sim_translator), read by every process's libarm64jit at its start (host.cpp a64_penv; a Linux path: it opens
+        # it before Darling is up). A missing file is no settings.
+        "X86SIM_A64_DEVICE_CONF": os.path.join(device, "translator.conf"),
         # x86Sim: glibc malloc of libarm64jit/dynarmic (the ELF side): one arena per thread kept tens of MB of freed
         # JIT metadata resident per thread; two arenas for the process
         # RAM 1: A64_GLIBC_TUNABLES_EXTRA appends tunables (e.g. glibc.mem.decorate_maps=1 names arenas/stacks in smaps)

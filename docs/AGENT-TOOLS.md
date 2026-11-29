@@ -112,7 +112,7 @@ formats and what capture changes for an app: [protocols/NET.md](protocols/NET.md
 
 `phones_list` lists every device with its state, whether it reached the home screen, whether it hangs, and the GPU
 it renders on (`gpu_name`). `sim_add_device` / `sim_delete` create and delete devices, `sim_gpu` lists the host's
-GPUs and sets a device's. `app_state` says what an app is doing (running, pid, foreground / background / suspended,
+GPUs and sets a device's, `sim_translator` a device's translator settings (per program; [DEBUGGING.md](DEBUGGING.md#translator-settings-per-device)). `app_state` says what an app is doing (running, pid, foreground / background / suspended,
 memory, CPU, how its last run ended), `app_launch` fails with the reason when the app did not start or died at once
 (dyld's halts, abort reasons), and `app_terminate signal=kill` ends an app as a crash would.
 `sim_record_video action=start|stop|status` records the screen in the background.
@@ -163,7 +163,7 @@ else the configured one. Erase, clone and keychain reset need it.
 | Accessibility Inspector | `ax_inspect`, `ax_audit`, `ax_action` |
 | Hardware | `sim_button`, `sim_crown`, `sim_fold`, `sim_shake`, `sim_orientation`, `sim_biometric`, `sim_gamepad`, `sim_pointer`, `sim_system`, `sim_keyboard`, `sim_memory_warning` |
 | Device services (as simctl) | `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia` |
-| Settings (as simctl) | `sim_ui`, `sim_status_bar`, `sim_pasteboard`, `sim_keychain_reset`, `sim_locale`, `sim_timezone`, `sim_fidelity`, `sim_gpu`, `sim_erase`, `sim_clone` |
+| Settings (as simctl) | `sim_ui`, `sim_status_bar`, `sim_pasteboard`, `sim_keychain_reset`, `sim_locale`, `sim_timezone`, `sim_fidelity`, `sim_gpu`, `sim_translator`, `sim_erase`, `sim_clone` |
 | Capture | `sim_screenshot` (a PNG file), `sim_record_video` |
 | Pool | `pool_status`, `phone_take`, `phone_release` |
 | Sharing | `share_start`, `share_stop`, `share_status`, `share_link` (they return the URLs) |

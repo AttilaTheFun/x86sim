@@ -1,6 +1,7 @@
 # Debugging, profiling and Web Inspector
 
-LLDB on an app in a running device, a CPU profiler, and WebKit's Web Inspector for Safari and web views. For an
+LLDB on an app in a running device, a CPU profiler, WebKit's Web Inspector for Safari and web views, and
+[translator settings per device](#translator-settings-per-device). For an
 app's logs, crash reports and network traffic see [USAGE.md](USAGE.md#command-line) and
 [AGENT-TOOLS.md](AGENT-TOOLS.md#an-apps-network-traffic).
 
@@ -104,6 +105,37 @@ Limits:
   frame; time blocked in a system call is not CPU time and is not sampled (nor is kernel time).
 - Threads are named by their Linux name (`pthread_setname_np`); dispatch queue labels are not shown.
 - No allocations / Leaks instrument.
+
+## Translator settings per device
+
+The arm64 translator (libarm64jit) has `X86SIM_A64_*` knobs: code cache size, the interpreter tier, statistics, guest
+backtraces and more (each is described where `linux/arm64jit` reads it). Environment given to a boot reaches
+launchd_sim only, not the daemons and apps it starts, so a device keeps its own in `<device>/translator.conf`, which
+every process of the device reads at its start:
+
+```
+x86sim translator qa                                          # the settings (none: defaults)
+x86sim translator qa set CODECACHE_MB=1024                    # every program of the device
+x86sim translator qa set --program SpringBoard GBT=1          # one program, by its file name
+x86sim translator qa unset --program SpringBoard GBT          # --all: that KEY of every program
+x86sim translator qa clear
+```
+
+MCP: `sim_translator` (`set` {KEY: value}, `unset` [KEY], `program`, `clear`). KEY is given with or without
+`X86SIM_A64_`. The file has one line per program, `<program|*> X86SIM_A64_KEY=VALUE ...`, the same format as the
+host-wide debug file `$X86SIM_SCRATCH/a64-penv` (read first; the device's file wins). A process started after a change
+has it: relaunch the app, or restart the device for its daemons. Each process that took a setting logs
+`translator settings (device): ...` in its translator log (`x86sim logs`, the launcher's Translator logs).
+
+Settings that only steer the translator at run time (code cache size and overflow, `INTERP`, `STATS`, `GBT`, logging,
+...: `RUNTIME_ONLY` in `tools/launcher/core/src/jitconf.rs`) keep the shared pre-translated (AOT) image. Any other
+setting may change the translated code: the translator then puts it into its cache key, so that program runs on a key
+of its own: without the image (it translates everything it runs: a slower start) and with its own `.bin` files, never
+mixing its code into the shared ones. The CLI and `sim_translator` mark those settings. No image needs rebuilding.
+
+When the translator itself ends a process (a full code cache, an internal assertion, an uncaught exception), its
+translator log has `translator fatal: <message>`, which `app_state`, `app_launch` and `x86sim logs BUNDLEID` give as
+the abort reason (`reason: translator: ...`).
 
 ## Web Inspector
 

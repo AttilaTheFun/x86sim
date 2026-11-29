@@ -25,6 +25,7 @@ x86sim-aot --device qa sim start              # boots in the background (stop / 
 x86sim --phone qa wait home 300               # returns once the home screen is drawn
 x86sim device delete qa --stop                # when done: folder, state, prefix, ring (MCP sim_delete stop=true)
 x86sim gpu qa list                            # the host's GPUs; `x86sim gpu qa set amd|nvidia|cpu|auto` (MCP sim_gpu)
+x86sim translator qa set --program SpringBoard CODECACHE_MB=1024   # translator knobs per device / program (MCP sim_translator)
 ```
 
 Each device renders on its own GPU setting (auto by default; `cpu` = no GPU, lavapipe), applied at its next start.
@@ -348,7 +349,7 @@ up only if the app sets `isInspectable = true` (as on Apple's simulator); Safari
 ## MCP
 
 The same features are MCP tools (`x86sim-mcp`, stdio): `snapshot`, `tap`, `type`, `fill`, `set_value`, `drag`, `expect`, `batch`, `wait_for`, `sim_delete`, `app_state`, `sim_record_video` (`action=start|stop|status`), `screenshot`,
-`app_install`, `app_launch` (`args`, `env`), `pinch`, `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `xctest_run`, `web_eval`, `phone_take`, `share_start`, `sim_ui`, `app_logs`, `dev_run`, `ax_audit`, `profile_start`, `net_log`, `sim_gpu` and the rest (103 tools;
+`app_install`, `app_launch` (`args`, `env`), `pinch`, `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `xctest_run`, `web_eval`, `phone_take`, `share_start`, `sim_ui`, `app_logs`, `dev_run`, `ax_audit`, `profile_start`, `net_log`, `sim_gpu`, `sim_translator` and the rest (106 tools;
 docs/AGENT-TOOLS.md lists them by group). Tools that act on a device take `phone`.
 
 ```sh

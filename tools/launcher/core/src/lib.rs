@@ -30,6 +30,7 @@ pub mod host;
 pub mod hostcheck;
 pub mod hot;
 pub mod instance;
+pub mod jitconf;
 /// SpringBoard liveness: a phone whose shell stopped answering is "hung"
 pub mod liveness;
 pub mod documents;
