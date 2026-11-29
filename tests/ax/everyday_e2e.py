@@ -13,10 +13,13 @@
   signin     Sign in with Apple (tests/apps/x86signin): the request brings up Apple's "Sign in to your Apple Account"
              alert (no account on the device), Close answers it (ASAuthorizationError 1000, as on Apple's simulator)
              instead of an immediate error 1000 with no alert
+  siri       the Siri app (home screen icon) opens Siri (com.apple.campo in front: its orb and "New Conversation"), and
+             the Siri button brings up Siri's overlay ("Listen"); before, assistantd crashed at every start (the device
+             tree had no platform-name: MobileGestalt's HardwarePlatform was NULL) and neither did anything
   hung       SpringBoard stopped (SIGSTOP by its pid, SIGCONT after): phones_list reports the phone unresponsive (not
              running), a tool failing on it says so and names sim_restart; back to running once it answers
 
-Usage: tests/ax/everyday_e2e.py --phone NAME [--mcp PATH] [--only check,documents,...] [--out DIR]
+Usage: tests/ax/everyday_e2e.py --phone NAME [--mcp PATH] [--only check,documents,siri,...] [--out DIR]
   --phone: a running iPhone of yours. The apps: $X86SIM_SCRATCH/apps/{x86signin,x86forms}.app (tests/apps/build.sh).
 Exit status: failed checks.
 """
@@ -35,7 +38,7 @@ import unicodedata
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mcp_e2e import Mcp  # noqa: E402
+from mcp_e2e import Mcp, els  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APPS = os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps")
@@ -220,6 +223,28 @@ class Run:
         self.m.call("app_terminate", bundle_id=bid)
         self.m.call("app_uninstall", bundle_id=bid)
 
+    # -- siri
+    def siri(self):
+        # the button first, then the app (on the slim profile a second Siri request after one was dismissed brings up
+        # nothing yet)
+        self.m.call("sim_button", name="home")
+        time.sleep(3)  # (a press or tap right after Home is lost while SpringBoard settles)
+        self.m.call("sim_button", name="siri", ms=1200)
+        text, _, err, dt = self.m.call("wait_for", target="Listen", timeout=30)
+        self.check("siri: the Siri button brings up Siri", not err, "%.1f s %s" % (dt, text[:200]))
+        self.m.call("sim_button", name="home")
+        self.m.call("wait_for", target="Listen", gone=True, timeout=15)
+        time.sleep(3)
+        st, _ = self.m.snap()
+        icon = els(st, role="^icon$", label="^Siri$")
+        self.check("siri: the Siri app's icon", bool(icon))
+        if not icon:
+            return
+        self.m.call("tap", target="@" + icon[0]["ref"], after="none")
+        text, _, err, dt = self.m.call("wait_for", target="id:newChatButton", timeout=30)
+        self.check("siri: the Siri app opens (com.apple.campo)", not err and "com.apple.campo" in text, "%.1f s %s" % (dt, text[:200]))
+        self.m.call("sim_button", name="home")
+
     # -- hung
     def hung(self):
         pid = self.springboard_pid()
@@ -261,7 +286,7 @@ def main():
     r = Run(m, a.out)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name, fn in [("check", r.check_host), ("documents", r.documents), ("text", r.text), ("install", r.install), ("signin", r.signin), ("hung", r.hung)]:
+        for name, fn in [("check", r.check_host), ("documents", r.documents), ("text", r.text), ("install", r.install), ("signin", r.signin), ("siri", r.siri), ("hung", r.hung)]:
             if not only or name in only:
                 fn()
     finally:
