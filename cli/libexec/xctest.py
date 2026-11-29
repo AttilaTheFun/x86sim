@@ -2396,6 +2396,20 @@ class Runner:
                             "output": self.a["enum_output"]}
         return s
 
+    def spindump(self, pid, out):
+        """What Xcode's spindump of a test past its allowance holds, as near as x86Sim has it: the translator's sampler
+        on the test process for 2 s (x86sim profile --format text; a test asleep has no samples, as Xcode's own then
+        reads "No samples")"""
+        try:
+            subprocess.run([os.path.join(ROOT, "cli", "x86sim"), "profile", self.dev, str(pid), "--secs", "2",
+                                "--format", "text", "--out", out], capture_output=True, text=True, timeout=60)
+            if not os.path.exists(out) or not os.path.getsize(out):
+                with open(out, "w") as f:   # (nothing sampled: Xcode's spindump then reads the same)
+                    f.write("No samples\n")
+        except (OSError, subprocess.SubprocessError):
+            with open(out, "w") as f:
+                f.write("No samples\n")
+
     def throw_site(self, issues, cls, name, expected=False):
         """(file, line) of the last issue recorded without a location for -[cls name] (libsimswt's issue stacks, as
         issue_stacks() reads them): where the error was thrown, else None"""
@@ -2552,6 +2566,7 @@ class Runner:
         res["started"] = round(t_wall, 3)   # the target's real start, for its result bundle's times
         parser = Parser(name)
         main_exe = None
+        spin = os.path.join(self.work, stem + ".spindump.txt")   # (a hang's sample, spindump())
         rec = None
         if kind == "ui" and t.get("PreferredScreenCaptureFormat", "screenRecording") == "screenRecording" \
                 and not self.a["no_recording"] and shutil.which("ffmpeg"):
@@ -2668,7 +2683,8 @@ class Runner:
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as raw:
                 how = self.wait(parser, outf, self.a["timeout"], alive, raw, label,
-                                kill=(lambda: self.simctl.request("kill", pid=pid)) if pid and pid > 0 else None,
+                                kill=(lambda: (self.spindump(pid, spin), self.simctl.request("kill", pid=pid)))
+                                if pid and pid > 0 else None,
                                 locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
@@ -2763,6 +2779,17 @@ class Runner:
         if os.path.exists(sess):
             os.unlink(sess)
         res["attachments"] = self.attachments(att, parser.tests)
+        hung_t = next((x for x in parser.tests if any((f.get("message") or "").startswith("Test exceeded execution time")
+                                                      for f in x.get("failures") or [])), None)
+        if hung_t and os.path.exists(spin):   # Xcode's spindump of a test past its allowance, on its failure
+            d = os.path.join(self.out, "attachments", "%s.%s" % (hung_t["class"].split(".")[-1], hung_t["name"]))
+            os.makedirs(d, exist_ok=True)
+            nm = "%s-Spindump_0_%s.txt" % (time.strftime("%Y-%m-%d %H%M%S +0000", time.gmtime(os.path.getmtime(spin))),
+                                           str(uuid.uuid4()).upper())
+            dst = os.path.join(d, nm)
+            shutil.move(spin, dst)
+            hung_t.setdefault("attachments", []).append({"name": nm, "path": dst, "type": "public.plain-text",
+                                                         "from": "issue", "lifetime": "keepAlways", "original_name": True})
         crashed = next((x for x in parser.tests if any((f.get("message") or "").startswith("Crash: ")
                                                        for f in x.get("failures") or [])), None)
         if crashed and res.get("crashed"):   # Xcode's crash report of it, attached to its failure

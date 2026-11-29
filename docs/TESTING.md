@@ -230,7 +230,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   has no local symbols here: its frames are named by its exports only (some unnamed, a few by the export before them). A test past its execution time allowance (`-test-timeouts-enabled
   YES`; XCTest notices it, "exceeded execution time allowance of 1 minute") is handled the same way: the process is
   ended, the test fails ("Test exceeded execution time allowance of 1 minute") and the rest run in a new process, as
-  Xcode (which also attaches a spindump; none here).
+  Xcode, with its spindump on the failure ("<date>-Spindump_0_<UUID>.txt": the translator's sampler on the process for
+  2 s before it ends; a test asleep has no samples, as Xcode's then reads "No samples").
 - **Selection**: `x86sim test` takes a bare `--only-testing Class` / `--skip-testing Class` (no target) for that
   class in every target. The `xcodebuild` stand-in follows Xcode: an `-only-testing` whose first part is no test
   target is refused ("Tests in the target “X” can’t be run because “X” isn’t a member of the specified test plan or
