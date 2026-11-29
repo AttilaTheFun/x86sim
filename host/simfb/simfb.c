@@ -467,8 +467,9 @@ static long linux_syscall3(long n, long a, long b, long c) {
 // x86Sim: readers on Linux (simview, fbring.wait) sleep in FUTEX_WAIT on the low 32 bits of the header's
 // seq instead of polling; every publish wakes them. This is Linux's futex(2) (shared, not FUTEX_PRIVATE: the page
 // is a /dev/shm file mapped by other processes).
-static void ring_wake(void* addr) {
-	linux_syscall3(202 /* futex */, (long)addr, 1 /* FUTEX_WAKE */, 0x7fffffffL);
+// Returns how many readers were waiting (FUTEX_WAKE's count): a viewer that streams frames sleeps there between them.
+static long ring_wake(void* addr) {
+	return linux_syscall3(202 /* futex */, (long)addr, 1 /* FUTEX_WAKE */, 0x7fffffffL);
 }
 static uint64_t now_ns(void) { static mach_timebase_info_data_t tb; if (!tb.denom) mach_timebase_info(&tb); return mach_absolute_time() * tb.numer / tb.denom; }
 static uint64_t wall_ns(void) { struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); return (uint64_t)ts.tv_sec * 1000000000ull + ts.tv_nsec; }
@@ -596,7 +597,15 @@ static bool same_frame(const char* a, const char* b, size_t stride, uint32_t h) 
 static uint64_t lazy_ns = 1;   // 1: not read yet
 static dispatch_source_t lazy_timer;
 static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns);
-static bool lazy_wanted(struct disp* D) { return wall_ns() < atomic_load_explicit(&D->ring->want_ns, memory_order_relaxed); }
+// Load 1b: a reader that does not stamp want_ns (a web server, launcher or tool built before ring version 3) but waits
+// for frames on the futex counts too: a publish that woke one keeps frames wanted for WAITER_NS. Without it such a
+// viewer got one frame a second (ram2 in a Nov 26 x86sim-serve). It then misses at most the first second.
+#define WAITER_NS 3000000000ull
+static uint64_t waiter_until_ns;   // now_ns() clock; dump_q only
+static void ring_woke(long n) { if (n > 0) waiter_until_ns = now_ns() + WAITER_NS; }
+static bool lazy_wanted(struct disp* D) {
+	return now_ns() < waiter_until_ns || wall_ns() < atomic_load_explicit(&D->ring->want_ns, memory_order_relaxed);
+}
 static void lazy_release(struct disp* D) {
 	if (D->lazy_s) { CFRelease(D->lazy_s); CFRelease(D->lazy_sc); D->lazy_s = NULL; D->lazy_sc = NULL; }
 }
@@ -659,7 +668,7 @@ static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // 
 			cur->time_ns = wall_ns();
 			atomic_store_explicit(&cur->seq, ++D->ring_frames, memory_order_release);
 			atomic_store_explicit(&ring->seq, D->ring_frames, memory_order_release);
-			ring_wake((void*)&ring->seq);
+			ring_woke(ring_wake((void*)&ring->seq));
 		}
 		return;
 	}
@@ -677,7 +686,7 @@ static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // 
 		atomic_store_explicit(&rs->seq, ++D->ring_frames, memory_order_release);
 		atomic_store_explicit(&ring->latest, slot, memory_order_release);
 		atomic_store_explicit(&ring->seq, D->ring_frames, memory_order_release);
-		ring_wake((void*)&ring->seq);
+		ring_woke(ring_wake((void*)&ring->seq));
 		IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL);
 		// the file (display 1 only): at most every 2 s, from the ring; the timer writes a newer last frame later
 		if (D == &disps[0] && now_ns() - file_last_ns >= 2000000000ull) file_from_ring();
