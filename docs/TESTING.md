@@ -204,7 +204,9 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   each target's `scheduling.log` (its test processes, as Xcode's), and on a failure (Xcode's default) a
   `simctl_diagnostics` folder with what `simctl diagnose` gathers that x86Sim has: the device's logs
   (`<UDID>/logs`: its `Library/Logs`, `CrashReporter`, `system.log`) and the host's version; `never` leaves it
-  out. Not there: the device's log archive and the Mac's own diagnostic reports, and xcodebuild's
+  out. `X86SIM_TEST_LOGARCHIVE=1` adds the device's unified log as `<UDID>/system.logarchive` (its logd stores and
+  uuidtext, an `Info.plist` from its timesync boot records; Apple's `log show --archive` reads it), off by default as
+  it is about twice the size of Apple's. Not there: the Mac's own diagnostic reports and xcodebuild's
   `testmanagerd.log` (its simulator notifications).
 - **Listing the tests** (`--enumerate-tests`, the stand-in's `-enumerate-tests` with `-test-enumeration-style`,
   `-format` and `-output-path`): every XCTest test of each selected target, the others "(disabled)", as Xcode 27.2

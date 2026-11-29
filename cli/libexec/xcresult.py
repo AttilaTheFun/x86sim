@@ -1320,6 +1320,7 @@ class Writer:
                     ents.append((n, ("file", oid)))
             return self.st.directory(ents) if ents else None
         logs_dir = tree(logs)
+        archive = self.logarchive(os.path.join(dev, "data", "var", "db")) if os.environ.get("X86SIM_TEST_LOGARCHIVE") else None
         u = platform.uname()
         host = "Software:\n\n    System Software Overview:\n\n      System Version: %s %s\n      Kernel Version: %s %s\n" % (
             u.system, u.version, u.system, u.release)
@@ -1327,9 +1328,47 @@ class Writer:
                                           self.di["version"], self.di["build"], self.di["name"], self.di["udid"])
         diag = "Gathering device info for %s\nGathering logs for %s\n" % (what, what)
         ents = [("diagnose.log", ("file", self.st.put(diag.encode()))), ("host_version.log", ("file", self.st.put(host.encode())))]
-        if logs_dir:
-            ents.insert(0, (self.di["udid"], ("dir", self.st.directory([("logs", ("dir", logs_dir))]))))
+        if logs_dir or archive:
+            sub = ([("logs", ("dir", logs_dir))] if logs_dir else []) + \
+                ([("system.logarchive", ("dir", archive))] if archive else [])
+            ents.insert(0, (self.di["udid"], ("dir", self.st.directory(sub))))
         return self.st.directory(ents)
+
+    def logarchive(self, db):
+        """X86SIM_TEST_LOGARCHIVE=1: the device's unified log as the system.logarchive simctl diagnose gathers (its
+        logd's tracev3 stores and uuidtext, an Info.plist from its timesync boot records), which Apple's
+        `log show --archive` reads. Off by default: it is about twice the size of Apple's (all boots kept)."""
+        diag, uuidtext = os.path.join(db, "diagnostics"), os.path.join(db, "uuidtext")
+        if not os.path.isdir(diag):
+            return None
+
+        def tree(d):
+            ents = []
+            for n in sorted(os.listdir(d)):
+                p = os.path.join(d, n)
+                if os.path.isdir(p) and not os.path.islink(p):
+                    sub = tree(p)
+                    if sub:
+                        ents.append((n, ("dir", sub)))
+                elif os.path.isfile(p) and not n.endswith((".log", ".jsonl", ".txt")):
+                    oid, _ = self.st.file(p)
+                    ents.append((n, ("file", oid)))
+            return self.st.directory(ents) if ents else None
+        ents = []
+        for n in ("Persist", "Special", "Signpost", "HighVolume", "timesync"):
+            if os.path.isdir(os.path.join(diag, n)):
+                t = tree(os.path.join(diag, n))
+                if t:
+                    ents.append((n, ("dir", t)))
+        for n in sorted(os.listdir(uuidtext)) if os.path.isdir(uuidtext) else []:
+            if os.path.isdir(os.path.join(uuidtext, n)):
+                t = tree(os.path.join(uuidtext, n))
+                if t:
+                    ents.append((n, ("dir", t)))
+        info = logarchive_info(os.path.join(diag, "timesync"))
+        if info:
+            ents.append(("Info.plist", ("file", self.st.put(plistlib.dumps(info)))))
+        return self.st.directory(sorted(ents)) if ents else None
 
     def write_failed_start(self):
         """Xcode's bundle of a test run refused before it started (x86sim test --xcodebuild's start_error: an
@@ -1491,6 +1530,43 @@ def text_location(path, line=None, column=None, when=None):
         if when:
             frag.append("Timestamp=%.6f" % (when - 978307200))   # seconds since 2001 (Apple's reference date)
     return "file://%s%s" % (urllib.parse.quote(path), "#" + "&".join(frag) if frag else "")
+
+
+def logarchive_info(timesync):
+    """A .logarchive's Info.plist (Apple's keys) from a device's timesync files: its newest boot's UUID, the oldest
+    and newest time references (continuous and wall time)"""
+    boots = {}
+    for f in sorted(os.listdir(timesync)) if os.path.isdir(timesync) else []:
+        b = open(os.path.join(timesync, f), "rb").read()
+        i, cur = 0, None
+        while i + 4 <= len(b):
+            if struct.unpack_from("<H", b, i)[0] == 0xBBB0:   # a boot record: its UUID, timebase, wall time
+                hs = struct.unpack_from("<H", b, i + 2)[0]
+                cur = str(uuid.UUID(bytes=b[i + 8:i + 24])).upper()
+                boots.setdefault(cur, []).append((0, struct.unpack_from("<q", b, i + 32)[0]))
+                i += hs or 48
+            elif b[i:i + 4] == b"Ts \x00":   # a time sample: continuous and wall time
+                if cur:
+                    boots[cur].append(struct.unpack_from("<Qq", b, i + 8))
+                i += 32
+            else:
+                i += 1
+    if not boots:
+        return None
+    u, ts = max(boots.items(), key=lambda kv: max(w for _, w in kv[1]))
+    ts = sorted(ts, key=lambda x: x[1])
+
+    def ref(t):
+        return {"ContinuousTime": t[0], "UUID": u, "WallTime": t[1]}
+    d = {"ArchiveIdentifier": str(uuid.uuid4()).upper(), "EndTimeRef": ref(ts[-1]), "OSArchiveVersion": 6,
+         "OSLoggingSupportProject": "libtrace-1966.40.15.0.2", "OSLoggingSupportVersion": 1966.4,
+         "SourceIdentifier": str(uuid.uuid4()).upper()}
+    for k in ("HighVolume", "Live", "Persist", "Signpost", "Special"):
+        d[k + "Metadata"] = {"OldestTimeRef": ref(ts[0])}
+        if k != "Live":
+            d[k + "SizeLimit"] = 2 ** 63 - 1
+    d["SpecialMetadata"]["TTL"] = {}
+    return d
 
 
 def build_issue(i):
