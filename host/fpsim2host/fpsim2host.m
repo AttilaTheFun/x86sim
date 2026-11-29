@@ -240,12 +240,14 @@ static void replyv(NSInvocation* inv, NSArray* objs, const long long* nums, int 
 	LOG("%s%s", name, args.UTF8String);
 
 	if (!strcmp(name, "sim_requestProtocolVersion:completionHandler:")) {
-		// the host's protocol version: Apple's Mac answers 1 (r29: fileproviderd then opens the items it tracks itself
-		// by /.vol/<fsid>/<object id>, which Darling resolves like fsgetpath, instead of sim_openByID here); a client
-		// speaking an older one gets its own
+		// the host's protocol version: the iOS 27.2 runtime's fileproviderd asks for 2, and Apple's Mac (Xcode 27.2,
+		// macOS 27) speaks it: its fileproviderd opens the items it tracks with sim_openByID here (Apple's
+		// com.apple.FileProvider debug log shows the calls from fpfs_openfdbyhandle); with 1 it opens
+		// /.vol/<fsid>/<object id> itself (Darling resolves those too). A client speaking an older one gets its own;
+		// X86SIM_FP_HOSTVERSION overrides
 		long long v = intArg(inv, 2);
 		if (getenv("X86SIM_FP_HOSTVERSION")) v = atoll(getenv("X86SIM_FP_HOSTVERSION"));
-		else if (v > 1) v = 1;
+		else if (v > 2) v = 2;
 		reply(inv, @[], v, nil);
 		LOG("  -> version %lld", v);
 		return;
@@ -371,6 +373,8 @@ static void replyv(NSInvocation* inv, NSArray* objs, const long long* nums, int 
 		struct stat st;
 		int r = fstat(fh.fileDescriptor, &st);
 		if (r == 0 && (st.st_flags & SF_DATALESS)) r = flagsUpdate(fh.fileDescriptor, 0, SF_DATALESS);
+		// (an evicted file's dataless decmpfs header goes with the flag, as APFS drops it: Darling's purge fsctl)
+		if (r == 0 && S_ISREG(st.st_mode)) fremovexattr(fh.fileDescriptor, "com.apple.decmpfs", 0);
 		replyStatus(inv, r);
 		return;
 	}
@@ -400,6 +404,7 @@ static void replyv(NSInvocation* inv, NSArray* objs, const long long* nums, int 
 		struct stat st;
 		if (r == 0 && fstat(dst.fileDescriptor, &st) == 0 && (st.st_flags & SF_DATALESS))
 			r = flagsUpdate(dst.fileDescriptor, 0, SF_DATALESS);
+		if (r == 0) fremovexattr(dst.fileDescriptor, "com.apple.decmpfs", 0);   // (see sim_unsetDatalessBitAt)
 		if (r == 0 && have0) {
 			struct timespec ts[2] = { st0.st_atimespec, st0.st_mtimespec };
 			futimens(dst.fileDescriptor, ts);
@@ -411,10 +416,15 @@ static void replyv(NSInvocation* inv, NSArray* objs, const long long* nums, int 
 	}
 	if (!strcmp(name, "sim_markPurgeable:flags:syncRoot:completionHandler:")) {
 		// APFS purgeable marking (the system may delete the file's data under storage pressure). Nothing purges here;
-		// the flags are kept in an xattr so they can be read back.
+		// the mark and its sync root (the domain root's file id) are kept in an xattr that Darling reads back as APFS
+		// reports them (its helper/misc/purgeable.h: getattrlist EF_IS_PURGEABLE, the purgeable flags / info fsctls):
+		// fileproviderd takes the eviction urgency of a file it materialized from them, and without them refused to
+		// evict any (nonEvictable -2008, "content policy prevention")
 		NSFileHandle* fh = objArg(inv, 2);
-		uint64_t flags = (uint64_t) intArg(inv, 3);
-		int r = fsetxattr(fh.fileDescriptor, "com.apple.x86sim.purgeable", &flags, sizeof(flags), 0, 0);
+		uint64_t mark[2] = { (uint64_t) intArg(inv, 3), (uint64_t) intArg(inv, 4) };
+		int r = mark[0] ? fsetxattr(fh.fileDescriptor, "com.apple.x86sim.purgeable", mark, sizeof(mark), 0, 0)
+			: fremovexattr(fh.fileDescriptor, "com.apple.x86sim.purgeable", 0);
+		if (r < 0 && !mark[0] && errno == ENOATTR) r = 0;
 		replyStatus(inv, r);
 		return;
 	}
