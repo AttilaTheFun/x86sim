@@ -1419,8 +1419,41 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
         write_json(&p.manifest(), &man)?;
     }
 
-    // balance the chunks over the workers by slot size
+    // constant pool: the union of every kept chunk's pool; new constants from the largest pool end on, a disjoint
+    // region per worker
+    // Speed 35: chunks no longer in the plan (an uninstalled / replaced app's container) are not in the image
+    let in_plan = |n: &str| plan.chunks.iter().any(|c| c.want > 0 && c.src.name == n);
+    let kept: Vec<PathBuf> = if opts.full || opts.measure {
+        vec![]
+    } else {
+        man.chunks.values().filter(|r| in_plan(&r.name) && !todo.iter().any(|c| c.src.name == r.name)).filter_map(|r| r.file.as_ref().map(|f| p.chunks().join(f))).collect()
+    };
+    // Speed 35: the end of the pools of the chunks an image can still hold: a codegen bump rebuilds every chunk in
+    // place (a new key: none count). Not only the kept ones: a chunk being rebuilt with its key unchanged (feedback)
+    // keeps its previous file when the rebuild fails, and one out of the plan now (its app not installed) comes back
+    // with its file when its key returns; new constants in their range made the assembly clash.
+    let assemblable = |r: &ChunkRec| r.file.is_some() && plan.chunks.iter().any(|c| c.src.name == r.name && c.key == r.key);
+    let pool_base = if opts.full || opts.measure {
+        0
+    } else {
+        man.chunks.values().filter(|r| assemblable(r)).map(|r| r.pool).max().unwrap_or(0)
+    }
+    .div_ceil(16)
+        * 16;
+    // each worker gets its own pool region after the kept chunks' pools: when they no longer all fit, fewer workers
+    // (an update stays incremental), and only when not even one fits is the pool full (build() then redoes it all)
+    let room = (POOL_TOTAL - (64 << 10)).saturating_sub(pool_base) / POOL_REGION;
+    // (before the chunks are dealt out: workers past the room still got chunks, and a pool region past its end)
     let mut w = opts.workers.clamp(1, 16).min(todo.len().max(1));
+    if (w as u64) > room {
+        if room == 0 {
+            bail!("{POOL_FULL}: run a full rebuild (x86sim-aot build --full)");
+        }
+        eprintln!("x86sim-aot: constant pool room for {room} of {w} workers");
+        w = room as usize;
+    }
+
+    // balance the chunks over the workers by slot size
     let mut jobs: Vec<Job> = (0..w).map(|_| Job { chunks: vec![] }).collect();
     let mut load = vec![0u64; w];
     let mut order: Vec<&&PlanChunk> = todo.iter().collect();
@@ -1452,38 +1485,6 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
         let ep = work.join(format!("{}.ent", key::name_id(&c.src.name)));
         write_entries(&ep, c, &statics)?;
         ent_paths.insert(c.src.name.clone(), ep);
-    }
-
-    // constant pool: the union of every kept chunk's pool; new constants from the largest pool end on, a disjoint
-    // region per worker
-    // Speed 35: chunks no longer in the plan (an uninstalled / replaced app's container) are not in the image
-    let in_plan = |n: &str| plan.chunks.iter().any(|c| c.want > 0 && c.src.name == n);
-    let kept: Vec<PathBuf> = if opts.full || opts.measure {
-        vec![]
-    } else {
-        man.chunks.values().filter(|r| in_plan(&r.name) && !todo.iter().any(|c| c.src.name == r.name)).filter_map(|r| r.file.as_ref().map(|f| p.chunks().join(f))).collect()
-    };
-    // Speed 35: the end of the pools of the chunks an image can still hold: a codegen bump rebuilds every chunk in
-    // place (a new key: none count). Not only the kept ones: a chunk being rebuilt with its key unchanged (feedback)
-    // keeps its previous file when the rebuild fails, and one out of the plan now (its app not installed) comes back
-    // with its file when its key returns; new constants in their range made the assembly clash.
-    let assemblable = |r: &ChunkRec| r.file.is_some() && plan.chunks.iter().any(|c| c.src.name == r.name && c.key == r.key);
-    let pool_base = if opts.full || opts.measure {
-        0
-    } else {
-        man.chunks.values().filter(|r| assemblable(r)).map(|r| r.pool).max().unwrap_or(0)
-    }
-    .div_ceil(16)
-        * 16;
-    // each worker gets its own pool region after the kept chunks' pools: when they no longer all fit, fewer workers
-    // (an update stays incremental), and only when not even one fits is the pool full (build() then redoes it all)
-    let room = (POOL_TOTAL - (64 << 10)).saturating_sub(pool_base) / POOL_REGION;
-    if (w as u64) > room {
-        if room == 0 {
-            bail!("{POOL_FULL}: run a full rebuild (x86sim-aot build --full)");
-        }
-        eprintln!("x86sim-aot: constant pool room for {room} of {w} workers");
-        w = room as usize;
     }
 
     let repo = repo_root();
