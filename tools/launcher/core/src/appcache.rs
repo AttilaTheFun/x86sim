@@ -177,6 +177,34 @@ pub fn maintain(p: &Paths, cfg: &Config) -> Result<String> {
             }
         }
     }
+    // an image that leaves each process under FULL_LIVE_ROOM_MB for its own code (an update before 2026-11-28 placed
+    // slots up to the slab end; busy apps then live on the overflow region): the chunks past the limit come out and the
+    // image is reassembled (seconds, no full build). Nothing to do once it fits, so this runs at most once per image.
+    if p.placement().exists() {
+        let img = p.jc.join(image_for(cfg, &p.placement())?);
+        if let Some(mb) = aot::image_code_bytes(&img).map(|b| b >> 20).filter(|&mb| aot::process_room_mb(mb) < aot::FULL_LIVE_ROOM_MB) {
+            let gone = aot::evict_past_room(p)?;
+            if gone.is_empty() {
+                out.push(format!("room: image {mb} MB leaves {} MB per process, no chunk lies past the limit (x86sim-aot build --full trims it)", aot::process_room_mb(mb)));
+            } else {
+                let opts = BuildOpts { workers: 1, assemble_only: true, ..Default::default() };
+                let r = aot::build_locked(p, cfg, &opts, &mut progress_printer());
+                let now = aot::image_code_bytes(&img).map(|b| b >> 20).unwrap_or(0);
+                out.push(match r {
+                    Ok(r) => format!(
+                        "room: image {mb} MB left {} MB per process: {} chunk(s) placed past the {} MB limit left out ({}); reassembled: {}: image {now} MB, {} MB per process",
+                        aot::process_room_mb(mb),
+                        gone.len(),
+                        aot::SLAB_MB - aot::FULL_LIVE_ROOM_MB,
+                        gone.iter().map(|n| n.rsplit('/').next().unwrap_or(n)).collect::<Vec<_>>().join(", "),
+                        r.state,
+                        aot::process_room_mb(now)
+                    ),
+                    Err(e) => format!("room: reassembling without {} chunk(s) failed: {e:#}", gone.len()),
+                });
+            }
+        }
+    }
     // this phone's app chunks that a failed install left out (or an app placed without an image): built now, into
     // the image of the current placement (its key does not change)
     if cfg.device.is_some() && p.placement().exists() {

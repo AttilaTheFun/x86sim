@@ -86,7 +86,7 @@ fn run() -> Result<()> {
                     "image code {} MB: {} MB of each process's code cache left for its own code{}",
                     st.image_mb,
                     st.process_room_mb,
-                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim-aot build --full trims the image)" } else { "" }
+                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim-aot maintain, at every boot, trims it)" } else { "" }
                 );
             }
             println!(
