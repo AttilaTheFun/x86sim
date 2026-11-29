@@ -867,6 +867,9 @@ fn chunk_state(p: &Paths, m: &Manifest, c: &PlanChunk) -> (String, Vec<String>) 
         }
         // RAM 14: a chunk with training that came out empty is a builder fault, not "nothing to persist": builders with
         // the cold-code interpreter on (2026-11-25 to 11-26) left every runtime's image with libsystem alone
+        if r.state == "conflict" {
+            return ("stale".into(), vec!["left out of the image: its constant pool clashed with another chunk's".into()]);
+        }
         if r.state == "empty" && r.blocks == 0 && c.hot.len() >= 32 {
             return ("stale".into(), vec![format!("built empty although {} blocks are trained", c.hot.len())]);
         }
@@ -930,6 +933,9 @@ pub struct Progress {
     /// AOT cache 1: chunks whose builder failed (left out of this image; the next update retries them)
     #[serde(default)]
     pub failed: Vec<String>,
+    /// chunks left out of this image because their constant pool clashed with another chunk's (rebuilt next)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pool_clash: Vec<String>,
 }
 
 pub struct BuildOpts {
@@ -1000,6 +1006,18 @@ pub fn build(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn Fn
 /// chunks are skipped (translated live until a later update builds them) and a failed app chunk never costs the system
 /// tier its image (2026-11-14: a failed install left every iOS 27.2 phone translating everything live for 1.5 h).
 pub fn build_locked(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn FnMut(&Progress)) -> Result<Progress> {
+    let r = build_failed_once(p, cfg, opts, on_progress)?;
+    // chunks the assembly left out (constant pool clash, see assemble) are stale now: one more build rebuilds them
+    // (their new constants go above every chunk the image can hold) and assembles them back in
+    if r.state == "done" && !r.pool_clash.is_empty() && !opts.measure {
+        eprintln!("x86sim-aot: rebuilding {} chunk(s) the image left out ({})", r.pool_clash.len(), short_list(&r.pool_clash));
+        let again = BuildOpts { workers: opts.workers, cancel: opts.cancel.clone(), only: Some(r.pool_clash.clone()), ..Default::default() };
+        return build_failed_once(p, cfg, &again, on_progress);
+    }
+    Ok(r)
+}
+
+fn build_failed_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn FnMut(&Progress)) -> Result<Progress> {
     let mut r = build_pool(p, cfg, opts, on_progress)?;
     if opts.measure || opts.assemble_only || r.state != "error" {
         return Ok(r);
@@ -1445,11 +1463,15 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     } else {
         man.chunks.values().filter(|r| in_plan(&r.name) && !todo.iter().any(|c| c.src.name == r.name)).filter_map(|r| r.file.as_ref().map(|f| p.chunks().join(f))).collect()
     };
-    // Speed 35: the end of the kept chunks' pools only (a codegen bump rebuilds every chunk in place: none kept)
+    // Speed 35: the end of the pools of the chunks an image can still hold: a codegen bump rebuilds every chunk in
+    // place (a new key: none count). Not only the kept ones: a chunk being rebuilt with its key unchanged (feedback)
+    // keeps its previous file when the rebuild fails, and one out of the plan now (its app not installed) comes back
+    // with its file when its key returns; new constants in their range made the assembly clash.
+    let assemblable = |r: &ChunkRec| r.file.is_some() && plan.chunks.iter().any(|c| c.src.name == r.name && c.key == r.key);
     let pool_base = if opts.full || opts.measure {
         0
     } else {
-        man.chunks.values().filter(|r| r.file.is_some() && in_plan(&r.name) && !todo.iter().any(|c| c.src.name == r.name)).map(|r| r.pool).max().unwrap_or(0)
+        man.chunks.values().filter(|r| assemblable(r)).map(|r| r.pool).max().unwrap_or(0)
     }
     .div_ceil(16)
         * 16;
@@ -1707,7 +1729,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     prog.state = "assembling".into();
     publish(&mut prog, on_progress);
     let prev_chunks = man.image.as_ref().map(|i| i.chunks);
-    let img = assemble(p, &plan, &mut man)?;
+    let img = assemble(p, &plan, &mut man, &mut prog.pool_clash)?;
     write_json(&p.manifest(), &man)?;
     if !p.is_staged() {
         drop_other_images(p, &img.file);
@@ -1716,7 +1738,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     // chunks left out after an install, see stub_sources). An --only update (an app install) should never shrink it:
     // say so if one does.
     // (not for a staged table: an install that prunes a replaced / uninstalled app's rows has fewer chunks by design)
-    if opts.only.is_some() && !p.is_staged() && prev_chunks.is_some_and(|n| img.chunks < n) {
+    if opts.only.is_some() && !p.is_staged() && prog.pool_clash.is_empty() && prev_chunks.is_some_and(|n| img.chunks < n) {
         eprintln!(
             "x86sim-aot: this --only image has {} chunks, the one before had {}: run `x86sim-aot update` (processes on an incomplete image use more memory)",
             img.chunks,
@@ -1726,6 +1748,9 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     let _ = std::fs::remove_dir_all(&work);
     prog.state = "done".into();
     prog.message = format!("image {} ({:.0} MB code, {} chunks, {} blocks)", img.file, img.code_size as f64 / 1048576.0, img.chunks, img.blocks);
+    if !prog.pool_clash.is_empty() {
+        prog.message += &format!(" ({} chunk(s) left out: constant pool clash: {})", prog.pool_clash.len(), short_list(&prog.pool_clash));
+    }
     publish(&mut prog, on_progress);
     Ok(prog)
 }
@@ -1790,13 +1815,19 @@ impl ChunkFile {
         let (o, l) = self.sect(3);
         (o + l, (self.code_size - self.code_off) as usize)
     }
+    fn pool(&self) -> &[u8] {
+        let (o, l) = self.code();
+        &self.data[o + l..self.pool_end()]
+    }
     fn pool_end(&self) -> usize {
         let (o, l) = self.code();
         o + l + self.pool_used as usize
     }
 }
 
-pub fn assemble(p: &Paths, plan: &Plan, man: &mut Manifest) -> Result<Image> {
+/// Assembles the image from every built chunk of the plan. `dropped` gets the chunks left out because their constant
+/// pool clashed with another chunk's (their records are marked "conflict": stale, rebuilt by the next build).
+pub fn assemble(p: &Paths, plan: &Plan, man: &mut Manifest, dropped: &mut Vec<String>) -> Result<Image> {
     // X86SIM_AOT_DEBUG=1: the plan's chunks this image leaves out, and why
     if std::env::var_os("X86SIM_AOT_DEBUG").is_some() {
         for c in plan.chunks.iter().filter(|c| c.want > 0) {
@@ -1810,7 +1841,28 @@ pub fn assemble(p: &Paths, plan: &Plan, man: &mut Manifest) -> Result<Image> {
     }
     let mut recs: Vec<ChunkRec> = plan.built_records(man).into_iter().cloned().collect();
     recs.sort_by_key(|r| r.slot_off);
-    let files: Vec<ChunkFile> = recs.iter().map(|r| ChunkFile::open(&p.chunks().join(r.file.as_ref().unwrap()))).collect::<Result<_>>()?;
+    let mut files: Vec<ChunkFile> = recs.iter().map(|r| ChunkFile::open(&p.chunks().join(r.file.as_ref().unwrap()))).collect::<Result<_>>()?;
+    // constant pool: every chunk's pool in one (a 16-byte slot is one constant). A chunk whose constant differs from
+    // another chunk's in the same slot is left out of the image instead of failing the whole update ("constant pool
+    // conflict": two chunks were built with their new constants in the same pool range, e.g. a chunk whose feedback
+    // rebuild failed kept its old file while the update gave its range to the other builders). Its record is marked
+    // so the next build rebuilds it (build_locked does so at once).
+    let (pool, clash) = merge_pools(&files.iter().map(|f| f.pool()).collect::<Vec<_>>());
+    if !clash.is_empty() {
+        for &i in clash.iter().rev() {
+            let r = recs.remove(i);
+            files.remove(i);
+            eprintln!("x86sim-aot: {}: its constant pool clashes with another chunk's: left out, rebuilt next", r.name);
+            if let Some(m) = man.chunks.get_mut(&r.name) {
+                if let Some(f) = m.file.take() {
+                    let _ = std::fs::remove_file(p.chunks().join(f));
+                }
+                m.state = "conflict".into();
+            }
+            dropped.push(r.name);
+        }
+        dropped.reverse();
+    }
     if files.is_empty() {
         bail!("nothing to pre-translate yet");
     }
@@ -1818,7 +1870,6 @@ pub fn assemble(p: &Paths, plan: &Plan, man: &mut Manifest) -> Result<Image> {
     let cb = 0usize;
     let mut code_size = 0u64;
     let mut n = [0u64; 4];
-    let mut pool: Vec<u8> = vec![];
     let mut last_end = 0u64;
     for (f, r) in files.iter().zip(&recs) {
         if f.prelude != f0.prelude {
@@ -1844,22 +1895,6 @@ pub fn assemble(p: &Paths, plan: &Plan, man: &mut Manifest) -> Result<Image> {
         code_size = code_size.max(f.code_size);
         for (a, b) in n.iter_mut().zip(f.n) {
             *a += b;
-        }
-        let (co, cl) = f.code();
-        let fp = &f.data[co + cl..co + cl + f.pool_used as usize];
-        if fp.len() > pool.len() {
-            pool.resize(fp.len(), 0);
-        }
-        for i in (0..fp.len() / 16 * 16).step_by(16) {
-            let s = &fp[i..i + 16];
-            if s.iter().all(|&b| b == 0) {
-                continue;
-            }
-            let d = &mut pool[i..i + 16];
-            if d.iter().any(|&b| b != 0) && d != s {
-                bail!("{}: constant pool conflict at {i:#x}", r.name);
-            }
-            d.copy_from_slice(s);
         }
     }
     let out = p.jc.join(&plan.image_name);
@@ -1927,6 +1962,28 @@ pub fn assemble(p: &Paths, plan: &Plan, man: &mut Manifest) -> Result<Image> {
     Ok(img)
 }
 
+/// The union of the chunks' constant pools (16-byte slots, all-zero = unused) and the indices of the chunks left out
+/// because one of their constants differs from an earlier chunk's in the same slot (a left-out chunk adds nothing).
+fn merge_pools(pools: &[&[u8]]) -> (Vec<u8>, Vec<usize>) {
+    let mut pool: Vec<u8> = vec![];
+    let mut clash = vec![];
+    for (ci, fp) in pools.iter().enumerate() {
+        let n = fp.len() / 16 * 16;
+        let used = |i: usize| fp[i..i + 16].iter().any(|&b| b != 0);
+        if (0..n).step_by(16).any(|i| used(i) && i + 16 <= pool.len() && pool[i..i + 16].iter().any(|&b| b != 0) && pool[i..i + 16] != fp[i..i + 16]) {
+            clash.push(ci);
+            continue;
+        }
+        if n > pool.len() {
+            pool.resize(n, 0);
+        }
+        for i in (0..n).step_by(16).filter(|&i| used(i)) {
+            pool[i..i + 16].copy_from_slice(&fp[i..i + 16]);
+        }
+    }
+    (pool, clash)
+}
+
 /// Marks a chunk record evicted: same key, no slot, no file (up to date, not in the image; a later update re-admits it
 /// into free space). Its chunk file stays until the chunk is rebuilt.
 fn evict_rec(man: &mut Manifest, name: &str) {
@@ -1980,6 +2037,27 @@ fn builder_exe(runtime_root: &Path) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pool_clash_leaves_the_chunk_out() {
+        let slot = |v: u8| [v; 16];
+        let pool = |slots: &[[u8; 16]]| slots.concat();
+        // a: prelude + its constant at slot 2; b: same prelude, slot 2 empty, its own at slot 3 (merged)
+        let a = pool(&[slot(1), slot(0), slot(7)]);
+        let b = pool(&[slot(1), slot(0), slot(0), slot(9)]);
+        // c: built with its new constants where a has its own (a failed feedback rebuild kept a's file)
+        let c = pool(&[slot(1), slot(0), slot(8)]);
+        // d: agrees with everything kept
+        let d = pool(&[slot(1), slot(5)]);
+        let (merged, clash) = merge_pools(&[&a, &b, &c, &d]);
+        assert_eq!(clash, vec![2]);
+        assert_eq!(merged, pool(&[slot(1), slot(5), slot(7), slot(9)]));
+        // a chunk that clashes adds nothing, also not its slots that would not clash
+        let e = pool(&[slot(1), slot(0), slot(6), slot(0), slot(4)]);
+        let (merged, clash) = merge_pools(&[&a, &e]);
+        assert_eq!(clash, vec![1]);
+        assert_eq!(merged, a);
+    }
 
     #[test]
     fn process_room_follows_the_translator() {
