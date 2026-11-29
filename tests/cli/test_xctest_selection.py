@@ -52,6 +52,14 @@ Rows (expected values are Xcode's, copied from the captured configurations):
      simulator, 2026-11-28): TestValue label + children (an array's elements, a dictionary's key/value pairs, an
      optional's "some", a struct's properties), and for an expression without subexpressions of its own one per
      labelled child of its value ("x", "y" under Point(...), "some" under v; none under an array or dictionary)
+ 21  xcodebuild's selection (Xcode 27.2, XCTestDemo on Apple's simulator, 2026-11-28): with --xcodebuild an
+     -only-testing whose first part is no target is refused ("Tests in the target ... isn't a member of the
+     specified test plan or scheme.", exit 70) and a -skip-testing of no target skips nothing; x86sim test alone
+     takes a bare Class for every target
+ 22  xcodebuild -enumerate-tests' output (Xcode 27.2, XCTestDemo on Apple's simulator, 2026-11-28): text "Plan P" /
+     tab-indented "Target" / "Class" / "Test t()" with "(disabled)" (a class only when all its tests are), flat
+     "T/C/t()" lines (no newline after the last), JSON as NSJSONSerialization pretty-prints it (sorted keys, " : ",
+     an empty array as "[", blank line, "]"; "disabled" only when true)
 Mutants (each must fail its row; checked by hand when the test was written):
   M1  both XCTest method forms in a run list (the old double run)          -> rows 2, 3, 5
   M2  a=[] on the class form (made Swift Testing run every test)            -> row 1
@@ -68,6 +76,8 @@ Mutants (each must fail its row; checked by hand when the test was written):
   M12 the host's frames left unnamed (the old stack) / every image named by symbol -> row 16
   M13 an attachment outside its activity (the old one activity per attachment) / no tree -> row 17
   M14 a value's children dropped / subexpressions synthesized for unlabelled children too -> row 18
+  M15 strict ignored (a bare skip applied to every target) / start_error without --xcodebuild -> row 21
+  M16 "disabled": false written / keys unsorted / a trailing newline on the flat list -> row 22
 """
 import importlib.util
 import json
@@ -129,6 +139,62 @@ class Selection(unittest.TestCase):
         self.assertEqual(X.selection(t, ["CalcKitPackageTests/C/m"], ["CalcKitTests/f()"], names), (["C/m"], ["f()"]))
         self.assertIsNone(X.selection(t, ["Other/C/m"], [], names))
         self.assertEqual(X.selection(t, [], ["CalcKitTests"], names), None)   # the whole target skipped
+
+    def test_row21_xcodebuild_selection(self):
+        t = {"_name": "XCTestDemoTests"}
+        names = {"XCTestDemoTests", "XCTestDemoLogicTests"}
+        self.assertEqual(X.selection(t, [], ["CalcTests"], names), ([], ["CalcTests"]))   # x86sim test: every target
+        self.assertEqual(X.selection(t, [], ["CalcTests"], names, True), ([], []))       # xcodebuild: no such target
+        self.assertEqual(X.selection(t, [], ["XCTestDemoTests/CalcTests"], names, True), ([], ["CalcTests"]))
+        a = {"xcodebuild": "test-without-building", "only": ["XCTestDemoTests/CalcTests", "CalcTests/testAdd"]}
+        self.assertEqual(X.start_error(a, names), "Tests in the target \u201cCalcTests\u201d can\u2019t be run because "
+                         "\u201cCalcTests\u201d isn\u2019t a member of the specified test plan or scheme.")
+        self.assertIsNone(X.start_error(dict(a, only=["XCTestDemoTests/CalcTests"]), names))
+        self.assertIsNone(X.start_error(dict(a, xcodebuild=None), names))
+
+
+class Enumeration(unittest.TestCase):
+    E = {"plan": "XCTestDemo", "targets": [{"name": "T", "kind": "target", "children": [
+        {"name": "C", "kind": "class", "disabled": False, "children": [
+            {"name": "a()", "kind": "test", "disabled": False}, {"name": "b()", "kind": "test", "disabled": True}]},
+        {"name": "D", "kind": "class", "disabled": True, "children": [{"name": "c()", "kind": "test", "disabled": True}]}]}]}
+
+    def test_row22_text(self):
+        self.assertEqual(X.enumeration_text(self.E, "hierarchical", "text"),
+                         "Plan XCTestDemo\n\tTarget T\n\t\tClass C\n\t\t\tTest a()\n\t\t\tTest b() (disabled)\n"
+                         "\t\tClass D (disabled)\n\t\t\tTest c() (disabled)\n")
+        self.assertEqual(X.enumeration_text(self.E, "flat", "text"),
+                         "Plan XCTestDemo\n\tT/C/a()\n\tT/C/b() (disabled)\n\tT/D/c() (disabled)")
+
+    def test_row22_swift_testing(self):   # spm-multi's GammaTests as Xcode 27.2 lists it
+        e = {"plan": "Multi", "targets": [{"name": "GammaTests", "kind": "target", "children": [
+            {"name": "Second", "kind": "class", "disabled": False, "children": [
+                {"name": "Inner", "kind": "suite", "disabled": False, "children": [
+                    {"name": "off()", "kind": "test", "disabled": False}]},
+                {"name": "check()", "kind": "test", "disabled": False}]},
+            {"name": "gammaOnly()", "kind": "test", "disabled": True}]}]}
+        self.assertEqual(X.enumeration_text(e, "hierarchical", "text"),
+                         "Plan Multi\n\tTarget GammaTests\n\t\tClass Second\n\t\t\tSuite Inner\n\t\t\t\tTest off()\n"
+                         "\t\t\tTest check()\n\t\tClass gammaOnly() (disabled)\n")
+        self.assertEqual(X.enumeration_text(e, "flat", "text"), "Plan Multi\n\tGammaTests/Second/Inner/off()\n"
+                         "\tGammaTests/Second/check()\n\tGammaTests/gammaOnly() (disabled)")
+        j = json.loads(X.enumeration_text(e, "hierarchical", "json"))["values"][0]["children"][0]["children"]
+        self.assertEqual((j[0]["children"][0]["kind"], j[1]["kind"], "children" in j[1]), ("suite", "test", False))
+
+    def test_row22_json(self):
+        j = X.enumeration_text(self.E, "flat", "json")
+        self.assertTrue(j.startswith('{\n  "errors" : [\n\n  ],\n  "values" : [\n    {\n      "disabledTests" : ['))
+        self.assertTrue(j.endswith('"testPlan" : "XCTestDemo"\n    }\n  ]\n}'))
+        h = json.loads(X.enumeration_text(self.E, "hierarchical", "json"))
+        c = h["values"][0]["children"][0]["children"]
+        self.assertNotIn("disabled", c[0])
+        self.assertEqual((c[1]["disabled"], c[0]["children"][1]["disabled"]), (True, True))
+
+
+class RunnerShape(unittest.TestCase):
+    def test_runner_methods(self):   # (an edit once dropped run_relaunching's def: every run failed)
+        for m in ("run", "run_target", "run_relaunching", "run_repeated", "run_parallel", "run_on_clones", "enumerate"):
+            self.assertTrue(callable(getattr(X.Runner, m, None)), m)
 
 
 MANIFEST = """client:
@@ -662,6 +728,51 @@ class StructuredValues(unittest.TestCase):
         kid = tv.f["children"][0]
         self.assertEqual((kid.f["label"], [c.f["label"].v for c in kid.f["children"]], xcresult.test_value(x["value"]).f["children"]),
                          (None, ["key", "value"], None))
+
+
+class Repetitions(unittest.TestCase):
+    # xcodebuild -retry-tests-on-failure / -test-iterations 3 on Xcode 27.2: XCTest's lines, Apple's verdicts
+    LOG = """Test Case '-[L.FlakyTests testFlaky]' started (Iteration 1 of 3).
+/s/L.swift:29: error: -[L.FlakyTests testFlaky] : XCTAssertGreaterThan failed - fails on its first run
+Test Case '-[L.FlakyTests testFlaky]' failed (1.000 seconds).
+Test Case '-[L.FlakyTests testFlaky]' started (Iteration 2 of 3).
+Test Case '-[L.FlakyTests testFlaky]' passed (0.001 seconds).
+Test Case '-[L.LogicTests testSort]' started (Iteration 1 of 3).
+Test Case '-[L.LogicTests testSort]' passed (0.001 seconds).
+"""
+
+    def runs(self, mode):
+        p = X.Parser("L")
+        for ln in self.LOG.splitlines():
+            p.line(ln)
+        p.close(mode)
+        return {t["name"]: t for t in p.tests}
+
+    def test_row19_retry_and_iterations(self):
+        t = self.runs("RunRetryOnFailure")
+        self.assertEqual([(r["iteration"], r["result"], len(r["failures"])) for r in t["testFlaky"]["iterations"]],
+                         [(1, "failed", 1), (2, "passed", 0)])
+        self.assertEqual((t["testFlaky"]["result"], t["testFlaky"]["repetition"]), ("passed", {"mode": "RunRetryOnFailure", "total": 3}))
+        self.assertEqual(t["testSort"]["result"], "passed")
+        self.assertEqual(self.runs("FixedIterations")["testFlaky"]["result"], "failed")   # any run failed
+        cfg = X.configuration("/b/T.xctest", "M", opts={"retry": True})
+        self.assertIn(b"XCTRepetitionMode", cfg)
+        self.assertEqual(X.repetition({"until_failure": True, "iterations": 5}), (1, 5, "RunUntilFailure"))
+        self.assertEqual(X.repetition({"iterations": 2}), (3, 2, "FixedIterations"))
+
+
+class PerformanceMetrics(unittest.TestCase):
+    def test_row20_metric_summary(self):
+        # libsimshim's record of XCTest's measure {} -> Xcode 27.2's ActionTestPerformanceMetricSummary
+        import xcresult
+        m = xcresult.performance_metric({"id": "com.apple.XCTPerformanceMetric_WallClockTime", "name": "Time",
+                                         "units": "seconds", "values": [0.005, 0.002], "baselineName": None,
+                                         "baselineAverage": None, "maxPercentRegression": 10,
+                                         "maxPercentRelativeStandardDeviation": 10, "maxRegression": 0.1,
+                                         "maxStandardDeviation": 0.1, "polarity": -1})
+        f = {k: (v.v if hasattr(v, "v") else v) for k, v in m.f.items()}
+        self.assertEqual((f["polarity"], f["maxStandardDeviation"], f["maxRegression"], f["baselineAverage"],
+                          f["baselineName"], len(f["measurements"])), ("prefers smaller", "10.0", "0.1", "0.0", "", 2))
 
 
 if __name__ == "__main__":

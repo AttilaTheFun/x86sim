@@ -27,7 +27,7 @@ when one failed, 2 when nothing could run.
 """
 import atexit, fcntl
 import glob, hashlib, tempfile
-import json, os, plistlib, re, shutil, signal, struct, subprocess, sys, time, uuid
+import json, os, plistlib, random, re, shutil, signal, struct, subprocess, sys, threading, time, urllib.parse, uuid
 import xml.etree.ElementTree as ET
 from plistlib import UID
 
@@ -47,6 +47,7 @@ What to run (one of):
   --ui-test-runner R.app --app A.app
                           UI tests: R's PlugIns/*.xctest drive A (needs the device's xctest feature)
   --spm DIR               a Swift package: swift build --build-tests for the phone's simulator, then its tests
+                          (--build-only: the build alone, as xcodebuild build-for-testing)
 Options:
   --only-testing T, --skip-testing T
                           Target[/Class[/test]] or Class[/test] (repeatable), as xcodebuild -only-testing:
@@ -56,6 +57,51 @@ Options:
   --result-bundle B.xcresult
                           also write an Xcode result bundle (what xcodebuild -resultBundlePath writes; xcresulttool,
                           xccov and CI tools read it): results, failures, attachments, coverage with --coverage
+  --xcodebuild ACTION     end as xcodebuild ACTION (test / test-without-building) does: its closing lines (the
+                          result bundle, "Failing tests:" as it names them, ** TEST [EXECUTE ]SUCCEEDED / FAILED **)
+  --also-on PHONE         run the same tests on another device too (repeatable: xcodebuild test with several
+                          -destination); the devices test at the same time, as xcodebuild's destinations; one result
+                          bundle with an action per device
+  --record-baselines      set the performance tests' baselines from this run (Xcode's "Set Baseline"): each
+                          metric's average into the project's xcshareddata/xcbaselines, for this machine and device
+                          (the next build copies them into the test bundle; later runs compare with them)
+  --baselines-project P.xcodeproj
+                          the project for --record-baselines (default: the .xctestrun's source root and container)
+  --parallel-testing[=YES|NO], --parallel-workers N
+                          split each target's classes over N worker processes (xcodebuild -parallel-testing-enabled,
+                          -parallel-testing-worker-count; default 2; the .xctestrun's ParallelizationEnabled turns it
+                          on): logic tests run at once, tests hosted in an app and UI tests the others on clones
+  --collect-test-diagnostics on-failure|never
+                          on a failure (the default) the result bundle's diagnostics also have the device's logs and
+                          the host's version (simctl_diagnostics, as xcodebuild -collect-test-diagnostics); never: not
+  --enumerate-tests       list the tests the run would run instead of running them (xcodebuild -enumerate-tests):
+                          every test of each selected target, the others "(disabled)"; with
+                          --enumeration-style flat|hierarchical, --enumeration-format text|json,
+                          --enumeration-output PATH (- : standard output, the default)
+  --parallel-clones-only  parallel workers of hosted and UI tests all on clones, as Xcode (the device runs none;
+                          default: the first on the device, which saves a boot)
+  --test-language L, --test-region R
+                          run the tests in language L / region R (xcodebuild -testLanguage / -testRegion with a
+                          scheme): the test process gets -AppleLanguages (L), -AppleTextDirection, -AppleLocale
+  --serial-destinations   one device after another (xcodebuild -disable-concurrent-destination-testing)
+  --max-concurrent-destinations N
+                          at most N at once (default 4: xcodebuild -maximum-concurrent-test-simulator-destinations)
+  --only-test-configuration NAME, --skip-test-configuration NAME
+                          a test plan's configurations to run / leave out (an .xctestrun of a test plan holds
+                          one set of targets per configuration; each runs)
+  --test-iterations N     run each test N times (xcodebuild -test-iterations; with the two below, their maximum)
+  --retry-tests-on-failure
+                          run a failed test again, up to 3 times (or --test-iterations): it passes when a run passes
+  --run-tests-until-failure
+                          run each test until it fails, up to 100 times (or --test-iterations)
+  --test-repetition-relaunch
+                          each repetition a new test process (xcodebuild -test-repetition-relaunch-enabled YES)
+  --test-timeouts-enabled YES|NO, --default-test-execution-time-allowance S, --maximum-test-execution-time-allowance S
+                          XCTest's per-test time limits (xcodebuild's options of those names)
+  --built                 the products were built for this run (xcodebuild test, not test-without-building): the
+                          result bundle's build action succeeded instead of "not requested"
+  --build-log FILE        the same, with the build's log and issues (the xcodebuild stand-in's build-log.json); a
+                          failed build runs nothing and writes the result bundle Xcode writes then (testing cancelled)
   --json FILE, --junit FILE
                           also write the JSON summary / JUnit XML there ("-": JSON to stdout, nothing else printed)
   --timeout S             per test target (default 1800)
@@ -104,6 +150,14 @@ class URL:
         self.path = path
 
 
+class Num(int):
+    """An NSNumber archived as an object (encodeObject:), not inline"""
+
+
+class MutableDict(dict):
+    """An NSMutableDictionary (XCTest's aggregateStatisticsBeforeCrash is one)"""
+
+
 class NSUUID:
     def __init__(self, u):
         self.u = u
@@ -123,14 +177,15 @@ def archive(root):
     def enc(v):
         if v is None:
             return UID(0)
-        if isinstance(v, (bool, int, float)):
+        if isinstance(v, (bool, int, float)) and not isinstance(v, Num):
             return v
         i = len(objs)
         objs.append(None)
-        if isinstance(v, str):
-            objs[i] = v
+        if isinstance(v, (str, Num)):
+            objs[i] = int(v) if isinstance(v, Num) else v
         elif isinstance(v, URL):
-            objs[i] = {"NS.base": UID(0), "NS.relative": enc("file://" + v.path), "$class": cls(["NSURL", "NSObject"])}
+            u = v.path if "://" in v.path else "file://" + v.path
+            objs[i] = {"NS.base": UID(0), "NS.relative": enc(u), "$class": cls(["NSURL", "NSObject"])}
         elif isinstance(v, NSUUID):
             objs[i] = {"NS.uuidbytes": uuid.UUID(v.u).bytes, "$class": cls(["NSUUID", "NSObject"])}
         elif isinstance(v, (list, tuple)):
@@ -140,7 +195,8 @@ def archive(root):
         elif isinstance(v, dict):
             ks = list(v)
             objs[i] = {"NS.keys": [enc(k) for k in ks], "NS.objects": [enc(v[k]) for k in ks],
-                       "$class": cls(["NSDictionary", "NSObject"])}
+                       "$class": cls(["NSMutableDictionary", "NSDictionary", "NSObject"] if isinstance(v, MutableDict)
+                                     else ["NSDictionary", "NSObject"])}
         elif isinstance(v, Obj):
             d = {k: (x if isinstance(x, bool) else enc(x)) for k, x in v.fields.items()}
             d["$class"] = cls(v.classes)
@@ -183,6 +239,16 @@ def test_identifiers(s, skip=False):
     return out
 
 
+def url_part(s):
+    return urllib.parse.quote(s, safe="()-._~!$&'*+,;=:@")
+
+
+def rel_bundle(bundle):
+    """testBundleRelativePath: a hosted bundle's path in its host app (PlugIns/<name>.xctest), None for a logic test's"""
+    m = re.search(r"\.app/(PlugIns/[^/]+\.xctest)/?$", bundle)
+    return m.group(1) if m else None
+
+
 def identifier_set(ids, skip=False):
     return Obj(["XCTTestIdentifierSet", "NSObject"], {"identifiers": [i for x in ids for i in test_identifiers(x, skip)]})
 
@@ -191,45 +257,219 @@ def identifier_set(ids, skip=False):
 INTEROP_MODES = {"none": 0, "limited": 1, "complete": 2, "strict": 3}
 
 
+# lines x86Sim's own pieces print in a test process's output (libsimshim, the translator, dyld_sim's note)
+X86SIM_LINE = re.compile(r"^(simshim: |arm64host: |a64: |DYLD_SHARED_REGION=avoid not supported for simulator$)")
+
+
+# an .xctestrun's SystemAttachmentLifetime / UserAttachmentLifetime as XCTestConfiguration has them (XCTAttachmentLifetime)
+LIFETIMES = {"keepAlways": 0, "deleteOnSuccess": 1, "keepNever": 2}
+
+
+# XCTRepetitionMode as Xcode 27.2 sets it (XCTestConfiguration.repetitionPolicy), and its name in a result bundle
+REPETITION = {"until": (1, 100, "RunUntilFailure"), "retry": (2, 3, "RunRetryOnFailure"), "fixed": (3, 1, "FixedIterations")}
+
+
+# ---- performance baselines (Xcode's xcbaselines: Swift Build copies <project>/xcshareddata/xcbaselines/<target>.xcbaseline
+# into the test bundle as xcbaselines/; a run destination is a machine and a device; Xcode matches them exactly)
+
+def host_record():
+    """This machine as a baseline's localComputer (Xcode's keys; Linux's facts: /proc/cpuinfo, the DMI product)"""
+    kind, cores, packages, physical = "", os.cpu_count() or 1, set(), None
+    try:
+        for ln in open("/proc/cpuinfo"):
+            k, _, v = ln.partition(":")
+            k, v = k.strip(), v.strip()
+            if k == "model name" and not kind:
+                kind = v
+            elif k == "physical id":
+                packages.add(v)
+            elif k == "cpu cores" and physical is None:
+                physical = int(v) if v.isdigit() else None
+    except OSError:
+        pass
+    try:
+        model = open("/sys/devices/virtual/dmi/id/product_name").read().strip()
+    except OSError:
+        model = ""
+    n = max(1, len(packages))
+    return {"busSpeedInMHz": 0, "cpuCount": n, "cpuKind": kind or platform_machine(), "cpuSpeedInMHz": 0,
+            "logicalCPUCoresPerPackage": cores // n, "modelCode": model or "Linux",
+            "physicalCPUCoresPerPackage": physical or cores // n, "platformIdentifier": "com.x86sim.platform.linux"}
+
+
+def platform_machine():
+    import platform
+    return platform.machine()
+
+
+def baseline_destination(device_code, platform_id):
+    return {"localComputer": host_record(), "targetArchitecture": "arm64",
+            "targetDevice": {"modelCode": device_code, "platformIdentifier": platform_id}}
+
+
+def baseline_for(bundle, device_code, platform_id):
+    """(relative path, the destination's UUID) of the bundle's baseline for this machine and device, None without one"""
+    try:
+        with open(os.path.join(bundle, "xcbaselines", "Info.plist"), "rb") as f:
+            info = plistlib.load(f)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return None
+    want = baseline_destination(device_code, platform_id)
+    for u, d in (info.get("runDestinationsByUUID") or {}).items():
+        if d == want and os.path.isfile(os.path.join(bundle, "xcbaselines", u + ".plist")):
+            return "xcbaselines/%s.plist" % u
+    return None
+
+
+def record_baselines(project, target, tests, device_code, platform_id):
+    """Xcode's "Set Baseline" for a target's performance tests: each metric's average into
+    <project>/xcshareddata/xcbaselines/<target GUID>.xcbaseline, for this machine and device. Returns the folder."""
+    try:
+        pbx = open(os.path.join(project, "project.pbxproj"), errors="replace").read()
+    except OSError:
+        return None
+    guid = None   # the target's id: its PBXNativeTarget block names it
+    for m in re.finditer(r"([0-9A-Fa-f]{24}) (?:/\*[^*]*\*/ )?= \{\s*isa = PBXNativeTarget;(.*?)\n\s*\};", pbx, re.S):
+        if re.search(r'\bname = "?%s"?;' % re.escape(target), m.group(2)):
+            guid = m.group(1)
+            break
+    if not guid:
+        return None
+    d = os.path.join(project, "xcshareddata", "xcbaselines", guid + ".xcbaseline")
+    os.makedirs(d, exist_ok=True)
+    try:
+        with open(os.path.join(d, "Info.plist"), "rb") as f:
+            info = plistlib.load(f)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        info = {}
+    dests = info.setdefault("runDestinationsByUUID", {})
+    want = baseline_destination(device_code, platform_id)
+    u = next((k for k, v in dests.items() if v == want), None)
+    if u is None:
+        u = str(uuid.uuid5(uuid.NAMESPACE_URL, "x86sim-baseline:" + json.dumps(want, sort_keys=True))).upper()
+        dests[u] = want
+    with open(os.path.join(d, "Info.plist"), "wb") as f:
+        plistlib.dump(info, f)
+    bp = os.path.join(d, u + ".plist")
+    try:
+        with open(bp, "rb") as f:
+            base = plistlib.load(f)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        base = {}
+    classes = base.setdefault("classNames", {})
+    for t in tests:
+        for mt in t.get("metrics") or []:
+            vals = [float(v) for v in mt.get("values") or []]
+            if not vals:
+                continue
+            name = t["name"] if t["name"].endswith(")") else t["name"] + "()"
+            classes.setdefault(t["class"].split(".")[-1], {}).setdefault(name, {})[mt["id"]] = {
+                "baselineAverage": round(sum(vals) / len(vals), 6), "baselineIntegrationDisplayName": "Local Baseline"}
+    with open(bp, "wb") as f:
+        plistlib.dump(base, f)
+    return d
+
+
+def repetition(a, t=None):
+    """(XCTRepetitionMode, XCTMaximumIterations, result bundle name) of x86sim test's options, else of the target's
+    test plan configuration (the .xctestrun's TestRepetitionPolicy, as Xcode), None for one run each"""
+    kind = "until" if a.get("until_failure") else "retry" if a.get("retry") else "fixed" if a.get("iterations") else None
+    if not kind:
+        pol = (t or {}).get("TestRepetitionPolicy") or {}
+        kind = {1: "until", 2: "retry", 3: "fixed"}.get(pol.get("XCTRepetitionMode"))
+        if not kind:
+            return None
+        return REPETITION[kind][0], int(pol.get("XCTMaximumIterations") or REPETITION[kind][1]), REPETITION[kind][2]
+    mode, default, name = REPETITION[kind]
+    return mode, a.get("iterations") or default, name
+
+
+def repetition_mode(a, t=None):
+    r = repetition(a, t)
+    return r[2] if r else None
+
+
+def tag_selection(tags):
+    """XCTTagSelection of Swift Testing tag names (Xcode 27.2's: mode 1, XCTest's tests not included)"""
+    return Obj(["XCTTagSelection", "NSObject"], {
+        "XCTTagSelectionIncludeXCTests": False, "XCTTagSelectionMode": 1,
+        "XCTTagSelectionTagSet": {Obj(["XCTTag", "NSObject"], {"XCTTagSourceCodeRepresentation": str(x)}) for x in tags or []}})
+
+
 def configuration(bundle, module, target_path=None, target_bid=None, target_args=(), target_env=None, ui=False,
-                  only=None, skip=(), interop=2):
+                  only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None):
+    """The XCTestConfiguration Xcode 27.2 hands a test process in `xcodebuild test-without-building` (read on the Mac
+    from XCTestConfiguration.activeTestConfiguration), less what only its IDE session has (reportResultsToIDE,
+    sessionIdentifier, IDECapabilities, testApplicationDependencies). t: the .xctestrun target (attachment
+    lifetimes); scheme: Runner.scheme_info() (the project's name and the scheme's products: crash report emphasis,
+    symbolication, the apps' bundle infos), None for none."""
+    t, scheme, opts = t or {}, scheme or {}, opts or {}
+    rep = repetition(opts, t)
+    to_run = identifier_set(only) if only else None
     sel = Obj(["XCTTestSelection", "NSObject"], {
-        "IdentifiersToRun": identifier_set(only) if only else None, "IdentifiersToSkip": identifier_set(skip, skip=True),
-        "TagsToRun": None,
-        "TagsToSkip": Obj(["XCTTagSelection", "NSObject"], {"XCTTagSelectionIncludeXCTests": False,
-                                                          "XCTTagSelectionMode": 1, "XCTTagSelectionTagSet": set()})})
+        "IdentifiersToRun": to_run, "IdentifiersToSkip": identifier_set(skip, skip=True),
+        # a test plan target's Swift Testing tags (selectedTags / skippedTags: the .xctestrun's OnlyTestingTags /
+        # SkipTestingTags), as Xcode 27.2 hands them over: XCTTag objects by their source name, XCTest's own tests
+        # not included (with tags to run, XCTest bypasses its tests, as on Apple's simulator)
+        "TagsToRun": tag_selection((t.get("OnlyTestingTags") or {}).get("Tags")) if t.get("OnlyTestingTags") else None,
+        "TagsToSkip": tag_selection((t.get("SkipTestingTags") or {}).get("Tags") or [])})
     f = {
-        "ApplicationBundleInfos": None, "EnablePerformanceTestsDiagnostics": None, "IDECapabilities": None,
-        "IsMemoryTaggingAddressSanitizerEnabled": False, "aggregateStatisticsBeforeCrash": None,
+        "ApplicationBundleInfos": scheme.get("bundle_infos") if ui else None,
+        "EnablePerformanceTestsDiagnostics": None, "IDECapabilities": None,
+        "IsMemoryTaggingAddressSanitizerEnabled": False,
+        "aggregateStatisticsBeforeCrash": MutableDict(XCSuiteRecordsKey=MutableDict()),
         "applicationCrashDetectionPolicy": Obj(["XCTApplicationCrashDetectionPolicy", "NSObject"],
                                                {"XCTApplicationCrashDetectionSeverity": 2}),
-        "automationFrameworkPath": None, "baseTestsURL": None, "baselineFileRelativePath": None, "baselineFileURL": None,
-        "bundleIDsForCrashReportEmphasis": None, "defaultTestExecutionTimeAllowance": None,
+        "automationFrameworkPath": scheme.get("automation"),
+        "baseTestsURL": URL("test://com.apple.xcode/%s/%s" % (url_part(scheme["project"]), url_part(module)))
+        if scheme.get("project") else None,
+        # a performance baseline for this machine and device (baseline_for(): the bundle's xcbaselines), as Xcode's
+        # harness hands it to XCTest
+        "baselineFileRelativePath": baseline[0] if baseline else None,
+        "baselineFileURL": URL(baseline[1]) if baseline else None,
+        "bundleIDsForCrashReportEmphasis": scheme.get("bundle_ids"),
+        "defaultTestExecutionTimeAllowance":
+            Num(opts.get("default_allowance") or t.get("DefaultTestExecutionTimeAllowance") or 600),
         "deferSymbolicationToHarness": False, "disablePerformanceMetrics": False, "emitOSLogs": False, "formatVersion": 2,
         "gatherLocalizableStringsData": False,
         "hangDetectionPolicy": Obj(["XCTHangDetectionPolicy", "NSObject"],
                                    {"detectionEnabled": False, "durationThreshold": 1.0, "severity": 0}),
         "inProcessParallelizationEnabled": True, "initializeForMultiDevice": False, "initializeForUITesting": ui,
-        "leaksCheckingMode": 0, "maximumTestExecutionTimeAllowance": None, "multiDevicePlatformVersionMap": None,
+        "leaksCheckingMode": 0,
+        "maximumTestExecutionTimeAllowance": Num(opts.get("max_allowance") or t["MaximumTestExecutionTimeAllowance"])
+        if opts.get("max_allowance") or t.get("MaximumTestExecutionTimeAllowance") else None,
+        "multiDevicePlatformVersionMap": None,
         "multiDeviceRemoteRunnerPlatformMap": None, "multiDeviceRequirementsFilePath": None,
         "performanceTestConfiguration": None, "preferredScreenCaptureFormat": 1, "productModuleName": module,
-        "randomExecutionOrderingSeed": None,
+        # a test plan's random order (the .xctestrun's TestExecutionOrdering): XCTest's ordering 1 with a seed of
+        # this run's, as Xcode picks one
+        "randomExecutionOrderingSeed": Num(opts["_seed"]) if (t or {}).get("TestExecutionOrdering") == "random" else None,
         "repetitionPolicy": Obj(["XCTRepetitionPolicy", "NSObject"],
-                                {"XCTMaximumIterations": 1, "XCTRepeatInNewRunnerProcess": False, "XCTRepetitionMode": 0}),
+                                {"XCTMaximumIterations": rep[1] if rep else 1,
+                                 "XCTRepeatInNewRunnerProcess": bool(rep and opts.get("relaunch")),
+                                 "XCTRepetitionMode": rep[0] if rep else 0}),
         # no IDE session: XCTest reports to its log only (reportResultsToIDE / sessionIdentifier unset)
         "reportActivities": True, "reportResultsToIDE": False, "resultChannelConfiguration": None,
         "runAsMultiDeviceRemoteRunner": False,
         "runtimeDiagnosticsPolicy": Obj(["XCTRuntimeDiagnosticsPolicy", "NSObject"], {}),
-        "sessionIdentifier": None, "shouldExtractMultiDeviceRequirements": False, "symbolicationImageNames": None,
-        "systemAttachmentLifetime": 1,   # deleteOnSuccess, as Xcode: failure screenshots are kept (#50)
+        "sessionIdentifier": None, "shouldExtractMultiDeviceRequirements": False,
+        "symbolicationImageNames": scheme.get("image_names"),
+        # deleteOnSuccess by default, as Xcode: failure screenshots are kept (#50)
+        "systemAttachmentLifetime": LIFETIMES.get(t.get("SystemAttachmentLifetime"), 1),
         "targetApplicationArguments": list(target_args) if target_path else None,
         "targetApplicationBundleID": target_bid,
         "targetApplicationEnvironment": dict(target_env or {}) if target_path else None,
-        "targetApplicationPath": target_path, "testApplicationDependencies": None, "testApplicationUserOverrides": None,
-        "testBundleRelativePath": None, "testBundleURL": URL(bundle), "testExecutionOrdering": 0,
-        "testInstructionsSet": None, "testInteropMode": interop, "testSelection": sel, "testTimeoutsEnabled": False,
-        "testsDrivenByIDE": False, "testsMustRunOnMainThread": False, "traceCollectionEnabled_v2": None,
-        "treatMissingBaselinesAsFailures": False, "userAttachmentLifetime": 0,
+        # testApplicationDependencies (Xcode: the scheme's apps by bundle id) is left out: with it, XCUIApplication has
+        # Xcode launch the app over the IDE session ("Failed to launch ... via Xcode: no connection to Xcode exists")
+        "targetApplicationPath": target_path, "testApplicationDependencies": None,
+        "testApplicationUserOverrides": None,
+        "testBundleRelativePath": rel_bundle(bundle), "testBundleURL": URL(bundle.rstrip("/") + "/"),
+        "testExecutionOrdering": 1 if (t or {}).get("TestExecutionOrdering") == "random" else 0,
+        "testIdentifiersToRun": to_run, "testInstructionsSet": None,
+        "testInteropMode": interop, "testSelection": sel, "testTimeoutsEnabled": bool(opts["timeouts"] if opts.get("timeouts") is not None else t.get("TestTimeoutsEnabled")),
+        "testsDrivenByIDE": False, "testsMustRunOnMainThread": ui, "traceCollectionEnabled_v2": None,
+        "treatMissingBaselinesAsFailures": False,
+        "userAttachmentLifetime": LIFETIMES.get(t.get("UserAttachmentLifetime"), 1),
     }
     return archive(Obj(["XCTestConfiguration", "NSObject"], f))
 
@@ -389,11 +629,16 @@ def load_xctestrun(path, products):
             for t in c.get("TestTargets", []):
                 t = dict(t)
                 t.setdefault("_name", t.get("BlueprintName") or t.get("ProductModuleName"))
-                t["_config"] = c.get("Name")
+                # a test plan's configuration (an .xctestrun without one names its only configuration as it likes:
+                # Swift Build's "Debug"; Xcode's run is then "Test Scheme Action")
+                t["_config"] = c.get("Name") if d.get("TestPlan") else None
                 targets.append(t)
     else:
         targets = [dict(v, _name=k) for k, v in d.items() if not k.startswith("__") and isinstance(v, dict)]
     targets.sort(key=lambda t: t.get("RunOrder", 0))
+    container = (meta.get("ContainerInfo") or d.get("ContainerInfo") or {}).get("ContainerName")
+    for t in targets:
+        t["_container"] = container or t.get("BlueprintProviderName")
     return root, targets
 
 
@@ -461,7 +706,33 @@ def spm_targets(a, plat):
         v = next((p.get("version") for p in desc.get("platforms") or [] if p.get("name") == "visionos"), None) or "1.0"
         cmd += ["-Xswiftc", "-target", "-Xswiftc", "arm64-apple-xros%s-simulator" % v]
     print("x86sim test: " + " ".join(cmd[1:]), file=sys.stderr)
-    if subprocess.run(cmd, stdout=sys.stderr).returncode:
+    # SwiftPM's output as it comes (xcodebuild test: on stdout, where Xcode prints its build log), kept for its errors
+    shown = sys.stdout if a.get("xcodebuild") == "test" else sys.stderr
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    out_lines = []
+    for ln in p.stdout:
+        out_lines.append(ln)
+        shown.write(ln)
+        shown.flush()
+    if p.wait():
+        if a.get("xcodebuild"):   # Xcode's end of a test whose build failed: its errors, testing cancelled
+            issues = []
+            for ln in out_lines:
+                m = re.match(r"^(/.+?):(\d+):(\d+): error: (.*)$", ln.rstrip())
+                if m and not any(i["message"] == m.group(4)[:1].upper() + m.group(4)[1:] and i["file"] == m.group(1)
+                                 for i in issues):
+                    issues.append({"severity": "error", "file": m.group(1), "line": int(m.group(2)),
+                                   "column": int(m.group(3)), "message": m.group(4)[:1].upper() + m.group(4)[1:],
+                                   "type": "Swift Compiler Error" if m.group(1).endswith(".swift") else None})
+            q = dict(a, quiet=True)
+            build_failed(q, {"log": {}, "issues": issues, "project": a["spm_project"], "scheme": a["spm_project"],
+                             "container": "workspace"})
+            print("\nTest session results, code coverage, and logs:\n\t%s\n\nTesting failed:" % (
+                os.path.abspath(a["result_bundle"]) if a.get("result_bundle") else a.get("out") or ""))
+            for i in issues or [{"message": "the build failed"}]:
+                print("\t%s" % i["message"])
+            print("\tTesting cancelled because the build failed.\n\n** TEST FAILED **\n", flush=True)
+            sys.exit(1)
         die("swift build --build-tests failed", 1)
     out = subprocess.run(cmd[1:] + ["--show-bin-path"], capture_output=True, text=True).stdout.strip().splitlines()
     bindir = out[-1] if out else os.path.join(d, ".build", triple, "debug")
@@ -640,11 +911,12 @@ def bundle_info(name, old):
     return info
 
 
-def selection(t, only, skip, names):
+def selection(t, only, skip, names, strict=False):
     """(identifiers to run, identifiers to skip) of a target from -only-testing / -skip-testing (Target, Target/Class,
     Target/Class/test, Target/Suite/test(), or Class[/test] for every target) and the .xctestrun's own lists; None:
     the target is left out. An empty run list means every test. A Swift package's bundle also answers to the names
-    of the test targets it holds (_modules)."""
+    of the test targets it holds (_modules). strict (xcodebuild's): the first part is always a target, so a
+    -skip-testing of no target skips nothing (an -only-testing of none is refused before: start_error())."""
     mine_names = {t["_name"]} | set(t.get("_modules", ()))
 
     def mine(ids):
@@ -660,6 +932,8 @@ def selection(t, only, skip, names):
                 if len(p) == 1:
                     return "all"
                 out.append("/".join(p[1:]))
+            elif strict:
+                continue
             else:
                 out.append("/".join(p))
         return out or None
@@ -677,7 +951,13 @@ def selection(t, only, skip, names):
 # ---------------------------------------------------------------------------------------------------------------------
 # XCTest's log -> results
 
-R_CASE_START = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' started\.")
+# an XCTest failure without a location (a thrown error, when XCTest cannot symbolicate the throw in-process)
+R_UNLOCATED = re.compile(r"^<unknown>:0: error: -\[(\S+) (\S+)\] : (.*)$")
+R_UNLOCATED_XFAIL = re.compile(r"^Expected failure in -\[(\S+) (\S+)\]: (.*)$")
+# XCTest's own check of a test's execution time allowance (-test-timeouts-enabled YES), and its os_log copy
+R_ALLOWANCE = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' exceeded execution time allowance of (.+?)\. The test may have hung")
+R_ALLOWANCE_LOG = re.compile(r"^\S+ \S+ \S+\[\d+:\d+\] \[Default\] Test Case '-\[\S+ \S+\]' exceeded execution time allowance")
+R_CASE_START = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' started(?: \(Iteration (\d+) of (\d+)\))?\.")
 R_CASE_END = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' (passed|failed|skipped) \((\d+(?:\.\d+)?) seconds\)\.")
 R_FAIL = re.compile(r"^(.*?):(\d+): error: -\[(\S+) (\S+)\] : (.*)$")
 R_SKIP = re.compile(r"^(.*?):(\d+): -\[(\S+) (\S+)\] : Test skipped(?: - (.*))?$")
@@ -855,8 +1135,12 @@ def swift_testing_results(lines):
         now = st_seconds(ev.get("instant"))
         if k == "testStarted":
             t["_start"] = now
+            if d.get("time"):
+                t["started"] = round(d["time"], 6)   # wall clock (libsimswt's), where the result bundle places it
         elif k == "testCaseStarted" and case is not None:
             case["_start"] = now
+            if d.get("time"):
+                case["started"] = round(d["time"], 6)
         elif k == "testCaseEnded" and case is not None:
             case["result"] = "failed" if case["failures"] else "expected_failure" if case.get("expected_failures") else "passed"
             if case["_start"] is not None:
@@ -1029,6 +1313,179 @@ def symbol_names(binary, offsets):
             out.append(ch[0].get("FunctionName") or None if not ch[0].get("FileName") else None)
     out = out[:len(offsets)]
     return out + [None] * (len(offsets) - len(out))
+
+
+R_DUMP_FRAME = re.compile(r"^arm64host:\s+#\d+\s+0x[0-9a-f]+\s+(/.+?)\+0x([0-9a-f]+)(?:\s|$)")   # (paths with spaces)
+
+
+def crash_site(log, main_exe):
+    """The frame Xcode 27.2 names in a crashed test's failure ("Crash: <process> at <frame>"), from the translator's
+    stack dump in the test process's output: the first frame in the process's main executable, else the first outside
+    the simulator runtime (dyld shared cache frames), the test bundle and the app (Xcode: the hosted XCTestDemoTests'
+    +[XCTFailableInvocation invokeStandardConventionInvocation:completion:], the xctest tool's static xctest.main()).
+    None without a dump."""
+    try:
+        lines = open(log, errors="replace").read().splitlines()
+    except (OSError, TypeError):
+        return None
+    start = max((i for i, l in enumerate(lines) if "guest exception" in l or "no guest handler" in l), default=None)
+    if start is None:
+        return None
+    frames = [(m.group(1), int(m.group(2), 16)) for m in (R_DUMP_FRAME.match(l) for l in lines[start:start + 200]) if m]
+    main = os.path.realpath(main_exe) if main_exe and os.path.exists(main_exe) else None
+
+    def is_main(p):   # (an app's: the installed copy, "<App>.app/<executable>")
+        return bool(main_exe) and (os.path.realpath(p) == main or p.endswith(main_exe))
+
+    def ours(p):   # x86Sim's own libraries (libsimshim, the translator's), the test bundle, the app
+        return p.startswith(ROOT + "/") or ".xctest/" in p or ".app/" in p
+
+    pick = next((f for f in frames if is_main(f[0])), None) or \
+        next((f for f in frames if not ours(f[0])), None)
+    if not pick:
+        return None
+    sys.path.insert(0, os.path.join(ROOT, "tools/debug"))
+    import bisect
+    import gbt
+    text, syms = gbt.macho_syms(pick[0])
+    i = bisect.bisect_right(syms, (text + pick[1], "\xff")) - 1
+    if i < 0:   # a stripped image: the xctest tool's one Swift entry is the frame Xcode names there
+        return "static xctest.main()" if os.path.basename(pick[0]) == "xctest" else None
+    name = syms[i][1]
+    name = name[1:] if name.startswith("_") and not name.startswith("_$s") else name
+    if name.startswith("_$s") or name.startswith("$s"):
+        name = demangle([name.lstrip("_")]).get(name.lstrip("_"), name)
+    return name
+
+
+def cache_function_starts(cache, mh):
+    """The function start addresses of a dyld shared cache image (LC_FUNCTION_STARTS: ULEB deltas from __TEXT)"""
+    import struct
+    try:
+        ncmds, sz = struct.unpack_from("<II", cache.rd(mh, 32), 16)
+        cmds = cache.rd(mh + 32, sz)
+    except KeyError:
+        return []
+    off, le, text, fs = 0, None, None, None
+    for _ in range(ncmds):
+        c, cs = struct.unpack_from("<II", cmds, off)
+        if c == 0x19:
+            name = cmds[off + 8:off + 24].split(b"\0")[0]
+            vm, _, fo = struct.unpack_from("<QQQ", cmds, off + 24)
+            if name == b"__LINKEDIT":
+                le = vm - fo
+            if name == b"__TEXT":
+                text = vm
+        if c == 0x26:
+            fs = struct.unpack_from("<II", cmds, off + 8)
+        off += cs
+    if not (fs and le is not None and text is not None):
+        return []
+    b, out, a, i = cache.rd(le + fs[0], fs[1]), [], text, 0
+    while i < len(b):
+        v, sh = 0, 0
+        while True:
+            x = b[i]
+            i += 1
+            v |= (x & 0x7f) << sh
+            sh += 7
+            if not x & 0x80:
+                break
+        if v == 0:
+            break
+        a += v
+        out.append(a)
+    return out
+
+
+R_DUMP_ANY = re.compile(r"^arm64host:\s+#-?\d+\s+0x([0-9a-f]+)\s+(?:(/.+?)\+0x([0-9a-f]+)(?:\s|$)|(cache)\s*$)")
+
+
+def crash_ips(log, proc, pid, proc_path, runtime_root, os_version, model_code):
+    """The crash report Xcode attaches to a crashed test's failure (a .ips: its header line, then its JSON body:
+    process, exception, the crashing thread's frames by image, offset and symbol, the images), from the translator's
+    stack dump in the test process's output. None without a dump."""
+    try:
+        lines = open(log, errors="replace").read().splitlines()
+    except (OSError, TypeError):
+        return None
+    start = max((i for i, l in enumerate(lines) if "guest exception" in l or "no guest handler" in l), default=None)
+    if start is None:
+        return None
+    head = lines[start]
+    m = re.search(r"\(insn ([0-9a-f]{8})\)", head)
+    brk = bool(m and m.group(1)[:3] == "d42")   # (brk: Swift's traps, as fatalError / a failed precondition)
+    exc = {"type": "EXC_BREAKPOINT", "signal": "SIGTRAP"} if brk else \
+        {"type": "EXC_CRASH", "signal": "SIGABRT"} if "SIGABRT" in head else {"type": "EXC_BAD_ACCESS", "signal": "SIGSEGV"}
+    sys.path.insert(0, os.path.join(ROOT, "tools/debug"))
+    import bisect
+    import gbt
+    cache = None
+    try:
+        import dscsym
+        cp = os.path.join(runtime_root, "System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64")
+        cache = dscsym.Cache(cp) if os.path.exists(cp) else None
+    except Exception:   # noqa: BLE001 (no cache reader: those frames by address only)
+        cache = None
+    images, frames, exports = [], [], {}
+
+    def image(path, base=0):
+        i = next((k for k, x in enumerate(images) if x["path"] == path), None)
+        if i is None:
+            images.append({"source": "P", "arch": "arm64", "base": base, "name": os.path.basename(path), "path": path})
+            i = len(images) - 1
+        return i
+    pc = re.search(r" at pc 0x([0-9a-f]+) (?:(/.+?)\+0x([0-9a-f]+)|(cache))", head)   # (the crashing frame: its pc)
+    dump = (["arm64host:   #-1 0x%s %s" % (pc.group(1), "cache" if pc.group(4) else "%s+0x%s" % (pc.group(2), pc.group(3)))]
+            if pc else []) + lines[start + 1:start + 300]
+    for l in dump:
+        m = R_DUMP_ANY.match(l)
+        if not m:
+            continue
+        addr = int(m.group(1), 16)
+        sym = None
+        if m.group(2):   # a file: its symbol table
+            path, off = m.group(2), int(m.group(3), 16)
+            text, syms = gbt.macho_syms(path)
+            k = bisect.bisect_right(syms, (text + off, "\xff")) - 1
+            if k >= 0:
+                sym, loc = syms[k][1], text + off - syms[k][0]
+            dev = path.split("/data/", 1)[1] if "/var/device-" in path and "/data/" in path else None
+            fr = {"imageIndex": image("/" + dev if dev else path), "imageOffset": off}
+        elif cache:   # the dyld shared cache: its image, its exports
+            img = cache.image_of(addr)
+            if not img:
+                continue
+            if img[0] not in exports:
+                exports[img[0]] = (cache.exports(img[0])[0], cache_function_starts(cache, img[0]))
+            ex, starts = exports[img[0]]
+            k = bisect.bisect_right(ex, (addr, "\xff")) - 1
+            j = bisect.bisect_right(starts, addr) - 1
+            # named only when the export is the function the address is in (no local symbols in the runtime's
+            # cache: other functions stay unnamed, as in an unsymbolicated report)
+            if k >= 0 and (not starts or (j >= 0 and starts[j] == ex[k][0])):
+                sym, loc = ex[k][1], addr - ex[k][0]
+            fr = {"imageIndex": image(img[1], img[0]), "imageOffset": addr - img[0]}
+        else:
+            continue
+        if sym:
+            fr["symbol"], fr["symbolLocation"] = sym, loc
+        frames.append(fr)
+    names = demangle([f["symbol"].lstrip("_") for f in frames if f.get("symbol", "").startswith(("_$s", "$s"))])
+    for f in frames:
+        n = f.get("symbol")
+        if n and n.startswith(("_$s", "$s")):
+            f["symbol"] = names.get(n.lstrip("_"), n)
+        elif n and n.startswith("_"):
+            f["symbol"] = n[1:]
+    now = time.time()
+    header = {"app_name": proc, "timestamp": time.strftime("%Y-%m-%d %H:%M:%S.00 %z", time.localtime(now)),
+              "bug_type": "309", "os_version": os_version, "name": proc, "incident_id": str(uuid.uuid4()).upper()}
+    body = {"procName": proc, "procPath": proc_path, "pid": pid, "procRole": "Foreground", "version": 2,
+            "modelCode": model_code, "captureTime": time.strftime("%Y-%m-%d %H:%M:%S.0000 %z", time.localtime(now)),
+            "exception": exc, "termination": {"namespace": "SIGNAL", "indicator": "Trace/BPT trap: 5" if brk else exc["signal"]},
+            "faultingThread": 0, "threads": [{"triggered": True, "id": 0, "frames": frames}], "usedImages": images}
+    return json.dumps(header) + "\n" + json.dumps(body, indent=2)
 
 
 def demangle(names):
@@ -1216,6 +1673,8 @@ class Parser:
         m = R_CASE_START.match(l)
         if m:
             self.current = self.test(m.group(1), m.group(2))
+            if m.group(3):   # a repetition (-test-iterations, -retry-tests-on-failure, -run-tests-until-failure)
+                self.iteration(self.current, int(m.group(3)), int(m.group(4)))
             self.last_fail = None
             if self.on_start:
                 self.on_start(self.current)
@@ -1385,7 +1844,8 @@ class Parser:
             first = (e.get("message") or "").split("\n")[0]
             f = next((x for x in t.get("failures", []) if id(x) not in taken
                       and x.get("message", "").split("\n")[0] == first
-                      and (x.get("file") is None if not e.get("file") else
+                      # (a thrown error's: the console line may have its location already, R_UNLOCATED)
+                      and (True if not e.get("file") else
                            (os.path.basename(x.get("file") or "") == os.path.basename(e["file"])
                             and x.get("line") == e.get("line")))), None)
             if f is None:
@@ -1400,6 +1860,46 @@ class Parser:
         for t in self.tests:
             if t.pop("_xfail_hook", None) and t["result"] == "passed" and t["expected_failures"]:
                 t["result"] = "expected_failure"
+
+    PER_RUN = ("result", "duration", "failures", "expected_failures", "skip_message")
+
+    def iteration(self, t, k, total):
+        """Iteration k of a repeated test starts: the one before it is kept in t["iterations"] (each {"iteration",
+        "result", "duration", "failures", ...}); t's own fields are the current run's until close()."""
+        if k > 1:
+            t.setdefault("iterations", []).append(self.run_of(t, k - 1))
+            for f in self.PER_RUN:
+                t.pop(f, None)
+            t["result"], t["failures"] = "running", []
+        t["_iteration"], t["_total"] = k, total
+
+    def run_of(self, t, k):
+        r = {"iteration": k}
+        r.update({f: t[f] for f in self.PER_RUN if f in t})
+        r["failures"] = list(r.get("failures") or [])
+        return r
+
+    def close(self, mode=None):
+        """The run's end: each repeated test's last run joins its "iterations", and the test takes Xcode's verdict
+        (retry on failure: its last run's; otherwise failed when any run failed) and all the runs' issues."""
+        for t in self.tests:
+            k = t.pop("_iteration", None)
+            total = t.pop("_total", None)
+            if k is None:
+                continue
+            runs = t.get("iterations", []) + [self.run_of(t, k)]
+            t["iterations"] = runs
+            t["repetition"] = {"mode": mode, "total": total}
+            results = [r.get("result") for r in runs]
+            if mode == "RunRetryOnFailure":
+                t["result"] = results[-1]
+            elif "failed" in results:
+                t["result"] = "failed"
+            t["duration"] = round(sum(float(r.get("duration") or 0) for r in runs), 6)
+            t["failures"] = [f for r in runs for f in r.get("failures") or []]
+            xf = [f for r in runs for f in r.get("expected_failures") or []]
+            if xf:
+                t["expected_failures"] = xf
 
     def finish(self, why=None):
         """The process ended (or was stopped): a test still running failed with `why`."""
@@ -1431,6 +1931,7 @@ class Runner:
                                             "%s-%s" % (self.phone, time.strftime("%Y%m%d-%H%M%S")))
         os.makedirs(self.out, exist_ok=True)
         self.installed = {}
+        self.install_times = {}   # app -> (start, end) of its install (Xcode's "Installing built products")
         self.insert = ""
         try:
             for l in open(os.path.join(self.dev, "sim.env")):
@@ -1440,7 +1941,8 @@ class Runner:
             pass
 
     def say(self, msg):
-        if not self.a["quiet"]:
+        """x86sim test's progress lines (not as xcodebuild: it says none, unless --verbose)"""
+        if not self.a["quiet"] and (not self.a["xcodebuild"] or self.a["verbose"]):
             print(msg, flush=True)
 
     def setup_platform(self):
@@ -1455,13 +1957,95 @@ class Runner:
             return self.installed[app]
         bid = bundle_id(app)
         self.say("Installing %s (%s)" % (os.path.basename(app), bid))
+        t0 = time.time()
         r = subprocess.run([os.path.join(HERE, "appinstall.sh"), "install", app], capture_output=True, text=True,
                            env=dict(os.environ, X86SIM_DEVICE=self.dev))
         if r.returncode:
             raise RuntimeError("install %s failed: %s" % (app, (r.stderr or r.stdout).strip()[-500:]))
         path = self.simctl.app_info(bid)["Path"]
         self.installed[app] = (bid, path)
+        self.install_times[app] = (t0, time.time())
         return bid, path
+
+    def xcode_env(self):
+        """What Xcode 27.2 adds to every test process's environment (its action log's "Environment variables"):
+        unbuffered stdio (NSUnbufferedIO: print lands among XCTest's lines, not at the exit), the run destination, the
+        Core Animation / SQLite / Swift backtrace settings. Left out: XCTestSessionIdentifier (XCTest then waits for
+        Xcode's IDE session and exits: "Failed to establish connection to the IDE"), libRPAC's PERFC_* and
+        XCTestBundleInjectPath (Xcode's performance-diagnostics libraries, not loaded here)."""
+        if getattr(self, "_xcode_env", None) is None:
+            import xcresult
+            di = xcresult.device_info({"platform": self.plat, "device": self.dev, "runtime": self.rt,
+                                       "phone": self.phone})
+            self._xcode_env = {
+                "NSUnbufferedIO": "YES", "TERM": "dumb",
+                "RUN_DESTINATION_DEVICE_UDID": di["udid"], "RUN_DESTINATION_DEVICE_NAME": di["name"],
+                "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": di["platform"],
+                "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0", "CA_DEBUG_TRANSACTIONS": "0",
+                "SQLITE_ENABLE_THREAD_ASSERTIONS": "1", "SWIFT_BACKTRACE": "enable=no",
+                "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore", "NSApplicationQuitWithoutSuddenTermination": "YES",
+                "IDE_CHOSEN_LOGGING_METHOD": "1"}
+        return self._xcode_env
+
+    def device_ids(self):
+        """(model code, platform identifier) of the device, as a baseline's targetDevice names it"""
+        import xcresult
+        di = xcresult.device_info({"platform": self.plat, "device": self.dev, "runtime": self.rt, "phone": self.phone})
+        return di["code"] or di["model"], di["platform"]
+
+    def baseline(self, bundle):
+        """(baselineFileRelativePath, baselineFileURL) of the test bundle's baseline for this machine and device"""
+        rel = baseline_for(undv(bundle), *self.device_ids())
+        return (rel, bundle.rstrip("/") + "/" + rel) if rel else None
+
+    def scheme_info(self, targets):
+        """What Xcode puts in every test process's XCTestConfiguration about the scheme (configuration()): the project's
+        name (baseTestsURL), its products (DependentProductPaths of the .xctestrun, else each target's bundle and apps)
+        by image name (symbolicationImageNames) and bundle id (bundleIDsForCrashReportEmphasis: the test bundles and
+        apps, not UI test runners), its apps' bundle infos for UI tests (ApplicationBundleInfos: localizations and the
+        supported orientations), XCTAutomationSupport's path."""
+        paths = []
+        for t in targets:
+            deps = [self.local(x) for x in t.get("DependentProductPaths") or []]
+            if not deps:
+                host = self.local(t["TestHostPath"]) if t.get("TestHostPath") and kind_of(t) != "logic" else None
+                b = t.get("TestBundlePath") or ""
+                if host and b.startswith("__TESTHOST__/"):
+                    b = os.path.join(host, b[len("__TESTHOST__/"):])
+                else:
+                    b = self.local(b) if b else None
+                app = self.local(t["UITargetAppPath"]) if t.get("UITargetAppPath") else None
+                deps = [x for x in (app, host, b) if x]
+            paths += [x for x in deps if x not in paths and os.path.isdir(x)]
+        names, bids, infos = [], [], {}
+        for x in paths:
+            try:
+                with open(os.path.join(x, "Info.plist"), "rb") as f:
+                    info = plistlib.load(f)
+            except (OSError, ValueError, plistlib.InvalidFileException):
+                info = {}
+            exe = info.get("CFBundleExecutable") or os.path.splitext(os.path.basename(x))[0]
+            if exe not in names:
+                names.append(exe)
+            bid = info.get("CFBundleIdentifier")
+            if not bid:
+                continue
+            if not bid.endswith(".xctrunner") and bid not in bids:
+                bids.append(bid)
+            if x.endswith(".app"):
+                locs = sorted(d[:-6] for d in os.listdir(x) if d.endswith(".lproj") and d != "Base.lproj")
+                infos[bid] = Obj(["XCTApplicationBundleInfo", "NSObject"], {
+                    "localizations": set(locs or [info.get("CFBundleDevelopmentRegion") or "en"]),
+                    "info": {k: v for k, v in info.items() if k.startswith("UISupportedInterfaceOrientations")},
+                    "infoUnprocessed": True})
+        auto = os.path.join(self.rtroot, "Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework")
+        project = self.a.get("spm_project") or next((t["_container"] for t in targets if t.get("_container")), None)
+        if not project:
+            import xcresult
+            project = xcresult.guess_project([{"name": t["_name"]} for t in targets])
+        # NSSets, as Xcode archives them (XCTest's initWithCoder: refuses an NSArray there)
+        return {"project": project, "image_names": set(names) or None, "bundle_ids": set(bids) or None,
+                "bundle_infos": infos or None, "automation": dv(auto) if os.path.isdir(auto) else None}
 
     def subst(self, s, host=None):
         s = s.replace("__TESTROOT__", dv(self.root)).replace("__PLATFORMS__", dv(self.platforms))
@@ -1508,11 +2092,22 @@ class Runner:
             ins.insert(0, pl + "/libXCTestBundleInject.dylib")
             env.setdefault("XCInjectBundleInto", "unused")
         ins = [x for x in self.insert.split(":") if x] + [x for x in ins if x not in self.insert.split(":")]
+        # a sanitizer build (Xcode's -enableAddressSanitizer / Thread / UndefinedBehavior): its runtime, which the
+        # build copied into the bundle's (or its host app's) Frameworks, first in the process, as Xcode inserts it
+        # (the xctest tool and the app are not linked with it: "Interceptors are not working")
+        roots = [self.subst(t.get("TestBundlePath") or "", host)] + ([host] if host else [])
+        for r in roots:
+            r = undv(r) if r.startswith(DV) else r
+            for rt in sorted(glob_dirs(os.path.join(r, "Frameworks"), "libclang_rt.*_dynamic.dylib")) if r else []:
+                if dv(rt) not in ins:
+                    ins.insert(0, dv(rt))
         if self.swt:   # Swift Testing's events (simswt): loads the platform's Testing.framework (DYLD_FRAMEWORK_PATH)
             ins.append(dv(self.swt))
         if ins:
             env["DYLD_INSERT_LIBRARIES"] = ":".join(ins)
         env.setdefault("OS_ACTIVITY_DT_MODE", "YES")
+        for k, v in self.xcode_env().items():
+            env.setdefault(k, v)
         env.update(self.profile_env(t["_name"]))
         for k in [k for k in env if k.startswith("DYLD_")]:
             env["X86SIM_A64_GENV_" + k] = env[k]
@@ -1533,13 +2128,15 @@ class Runner:
             f.write(data)
         return dv(p)
 
-    def wait(self, parser, outf, timeout, alive, raw):
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'."""
         pos, buf = 0, b""
         end = time.monotonic() + timeout
         last_alive, gone_since, done_at = 0.0, None, None
         verbose, quiet = self.a["verbose"], self.a["quiet"]
+        # xcodebuild prints all of a test process's output, not x86Sim's own lines (libsimshim, the translator)
+        xb = bool(self.a["xcodebuild"])
         while True:
             try:
                 with open(outf, "rb") as f:
@@ -1554,8 +2151,38 @@ class Runner:
                 *lines, buf = buf.split(b"\n")
                 for l in lines:
                     s = l.decode(errors="replace").rstrip("\r")
+                    if R_ALLOWANCE_LOG.match(s):
+                        continue   # XCTest's os_log copy of the line below (Xcode's console has it once)
+                    m = R_UNLOCATED.match(s)
+                    if m and locate:
+                        # a thrown error: XCTest finds no location in-process here ("<unknown>:0"); Xcode's console has
+                        # the throw's file:line, which the stack libsimswt kept for the issue gives (throw_location())
+                        loc = locate(m.group(1), m.group(2))
+                        if loc:
+                            s = "%s:%d: error: -[%s %s] : %s" % (loc[0], loc[1], m.group(1), m.group(2), m.group(3))
+                    m = R_UNLOCATED_XFAIL.match(s)
+                    if m and locate:   # (the same for an XCTExpectFailure matched by a thrown error: file name only)
+                        loc = locate(m.group(1), m.group(2), True)
+                        if loc:
+                            s = "%s:%d: %s" % (os.path.basename(loc[0]), loc[1], s)
+                    m = R_ALLOWANCE.match(s)
+                    if m and kill and not getattr(parser, "hung", None):
+                        # past its execution time allowance: Xcode ends the test process (after a spindump) and
+                        # relaunches it with the tests left (run_relaunching)
+                        parser.hung = m.group(3)
+                        try:
+                            kill()
+                        except (SystemExit, RuntimeError, OSError):
+                            pass
                     own = parser.line(s)
-                    if not quiet and (verbose or own):
+                    if (self.a.get("multi") or self.a.get("_parallel_now")) and xb:
+                        # xcodebuild on several destinations: a line per suite start and test end, on the device
+                        if not quiet and own:
+                            out = multi_line(s, label or self.phone,
+                                             self.a.get("_parallel_now") or self.a.get("worker_child"))
+                            if out:
+                                print(out, flush=True)
+                    elif not quiet and (verbose or own or (xb and not X86SIM_LINE.match(s))):
                         print(s, flush=True)
                 if parser.done and done_at is None:
                     done_at = time.monotonic()
@@ -1575,36 +2202,427 @@ class Runner:
                 return "timeout"
             time.sleep(0.2)
 
-    def run_target(self, t):
+    def run_parallel(self, t):
+        """Parallel testing (xcodebuild -parallel-testing-enabled YES, the .xctestrun's ParallelizationEnabled): the
+        target's XCTest classes split over workers, each a test process of its own running its classes, as Xcode's
+        workers do. Here the workers share the device: logic tests (the xctest tool) run at once, up to
+        --parallel-workers; tests hosted in an app (one copy per device) run one worker after another. The classes
+        come from the bundle itself (libsimshim: X86SIM_XCTEST_ENUMERATE). The result is the target's, as one run."""
+        sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
+        if sel is None:
+            return None
+        if sel[0]:   # a selection of tests: they run as chosen, in one process
+            return self.run_target(t)
+        listing = os.path.join(self.work, "%s.classes" % re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]))
+        quiet = self.a["quiet"]
+        self.a["quiet"] = True
+        try:
+            r0 = self.run_target(t, worker=0, extra_env={"X86SIM_XCTEST_ENUMERATE": dv(listing)})
+        finally:
+            self.a["quiet"] = quiet
+        for f in (r0 or {}).get("log"), (r0 or {}).get("session_log"):   # the listing run's files: not a run
+            if f and os.path.exists(f):
+                os.unlink(f)
+        try:
+            rows = [ln.split() for ln in open(listing).read().splitlines() if ln.strip()]
+        except OSError:
+            rows = []
+        classes = [(r[0].split(".")[-1], int(r[1])) for r in rows if len(r) >= 2]   # (then its tests' names)
+        n = max(1, int(self.a.get("parallel_workers") or 2))
+        if len(classes) < 2 or n < 2:
+            return self.run_target(t)
+        groups = [[] for _ in range(min(n, len(classes)))]
+        load = [0] * len(groups)
+        for c, k in sorted(classes, key=lambda x: -x[1]):   # the biggest classes first, each to the lightest worker
+            i = load.index(min(load))
+            groups[i].append(c)
+            load[i] += k
+        t0 = time.monotonic()
+        self.a["_parallel_now"] = True
+        try:
+            if kind_of(t) == "logic":
+                import concurrent.futures
+                with concurrent.futures.ThreadPoolExecutor(max_workers=len(groups)) as ex:
+                    runs = list(ex.map(lambda ig: self.run_target(t, worker=ig[0] + 1, classes=ig[1]), enumerate(groups)))
+            else:
+                runs = self.run_on_clones(t, groups)
+        finally:
+            self.a["_parallel_now"] = False
+        runs = [r for r in runs if r]
+        if not runs:
+            return None
+        res = dict(runs[0])
+        res["tests"] = sorted([x for r in runs for x in r["tests"]], key=lambda x: (x.get("started") or 0))
+        res["attachments"] = [x for r in runs for x in r.get("attachments") or []]
+        res["logs"] = [r["log"] for r in runs]
+        res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"], "device": r.get("device_name")}
+                          for g, r in zip(groups, runs)]
+        res["duration"] = round(time.monotonic() - t0, 3)
+        errs = [r["error"] for r in runs if r.get("error")]
+        if errs:
+            res["error"] = "; ".join(errs)
+        else:
+            res.pop("error", None)
+        res["result"] = "failed" if errs or any(x["result"] == "failed" for x in res["tests"]) else "passed"
+        return res
+
+    def run_on_clones(self, t, groups):
+        """Workers of a target hosted in an app (one copy per device): the first on this device, each other on a
+        clone of it, as Xcode clones the simulator ("Clone 1 of iPhone 18 Pro"): booted phones of the same model and
+        OS from an x86sim pool of this device's (x86sim pool up / take: memory permitting), leased for this run and
+        stopped after it. A worker without a clone runs here after the others."""
+        model = (open(os.path.join(self.dev, "model")).read().strip() if os.path.exists(os.path.join(self.dev, "model"))
+                 else "")
+        ver = (self.rt.split("-") + ["", ""])[1]
+        pool = "xct-%s" % re.sub(r"[^A-Za-z0-9_-]+", "-", self.phone)
+        x = os.path.join(ROOT, "cli", "x86sim")
+        clones = []
+        # --parallel-clones-only: every worker on a clone, as Xcode (the device itself runs none; one boot more)
+        want = len(groups) if self.a.get("clones_only") else len(groups) - 1
+        if want > 0 and model:
+            subprocess.run([x, "pool", "up", str(want), "--pool", pool, "--model", model] +
+                           (["--os", ver] if ver else []), capture_output=True, text=True)
+            for _ in range(want):
+                r = subprocess.run([x, "pool", "take", "--pool", pool, "--pid", str(os.getpid()), "--wait", "120",
+                                    "--reset", "apps"], capture_output=True, text=True)
+                name = r.stdout.strip().splitlines()[-1] if r.returncode == 0 and r.stdout.strip() else None
+                if not name or not device_path(name):
+                    break
+                clones.append(name)
+        if len(groups) > 1 and not clones:
+            self.say("x86sim test: no clone of %s could be booted: the workers run here one after another" % self.phone)
+        import concurrent.futures
+        work = tempfile.mkdtemp(prefix="workers-", dir=x86config.get("X86SIM_SCRATCH"))
+
+        def on_clone(i, name, g):
+            js = os.path.join(work, "%d.json" % i)
+            label = "Clone %d of %s" % (i, self.phone)
+            cmd = [sys.executable, os.path.abspath(__file__)] + strip_args(
+                ORIG_ARGV, ("--also-on", "--result-bundle", "--json", "--junit", "--out", "--only-testing",
+                            "--skip-testing", "--parallel-workers", "--max-concurrent-destinations"),
+                drop=("--parallel-testing", "--multi-child", "--record-baselines"))
+            cmd += ["--parallel-testing=NO", "--json", js, "--out", os.path.join(self.out, "clone%d" % i),
+                    "--console-device", label, "--worker-child"]
+            for c in g:
+                cmd += ["--only-testing", "%s/%s" % (t["_name"], c)]
+            subprocess.run(cmd, env=dict(os.environ, X86SIM_DEVICE=device_path(name)))
+            try:
+                with open(js) as f:
+                    sm = json.load(f)
+                r = next((r for r in sm["targets"] if r["name"] == t["_name"]), None)
+                if r:
+                    r["device_name"] = label   # (the scheduling log's worker: "Clone 1 of <phone>")
+                return r
+            except (OSError, ValueError, KeyError):
+                return None
+        here = 0 if self.a.get("clones_only") and clones else 1   # groups run on the device itself, first
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(clones) + 1) as ex:
+                futs = [ex.submit(on_clone, i + 1, name, groups[i + here]) for i, name in enumerate(clones)
+                        if i + here < len(groups)]
+                runs = [self.run_target(t, worker=1, classes=groups[0])] if here else []
+                runs += [f.result() for f in futs]
+            for i, g in enumerate(groups[len(clones) + here:], len(clones) + here + 1):   # no clone for them: here
+                runs.append(self.run_target(t, worker=i, classes=g))
+        finally:
+            for name in clones:
+                subprocess.run([x, "pool", "release", name, "--pool", pool, "--reset", "none"], capture_output=True)   # (stopped next: no reset racing the stop)
+            if clones:   # Xcode deletes its clones: the phones stop (the pool's template stays for the next run)
+                subprocess.run([x, "pool", "down", "--pool", pool], capture_output=True)
+            shutil.rmtree(work, ignore_errors=True)
+        return runs
+
+    def enumerate(self, targets, t0):
+        """xcodebuild -enumerate-tests: each selected target's XCTest tests (libsimshim lists the bundle's classes
+        and their tests: X86SIM_XCTEST_ENUMERATE), enabled or not by the selection, sorted by name as Xcode 27.2;
+        nothing runs. Swift Testing tests are not listed."""
+        tree = []
+        for t in targets:
+            sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
+            if sel is None:
+                continue
+            listing = os.path.join(self.work, "%s.tests" % re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]))
+            swt_listing = listing + ".swt"
+            env = {"X86SIM_XCTEST_ENUMERATE": dv(listing)}
+            if self.swt:   # (libsimswt lists the Swift Testing tests: Testing's own entry point, "listTests")
+                env["X86SIM_SWT_LIST"] = dv(swt_listing)
+            quiet, self.a["quiet"] = self.a["quiet"], True
+            try:
+                r0 = self.run_target(t, rerun=[], extra_env=env)
+            finally:
+                self.a["quiet"] = quiet
+            for f in (r0 or {}).get("log"), (r0 or {}).get("session_log"):   # the listing run's files: not a run
+                if f and os.path.exists(f):
+                    os.unlink(f)
+            try:
+                rows = [ln.split() for ln in open(listing).read().splitlines() if ln.strip()]
+            except OSError:
+                rows = []
+            swt = []
+            try:
+                for ln in open(swt_listing):
+                    try:
+                        j = json.loads(ln)
+                    except ValueError:
+                        continue
+                    if j.get("kind") == "test" and isinstance(j.get("payload"), dict):
+                        swt.append(j["payload"])
+            except OSError:
+                pass
+            only, skip = sel
+
+            def norm(x):
+                return re.sub(r"\(\)$", "", x)
+
+            def match(ids, path):   # a selection's identifier names this test or a suite / class above it
+                for i in ids:
+                    p = [norm(x) for x in i.split("/") if x]
+                    if p and [norm(x) for x in path[:len(p)]] == p:
+                        return True
+                return False
+            root = {"children": {}}
+
+            def add(path, kind):   # path under the target: [class / suite ..., test]
+                node = root
+                for k, part in enumerate(path):
+                    last = k == len(path) - 1
+                    node = node["children"].setdefault(part, {
+                        "name": part, "children": {},
+                        "kind": kind if last else ("class" if k == 0 else "suite")})
+                if not node["children"]:
+                    node["disabled"] = bool((only and not match(only, path)) or match(skip, path))
+            for r in rows:   # XCTest: class, its tests (a Swift class, Module.Class: tests named with "()", as Xcode)
+                full, cls = r[0], r[0].split(".")[-1]
+                for x in r[2:]:
+                    add([cls, x + ("()" if "." in full else "")], "test")
+            mods = {t["_name"]} | set(t.get("_modules", ()))
+            for p in swt:   # Swift Testing: suites (nested: "suite") and functions, from their ids
+                comps = [c for c in (p.get("id") or "").split("/") if c]
+                if comps and re.search(r"\.swift:\d+:\d+$", comps[-1]):
+                    comps = comps[:-1]   # (a function's id ends with its source location)
+                if not comps or "." not in comps[0] or comps[0].split(".", 1)[0] not in mods:
+                    continue
+                comps[0] = comps[0].split(".", 1)[1]
+                if p.get("kind") == "suite":
+                    node = root
+                    for k, part in enumerate(comps):
+                        node = node["children"].setdefault(part, {"name": part, "children": {},
+                                                                  "kind": "class" if k == 0 else "suite"})
+                else:
+                    add(comps, "test")
+
+            def finish(node):   # sorted children (ASCII, as Xcode), a class / suite disabled when all its tests are
+                kids = [finish(c) for _, c in sorted(node["children"].items())]
+                out = {"name": node["name"], "kind": node["kind"], "children": kids}
+                out["disabled"] = all(c["disabled"] for c in kids) if kids else bool(node.get("disabled"))
+                if node["kind"] == "test" and not kids:
+                    out.pop("children")
+                return out
+            tree.append({"name": t["_name"], "kind": "target",
+                         "children": [finish(c) for _, c in sorted(root["children"].items())]})
+        tree.sort(key=lambda x: x["name"])
+        import xcresult
+        info = xcresult.xctestrun_info({"xctestrun": self.a.get("xctestrun")}, self.root) if self.a.get("xctestrun") else {}
+        s = summary(self, [], t0)
+        s["result"] = "passed"
+        s["enumeration"] = {"plan": info.get("plan") or info.get("scheme") or info.get("project") or
+                            self.a.get("spm_project") or "Tests",
+                            "targets": tree, "style": self.a["enum_style"], "format": self.a["enum_format"],
+                            "output": self.a["enum_output"]}
+        return s
+
+    def spindump(self, pid, out):
+        """What Xcode's spindump of a test past its allowance holds, as near as x86Sim has it: the translator's sampler
+        on the test process for 2 s (x86sim profile --format text; a test asleep has no samples, as Xcode's own then
+        reads "No samples")"""
+        try:
+            subprocess.run([os.path.join(ROOT, "cli", "x86sim"), "profile", self.dev, str(pid), "--secs", "2",
+                                "--format", "text", "--out", out], capture_output=True, text=True, timeout=60)
+            if not os.path.exists(out) or not os.path.getsize(out):
+                with open(out, "w") as f:   # (nothing sampled: Xcode's spindump then reads the same)
+                    f.write("No samples\n")
+        except (OSError, subprocess.SubprocessError):
+            with open(out, "w") as f:
+                f.write("No samples\n")
+
+    def throw_site(self, issues, cls, name, expected=False):
+        """(file, line) of the last issue recorded without a location for -[cls name] (libsimswt's issue stacks, as
+        issue_stacks() reads them): where the error was thrown, else None"""
+        try:
+            with open(issues, encoding="utf-8", errors="replace") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            return None
+        short = "-[%s %s]" % (cls.split(".")[-1], name)
+        for ln in reversed(lines):
+            try:
+                e = json.loads(ln)
+            except ValueError:
+                continue
+            if e.get("test") in (short, "-[%s %s]" % (cls, name)) and not e.get("file") and \
+                    bool(e.get("expected")) == expected:
+                return throw_location(e.get("frames") or [], self.root)
+        return None
+
+    def run_relaunching(self, t, **kw):
+        """A target's run, relaunched after its test process crashed with the tests it had not run yet, as Xcode
+        ("Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous
+        launches."): the crashed test failed ("Crash: ..."), the runs are one result (logs per launch)"""
+        r = self.run_target(t, **kw)
+        runs = [r] if r else []
+        while r and r.get("crashed") and r.get("planned") and len(runs) < 100:
+            # (planned names have no module: "-[CrashProbe testB_crash]")
+            done = {"%s %s" % (x["class"].split(".")[-1], x["name"]) for x in (y for q in runs for y in q["tests"])}
+            left = []
+            for p in r["planned"]:
+                m = re.match(r"^-\[(\S+) (\S+)\]$", p)
+                if m and "%s %s" % (m.group(1).split(".")[-1], m.group(2)) not in done:
+                    left.append("%s/%s" % (m.group(1).split(".")[-1], m.group(2)))
+            if not left:
+                break
+            if not self.a["quiet"]:
+                if r.get("hung") and self.a["xcodebuild"]:   # (xcodebuild's note after a test timeout)
+                    print("\n\n*** If you believe this error represents a bug, please attach the result bundle at %s\n"
+                          % (os.path.abspath(self.a["result_bundle"]) if self.a.get("result_bundle") else self.out),
+                          flush=True)
+                print("\nRestarting after unexpected exit, crash, or test timeout; summary will include totals from "
+                      "previous launches.\n", flush=True)
+            r = self.run_target(t, rerun=left, launch=len(runs), **kw)
+            if r:
+                runs.append(r)
+        if len(runs) < 2:
+            return r if not runs else runs[0]
+        res = dict(runs[-1])   # Xcode's action log: the last launch's process (its test results: every launch's)
+        res["started"] = runs[0].get("started")
+        res["tests"] = [x for q in runs for x in q["tests"]]
+        res["logs"] = [q["log"] for q in runs]
+        res["launches"] = [q.get("launch") for q in runs if q.get("launch")]
+        res["attachments"] = [x for q in runs for x in q.get("attachments") or []]
+        res["duration"] = round(sum(float(q.get("duration") or 0) for q in runs), 3)
+        res.pop("crashed", None)
+        res.pop("planned", None)
+        errs = [q["error"] for q in runs if q.get("error")]
+        if errs:
+            res["error"] = "; ".join(errs)
+        res["result"] = "failed" if errs or any(x["result"] == "failed" for x in res["tests"]) else "passed"
+        return res
+
+    def run_repeated(self, t):
+        """A target with -test-repetition-relaunch-enabled: each repetition a new test process, as Xcode relaunches it
+        ("Running tests repeatedly N times."): fixed iterations run it N times, until-failure until a test fails,
+        retry-on-failure again while a test fails (all of them, as Xcode); the runs are kept per test as in-process
+        repetitions ("iterations", Xcode's verdicts; none when it ran once)."""
+        rep = repetition(self.a, t)
+        relaunch = self.a.get("relaunch") or (not repetition(self.a) and
+                                              (t.get("TestRepetitionPolicy") or {}).get("XCTRepeatInNewRunnerProcess"))
+        if not (rep and relaunch):
+            if self.a.get("parallel") or (self.a.get("parallel") is None and t.get("ParallelizationEnabled")):
+                return self.run_parallel(t)
+            return self.run_relaunching(t)
+        mode, total, name = rep
+        if selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"])) is None:
+            return None   # not selected
+        if not self.a["quiet"] and not getattr(self, "_noted", False):   # xcodebuild's line for each kind, once
+            self._noted = True
+            note = {3: "Running tests repeatedly %d times." % total,
+                    1: "Running tests multiple times until a failure occurs. Running tests repeatedly up to %d times." % total,
+                    2: "Retrying tests on failure. Running tests repeatedly up to %d times." % total}[mode]
+            if mode != 3 and not self.a.get("iterations"):
+                note += " Pass -test-iterations also to override the default of running up to %d times." % total
+            print(note, flush=True)
+        runs = []
+        for k in range(1, total + 1):
+            r = self.run_target(t, iteration=k)
+            if r is None:
+                break
+            runs.append(r)
+            failed = [x for x in r["tests"] if x["result"] == "failed"]
+            if mode == 1 and failed:
+                break   # until failure
+            if mode == 2 and not failed:
+                break   # retry on failure: Xcode relaunches every test while one fails
+        if not runs:
+            return None
+        res = dict(runs[0])
+        if len(runs) == 1:
+            return res   # one run: no repetitions to keep (Xcode shows none)
+        tests, order = {}, []
+        for k, r in enumerate(runs, 1):
+            for x in r["tests"]:
+                key = (x["class"], x["name"])
+                if key not in tests:
+                    tests[key] = dict(x, iterations=[])
+                    order.append(key)
+                tests[key]["iterations"].append(dict({f: x[f] for f in Parser.PER_RUN if f in x}, iteration=k,
+                                                     started=x.get("started")))
+        for key in order:
+            x = tests[key]
+            results = [i.get("result") for i in x["iterations"]]
+            x["result"] = results[-1] if mode == 2 else "failed" if "failed" in results else results[-1]
+            x["failures"] = [f for i in x["iterations"] for f in i.get("failures") or []]
+            x["duration"] = round(sum(float(i.get("duration") or 0) for i in x["iterations"]), 6)
+            x["repetition"] = {"mode": name, "total": total, "relaunch": True}
+        res["tests"] = [tests[k] for k in order]
+        res["duration"] = round(sum(r["duration"] for r in runs), 3)
+        res["logs"] = [r["log"] for r in runs]
+        res["result"] = "failed" if any(x["result"] == "failed" for x in res["tests"]) or "error" in res else "passed"
+        return res
+
+    def run_target(self, t, iteration=None, worker=None, classes=None, extra_env=None, rerun=None, launch=None):
+        """One run of a target's test process. worker / classes: a parallel worker's number and its test classes
+        (run_parallel()); extra_env: more of the test process's environment"""
         name, kind = t["_name"], kind_of(t)
-        sel = selection(t, self.a["only"], self.a["skip"], self.names)
+        # a test plan's configuration: the target runs once per configuration; its files are named for both
+        stem = "%s-%s" % (name, re.sub(r"[^A-Za-z0-9._-]+", "_", t["_config"])) if t.get("_multi") else name
+        if iteration and iteration > 1:   # a relaunched repetition's files
+            stem += "-run%d" % iteration
+        if worker is not None:
+            stem += "-w%d" % worker
+        if launch:
+            stem += "-l%d" % launch
+        sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
+        if sel is not None and classes is not None:
+            sel = (list(classes), sel[1])
+        if sel is not None and rerun is not None:
+            sel = (list(rerun), [])   # a relaunch after a crash: the tests that did not run yet
         res = {"name": name, "kind": kind, "result": "failed", "tests": [], "duration": 0.0, "log": None}
+        if t.get("_config"):
+            res["configuration"] = t["_config"]   # the test plan configuration it ran in
+        # the language / region it ran in (a test plan configuration's, or -testLanguage / -testRegion): the bundle's
+        for k, opt in (("language", "TestLanguage"), ("region", "TestRegion")):   # testable keeps them, as Xcode's
+            v = t.get(opt) or self.a.get("test_" + k)
+            if v:
+                res[k] = v
         if sel is None:
             return None
         only, skip = sel
         t0 = time.monotonic()
+        t_wall = time.time()
+        res["started"] = round(t_wall, 3)   # the target's real start, for its result bundle's times
         parser = Parser(name)
+        main_exe = None
+        spin = os.path.join(self.work, stem + ".spindump.txt")   # (a hang's sample, spindump())
         rec = None
         if kind == "ui" and t.get("PreferredScreenCaptureFormat", "screenRecording") == "screenRecording" \
                 and not self.a["no_recording"] and shutil.which("ffmpeg"):
-            rec = Recorder(self.dev, os.path.join(self.work, "rec-" + name))
+            rec = Recorder(self.dev, os.path.join(self.work, "rec-" + stem))
             parser.on_start, parser.on_end = rec.start, rec.stop
-        log = os.path.join(self.out, name + ".log")
+        log = os.path.join(self.out, stem + ".log")
         res["log"] = log
         # issue #50: libsimshim (simshim_xct.c) writes every XCTest attachment of the test process here
-        att = os.path.join(self.out, "attachments", ".raw-" + name)
+        att = os.path.join(self.out, "attachments", ".raw-" + stem)
         shutil.rmtree(att, ignore_errors=True)
         os.makedirs(att, exist_ok=True)
-        outf = os.path.join(self.work, name + ".out")
+        outf = os.path.join(self.work, stem + ".out")
         open(outf, "w").close()
-        swt_events = os.path.join(self.work, name + ".swt.jsonl")   # Swift Testing's events (simswt)
+        swt_events = os.path.join(self.work, stem + ".swt.jsonl")   # Swift Testing's events (simswt)
         open(swt_events, "w").close()
-        swt_issues = os.path.join(self.work, name + ".issues.jsonl")   # call stacks of unlocated XCTest issues (simswt)
+        swt_issues = os.path.join(self.work, stem + ".issues.jsonl")   # call stacks of unlocated XCTest issues (simswt)
         open(swt_issues, "w").close()
         module = t.get("ProductModuleName") or name
         interop = INTEROP_MODES.get(str(t.get("TestInteropMode", "complete")).lower(), 2)
         products = self.root
-        self.say("\n=== %s (%s tests)" % (name, kind))
+        self.say("\n=== %s (%s tests%s)" % (name, kind, ", %s" % t["_config"] if t.get("_multi") else ""))
         try:
             if kind == "logic":
                 bundle = self.subst(t["TestBundlePath"])
@@ -1615,11 +2633,20 @@ class Runner:
                 env["X86SIM_XCTEST_ATTACHMENTS"] = dv(att)
                 env["X86SIM_SWT_EVENTS"] = dv(swt_events)
                 env["X86SIM_SWT_ISSUES"] = dv(swt_issues)
-                env["XCTestConfigurationFilePath"] = self.write_config(name, configuration(bundle, module, only=only or None, skip=skip, interop=interop))
+                env.update(extra_env or {})
+                cfg = configuration(bundle, module, only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme,
+                                    opts=self.a, baseline=self.baseline(bundle))
+                env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
                 env["XCTestBundlePath"] = bundle
+                # the test process, as Xcode's action log names it (runnable: what Xcode launched)
+                res["process"], res["runnable"] = "xctest", undv(agent)
+                main_exe = undv(agent)   # (crash_site(): the process's main executable)
                 rel = os.path.relpath(outf, self.data)
-                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=[bundle] + t.get("CommandLineArguments", []),
+                t_launch = time.time()
+                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=t.get("CommandLineArguments", []),
                                                           env=env, stdout=rel), "spawn")
+                res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": undv(agent),
+                                 "env": env, "pid": r.get("pid")}
                 exitf = outf + ".exit"
                 alive = lambda: not os.path.exists(exitf)   # noqa: E731
                 bid = None
@@ -1635,6 +2662,9 @@ class Runner:
                     tapp = self.local(t["UITargetAppPath"])
                     tbid, tpath = self.install(tapp)
                 bid, host = self.install(host_local)
+                res["process"] = os.path.basename(app_executable(host_local))
+                res["runnable"] = host_local
+                main_exe = "/%s/%s" % (os.path.basename(host_local.rstrip("/")), os.path.basename(app_executable(host_local)))
                 bundle = self.subst(t["TestBundlePath"], host)
                 if not bundle.startswith(DV):
                     bundle = dv(bundle)
@@ -1642,17 +2672,25 @@ class Runner:
                 env["X86SIM_XCTEST_ATTACHMENTS"] = dv(att)
                 env["X86SIM_SWT_EVENTS"] = dv(swt_events)
                 env["X86SIM_SWT_ISSUES"] = dv(swt_issues)
+                env.update(extra_env or {})
                 if kind == "ui":
                     tenv = {k: self.subst(str(v), host) for k, v in t.get("UITargetAppEnvironmentVariables", {}).items()}
                     tenv.update(self.profile_env(t["_name"] + "-app"))
+                    # libsimshim: the app's standard output and error (Xcode's StandardOutputAndStandardError-<bid>.txt)
+                    appout = os.path.join(att, "app-output")
+                    os.makedirs(appout, exist_ok=True)
+                    tenv["X86SIM_XCTEST_APP_OUTPUT"] = dv(appout)
+                    tenv.setdefault("OS_ACTIVITY_DT_MODE", "YES")   # its os_log with it (libtrace reads it at its start)
                     for k in [k for k in tenv if k.startswith("DYLD_")]:
                         tenv["X86SIM_A64_GENV_" + k] = tenv[k]
                     cfg = configuration(bundle, module, target_path=tpath, target_bid=tbid,
                                         target_args=[self.subst(x, host) for x in t.get("UITargetAppCommandLineArguments", [])],
-                                        target_env=tenv, ui=True, only=only or None, skip=skip, interop=interop)
+                                        target_env=tenv, ui=True, only=only or None, skip=skip, interop=interop, t=t,
+                                        scheme=self.scheme, opts=self.a, baseline=self.baseline(bundle))
                 else:
-                    cfg = configuration(bundle, module, only=only or None, skip=skip, interop=interop)
-                env["XCTestConfigurationFilePath"] = self.write_config(name, cfg)
+                    cfg = configuration(bundle, module, only=only or None, skip=skip, interop=interop, t=t,
+                                        scheme=self.scheme, opts=self.a, baseline=self.baseline(bundle))
+                env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
                 env["XCTestBundlePath"] = bundle
                 rel = os.path.relpath(outf, self.data)
                 args = list(t.get("CommandLineArguments", []))
@@ -1663,20 +2701,50 @@ class Runner:
                     # screenshots. x86sim records the screen itself (Recorder), so XCTest's recording never starts;
                     # its DisableDiagnosticScreenshots default (the same policy's screenshotsDisabled) does the same.
                     args += ["-DisableDiagnosticScreenshots", "YES"]
+                t_launch = time.time()
                 r = self.simctl.check(self.simctl.request("launch", timeout=50, bundle=bid, env=env,
                                                           args=args, stdout=rel, stderr=rel,
                                                           terminate=True), "launch")
                 pid = r.get("pid")
+                # Xcode's "Launch actions": the install of the test host and its launch, with its environment
+                ins = self.install_times.get(os.path.realpath(host_local))
+                res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": host_local, "bid": bid,
+                                 "env": env, "pid": pid, "args": args, "install": list(ins) if ins else None}
+                if kind == "ui":   # the app the UI tests launch (XCUIApplication.launch(): Xcode logs each)
+                    tins = self.install_times.get(os.path.realpath(tapp))
+                    res["launch"]["target"] = {"path": tapp, "bid": tbid, "install": list(tins) if tins else None}
                 alive = lambda: self.simctl.pidof(bid) is not None   # noqa: E731
                 time.sleep(1)
+            label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as raw:
-                how = self.wait(parser, outf, self.a["timeout"], alive, raw)
-            parser.swift_testing(swt_events, os.path.join(self.out, name + ".swt.jsonl"), self.root)
-            parser.issue_stacks(swt_issues, os.path.join(self.out, name + ".issues.jsonl"), self.root)
+                how = self.wait(parser, outf, self.a["timeout"], alive, raw, label,
+                                kill=(lambda: (self.spindump(pid, spin), self.simctl.request("kill", pid=pid)))
+                                if pid and pid > 0 else None,
+                                locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
+            parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
+            parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
                 parser.finish("timed out after %d s" % self.a["timeout"])
             elif how == "exited":
-                parser.finish("the test process exited before XCTest finished (crash? see x86sim logs %s)" % (bid or "xctest"))
+                # Xcode's failure for the test that was running ("Crash: <process> at <frame>"; Xcode names a frame
+                # of the crash report, here the test itself), and a relaunch of the ones left (run_relaunching)
+                cur = next((x for x in parser.tests if x["result"] == "running"), None)
+                where = "%s.%s" % (cur["class"].split(".")[-1], cur["name"] if cur["name"].endswith(")")
+                                   else cur["name"] + "()") if cur else None
+                hung = getattr(parser, "hung", None)
+                site = None if hung else crash_site(log, main_exe)
+                parser.finish("Test exceeded execution time allowance of %s" % hung if hung and where else
+                              "Crash: %s at %s" % (res.get("process") or "xctest", site or where) if where else
+                              "the test process exited before XCTest finished (crash? see x86sim logs %s)" % (bid or "xctest"))
+                if parser.tests:
+                    res["crashed"] = True
+                    if hung:
+                        res["hung"] = hung
+                try:
+                    with open(os.path.join(att, "planned.txt")) as f:
+                        res["planned"] = [ln.strip() for ln in f if ln.strip()]
+                except OSError:
+                    pass
             if bid and how != "exited":
                 try:
                     self.simctl.request("terminate", bundle=bid)
@@ -1690,7 +2758,20 @@ class Runner:
             if not parser.tests and how == "done":
                 res["note"] = "no test matched (-only-testing: Target/Class/test, the target first)"
                 print("x86sim test: %s: %s" % (name, res["note"]), file=sys.stderr)
-            if not parser.tests and how != "done":
+            if not parser.tests and how == "exited" and not (extra_env or {}).get("X86SIM_XCTEST_ENUMERATE"):
+                # Xcode 27.2: a "System Failures" test of the target ("XCTestDemo (60721) encountered an error"),
+                # failed with "The test runner crashed before establishing connection: XCTestDemo"; no relaunch
+                proc = res.get("process") or "xctest"
+                sf = {"name": "%s (%s) encountered an error" % (proc, pid if pid and pid > 0 else 0),
+                      "message": "The test runner crashed before establishing connection: %s" % proc, "time": time.time()}
+                res["system_failure"] = sf
+                parser.tests.append({"class": "System Failures", "name": sf["name"], "identifier": sf["name"],
+                                     "result": "failed", "duration": 0.0, "system": True, "started": sf["time"],
+                                     "failures": [{"file": None, "line": None, "message": sf["message"]}]})
+                if not self.a["xcodebuild"]:
+                    print("x86sim test: %s: the test process ended before any test ran (see %s)" % (name, log),
+                          file=sys.stderr)
+            elif not parser.tests and how != "done":
                 res["error"] = {"timeout": "no test started in %d s" % self.a["timeout"],
                                 "exited": "the test process ended before any test ran (see %s)" % log}.get(how, how)
             res["pid"] = pid
@@ -1698,14 +2779,75 @@ class Runner:
             res["error"] = str(e)
         except SystemExit as e:   # simctl's die(): no answer from the phone
             res["error"] = "the device did not answer (%s)" % e
+        parser.close(repetition_mode(self.a, t))
         res["tests"] = parser.tests
+        # XCTest's debug log (libsimshim: Xcode's session log, which XCTest otherwise prints among the output)
+        appout = os.path.join(att, "app-output")
+        if os.path.isdir(appout):   # the UI tests' app, each launch (libsimshim): in launch order
+            outs = sorted((os.path.join(appout, f) for f in os.listdir(appout)), key=os.path.getmtime)
+            if outs:
+                res["app_output"] = {"bid": tbid, "path": os.path.join(self.out, stem + ".app.log")}
+                pids = []
+                with open(res["app_output"]["path"], "w") as f:
+                    for o in outs:
+                        with open(o, errors="replace") as g:
+                            text = g.read()
+                        f.write(text)
+                        m = re.match(r"Standard output and standard error from \S+ with process ID (\d+)", text)
+                        pids.append(int(m.group(1)) if m else None)
+                res["app_output"]["pids"] = pids   # each launch's process (the action log's "Process with pid N")
+            shutil.rmtree(appout, ignore_errors=True)
+        sess = os.path.join(att, "session.log")
+        res["session_log"] = os.path.join(self.out, stem + ".session.log")
+        now = time.time()
+        with open(res["session_log"], "w") as f:   # Xcode's first lines: the session, the device
+            f.write("%s.%03d x86sim[%d:%d] Beginning test session %s at %s on target %s (%s)\n" % (
+                time.strftime("%H:%M:%S", time.localtime(t_wall)), int(t_wall * 1000) % 1000, os.getpid(),
+                threading.get_ident() % 100000000, name, time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t_wall)),
+                self.phone, self.rt))
+            f.write("%s.%03d x86sim[%d:%d] Test standard output and standard error is at %s\n" % (
+                time.strftime("%H:%M:%S", time.localtime(now)), int(now * 1000) % 1000, os.getpid(),
+                threading.get_ident() % 100000000, log))
+            if os.path.exists(sess):
+                with open(sess, errors="replace") as g:
+                    f.write(g.read())
+        if os.path.exists(sess):
+            os.unlink(sess)
         res["attachments"] = self.attachments(att, parser.tests)
+        hung_t = next((x for x in parser.tests if any((f.get("message") or "").startswith("Test exceeded execution time")
+                                                      for f in x.get("failures") or [])), None)
+        if hung_t and os.path.exists(spin):   # Xcode's spindump of a test past its allowance, on its failure
+            d = os.path.join(self.out, "attachments", "%s.%s" % (hung_t["class"].split(".")[-1], hung_t["name"]))
+            os.makedirs(d, exist_ok=True)
+            nm = "%s-Spindump_0_%s.txt" % (time.strftime("%Y-%m-%d %H%M%S +0000", time.gmtime(os.path.getmtime(spin))),
+                                           str(uuid.uuid4()).upper())
+            dst = os.path.join(d, nm)
+            shutil.move(spin, dst)
+            hung_t.setdefault("attachments", []).append({"name": nm, "path": dst, "type": "public.plain-text",
+                                                         "from": "issue", "lifetime": "keepAlways", "original_name": True})
+        crashed = next((x for x in parser.tests if any((f.get("message") or "").startswith("Crash: ")
+                                                       for f in x.get("failures") or [])), None)
+        if crashed and res.get("crashed"):   # Xcode's crash report of it, attached to its failure
+            import xcresult
+            di = xcresult.device_info({"platform": self.plat, "device": self.dev, "runtime": self.rt, "phone": self.phone})
+            ips = crash_ips(log, res.get("process") or "xctest", pid, main_exe, self.rtroot,
+                            "%s %s (%s)" % ({"ios": "iPhone OS"}.get(self.plat, self.plat), di["version"], di["build"]),
+                            di["code"])
+            if ips:
+                d = os.path.join(self.out, "attachments", "%s.%s" % (crashed["class"].split(".")[-1], crashed["name"]))
+                os.makedirs(d, exist_ok=True)
+                p = os.path.join(d, "%s-%s.ips" % (res.get("process") or "xctest", time.strftime("%Y-%m-%d-%H%M%S")))
+                with open(p, "w") as f:
+                    f.write(ips)
+                crashed.setdefault("attachments", []).append({
+                    "name": "kXCTAttachmentLegacyDiagnosticReportData", "path": p, "type": "com.apple.ips",
+                    "from": "issue", "lifetime": "keepAlways", "original_name": True})
         if rec:
             rec.keep(os.path.join(self.out, "attachments"), t.get("SystemAttachmentLifetime", "deleteOnSuccess"))
         res["duration"] = round(time.monotonic() - t0, 3)
         failed = any(x["result"] == "failed" for x in parser.tests) or "error" in res
         res["result"] = "failed" if failed else "passed"
-        if "error" in res:
+        if "error" in res and not (extra_env or {}).get("X86SIM_XCTEST_ENUMERATE"):   # (the listing run runs no test)
             print("x86sim test: %s: %s" % (name, res["error"]), file=sys.stderr)
         return res
 
@@ -1720,6 +2862,8 @@ class Runner:
         except OSError:
             lines = []
         self.activities(raw, tests)
+        self.start_times(raw, tests)
+        self.metrics(raw, tests)
         used = set()
         for ln in lines:
             try:
@@ -1751,6 +2895,8 @@ class Runner:
             except OSError:
                 continue
             item = {"name": e.get("name"), "path": dst, "type": e.get("uti"), "from": e.get("from")}
+            if e.get("time"):
+                item["time"] = e["time"]   # XCTAttachment.timestamp (libsimshim's): when the test made it
             if e.get("activity"):
                 item["activity"] = e["activity"]   # the uuid of its activity (its test's "activities")
             (t.setdefault("attachments", []) if t else loose).append(item)
@@ -1760,6 +2906,57 @@ class Runner:
         except OSError:
             pass
         return loose
+
+    @staticmethod
+    def metrics(raw, tests):
+        """A performance test's metrics (libsimshim's metrics.jsonl: XCTest's measure {} / measure(metrics:)): its
+        "metrics", each {"id", "name", "units", "values", "baselineName", "baselineAverage", the max regressions and
+        deviations, "polarity"} as XCTest reported them; a repeated test's, on the run they were measured in"""
+        try:
+            lines = open(os.path.join(raw, "metrics.jsonl")).read().splitlines()
+        except OSError:
+            return
+        for ln in lines:
+            try:
+                e = json.loads(ln)
+            except ValueError:
+                continue
+            m = re.match(r"-\[(\S+) (\S+)\]$", e.pop("test", None) or "")
+            if not m:
+                continue
+            cls, tn = m.group(1).split(".")[-1], m.group(2)
+            t = next((x for x in tests if not x.get("swift_testing") and x["name"] == tn
+                      and x["class"].split(".")[-1] == cls), None)
+            if t is not None:
+                t.setdefault("metrics", []).append(e)
+
+    @staticmethod
+    def start_times(raw, tests):
+        """When each XCTest test really ran (libsimshim's tests.jsonl: -[XCTestCase performTest:]'s start and end, Unix
+        times): the test's "started", where its result bundle entry and activities are placed, as Xcode's are."""
+        try:
+            lines = open(os.path.join(raw, "tests.jsonl")).read().splitlines()
+        except OSError:
+            return
+        for ln in lines:
+            try:
+                e = json.loads(ln)
+            except ValueError:
+                continue
+            m = re.match(r"-\[(\S+) (\S+)\]$", e.get("test") or "")
+            if not m or not e.get("start"):
+                continue
+            cls, tn = m.group(1).split(".")[-1], m.group(2)
+            t = next((x for x in tests if not x.get("swift_testing") and x["name"] == tn
+                      and x["class"].split(".")[-1] == cls), None)
+            if t is None:
+                continue
+            if "started" not in t:
+                t["started"] = round(e["start"], 6)
+            # a repeated test: each run's start, in order
+            run = next((r for r in t.get("iterations") or [] if "started" not in r), None)
+            if run is not None:
+                run["started"] = round(e["start"], 6)
 
     @staticmethod
     def activities(raw, tests):
@@ -1799,10 +2996,36 @@ class Runner:
             targets = [t for t in targets if t["_name"] in self.a["targets"]]
             if not targets:
                 die("no test target named %s" % ", ".join(self.a["targets"]))
+        # a test plan's configurations (-only-test-configuration / -skip-test-configuration)
+        if self.a.get("only_config"):
+            targets = [t for t in targets if t.get("_config") in self.a["only_config"]]
+        if self.a.get("skip_config"):
+            targets = [t for t in targets if t.get("_config") not in self.a["skip_config"]]
+        if not targets:
+            die("no test configuration left to run")
+        multi = len({t.get("_config") for t in targets}) > 1
+        for t in targets:
+            t["_multi"] = multi
         self.names = {n for t in targets for n in [t["_name"]] + list(t.get("_modules", ()))}
+        self.scheme = self.scheme_info(targets)
+        # (a test plan configuration's repetitions: repetition(a, t), each target its own, as Xcode)
+        self.a.setdefault("_seed", random.SystemRandom().randrange(1, 2 ** 32))
+        loc = locale_args(self.a.get("test_language"), self.a.get("test_region"), self.data)
+        for t in targets if loc else ():
+            t["CommandLineArguments"] = list(t.get("CommandLineArguments") or []) + loc
+            if t.get("UITargetAppPath"):   # (and the app a UI test launches: XCTestConfiguration's targetApplicationArguments)
+                t["UITargetAppCommandLineArguments"] = list(t.get("UITargetAppCommandLineArguments") or []) + loc
         t0 = time.time()
-        results = [r for r in (self.run_target(t) for t in targets) if r]
-        cov = coverage(self.profraw, self.root, os.path.join(self.out, "coverage"), self.say) if self.a["coverage"] else None
+        err = start_error(self.a, self.names)
+        if not err and self.a.get("enumerate"):
+            return self.enumerate(targets, t0)
+        if err:   # xcodebuild's: nothing runs, the bundle's action "failed to start" with the error
+            s = summary(self, [], t0)
+            s["start_error"] = s["error"] = err
+            return s
+        results = [r for r in (self.run_repeated(t) for t in targets) if r]
+        cov = coverage(self.profraw, self.root, os.path.join(self.out, "coverage"), self.say,
+                       report_products(self.a.get("xctestrun"))) if self.a["coverage"] else None
         try:
             shutil.rmtree(self.work)
         except OSError:
@@ -1859,7 +3082,20 @@ def covered_binaries(root):
     return out
 
 
-def coverage(profraw, root, out, say):
+def report_products(xctestrun):
+    """The products a test plan's code coverage reports (its codeCoverage targets: the .xctestrun's
+    CodeCoverageBuildableInfos with IncludeInReport, as Xcode writes them), None: every one"""
+    try:
+        with open(xctestrun, "rb") as f:
+            infos = plistlib.load(f).get("CodeCoverageBuildableInfos")
+    except (OSError, TypeError, ValueError, plistlib.InvalidFileException):
+        return None
+    if not infos:
+        return None
+    return {i.get("Name") for i in infos if i.get("IncludeInReport")}
+
+
+def coverage(profraw, root, out, say, include=None):
     """Merge the test processes' profiles and report line coverage per product and file, as xccov view --report"""
     os.makedirs(out, exist_ok=True)
     raws = sorted(glob_dirs(profraw, "*.profraw")) if os.path.isdir(profraw) else []
@@ -1874,7 +3110,13 @@ def coverage(profraw, root, out, say):
         say("\ncoverage: " + res["error"])
         return res
     pd = os.path.join(out, "Coverage.profdata")
+    # Xcode's action log ("Generating coverage report"): the profiles, the merge with llvm-profdata's version, times
+    res["profiles"], res["started"] = len(raws), round(time.time(), 3)
+    v = subprocess.run([profdata, "--version"], capture_output=True, text=True).stdout
+    m = re.search(r"version\s+(\S+)", v)
+    res["profdata_version"] = m.group(1) if m else None
     r = subprocess.run([profdata, "merge", "-sparse", "-o", pd] + raws, capture_output=True, text=True)
+    res["merged"] = round(time.time(), 3)
     if r.returncode:
         res["error"] = "llvm-profdata merge: " + (r.stderr.strip().splitlines() or ["failed"])[-1]
         say("\ncoverage: " + res["error"])
@@ -1883,6 +3125,8 @@ def coverage(profraw, root, out, say):
     lcov = []
     tot_c = tot_n = 0
     for product, bins in sorted(covered_binaries(root).items()):
+        if include is not None and product not in include:
+            continue   # (not one of the test plan's code coverage targets)
         objs = [x for b in bins for x in ("-object", b)][1:]
         r = subprocess.run([cov, "export", "-format=text", "-summary-only", "-instr-profile", pd] + objs,
                            capture_output=True, text=True)
@@ -1902,6 +3146,7 @@ def coverage(profraw, root, out, say):
         r = subprocess.run([cov, "export", "-format=lcov", "-instr-profile", pd] + objs, capture_output=True, text=True)
         lcov.append(r.stdout)
     res["lines"] = {"covered": tot_c, "executable": tot_n, "percent": round(100.0 * tot_c / tot_n, 2) if tot_n else 0.0}
+    res["finished"] = round(time.time(), 3)
     with open(os.path.join(out, "lcov.info"), "w") as f:
         f.write("".join(lcov))
     with open(os.path.join(out, "coverage.json"), "w") as f:
@@ -1917,6 +3162,110 @@ def coverage(profraw, root, out, say):
     return res
 
 
+RTL = {"ar", "arc", "ckb", "dv", "fa", "he", "iw", "ks", "ku", "pa-Arab", "ps", "sd", "syr", "ug", "ur", "yi"}
+
+
+def locale_args(language, region, data=None):
+    """The test process's arguments for xcodebuild -testLanguage L / -testRegion R (Xcode 27.2 with a scheme):
+    "-AppleLanguages (L) -AppleTextDirection YES|NO" (YES: a right-to-left language), "-AppleLocale <lang>_R" (the
+    language L, else the device's first)"""
+    out = []
+    if language:
+        base = re.split(r"[-_]", language)[0]
+        out += ["-AppleLanguages", "(%s)" % language, "-AppleTextDirection",
+                "YES" if base in RTL or language in RTL else "NO"]
+    if region:
+        lang = language
+        if not lang:
+            lang = "en"
+            try:
+                with open(os.path.join(data or "", "Library/Preferences/.GlobalPreferences.plist"), "rb") as f:
+                    langs = plistlib.load(f).get("AppleLanguages") or []
+                if langs:
+                    lang = langs[0]
+            except (OSError, ValueError, plistlib.InvalidFileException):
+                pass
+        out += ["-AppleLocale", "%s_%s" % (re.split(r"[-_]", lang)[0], region)]
+    return out
+
+
+def start_error(a, names):
+    """--xcodebuild: Xcode's error for an -only-testing whose first part is no test target of the run (Xcode 27.2
+    refuses it, exit 70; x86sim test alone takes a bare Class for every target), else None"""
+    if not a["xcodebuild"]:
+        return None
+    for i in a["only"]:
+        p = [x for x in i.split("/") if x]
+        if p and p[0] not in names:
+            return ("Tests in the target \u201c%s\u201d can\u2019t be run because \u201c%s\u201d isn\u2019t a member of the "
+                    "specified test plan or scheme." % (p[0], p[0]))
+    return None
+
+
+def enumeration_text(e, style, fmt):
+    """xcodebuild -enumerate-tests' output (Xcode 27.2): text ("Plan P", tab-indented "Target T", then per depth
+    "Class C" (a class, a top-level suite, or a free Swift Testing function), "Suite S" (a nested suite) / "Test t()",
+    "(disabled)") or JSON (NSJSONSerialization's pretty print: sorted keys, " : "; kinds target / class / suite /
+    test), hierarchical or flat ("T/C/t()" identifiers of the tests)"""
+    flat = []
+
+    def leaves(n, path):
+        if n.get("children"):
+            for c in n["children"]:
+                leaves(c, path + [c["name"]])
+        elif n["kind"] == "test":
+            flat.append(("/".join(path), n["disabled"]))
+    for t in e["targets"]:
+        leaves(t, [t["name"]])
+    off = lambda d: " (disabled)" if d else ""   # noqa: E731
+    if fmt == "json":
+        if style == "flat":
+            v = {"disabledTests": [{"identifier": i} for i, d in flat if d],
+                 "enabledTests": [{"identifier": i} for i, d in flat if not d], "testPlan": e["plan"]}
+        else:
+            def node(n):
+                out = {"kind": n["kind"], "name": n["name"]}
+                if n.get("disabled"):
+                    out["disabled"] = True
+                if "children" in n:
+                    out["children"] = [node(c) for c in n["children"]]
+                return out
+            v = node({"kind": "plan", "name": e["plan"], "children": e["targets"]})
+        return ns_json({"errors": [], "values": [v]})
+    if style == "flat":
+        return "Plan %s\n" % e["plan"] + "\n".join("\t%s%s" % (i, off(d)) for i, d in flat)
+    out = ["Plan %s" % e["plan"]]
+
+    def text(n, depth):
+        label = "Class" if depth == 2 else "Suite" if n["kind"] == "suite" else "Test"
+        out.append("\t" * depth + "%s %s%s" % (label, n["name"], off(n.get("disabled"))))
+        for c in n.get("children") or []:
+            text(c, depth + 1)
+    for t in e["targets"]:
+        out.append("\tTarget %s" % t["name"])
+        for c in t["children"]:
+            text(c, 2)
+    return "\n".join(out) + "\n"
+
+
+def ns_json(v, ind=0):
+    """JSON as Foundation's NSJSONSerialization pretty-prints it (sorted keys, slashes not escaped): 2-space indent,
+    " : ", an empty array as "[", a blank line, "]" """
+    pad, sub = "  " * ind, "  " * (ind + 1)
+    if isinstance(v, dict):
+        if not v:
+            return "{\n\n%s}" % pad
+        return "{\n" + ",\n".join("%s%s : %s" % (sub, json.dumps(k, ensure_ascii=False), ns_json(v[k], ind + 1))
+                                   for k in sorted(v)) + "\n%s}" % pad
+    if isinstance(v, list):
+        if not v:
+            return "[\n\n%s]" % pad
+        return "[\n" + ",\n".join(sub + ns_json(x, ind + 1) for x in v) + "\n%s]" % pad
+    if v is True or v is False:
+        return "true" if v else "false"
+    return json.dumps(v, ensure_ascii=False)
+
+
 def summary(run, results, t0):
     tests = [x for r in results for x in r["tests"]]
     counts = {k: sum(1 for x in tests if x["result"] == k) for k in ("passed", "failed", "skipped")}
@@ -1924,8 +3273,50 @@ def summary(run, results, t0):
     counts["total"] = len(tests)
     ok = results and all(r["result"] == "passed" for r in results)
     return {"phone": run.phone, "device": run.dev, "runtime": run.rt, "platform": run.plat,
-            "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0)), "duration": round(time.time() - t0, 3),
+            "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0)), "started_unix": round(t0, 3),
+            "duration": round(time.time() - t0, 3),
             "result": "passed" if ok else "failed", "counts": counts, "out": run.out, "targets": results}
+
+
+def build_failed(a, blog):
+    """x86sim test --build-log of a build that failed: no test runs; results.json and the result bundle say what Xcode's
+    say then (the build's errors, "Testing cancelled because the build failed.")"""
+    try:
+        dev = x86config.device()
+        plat, rt = device_platform(dev)
+    except SystemExit:
+        dev, plat, rt = None, "ios", None
+    log = blog.get("log") or {}
+    t0 = float(log.get("startTime") or time.time())
+    out = a["out"] or os.path.join(x86config.get("X86SIM_SCRATCH"), "xctest", "build-" + time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(out, exist_ok=True)
+    s = {"phone": os.path.basename(dev or "").replace("device-a64-", "", 1) or None, "device": dev, "runtime": rt,
+         "platform": plat, "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0)), "started_unix": round(t0, 3),
+         "duration": round(time.time() - t0, 3), "result": "failed",
+         "counts": {"passed": 0, "failed": 0, "skipped": 0, "expected_failures": 0, "total": 0}, "out": out,
+         "targets": [], "build": "failed", "build_log": log, "build_issues": blog.get("issues") or [],
+         "error": "the build failed"}
+    for k in ("project", "scheme", "container"):
+        if blog.get(k):
+            s[k] = blog[k]
+    with open(os.path.join(out, "results.json"), "w") as f:
+        json.dump(s, f, indent=1)
+    if a["json"] == "-":
+        json.dump(s, sys.stdout, indent=1)
+    elif a["json"]:
+        with open(a["json"], "w") as f:
+            json.dump(s, f, indent=1)
+    if a["result_bundle"]:
+        import xcresult
+        try:
+            xcresult.write(s, a["result_bundle"], None)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+            print("x86sim test: result bundle not written: %s" % e, file=sys.stderr)
+    for i in s["build_issues"]:
+        if i.get("severity") == "error" and not a["quiet"]:
+            print("x86sim test: build error: %s%s" % ("%s:%s: " % (i["file"], i.get("line")) if i.get("file") else "",
+                                                     i.get("message")), file=sys.stderr)
+    return 1
 
 
 def junit(s):
@@ -1966,10 +3357,91 @@ def junit(s):
     return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
-def report(s, quiet):
-    """xcodebuild's closing lines: the failing tests and TEST SUCCEEDED / FAILED."""
+def multi_line(s, where, parallel=False):
+    """an XCTest line as xcodebuild prints it when it tests on several destinations ("Test suite 'X' started on
+    'iPhone 18 Pro - xctest (7668)'", "Test case 'C.t()' passed on '...' (0.117 seconds)"); None for the others.
+    parallel: a parallel testing worker's, where xcodebuild prints the class suites only (no "Selected tests",
+    "All tests" or "<bundle>.xctest" one)"""
+    m = R_SUITE.match(s)
+    if m and m.group(2) == "started":
+        if parallel and (m.group(1) in ("Selected tests", "All tests") or m.group(1).endswith(".xctest")):
+            return None
+        return "Test suite '%s' started on '%s'" % (m.group(1), where)
+    m = R_CASE_END.match(s)
+    if m:
+        name = m.group(2) if m.group(2).endswith(")") else m.group(2) + "()"
+        return "Test case '%s.%s' %s on '%s' (%.3f seconds)" % (m.group(1).split(".")[-1], name, m.group(3), where,
+                                                               float(m.group(4)))
+    return None
+
+
+def xcodebuild_report(s, action, p):
+    """xcodebuild's own closing lines (Xcode 27.2): where the result bundle is, the failing tests as it names them
+    (XCTest's "Class.test()", Swift Testing's "<innermost suite>.test()" or the function alone), its verdict"""
+    p("")   # (Xcode 27.2: a blank line after the tests' output, every run)
+    p("Test session results, code coverage, and logs:")
+    p("\t%s" % (s.get("result_bundle") or s["out"]))
+    p("")
+    names, seen = [], set()   # each failing test once per failure (a test plan runs it once per configuration)
+    system = ["%s (%s)" % (r["system_failure"]["name"], r["system_failure"]["message"])
+              for r in s["targets"] if r.get("system_failure")]
+    def failed_once(t):   # (Xcode 27.2 lists a test that failed in any run, a retried flaky one too)
+        return t["result"] == "failed" or any(i.get("result") == "failed" for i in t.get("iterations") or [])
+    for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if failed_once(t) and not t.get("system")):
+        if t.get("swift_testing"):
+            n = ".".join((t.get("suite") or [])[-1:] + [t["name"]])
+        else:
+            n = "%s.%s" % (t["class"].split(".")[-1], t["name"] if t["name"].endswith(")") else t["name"] + "()")
+        # (Xcode 27.2 lists a name once per failure message: two targets' testB_crash() twice, "Crash: XCTestDemo
+        # at ..." and "Crash: xctest at ..."; their testB_hang() once, both "Test exceeded execution time ...")
+        key = (n, tuple(f.get("message") for f in t.get("failures") or []))
+        if key not in seen:
+            seen.add(key)
+            names.append(n)
+    if names:
+        p("Failing tests:")
+        for n in names:
+            p("\t%s" % n)
+        p("")
+    if system:   # (a test process that ended before any test ran: Xcode's "encountered an error")
+        p("Testing failed:")
+        for n in system:
+            p("\t%s" % n)
+        p("")
+    p("** TEST %s%s **" % ("EXECUTE " if action == "test-without-building" else "",
+                           "SUCCEEDED" if s["result"] == "passed" else "FAILED"))
+    if not s.get("_multi"):   # (several destinations: each device's "Testing started" came first)
+        p("")
+        p("Testing started")
+
+
+def report(s, quiet, action=None):
+    """x86sim test's closing lines: the failing tests and TEST SUCCEEDED / FAILED (--xcodebuild: xcodebuild's own)"""
     c = s["counts"]
     p = (lambda *x: print(*x, file=sys.stderr)) if quiet == "json" else print
+    if s.get("enumeration"):   # xcodebuild -enumerate-tests: its closing lines, then the list (or the file)
+        e = s["enumeration"]
+        text = enumeration_text(e, e.get("style"), e.get("format"))
+        if action:
+            p("")
+            p("Test session results, code coverage, and logs:")
+            p("\t%s" % (s.get("result_bundle") or s["out"]))
+            p("")
+            p("** TEST %sSUCCEEDED **" % ("EXECUTE " if action == "test-without-building" else ""))
+            p("")
+        if e.get("output") in (None, "-"):
+            p(text)   # (--json -: on stderr, the JSON answer has the tree)
+        else:
+            with open(e["output"], "w") as f:
+                f.write(text)
+        return
+    if action and s.get("start_error"):   # xcodebuild's one line, no report
+        name = s.get("scheme_name") or "Tests"
+        print("xcodebuild: error: Failed to build workspace %s with scheme %s.: %s" % (s.get("project_name") or name, name,
+              s["start_error"]), file=sys.stderr, flush=True)
+        return
+    if action:
+        return xcodebuild_report(s, action, p)
     p("\nTest session results: %s" % s["out"])
     xf = c.get("expected_failures") or 0
     p("\t%d tests: %d passed, %d failed, %d skipped%s in %.1f s on %s" % (
@@ -1980,8 +3452,8 @@ def report(s, quiet):
     if fails or errs:
         p("\nFailing tests:")
         for r, t in fails:
-            if t.get("swift_testing"):   # Swift Testing: as Xcode names it (Suite/test())
-                p("\t%s: %s" % (r["name"], t["identifier"]))
+            if t.get("swift_testing") or t.get("system"):   # Swift Testing: as Xcode names it (Suite/test()); a
+                p("\t%s: %s" % (r["name"], t["identifier"]))          # system failure: its own name
             else:
                 n = t["name"] if t["name"].endswith(")") else t["name"] + "()"   # "positive(x:)" keeps its own
                 p("\t%s: %s.%s" % (r["name"], t["class"].split(".")[-1], n))
@@ -2026,7 +3498,14 @@ def fetch_platform(args):
 def parse(argv):
     a = {"xctestrun": None, "products": None, "app": None, "bundles": [], "runner": None, "spm": None, "only": [],
          "skip": [], "targets": [], "platform": None, "out": None, "json": None, "junit": None, "timeout": 1800.0,
-         "verbose": False, "quiet": False, "coverage": False, "no_recording": False, "result_bundle": None}
+         "verbose": False, "quiet": False, "coverage": False, "no_recording": False, "result_bundle": None,
+         "built": False, "build_log": None, "xcodebuild": None,
+         "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
+         "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
+         "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
+         "parallel_workers": None, "clones_only": False, "collect_diagnostics": "on-failure", "enumerate": False, "enum_style": "hierarchical", "enum_format": "text",
+         "enum_output": "-", "test_language": None, "test_region": None, "record_baselines": False, "baselines_project": None,
+         "console_device": None, "worker_child": False}
     it = iter(argv)
     for x in it:
         k, _, v = x.partition("=") if x.startswith("--") else (x, "", "")
@@ -2062,6 +3541,70 @@ def parse(argv):
             a["json"] = val()
         elif k == "--junit":
             a["junit"] = val()
+        elif k == "--console-device":
+            a["console_device"] = val()
+        elif k == "--worker-child":
+            a["worker_child"] = True
+        elif k == "--record-baselines":
+            a["record_baselines"] = True
+        elif k == "--baselines-project":
+            a["baselines_project"] = val()
+        elif k == "--parallel-testing":
+            a["parallel"] = val().upper() in ("YES", "1", "TRUE") if "=" in x else True
+        elif k == "--parallel-workers":
+            a["parallel_workers"] = int(val())
+        elif k == "--build-only":
+            a["build_only"] = True
+        elif k == "--parallel-clones-only":
+            a["clones_only"] = True
+        elif k == "--collect-test-diagnostics":
+            a["collect_diagnostics"] = val()
+        elif k == "--enumerate-tests":
+            a["enumerate"] = True
+        elif k == "--enumeration-style":
+            a["enum_style"] = val()
+        elif k == "--enumeration-format":
+            a["enum_format"] = val()
+        elif k == "--enumeration-output":
+            a["enum_output"] = val()
+        elif k == "--test-language":
+            a["test_language"] = val()
+        elif k == "--test-region":
+            a["test_region"] = val()
+        elif k == "--multi-child":
+            a["multi_child"] = True
+        elif k == "--serial-destinations":
+            a["serial_destinations"] = True
+        elif k == "--max-concurrent-destinations":
+            a["max_destinations"] = int(val())
+        elif k == "--also-on":
+            a["more_phones"].append(val())
+        elif k == "--only-test-configuration":
+            a["only_config"].append(val())
+        elif k == "--skip-test-configuration":
+            a["skip_config"].append(val())
+        elif k == "--test-iterations":
+            a["iterations"] = int(val())
+        elif k == "--test-repetition-relaunch":
+            a["relaunch"] = True
+        elif k == "--retry-tests-on-failure":
+            a["retry"] = True
+        elif k == "--run-tests-until-failure":
+            a["until_failure"] = True
+        elif k == "--test-timeouts-enabled":
+            a["timeouts"] = val().upper() in ("YES", "1", "TRUE")
+        elif k == "--default-test-execution-time-allowance":
+            a["default_allowance"] = int(float(val()))
+        elif k == "--maximum-test-execution-time-allowance":
+            a["max_allowance"] = int(float(val()))
+        elif k == "--xcodebuild":
+            a["xcodebuild"] = val()
+            if a["xcodebuild"] not in ("test", "test-without-building"):
+                die("--xcodebuild: test or test-without-building")
+        elif k == "--built":
+            a["built"] = True
+        elif k == "--build-log":
+            a["build_log"] = val()
         elif k == "--result-bundle":
             a["result_bundle"] = val()
         elif k == "--timeout":
@@ -2086,50 +3629,263 @@ def parse(argv):
     return a
 
 
+ORIG_ARGV = []
+
+
 def main(argv):
+    global ORIG_ARGV
+    ORIG_ARGV = list(argv)
     if argv and argv[0] == "fetch-platform":
         return fetch_platform(argv[1:])
     a = parse(argv)
+    blog = None
+    if a["build_log"]:
+        try:
+            with open(a["build_log"]) as f:
+                blog = json.load(f)
+        except (OSError, ValueError) as e:
+            die("--build-log %s: %s" % (a["build_log"], e))
+        if blog.get("status") == "failed":
+            return build_failed(a, blog)
     if not (a["xctestrun"] or a["app"] or a["bundles"] or a["runner"] or a["spm"]):
         die("nothing to run\n" + USAGE)
+    phones = [None] + list(a["more_phones"])   # None: the device x86sim picked (X86SIM_DEVICE)
+    a["multi"] = len(phones) > 1 or a["multi_child"] or a["worker_child"]
+    first_dev = os.environ.get("X86SIM_DEVICE")
+    if len(phones) > 1 and not a["serial_destinations"]:
+        return concurrent_destinations(argv, a, phones)
+    results = []
+    for ph in phones:
+        if ph is not None:
+            dev = device_path(ph)
+            if not dev:
+                die("no device %s" % ph)
+            os.environ["X86SIM_DEVICE"] = dev
+            x86config._cfg = None   # config.sh again, for this device
+            if "simctl" in sys.modules:   # simctl binds its device's data dir when imported
+                import importlib
+                importlib.reload(sys.modules["simctl"])
+        b = dict(a)
+        if ph is not None and a["out"]:
+            b["out"] = "%s-%s" % (a["out"].rstrip("/"), ph)
+        s, run, root = run_on_device(b, blog)
+        results.append((s, run, root))
+    if first_dev is not None:
+        os.environ["X86SIM_DEVICE"] = first_dev
+        x86config._cfg = None
+    summaries = [r[0] for r in results]
+    s = summaries[0]
+    if a["result_bundle"]:
+        import xcresult
+        try:
+            if len(summaries) > 1:   # one action per device, as xcodebuild with several -destination
+                xcresult.write_many(summaries, a["result_bundle"], results[0][2])
+            else:
+                xcresult.write(s, a["result_bundle"], results[0][2])
+            for x in summaries:
+                x["result_bundle"] = os.path.abspath(a["result_bundle"])
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+            print("x86sim test: result bundle not written: %s" % e, file=sys.stderr)
+    if a["json"] == "-":
+        json.dump(s if len(summaries) == 1 else summaries, sys.stdout, indent=1)
+        print()
+    elif a["json"]:
+        with open(a["json"], "w") as f:
+            json.dump(s if len(summaries) == 1 else summaries, f, indent=1)
+    if a["multi_child"] or a["worker_child"]:
+        pass   # one of several destinations / a parallel worker on a clone: the parent reports
+    elif len(summaries) == 1:
+        report(s, a["quiet"], a["xcodebuild"])
+    else:
+        merged = dict(s, targets=[t for x in summaries for t in x["targets"]], _multi=True,
+                      result="passed" if all(x["result"] == "passed" for x in summaries) else "failed")
+        if a["xcodebuild"]:
+            report(merged, a["quiet"], a["xcodebuild"])
+        else:
+            for x in summaries:
+                report(x, a["quiet"])
+    if any(x.get("start_error") for x in summaries):
+        return 70   # xcodebuild's exit status for it
+    if all(x.get("enumeration") for x in summaries):
+        return 0   # (-enumerate-tests: nothing ran)
+    if not all(x["targets"] for x in summaries):
+        return 2
+    return 0 if all(x["result"] == "passed" for x in summaries) else 1
+
+
+def strip_args(argv, drop_with_value, drop=()):
+    """argv without the options named (and their values)"""
+    out, it = [], iter(argv)
+    for x in it:
+        k = x.split("=", 1)[0]
+        if k in drop_with_value:
+            if "=" not in x:
+                next(it, None)
+            continue
+        if k in drop:
+            continue
+        out.append(x)
+    return out
+
+
+def concurrent_destinations(argv, a, phones):
+    """Several devices at once, as xcodebuild tests its destinations (at most --max-concurrent-destinations, Xcode's
+    -maximum-concurrent-test-simulator-destinations, default 4): an x86sim test of each device in its own process
+    (--multi-child: xcodebuild's per-destination lines, its results.json), then one result bundle and the closing
+    lines over all of them"""
+    import concurrent.futures
+    devs = [os.environ.get("X86SIM_DEVICE")] + [device_path(p) for p in phones[1:]]
+    for p, d in zip(phones, devs):
+        if not d:
+            die("no device %s" % p)
+    work = tempfile.mkdtemp(prefix="dests-", dir=x86config.get("X86SIM_SCRATCH"))
+    base = strip_args(argv, ("--also-on", "--result-bundle", "--json", "--junit", "--out", "--max-concurrent-destinations"))
+    limit = a["max_destinations"] or 4
+    if a["xcodebuild"] and not a["quiet"]:
+        print("Testing on multiple destinations concurrently. Note that it is not possible to run tests in parallel on "
+              "individual destinations in this mode. Pass -disable-concurrent-destination-testing instead to allow tests "
+              "to run in parallel on each destination, but have the destinations run serially.Maximum concurrent test "
+              "device destinations is unlimited. (Adjust this with -maximum-concurrent-test-device-destinations.) "
+              "Maximum concurrent test simulator destinations is set to %d. (Adjust this with "
+              "-maximum-concurrent-test-simulator-destinations.)" % limit, flush=True)
+
+    def one(i):
+        js = os.path.join(work, "%d.json" % i)
+        cmd = [sys.executable, os.path.abspath(__file__)] + base + ["--multi-child", "--json", js]
+        if a["out"]:
+            cmd += ["--out", a["out"] if i == 0 else "%s-%s" % (a["out"].rstrip("/"), phones[i])]
+        subprocess.run(cmd, env=dict(os.environ, X86SIM_DEVICE=devs[i]))
+        try:
+            with open(js) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=limit) as ex:
+        summaries = list(ex.map(one, range(len(devs))))
+    shutil.rmtree(work, ignore_errors=True)
+    missing = [p or "the first device" for p, x in zip(phones, summaries) if x is None]
+    summaries = [x for x in summaries if x is not None]
+    if missing:
+        print("x86sim test: no results from %s" % ", ".join(missing), file=sys.stderr)
+    if not summaries:
+        return 2
+    if a["result_bundle"]:
+        import xcresult
+        try:
+            products = None
+            if a["xctestrun"]:
+                products = load_xctestrun(a["xctestrun"], a["products"])[0]
+            failed_start = [x for x in summaries if x.get("start_error")]
+            if failed_start:   # Xcode's bundle of a run that failed to start: one action, no destination
+                xcresult.write(failed_start[0], a["result_bundle"], products)
+            elif len(summaries) > 1:
+                xcresult.write_many(summaries, a["result_bundle"], products)
+            else:
+                xcresult.write(summaries[0], a["result_bundle"], products)
+            for x in summaries:
+                x["result_bundle"] = os.path.abspath(a["result_bundle"])
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+            print("x86sim test: result bundle not written: %s" % e, file=sys.stderr)
+    if a["json"]:
+        if a["json"] == "-":
+            json.dump(summaries, sys.stdout, indent=1)
+            print()
+        else:
+            with open(a["json"], "w") as f:
+                json.dump(summaries, f, indent=1)
+    if any(x.get("start_error") for x in summaries):   # (the same selection on each device: Xcode's one error)
+        report(next(x for x in summaries if x.get("start_error")), a["quiet"], a["xcodebuild"])
+        return 70
+    ok = all(x["result"] == "passed" for x in summaries) and not missing
+    merged = dict(summaries[0], targets=[t for x in summaries for t in x["targets"]], _multi=True,
+                  result="passed" if ok else "failed")
+    if a["xcodebuild"]:
+        report(merged, a["quiet"], a["xcodebuild"])
+    else:
+        for x in summaries:
+            report(x, a["quiet"])
+    return 0 if ok else 1
+
+
+def record_run_baselines(a, run, s):
+    """--record-baselines: the run's performance metrics as the project's baselines (record_baselines())"""
+    proj = a.get("baselines_project")
+    if not proj and a.get("xctestrun"):
+        try:
+            with open(a["xctestrun"], "rb") as f:
+                d = plistlib.load(f)
+            md = d.get("__xctestrun_metadata__") or {}
+            ci = md.get("ContainerInfo") or d.get("ContainerInfo") or {}
+            if md.get("SweetPadSourceRoot") and ci.get("ContainerName"):
+                proj = os.path.join(md["SweetPadSourceRoot"], ci["ContainerName"] + ".xcodeproj")
+        except (OSError, ValueError, plistlib.InvalidFileException):
+            pass
+    if not proj or not os.path.isdir(proj):
+        print("x86sim test: --record-baselines needs the project (--baselines-project P.xcodeproj)", file=sys.stderr)
+        return
+    code, pid = run.device_ids()
+    for t in s["targets"]:
+        if any(x.get("metrics") for x in t["tests"]):
+            d = record_baselines(proj, t["name"], t["tests"], code, pid)
+            if d:
+                s.setdefault("baselines", []).append(d)
+                if not a["quiet"]:
+                    print("x86sim test: %s: baselines set in %s (rebuild to use them)" % (t["name"], d), file=sys.stderr)
+            else:
+                print("x86sim test: %s: no target of that name in %s" % (t["name"], proj), file=sys.stderr)
+
+
+def device_path(name):
+    """a device by name (as x86sim names them: var/device-a64-<name>), folder or path"""
+    for c in (name, os.path.join(ROOT, "var", name), os.path.join(ROOT, "var", "device-a64-" + name)):
+        if os.path.isdir(c) and os.path.exists(os.path.join(c, "runtime")):
+            return os.path.realpath(c)
+    return None
+
+
+def run_on_device(a, blog):
+    """The run on one device (X86SIM_DEVICE): its summary, written as results.json and junit.xml"""
     run = Runner(a)
     try:
         if a["xctestrun"]:
             root, targets = load_xctestrun(a["xctestrun"], a["products"])
         elif a["spm"]:
             root, targets = spm_targets(a, run.plat)
+            if a.get("build_only"):   # (xcodebuild build-for-testing of a package: built, nothing runs)
+                sys.exit(0)
         else:
             root, targets = explicit_targets(a)
     except (RuntimeError, OSError, plistlib.InvalidFileException) as e:
         die(str(e))
+    if a["multi"] and a["xcodebuild"] and not a["quiet"] and not a["worker_child"]:
+        print("Testing started", flush=True)
     s = run.run(root, targets)
+    if s.get("start_error"):   # xcodebuild's error line names the .xctestrun's project and scheme
+        import xcresult
+        info = xcresult.xctestrun_info({"xctestrun": a["xctestrun"]}, root) if a["xctestrun"] else {}
+        s["project_name"], s["scheme_name"] = info.get("project"), info.get("scheme")
+    if a["built"] or blog:
+        s["build"] = "succeeded"   # the result bundle's build action (xcodebuild test built the products)
+    if blog:
+        s["build_log"], s["build_issues"] = blog.get("log"), blog.get("issues") or []
+    s["collect_diagnostics"] = a["collect_diagnostics"]
     if a.get("spm_project"):   # the package: the .xcresult's project and scheme, as Xcode names them
+        s.setdefault("container", "workspace")   # (Xcode tests a package as a workspace)
         s.setdefault("project", a["spm_project"])
+    if a["record_baselines"]:
+        record_run_baselines(a, run, s)
     with open(os.path.join(run.out, "results.json"), "w") as f:
         json.dump(s, f, indent=1)
     x = junit(s)
     with open(os.path.join(run.out, "junit.xml"), "w") as f:
         f.write(x)
-    if a["junit"]:
+    if a["junit"] and not a["multi"]:
         with open(a["junit"], "w") as f:
             f.write(x)
-    if a["result_bundle"]:
-        import xcresult
-        try:
-            xcresult.write(s, a["result_bundle"], root)
-            s["result_bundle"] = os.path.abspath(a["result_bundle"])
-        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
-            print("x86sim test: result bundle not written: %s" % e, file=sys.stderr)
-    if a["json"] == "-":
-        json.dump(s, sys.stdout, indent=1)
-        print()
-    elif a["json"]:
-        with open(a["json"], "w") as f:
-            json.dump(s, f, indent=1)
-    report(s, a["quiet"])
-    if not s["targets"]:
-        return 2
-    return 0 if s["result"] == "passed" else 1
+    if a["multi"] and a["xcodebuild"] and not a["quiet"] and not a["worker_child"]:
+        if not s.get("start_error"):
+            print("Testing %s on '%s'" % ("passed" if s["result"] == "passed" else "failed", s["phone"]), flush=True)
+    return s, run, root
 
 
 if __name__ == "__main__":

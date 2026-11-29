@@ -125,6 +125,7 @@ static void openViaLS(NSURL* url, NSString* u) {
 //              authorization SPI to locationd; other services: TCC)
 //   addmedia   {paths}: PHPhotoLibrary performChangesAndWait: creationRequestForAssetFrom{Image,Video}AtFileURL:
 //   spawn      {path, args, env, stdout, stderr}: run a program in the device (simctl spawn), see spawnProgram
+//   kill       {pid, signal}: signal a process in the device (default SIGKILL)
 static NSString* home_;
 
 static void answer(NSString* rid, NSDictionary* r) {
@@ -156,6 +157,10 @@ static NSDictionary* spawnProgram(NSDictionary* q) {
 		NSString* s = @(*e); NSRange r = [s rangeOfString:@"="];
 		if (r.location != NSNotFound) env[[s substringToIndex:r.location]] = [s substringFromIndex:r.location + 1];
 	}
+	// x86Sim: this job's OS_ACTIVITY_MODE=disable (every launchd job's here, mksimdevice.py) is not the program's: it
+	// silences os_log's DT mode too, so a spawned xctest's NSLog / os_log / Logger lines went nowhere (Apple's
+	// simctl spawn and Xcode's xctest launch have none)
+	if ([env[@"OS_ACTIVITY_MODE"] isEqual:@"disable"]) [env removeObjectForKey:@"OS_ACTIVITY_MODE"];
 	[env addEntriesFromDictionary:q[@"env"] ?: @{}];
 	NSString* out = devPath(q[@"stdout"] ?: @"tmp/x86sim-spawn.out"), *err = devPath(q[@"stderr"] ?: q[@"stdout"] ?: @"tmp/x86sim-spawn.out");
 	unlink([out stringByAppendingString:@".exit"].UTF8String);
@@ -540,6 +545,11 @@ static void request(NSString* rest) {
 	else if ([c isEqual:@"xpcping"]) r = xpcPing(q[@"service"]);
 	else if ([c isEqual:@"addmedia"]) r = addMedia(q[@"paths"]);
 	else if ([c isEqual:@"spawn"]) r = spawnProgram(q);
+	else if ([c isEqual:@"kill"]) {   // x86Sim: {pid, signal}: a test process past its time allowance (x86sim test)
+		int pid = [q[@"pid"] intValue], sig = q[@"signal"] ? [q[@"signal"] intValue] : SIGKILL;
+		r = pid > 1 && kill(pid, sig) == 0 ? @{ @"ok": @YES } :
+		    @{ @"ok": @NO, @"error": [NSString stringWithFormat:@"kill %d: %s", pid, strerror(errno)] };
+	}
 	else if ((r = devctlRequest(c, q))) {}
 	else r = @{ @"ok": @NO, @"error": [NSString stringWithFormat:@"unknown cmd %@", c] };
 	answer(rid, r);

@@ -73,3 +73,43 @@ extension Event.ConsoleOutputRecorder {
         return record(event, in: context)
     }
 }
+
+// x86sim test --enumerate-tests (xcodebuild -enumerate-tests): the bundle's Swift Testing tests, listed without running
+// them through Testing's own tools-integration entry point (swt_abiv0_getEntryPoint with "listTests", the ABI the
+// Swift extension and other tools use): each test record ({"kind": "test", "payload": {"kind": "function" | "suite",
+// "name", "id", ...}}) one JSON line of the file. Called by libsimshim (X86SIM_XCTEST_ENUMERATE) before XCTest runs
+// anything; 1 when the listing ran.
+private typealias EntryPoint = @convention(thin) @Sendable (
+    _ configurationJSON: UnsafeRawBufferPointer?,
+    _ recordHandler: @escaping @Sendable (_ recordJSON: UnsafeRawBufferPointer) -> Void
+) async throws -> Bool
+
+private final class Box: @unchecked Sendable { var ok = false }
+
+@_cdecl("x86sim_swt_list")
+public func x86simSwtList(_ path: UnsafePointer<CChar>) -> Int32 {
+    guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "swt_abiv0_getEntryPoint") else { return 0 }
+    typealias Get = @convention(c) () -> UnsafeRawPointer
+    let entry = unsafeBitCast(unsafeBitCast(sym, to: Get.self)(), to: EntryPoint.self)
+    let fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+    guard fd >= 0 else { return 0 }
+    defer { close(fd) }
+    let done = DispatchSemaphore(value: 0), box = Box()
+    Task.detached {
+        let config = Array(#"{"listTests":true,"verbosity":-1}"#.utf8)
+        let cfg = UnsafeMutableRawBufferPointer.allocate(byteCount: config.count, alignment: 1)
+        cfg.copyBytes(from: config)
+        defer { cfg.deallocate() }
+        _ = try? await entry(UnsafeRawBufferPointer(cfg)) { rec in
+            guard let base = rec.baseAddress, rec.count > 0 else { return }
+            lock.lock()
+            _ = write(fd, base, rec.count)
+            _ = write(fd, "\n", 1)
+            lock.unlock()
+        }
+        box.ok = true
+        done.signal()
+    }
+    _ = done.wait(timeout: .now() + 60)
+    return box.ok ? 1 : 0
+}

@@ -18,7 +18,8 @@ P=$X86SIM_SCRATCH/apps/XCTestDemo-products$([ "$linux" = 1 ] && echo -linux)$([ 
 if [ "$build" = 1 ] && [ "$linux" = 1 ]; then
 	declare -A sdk=([ios]=iphonesimulator [tvos]=appletvsimulator [watchos]=watchsimulator [xros]=xrsimulator)
 	declare -A dest=([ios]=iOS [tvos]=tvOS [watchos]=watchOS [xros]=visionOS)
-	W=$X86SIM_SCRATCH/apps/XCTestDemo-linux-src; rm -rf "$W" "$P"; mkdir -p "$W"
+	# a source copy per platform: its objects stay for dsymutil (a thrown error's line), as the products do
+	W=$X86SIM_SCRATCH/apps/XCTestDemo-linux-src$([ "$plat" = ios ] || echo "-$plat"); rm -rf "$W" "$P"; mkdir -p "$W"
 	cp -r "$(dirname "$0")/XCTestDemo.xcodeproj" "$(dirname "$0")"/XCTestDemo* "$W/"
 	(cd "$W" && PATH="$X86SIM_ROOT/external/omarchy-apple-dev/linux-bin:$PATH" xcodebuild -project XCTestDemo.xcodeproj \
 		-scheme XCTestDemo -sdk "${sdk[$plat]}" -destination "generic/platform=${dest[$plat]} Simulator" \

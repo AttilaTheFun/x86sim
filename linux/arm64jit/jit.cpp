@@ -1493,7 +1493,8 @@ std::string where(u64 a) {
 void guest_backtrace(GuestThread &t) {
     u64 fp = t.x(29);
     logf("  lr %#lx %s", (unsigned long)t.x(30), where(t.x(30)).c_str());
-    for (int k = 0; k < 24 && fp > 0x10000 && !(fp & 7); k++) {
+    // x86Sim: deep enough to reach main (x86sim test names a crash's frame as Xcode does: the main executable's)
+    for (int k = 0; k < 128 && fp > 0x10000 && !(fp & 7); k++) {
         u64 ret = GuestThread::rd<u64>(fp + 8);
         logf("  #%d %#lx %s", k, (unsigned long)ret, where(ret).c_str());
         u64 next = GuestThread::rd<u64>(fp);
