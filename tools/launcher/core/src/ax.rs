@@ -2238,6 +2238,24 @@ pub fn scroll_to(inst: &Instance, target: &str, direction: &str, max_steps: u32,
     for step in 0..=max_steps {
         let snap = snapshot(inst, SnapOpts::default())?;
         if let Some(e) = find_all_q(&snap, &t, 2).into_iter().find(|e| !e.offscreen && !e.covered) {
+            // a scroll can stop with the element at the very top or bottom, under a navigation bar or a bottom bar
+            // that its frame does not show as covering it: a tap there hit the bar (Settings' General at y 114:
+            // the list scrolled to the top instead, ~1 in 3). Brought to the middle first (a vertical scroll only).
+            let sp = snap.space_of(&e);
+            let (cx, cy) = e.center(sp.size);
+            let (lo, hi) = (0.15 * sp.size.1, 0.85 * sp.size.1);
+            if (direction == "up" || direction == "down") && (cy < lo || cy > hi) && e.frame[3] < 0.5 * sp.size.1 {
+                let to = sp.size.1 / 2.0;
+                let x = cx.clamp(0.06 * sp.size.0, 0.94 * sp.size.0);
+                let (a, b) = if cy < lo { (lo, (lo + to - cy).min(hi)) } else { (hi, (hi - (cy - to)).max(lo)) };
+                drag(inst, sp, (x, a), (x, b), 400, 250);
+                settle(inst, Duration::from_millis(250), Duration::from_millis(2500));
+                let s2 = snapshot(inst, SnapOpts::default())?;
+                if let Some(e2) = find_all_q(&s2, &t, 2).into_iter().find(|e| !e.offscreen && !e.covered) {
+                    let did = format!("@{} {} {} is on screen after {step} scroll(s)", e2.r, e2.role, e2.label.as_deref().map(quote).unwrap_or_default());
+                    return Ok(outcome(inst, did, before, after));
+                }
+            }
             let did = format!("@{} {} {} is on screen after {step} scroll(s)", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default());
             return Ok(outcome(inst, did, before, after));
         }
