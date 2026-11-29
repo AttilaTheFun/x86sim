@@ -235,7 +235,7 @@ Remaining gaps here are optional depth.
 | UserNotificationsUI | I | content-extension-controller, content-extension-registered, input-expand-content-extension | done (Apple's simulator expands a notification of the extension's category (long look) but never launches the content extension) | P3 |
 | VideoSubscriberAccount | ITV | access-status-user-accounts, manager | done (no TV-provider service in the simulator (checkAccessStatus -5, user account update 4099)) | P1 |
 | VisionKit | V | analyzer-scanner-support, image-analyzer-live-text | done (Apple's visionOS simulator analyzes but reads no text; no camera scanners) | P7 |
-| WatchConnectivity | IWV | session-activate | W: [a] transfers need a paired iPhone + watch (two devices booted at once on each side); the watch-only app gets no session state (no paired device (iOS/visionOS); watch-only app on watchOS) | P3 |
+| WatchConnectivity | IWV | session-activate | done (transfers between a paired iPhone + watch: tests/apps/x86wcpair with `x86sim pair`, = Apple's paired 27.2 simulators; the sdkcov watch app is watch-only: no session state, as Apple's) | P3 |
 | WeatherKit | ITWV | service-answer, service-answers | done (needs a team-signed WeatherKit entitlement; auth service absent in sim runtimes) | P5 |
 | WiFiAware | I | unsupported-capabilities | done (no Wi-Fi Aware radio) | P5 |
 | _AVKit_GroupActivities | V | playback-coordinator-no-session | done (needs a SharePlay session (FaceTime)) | P1 |

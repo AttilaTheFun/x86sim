@@ -74,6 +74,7 @@ x86sim pbcopy "text"                          # pbpaste; --host: the Linux clipb
 x86sim locale --language fr-CA --locale fr_CA # also: timezone Europe/Paris, keychain reset
 x86sim fidelity fast                          # 3x iPhone at 2x + reduced effects (high: native)
 x86sim erase work                             # back to new; clone work work2 copies it (device off)
+x86sim pair my-watch work                     # as simctl pair (prints the pair); unpair, pair_activate, list pairs
 
 x86sim tap 200 400                            # also: swipe, pinch, type, key, home, lock, crown
 x86sim --phone work snapshot                  # the screen as text (see "Agents" below); --phone on any command

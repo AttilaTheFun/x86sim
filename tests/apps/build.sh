@@ -10,7 +10,8 @@ X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}
 . "$X86SIM_ROOT/build/mac-env.sh"
 . "$X86SIM_ROOT/tests/apps/platform.sh"
 A=$X86SIM_ROOT/tests/apps; OUT=$X86SIM_SCRATCH/apps; mkdir -p "$OUT"
-names=${*:-$(cd "$A" && ls -d x86*/ | tr -d /)}
+# (an app with its own build.sh, e.g. x86wcpair's iPhone + watch pair, is built by that)
+names=${*:-$(cd "$A" && for d in x86*/; do [ -f "$d/build.sh" ] || echo "${d%/}"; done)}
 for n in $names; do
 	echo "== $n" >&2
 	tar cf - -C "$A" common.swift "$n" | mac "set -e; W=\$(mktemp -d /tmp/x86app.XXXXXX); cd \$W; tar xf -

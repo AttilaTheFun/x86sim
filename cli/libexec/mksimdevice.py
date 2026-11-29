@@ -320,13 +320,16 @@ def main():
     os.makedirs(angels)
     for job in jobs:
         if "=" in job:
-            # x86Sim: label=program[|arg|...|mach:<service name>|env:K=V]: extra arguments; mach: entries become MachServices
+            # x86Sim: label=program[|arg|...|mach:<service name>|env:K=V|load]: extra arguments; mach: entries become
+            # MachServices; load: RunAtLoad even with MachServices (com.x86sim.pairsimhost: it holds a Mach service and
+            # must also start at boot)
             label, program = job.split("=", 1)
             parts = program.split("|")
             program, extra = parts[0], parts[1:]
+            load = "load" in extra
             # x86Sim: env:K=V entries become EnvironmentVariables
             envs = dict(a[4:].split("=", 1) for a in extra if a.startswith("env:"))
-            args = [a for a in extra if not a.startswith("mach:") and not a.startswith("env:")]
+            args = [a for a in extra if not a.startswith("mach:") and not a.startswith("env:") and a != "load"]
             mach = {a[5:]: True for a in extra if a.startswith("mach:")}
             log = darling(data + "/var/log/" + label + ".log")
             # xpcproxy_sim prefixes program paths with the runtime root: climb exactly back out of it
@@ -336,7 +339,7 @@ def main():
             # (fpsim2host's NSXPCListener checks in; fileproviderd asks for it when Files opens): it ran at every
             # idle home (~7 MB) where Apple's simulator runs nothing of the kind
             job_plist = {"Label": label, "ProgramArguments": [program] + args,
-                         "RunAtLoad": not mach, "StandardOutPath": log, "StandardErrorPath": log,
+                         "RunAtLoad": load or not mach, "StandardOutPath": log, "StandardErrorPath": log,
                          # X86SIM_KEEPALIVE=1: respawn every 10 s (to attach debuggers)
                          "KeepAlive": os.environ.get("X86SIM_KEEPALIVE") == "1", "ThrottleInterval": 10}
             if mach:
@@ -351,6 +354,11 @@ def main():
             # x86Sim: the runtime's developer jobs (testmanagerd for XCTest / XCUITest, the xctest feature), which
             # CoreSimulator loads from <runtime>/Developer/Library/LaunchDaemons on a Mac
             src = os.path.join(RUNTIME, "Developer/Library/LaunchDaemons", job + ".plist")
+        for nano in ("NanoLaunchDaemons", "NanoLaunchDaemonsAltAccount"):
+            # x86Sim: the paired-watch jobs (appconduitd, companionappd, ...), which CoreSimulator loads from these
+            # directories of the runtime (iOS: NanoLaunchDaemons, watchOS: NanoLaunchDaemonsAltAccount)
+            if not os.path.exists(src):
+                src = os.path.join(RUNTIME, "System/Library", nano, job + ".plist")
         if not os.path.exists(src):
             src, dst = os.path.join(RUNTIME, "System/Library/LaunchAngels", job + ".plist"), angels
         with open(src, "rb") as f:
@@ -358,6 +366,9 @@ def main():
             # X86SIM_FF_SKIP=label,...: leave these jobs' feature-flag conditionals to launchd_sim (experiments)
             if job not in os.environ.get("X86SIM_FF_SKIP", "").split(","):
                 plist = resolve_feature_flags(plist)
+        # the Nano jobs ship Disabled: CoreSimulator enables the ones it loads
+        if "/NanoLaunchDaemons" in src:
+            plist.pop("Disabled", None)
         # launchd_sim's system domain never leaves bootstrap mode here (on a Mac something,
         # presumably CoreSimulator, ends it), so system-only jobs are loaded into the user
         # domain instead, where all lookups from the device's jobs resolve.
@@ -367,7 +378,10 @@ def main():
         # RunAtLoad / KeepAlive (true, or SuccessfulExit) starts eagerly at boot runs whether anything uses it or not
         # (assistantd, locationd, identityservicesd, ids_simd, navd, revisiond, amsaccountsd: ~100 MB each
         # here). Those become on-demand, except what the home screen itself needs (EAGER). X86SIM_EAGER=1: Apple's.
-        if os.environ.get("X86SIM_EAGER") != "1" and job not in EAGER and plist.get("MachServices"):
+        # X86SIM_EAGER_JOBS=label,...: these stay eager too (boot-a64.sh: appconduitd on a paired iPhone / watch, which
+        # syncs the watch apps' install state between the two from boot on, as on a Mac)
+        eager = EAGER | set(filter(None, os.environ.get("X86SIM_EAGER_JOBS", "").split(",")))
+        if os.environ.get("X86SIM_EAGER") != "1" and job not in eager and plist.get("MachServices"):
             plist.pop("RunAtLoad", None)
             ka = plist.get("KeepAlive")
             if ka is True or (isinstance(ka, dict) and "SuccessfulExit" in ka):

@@ -35,6 +35,14 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"phone": phone, "preset": {"type": "string", "enum": ["fast", "high"]}}}}),
         json!({"name": "sim_record_video", "description": "Record the running device's screen to an MP4 (simctl io recordVideo). action=start begins recording into path and returns at once (it ends by itself after max_secs, default 300); action=stop finishes the file and answers its path, length (secs) and size; action=status says whether it is recording and for how long. Without action: records for secs seconds (default 5, max 300) and answers when done.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["start", "stop", "status"]}, "path": {"type": "string"}, "secs": {"type": "number"}, "max_secs": {"type": "number"}, "codec": {"type": "string", "enum": ["h264", "hevc"]}}}}),
+        json!({"name": "sim_pair", "description": "Pair an Apple Watch device with an iPhone device (simctl pair): answers the pair's UUID; it becomes the iPhone's active pair. They pair at their next boot; with both booted, WatchConnectivity / IDS work between them (WCSession paired, the watch app installed). A watch is in one pair at most.",
+               "inputSchema": {"type": "object", "properties": {"watch": {"type": "string"}, "phone": {"type": "string"}}, "required": ["watch", "phone"]}}),
+        json!({"name": "sim_unpair", "description": "Remove a pair (simctl unpair); the devices drop the pairing at their next boot.",
+               "inputSchema": {"type": "object", "properties": {"pair": {"type": "string"}}, "required": ["pair"]}}),
+        json!({"name": "sim_pair_activate", "description": "Make a pair its iPhone's active one (simctl pair_activate); the iPhone's other pairs become inactive. Applies at the next boot.",
+               "inputSchema": {"type": "object", "properties": {"pair": {"type": "string"}}, "required": ["pair"]}}),
+        json!({"name": "sim_pairs", "description": "The watch/iPhone pairs (simctl list pairs): each pair's UUID, active, connected (both booted and linked), its watch and iPhone.",
+               "inputSchema": {"type": "object", "properties": {}}}),
         json!({"name": "sim_screenshot", "description": "The running device's newest frame as a PNG (simctl io screenshot); returns the path.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "path": {"type": "string"}}, "required": ["path"]}}),
     ]
@@ -106,6 +114,15 @@ pub fn wait_bounded(mut c: std::process::Child, limit: std::time::Duration) -> a
     Ok(std::process::Output { status, stdout: join(t1), stderr: join(t2) })
 }
 
+/// cli/x86sim CMD ARGS for the commands that name no single device (pair, unpair, pair_activate, list pairs)
+fn x86sim_nodev(cmd: &str, args: &[String]) -> anyhow::Result<String> {
+    let out = Command::new(repo_root().join("cli/x86sim")).arg(cmd).args(args).current_dir(repo_root()).stdin(std::process::Stdio::null()).output()?;
+    let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
+    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    anyhow::ensure!(out.status.success(), "{}", if err.is_empty() { text } else { err });
+    Ok(text)
+}
+
 /// A value that becomes a positional argument of cli/x86sim: one starting with '-' would be read as an option
 fn positional(what: &str, v: String) -> anyhow::Result<String> {
     anyhow::ensure!(!v.starts_with('-'), "{what} {v:?}: can't start with '-'");
@@ -138,6 +155,17 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             let freed = rtdelete::delete(&plan, all)?;
             Ok(json!({"deleted": plan.dir, "label": plan.label, "all": all, "freed_bytes": freed, "phones_on_it": plan.devices}))
         })(),
+        "sim_pair" => (|| {
+            let w = positional("watch", s(a, "watch").unwrap_or_default())?;
+            let p = positional("phone", s(a, "phone").unwrap_or_default())?;
+            x86sim_nodev("pair", &[w, p]).map(|t| json!({"pair": t}))
+        })(),
+        "sim_unpair" | "sim_pair_activate" => (|| {
+            let id = positional("pair", s(a, "pair").unwrap_or_default())?;
+            let cmd = if name == "sim_unpair" { "unpair" } else { "pair_activate" };
+            x86sim_nodev(cmd, &[id.clone()]).map(|_| json!({"pair": id, "done": cmd}))
+        })(),
+        "sim_pairs" => x86sim_nodev("list", &["pairs".into(), "--json".into()]).and_then(|t| Ok(serde_json::from_str::<Value>(&t)?)),
         // destructive: only on a phone the caller named, never the "only running device" / configured default
         "sim_erase" | "sim_clone" | "sim_keychain_reset" if a["phone"].as_str().or(a["device"].as_str()).is_none_or(|s| s.is_empty()) => {
             Err(anyhow::anyhow!("{name} needs phone: name the device it acts on (phones_list)"))
