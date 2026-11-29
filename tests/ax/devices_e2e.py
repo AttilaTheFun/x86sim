@@ -2,8 +2,8 @@
 """x86Sim: end-to-end checks of the device and app tools (round 2) through x86sim-mcp:
 
   delete   sim_add_device + sim_start a scratch device, sim_delete refuses it running, deletes it with stop=true:
-           its folder, state dir, prefix and ring are gone; the overlay's root-owned work folder is reported (or
-           removed with --privileged, which needs a person at the password dialog)
+           its folder, state dir, prefix and ring are gone; the overlay's root-owned work folder is gone too
+           (Darling's launcher removes it), or with a Darling from before `remove-workdir`, reported
   state    app_state of the test app (tests/apps/x86forms): not running, then launched (its pid, foreground,
            memory), sent to the background by Home, terminated (last exit SIGKILL); without bundle_id: running apps
   abort    why an app died: dyld refusing x86dyldfail (a missing symbol) and x86forms calling abort_with_reason
@@ -30,6 +30,19 @@ from mcp_e2e import Mcp  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 APP = "com.x86sim.test.x86forms"
+
+
+def launcher_removes_workdirs():
+    """Whether the installed Darling launcher is setuid root and has `darling remove-workdir` (its usage names it)"""
+    import subprocess
+    b = os.path.join(ROOT, "darling-prefix/bin/darling")
+    try:
+        st = os.stat(b)
+        if st.st_uid != 0 or not st.st_mode & 0o4000:
+            return False
+        return "remove-workdir" in subprocess.run([b], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10).stderr
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 class Run:
@@ -75,8 +88,14 @@ class Run:
         left = (st or {}).get("left") or []
         dirs = [p for p in removed if re.search(r"device-a64-|run-a64-|a64prefix-[^/]*$", p)]
         self.check("delete: folder, state dir and prefix removed", len(dirs) >= 3 and not any(os.path.exists(p) for p in removed), " ".join(dirs))
-        self.check("delete: the root-owned work folder removed or reported with its command",
-                   all("pkexec rm" in l for l in left), "; ".join(left)[:300])
+        work = [p for p in removed if p.endswith(".workdir")]
+        if launcher_removes_workdirs():
+            # Darling's launcher removes it as root: nothing is left and no password was asked for
+            self.check("delete: the root-owned work folder removed by the launcher", not left and work and not any(os.path.exists(p) for p in work),
+                       "; ".join(left + work)[:300])
+        else:
+            self.check("delete: the root-owned work folder removed or reported with its command",
+                       all("pkexec rm" in l for l in left), "; ".join(left)[:300])
         text, _, err, _ = self.m.call("sim_delete", phone=name)
         self.check("delete: a device that is not there is an error", err, text[:120])
 

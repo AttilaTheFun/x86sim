@@ -1,9 +1,10 @@
 //! Deleting a device from the CLI and the MCP server (`x86sim device delete NAME [--stop]`, `sim_delete`): what
 //! instance::delete removes (the device folder, its own Darling prefix, state dir, frame ring, boot log) plus the
 //! prefix's overlay work folder next to it (`a64prefix-<name>.workdir`). The kernel's overlayfs leaves a root-owned
-//! `private/work` folder in there that the user cannot remove: it goes through pkexec, the privileged helper the
-//! launcher's setup uses, only when asked (`privileged`: a password dialog on the user's desktop), else it is reported
-//! with the command that removes it.
+//! `private/work` folder in there that the user cannot remove: the setuid launcher removes it (`darling
+//! remove-workdir`, which refuses while the prefix's container runs). A Darling installed before that command goes
+//! through pkexec, the privileged helper the launcher's setup uses, only when asked (`privileged`: a password
+//! dialog on the user's desktop), else it is reported with the command that removes it.
 use crate::aot::scratch;
 use crate::instance::{self, Instance, Phase};
 use anyhow::{bail, Context, Result};
@@ -66,14 +67,48 @@ fn safe_workdir(p: &Path) -> bool {
         && p.symlink_metadata().is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
 }
 
-/// Removes the work folder: as the user, then (only `privileged`) as root through pkexec
+/// Whether the installed launcher is setuid root and has `darling remove-workdir`: its usage text (printed for no
+/// arguments, before it looks at any prefix) names it. An older launcher would take the word for a program to run.
+fn launcher_removes_workdirs() -> bool {
+    use std::os::unix::fs::MetadataExt;
+    static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *HAS.get_or_init(|| {
+        let bin = crate::setup::darling_bin();
+        let setuid = std::fs::metadata(&bin).is_ok_and(|m| m.uid() == 0 && m.mode() & 0o4000 != 0);
+        setuid
+            && Command::new(&bin).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).output().is_ok_and(|o| String::from_utf8_lossy(&o.stderr).contains("remove-workdir"))
+    })
+}
+
+/// Removes the work folder as root through the setuid launcher. DPREFIX names the prefix the folder belongs to
+/// (gone already, or not: the launcher does not look at it).
+fn launcher_remove_workdir(w: &Path) -> Result<()> {
+    let pre = w.to_string_lossy();
+    let pre = pre.strip_suffix(".workdir").context("not a work folder")?;
+    let out = Command::new(crate::setup::darling_bin())
+        .arg("remove-workdir")
+        .env("DPREFIX", pre)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .context("darling remove-workdir")?;
+    anyhow::ensure!(out.status.success(), "darling remove-workdir: {}", String::from_utf8_lossy(&out.stderr).trim());
+    Ok(())
+}
+
+/// Removes the work folder: as the user, then as root through the launcher, else (an older Darling, only
+/// `privileged`) through pkexec
 fn remove_workdir(w: &Path, privileged: bool) -> Result<()> {
     if std::fs::remove_dir_all(w).is_ok() || w.symlink_metadata().is_err() {
         return Ok(());
     }
     anyhow::ensure!(safe_workdir(w), "refusing to remove {} as root: not a prefix work folder in {}", w.display(), scratch().display());
+    if launcher_removes_workdirs() {
+        return launcher_remove_workdir(w);
+    }
     if !privileged {
-        bail!("{} holds a root-owned folder (overlayfs's work dir): remove it with `pkexec rm -rf --one-file-system -- {}` (or pass privileged / --privileged)", w.display(), w.display());
+        bail!("{} holds a root-owned folder (overlayfs's work dir) and the installed Darling predates `darling remove-workdir`: reinstall Darling, or remove it with `pkexec rm -rf --one-file-system -- {}` (or pass privileged / --privileged)", w.display(), w.display());
     }
     let out = Command::new("pkexec").args(["rm", "-rf", "--one-file-system", "--"]).arg(w).stdin(Stdio::null()).output().context("pkexec")?;
     match out.status.code() {

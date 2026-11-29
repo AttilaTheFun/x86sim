@@ -33,8 +33,8 @@ Devices
                        or Apple Watch model takes the newest tvOS / watchOS runtime in runtimes/
   device delete NAME [--stop] [--privileged]
                        delete a device: its folder, state and run folders, prefix and overlay work folder, frame ring;
-                       --stop stops a running one first; --privileged removes the overlay's root-owned work folder
-                       through pkexec (else it is reported with the command; exit 3)
+                       --stop stops a running one first. Darling's launcher removes the overlay's root-owned work
+                       folder; with an older Darling, --privileged does through pkexec (else it is reported; exit 3)
   runtime list [ios|tvos|watchos|all] | url B | fetch B
                        27.x simulator runtimes from Apple (no Mac / Apple ID): fetch downloads build B into runtimes/
   runtime delete B [--all] [--stop] [--yes] [--dry-run] [--json]
