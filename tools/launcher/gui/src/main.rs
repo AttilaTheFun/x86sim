@@ -745,10 +745,16 @@ impl eframe::App for App {
             ctx.request_repaint_after(Duration::from_millis(500));
         }
         // a new phone's first boot can stall on iOS's app database (known; the second boot works): restart it once
+        // (once: the boot watchdog, x86sim_core::bootwatch, keeps the same record and may have done it already)
         let stalled: Vec<String> = self.status.values().filter(|s| instance::first_boot_stalled(s) && !self.first_boot_retried.contains(&s.id)).map(|s| s.id.clone()).collect();
         for id in stalled {
             self.first_boot_retried.insert(id.clone());
+            let Some(dir) = self.inst(&id).map(|i| i.dir.clone()) else { continue };
             let name = self.inst(&id).map(|i| i.name.clone()).unwrap_or_default();
+            if x86sim_core::bootwatch::restarted_recently(&dir) {
+                continue;
+            }
+            x86sim_core::bootwatch::note_restart(&dir, "first boot idle before its home screen (launcher)");
             self.restart(&id);
             self.say(format!("{name}'s first start stalled while it set up its apps. Restarting it once (this is expected for a new device)."));
         }

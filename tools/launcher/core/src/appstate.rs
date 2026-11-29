@@ -51,6 +51,9 @@ pub struct AppState {
     pub processes: Vec<Proc>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_exit: Option<Exit>,
+    /// not an installed app but a process of the system (SpringBoard, a daemon), found by its launchd label
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub system: bool,
 }
 
 /// Installed apps (simctl listapps --json): bundle id -> its Info (Path, CFBundleExecutable, CFBundleDisplayName ...)
@@ -63,12 +66,12 @@ pub fn installed(inst: &Instance) -> Result<HashMap<String, Value>> {
     Ok(v)
 }
 
-fn read(p: &str) -> String {
+pub(crate) fn read(p: &str) -> String {
     std::fs::read(p).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default()
 }
 
 /// A path inside Darling as the Linux path (simctl.py dview_to_linux)
-fn linux_path(p: &str) -> String {
+pub(crate) fn linux_path(p: &str) -> String {
     for pre in ["/private/Volumes/SystemRoot", "/Volumes/SystemRoot"] {
         if let Some(r) = p.strip_prefix(pre) {
             if r.starts_with('/') {
@@ -79,15 +82,15 @@ fn linux_path(p: &str) -> String {
     p.to_string()
 }
 
-struct Row {
-    ppid: u32,
-    comm: String,
-    ticks: u64,
-    start: u64,
-    state: char,
+pub(crate) struct Row {
+    pub ppid: u32,
+    pub comm: String,
+    pub ticks: u64,
+    pub start: u64,
+    pub state: char,
 }
 
-fn scan() -> HashMap<u32, Row> {
+pub(crate) fn scan() -> HashMap<u32, Row> {
     let mut m = HashMap::new();
     for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
         let Ok(pid) = e.file_name().to_string_lossy().parse::<u32>() else { continue };
@@ -101,7 +104,7 @@ fn scan() -> HashMap<u32, Row> {
 }
 
 /// The phone's processes: its launchd_sim and everything below it (Linux pids)
-fn phone_pids(inst: &Instance, procs: &HashMap<u32, Row>) -> Vec<u32> {
+pub(crate) fn phone_pids(inst: &Instance, procs: &HashMap<u32, Row>) -> Vec<u32> {
     let markers: Vec<String> = inst.dir_forms().iter().map(|d| format!("/Volumes/SystemRoot{d}/data/var/run/launchd_bootstrap.plist")).collect();
     let Some(l) = procs.iter().find(|(p, r)| r.comm == "launchd_sim" && { let c = read(&format!("/proc/{p}/cmdline")); markers.iter().any(|m| c.contains(m)) }).map(|(p, _)| *p) else { return vec![] };
     let mut kids: HashMap<u32, Vec<u32>> = HashMap::new();
@@ -116,7 +119,7 @@ fn phone_pids(inst: &Instance, procs: &HashMap<u32, Row>) -> Vec<u32> {
     out
 }
 
-fn ns_pid(p: u32) -> u32 {
+pub(crate) fn ns_pid(p: u32) -> u32 {
     read(&format!("/proc/{p}/status")).lines().find_map(|l| l.strip_prefix("NSpid:")).and_then(|v| v.split_whitespace().last()).and_then(|v| v.parse().ok()).unwrap_or(p)
 }
 
@@ -176,7 +179,7 @@ fn dirs(inst: &Instance) -> (PathBuf, PathBuf) {
 /// launchd's lines of the phone this boot, lossy text: launchd's own log in the prefix (complete), else the state dir's
 /// copy (boot-a64.sh tails it only for the boot's first SECS seconds: a launcher boot stops copying early, and exits
 /// after that were missing)
-fn launchd_log(inst: &Instance) -> String {
+pub(crate) fn launchd_log(inst: &Instance) -> String {
     let (state, prefix) = dirs(inst);
     let own = prefix.join(format!("private/var/tmp/com.apple.CoreSimulator.SimDevice.{}/launchd.log", inst.udid));
     let t = read(&own.to_string_lossy());
@@ -262,6 +265,9 @@ fn sample(procs: &HashMap<u32, Row>, pids: &[u32]) -> HashMap<u32, u64> {
 /// The state of one app, or (bundle None) of every app running on the phone
 pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>> {
     let apps = installed(inst)?;
+    if let Some(b) = bundle.filter(|b| !apps.contains_key(*b)) {
+        return Ok(vec![system_state(inst, b)]);
+    }
     let log = launchd_log(inst);
     let hz = unsafe { libc::sysconf(libc::_SC_CLK_TCK) }.max(1) as f64;
     let btime: f64 = read("/proc/stat").lines().find_map(|l| l.strip_prefix("btime ")).and_then(|v| v.trim().parse().ok()).unwrap_or(0.0);
@@ -310,10 +316,33 @@ pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>>
                 e
             }),
             bundle_id: b,
+            system: false,
         });
     }
     out.sort_by(|a, b| a.bundle_id.cmp(&b.bundle_id));
     Ok(out)
+}
+
+/// A bundle id that is no installed app: a process of the system whose launchd label (or app bundle id) it is,
+/// case-insensitively (com.apple.springboard finds com.apple.SpringBoard), as procs lists them
+fn system_state(inst: &Instance, b: &str) -> AppState {
+    let ps: Vec<crate::procs::GuestProc> = crate::procs::list(inst, None, None)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| p.label.as_deref().is_some_and(|l| l.eq_ignore_ascii_case(b)) || p.bundle_id.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(b)))
+        .collect();
+    AppState {
+        bundle_id: b.to_string(),
+        name: ps.first().map(|p| p.name.clone()),
+        installed: false,
+        running: !ps.is_empty(),
+        system: !ps.is_empty(),
+        processes: ps
+            .iter()
+            .map(|p| Proc { pid: p.pid, host_pid: p.host_pid, state: if p.state == "T" { "suspended".into() } else { "running".into() }, memory_mb: p.rss_mb, cpu_pct: p.cpu_pct, uptime_s: p.uptime_s })
+            .collect(),
+        last_exit: None,
+    }
 }
 
 /// launchd's exit lines of an app's job, oldest first
@@ -400,8 +429,15 @@ pub fn kill_app(inst: &Instance, bundle: &str) -> Result<Vec<u32>> {
 impl AppState {
     pub fn text(&self) -> String {
         let mut s = format!("{}{}: ", self.bundle_id, self.name.as_deref().map(|n| format!(" ({n})")).unwrap_or_default());
-        if !self.installed {
-            s += "not installed";
+        if self.system {
+            s += &self
+                .processes
+                .iter()
+                .map(|p| format!("system process, pid {} {}, {:.0} MB, {:.0}% CPU, up {:.0} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_s))
+                .collect::<Vec<_>>()
+                .join("; ");
+        } else if !self.installed {
+            s += "not installed, and no running process has that launchd label (sim_processes / x86sim ps lists every process)";
         } else if !self.running {
             s += "installed, not running";
         } else {

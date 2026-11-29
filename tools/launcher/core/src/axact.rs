@@ -827,6 +827,7 @@ fn expect_once(snap: &Snapshot, target: &str, x: &Expect) -> (bool, String) {
     }
     let near = match ax::parse_target(target) {
         Target::Text(t) => nearest(snap, &t, 3),
+        Target::Role(r, t) => nearest(snap, &t, 8).into_iter().filter(|e| ax::role_is(&e.role, &r)).take(3).collect(),
         _ => vec![],
     };
     (false, if near.is_empty() { "nothing matches".into() } else { format!("nothing matches; nearest by text: {}", near.iter().map(|e| line(e)).collect::<Vec<_>>().join("; ")) })

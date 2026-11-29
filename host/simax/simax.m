@@ -354,6 +354,28 @@ static void emit_engine(Walk* w, UIView* v, NSUInteger n0, int depth, NSString* 
 	}
 }
 
+// A table / collection view on screen with no cell (simax_lists.m): the list itself, marked empty
+BOOL simax_list_without_cells(UIView* v);
+static void emit_empty_list(Walk* w, UIView* v, int depth, NSString* container) {
+	CGRect f = place(w, to_screen(v, v.bounds));
+	if (!CGRectIntersectsRect(f, w->clip)) return;
+	NSMutableDictionary* d = [NSMutableDictionary dictionary];
+	d[@"oid"] = hex(v);
+	d[@"role"] = @"list";
+	NSString* l = nil;
+	@try { l = str([v accessibilityLabel]); } @catch (id ex) { l = nil; }
+	if (l) d[@"label"] = l;
+	NSString* ident = str(v.accessibilityIdentifier);
+	if (ident) d[@"id"] = ident;
+	d[@"empty"] = @YES;
+	d[@"frame"] = @[ @(round(f.origin.x * 10) / 10), @(round(f.origin.y * 10) / 10), @(round(f.size.width * 10) / 10), @(round(f.size.height * 10) / 10) ];
+	d[@"win"] = @(w->win);
+	d[@"depth"] = @(depth);
+	if (container) d[@"in"] = container;
+	d[@"class"] = NSStringFromClass([v class]);
+	[w->out addObject:d];
+}
+
 static void walk_in(Walk* w, id o, int depth, NSString* container);
 static void walk(Walk* w, id o, int depth, NSString* container) {
 	// a game view: SpriteKit / SceneKit add their named nodes (SpriteKit lists label nodes' text by itself); Unity's
@@ -435,6 +457,7 @@ static void walk_in(Walk* w, id o, int depth, NSString* container) {
 	if (step) [w->path addObject:step];
 	for (id c in kids) walk(w, c, depth + 1, here);
 	if (step) [w->path removeLastObject];
+	if (!leaf && [o isKindOfClass:[UIView class]] && simax_list_without_cells(o)) emit_empty_list(w, o, depth, container);
 }
 
 #if SIMAX_WEB

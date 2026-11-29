@@ -409,11 +409,14 @@ pub fn wait_home(id: &str, secs: u64) -> Result<()> {
             if s.phase == instance::Phase::Running && s.home {
                 return Ok(());
             }
-            if !restarted && instance::first_boot_stalled(s) {
+            // once, and not when the boot watchdog (bootwatch.rs) just did
+            if !restarted && instance::first_boot_stalled(s) && !crate::bootwatch::restarted_recently(&inst.dir) {
                 restarted = true;
+                crate::bootwatch::note_restart(&inst.dir, "first boot idle before its home screen (pool)");
                 crate::sim::restart(&inst.dir)?;
             }
-            if s.phase == instance::Phase::Off && t0.elapsed().as_secs() > 60 {
+            // off for a moment while the watchdog restarts it: still booting
+            if s.phase == instance::Phase::Off && t0.elapsed().as_secs() > 60 && !crate::bootwatch::restarted_recently(&inst.dir) {
                 bail!("{id} stopped while booting (see {})", instance::boot_log(&inst).display());
             }
         }
