@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of finding things on a phone through x86sim-mcp (the phone running):
+"""x86Sim: end-to-end checks of finding things on a phone through x86sim-mcp (the phone running, at its home screen):
 
   procs    sim_processes lists the phone's processes with names, launchd labels, both pids, RSS / PSS and CPU, filtered
            by name or pid and sorted; app_state of com.apple.springboard (no installed app) is the system process
            SpringBoard with its pid; an unknown id says it is neither
+  role     targets with a role: tap role=icon target=Settings opens Settings, wait_for button:General finds the row,
+           a role that does not match is "nothing matches", an unknown role is an error naming the roles
 
-Usage: tests/ax/lookup_e2e.py --phone NAME [--mcp PATH] [--only procs] [--out DIR]
+Usage: tests/ax/lookup_e2e.py --phone NAME [--mcp PATH] [--only procs,role] [--out DIR]
 Exit status: failed checks. Use a phone of your own: the checks open and terminate apps.
 """
 import argparse
@@ -27,6 +29,10 @@ class Run:
         print("%s %s %s" % ("PASS" if ok else "FAIL", name, detail), flush=True)
         if not ok:
             self.fails.append(name)
+
+    def home(self):
+        self.m.call("press", button="home", after="none")
+        self.m.call("wait_for", target="icon:Settings", timeout=30)
 
     # -- procs
     def procs(self):
@@ -51,6 +57,19 @@ class Run:
         text, st, err, _ = self.m.call("app_state", bundle_id="com.example.no.such.thing")
         self.check("procs: an unknown id is neither an app nor a process", "sim_processes" in text and not ((st or {}).get("apps") or [{}])[0].get("running"), text[:200])
 
+    # -- role
+    def role(self):
+        self.home()
+        text, _, err, _ = self.m.call("tap", target="Settings", role="icon")
+        self.check("role: tap role=icon opens the app", not err and "com.apple.Preferences" in text, text[:200])
+        text, _, err, _ = self.m.call("wait_for", target="button:General", timeout=20)
+        self.check("role: wait_for button:General finds the row", not err and 'button "General"' in text, text[:200])
+        text, _, err, _ = self.m.call("expect", target="General", role="switch")
+        self.check("role: a role that does not match finds nothing", err and "nothing matches" in text, text[:200])
+        text, _, err, _ = self.m.call("tap", target="General", role="banana")
+        self.check("role: an unknown role is an error naming the roles", err and "icon, button" in text, text[:200])
+        self.m.call("app_terminate", bundle_id="com.apple.Preferences", after="none")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -65,7 +84,7 @@ def main():
     r = Run(m)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name in ["procs"]:
+        for name in ["procs", "role"]:
             if not only or name in only:
                 getattr(r, name)()
     finally:

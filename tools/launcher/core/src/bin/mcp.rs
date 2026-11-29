@@ -44,6 +44,8 @@ mod mcp_gpu;
 mod mcp_documents;
 #[path = "mcp_parts/hostcheck.rs"]
 mod mcp_hostcheck;
+#[path = "mcp_parts/targets.rs"]
+mod mcp_targets;
 
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
@@ -177,6 +179,7 @@ fn tools() -> Value {
         v.extend(mcp_gpu::tools(&phone));
         v.extend(mcp_documents::tools(&phone));
         v.extend(mcp_hostcheck::tools());
+        v.iter_mut().for_each(mcp_targets::extend_role);
     }
     t
 }
@@ -291,6 +294,9 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     if name == "__test_panic" && std::env::var_os("X86SIM_MCP_TEST_PANIC").is_some() {
         panic!("test panic");
     }
+    // role=icon target=Siri: the target icon:Siri
+    let folded = mcp_targets::apply_role(a)?;
+    let a = folded.as_ref().unwrap_or(a);
     // tools that need the device running: on one that is off they waited for simctl / launchd answers (app_launch
     // 2 min, app_list and app_state 70 s each) before failing; say it is off at once instead
     if NEEDS_RUNNING.contains(&name) {

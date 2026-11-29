@@ -22,7 +22,8 @@ const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
                                        --ocr: also text read from the whole screen's pixels that no element says (large
                                        Metal / game / canvas views with no elements are always read: [ocr] lines)
   find TARGET                          the elements a target matches, best first
-  tap TARGET                           TARGET: @e3 | id:IDENTIFIER | \"label text\" | X Y (points)
+  tap TARGET                           TARGET: @e3 | id:IDENTIFIER | \"label text\" | ROLE:text | X Y (points)
+                                       ROLE: icon, button, link, switch, field, cell, text, control ... (icon:Siri)
   long-press TARGET [--ms N]           (default 800 ms)
   type TEXT [--into TARGET] [--clear] [--submit] [--keys]
                                        into the focused field (as the software keyboard: any text); --submit and a newline in TEXT
