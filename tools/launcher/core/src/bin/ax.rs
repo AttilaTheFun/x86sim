@@ -55,7 +55,9 @@ const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
                                        screen recording in the background (default at most 300 s); stop finishes the
                                        file and prints its path, length and size
   app-state [BUNDLEID]                 installed, running, pid(s), foreground / background / suspended, memory, CPU,
-                                       uptime, last exit; no BUNDLEID: every running app
+                                       uptime, last exit; no BUNDLEID: every running app; a launchd label (no app):
+                                       that system process
+{PS}
   screenshot [OUT.png] [--scale N] [--marks [actionable]] [--target TARGET] [--ocr]
                                        N: divisor (default: the device scale, a picture in points); --marks: every
                                        element outlined with its @ref beside it (actionable: only controls, links,
@@ -120,6 +122,11 @@ fn run() -> Result<()> {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
         return ax_documents::run(&pick(phone.as_deref())?, rest);
+    }
+    if args.get(first).map(String::as_str) == Some("ps") {
+        let phone = (first == 2).then(|| args[1].clone());
+        let rest = args.split_off(first + 1);
+        return x86sim_core::procs::cli(&pick(phone.as_deref())?, rest);
     }
     if args.get(first).map(String::as_str) == Some("gpu") {
         let phone = (first == 2).then(|| args[1].clone());
@@ -196,7 +203,7 @@ fn run() -> Result<()> {
         None => None,
     };
     if args.is_empty() || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-        println!("{}", USAGE.replace("{NET}", ax_net::USAGE).replace("{GPU}", ax_gpu::USAGE).replace("{DOCUMENTS}", ax_documents::USAGE));
+        println!("{}", USAGE.replace("{NET}", ax_net::USAGE).replace("{GPU}", ax_gpu::USAGE).replace("{DOCUMENTS}", ax_documents::USAGE).replace("{PS}", x86sim_core::procs::USAGE));
         return Ok(());
     }
     // device-delete NAME [--stop] [--privileged] (cli/x86sim device delete): the device named, never a default one

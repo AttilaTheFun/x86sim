@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""x86Sim: end-to-end checks of finding things on a phone through x86sim-mcp (the phone running):
+
+  procs    sim_processes lists the phone's processes with names, launchd labels, both pids, RSS / PSS and CPU, filtered
+           by name or pid and sorted; app_state of com.apple.springboard (no installed app) is the system process
+           SpringBoard with its pid; an unknown id says it is neither
+
+Usage: tests/ax/lookup_e2e.py --phone NAME [--mcp PATH] [--only procs] [--out DIR]
+Exit status: failed checks. Use a phone of your own: the checks open and terminate apps.
+"""
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mcp_e2e import Mcp  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+class Run:
+    def __init__(self, m):
+        self.m, self.fails = m, []
+
+    def check(self, name, ok, detail=""):
+        print("%s %s %s" % ("PASS" if ok else "FAIL", name, detail), flush=True)
+        if not ok:
+            self.fails.append(name)
+
+    # -- procs
+    def procs(self):
+        text, st, err, dt = self.m.call("sim_processes")
+        ps = (st or {}).get("processes") or []
+        sb = [p for p in ps if p.get("name") == "SpringBoard"]
+        self.check("procs: lists the phone's processes", not err and len(ps) > 30, "%d in %.1f s" % (len(ps), dt))
+        ok = sb and sb[0].get("label") == "com.apple.SpringBoard" and sb[0]["pid"] != sb[0]["host_pid"] and sb[0]["pss_mb"] > 0 and sb[0]["rss_mb"] >= sb[0]["pss_mb"]
+        self.check("procs: SpringBoard with its label, both pids, RSS and PSS", bool(ok), json.dumps(sb[:1])[:300])
+        text, st, err, _ = self.m.call("sim_processes", filter="backboard")
+        names = {p["name"] for p in (st or {}).get("processes") or []}
+        self.check("procs: filter by part of a name", names == {"backboardd"}, " ".join(sorted(names)))
+        if sb:
+            text, st, err, _ = self.m.call("sim_processes", filter=str(sb[0]["pid"]))
+            self.check("procs: filter by pid", [p["name"] for p in (st or {}).get("processes") or []] == ["SpringBoard"], text[:200])
+        text, st, err, _ = self.m.call("sim_processes", sort="pss", limit=5)
+        v = [p["pss_mb"] for p in (st or {}).get("processes") or []]
+        self.check("procs: sort pss, limit", len(v) == 5 and v == sorted(v, reverse=True) and "first 5 of" in text, str(v))
+        text, st, err, _ = self.m.call("app_state", bundle_id="com.apple.springboard")
+        a = ((st or {}).get("apps") or [{}])[0]
+        self.check("procs: app_state finds SpringBoard by its launchd label", a.get("system") and a.get("running") and sb and a["processes"][0]["pid"] == sb[0]["pid"], text[:200])
+        text, st, err, _ = self.m.call("app_state", bundle_id="com.example.no.such.thing")
+        self.check("procs: an unknown id is neither an app nor a process", "sim_processes" in text and not ((st or {}).get("apps") or [{}])[0].get("running"), text[:200])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--phone", required=True)
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--only", default="")
+    ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-lookup"))
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    log = open(os.path.join(a.out, "mcp-%s.log" % a.phone), "w")
+    m = Mcp(a.mcp, a.phone, log)
+    r = Run(m)
+    only = set(filter(None, a.only.split(",")))
+    try:
+        for name in ["procs"]:
+            if not only or name in only:
+                getattr(r, name)()
+    finally:
+        m.close()
+    print("%d failed: %s" % (len(r.fails), ", ".join(r.fails)))
+    sys.exit(len(r.fails))
+
+
+if __name__ == "__main__":
+    main()

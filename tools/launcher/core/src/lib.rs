@@ -37,6 +37,7 @@ pub mod key;
 pub mod keymap;
 pub mod logs;
 pub mod pool;
+pub mod procs;
 pub mod profile;
 pub mod record;
 pub mod macho;
