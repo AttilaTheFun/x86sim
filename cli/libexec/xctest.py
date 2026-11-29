@@ -2092,6 +2092,15 @@ class Runner:
             ins.insert(0, pl + "/libXCTestBundleInject.dylib")
             env.setdefault("XCInjectBundleInto", "unused")
         ins = [x for x in self.insert.split(":") if x] + [x for x in ins if x not in self.insert.split(":")]
+        # a sanitizer build (Xcode's -enableAddressSanitizer / Thread / UndefinedBehavior): its runtime, which the
+        # build copied into the bundle's (or its host app's) Frameworks, first in the process, as Xcode inserts it
+        # (the xctest tool and the app are not linked with it: "Interceptors are not working")
+        roots = [self.subst(t.get("TestBundlePath") or "", host)] + ([host] if host else [])
+        for r in roots:
+            r = undv(r) if r.startswith(DV) else r
+            for rt in sorted(glob_dirs(os.path.join(r, "Frameworks"), "libclang_rt.*_dynamic.dylib")) if r else []:
+                if dv(rt) not in ins:
+                    ins.insert(0, dv(rt))
         if self.swt:   # Swift Testing's events (simswt): loads the platform's Testing.framework (DYLD_FRAMEWORK_PATH)
             ins.append(dv(self.swt))
         if ins:
@@ -3443,8 +3452,8 @@ def report(s, quiet, action=None):
     if fails or errs:
         p("\nFailing tests:")
         for r, t in fails:
-            if t.get("swift_testing"):   # Swift Testing: as Xcode names it (Suite/test())
-                p("\t%s: %s" % (r["name"], t["identifier"]))
+            if t.get("swift_testing") or t.get("system"):   # Swift Testing: as Xcode names it (Suite/test()); a
+                p("\t%s: %s" % (r["name"], t["identifier"]))          # system failure: its own name
             else:
                 n = t["name"] if t["name"].endswith(")") else t["name"] + "()"   # "positive(x:)" keeps its own
                 p("\t%s: %s.%s" % (r["name"], t["class"].split(".")[-1], n))

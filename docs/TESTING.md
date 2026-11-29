@@ -255,6 +255,12 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   target (as Xcode's bundles are). If that relink fails it runs the one bundle and says so; Swift Testing selections
   and skips then match no test target (XCTest ones still work).
 - **Code coverage** comes from LLVM's tools (`llvm-profdata`, `llvm-cov`), not `xccov`'s own; the counts are the same.
+- **Sanitizers** (the stand-in's `-enableUndefinedBehaviorSanitizer YES`): as on a Mac, with the Darwin SDK's own
+  runtime (`libclang_rt.ubsan_<platform>sim_dynamic.dylib`, linked, copied into the products and inserted into the
+  test process; Swift Build finds it through a clang whose resource directory has the SDK's `lib/darwin`); a C probe's
+  signed overflow and out-of-bounds index are reported with file:line under x86Sim. Address and Thread Sanitizer
+  build and their runtime starts, but their shadow memory does not map under x86Sim's translator yet:
+  `-enableAddressSanitizer` / `-enableThreadSanitizer` are refused with that reason.
 - **Darwin SDKs built before XCTRunner.app was kept** (and before the `-rpath=$ORIGIN` fix) can't build UI-test targets
   or visionOS package tests: rebuild with `x86sim dev setup sdk --xip Xcode.xip`.
 
