@@ -333,6 +333,10 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # forward, mobile documents). Without it PaymentCardReader.fetchPaymentCardReaderStore() threw StoreError 0 and
 # prepareStoreAndForward() serviceConnectionError, where Apple's 27.2 simulator answers StoreError 1 and notAllowed
 # (no Tap to Pay entitlement) (P27_Data.swift func:ProximityReader.p27-requests-reader-answers).
+# appstored (iOS, on demand, sdkcov P27): the App Store daemon, in Apple's simulator; storekitd asks its
+# com.apple.storekitservice to sign in. Without it PaymentMethodBinding(id:) threw PaymentMethodBindingError at once
+# (storekitd: lookup error 3), where Apple's iOS 27.2 simulator shows the "Sign in to Apple Account" alert and the call
+# waits for it (P27_Data.swift func:StoreKit.p27-payments-overlay-answers).
 # itunescloudd (iOS, visionOS, on demand, sdkcov P27): MusicKit's cloud library / token service. Without it
 # MusicDeveloperTokenProvider answered MusicTokenRequestError.unknown and a library add never answered, where Apple's 27.2
 # simulator answers .developerTokenRequestFailed and MPErrorDomain 2 (P27_Services.swift func:MusicKit.p27-requests).
@@ -378,7 +382,7 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 	com.apple.telephonyutilities.callservicesd com.apple.UsageTrackingAgent com.apple.ScreenTimeAgent com.apple.dmd
 	com.apple.videosubscriptionsd com.apple.managedappdistributiond com.apple.shazamd com.apple.backgroundassets.user
 	com.apple.merchantd com.apple.itunescloudd com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd
-	com.apple.intelligencecontextd com.apple.akd"
+	com.apple.intelligencecontextd com.apple.akd com.apple.appstored"
 # slim: campo too (an on-demand angel: nothing runs until Siri is asked for). Without it the slim profile kept the "siri"
 # feature's assistantd but neither the Siri app nor the Siri button brought up Siri (the feature only drops jobs).
 # corespeechd too (Siri's speech capture, on demand + SpringBoard's finishedstartup): without it assistantd's recording
