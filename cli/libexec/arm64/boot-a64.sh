@@ -347,6 +347,10 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # 27.2 simulator answers SFErrorDomain 1 (no such extension) (P27_Services.swift
 # func:SafariServices.p27-blockers-extensions-config). Its notifyd launch events start it once SpringBoard is up
 # (Apple's simulator runs it too); idle ~90 MB RSS (11 MB anonymous), no CPU, pressured exit.
+# akd (iOS, on demand: AuthKit's com.apple.ak.* Mach services): Sign in with Apple. ASAuthorizationAppleIDProvider's
+# request asks it (com.apple.ak.authorizationservices.xpc); without it the request failed at once with
+# ASAuthorizationError 1000 ("Connection init failed at lookup with error 3"), where Apple's 27.2 simulator shows its
+# "Sign in to your Apple Account" alert on a device with no account (tests/apps/x86signin, tests/ax/everyday_e2e.py).
 UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd com.apple.SpringBoard com.apple.sleepd com.apple.TextInput.kbd com.apple.FileCoordination
 	com.apple.usernotificationsd com.apple.InputUI com.apple.assistantd com.apple.assetsd com.apple.geod com.apple.navd com.apple.Maps.mapssyncd
 	com.apple.campo com.apple.FileProvider com.apple.DesktopServicesHelper com.apple.revisiond com.apple.PosterBoard com.apple.financed
@@ -366,7 +370,8 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 	com.apple.linkd com.apple.mediaanalysisd com.apple.mediaanalysisd.service com.apple.translationd
 	com.apple.telephonyutilities.callservicesd com.apple.UsageTrackingAgent com.apple.ScreenTimeAgent com.apple.dmd
 	com.apple.videosubscriptionsd com.apple.managedappdistributiond com.apple.shazamd com.apple.backgroundassets.user
-	com.apple.merchantd com.apple.itunescloudd com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd"
+	com.apple.merchantd com.apple.itunescloudd com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd
+	com.apple.akd"
 UI_SLIM="com.apple.backboardd com.apple.SpringBoard com.apple.TextInput.kbd com.apple.FileCoordination com.apple.InputUI
 	com.apple.assistantd com.apple.sleepd"
 FULLUI="com.apple.chronod"

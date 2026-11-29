@@ -75,3 +75,6 @@ openusd = "0.9"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 zune-jpeg = "0.5"
 zune-core = "0.5"
+# Unicode normalization: names in the Files app's storage matched in any form (documents.rs), labels compared
+# composed (ax.rs: Foundation hands file names out decomposed)
+unicode-normalization = "0.1"
