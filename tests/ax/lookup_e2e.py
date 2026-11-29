@@ -6,8 +6,10 @@
            SpringBoard with its pid; an unknown id says it is neither
   role     targets with a role: tap role=icon target=Settings opens Settings, wait_for button:General finds the row,
            a role that does not match is "nothing matches", an unknown role is an error naming the roles
+  lists    a table / collection view with no cell on screen is listed as a list marked [no cells yet] (the Files app's
+           Recents on a phone without recent files), and the mark is not on a list with rows (Settings)
 
-Usage: tests/ax/lookup_e2e.py --phone NAME [--mcp PATH] [--only procs,role] [--out DIR]
+Usage: tests/ax/lookup_e2e.py --phone NAME [--mcp PATH] [--only procs,role,lists] [--out DIR]
 Exit status: failed checks. Use a phone of your own: the checks open and terminate apps.
 """
 import argparse
@@ -70,6 +72,20 @@ class Run:
         self.check("role: an unknown role is an error naming the roles", err and "icon, button" in text, text[:200])
         self.m.call("app_terminate", bundle_id="com.apple.Preferences", after="none")
 
+    # -- lists
+    def lists(self):
+        self.m.call("app_terminate", bundle_id="com.apple.DocumentsApp", after="none")
+        self.m.call("app_launch", bundle_id="com.apple.DocumentsApp", after="none")
+        text, _, err, _ = self.m.call("wait_for", target="button:Recents", timeout=30)
+        self.m.call("tap", target="button:Recents", after="none")
+        text, _, err, _ = self.m.call("wait_for", target="list:File View", timeout=10)
+        self.check("lists: Files' empty Recents is a list marked [no cells yet]", not err and "[no cells yet]" in text, text[:300])
+        self.m.call("app_terminate", bundle_id="com.apple.DocumentsApp", after="none")
+        self.m.call("app_launch", bundle_id="com.apple.Preferences", after="none")
+        text, _, err, _ = self.m.call("wait_for", target="button:General", timeout=20)
+        self.check("lists: a list with rows carries no mark", not err and "[no cells yet]" not in text, text[:300])
+        self.m.call("app_terminate", bundle_id="com.apple.Preferences", after="none")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -84,7 +100,7 @@ def main():
     r = Run(m)
     only = set(filter(None, a.only.split(",")))
     try:
-        for name in ["procs", "role"]:
+        for name in ["procs", "role", "lists"]:
             if not only or name in only:
                 getattr(r, name)()
     finally:

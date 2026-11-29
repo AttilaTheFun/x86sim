@@ -90,7 +90,11 @@ plain view provides its subviews. Hidden views and `accessibilityElementsHidden`
 
 Roles: `textfield`, `searchfield`, `switch`, `adjustable`, `key`, `tabbar`, `link`, `button`, `heading`,
 `image`, `text`, `icon` (SpringBoard), `node` (a game's object: Engines below), `element` (anything else with a label,
-value or identifier), and the web roles below.
+value or identifier), `list` (below), and the web roles below.
+
+A table or collection view on screen that shows no cell is listed itself, as a `list` with `empty: true`
+(simax_lists.m; the host's line says `[no cells yet]`). Without it, a list whose rows are still loading leaves only the
+bars around it, which reads as an empty page. A list that stays empty looks the same.
 
 ### `focus`: who has the keyboard
 

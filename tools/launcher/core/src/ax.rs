@@ -118,6 +118,9 @@ pub struct El {
     /// text read from the pixels (OCR: ocr.rs), not an accessibility element
     #[serde(skip_serializing_if = "is_false", default)]
     pub ocr: bool,
+    /// a table / collection view on screen that shows no cell (yet): its rows are usually still loading
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub empty: bool,
 }
 
 impl El {
@@ -149,7 +152,7 @@ impl El {
                 s += &format!(" id={i}");
             }
         }
-        for (on, f) in [(!self.enabled, "disabled"), (self.selected, "selected"), (self.focused, "focused"), (self.offscreen, "offscreen"), (self.covered, "covered"), (self.ocr, "ocr")] {
+        for (on, f) in [(!self.enabled, "disabled"), (self.selected, "selected"), (self.focused, "focused"), (self.offscreen, "offscreen"), (self.covered, "covered"), (self.ocr, "ocr"), (self.empty, "no cells yet")] {
             if on {
                 s += &format!(" [{f}]");
             }
@@ -969,6 +972,7 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
                 rot,
                 frame_url: s(&e["frame_url"]),
                 ocr: false,
+                empty: e["empty"].as_bool().unwrap_or(false),
             });
         }
         for p in v["pixels"].as_array().into_iter().flatten() {
@@ -1133,7 +1137,7 @@ impl Target {
 /// The roles a target may name before a colon (the snapshot's roles, docs/protocols/SIMAX.md), and the groups:
 /// `field` (textfield, searchfield), `control` (anything that acts: not text, heading, image, element, webview)
 pub const TARGET_ROLES: &[&str] = &[
-    "icon", "button", "link", "switch", "adjustable", "slider", "textfield", "searchfield", "field", "key", "tabbar", "tab", "cell", "heading", "image", "text", "node", "element", "control",
+    "icon", "button", "link", "switch", "adjustable", "slider", "textfield", "searchfield", "field", "key", "tabbar", "tab", "cell", "heading", "image", "text", "node", "element", "list", "control",
 ];
 
 /// Whether an element of `role` is one a `<want>:` target names
@@ -1196,7 +1200,7 @@ fn layer_rank(l: &str) -> u8 {
 }
 
 fn actionable(role: &str) -> bool {
-    !matches!(role, "text" | "heading" | "image" | "element" | "webview")
+    !matches!(role, "text" | "heading" | "image" | "element" | "webview" | "list")
 }
 
 /// Every element matching a target, best first: on screen, top layer (SpringBoard's alerts over the app), how well
