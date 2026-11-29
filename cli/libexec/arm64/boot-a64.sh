@@ -376,8 +376,10 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 	com.apple.videosubscriptionsd com.apple.managedappdistributiond com.apple.shazamd com.apple.backgroundassets.user
 	com.apple.merchantd com.apple.itunescloudd com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd
 	com.apple.intelligencecontextd com.apple.akd"
+# slim: campo too (an on-demand angel: nothing runs until Siri is asked for). Without it the slim profile kept the "siri"
+# feature's assistantd but neither the Siri app nor the Siri button brought up Siri (the feature only drops jobs).
 UI_SLIM="com.apple.backboardd com.apple.SpringBoard com.apple.TextInput.kbd com.apple.FileCoordination com.apple.InputUI
-	com.apple.assistantd com.apple.sleepd"
+	com.apple.assistantd com.apple.campo com.apple.sleepd"
 FULLUI="com.apple.chronod"
 # FileProvider (Speed 16, on demand: started when Files opens): fileproviderd + the sim2host stand-in (host/fpsim2host) give Files its Browse locations (iCloud Drive, On My iPhone, Recently Deleted). Without them Files only
 # showed Recents. DesktopServicesHelper (Speed 17, on demand): Files lists On My iPhone (the LocalStorage domain, no
