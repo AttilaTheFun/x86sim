@@ -1531,6 +1531,11 @@ extension Registry {
             #endif
             let d = "\(n) SK1 objects; cloud authorization \(cloudStatus); promotion \(promoOrder); custom link eligible \(eligible); advanced commerce: \(acp); payment method binding: \(pmb); \(types.count) types"
             try expect(!eligible && !acp.contains("ok: product") && !pmb.contains("ok: binding"), d)
+            #if os(iOS)
+            // Apple's simulator: storekitd asks appstored (com.apple.storekitservice) to sign in, the "Sign in to Apple
+            // Account" alert comes up and the binding waits for it: no answer
+            try expect(pmb.hasPrefix("no answer"), "payment method binding: \(pmb) (Apple's simulator: no answer in 20 s, a sign-in alert)")
+            #endif
             return d
         })
         #endif

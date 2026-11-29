@@ -1870,9 +1870,7 @@
    "existing_checks": [
     "func:MarketplaceKit.distributor-requirements"
    ],
-   "gaps": [
-    "[b: AppDistributor answers] x86 answers AppDistributor.current at once (\"error Unknown\") / eligibilityRegion nil; Apple never answers (now asserted)"
-   ],
+   "gaps": [],
    "note": "distributor-requirements asserts no answer to AppDistributor.current / eligibilityRegion in 15 s (Apple) + InstallRequirements round trip.",
    "p9": true,
    "package": "P4 Data, cloud, contacts/calendars & commerce",
