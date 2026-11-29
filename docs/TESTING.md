@@ -231,6 +231,12 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   target is refused ("Tests in the target “X” can’t be run because “X” isn’t a member of the specified test plan or
   scheme.", exit 70, a result bundle equal to Xcode's: the action failed to start), a `-skip-testing` of no target
   skips nothing.
+- **Destinations** (the stand-in): the x86Sim devices are its simulators. `-showdestinations` lists them as Xcode lists
+  simulators (`{ platform:iOS Simulator, arch:arm64, id:<UDID>, OS:27.2, name:<name> }`, after the placeholders);
+  `-destination` matches `platform=`, `OS=` (or latest), `id=` (the UDID result bundles give the device) and `name=` (a
+  device's name, else its model: Apple's simulators are named after theirs), a running device first; one that is off
+  is booted, as Xcode boots a simulator; none matching is Xcode's "Unable to find a device matching the provided
+  destination specifier" (exit 70).
 - **`xcodebuild test` in a package's directory** (the stand-in; `-scheme <Package>`): Xcode's "Resolve Package
   Graph" / "Resolved source packages:" lines, then `x86sim test --spm` with the same options (`build-for-testing`:
   the build alone, `x86sim test --spm DIR --build-only`). SwiftPM's build output goes to stderr (Xcode prints its
