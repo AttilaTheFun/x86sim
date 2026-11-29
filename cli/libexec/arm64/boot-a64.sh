@@ -1138,6 +1138,36 @@ cli/libexec/limited.sh env \
 	A64_CMDFILE="$CMDFILE" \
 	A64_PREFETCH_HOT="$([ "${A64_PREFETCH:-1}" != 0 ] && echo "$PF_INNER")" \
 	"$X/cli/libexec/arm64/boot-inner.sh" > "$ST/lsim.out" 2>&1 &)
+# Load 1: the GPU helper comes back if it goes while the phone runs. An mtlvk that ended under a running phone (a stop
+# from another root that did not see the phone using it, a crash, a host OOM) left metalhostd refusing every client
+# for good: backboardd and SpringBoard restarted onto software rendering (backboardd ~2 cores under a scroll load
+# instead of a few % of one) until the phone was rebooted. While this boot's darlingserver runs and names this socket,
+# a watcher (1 s poll) starts a new mtlvk on the same socket when none serves it, inside the 5 s metalhostd retries
+# its connect for after a restart. Every stop path ends mtlvk only when no darlingserver uses it, so the watcher never
+# races them; it ends with the darlingserver. A64_MTLVK_WATCH=0: off. Log: $ST/mtlvk-watch.log.
+if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ -z "${A64_MTLVK_SOCKET:-}" ] && [ "${A64_MTLVK_WATCH:-1}" != 0 ] &&
+   [ -n "${MTLVK_BIN:-}" ] && [ -x "$MTLVK_BIN" ]; then
+	(ds=
+	 for _ in $(seq 180); do
+		for p in /proc/[0-9]*; do
+			[ "$(cat "$p/comm" 2>/dev/null)" = darlingserver ] || continue
+			tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -q "^darlingserver $DPREFIX " && { ds=${p#/proc/}; break; }
+		done
+		[ -n "$ds" ] && break; sleep 1
+	 done
+	 [ -n "$ds" ] || exit 0
+	 while [ "$(cat "/proc/$ds/comm" 2>/dev/null)" = darlingserver ]; do
+		sleep 1
+		a64_mtlvk_live && continue
+		tr '\0' '\n' < "/proc/$ds/environ" 2>/dev/null | grep -qxF "X86SIM_MTLVK_SOCKET=$M.sock" || exit 0
+		sleep 0.3; a64_mtlvk_live && continue   # a boot of this state dir may be starting one right now
+		echo "$(date +%T) mtlvk gone under a running phone (pid $(cat "$M.pid" 2>/dev/null)): starting a new one" >> "$ST/mtlvk-watch.log"
+		rm -f "$M.sock"
+		(setsid "$MTLVK_BIN" "$M.sock" >> "$M.log" 2>&1 < /dev/null & echo $! > "$M.pid")
+		for _ in $(seq 50); do [ -S "$M.sock" ] && break; sleep 0.1; done
+		echo "$(date +%T) mtlvk $(a64_mtlvk_live && echo "up (pid $(cat "$M.pid"))" || echo "did not start")" >> "$ST/mtlvk-watch.log"
+	 done) < /dev/null > /dev/null 2>&1 &
+fi
 # Speed 18: 90 s in, check the chunked AOT image against this runtime / placement / codegen (tools/launcher x86sim-aot
 # status, low priority) and note in $ST/aot-status.txt how many chunks need rebuilding: a translator rebuild with a new
 # CODEGEN_VERSION, a runtime update or a newly placed app no longer silently boots without an image. The launcher
