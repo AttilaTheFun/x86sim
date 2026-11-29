@@ -223,8 +223,11 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
 - **A crashing test**: as Xcode, the test fails ("Crash: <process> at …"), "Restarting after unexpected exit, crash,
   or test timeout; summary will include totals from previous launches." and a new test process runs the tests
   that had not run (libsimshim lists the ones XCTest planned); the bundle has every launch's results, the action log
-  the last process, as Xcode's. Xcode's failure names a frame of the crash report and attaches the report (`.ips`);
-  here it names the test, with no report attached. A test past its execution time allowance (`-test-timeouts-enabled
+  the last process, as Xcode's. The failure names the frame Xcode names ("Crash: xctest at static xctest.main()",
+  "Crash: XCTestDemo at +[XCTFailableInvocation invokeStandardConventionInvocation:completion:]": the main
+  executable's, else the first outside the runtime, the app and the test bundle), and the crash report is attached
+  to it ("Crash Log ….ips", from the translator's stack dump: images, offsets, symbols). The runtime's shared cache
+  has no local symbols here: its frames are named by its exports only (some unnamed, a few by the export before them). A test past its execution time allowance (`-test-timeouts-enabled
   YES`; XCTest notices it, "exceeded execution time allowance of 1 minute") is handled the same way: the process is
   ended, the test fails ("Test exceeded execution time allowance of 1 minute") and the rest run in a new process, as
   Xcode (which also attaches a spindump; none here).

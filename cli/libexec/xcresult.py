@@ -701,7 +701,9 @@ class Writer:
         u = uid("attachment", path)
         ext = os.path.splitext(path)[1]
         idx, au = slot or (0, u)
-        if a.get("type") == "com.apple.dt.xctest.element-snapshot":
+        if a.get("original_name"):   # (a crash report: its own file name, as Xcode keeps it)
+            fn = os.path.basename(path)
+        elif a.get("type") == "com.apple.dt.xctest.element-snapshot":
             fn = "Snapshot_%d_%s" % (idx, au)
         elif slot and "." in name:
             stem, _, sfx = name.rpartition(".")

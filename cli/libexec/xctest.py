@@ -1289,6 +1289,179 @@ def symbol_names(binary, offsets):
     return out + [None] * (len(offsets) - len(out))
 
 
+R_DUMP_FRAME = re.compile(r"^arm64host:\s+#\d+\s+0x[0-9a-f]+\s+(/.+?)\+0x([0-9a-f]+)(?:\s|$)")   # (paths with spaces)
+
+
+def crash_site(log, main_exe):
+    """The frame Xcode 27.2 names in a crashed test's failure ("Crash: <process> at <frame>"), from the translator's
+    stack dump in the test process's output: the first frame in the process's main executable, else the first outside
+    the simulator runtime (dyld shared cache frames), the test bundle and the app (Xcode: the hosted XCTestDemoTests'
+    +[XCTFailableInvocation invokeStandardConventionInvocation:completion:], the xctest tool's static xctest.main()).
+    None without a dump."""
+    try:
+        lines = open(log, errors="replace").read().splitlines()
+    except (OSError, TypeError):
+        return None
+    start = max((i for i, l in enumerate(lines) if "guest exception" in l or "no guest handler" in l), default=None)
+    if start is None:
+        return None
+    frames = [(m.group(1), int(m.group(2), 16)) for m in (R_DUMP_FRAME.match(l) for l in lines[start:start + 200]) if m]
+    main = os.path.realpath(main_exe) if main_exe and os.path.exists(main_exe) else None
+
+    def is_main(p):   # (an app's: the installed copy, "<App>.app/<executable>")
+        return bool(main_exe) and (os.path.realpath(p) == main or p.endswith(main_exe))
+
+    def ours(p):   # x86Sim's own libraries (libsimshim, the translator's), the test bundle, the app
+        return p.startswith(ROOT + "/") or ".xctest/" in p or ".app/" in p
+
+    pick = next((f for f in frames if is_main(f[0])), None) or \
+        next((f for f in frames if not ours(f[0])), None)
+    if not pick:
+        return None
+    sys.path.insert(0, os.path.join(ROOT, "tools/debug"))
+    import bisect
+    import gbt
+    text, syms = gbt.macho_syms(pick[0])
+    i = bisect.bisect_right(syms, (text + pick[1], "\xff")) - 1
+    if i < 0:   # a stripped image: the xctest tool's one Swift entry is the frame Xcode names there
+        return "static xctest.main()" if os.path.basename(pick[0]) == "xctest" else None
+    name = syms[i][1]
+    name = name[1:] if name.startswith("_") and not name.startswith("_$s") else name
+    if name.startswith("_$s") or name.startswith("$s"):
+        name = demangle([name.lstrip("_")]).get(name.lstrip("_"), name)
+    return name
+
+
+def cache_function_starts(cache, mh):
+    """The function start addresses of a dyld shared cache image (LC_FUNCTION_STARTS: ULEB deltas from __TEXT)"""
+    import struct
+    try:
+        ncmds, sz = struct.unpack_from("<II", cache.rd(mh, 32), 16)
+        cmds = cache.rd(mh + 32, sz)
+    except KeyError:
+        return []
+    off, le, text, fs = 0, None, None, None
+    for _ in range(ncmds):
+        c, cs = struct.unpack_from("<II", cmds, off)
+        if c == 0x19:
+            name = cmds[off + 8:off + 24].split(b"\0")[0]
+            vm, _, fo = struct.unpack_from("<QQQ", cmds, off + 24)
+            if name == b"__LINKEDIT":
+                le = vm - fo
+            if name == b"__TEXT":
+                text = vm
+        if c == 0x26:
+            fs = struct.unpack_from("<II", cmds, off + 8)
+        off += cs
+    if not (fs and le is not None and text is not None):
+        return []
+    b, out, a, i = cache.rd(le + fs[0], fs[1]), [], text, 0
+    while i < len(b):
+        v, sh = 0, 0
+        while True:
+            x = b[i]
+            i += 1
+            v |= (x & 0x7f) << sh
+            sh += 7
+            if not x & 0x80:
+                break
+        if v == 0:
+            break
+        a += v
+        out.append(a)
+    return out
+
+
+R_DUMP_ANY = re.compile(r"^arm64host:\s+#-?\d+\s+0x([0-9a-f]+)\s+(?:(/.+?)\+0x([0-9a-f]+)(?:\s|$)|(cache)\s*$)")
+
+
+def crash_ips(log, proc, pid, proc_path, runtime_root, os_version, model_code):
+    """The crash report Xcode attaches to a crashed test's failure (a .ips: its header line, then its JSON body:
+    process, exception, the crashing thread's frames by image, offset and symbol, the images), from the translator's
+    stack dump in the test process's output. None without a dump."""
+    try:
+        lines = open(log, errors="replace").read().splitlines()
+    except (OSError, TypeError):
+        return None
+    start = max((i for i, l in enumerate(lines) if "guest exception" in l or "no guest handler" in l), default=None)
+    if start is None:
+        return None
+    head = lines[start]
+    m = re.search(r"\(insn ([0-9a-f]{8})\)", head)
+    brk = bool(m and m.group(1)[:3] == "d42")   # (brk: Swift's traps, as fatalError / a failed precondition)
+    exc = {"type": "EXC_BREAKPOINT", "signal": "SIGTRAP"} if brk else \
+        {"type": "EXC_CRASH", "signal": "SIGABRT"} if "SIGABRT" in head else {"type": "EXC_BAD_ACCESS", "signal": "SIGSEGV"}
+    sys.path.insert(0, os.path.join(ROOT, "tools/debug"))
+    import bisect
+    import gbt
+    cache = None
+    try:
+        import dscsym
+        cp = os.path.join(runtime_root, "System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64")
+        cache = dscsym.Cache(cp) if os.path.exists(cp) else None
+    except Exception:   # noqa: BLE001 (no cache reader: those frames by address only)
+        cache = None
+    images, frames, exports = [], [], {}
+
+    def image(path, base=0):
+        i = next((k for k, x in enumerate(images) if x["path"] == path), None)
+        if i is None:
+            images.append({"source": "P", "arch": "arm64", "base": base, "name": os.path.basename(path), "path": path})
+            i = len(images) - 1
+        return i
+    pc = re.search(r" at pc 0x([0-9a-f]+) (?:(/.+?)\+0x([0-9a-f]+)|(cache))", head)   # (the crashing frame: its pc)
+    dump = (["arm64host:   #-1 0x%s %s" % (pc.group(1), "cache" if pc.group(4) else "%s+0x%s" % (pc.group(2), pc.group(3)))]
+            if pc else []) + lines[start + 1:start + 300]
+    for l in dump:
+        m = R_DUMP_ANY.match(l)
+        if not m:
+            continue
+        addr = int(m.group(1), 16)
+        sym = None
+        if m.group(2):   # a file: its symbol table
+            path, off = m.group(2), int(m.group(3), 16)
+            text, syms = gbt.macho_syms(path)
+            k = bisect.bisect_right(syms, (text + off, "\xff")) - 1
+            if k >= 0:
+                sym, loc = syms[k][1], text + off - syms[k][0]
+            dev = path.split("/data/", 1)[1] if "/var/device-" in path and "/data/" in path else None
+            fr = {"imageIndex": image("/" + dev if dev else path), "imageOffset": off}
+        elif cache:   # the dyld shared cache: its image, its exports
+            img = cache.image_of(addr)
+            if not img:
+                continue
+            if img[0] not in exports:
+                exports[img[0]] = (cache.exports(img[0])[0], cache_function_starts(cache, img[0]))
+            ex, starts = exports[img[0]]
+            k = bisect.bisect_right(ex, (addr, "\xff")) - 1
+            j = bisect.bisect_right(starts, addr) - 1
+            # named only when the export is the function the address is in (no local symbols in the runtime's
+            # cache: other functions stay unnamed, as in an unsymbolicated report)
+            if k >= 0 and (not starts or (j >= 0 and starts[j] == ex[k][0])):
+                sym, loc = ex[k][1], addr - ex[k][0]
+            fr = {"imageIndex": image(img[1], img[0]), "imageOffset": addr - img[0]}
+        else:
+            continue
+        if sym:
+            fr["symbol"], fr["symbolLocation"] = sym, loc
+        frames.append(fr)
+    names = demangle([f["symbol"].lstrip("_") for f in frames if f.get("symbol", "").startswith(("_$s", "$s"))])
+    for f in frames:
+        n = f.get("symbol")
+        if n and n.startswith(("_$s", "$s")):
+            f["symbol"] = names.get(n.lstrip("_"), n)
+        elif n and n.startswith("_"):
+            f["symbol"] = n[1:]
+    now = time.time()
+    header = {"app_name": proc, "timestamp": time.strftime("%Y-%m-%d %H:%M:%S.00 %z", time.localtime(now)),
+              "bug_type": "309", "os_version": os_version, "name": proc, "incident_id": str(uuid.uuid4()).upper()}
+    body = {"procName": proc, "procPath": proc_path, "pid": pid, "procRole": "Foreground", "version": 2,
+            "modelCode": model_code, "captureTime": time.strftime("%Y-%m-%d %H:%M:%S.0000 %z", time.localtime(now)),
+            "exception": exc, "termination": {"namespace": "SIGNAL", "indicator": "Trace/BPT trap: 5" if brk else exc["signal"]},
+            "faultingThread": 0, "threads": [{"triggered": True, "id": 0, "frames": frames}], "usedImages": images}
+    return json.dumps(header) + "\n" + json.dumps(body, indent=2)
+
+
 def demangle(names):
     """{linkage name: Xcode's name for it} (swift-demangle --simplified: "closure #1 in Known.thrown()"); names it
     does not demangle (C, ObjC) stay as they are."""
@@ -2378,6 +2551,7 @@ class Runner:
         t_wall = time.time()
         res["started"] = round(t_wall, 3)   # the target's real start, for its result bundle's times
         parser = Parser(name)
+        main_exe = None
         rec = None
         if kind == "ui" and t.get("PreferredScreenCaptureFormat", "screenRecording") == "screenRecording" \
                 and not self.a["no_recording"] and shutil.which("ffmpeg"):
@@ -2416,6 +2590,7 @@ class Runner:
                 env["XCTestBundlePath"] = bundle
                 # the test process, as Xcode's action log names it (runnable: what Xcode launched)
                 res["process"], res["runnable"] = "xctest", undv(agent)
+                main_exe = undv(agent)   # (crash_site(): the process's main executable)
                 rel = os.path.relpath(outf, self.data)
                 t_launch = time.time()
                 r = self.simctl.check(self.simctl.request("spawn", path=agent, args=t.get("CommandLineArguments", []),
@@ -2439,6 +2614,7 @@ class Runner:
                 bid, host = self.install(host_local)
                 res["process"] = os.path.basename(app_executable(host_local))
                 res["runnable"] = host_local
+                main_exe = "/%s/%s" % (os.path.basename(host_local.rstrip("/")), os.path.basename(app_executable(host_local)))
                 bundle = self.subst(t["TestBundlePath"], host)
                 if not bundle.startswith(DV):
                     bundle = dv(bundle)
@@ -2505,8 +2681,9 @@ class Runner:
                 where = "%s.%s" % (cur["class"].split(".")[-1], cur["name"] if cur["name"].endswith(")")
                                    else cur["name"] + "()") if cur else None
                 hung = getattr(parser, "hung", None)
+                site = None if hung else crash_site(log, main_exe)
                 parser.finish("Test exceeded execution time allowance of %s" % hung if hung and where else
-                              "Crash: %s at %s" % (res.get("process") or "xctest", where) if where else
+                              "Crash: %s at %s" % (res.get("process") or "xctest", site or where) if where else
                               "the test process exited before XCTest finished (crash? see x86sim logs %s)" % (bid or "xctest"))
                 if parser.tests:
                     res["crashed"] = True
@@ -2586,6 +2763,23 @@ class Runner:
         if os.path.exists(sess):
             os.unlink(sess)
         res["attachments"] = self.attachments(att, parser.tests)
+        crashed = next((x for x in parser.tests if any((f.get("message") or "").startswith("Crash: ")
+                                                       for f in x.get("failures") or [])), None)
+        if crashed and res.get("crashed"):   # Xcode's crash report of it, attached to its failure
+            import xcresult
+            di = xcresult.device_info({"platform": self.plat, "device": self.dev, "runtime": self.rt, "phone": self.phone})
+            ips = crash_ips(log, res.get("process") or "xctest", pid, main_exe, self.rtroot,
+                            "%s %s (%s)" % ({"ios": "iPhone OS"}.get(self.plat, self.plat), di["version"], di["build"]),
+                            di["code"])
+            if ips:
+                d = os.path.join(self.out, "attachments", "%s.%s" % (crashed["class"].split(".")[-1], crashed["name"]))
+                os.makedirs(d, exist_ok=True)
+                p = os.path.join(d, "%s-%s.ips" % (res.get("process") or "xctest", time.strftime("%Y-%m-%d-%H%M%S")))
+                with open(p, "w") as f:
+                    f.write(ips)
+                crashed.setdefault("attachments", []).append({
+                    "name": "kXCTAttachmentLegacyDiagnosticReportData", "path": p, "type": "com.apple.ips",
+                    "from": "issue", "lifetime": "keepAlways", "original_name": True})
         if rec:
             rec.keep(os.path.join(self.out, "attachments"), t.get("SystemAttachmentLifetime", "deleteOnSuccess"))
         res["duration"] = round(time.monotonic() - t0, 3)
