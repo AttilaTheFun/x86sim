@@ -82,9 +82,6 @@ required parts.
 - Apple's simulator MCP server: research what Apple ships (which tool, the transport, and which simctl/CoreSimulator calls
   it makes) and whether its tool names and arguments should be mirrored. x86Sim's own MCP server (x86sim-mcp, 103
   tools, [AGENT-TOOLS.md](AGENT-TOOLS.md)) is independent of it.
-- Scroll wheel in simview (the GTK viewer): on a phone, wheel and touchpad scroll events should scroll the content
-  (as on a Mac simulator: scroll events or a synthesized two-finger pan); today the wheel only turns an Apple Watch's
-  Digital Crown there. The browser view (`x86sim serve`) scrolls with the wheel.
 - Pairing a watch with an iPhone: both devices' `ids_simd` must reach each other's Mach ports, which live in
   different Darling containers.
 - App toolchains that do not build on Linux yet: Bazel `rules_apple` workspaces and Unreal Engine iOS projects
@@ -94,4 +91,5 @@ required parts.
   answer coreaudiod's MIG protocol on `com.apple.audio.audiohald`.
 - Done since this list was started: the software keyboard toggle and Connect Hardware Keyboard (`x86sim keyboard`,
   Apple's Cmd-K / Shift-Cmd-K), clipboard sync (`x86sim pbcopy|pbpaste --host`, `pbsync`), rotation (`x86sim
-  rotate`), the home swipe from the bottom edge (`x86sim swipe home`).
+  rotate`), the home swipe from the bottom edge (`x86sim swipe home`), the scroll wheel and touchpad in simview (the
+  launcher's and the browser view's gestures; cli/libexec/simwheel.py).

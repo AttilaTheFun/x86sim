@@ -6,9 +6,10 @@ window, checked on every tick of the display's frame clock (so up to the display
 spent ~200 ms redrawing each 590x1278 photo image (about 5 fps).
     cli/libexec/simview.py [framebuffer.bgra] [scale-divisor]   (default: 2; the window can be resized)
 Mouse: click/drag = touch; Ctrl+drag = two-finger pinch around the window centre (fingers mirrored through the
-centre); Shift+drag = two-finger pan (fingers 100 px apart at device scale, moving together). Keyboard: typed keys go
-to the simulator's hardware keyboard (host/simhid). F1 or Ctrl+H = home button, F2 = lock button, F3/F4 = volume
-up/down. Input goes through <device data>/simhid.sock (backboardd's SimulatorHID stand-in).
+centre); Shift+drag = two-finger pan (fingers 100 px apart at device scale, moving together); the wheel or a touchpad's
+two-finger scroll scrolls what is under the pointer (an Apple Watch: turns the Digital Crown; cli/libexec/simwheel.py).
+Keyboard: typed keys go to the simulator's hardware keyboard (host/simhid). F1 or Ctrl+H = home button, F2 = lock
+button, F3/F4 = volume up/down. Input goes through <device data>/simhid.sock (backboardd's SimulatorHID stand-in).
 Right of the screen, a column of the launcher's tools: Home, Lock (side button), volume, Siri, Save Screenshot (to
 Pictures), gesture help. The phone's logs are in the launcher (Logs)."""
 import os, threading, socket, struct, sys, time
@@ -25,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 import x86config  # noqa: E402
 import fbring
+import simwheel
 
 here = os.path.dirname(os.path.abspath(__file__))
 src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(x86config.data(), "framebuffer.bgra")
@@ -134,7 +136,7 @@ def initial_size():
     return 1206, 2622
 
 
-state = {"mtime": None, "size": initial_size(), "sock": None, "seq": None, "key": None, "fps": [], "mode": "one", "start": (0, 0)}
+state = {"mtime": None, "size": initial_size(), "sock": None, "seq": None, "key": None, "fps": [], "mode": "one", "start": (0, 0), "dragging": False}
 
 
 def send(line):
@@ -285,7 +287,7 @@ def on_activate(app):
     tool("\ue10e", "Save a screenshot to Pictures", lambda: screenshot())
     sep()
     tool("\ue2ce", "Click the screen to tap, drag to swipe.\nDrag in from an edge for system gestures (Home, Control "
-         "Center, back).\nCtrl + drag to pinch, Shift + drag to scroll with two fingers.\nF1 Home · F2 Lock · F3/F4 volume",
+         "Center, back).\nCtrl + drag to pinch, Shift + drag to scroll with two fingers.\nThe wheel scrolls (on a watch: the Digital Crown).\nF1 Home · F2 Lock · F3/F4 volume",
          lambda: None, live=False)
     def window_size():
         """The phone at half its pixels with its bezel, the gap and the bar, no taller than 75% of the screen the window
@@ -365,6 +367,8 @@ def on_activate(app):
     drag.set_button(1)
 
     def begin(g, x, y):
+        wheel.lift()
+        state["dragging"] = True
         m = g.get_current_event_state()
         state["mode"] = "pinch" if m & Gdk.ModifierType.CONTROL_MASK else "pan" if m & Gdk.ModifierType.SHIFT_MASK else "one"
         state["start"] = (x, y)
@@ -376,21 +380,39 @@ def on_activate(app):
     def end(g, dx, dy):
         emit("up", state["start"][0] + dx, state["start"][1] + dy)
         state["mode"] = "one"
+        state["dragging"] = False
 
     drag.connect("drag-begin", begin)
     drag.connect("drag-update", update)
     drag.connect("drag-end", end)
     pic.add_controller(drag)
 
-    # Platforms 1: the mouse wheel turns an Apple Watch's Digital Crown (host/simhid "crown"; as Apple's Simulator does)
-    if device_model().startswith("Watch"):
-        wheel = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
+    # the mouse wheel / touchpad scroll (cli/libexec/simwheel.py: the launcher's and the browser view's gesture): a
+    # finger dragging the content, an Apple Watch's Digital Crown (as Apple's Simulator), the TV remote's swipes, the
+    # Vision Pro pointer's scroll
+    def platform():
+        m = device_model()
+        return "watchos" if m.startswith("Watch") else "tvos" if m.startswith("AppleTV") else \
+            "xros" if m.startswith("RealityDevice") else "ios"
+    wheel = simwheel.Wheel(send, platform(), GLib.timeout_add, GLib.source_remove)
+    scroller = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.BOTH_AXES)
+    pointer_at = [0.0, 0.0]
+    hover = Gtk.EventControllerMotion()
+    hover.connect("motion", lambda c, x, y: pointer_at.__setitem__(slice(None), [x, y]))
+    hover.connect("enter", lambda c, x, y: pointer_at.__setitem__(slice(None), [x, y]))
+    pic.add_controller(hover)
 
-        def turn(c, dx, dy):
-            send("crown %.2f y" % (dy * float(os.environ.get("X86SIM_CROWN_STEP", "8"))))
+    def scrolled(c, dx, dy):
+        if state["dragging"]:
             return True
-        wheel.connect("scroll", turn)
-        pic.add_controller(wheel)
+        if wheel.finger is None:
+            wheel.platform = platform()   # simview follows a new boot: another kind of device
+        notches = c.get_unit() == Gdk.ScrollUnit.WHEEL
+        wheel.scroll(dx, dy, notches, pointer_at[0], pointer_at[1], pic.get_width(), pic.get_height(), state["size"][0])
+        return True
+    scroller.connect("scroll", scrolled)
+    scroller.connect("scroll-end", lambda c: wheel.end())   # a touchpad's fingers left it
+    pic.add_controller(scroller)
 
     keys = Gtk.EventControllerKey()
 
