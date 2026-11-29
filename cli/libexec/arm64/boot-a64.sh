@@ -351,6 +351,10 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # looks up in every app. Without the job the lookup failed ("unable to create XPCSession for service
 # com.apple.uiintelligencesupport.agent ... No such process" in every app's and hosted test's stderr), where Apple's
 # 27.2 simulator has it loaded and not running (xcodebuild test of XCTestDemo, 2026-11-28). It does not start at boot.
+# akd (iOS, on demand: AuthKit's com.apple.ak.* Mach services): Sign in with Apple. ASAuthorizationAppleIDProvider's
+# request asks it (com.apple.ak.authorizationservices.xpc); without it the request failed at once with
+# ASAuthorizationError 1000 ("Connection init failed at lookup with error 3"), where Apple's 27.2 simulator shows its
+# "Sign in to your Apple Account" alert on a device with no account (tests/apps/x86signin, tests/ax/everyday_e2e.py).
 UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd com.apple.SpringBoard com.apple.sleepd com.apple.TextInput.kbd com.apple.FileCoordination
 	com.apple.usernotificationsd com.apple.InputUI com.apple.assistantd com.apple.assetsd com.apple.geod com.apple.navd com.apple.Maps.mapssyncd
 	com.apple.campo com.apple.FileProvider com.apple.DesktopServicesHelper com.apple.revisiond com.apple.PosterBoard com.apple.financed
@@ -371,9 +375,11 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 	com.apple.telephonyutilities.callservicesd com.apple.UsageTrackingAgent com.apple.ScreenTimeAgent com.apple.dmd
 	com.apple.videosubscriptionsd com.apple.managedappdistributiond com.apple.shazamd com.apple.backgroundassets.user
 	com.apple.merchantd com.apple.itunescloudd com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd
-	com.apple.intelligencecontextd"
+	com.apple.intelligencecontextd com.apple.akd"
+# slim: campo too (an on-demand angel: nothing runs until Siri is asked for). Without it the slim profile kept the "siri"
+# feature's assistantd but neither the Siri app nor the Siri button brought up Siri (the feature only drops jobs).
 UI_SLIM="com.apple.backboardd com.apple.SpringBoard com.apple.TextInput.kbd com.apple.FileCoordination com.apple.InputUI
-	com.apple.assistantd com.apple.sleepd"
+	com.apple.assistantd com.apple.campo com.apple.sleepd"
 FULLUI="com.apple.chronod"
 # FileProvider (Speed 16, on demand: started when Files opens): fileproviderd + the sim2host stand-in (host/fpsim2host) give Files its Browse locations (iCloud Drive, On My iPhone, Recently Deleted). Without them Files only
 # showed Recents. DesktopServicesHelper (Speed 17, on demand): Files lists On My iPhone (the LocalStorage domain, no

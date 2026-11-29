@@ -570,7 +570,7 @@ fn untitled_wheel(inst: &Instance, e: &El, want: &str, info: &Value, before: Opt
     let n = info["rows"].as_u64().unwrap_or(0) as usize;
     let cur = info["row"].as_u64().unwrap_or(0) as usize;
     anyhow::ensure!(n > 0, "set_value @{}: the wheel has no rows", e.r);
-    let w = want.trim().to_lowercase();
+    let w = ax::fold(want.trim());
     let read = || ax::snapshot(inst, SnapOpts::default()).ok().and_then(|s| s.get(&e.r).cloned()).and_then(|x| x.value.or(x.label)).unwrap_or_default();
     let was = read();
     let mut seen = vec![];
@@ -588,7 +588,7 @@ fn untitled_wheel(inst: &Instance, e: &El, want: &str, info: &Value, before: Opt
             ax::settle(inst, Duration::from_millis(100), Duration::from_millis(800));
         }
         let v = if k == 0 { was.clone() } else { read() };
-        let l = v.trim().to_lowercase();
+        let l = ax::fold(v.trim());
         if !l.is_empty() && (l == w || l.starts_with(&format!("{w},")) || l.starts_with(&w)) {
             ask(row, false)?;
             let did = format!("set @{} (picker wheel, row {row} of {n}) from {} to {}", e.r, ax::quote(&was), ax::quote(&v));
@@ -677,7 +677,7 @@ pub struct Expect {
 }
 
 fn norm(s: &str) -> String {
-    s.chars().map(|c| if c.is_whitespace() { ' ' } else { c }).collect::<String>().trim().to_lowercase()
+    ax::fold(s).trim().to_string()
 }
 
 impl Expect {

@@ -11,6 +11,7 @@
 //!   x86sim-aot [--jc DIR] gc                              the cleanup alone (AOT cache 1: appcache.rs)
 //!   x86sim-aot features list|get ID|set ID on|off|preset full|lean|minimal [--device DIR]
 //!   x86sim-aot sim status|start|stop|restart|show [--device DIR|NAME]   status: every phone
+//!   x86sim-aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
 //!   x86sim-aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
 //!   x86sim-aot runtime delete BUILD [--all] [--stop] [--yes] [--dry-run] [--json]   delete an installed OS version
 use anyhow::{bail, Context, Result};
@@ -80,6 +81,14 @@ fn run() -> Result<()> {
             }
             println!("translator codegen {:#x} (from {:?})", st.codegen, st.codegen_source);
             println!("image {} ({})", st.image, if st.image_current { "current" } else if st.image_present { "present, not current" } else { "missing" });
+            if st.image_mb > 0 {
+                println!(
+                    "image code {} MB: {} MB of each process's code cache left for its own code{}",
+                    st.image_mb,
+                    st.process_room_mb,
+                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim-aot build --full trims the image)" } else { "" }
+                );
+            }
             println!(
                 "scope {} budget {} MB; {} chunks: {} up to date, {} stale, {} missing ({} libraries over budget stay lazy); training: {} profiles, {} hot blocks",
                 st.scope, st.budget_mb, st.total, st.up_to_date, st.stale, st.missing, st.dropped, st.training_files, st.hot_blocks
@@ -236,6 +245,18 @@ fn run() -> Result<()> {
                     println!("preset {name} (restart the sim to apply)");
                 }
                 _ => bail!("features list|get|set|preset"),
+            }
+        }
+        "check" => {
+            // can a phone run here, what is missing (core hostcheck.rs; MCP host_check)
+            let r = x86sim_core::hostcheck::run(!args.iter().any(|a| a == "--no-aot"));
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r)?);
+            } else {
+                print!("{}", x86sim_core::hostcheck::text(&r));
+            }
+            if !r.ready {
+                std::process::exit(1);
             }
         }
         "setup" => {

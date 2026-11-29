@@ -153,6 +153,42 @@ pub fn check(inst: &Instance, boot: f64) -> Liveness {
     verdict(&st, now())
 }
 
+/// Does an error read as a phone that did not answer in time (a snapshot, tap, launch or wait that timed out)?
+fn reads_as_timeout(err: &str) -> bool {
+    let l = err.to_lowercase();
+    ["no answer", "timed out", "timeout", "did not answer", "not answering", "busy"].iter().any(|w| l.contains(w))
+}
+
+/// What to say after a tool's error on a phone whose SpringBoard is not answering (it is unresponsive, and how to
+/// restart it): any error once the phone counts as hung (a stuck shell's elements are left out, so a tap there fails
+/// with "nothing matches", not a timeout), an error that reads as a timeout while the shell misses its probes.
+/// `phone`: the name or id the call named; else the one phone that is not off. None when the shell answers.
+pub fn unresponsive_hint(phone: Option<&str>, err: &str) -> Option<String> {
+    let s = match phone {
+        Some(k) => {
+            let inst = crate::instance::find(k)?;
+            crate::instance::summaries(0).into_iter().find(|s| s.id == inst.id)?
+        }
+        None => {
+            let mut up: Vec<_> = crate::instance::summaries(0).into_iter().filter(|s| s.state != "off").collect();
+            if up.len() != 1 {
+                return None;
+            }
+            up.pop()?
+        }
+    };
+    if !s.hung && !(s.responsive == Some(false) && reads_as_timeout(err)) {
+        return None;
+    }
+    let why = if s.hung_reason.is_empty() { String::new() } else { format!(" ({})", s.hung_reason) };
+    Some(format!(
+        "{} is unresponsive: its SpringBoard does not answer{why}{}. Restart it: MCP sim_restart phone={} (or Restart in the launcher)",
+        s.name,
+        if s.hung { "" } else { " right now (it may still be busy)" },
+        s.name
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -194,6 +230,14 @@ mod tests {
         assert!(!v.hung);
         assert_eq!(v.responsive, Some(true));
         assert_eq!(st.sock, Some(PathBuf::from("/s2")));
+    }
+
+    #[test]
+    fn timeouts_are_told_apart() {
+        assert!(reads_as_timeout("snapshot: SpringBoard (pid 88: no answer in 8.0 s)"));
+        assert!(reads_as_timeout("launch com.x: timed out"));
+        assert!(!reads_as_timeout("nothing on screen matches \"OK\""));
+        assert!(unresponsive_hint(Some("no-such-phone-here"), "timed out").is_none());
     }
 
     #[test]
