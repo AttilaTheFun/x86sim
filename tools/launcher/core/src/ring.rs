@@ -53,7 +53,19 @@ pub struct Ring {
     mm: Option<Mmap>,
     ino: Option<(u64, u64)>,
     fx: Option<MmapMut>,
+    stamped: Option<Instant>,
 }
+
+/// Load 1: header offset 48, u64: the wall time (CLOCK_REALTIME ns) until which a reader wants frames. Every read
+/// (seq, latest, latest_with: a viewer, a settle, a screenshot) moves it to now + WANT_AHEAD; while it is past, simfb
+/// publishes a changed screen at most once a second (the newest present is held and published then, or at once when a
+/// reader comes back) instead of copying every frame no one looks at (~20% of backboardd's CPU under load).
+const WANT_AT: usize = 48;
+const WANT_AHEAD: Duration = Duration::from_secs(3);
+/// header offset 56, u64: 1 while simfb holds a newer present unpublished; it publishes it within ~100 ms of a stamp,
+/// so a reader that finds it set waits for that frame (at most HELD_WAIT) before reading pixels
+const HELD_AT: usize = 56;
+const HELD_WAIT: Duration = Duration::from_millis(250);
 
 fn u32_at(b: &[u8], o: usize) -> u32 {
     u32::from_le_bytes(b[o..o + 4].try_into().unwrap())
@@ -64,7 +76,7 @@ fn u64_at(b: &[u8], o: usize) -> u64 {
 
 impl Ring {
     pub fn new(path: &Path) -> Ring {
-        Ring { path: path.to_path_buf(), mm: None, ino: None, fx: None }
+        Ring { path: path.to_path_buf(), mm: None, ino: None, fx: None, stamped: None }
     }
 
     fn open(&mut self) -> bool {
@@ -87,6 +99,39 @@ impl Ring {
         self.mm = Some(mm);
         self.ino = Some(key);
         self.fx = None;
+        self.stamped = None;
+        true
+    }
+
+    /// Marks frames as wanted for the next WANT_AHEAD (at most every 500 ms: one header store, no syscall but the first
+    /// mapping). An older simfb leaves the word alone (it is padding there).
+    fn stamp(&mut self) {
+        if self.stamped.is_some_and(|t| t.elapsed() < Duration::from_millis(500)) || !self.map_header_rw() {
+            return;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+        let until = (now + WANT_AHEAD).as_nanos() as u64;
+        let fx = self.fx.as_mut().unwrap();
+        // SAFETY: an aligned u64 inside the mapped 4 KiB header; simfb only reads it
+        unsafe { (*(fx.as_mut_ptr().add(WANT_AT) as *const std::sync::atomic::AtomicU64)).store(until, std::sync::atomic::Ordering::Relaxed) };
+        self.stamped = Some(Instant::now());
+    }
+
+    /// After a stamp: if simfb holds a newer present, wait for it to be published (stamp first: the hold ends on it).
+    fn take_held(&mut self) {
+        let Some(mm) = self.mm.as_ref() else { return };
+        if u64_at(mm, HELD_AT) == 1 {
+            let seq = u64_at(mm, 32);
+            self.wait(seq, HELD_WAIT);
+        }
+    }
+
+    fn map_header_rw(&mut self) -> bool {
+        if self.fx.is_none() {
+            let Ok(f) = std::fs::OpenOptions::new().read(true).write(true).open(&self.path) else { return false };
+            let Ok(m) = (unsafe { memmap2::MmapOptions::new().len(HDR).map_mut(&f) }) else { return false };
+            self.fx = Some(m);
+        }
         true
     }
 
@@ -94,11 +139,11 @@ impl Ring {
         if !self.open() {
             return 0;
         }
-        let mm = self.mm.as_ref().unwrap();
-        if &mm[..4] != b"SFBR" {
+        if &self.mm.as_ref().unwrap()[..4] != b"SFBR" {
             return 0;
         }
-        u64_at(mm, 32)
+        self.stamp();
+        u64_at(self.mm.as_ref().unwrap(), 32)
     }
 
     pub fn size(&mut self) -> Option<(u32, u32)> {
@@ -113,6 +158,8 @@ impl Ring {
         if !self.open() {
             return None;
         }
+        self.stamp();
+        self.take_held();
         let mm = self.mm.as_ref().unwrap();
         if &mm[..4] != b"SFBR" {
             return None;
@@ -151,6 +198,8 @@ impl Ring {
         if !self.open() {
             return None;
         }
+        self.stamp();
+        self.take_held();
         let mm = self.mm.as_ref().unwrap();
         if &mm[..4] != b"SFBR" {
             return None;
@@ -194,10 +243,8 @@ impl Ring {
     }
 
     fn futex_wait(&mut self, seq: u64, d: Duration) -> bool {
-        if self.fx.is_none() {
-            let Ok(f) = std::fs::OpenOptions::new().read(true).write(true).open(&self.path) else { return false };
-            let Ok(m) = (unsafe { memmap2::MmapOptions::new().len(HDR).map_mut(&f) }) else { return false };
-            self.fx = Some(m);
+        if !self.map_header_rw() {
+            return false;
         }
         let fx = self.fx.as_mut().unwrap();
         let addr = unsafe { fx.as_mut_ptr().add(32) } as *mut u32;

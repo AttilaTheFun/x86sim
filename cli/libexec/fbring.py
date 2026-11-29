@@ -9,6 +9,10 @@ Layout (little-endian), written by simfb in SFBSwapchainSwapSubmit's copy:
       waiting for the GPU), watchdog (copied after 1 s without GPU completion), copied, ready_at_submit, wait_ns
       (sum of submit->GPU-complete waits of copied presents), wait_max_ns, copy_ns (sum of copy times), copy_max_ns, pid
   slot i at 4096 + i*slot_bytes: BGRA rows (stride bytes each).
+  want_ns u64 at 48 (Load 1): CLOCK_REALTIME ns until which a reader wants frames; every read moves it 3 s ahead. Past
+      it, simfb publishes a changed screen at most once a second (it holds the newest present, published then or as
+      soon as a reader comes back) instead of copying frames no one reads. held u64 at 56: 1 while it holds one; a
+      reader that finds it set after its stamp waits (<= 0.25 s) for that frame before reading pixels.
 simfb writes a slot other than the latest, then sets its slot seq and the header's latest/seq. A reader copies the
 latest slot and checks the slot's seq is unchanged afterwards (it only changes once nslots-1 newer frames came).
 Fallback: the old framebuffer.bgra file ({w, h, stride, seq} + rows), which simfb still writes every 2 s.
@@ -48,10 +52,28 @@ class Ring:
         self.ino = (st.st_dev, st.st_ino)
         return True
 
+    def _stamp(self):
+        """Mark frames as wanted for the next 3 s (want_ns at 48), at most every 0.5 s."""
+        now = time.monotonic()
+        if getattr(self, "_stamped", None) == (self.ino, int(now * 2)):
+            return
+        self._stamped = (self.ino, int(now * 2))
+        try:
+            if getattr(self, "_rw", None) is None or self._rw[0] != self.ino:
+                fd = os.open(self.path, os.O_RDWR)
+                try:
+                    self._rw = (self.ino, mmap.mmap(fd, HDR, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE))
+                finally:
+                    os.close(fd)
+            struct.pack_into("<Q", self._rw[1], 48, time.time_ns() + 3_000_000_000)
+        except OSError:
+            pass
+
     def seq(self):
         """Frames published so far (0: no ring)."""
         if not self._open() or self.mm[:4] != b"SFBR":
             return 0
+        self._stamp()
         return struct.unpack_from("<Q", self.mm, 32)[0]
 
     STATS = ("submits", "superseded", "watchdog", "copied", "ready_at_submit", "wait_ns", "wait_max_ns", "copy_ns",
@@ -68,6 +90,11 @@ class Ring:
         (or, with rows_width, h rows of rows_width*4 bytes, cropped)."""
         if not self._open() or self.mm[:4] != b"SFBR":
             return None
+        self._stamp()
+        if struct.unpack_from("<Q", self.mm, 56)[0] == 1:
+            self.wait(struct.unpack_from("<Q", self.mm, 32)[0], 0.25)
+            if not self._open():
+                return None
         mm = self.mm
         nslots, slot_bytes = struct.unpack_from("<II", mm, 8)
         for _ in range(4):
