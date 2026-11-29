@@ -1145,9 +1145,13 @@ cli/libexec/limited.sh env \
 # a watcher (1 s poll) starts a new mtlvk on the same socket when none serves it, inside the 5 s metalhostd retries
 # its connect for after a restart. Every stop path ends mtlvk only when no darlingserver uses it, so the watcher never
 # races them; it ends with the darlingserver. A64_MTLVK_WATCH=0: off. Log: $ST/mtlvk-watch.log.
-if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ -z "${A64_MTLVK_SOCKET:-}" ] && [ "${A64_MTLVK_WATCH:-1}" != 0 ] &&
-   [ -n "${MTLVK_BIN:-}" ] && [ -x "$MTLVK_BIN" ]; then
-	(ds=
+# The helper watched is the one this phone renders through: its own ($M), or the one it shares (A64_MTLVK_SOCKET, another
+# phone's state dir: a new helper there gets that dir's pidfile, so its owner's stops treat it as before). A shared one
+# whose owner's root stopped it as unused took the sharing phone down the same way.
+if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ "${A64_MTLVK_WATCH:-1}" != 0 ] &&
+   [ -n "${X86SIM_MTLVK_SOCKET:-}" ] && [ -n "${MTLVK_BIN:-}" ] && [ -x "$MTLVK_BIN" ]; then
+	(W=${X86SIM_MTLVK_SOCKET%.sock}
+	 ds=
 	 for _ in $(seq 180); do
 		for p in /proc/[0-9]*; do
 			[ "$(cat "$p/comm" 2>/dev/null)" = darlingserver ] || continue
@@ -1158,14 +1162,14 @@ if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ -z "${A64_MTLVK_SOCKE
 	 [ -n "$ds" ] || exit 0
 	 while [ "$(cat "/proc/$ds/comm" 2>/dev/null)" = darlingserver ]; do
 		sleep 1
-		a64_mtlvk_live && continue
-		tr '\0' '\n' < "/proc/$ds/environ" 2>/dev/null | grep -qxF "X86SIM_MTLVK_SOCKET=$M.sock" || exit 0
-		sleep 0.3; a64_mtlvk_live && continue   # a boot of this state dir may be starting one right now
-		echo "$(date +%T) mtlvk gone under a running phone (pid $(cat "$M.pid" 2>/dev/null)): starting a new one" >> "$ST/mtlvk-watch.log"
-		rm -f "$M.sock"
-		(setsid "$MTLVK_BIN" "$M.sock" >> "$M.log" 2>&1 < /dev/null & echo $! > "$M.pid")
-		for _ in $(seq 50); do [ -S "$M.sock" ] && break; sleep 0.1; done
-		echo "$(date +%T) mtlvk $(a64_mtlvk_live && echo "up (pid $(cat "$M.pid"))" || echo "did not start")" >> "$ST/mtlvk-watch.log"
+		a64_mtlvk_live "$W" && continue
+		tr '\0' '\n' < "/proc/$ds/environ" 2>/dev/null | grep -qxF "X86SIM_MTLVK_SOCKET=$W.sock" || exit 0
+		sleep 0.3; a64_mtlvk_live "$W" && continue   # a boot of this state dir may be starting one right now
+		echo "$(date +%T) mtlvk gone under a running phone (pid $(cat "$W.pid" 2>/dev/null), $W.sock): starting a new one" >> "$ST/mtlvk-watch.log"
+		rm -f "$W.sock"
+		(setsid "$MTLVK_BIN" "$W.sock" >> "$W.log" 2>&1 < /dev/null & echo $! > "$W.pid")
+		for _ in $(seq 50); do [ -S "$W.sock" ] && break; sleep 0.1; done
+		echo "$(date +%T) mtlvk $(a64_mtlvk_live "$W" && echo "up (pid $(cat "$W.pid"))" || echo "did not start")" >> "$ST/mtlvk-watch.log"
 	 done) < /dev/null > /dev/null 2>&1 &
 fi
 # Speed 18: 90 s in, check the chunked AOT image against this runtime / placement / codegen (tools/launcher x86sim-aot
