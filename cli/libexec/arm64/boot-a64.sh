@@ -378,8 +378,12 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 	com.apple.intelligencecontextd com.apple.akd"
 # slim: campo too (an on-demand angel: nothing runs until Siri is asked for). Without it the slim profile kept the "siri"
 # feature's assistantd but neither the Siri app nor the Siri button brought up Siri (the feature only drops jobs).
+# corespeechd too (Siri's speech capture, on demand + SpringBoard's finishedstartup): without it assistantd's recording
+# failed at its lookup (kAFAssistantErrorDomain 221) and the Siri button's overlay closed itself ~0.5 s after it came up,
+# often while the button was still held, so presses looked lost until one came up slowly enough to be seen. With it
+# Siri listens (simaudio's input) until its end-of-speech timeout, as on a standard boot. ~30 MB (jetsam keeps it).
 UI_SLIM="com.apple.backboardd com.apple.SpringBoard com.apple.TextInput.kbd com.apple.FileCoordination com.apple.InputUI
-	com.apple.assistantd com.apple.campo com.apple.sleepd"
+	com.apple.assistantd com.apple.campo com.apple.corespeechd com.apple.sleepd"
 FULLUI="com.apple.chronod"
 # FileProvider (Speed 16, on demand: started when Files opens): fileproviderd + the sim2host stand-in (host/fpsim2host) give Files its Browse locations (iCloud Drive, On My iPhone, Recently Deleted). Without them Files only
 # showed Recents. DesktopServicesHelper (Speed 17, on demand): Files lists On My iPhone (the LocalStorage domain, no
