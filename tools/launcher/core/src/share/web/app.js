@@ -853,13 +853,13 @@ function phoneView(id) {
     const volIn = h("input", { type: "range", min: 0, max: 1, step: 0.05, value: volume, title: "Volume (this browser only)", class: "vol", oninput: (e) => setVolume(Number(e.target.value)) });
     micBtn = control ? btn("", canMic ? "Your microphone into the device" : "Needs HTTPS or localhost", () => (mic ? micStop() : micStart())) : null;
     if (micBtn && !canMic) micBtn.disabled = true;
-    const qSel = h("select", { onchange: (e) => { quality = Number(e.target.value); save(); connect(); } }, ["Low", "Medium", "High"].map((l, i) => h("option", { value: i, selected: i === quality, text: l })));
-    const cSel = h("select", { onchange: (e) => { codec = e.target.value; save(); connect(); } },
+    const qSel = h("select", { "aria-label": "Quality", title: "Quality", onchange: (e) => { quality = Number(e.target.value); save(); connect(); } }, ["Low", "Medium", "High"].map((l, i) => h("option", { value: i, selected: i === quality, text: l })));
+    const cSel = h("select", { "aria-label": "Codec", title: "Codec", onchange: (e) => { codec = e.target.value; save(); connect(); } },
       h("option", { value: "h264", text: "H.264" + (canH264 ? "" : " (needs HTTPS)"), selected: codec === "h264", disabled: !canH264 }), h("option", { value: "jpeg", text: "JPEG", selected: codec === "jpeg" }));
-    const fSel = h("select", { onchange: (e) => { fps = Number(e.target.value); save(); connect(); } }, [15, 30, 60].map((f) => h("option", { value: f, selected: f === fps, text: f + " fps" })));
+    const fSel = h("select", { "aria-label": "Frame rate", title: "Frame rate", onchange: (e) => { fps = Number(e.target.value); save(); connect(); } }, [15, 30, 60].map((f) => h("option", { value: f, selected: f === fps, text: f + " fps" })));
     parts.push(fold("av", "Sound and stream", [
-      h("div", { class: "sfield" }, h("div", { class: "sl", text: "Volume (this browser)" }), h("div", { class: "btns" }, volIn, micBtn)),
-      h("div", { class: "sfield" }, h("div", { class: "sl", text: "Picture" }), h("div", { class: "btns" }, qSel, cSel, fSel), stats)]));
+      h("div", { class: "sfield" }, h("div", { class: "sl", text: "Volume", title: "This browser only" }), h("div", { class: "bar" }, volIn, micBtn)),
+      h("div", { class: "sfield" }, h("div", { class: "sl", text: "Picture" }), h("div", { class: "bar even" }, qSel, cSel, fSel), stats)]));
     if (control) parts.push(fold("keys", "Keyboard and mouse", h("div", { class: "kbd" }, ...keyHelp(p).slice(1))));
     side.replaceChildren(...parts.filter(Boolean));
     updateSound();
@@ -883,13 +883,13 @@ function phoneView(id) {
           h("span", { text: ` ${pg.title || "(untitled)"} · ${pg.app}`, title: pg.url }))));
       } catch (e) { list.replaceChildren(h("div", { class: "muted", text: "Web Inspector: " + e.message })); }
     };
-    return h("div", {}, h("div", { class: "btns" }, btn("Find web pages", "Safari pages and inspectable web views, in Web Inspector", find)), list);
+    return h("div", { class: "stack" }, h("div", { class: "btns" }, btn("Find web pages", "Safari pages and inspectable web views, in Web Inspector", find)), list);
   }
   function keyHelp(p) {
-    if (p === "xros") return [h("h4", { text: "Keys" }), ...[["Mouse", "the system pointer: hover, click, drag"], ["Wheel", "scroll where it points"], ["Keys", "the keyboard (click the screen first)"], ["Ctrl+V", "paste"]].flatMap(([a, b]) => [h("b", { text: a }), h("span", { text: b })])];
-    const l = [["Click / drag", "touch"], ["Alt + drag", "pinch / rotate"], ["Shift + drag", "two-finger pan"], ["Wheel", p === "watchos" ? "Digital Crown" : p === "tvos" ? "swipe the remote" : "scroll"], ["Keys", "the device's keyboard (click the screen first)"], ["Ctrl+V", "paste"], ["F1 / F2 / F3 / F4", p === "tvos" ? "TV / play / vol" : "home / lock / vol"]];
+    if (p === "xros") return [h("h4", { text: "Keys" }), ...[["Mouse", "the system pointer: hover, click, drag"], ["Wheel", "scroll where it points"], ["Keys", "the keyboard", "Click the screen first"], ["Ctrl+V", "paste"]].flatMap(([a, b, tip]) => [h("b", { text: a }), h("span", { text: b, title: tip || "" })])];
+    const l = [["Click / drag", "touch"], ["Alt + drag", "pinch / rotate"], ["Shift + drag", "two-finger pan"], ["Wheel", p === "watchos" ? "Digital Crown" : p === "tvos" ? "swipe the remote" : "scroll"], ["Keys", "the device's keyboard", "Click the screen first"], ["Ctrl+V", "paste"], ["F1 / F2 / F3 / F4", p === "tvos" ? "TV / play / vol" : "home / lock / vol"]];
     if (p === "tvos") l.splice(0, 3, ["Arrows, Enter, Esc", "remote: move, select, back"], ["Click", "select"]);
-    return [h("h4", { text: "Keys" }), ...l.flatMap(([a, b]) => [h("b", { text: a }), h("span", { text: b })])];
+    return [h("h4", { text: "Keys" }), ...l.flatMap(([a, b, tip]) => [h("b", { text: a }), h("span", { text: b, title: tip || "" })])];
   }
   // the title bar: Devices / name, model and OS, the state, Start or Stop; the tiles: memory, CPU, uptime (the
   // dashboard's numbers, polled)

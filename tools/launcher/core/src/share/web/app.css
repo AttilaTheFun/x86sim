@@ -26,6 +26,9 @@
   --focus-edge: var(--active); --focus-fill: transparent; --magenta: #c678dd; --orange: #e5995c;
   --bw: 1px; --bw-focus: 1px;
   --h-md: 36px; --h-sm: 32px;                        /* touch sizes; the wide layout drops to the GUI's 28 / 24 */
+  /* the side panel's spacing: between controls in a row, between blocks of a section, a section's edge */
+  --gap: 6px; --gap-2: 10px; --pad: 12px;
+  --fs-s: 11px;                                      /* labels, values in tables, empty states */
   color-scheme: dark;
   font-family: var(--mono); font-size: 13px; line-height: 1.45;
 }
@@ -134,7 +137,8 @@ input[type="range"] { accent-color: var(--accent); }
 
 /* a segmented control (theme::segmented): radios or buttons side by side */
 .seg { display: inline-flex; border: var(--bw) solid var(--edge); border-radius: var(--r); overflow: hidden; background: var(--raised); }
-.seg > .btn { border: 0; border-radius: 0; background: transparent; }
+.seg > .btn { border: 0; border-radius: 0; background: transparent; height: calc(var(--h-md) - 2 * var(--bw)); }
+.seg > .btn.small { height: calc(var(--h-sm) - 2 * var(--bw)); }
 .seg > .btn + .btn, .seg label + label { border-left: 1px solid var(--edge); }
 .seg > .btn.on { background: var(--selected); color: var(--ink); }
 .seg label { display: flex; flex: 1; cursor: pointer; }
@@ -251,17 +255,35 @@ canvas.duo3d { display: block; touch-action: none; outline: none; cursor: pointe
 .quick::-webkit-scrollbar { display: none; }
 .quick .tool { flex: none; width: 40px; height: 40px; }
 .quick .tool .ic { font-size: 20px; }
-/* the inspector (the GUI's right panel): stat tiles, then groups split by hairlines */
-.side { background: var(--canvas); border-top: 1px solid var(--line); padding: 12px 12px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
-.side > * { padding: 12px 0; border-top: 1px solid var(--line); }
+/* the inspector (the GUI's right panel): stat tiles, then groups split by hairlines.
+   One control size in it: every button, select and text field of a section is --h-md tall (small buttons too), so a
+   row of them lines up whatever it mixes. */
+.side { --h-sm: var(--h-md); background: var(--canvas); border-top: 1px solid var(--line); padding: var(--pad) var(--pad) max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.side > * { padding: var(--pad) 0; border-top: 1px solid var(--line); }
 .side > :first-child { padding-top: 0; border-top: 0; }
-.side h4 { margin: 0 0 8px; font-size: 11px; font-weight: 400; color: var(--ink-3); text-transform: lowercase; }
+.side h4 { margin: 0 0 var(--gap); font-size: var(--fs-s); font-weight: 400; color: var(--ink-3); text-transform: lowercase; }
+.side .btn.small { font-size: 12px; }
+.side input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--line); border-radius: var(--r); padding: 7px 10px; min-width: 0; }
-.tile .l { font-size: 11px; color: var(--ink-3); }
+.tile .l { font-size: var(--fs-s); color: var(--ink-3); }
 .tile .v { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.stats { font-size: 11px; color: var(--ink-3); white-space: pre-line; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.btns { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: center; }
+/* a toolbar row: a text field takes the room left, selects shrink to fit, buttons keep their size; a group (.bgrp)
+   wraps as one, to the right end. .even: every control the same width. */
+.bar { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: center; min-width: 0; }
+.bar > input:not([type="range"]):not([type="checkbox"]), .bar > .fill { flex: 1 1 140px; min-width: 0; }
+.bar > select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.bar > select.fill { flex: 1 1 140px; }
+.bar > input[type="range"] { flex: 1 1 120px; min-width: 0; }
+.bar > .btn, .bar > .bgrp { flex: none; }
+.bgrp { display: flex; gap: var(--gap); margin-left: auto; }
+.bar.even > * { flex: 1 1 0; }
+/* one line of quiet text where a list or result would be: nothing yet, nothing matches, reading, an error */
+.lempty { padding: 6px 10px; font-size: var(--fs-s); color: var(--ink-3); }
+.stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.stats { font-size: var(--fs-s); color: var(--ink-3); white-space: pre-line; font-variant-numeric: tabular-nums; }
+.stats:empty { display: none; }
 .kbd { color: var(--ink-3); font-size: 11px; line-height: 1.7; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: baseline; }
 .kbd h4 { grid-column: 1 / -1; }
 .kbd b { font-weight: 400; color: var(--ink-2); white-space: nowrap; }
@@ -269,7 +291,8 @@ canvas.duo3d { display: block; touch-action: none; outline: none; cursor: pointe
 .remote { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 4px; }
 .remote .btn { padding: 0; height: auto; }
 .vol { flex: 1 1 120px; }
-.webpages { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 11px; }
+.webpages { display: flex; flex-direction: column; gap: var(--gap); font-size: var(--fs-s); }
+.webpages:empty { display: none; }
 .webpage { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .webpage span { overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--ink-2); }
 .webpages .muted { white-space: normal; }
@@ -343,25 +366,25 @@ dialog::backdrop { background: var(--scrim); }
   .crumb .back { font-size: 18px; padding: 0 4px; }
   .crumb .badge { font-size: 0; gap: 0; padding: 0 6px; }
 }
-.btns select { min-height: var(--h-sm); }
 .crumb .back:hover { color: var(--ink); }
 
 /* ---------------------------------------------------------------- the launcher's panels (panels.js) */
 /* a fold (theme::fold): the title, a summary while folded, a caret */
 .side > .fold { padding: 0; }
-.fold > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.fold > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  border-radius: var(--r-sm); outline: none; }
+.fold > summary:focus-visible { outline: var(--bw-focus) solid var(--focus-edge); outline-offset: 2px; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary::before { content: "›"; width: 10px; color: var(--ink-3); transition: none; }
 .fold[open] > summary::before { transform: rotate(90deg); }
 .fold > summary:hover .ft { color: var(--ink); }
 .fold .ft { font-weight: 600; color: var(--ink); }
-.fold .sum { margin-left: auto; font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.fbody { padding: 2px 0 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.sim, .feats, .perf { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.sim > .muted:first-child { margin-bottom: -4px; }
-.overview { display: flex; flex-direction: column; gap: 8px; }
+.fold .sum { margin-left: auto; font-size: var(--fs-s); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fbody { padding: 0 0 var(--pad); display: flex; flex-direction: column; gap: var(--gap-2); min-width: 0; }
+.sim, .feats, .perf, .gpus { display: flex; flex-direction: column; gap: var(--gap-2); min-width: 0; }
+.overview { display: flex; flex-direction: column; gap: var(--gap); }
 .kvs { display: flex; flex-direction: column; gap: 2px; }
-.kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px; font-size: 12px; }
+.kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px; font-size: 12px; align-items: start; }
 .kv > :first-child { color: var(--ink-3); }
 .kv > :last-child { color: var(--ink-2); overflow-wrap: anywhere; }
 /* Performance: process, a memory bar, memory, CPU */
@@ -383,14 +406,10 @@ dialog::backdrop { background: var(--scrim); }
 .frow .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .frow .t1 { color: var(--ink); }
 .frow .t2 { font-size: 11px; color: var(--ink-3); }
-.banner { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--raised); }
+.banner { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--raised); }
 .warnmark { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--warn); color: var(--warn); font-size: 10px; display: grid; place-items: center; flex: none; }
-/* Logs: a toolbar, then the lines in a well */
-.logbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.logbar input { flex: 1 1 100%; }
-@media (min-width: 761px) { .logbar input { flex: 1 1 120px; } }
-.logbar select { min-height: var(--h-sm); }
-.logbox { background: var(--well); border: 1px solid var(--line); border-radius: var(--r); height: 360px; overflow: auto; padding: 4px 0; font-size: 11px; overscroll-behavior: contain; }
+/* Logs: a toolbar (.bar), then the lines in a well */
+.logbox { background: var(--well); border: 1px solid var(--line); border-radius: var(--r); height: 360px; overflow: auto; padding: 4px 0; font-size: var(--fs-s); overscroll-behavior: contain; }
 .ll { display: grid; grid-template-columns: 58px 96px minmax(0, 1fr); gap: 0 8px; padding: 1px 10px; white-space: nowrap; }
 .ll:hover { background: var(--hover); white-space: normal; }
 .ll .lt { color: var(--ink-3); overflow: hidden; }
@@ -398,12 +417,32 @@ dialog::backdrop { background: var(--scrim); }
 .ll .lm { overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
 .ll .lm.err { color: var(--crit); }
 .ll .lm.warn { color: var(--warn); }
-.lempty { padding: 8px 10px; }
 @media (max-width: 760px) { .ll { grid-template-columns: 72px minmax(0, 1fr); } .ll .lt { display: none; } }
+/* Network (netpanel.js): the captures, two toolbars, the requests in a well, one request's details */
+.netlist { background: var(--well); border: 1px solid var(--line); border-radius: var(--r); height: 300px; overflow: auto; padding: 4px 0; font-size: var(--fs-s); overscroll-behavior: contain; }
+.nr { display: grid; grid-template-columns: 34px 34px minmax(0, 1fr) 64px; gap: 0 8px; padding: 1px 10px; cursor: pointer; white-space: nowrap; }
+.nr:hover { background: var(--hover); }
+.nr.sel { background: var(--selected); }
+.netlist:focus { outline: none; }
+.netlist:focus-visible { border-color: var(--focus-edge); }
+.nr span { overflow: hidden; text-overflow: ellipsis; }
+.nr .st.bad { color: var(--crit); }
+.nr .st.redir { color: var(--ink-3); }
+.nr .mk { color: var(--cyan, #56b6c2); }
+.nr .du { text-align: right; color: var(--ink-3); }
+.netdetail { background: var(--well); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font-size: var(--fs-s); max-height: 360px; overflow: auto;
+  display: flex; flex-direction: column; gap: var(--gap); }
+.netdetail h5 { margin: 4px 0 -4px; font-size: var(--fs-s); color: var(--ink-3); font-weight: 600; }
+.netdetail pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.netcaps { display: flex; flex-direction: column; gap: var(--gap); }
+.netcaps:empty { display: none; }
+.netcaps .srow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.netmocks:empty { display: none; }
+.nethead { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 /* Simulate: a label over a control, or a label and a switch on one line */
-.sfield { display: flex; flex-direction: column; gap: 6px; }
-.sl { font-size: 11px; color: var(--ink-2); }
-.srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.sfield { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.sl { font-size: var(--fs-s); color: var(--ink-2); }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-2); min-height: var(--h-sm); }
 .segscroll { overflow-x: auto; scrollbar-width: none; }
 .segscroll::-webkit-scrollbar { display: none; }
 .fbody .seg { align-self: flex-start; }
