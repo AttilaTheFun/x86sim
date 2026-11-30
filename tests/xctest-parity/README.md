@@ -76,13 +76,58 @@ Re-run it after a new Xcode or runtime, a fixture change (stale goldens) or a ne
 
 ## Mac-free mode
 
-(in progress) Every Linux run reads x86Sim's bundles with the Mac's xcresulttool today; the aim is to read them on
-Linux, validated against Apple's stored raw bundles: see INVENTORY.md "Result bundles and tools".
+A run needs no Mac: the goldens are in the repo, and x86Sim's bundles are read by **Apple's own xcresulttool** run in
+the phone (`cli/libexec/xcrt.py`, `x86sim xcresulttool`; set up from the user's Xcode.xip by `x86sim dev setup sdk
+--xip`). It is only a reader: nothing x86Sim outputs comes from it. Its output equals the Mac's byte for byte (cmp on a
+summary; the self-check below on whole bundles).
+
+- **Self-check** (every run, `--no-self-check` to skip; `--self-check-only`): Apple's own bundles of the goldens' run,
+  kept in the reference store (`golden/<platform>/store.json` names a content-addressed tarball,
+  `apple-<platform>-<sha12>.tar.xz`: in `~/scratch/xctparity/store`, or fetched from `$XCTPARITY_STORE_URL/<name>`;
+  screen recordings and other payloads over 1 MB cut to their hash and size), are read here the same way and must give
+  the goldens (the Mac's reading of the same bundles). Not read on either side: `xcresulttool metadata get`, which
+  crashes on the Mac for every bundle (SIGTRAP, exit 133).
+- **`--mac`**: also reads x86Sim's bundles with the live Mac's xcresulttool (the readers must agree) and xccov (the
+  coverage report: Xcode's xccov does not run on Linux, see below); without it the coverage report is not compared.
+  The Mac stays the validation reference: final verdicts are taken with `--mac`.
+
+## Apple's binaries and x86Sim's glue
+
+The aim: Apple's binaries do the testing work and produce the output; x86Sim's own code is glue (starting Apple's
+tools with the user's command line and environment, mapping paths between Linux and the phone, passing streams
+through) and stands in for what lives off the phone on a Mac (CoreSimulator / simctl device control, the build on
+Linux). Each piece today, measured:
+
+| piece | who | why |
+|-------|-----|-----|
+| XCTest.framework, XCTestCore, XCUIAutomation, XCTAutomationSupport, XCTestSupport, libXCTestBundleInject, libXCTestSwiftSupport, Testing.framework | Apple (Xcode.xip, via the Darwin SDK) | run as is in the test processes |
+| XCTRunner.app (UI test runners), the `xctest` agent (logic tests) | Apple (Xcode.xip) | as is |
+| testmanagerd, launchd_sim, the app's frameworks | Apple (the simulator runtime) | as is |
+| Main Thread Checker (`libMainThreadChecker.dylib`) | Apple (runtime) | inserted where Xcode's .xctestrun puts it (new) |
+| sanitizer runtimes | Apple (Xcode.xip) | UBSan works; ASan / TSan shadow memory does not map under the translator (docs) |
+| xcresulttool | Apple (Xcode.xip), in a phone | the suite's reader, `x86sim xcresulttool`, the stand-in's `xcrun xcresulttool` |
+| xccov | **ours** (llvm-profdata / llvm-cov in xctest.py) | Xcode's xccov links DVTFoundation, IDEFoundation and XCTHarness (44 Xcode binaries); DVTFoundation hard-links DiskArbitration, the IDE frameworks AppKit and ApplicationServices: macOS-only, not in any simulator runtime (65 of the 108 system libraries of its closure). Needs a macOS userland, below |
+| xcodebuild (its test scheduler, the IDE session, the console, .xctestrun writing, the result bundle writer IDEFoundation, the build log) | **ours**: the stand-in, `x86sim test` (xctest.py), `xcresult.py`, `swiftbuild/xctestrun.py`, `buildlog.py` | xcodebuild links DVTSystemPrerequisites and loads the IDE frameworks at run time: the same macOS-only closure as xccov |
+| the IDE session (XCTest's results, activities, attachments, metrics, Swift Testing events, as Xcode receives them through testmanagerd) | **ours**: libsimshim's XCTest hooks (`simshim_xct.c`), libsimswt, xctest.py's log parsing | x86Sim runs XCTest without an IDE session. A glue that plays Xcode's side of testmanagerd's DTX link (DTXConnectionServices is in the runtime; the protocol is XCTest's own, readable from its headers) would replace these with XCTest's own messages and bring back `XCTestSessionIdentifier`, `reportResultsToIDE` and `testApplicationDependencies`: the largest work item |
+| in-process symbolication of issues (`file:line` XCTest prints) | **ours** (dsymutil / llvm-symbolizer in xctest.py rewriting lines) | XCTest's own symbolication fails here: CoreSymbolication finds no image owner. Fixed half: a guest's `task_info(TASK_DYLD_INFO)` now gives dyld_sim's list (translator); open: dyld's process-info API answers from `task_get_dyld_image_infos` (Darling's two host images). Work item in the translator / Darling |
+| CoreSimulator, simctl | glue (x86Sim's device control, `xcrun simctl` stand-in) | off the phone on a Mac too |
+| the build (Swift Build via sweetpad, SwiftPM) | glue (Linux) | builds the products Apple's test tools run |
+
+**Work items** (what removes custom code):
+1. A macOS userland under x86Sim for Apple's macOS tools (xccov, xcodebuild's engine, IDEFoundation's bundle writer):
+   the arm64e macOS system libraries from a macOS restore image (Apple publishes them without an Apple ID, as the
+   simulator runtimes), the translator taking arm64e (pointer authentication) and the macOS platform, and the
+   Mac-side services those tools talk to (CoreSimulator). With it the stand-in becomes a launcher around Apple's
+   xcodebuild, and xcresult.py, the console reconstruction, xctestrun.py and buildlog.py go.
+2. The IDE-session glue over testmanagerd (DTX): removes simshim_xct.c, libsimswt and the log parsing.
+3. dyld's process info for translated processes: XCTest's own symbolication; removes the symbolizer code.
 
 ## Traps
 
 - Apple's comparison Mac is shared: other sessions' simulators load it; an Apple refresh of all iOS scenarios takes
   about an hour per lane then.
-- `xcresulttool` builds a database inside the bundle on its first read; reading one bundle with several calls at once
-  races that ("database.sqlite3 couldn't be moved"): `collect_mac.py` makes one call first.
+- `xcresulttool` builds a database inside the bundle on its first test-results read; calls in parallel before that race
+  ("database.sqlite3 couldn't be moved"; `get content-availability` does not build it): `collect.py` reads each
+  bundle's summary first.
 - A UI-test scenario runs the device's `xctest` feature (testmanagerd); keep to one booted phone of the suite's.
+- A hung program spawned into a phone blocks its spawn service (later enumerations, xcresulttool reads): restart it.
