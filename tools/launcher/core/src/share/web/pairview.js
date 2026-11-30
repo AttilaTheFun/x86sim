@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   function attach(o) {
-    const { h, withToken, control } = o;
+    const { h, wheelOf, withToken, control } = o;
     let p = o.partner, ws = null, alive = true, retry = 0, busy = false, pending = null, fw = 0, fh = 0, connW = 0;
     const watch = () => p.platform === "watchos";
     const canvas = h("canvas", { class: "screen pairscreen" + (watch() ? " watch" : "") + (control ? "" : " readonly"), width: 198, height: 242, tabindex: control ? "0" : null });
@@ -108,19 +108,13 @@
     const up = (e) => { if (!down) return; down = false; const [x, y] = norm(e); send({ t: "touch", p: "up", x, y }); };
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", up);
-    let wheel = null;
+    // the wheel as the browser gives it: host/simhid makes it the crown (a watch) or a finger dragging the content
     canvas.addEventListener("wheel", (e) => {
       if (!control) return;
       e.preventDefault();
-      const k = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1;
-      if (watch()) { send({ t: "crown", d: e.deltaY * k * 1.2 }); return; }
-      // an iPhone beside its watch: the wheel drags the content, as on its own page
-      const r = canvas.getBoundingClientRect(), dy = e.deltaY * k / r.height;
-      if (!wheel) { wheel = { at: [0.5, 0.5] }; send({ t: "touch", p: "down", x: 0.5, y: 0.5, edge: false }); }
-      wheel.at[1] = Math.min(0.95, Math.max(0.05, wheel.at[1] - dy));
-      send({ t: "touch", p: "move", x: wheel.at[0], y: wheel.at[1] });
-      clearTimeout(wheel.timer);
-      wheel.timer = setTimeout(() => { send({ t: "touch", p: "up", x: wheel.at[0], y: wheel.at[1] }); wheel = null; }, 140);
+      if (down) return;
+      const r = canvas.getBoundingClientRect(), [x, y] = norm(e);
+      send({ t: "wheel", ...wheelOf(e), x, y, w: r.width, h: r.height });
     }, { passive: false });
     function set(np) {
       const changed = !p || np.id !== p.id;

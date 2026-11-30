@@ -60,6 +60,15 @@ function fmtUp(s) {
   return (s / 86400).toFixed(1).replace(/\.0$/, "") + " d";
 }
 const stateLabel = (s) => ({ running: "Running", starting: "Starting", stopping: "Stopping", off: "Off" })[s] || s || "";
+// A WheelEvent as the server's "wheel" takes it (m 0 pixels, 1 a mouse wheel's notches, 2 pages): a notch is 120 of
+// Chrome's / Safari's wheelDelta (its deltaY is then ~100 px, which a touchpad's smooth deltas never are exactly) or
+// 3 of Firefox's lines; anything else is a touchpad's pixels
+function wheelOf(e) {
+  const wx = e.wheelDeltaX || 0, wy = e.wheelDeltaY || 0;
+  if (e.deltaMode === 0 && (wx || wy) && wx % 120 === 0 && wy % 120 === 0) return { m: 1, dx: -wx / 120, dy: -wy / 120 };
+  if (e.deltaMode === 1) return { m: 1, dx: e.deltaX / 3, dy: e.deltaY / 3 };
+  return { m: e.deltaMode, dx: e.deltaX, dy: e.deltaY };
+}
 function badge(state) { return h("span", { class: "badge " + state }, h("span", { class: "dot " + state }), stateLabel(state)); }
 
 function toast(msg, ms = 3500) {
@@ -1048,7 +1057,7 @@ function phoneView(id) {
     const peer = peerId && allPhones.find((x) => x.id === peerId);
     if (peer && window.PAIRVIEW) {
       if (!pv) {
-        pv = PAIRVIEW.attach({ partner: peer, h, withToken, control, token: TOKEN, maxHeight: () => stage.getBoundingClientRect().height * (peer.platform === "watchos" ? 0.42 : 0.7) });
+        pv = PAIRVIEW.attach({ partner: peer, h, wheelOf, withToken, control, token: TOKEN, maxHeight: () => stage.getBoundingClientRect().height * (peer.platform === "watchos" ? 0.42 : 0.7) });
         // a watch at the phone's left, a phone at the watch's right
         if (peer.platform === "watchos") stage.prepend(pv.el); else stage.append(pv.el);
         fit();
@@ -1256,44 +1265,14 @@ function phoneView(id) {
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
 
-  // --- wheel: a finger dragging the content (lifted after a pause), the Digital Crown, or the remote's swipes
-  let wheel = null, wheelAcc = [0, 0];
+  // --- wheel: passed on as the browser gives it; host/simhid makes it a finger dragging the content, the Digital Crown,
+  // the remote's arrows or the pointer's scroll (the same gesture as the launcher's and simview's)
   canvas.addEventListener("wheel", (e) => {
     if (!control) return;
     e.preventDefault();
-    const scale = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1;
-    const dx = e.deltaX * scale, dy = e.deltaY * scale;
-    const p = info?.platform;
-    if (p === "watchos") { send({ t: "crown", d: dy * 1.2 }); return; }
-    // Vision Pro: the wheel scrolls where the pointer is (the crown has its buttons)
-    if (p === "xros" || pointerMode) { send({ t: "pointer", a: "scroll", dx, dy }); return; }
-    if (p === "tvos") {
-      wheelAcc[0] += dx; wheelAcc[1] += dy;
-      while (Math.abs(wheelAcc[0]) >= 40 || Math.abs(wheelAcc[1]) >= 40) {
-        let u;
-        if (wheelAcc[1] >= 40) { wheelAcc[1] -= 40; u = 0x51; } else if (wheelAcc[1] <= -40) { wheelAcc[1] += 40; u = 0x52; }
-        else if (wheelAcc[0] >= 40) { wheelAcc[0] -= 40; u = 0x4f; } else { wheelAcc[0] += 40; u = 0x50; }
-        send({ t: "key", u, d: true }); send({ t: "key", u, d: false });
-      }
-      return;
-    }
-    if (mode) return;
-    const r = canvas.getBoundingClientRect();
-    if (!wheel) {
-      const s = norm(e);
-      const start = [Math.min(0.9, Math.max(0.1, s[0])), Math.min(0.85, Math.max(0.15, s[1]))];
-      wheel = { start, at: [...start], timer: 0 };
-      send({ t: "touch", p: "down", x: start[0], y: start[1], edge: false });
-    }
-    // content follows the wheel: wheel down moves the finger up
-    wheel.at[0] -= dx / r.width; wheel.at[1] -= dy / r.height;
-    if (wheel.at[0] < 0.05 || wheel.at[0] > 0.95 || wheel.at[1] < 0.08 || wheel.at[1] > 0.92) {
-      send({ t: "touch", p: "up", x: Math.min(1, Math.max(0, wheel.at[0])), y: Math.min(1, Math.max(0, wheel.at[1])) });
-      wheel.at = [...wheel.start];
-      send({ t: "touch", p: "down", x: wheel.at[0], y: wheel.at[1], edge: false });
-    } else send({ t: "touch", p: "move", x: wheel.at[0], y: wheel.at[1] });
-    clearTimeout(wheel.timer);
-    wheel.timer = setTimeout(() => { send({ t: "touch", p: "up", x: wheel.at[0], y: wheel.at[1] }); wheel = null; }, 140);
+    if (mode && mode !== "tv" && mode !== "xr") return; // a finger or a drag is on the screen
+    const r = canvas.getBoundingClientRect(), [x, y] = norm(e);
+    send({ t: "wheel", ...wheelOf(e), x, y, w: r.width, h: r.height });
   }, { passive: false });
 
   // --- keyboard: physical keys while the screen has focus; Ctrl / Cmd become the phone's Command key

@@ -53,18 +53,6 @@ def phone_name():
     return "x86Sim"
 
 
-def device_model():
-    """Platforms 1: the device's model identifier (SIMULATOR_MODEL_IDENTIFIER of <device>/sim.env): Watch*, AppleTV*, ..."""
-    for d in (os.path.dirname(os.path.dirname(os.path.abspath(sockpath))), booted_device()):
-        try:
-            for line in open(os.path.join(d, "sim.env")):
-                if line.startswith("SIMULATOR_MODEL_IDENTIFIER="):
-                    return line.split("=", 1)[1].strip()
-        except (OSError, TypeError):
-            pass
-    return ""
-
-
 def current_sock():
     if "SIMHID_SOCKET" not in os.environ or os.environ.get("SIMVIEW_FOLLOW", "1") != "0":
         d = booted_device()
@@ -387,14 +375,9 @@ def on_activate(app):
     drag.connect("drag-end", end)
     pic.add_controller(drag)
 
-    # the mouse wheel / touchpad scroll (cli/libexec/simwheel.py: the launcher's and the browser view's gesture): a
-    # finger dragging the content, an Apple Watch's Digital Crown (as Apple's Simulator), the TV remote's swipes, the
-    # Vision Pro pointer's scroll
-    def platform():
-        m = device_model()
-        return "watchos" if m.startswith("Watch") else "tvos" if m.startswith("AppleTV") else \
-            "xros" if m.startswith("RealityDevice") else "ios"
-    wheel = simwheel.Wheel(send, platform(), GLib.timeout_add, GLib.source_remove)
+    # the mouse wheel / touchpad scroll, passed on to host/simhid (cli/libexec/simwheel.py): the gesture is simhid's,
+    # the launcher's and the browser view's too
+    wheel = simwheel.Wheel(send)
     scroller = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.BOTH_AXES)
     pointer_at = [0.0, 0.0]
     hover = Gtk.EventControllerMotion()
@@ -405,10 +388,8 @@ def on_activate(app):
     def scrolled(c, dx, dy):
         if state["dragging"]:
             return True
-        if wheel.finger is None:
-            wheel.platform = platform()   # simview follows a new boot: another kind of device
         notches = c.get_unit() == Gdk.ScrollUnit.WHEEL
-        wheel.scroll(dx, dy, notches, pointer_at[0], pointer_at[1], pic.get_width(), pic.get_height(), state["size"][0])
+        wheel.scroll(dx, dy, notches, pointer_at[0], pointer_at[1], pic.get_width(), pic.get_height())
         return True
     scroller.connect("scroll", scrolled)
     scroller.connect("scroll-end", lambda c: wheel.end())   # a touchpad's fingers left it

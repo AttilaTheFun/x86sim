@@ -1280,6 +1280,18 @@ impl Input {
                 }
             }
             "crown" => self.hid.crown(f("d").clamp(-2000.0, 2000.0)),
+            // the mouse wheel / touchpad over the screen (host/simhid "wheel" makes the gesture): m 0 pixels, 1 a mouse
+            // wheel's notches, 2 pages (app.js wheelOf), the deltas, the pointer (0..1) and the picture's size (w, h)
+            "wheel" => {
+                if v["end"].as_bool() == Some(true) {
+                    self.hid.wheel_end();
+                    return Ok(());
+                }
+                self.aim_at(v["s"].as_str());
+                let (pw, ph) = (f("w").max(1.0), f("h").max(1.0));
+                let (unit, dx, dy) = hid::web_wheel(v["m"].as_u64().unwrap_or(0), f("dx"), f("dy"), pw, ph);
+                self.hid.wheel(unit, dx.clamp(-4000.0, 4000.0), dy.clamp(-4000.0, 4000.0), f("x"), f("y"));
+            }
             // the system pointer (Vision Pro: the mouse is the pointer there, touches reach nothing; an iPad's mouse):
             // a place on the screen as shown (0..1), the button, a scroll
             "pointer" => {
