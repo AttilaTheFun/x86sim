@@ -1228,7 +1228,7 @@ fi
 AOTBIN=$X/tools/launcher/target/release/x86sim-aot
 if [ -x "$AOTBIN" ]; then
 	# Launch 1: and only once the phone is idle (its scope used under half a core over 5 s; at most 5 min more): the
-	# check reads the image, its index and every training profile (~7 CPU s, ~12 s, GBs of IO, 1.8 GB RSS) and landed in
+	# check reads the image, its index and every training profile (~7 CPU s, ~10 s, GBs of IO, ~0.6 GB RSS) and landed in
 	# the middle of any app opened ~1.5 min after boot.
 	(sleep 90
 	 CGS=/sys/fs/cgroup$(awk -F: '/^0::/{print $NF; exit}' /proc/self/cgroup)/cpu.stat
