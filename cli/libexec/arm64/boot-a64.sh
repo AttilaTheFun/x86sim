@@ -629,7 +629,8 @@ if [ "$A64_PLATFORM" != ios ]; then
 	for j in $JOBS; do
 		case $j in *=*) continue ;; esac
 		[ -f "$X86SIM_RUNTIME/System/Library/LaunchDaemons/$j.plist" ] || [ -f "$X86SIM_RUNTIME/System/Library/LaunchAngels/$j.plist" ] ||
-			[ -f "$X86SIM_RUNTIME/Developer/Library/LaunchDaemons/$j.plist" ] && continue
+			[ -f "$X86SIM_RUNTIME/Developer/Library/LaunchDaemons/$j.plist" ] || [ -f "$X86SIM_RUNTIME/System/Library/NanoLaunchDaemons/$j.plist" ] ||
+			[ -f "$X86SIM_RUNTIME/System/Library/NanoLaunchDaemonsAltAccount/$j.plist" ] && continue
 		drop_job "$j"; left="$left $j"
 	done
 	[ -n "$left" ] && echo "  not in this $A64_PLATFORM runtime:$left"
@@ -644,6 +645,35 @@ if [ -n "${A64_CLONE_FROM:-}" ] && [ ! -d "$D/data" ] && [ -d "$A64_CLONE_FROM/d
 	rm -rf "$D/data/var/log" "$D/data/var/run" "$D/data/tmp" "$D/data/simhid.sock" "$D/data/framebuffer.bgra"
 	mkdir -p "$D/data/var/log" "$D/data/var/run" "$D/data/tmp"
 	echo "  cloned data/ from $A64_CLONE_FROM"
+fi
+# A watch paired with an iPhone (x86sim pair / pair_activate / unpair, cli/libexec/pairs.py; var/device_pairs.json as
+# Apple's device_set.plist DevicePairs). On a Mac CoreSimulatorService hands each device the other's ids_simd port and
+# has the device's CoreSimulatorBridge connect IDS to it and make it NanoRegistry's active pair, every boot of the pair.
+# Here pairsimhost (host/pairsimhost, RunAtLoad) does both for this device: it holds com.apple.IDSSimRPC.remote.<peer>
+# and carries the messages over a Unix socket ($PAIR_SOCKDIR/<UDID>.sock) to the peer's pairsimhost, which hands them
+# to its ids_simd (on demand, as Apple's KeepAlive one is here: mksimdevice). A device unpaired since its last boot
+# (pair-cleanup, written by unpair) runs it once to remove the stale NanoRegistry pairing.
+PAIR_PEER= PAIR_ACTIVE=0 PAIR_SOCKDIR=
+if [ "$A64_PLATFORM" = ios ] || [ "$A64_PLATFORM" = watchos ]; then
+	PAIR_UDID=$(sed -n 's/^SIMULATOR_UDID=//p' "$D/sim.env" 2>/dev/null)
+	[ -n "$PAIR_UDID" ] && eval "$(python3 -I "$X/cli/libexec/pairs.py" boot-env "$PAIR_UDID")"
+	if [ -n "$PAIR_PEER" ] || [ -f "$D/pair-cleanup" ]; then
+		mkdir -p "$PAIR_SOCKDIR"
+		PJ="com.x86sim.pairsimhost=host/pairsimhost/$A64_HOSTDIR/pairsimhost|load|env:PAIRSIM_CLEANUP=/Volumes/SystemRoot$D/pair-cleanup"
+		[ -n "$PAIR_PEER" ] && PJ="$PJ|mach:com.apple.IDSSimRPC.remote.$PAIR_PEER|env:PAIRSIM_PEER=$PAIR_PEER|env:PAIRSIM_ACTIVE=$PAIR_ACTIVE|env:PAIRSIM_SOCK=/Volumes/SystemRoot$PAIR_SOCKDIR/$PAIR_UDID.sock|env:PAIRSIM_PEER_SOCK=/Volumes/SystemRoot$PAIR_SOCKDIR/$PAIR_PEER.sock"
+		# nanoprefsyncd (both, as on Apple's paired sims; on demand here): the paired devices' preference sync, which
+		# nanotimekitd / nanotimekitcompaniond use for the watch faces' backups and settings (without it every face change
+		# logged "com.apple.nanoprefsync ... No such process"). pairedsyncd (iPhone only, as on Apple's): PairedSync's state
+		PAIR_JOBS="com.apple.ids_simd com.apple.identityservicesd com.apple.apsd com.apple.appconduitd com.apple.companionappd com.apple.nanoprefsyncd com.apple.pairedsyncd"
+		[ "$A64_PLATFORM" = watchos ] && PAIR_JOBS="com.apple.ids_simd com.apple.identityservicesd com.apple.apsd com.apple.appconduitd com.apple.gizmoappd com.apple.nanoprefsyncd"
+		JOBS="$JOBS $PAIR_JOBS $PJ"
+		# appconduitd at boot (RunAtLoad + KeepAlive as Apple ships it): it tells the watch its apps' iPhone apps are
+		# installed and the iPhone which watch apps are. On demand, nothing started it: the watch refused to launch a
+		# companion app's watch app ("its iphone app has not finished installing") and WCSession.isWatchAppInstalled
+		# stayed false
+		export X86SIM_EAGER_JOBS=${X86SIM_EAGER_JOBS:+$X86SIM_EAGER_JOBS,}com.apple.appconduitd
+		[ -n "$PAIR_PEER" ] && echo "  paired ($PAIR_ROLE) with $PAIR_PEER$([ "$PAIR_ACTIVE" = 1 ] || echo ', inactive pair')"
+	fi
 fi
 # Speed 21: os_log DT mode (formatted text of every log call on the job's stderr log, and a stream to diagnosticd) is
 # off by default: it was ~25% of SpringBoard's CPU per tap (0.84 -> 0.61 CPU-s; tap response 0.57 -> 0.45 s). Real iOS

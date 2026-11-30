@@ -7505,9 +7505,8 @@
    "existing_checks": [
     "func:WatchConnectivity.session-activate"
    ],
-   "gaps": [
-    "[a] transfers need a paired iPhone + watch (two devices booted at once on each side); the watch-only app gets no session state"
-   ],
+   "gaps": [],
+   "note": "Transfers between a paired iPhone + watch: tests/apps/x86wcpair (x86sim pair, both booted; run.sh WATCH PHONE / --mac): activation paired + installed, reachability, sendMessage, application context, transferUserInfo = Apple's 27.2 pair (userInfo is never delivered on either; the watch's sendMessage 7007 on both), 2026-11-29. The sdkcov watch app is watch-only: wcd sends it no session state (as Apple's).",
    "package": "P3 App extensions, system services, communication & parental controls",
    "r28": true,
    "rejudged": true,
