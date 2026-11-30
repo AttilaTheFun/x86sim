@@ -486,6 +486,11 @@ static uint64_t kb_last_ns;
 static uint64_t kb_idle_ns;  // idle detach of the client that sent the last key (kbidle, else SIMHID_KB_IDLE_S)
 static uint64_t kb_default_idle_ns;
 static int kb_down;  // keys held (no detach while one is down)
+// Issue #91: a hardware keyboard connected on purpose (x86sim keyboard hardware connect, now or saved for this boot)
+// keeps the keyboard service attached for the whole boot, as Apple's simulator has its keyboard: UIKit stays in
+// hardware-keyboard mode, so a focused text field shows no software keyboard, also before the first key and after an
+// idle pause. Without that choice the service stays on demand (Speed 34 above). Pinned: no idle detach.
+static bool kb_pinned;
 // x86Sim arm64: handle_line runs under cmd_mu (one command at a time, from every client's thread) instead of
 // dispatch_sync onto a queue: dispatch_sync from the socket pthread was observed to consume socket bytes without ever
 // running the block under the A64 JIT (no touch logs, no UI). Mutex + direct call stays on this GuestThread.
@@ -500,7 +505,7 @@ static void* kb_idle_thread(void* arg) {
 	pthread_mutex_lock(&cmd_mu);
 	for (;;) {
 		const uint64_t idle = kb_idle_ns ? kb_idle_ns : kb_default_idle_ns;   // ~0: never
-		if (!keyboard_svc.service || !hid_system || idle == ~0ull) {
+		if (!keyboard_svc.service || !hid_system || idle == ~0ull || kb_pinned) {
 			pthread_cond_wait(&kb_cv, &cmd_mu);
 			continue;
 		}
@@ -510,7 +515,7 @@ static void* kb_idle_thread(void* arg) {
 		// a key-down whose key-up never came (viewer lost focus with a key held) must not keep the keyboard attached
 		// forever (+90 ms per tap): held keys count only for 10 minutes after the last key
 		const uint64_t since = now_ns() - kb_last_ns;
-		if (!keyboard_svc.service || kb_idle_ns == ~0ull || !((kb_down <= 0 || since > 600000000000ull) && since > idle))
+		if (!keyboard_svc.service || kb_pinned || kb_idle_ns == ~0ull || !((kb_down <= 0 || since > 600000000000ull) && since > idle))
 			continue;
 		IOHIDServiceRef sv = keyboard_svc.service;
 		keyboard_svc.service = NULL;
@@ -816,6 +821,17 @@ static void hwkb_set(bool on) {
 	write_shared_file("hwkeyboard", on ? "connected" : "disconnected");
 	slog("hardware keyboard %s", on ? "connected" : "disconnected");
 }
+// the connected hardware keyboard's service, attached for the rest of the boot (issue #91, kb_pinned); a disconnect
+// lets the idle detach have it again
+static void hwkb_pin(bool on) {
+	kb_pinned = on;
+	if (on && !keyboard_svc.service && hid_system) {
+		add_service(hid_system, &keyboard_svc);
+		slog("keyboard attached (hardware keyboard connected)");
+	}
+	kb_last_ns = now_ns();
+	pthread_cond_signal(&kb_cv);
+}
 // backboardd attaches the hardware keyboard itself whenever a keyboard service arrives (GSEventHardwareKeyboardAttached
 // went 0 -> 1 at our on-demand keyboard's first key): while disconnected it is put back at once, so keys of a
 // disconnected keyboard still type (as in Apple's simulator) and the software keyboard stays up
@@ -832,16 +848,17 @@ static void hwkb_watch(void) {
 		pthread_mutex_unlock(&cmd_mu);
 	});
 }
-static bool hwkb_saved_on(void) {
+// <data>/hwkeyboard: 1 connected, 0 disconnected, -1 never chosen (on demand)
+static int hwkb_saved(void) {
 	const char* d = getenv("SIMULATOR_SHARED_RESOURCES_DIRECTORY");
 	char p[1100], t[32] = "";
-	if (!d) return true;
+	if (!d) return -1;
 	snprintf(p, sizeof p, "%s/hwkeyboard", d);
 	FILE* f = fopen(p, "r");
-	if (!f) return true;
+	if (!f) return -1;
 	if (!fgets(t, sizeof t, f)) *t = 0;
 	fclose(f);
-	return strncmp(t, "disconnected", 12) != 0;
+	return !strncmp(t, "disconnected", 12) ? 0 : !strncmp(t, "connected", 9) ? 1 : -1;
 }
 
 static bool handle_inputs2(char* line) {
@@ -887,8 +904,8 @@ static bool handle_inputs2(char* line) {
 		// of the darwin notification GSEventHardwareKeyboardAttached (attached | country << 8 | type << 16) + a post
 		// (read in Apple's iOS 27.2 simulator: 1 at boot, 0 after a disconnect). UIKit reads it: disconnected, the
 		// software keyboard shows on every focus and stays up while keys come in (they still type).
-		if (!strcmp(a, "connect") || !strcmp(a, "on")) hwkb_set(true);
-		else if (!strcmp(a, "disconnect") || !strcmp(a, "off")) hwkb_set(false);
+		if (!strcmp(a, "connect") || !strcmp(a, "on")) { hwkb_set(true); hwkb_pin(true); }
+		else if (!strcmp(a, "disconnect") || !strcmp(a, "off")) { hwkb_pin(false); hwkb_set(false); }
 		else slog("hwkb: connect|disconnect, not %s", a);
 		return true;
 	}
@@ -1468,7 +1485,13 @@ static void* listen_thread(void* arg) {
 		slog("GSEventHardwareKeyboardAttached at start: %llu", (unsigned long long)st);
 	}
 	hwkb_watch();
-	if (!hwkb_saved_on()) {
+	const int saved = hwkb_saved();
+	if (saved == 1) {
+		kb_pinned = true;
+		add_service(system, &keyboard_svc);
+		slog("keyboard attached (hardware keyboard connected)");
+	}
+	if (saved == 0) {
 		hwkb_set(false);
 		// again once the system is up (notifyd and UIKit's readers start after backboardd)
 		for (int i = 1; i <= 2; i++)
@@ -1479,8 +1502,9 @@ static void* listen_thread(void* arg) {
 			});
 	}
 	const char* kb = getenv("SIMHID_KEYBOARD");
-	if (kb && *kb == '1')
-		add_service(system, &keyboard_svc);
+	if (kb && *kb == '1') {
+		if (!keyboard_svc.service) add_service(system, &keyboard_svc);
+	}
 	else {  // Speed 34: idle detach of an on-demand keyboard (SIMHID_KEYBOARD=1 keeps it attached)
 		const char* is = getenv("SIMHID_KB_IDLE_S");
 		const int idle = is && *is ? atoi(is) : 30;
