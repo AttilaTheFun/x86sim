@@ -268,14 +268,14 @@ def setup(xip):
                                                    ver.get("ProductBuildVersion"), d))
 
 
-def check():
-    """(ok, detail): the tools are there, for every platform, from the SDK's Xcode"""
+def check(agents=True):
+    """(ok, detail): the tools (and the agents) are there, for every platform, from the SDK's Xcode"""
     d = tools_dir()
     try:
         st = json.load(open(os.path.join(d, "stamp.json")))
     except (OSError, ValueError):
         return False, "missing: x86sim dev setup sdk --xip Xcode.xip (Apple's xcresulttool comes from it)"
-    missing = [n for p in PLATFORM_ID for n in ["%s-%s" % (t, p) for t in TOOLS] + ["agent-xctest-%s" % p]
+    missing = [n for p in PLATFORM_ID for n in ["%s-%s" % (t, p) for t in TOOLS] + (["agent-xctest-%s" % p] if agents else [])
                if not os.path.exists(os.path.join(d, n))]
     if missing:
         return False, "incomplete (%s): x86sim dev setup sdk --xip Xcode.xip" % ", ".join(missing[:3])
@@ -293,7 +293,7 @@ def agent(platform):
 
 def prepare(platform="ios"):
     """the setup's files for a platform: {xcresulttool, shim, batch}"""
-    ok, detail = check()
+    ok, detail = check(agents=False)
     if not ok:
         raise SystemExit("xcrt: Apple's xcresulttool is " + detail)
     d = tools_dir()
