@@ -286,6 +286,28 @@ def parse_time(s):
         return time.time()
 
 
+def xctestrun_source_root(path, d):
+    """The project's directory for an .xctestrun: Swift Build's metadata, else the derived data's info.plist
+    (WorkspacePath, as Xcode writes it next to Build/: <dd>/Build/Products/F.xctestrun), else the common directory
+    of its coverage infos' sources"""
+    md = (d or {}).get("__xctestrun_metadata__") or {}
+    if md.get("SweetPadSourceRoot"):
+        return md["SweetPadSourceRoot"]
+    dd = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(path))))
+    try:
+        with open(os.path.join(dd, "info.plist"), "rb") as f:
+            ws = plistlib.load(f).get("WorkspacePath")
+        if ws:
+            return os.path.dirname(ws)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        pass
+    srcs = []
+    for i in (d or {}).get("CodeCoverageBuildableInfos") or md.get("CodeCoverageBuildableInfos") or []:
+        pre = i.get("SourceFilesCommonPathPrefix") or ""
+        srcs += [pre + f for f in i.get("SourceFiles") or [] if (pre + f).startswith("/")]
+    return os.path.commonpath(srcs) if srcs else None
+
+
 def xctestrun_info(summary, products_root):
     """ContainerInfo (project, scheme) and the source root from the run's .xctestrun, when there is one."""
     cands = []
@@ -302,8 +324,9 @@ def xctestrun_info(summary, products_root):
         ci = d.get("ContainerInfo") or {}
         md = d.get("__xctestrun_metadata__") or {}
         plan = d.get("TestPlan") or {}
+        ci = ci or md.get("ContainerInfo") or {}
         return {"project": ci.get("ContainerName"), "scheme": ci.get("SchemeName"), "plan": plan.get("Name"),
-                "source": md.get("SweetPadSourceRoot")}
+                "source": xctestrun_source_root(p, d)}
     return {}
 
 

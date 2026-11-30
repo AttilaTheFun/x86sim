@@ -2106,6 +2106,9 @@ class Runner:
         env.update(t.get("EnvironmentVariables", {}))
         if test_env:
             env.update(t.get("TestingEnvironmentVariables", {}))
+            # xcodebuild hands its own TEST_RUNNER_<NAME> variables to the test runner process as <NAME>
+            env.update({k[len("TEST_RUNNER_"):]: v for k, v in os.environ.items()
+                        if k.startswith("TEST_RUNNER_") and len(k) > len("TEST_RUNNER_")})
         env = {k: self.subst(str(v), host) for k, v in env.items()}
         pf, pl = dv(os.path.join(self.pdev, "Library")), dv(os.path.join(self.pdev, "usr/lib"))
         fw = [x for x in env.get("DYLD_FRAMEWORK_PATH", "").split(":") if x]
@@ -2119,6 +2122,10 @@ class Runner:
         env["DYLD_FRAMEWORK_PATH"], env["DYLD_LIBRARY_PATH"] = ":".join(fw), ":".join(lib)
         ins = []
         for x in [y for y in env.get("DYLD_INSERT_LIBRARIES", "").split(":") if y]:
+            # the simulator runtime's own libraries (Xcode names the Main Thread Checker by the runtime's path on
+            # its machine, .../RuntimeRoot/usr/lib/libMainThreadChecker.dylib): the device's root is the runtime's
+            if "/RuntimeRoot/" in x and not x.startswith(DV):
+                x = x[x.index("/RuntimeRoot/") + len("/RuntimeRoot"):]
             if x.endswith("/libXCTestBundleInject.dylib") and not self.exists_in_device(x):
                 x = pl + "/libXCTestBundleInject.dylib"   # Xcode copies it into the host app first
             if self.exists_in_device(x):
@@ -3886,8 +3893,10 @@ def record_run_baselines(a, run, s):
                 d = plistlib.load(f)
             md = d.get("__xctestrun_metadata__") or {}
             ci = md.get("ContainerInfo") or d.get("ContainerInfo") or {}
-            if md.get("SweetPadSourceRoot") and ci.get("ContainerName"):
-                proj = os.path.join(md["SweetPadSourceRoot"], ci["ContainerName"] + ".xcodeproj")
+            import xcresult
+            src = xcresult.xctestrun_source_root(a["xctestrun"], d)
+            if src and ci.get("ContainerName"):
+                proj = os.path.join(src, ci["ContainerName"] + ".xcodeproj")
         except (OSError, ValueError, plistlib.InvalidFileException):
             pass
     if not proj or not os.path.isdir(proj):
