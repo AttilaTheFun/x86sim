@@ -188,18 +188,21 @@ impl App {
         });
     }
 
-    /// The partner's live screen beside the device (`size`: the room for it), its name (opens it) and state above, a
-    /// watch's crown and side button at its edge. Full input: touches, keys, the wheel as the crown.
+    /// The partner beside the device, as on the web page (pairview.js): its name (opens it) and state above, its live
+    /// screen in a plain bezel with its own tool column at the right (a watch's crown and side button, an iPhone's Home
+    /// and side button). `size`: the whole block, partner_extra() included. Full input: touches, keys, the wheel as the
+    /// crown, the tools.
     pub fn partner_screen(&mut self, ui: &mut egui::Ui, partner: &Instance, size: egui::Vec2) {
         let pid = partner.id.clone();
         let phase = self.phase(&pid);
         let live = matches!(phase, Phase::Running | Phase::Starting);
         let watch = partner.platform == "watchos";
+        let (ex, ey) = partner_extra();
         ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = S2;
-            ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.allocate_ui_with_layout(egui::vec2(size.x, HEAD_H), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
-                let g = galley_trunc(ui, &partner.name, font_sb(T_BODY), pal().ink, (size.x - 70.0).max(40.0));
+                let g = galley_trunc(ui, &partner.name, font_sb(T_BODY), pal().ink, (size.x - 64.0).max(24.0));
                 let (r, resp) = ui.allocate_exact_size(g.size(), egui::Sense::click());
                 ui.painter().galley(r.min, g, if resp.hovered() { pal().hilite } else { pal().ink });
                 if resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(format!("Open {} · {} · {}", partner.name, partner.model, partner.ios)).clicked() {
@@ -208,19 +211,54 @@ impl App {
                 let (label, col) = phase_look(phase, partner.runtime_present);
                 badge(ui, label, col);
             });
+            ui.add_space(S2);
             ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
                 let placeholder = match phase {
                     Phase::Running => "Waiting…",
                     Phase::Off => "Off",
                     _ => "",
                 };
-                let edge = if watch { 16.0 } else { 0.0 };
-                let r = self.viewer(&pid).map(|v| v.show(ui, size - egui::vec2(edge, 30.0), live, placeholder, true, viewer::FULL));
-                if let (true, Some(case)) = (watch, r) {
-                    ui.add_space(edge * 0.2);
-                    self.watch_controls(ui, &pid, live, case);
-                }
+                let screen = size - egui::vec2(ex - 20.0, ey - 20.0);
+                let r = self.viewer(&pid).map(|v| v.show(ui, screen, live, placeholder, true, viewer::FULL));
+                ui.add_space(S1);
+                // the tools centred on the screen beside them
+                let top = r.map(|r| r.center().y).unwrap_or(ui.cursor().center().y);
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    let n = if watch { 4.0 } else { 2.0 };
+                    ui.add_space((top - ui.cursor().top() - (n * H_MD + (n - 1.0) * 2.0) / 2.0).max(0.0));
+                    if watch {
+                        self.watch_tools(ui, &pid, live);
+                    } else {
+                        self.phone_pair_tools(ui, &pid, live);
+                    }
+                });
             });
         });
     }
+
+    /// An iPhone's buttons beside its watch: Home and the side button
+    fn phone_pair_tools(&mut self, ui: &mut egui::Ui, id: &str, live: bool) {
+        let tool = |ui: &mut egui::Ui, ic: &'static str, tip: &str| ui.add_enabled(live, Btn::tool(ic)).on_hover_text(tip).on_disabled_hover_text("Not running").clicked();
+        let home = tool(ui, icon::HOUSE, "Home");
+        let lock = tool(ui, icon::LOCK, "Side button");
+        if let Some(v) = self.viewer(id) {
+            if home {
+                v.press("home");
+            }
+            if lock {
+                v.press("lock");
+            }
+        }
+    }
+}
+
+/// The partner's name row (its height, then a gap)
+const HEAD_H: f32 = 22.0;
+
+/// The room a partner takes beyond its screen: width (its bezels, the gap, its tool column), height (its bezels, its
+/// name row and the gap below it)
+pub fn partner_extra() -> (f32, f32) {
+    (20.0 + S1 + H_MD, 20.0 + HEAD_H + S2)
 }

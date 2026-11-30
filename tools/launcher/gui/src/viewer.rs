@@ -357,9 +357,13 @@ impl Viewer {
                 p.rect_filled(screen, radius, pal().well);
                 if !placeholder.is_empty() {
                     let fs = if mode == FULL { T_LG } else { T_SMALL };
-                    let ic = if placeholder == "Off" { icon::POWER } else { icon::CIRCLE_NOTCH };
-                    p.text(screen.center() - egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, ic, ifont(fs * 1.6), pal().ink_3);
-                    p.text(screen.center() + egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, placeholder, font_m(fs), pal().ink_3);
+                    // "Off" is the word alone, as on the web page; a wait gets its spinner glyph above it
+                    if placeholder == "Off" {
+                        p.text(screen.center(), egui::Align2::CENTER_CENTER, placeholder, font_m(fs), pal().ink_3);
+                    } else {
+                        p.text(screen.center() - egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, icon::CIRCLE_NOTCH, ifont(fs * 1.6), pal().ink_3);
+                        p.text(screen.center() + egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, placeholder, font_m(fs), pal().ink_3);
+                    }
                 }
             }
         }

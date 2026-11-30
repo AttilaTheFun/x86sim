@@ -1,6 +1,6 @@
 //! Platforms 1: painted hardware controls for the tool bar right of the screen. An Apple TV gets a Siri Remote (the
 //! clickpad: four directions and select, held keys repeat as a remote's do; Back, TV, play / pause, mute, the volume
-//! rocker); an Apple Watch gets its Digital Crown (drag or scroll on it to turn, click to press) and the side button.
+//! rocker). An Apple Watch's crown and side button are plain tools (phone.rs watch_tools), as on the web page.
 use crate::theme::*;
 use eframe::egui::{self, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
 
@@ -164,70 +164,4 @@ pub fn rocker(ui: &mut egui::Ui, rect: Rect, id: egui::Id, live: bool) -> Option
 /// The remote's body: a rounded aluminium slab around its controls
 pub fn body<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     egui::Frame::new().fill(body_col()).stroke(Stroke::new(1.0_f32, rim())).corner_radius(22).inner_margin(egui::Margin::symmetric(10, 14)).show(ui, add).inner
-}
-
-pub enum CrownEvent {
-    Turn(f32),
-    Press,
-}
-
-/// The Digital Crown at `rect` (seen from the front: a knurled cylinder standing off the case's right edge, its ribs
-/// rolling as it turns). Dragging it up or down or the wheel over it turns it (positive: content towards the bottom,
-/// as host/simhid "crown"); a click without a drag presses it.
-pub fn crown(ui: &mut egui::Ui, rect: Rect, id: egui::Id, live: bool) -> Option<CrownEvent> {
-    let resp = ui.interact(rect, id, if live { Sense::click_and_drag() } else { Sense::hover() });
-    let phase_id = id.with("phase");
-    let mut phase: f32 = ui.data(|m| m.get_temp(phase_id)).unwrap_or(0.0);
-    let mut ev = None;
-    if live {
-        let dy = resp.drag_delta().y;
-        if dy != 0.0 {
-            phase += dy;
-            ev = Some(CrownEvent::Turn(dy * 3.0));
-        }
-        if resp.hovered() {
-            let w = raw_scroll_delta(ui.ctx()).y;
-            if w != 0.0 {
-                phase -= w * 0.3;
-                ev = Some(CrownEvent::Turn(-w * 1.2));
-            }
-        }
-        if resp.clicked() {
-            ev = Some(CrownEvent::Press);
-        }
-    }
-    ui.data_mut(|m| m.insert_temp(phase_id, phase));
-    let p = ui.painter();
-    let down = live && resp.is_pointer_button_down_on();
-    let hot = live && resp.hovered();
-    let metal = if down { key_down() } else if hot { key_hover() } else { body_col() };
-    // the stem joining it to the case, then the cylinder, rounded at its outer end
-    let stem = Rect::from_min_max(Pos2::new(rect.left() - 2.0, rect.center().y - rect.height() * 0.3), Pos2::new(rect.left() + 3.0, rect.center().y + rect.height() * 0.3));
-    p.rect_filled(stem, CornerRadius::ZERO, key_col());
-    let body = Rect::from_min_max(Pos2::new(rect.left() + 2.0, rect.top()), rect.max);
-    let cr = CornerRadius { nw: 2, sw: 2, ne: 5, se: 5 };
-    p.rect_filled(body, cr, metal);
-    let gap = (body.height() / 9.0).max(3.0);
-    let clip = p.with_clip_rect(body.shrink(1.5));
-    let mut y = body.top() + phase.rem_euclid(gap);
-    while y < body.bottom() {
-        clip.line_segment([Pos2::new(body.left() + 1.0, y), Pos2::new(body.right() - 1.0, y)], Stroke::new(1.0_f32, rim()));
-        y += gap;
-    }
-    p.rect_stroke(body, cr, Stroke::new(1.0_f32, if hot { pal().border_hover } else { rim() }), StrokeKind::Inside);
-    resp.on_hover_text(if live { "Digital Crown: drag or scroll on it to turn, click to press (F1)" } else { "Not running" });
-    ev
-}
-
-/// The side button at `rect`: a long flat key flush with the case's right edge, below the crown
-pub fn side_button(ui: &mut egui::Ui, rect: Rect, id: egui::Id, live: bool) -> bool {
-    let resp = ui.interact(rect, id, if live { Sense::click() } else { Sense::hover() });
-    let hot = live && resp.hovered();
-    let fill = if live && resp.is_pointer_button_down_on() { key_down() } else if hot { key_hover() } else { body_col() };
-    let cr = CornerRadius { nw: 1, sw: 1, ne: (rect.width() / 2.0) as u8, se: (rect.width() / 2.0) as u8 };
-    ui.painter().rect_filled(rect, cr, fill);
-    ui.painter().rect_stroke(rect, cr, Stroke::new(1.0_f32, if hot { pal().ink_3 } else { pal().border_strong }), StrokeKind::Inside);
-    let c = resp.clicked();
-    resp.on_hover_text(if live { "Side button: Control Center, as Apple's simulator presses it (F2 sleeps / wakes the screen)" } else { "Not running" });
-    c
 }
