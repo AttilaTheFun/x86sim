@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """x86Sim: simctl's developer commands for the Linux simulator (x86sim launch/terminate/get_app_container/listapps/
-push/location/addmedia/log/io). Requests go to host/openurl (the com.x86sim.openurl job inside the device, which does
+push/location/addmedia/log/io/appinfo/install_app_data/icloud_sync). Requests go to host/openurl (the com.x86sim.openurl job inside the device, which does
 what CoreSimulatorBridge does in a Mac's device) as one line "req <id> <json>" in <data>/tmp/x86sim-openurl; the
 answer is the log line "result <id> <json>" in <data>/var/log/x86sim-openurl.log.
 
@@ -20,6 +20,10 @@ answer is the log line "result <id> <json>" in <data>/var/log/x86sim-openurl.log
   log stream [--app <bundle id>] [--process NAME] [--match TEXT]
   io screenshot [out.png] | io recordVideo [--codec h264|hevc] [--secs N] [--fps N] <out.mp4>
   spawn [--env K=V]... [--timeout S] <program> [args...]   a simulator binary run in the device, output and status
+  appinfo <bundle id>                   the app's information, as simctl appinfo prints it
+  install_app_data <path.xcappdata>     the app's data container replaced by the package's AppData
+  icloud_sync                           Apple's answer for a device without an iCloud account
+(getenv, logverbose, upgrade, monitor, diagnose, darwinup: simdevice.py)
 """
 import fcntl, json, os, shutil, signal, subprocess, sys, time, tty, uuid
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
@@ -595,9 +599,24 @@ def cmd_spawn(a):
     prog = os.path.join(DATA, "tmp", "x86sim-spawn-%s-%s" % (rid, os.path.basename(a[0])))
     shutil.copy(a[0], prog)
     os.chmod(prog, 0o755)
-    out = "tmp/x86sim-spawn-%s.out" % rid
-    r = check(request("spawn", path=os.path.relpath(prog, DATA), args=a[1:], env=env, stdout=out), "spawn")
-    exitf, outf = os.path.join(DATA, out + ".exit"), os.path.join(DATA, out)
+    try:
+        st = run_in_device(os.path.relpath(prog, DATA), a[1:], env, timeout,
+                           lambda b: (sys.stdout.write(b.decode(errors="replace")), sys.stdout.flush()))
+    finally:
+        try:
+            os.unlink(prog)
+        except OSError:
+            pass
+    sys.exit(1 if st is None else (st >> 8) & 0xff if st & 0x7f == 0 else 128 + (st & 0x7f))
+
+
+def run_in_device(path, args, env=None, timeout=120, out=None):
+    """Run a program in the device (host/openurl posix_spawns it; path: in the device, or relative to its data dir),
+    its stdout + stderr passed to out(bytes) as they come; its wait status, None when it outlived `timeout`."""
+    rid = uuid.uuid4().hex[:8]
+    o = "tmp/x86sim-spawn-%s.out" % rid
+    r = check(request("spawn", path=path, args=list(args), env=env or {}, stdout=o), "spawn")
+    exitf, outf = os.path.join(DATA, o + ".exit"), os.path.join(DATA, o)
     pos, end = 0, time.monotonic() + timeout
     st = None
     while True:
@@ -607,7 +626,8 @@ def cmd_spawn(a):
                 f.seek(pos)
                 b = f.read()
                 pos += len(b)
-                sys.stdout.write(b.decode(errors="replace")); sys.stdout.flush()
+                if b and out:
+                    out(b)
         except OSError:
             pass
         if done:
@@ -617,16 +637,231 @@ def cmd_spawn(a):
             print("x86sim spawn: still running after %d s (pid %s)" % (timeout, r.get("pid")), file=sys.stderr)
             break
         time.sleep(0.2)
-    for p in (prog, outf, exitf):
+    for p in (outf, exitf):
         try:
             os.unlink(p)
         except OSError:
             pass
-    sys.exit(1 if st is None else (st >> 8) & 0xff if st & 0x7f == 0 else 128 + (st & 0x7f))
+    return st
+
+
+def sim_error(domain, code, lines, underlying=None, rc=None):
+    """An error as simctl prints it (stderr) and its exit status: "An error was encountered processing the command
+    (domain=D, code=C):", the message lines, then "Underlying error (domain=, code=):" and its lines tab-indented.
+    simctl exits with the code, a CoreSimulator SimError's (40x) less 256 (405 -> 149)."""
+    out = ["An error was encountered processing the command (domain=%s, code=%d):" % (domain, code)] + list(lines)
+    if underlying:
+        out.append("Underlying error (domain=%s, code=%d):" % (underlying[0], underlying[1]))
+        out += ["\t" + l for l in underlying[2]]
+    print("\n".join(out), file=sys.stderr)
+    sys.exit(rc if rc is not None else code - 256 if code > 255 else code)
+
+
+def need_booted(dev=None):
+    """simctl's answer for a command that needs the device booted, when it is not: SimError 405, exit 149"""
+    import devctl
+    if not devctl.running(dev or devctl.DEV):
+        sim_error("com.apple.CoreSimulator.SimError", 405, ["Unable to lookup in current state: Shutdown"])
+
+
+def nsdesc(v, level=0):
+    """A value as Foundation's -[NSDictionary description] prints it (what simctl appinfo / listapps / monitor print):
+    old-style plist, keys sorted, 4 spaces per level, a nested container's brace on its key's line after 4 spaces, an
+    array's elements one per line; strings quoted unless only letters and digits (\\" \\\\ \\n \\t and \\Uxxxx escaped)."""
+    ind, inner = "    " * level, "    " * (level + 1)
+
+    def nested(x):   # a container inside another starts after one more indent (Foundation's layout)
+        return (inner if isinstance(x, (dict, list, tuple)) else "") + nsdesc(x, level + 1)
+    if isinstance(v, dict):
+        body = "".join("%s%s = %s;\n" % (inner, nsdesc(str(k)), nested(v[k])) for k in sorted(v, key=str))
+        return "{\n%s%s}" % (body, ind)
+    if isinstance(v, (list, tuple)):
+        items = ",\n".join(inner + nested(e) for e in v)
+        return "(\n%s%s)" % (items + "\n" if items else "", ind)
+    if isinstance(v, bool):
+        return "1" if v else "0"
+    if isinstance(v, (int, float)):
+        return repr(v) if isinstance(v, float) else str(v)
+    s = str(v)
+    if s and s.isascii() and s.isalnum():
+        return s
+    esc = {'"': '\\"', "\\": "\\\\", "\n": "\\n", "\t": "\\t"}
+    return '"%s"' % "".join(esc.get(c, c if c.isascii() else "\\U%04x" % ord(c)) for c in s)
+
+
+def file_url(path):
+    """A directory as NSURL writes it: file:// + the percent-encoded path + "/" """
+    import urllib.parse
+    return "file://" + urllib.parse.quote(path.rstrip("/"), safe="/-._~!$&'()*+,;=:@") + "/"
+
+
+def bundle_strings(app, suffix):
+    """CFBundleName / CFBundleDisplayName the app's English InfoPlist strings give (InfoPlist~<device>.strings first, as
+    the bundle loader picks them), else {}."""
+    import plistlib
+    for lp in ("en.lproj", "English.lproj", "Base.lproj"):
+        for n in ("InfoPlist~%s.strings" % suffix, "InfoPlist.strings"):
+            try:
+                with open(os.path.join(app, lp, n), "rb") as f:
+                    return plistlib.load(f)
+            except Exception:
+                continue
+    return {}
+
+
+def appinfo_dict(info):
+    """simctl appinfo's dictionary for an app, from host/openurl's LSApplicationProxy answer (ApplicationType, path,
+    containers, names, versions) and the bundle's files (CFBundleName, SBAppTags, App Clip). Paths are this computer's
+    (as get_app_container prints them); Apple's are the Mac's, valid in the device and on the host alike."""
+    import plistlib
+    path = dview_to_linux(info["Path"])
+    try:
+        with open(os.path.join(path, "Info.plist"), "rb") as f:
+            plist = plistlib.load(f)
+    except Exception:
+        plist = {}
+    suffix = "iphone"
+    try:
+        for l in open(os.path.join(x86config.device(), "sim.env")):
+            if l.startswith("SIMULATOR_LEGACY_ASSET_SUFFIX="):
+                suffix = l.split("=", 1)[1].strip() or suffix
+    except OSError:
+        pass
+    loc = bundle_strings(path, suffix)
+    kind = info.get("ApplicationType", "")
+    bid = info.get("CFBundleIdentifier", "")
+    tags = plist.get("SBAppTags") if isinstance(plist.get("SBAppTags"), list) else []
+    d = {"ApplicationType": kind, "Bundle": file_url(path), "CFBundleDisplayName": info.get("CFBundleDisplayName"),
+         "CFBundleExecutable": info.get("CFBundleExecutable"), "CFBundleIdentifier": bid,
+         "CFBundleName": loc.get("CFBundleName") or plist.get("CFBundleName") or info.get("CFBundleExecutable"),
+         "CFBundleShortVersionString": info.get("CFBundleShortVersionString"), "CFBundleVersion": info.get("CFBundleVersion"),
+         "GroupContainers": {g: file_url(dview_to_linux(p)) for g, p in info.get("GroupContainers", {}).items()},
+         # Apple's values: 1 for an app installed by a developer (simctl install / Xcode: every User app in a simulator)
+         # and removable; first party: Apple's own
+         "IsAppClip": int(isinstance(plist.get("NSAppClip"), dict)), "IsDeveloperApp": int(kind == "User"),
+         "IsFirstParty": int(bid.startswith("com.apple.")), "IsHidden": int("hidden" in tags),
+         "IsRemovable": int(kind == "User"), "Path": path, "SBAppTags": tags}
+    if kind == "User":
+        d["BundleContainer"] = file_url(os.path.dirname(path))
+    if info.get("DataContainer"):
+        d["DataContainer"] = file_url(dview_to_linux(info["DataContainer"]))
+    return {k: v for k, v in d.items() if v is not None}
+
+
+def cmd_appinfo(a):
+    """as simctl appinfo <device> <bundle id>: the installed app's information, as Foundation prints a dictionary"""
+    if len(a) != 1:
+        die("Show information about an installed application.\nUsage: x86sim appinfo <device> <bundle identifier>", 2)
+    need_booted()
+    r = request("container", bundle=a[0])
+    if not r.get("ok"):
+        sim_error("NSPOSIXErrorDomain", 3, ["Simulator device failed to lookup application properties for %s." % a[0],
+                                            "No application record found for that bundle identifier"],
+                  ("NSPOSIXErrorDomain", 3, ["Application not found", "No application record found for that bundle identifier"]))
+    print(nsdesc(appinfo_dict(r["app"])))
+
+
+# what an app's data container holds besides its contents: kept by install_app_data (containermanagerd's record)
+CONTAINER_META = ".com.apple.mobile_container_manager.metadata.plist"
+
+
+def cmd_install_app_data(a):
+    """as simctl install_app_data <device> <path.xcappdata>: the app's data container replaced by the package's AppData/
+    (the app named by AppDataInfo.plist's CFBundleIdentifier, terminated first when it runs). Apple's checks and
+    messages; on Apple's iOS 27.2 simulator the replacement itself fails (containermanagerd refuses CoreSimulatorBridge
+    the lookup: "Container manager error code: 55"), here it is done."""
+    import plistlib
+    if len(a) != 1:
+        die("Install an xcappdata package to a device, replacing the current contents of the container.\n"
+            "Usage: x86sim install_app_data <device> <path to xcappdata package>", 2)
+    need_booted()
+    pkg = os.path.abspath(a[0])
+    infop, appdata = os.path.join(pkg, "AppDataInfo.plist"), os.path.join(pkg, "AppData")
+    if not (os.path.isfile(infop) and os.path.isdir(appdata)):
+        why = "The data package was not valid. (AppDataInfo.plist exists = %d, AppData exists = %d, AppData is directory = %d)" % (
+            os.path.exists(infop), os.path.exists(appdata), os.path.isdir(appdata))
+        sim_error("NSPOSIXErrorDomain", 22, ["Simulator device failed to install application data container.", why,
+                                             "Provide a path to a valid app data package."],
+                  ("NSPOSIXErrorDomain", 22, ["Failed to install the requested app data package", why]))
+    try:
+        with open(infop, "rb") as f:
+            bid = plistlib.load(f).get("CFBundleIdentifier")
+    except Exception:
+        bid = None
+    r = request("container", bundle=bid) if isinstance(bid, str) and bid else {}
+    dc = r.get("app", {}).get("DataContainer") if r.get("ok") else None
+    if not r.get("ok"):
+        why = "The app data package corresponds to an app that isn't currently installed."
+        sim_error("NSPOSIXErrorDomain", 22, ["Simulator device failed to install application data container.", why,
+                                             "Provide install the app first, then try again."],
+                  ("NSPOSIXErrorDomain", 22, ["Failed to install the requested application data container", why]))
+    if not dc:
+        sim_error("com.apple.containermanager", 55, ["Simulator device failed to install application data container.",
+                                                     "Could not get the existing data container location for the app."])
+    dc = dview_to_linux(dc)
+    if pidof(bid) is not None:
+        request("terminate", bundle=bid)
+        end = time.monotonic() + 10
+        while pidof(bid) is not None and time.monotonic() < end:
+            time.sleep(0.2)
+    for n in os.listdir(dc):
+        if n == CONTAINER_META:
+            continue
+        p = os.path.join(dc, n)
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p)
+        else:
+            os.unlink(p)
+    for n in os.listdir(appdata):
+        s, t = os.path.join(appdata, n), os.path.join(dc, n)
+        if os.path.isdir(s) and not os.path.islink(s):
+            shutil.copytree(s, t, symlinks=True)
+        else:
+            shutil.copy2(s, t, follow_symlinks=False)
+    # the layout containermanagerd gives every app container, where the package leaves a folder out
+    for sub in ("Documents", "Library", "Library/Caches", "Library/Preferences", "SystemData", "tmp"):
+        os.makedirs(os.path.join(dc, sub), exist_ok=True)
+    # cfprefsd keeps the preferences it read; the app's next start must read the package's: cfprefsd (launchd starts
+    # it again on the next request) drops them when it exits
+    if os.listdir(os.path.join(dc, "Library/Preferences")):
+        restart_cfprefsd()
+
+
+def restart_cfprefsd():
+    """End the device's cfprefsd processes (TERM; launchd starts them on demand, clients reconnect)"""
+    me = os.path.realpath(x86config.device())
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            if open("/proc/%s/comm" % d).read().strip() not in ("cfprefsd", "mldr"):
+                continue
+            argv = open("/proc/%s/cmdline" % d, "rb").read().split(b"\0")
+            if not argv or not argv[0].endswith(b"/cfprefsd"):
+                continue
+            env = open("/proc/%s/environ" % d, "rb").read()
+        except OSError:
+            continue
+        if ("/Volumes/SystemRoot%s/data" % me).encode() in env:
+            try:
+                os.kill(int(d), signal.SIGTERM)
+            except OSError:
+                pass
+
+
+def cmd_icloud_sync(a):
+    """as simctl icloud_sync <device>: asks the device's bird (CloudDocs) to sync. x86Sim's devices, like a simulator
+    nobody signed into iCloud, have no iCloud account: the answer is Apple's for that, BRCloudDocsErrorDomain 153."""
+    if a:
+        die("Trigger iCloud sync on a device.\nUsage: x86sim icloud_sync <device>", 2)
+    need_booted()
+    sim_error("BRCloudDocsErrorDomain", 153, ["Simulator device failed to trigger iCloud sync."],
+              ("BRCloudDocsErrorDomain", 153, ["The operation couldn’t be completed. (BRCloudDocsErrorDomain error 153.)"]))
 
 
 CMDS = {"spawn": cmd_spawn, "launch": cmd_launch, "terminate": cmd_terminate, "get_app_container": cmd_container, "listapps": cmd_listapps,
-        "push": cmd_push, "pidof": cmd_pidof, "location": cmd_location, "privacy": cmd_privacy, "addmedia": cmd_addmedia, "log": cmd_log, "io": cmd_io}
+        "push": cmd_push, "pidof": cmd_pidof, "location": cmd_location, "privacy": cmd_privacy, "addmedia": cmd_addmedia, "log": cmd_log, "io": cmd_io,
+        "appinfo": cmd_appinfo, "install_app_data": cmd_install_app_data, "icloud_sync": cmd_icloud_sync}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in CMDS:
