@@ -10,7 +10,7 @@
 //                CoreSimulatorBridge; overrides accumulate until clear.
 //   pasteboard   simctl pbcopy / pbpaste: UIPasteboard generalPasteboard (com.apple.Pasteboard.background-access,
 //                paste-unchecked: no paste prompt), and its changeCount for a host clipboard sync
-//   keychain     simctl keychain reset: SecItemDeleteAll (com.apple.private.security.delete.all)
+//   keychain     simctl keychain reset: Apple's CoreSimulatorBridge (reset_keychain, bridge.m)
 //   globalprefs  AppleLanguages / AppleLocale in the global domain through cfprefsd (Settings > Language & Region)
 // Every lookup is by name (dlopen / NSClassFromString): the same source builds for iOS, tvOS, watchOS and visionOS,
 // and a class a platform lacks answers an error instead of failing the build.
@@ -84,12 +84,14 @@ static NSDictionary* uiSettings(NSDictionary* q) {
 	NSString* what = q[@"what"];
 	NSString* v = q[@"value"];
 	if (![v isKindOfClass:NSString.class] || !v.length) return uiState();
+	// simctl ui's own three go to Apple's CoreSimulatorBridge (set_user_interface_style, set_content_size_category,
+	// set_increase_contrast_enabled: the dictionaries its get_ routines answer, CurrentStyle 1 light / 2 dark,
+	// CurrentSizeCategory 1..12 in simctl's order, CurrentMode 1 off / 2 on)
 	if ([what isEqual:@"appearance"]) {
-		id m = styleMode();
-		if (!m) return errorOf(@"no UISUserInterfaceStyleMode on this platform");
 		long mode = [v isEqual:@"dark"] ? 2 : [v isEqual:@"light"] ? 1 : 0;
 		if (!mode) return errorOf(@"appearance: light or dark");
-		MSG(void, id, SEL, long)(m, sel_getUid("setModeValue:"), mode);
+		NSDictionary* r = bridgeCall(@{ @"routine": @"set_user_interface_style", @"object": @{ @"CurrentStyle": @(mode) } });
+		if (bridgeError(r)) return bridgeFail(r);
 	} else if ([what isEqual:@"content_size"]) {
 		NSString* name = v;
 		NSArray* order = contentSizeOrder();
@@ -99,16 +101,17 @@ static NSDictionary* uiSettings(NSDictionary* q) {
 			i = [v isEqual:@"increment"] ? MIN(i + 1, order.count - 1) : (i ? i - 1 : 0);
 			name = order[i];
 		}
-		NSString* cat = contentSizes()[name];
-		if (!cat) return errorOf(@"content_size: one of %@, increment, decrement", [order componentsJoinedByString:@", "]);
-		void (*set)(CFStringRef) = dlsym(axLib(), "_AXSSetPreferredContentSizeCategoryName");
-		void (*ext)(unsigned char) = dlsym(axLib(), "_AXSSetLargeTextUsesExtendedRange");
-		if (!set) return errorOf(@"no _AXSSetPreferredContentSizeCategoryName");
-		if (ext && [name hasPrefix:@"accessibility-"]) ext(1);
-		set((__bridge CFStringRef)cat);
+		NSUInteger idx = [order indexOfObject:name];
+		if (idx == NSNotFound) return errorOf(@"content_size: one of %@, increment, decrement", [order componentsJoinedByString:@", "]);
+		NSDictionary* r = bridgeCall(@{ @"routine": @"set_content_size_category", @"object": @{ @"CurrentSizeCategory": @(idx + 1) } });
+		if (bridgeError(r)) return bridgeFail(r);
+	} else if ([what isEqual:@"increase_contrast"]) {
+		BOOL on = [v isEqual:@"enabled"] || [v isEqual:@"on"] || [v isEqual:@"1"];
+		if (!on && ![v isEqual:@"disabled"] && ![v isEqual:@"off"] && ![v isEqual:@"0"]) return errorOf(@"%@: enabled or disabled", what);
+		NSDictionary* r = bridgeCall(@{ @"routine": @"set_increase_contrast_enabled", @"object": @{ @"CurrentMode": @(on ? 2 : 1) } });
+		if (bridgeError(r)) return bridgeFail(r);
 	} else {
-		const char* fn = [what isEqual:@"increase_contrast"] ? "_AXSSetDarkenSystemColors"
-			: [what isEqual:@"reduce_transparency"] ? "_AXSSetEnhanceBackgroundContrastEnabled"
+		const char* fn = [what isEqual:@"reduce_transparency"] ? "_AXSSetEnhanceBackgroundContrastEnabled"
 			: [what isEqual:@"reduce_motion"] ? "_AXSSetReduceMotionEnabled" : NULL;
 		if (!fn) return errorOf(@"ui: appearance, content_size, increase_contrast, reduce_transparency or reduce_motion");
 		BOOL on = [v isEqual:@"enabled"] || [v isEqual:@"on"] || [v isEqual:@"1"];
@@ -276,12 +279,10 @@ static NSDictionary* pasteboard(NSDictionary* q) {
 
 // ---- keychain ----
 
+// simctl keychain reset: Apple's CoreSimulatorBridge (reset_keychain)
 static NSDictionary* keychainReset(void) {
-	void* h = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_NOW);
-	unsigned char (*del)(void) = h ? dlsym(h, "SecItemDeleteAll") : NULL;
-	if (!del) return errorOf(@"no SecItemDeleteAll");
-	// it answers false when some items stay (system ones bound to the device), yet every app's items are gone
-	return @{ @"ok": @YES, @"complete": @(del() != 0) };
+	NSDictionary* r = bridgeCall(@{ @"routine": @"reset_keychain" });
+	return bridgeError(r) ? bridgeFail(r) : @{ @"ok": @YES, @"complete": @YES };
 }
 
 // ---- language / region ----

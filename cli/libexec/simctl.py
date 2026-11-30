@@ -91,6 +91,18 @@ def check(r, what):
     return r
 
 
+def check_bridge(r, verb, bid):
+    """An answer of Apple's CoreSimulatorBridge (host/openurl bridge.m): its error as simctl prints it ("Simulator device
+    failed to <verb> <bid>.", the failure reason, the Bridge's error underneath) with simctl's exit status"""
+    e = r.get("nserror") if not r.get("ok") else None
+    if not e:
+        return check(r, verb)
+    dom, code, desc = e.get("error_domain", "?"), int(e.get("error_code", 1)), e.get("description", "")
+    reason = (e.get("userInfo") or {}).get("NSLocalizedFailureReason")
+    more = [reason] if isinstance(reason, str) and reason else []
+    sim_error(dom, code, ["Simulator device failed to %s %s." % (verb, bid)] + more, (dom, code, [desc] + more))
+
+
 def app_info(bid):
     return check(request("container", bundle=bid), "get_app_container")["app"]
 
@@ -256,7 +268,7 @@ def cmd_launch(a):
             open(p, "w").close()
             o[s] = "tmp/x86sim-console/%s.%s" % (o["bundle"], s)
             outs[p] = sys.stdout if s == "stdout" else sys.stderr
-    r = check(request("launch", timeout=50, **o), "launch")
+    r = check_bridge(request("launch", timeout=50, **o), "launch", o["bundle"])
     if r.get("waiting"):
         r["pid"] = pidof(o["bundle"], wait=20) or -1
     if not r.get("pid") or r.get("pid", -1) <= 0:
@@ -305,7 +317,7 @@ def relay_pty(master, slave, until=None, stop=None):
 def cmd_terminate(a):
     if len(a) != 1:
         die("usage: x86sim terminate <bundle id>", 2)
-    check(request("terminate", bundle=a[0]), "terminate")
+    check_bridge(request("terminate", bundle=a[0]), "terminate", a[0])
 
 
 def cmd_container(a):
@@ -388,11 +400,19 @@ def cmd_location(a):
         lat, lon = latlon(rest[0])
         check(request("location", lat=lat, lon=lon), "location")
     elif act == "list" and not rest:
-        for n in check(request("location", list=True), "location").get("scenarios", []):
-            print(n)
+        # simctl's table: the scenarios' localized names
+        print("%-20s %s\n%s" % ("Name", "Description", "=" * 56))
+        for d in check(request("location", list=True), "location").get("scenarios", []):
+            n = d.get("localizedName") or d.get("name")
+            print("%-20s %s" % (n, n))
     elif act == "run" and len(rest) == 1 and "," not in rest[0] and rest[0] != "-":
-        r = check(request("location", scenario=rest[0]), "location")
-        print("Running scenario '%s'" % r.get("scenario"))
+        # as simctl: the scenario by its listed (localized) name, run silently
+        found = [d for d in check(request("location", list=True), "location").get("scenarios", [])
+                 if rest[0] in (d.get("localizedName") or d.get("name"),)]
+        if not found:
+            print("Could not find scenario '%s'" % rest[0], file=sys.stderr)
+            sys.exit(1)
+        check(request("location", scenario=found[0]["name"]), "location")
     elif act in ("start", "run") and rest:
         opts, pts = {}, []
         for x in rest:

@@ -26,83 +26,6 @@
 
 static FILE* logf_;
 
-static NSString* appForURL(NSURL* url) {
-	id w = MSG(id, id, SEL)(NSClassFromString(@"LSApplicationWorkspace"), sel_getUid("defaultWorkspace"));
-	NSArray* apps = MSG(id, id, SEL, id)(w, sel_getUid("applicationsAvailableForHandlingURLScheme:"), url.scheme);
-	for (id proxy in apps) {
-		NSString* bid = MSG(id, id, SEL)(proxy, sel_getUid("bundleIdentifier"));
-		if (bid.length) return bid;
-	}
-	if ([url.scheme hasPrefix:@"http"]) return @"com.apple.mobilesafari";
-	return nil;
-}
-
-static void openViaFrontBoard(NSURL* url, NSString* u, NSString* app, NSArray* args) {
-	NSString* bid = app ?: appForURL(url);
-	if (!bid) { fprintf(logf_, "openurl %s: no app for the scheme\n", u.UTF8String); fflush(logf_); return; }
-	Class svcClass = NSClassFromString(@"FBSOpenApplicationService");
-	Class optClass = NSClassFromString(@"FBSOpenApplicationOptions");
-	id svc = MSG(id, id, SEL)(svcClass, sel_getUid("serviceWithDefaultShellEndpoint"));
-	// FBSOpenApplicationOptionKeyPayloadURL, ...KeyUnlockDevice, ...KeyActivateSuspended
-	NSMutableDictionary* d = [@{ @"__UnlockDevice": @YES, @"__ActivateSuspended": @NO } mutableCopy];
-	if (url) d[@"__PayloadURL"] = url;
-	if (args.count) d[@"__Arguments"] = args; // FBSOpenApplicationOptionKeyArguments (simctl launch <id> args...)
-	id opts = MSG(id, id, SEL, id)(optClass, sel_getUid("optionsWithDictionary:"), d);
-	dispatch_semaphore_t done = dispatch_semaphore_create(0);
-	// x86Sim: arm64 under the JIT often needs >30 s for a cold app to finish FrontBoard's open
-	// handshake (Settings ~30 s tap-to-content). Keep 30 s on x86; 120 s when X86SIM_ARCH=arm64.
-	const int open_secs = (getenv("X86SIM_ARCH") && !strcmp(getenv("X86SIM_ARCH"), "arm64")) ? 120 : 30;
-	__block NSString* result = [NSString stringWithFormat:@"(no reply in %d s)", open_secs];
-	void (^completion)(id, NSError*) = ^(id process, NSError* err) {
-		result = err ? [NSString stringWithFormat:@"error %@", err] : [NSString stringWithFormat:@"ok %@", process];
-		dispatch_semaphore_signal(done);
-	};
-	MSG(void, id, SEL, id, id, id)(svc, sel_getUid("openApplication:withOptions:completion:"), bid, opts, completion);
-	dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)open_secs * NSEC_PER_SEC));
-	fprintf(logf_, "openurl %s -> %s: %s\n", u.UTF8String, bid.UTF8String, result.UTF8String); fflush(logf_);
-}
-
-// x86Sim: `x86sim install`, as `simctl install`: on a Mac, CoreSimulator asks CoreSimulatorBridge (a job inside the
-// device) to install, and it calls +[IXAppInstallCoordinator installApplication:consumeSource:options:completion:]
-// with MIInstallOptions (developerInstall) and the entitlement com.apple.private.mobileinstall.allowedSPI =
-// InstallForLaunchServices/UninstallForLaunchServices. That goes to installcoordinationd, which has installd copy
-// the bundle into /var/containers/Bundle/Application; containermanagerd makes the data container and LaunchServices
-// registers the app, so the home screen shows its icon. (LSApplicationWorkspace installApplication: answers -4,
-// unimplemented, on iOS 26.) Uninstall: +[IXAppInstallCoordinator uninstallAppWithBundleID:...], as the Bridge does.
-static BOOL looksLikeObject(id o) { return (uintptr_t)(__bridge void*)o > 4096; }
-
-static void installApp(NSString* path) {
-	dlopen("/System/Library/PrivateFrameworks/InstallCoordination.framework/InstallCoordination", RTLD_NOW);
-	dlopen("/System/Library/PrivateFrameworks/MobileInstallation.framework/MobileInstallation", RTLD_NOW);
-	NSURL* url = [NSURL fileURLWithPath:path];
-	NSString* bid = [[NSBundle bundleWithURL:url] bundleIdentifier];
-	id opts = [NSClassFromString(@"MIInstallOptions") new];
-	MSG(void, id, SEL, BOOL)(opts, sel_getUid("setDeveloperInstall:"), YES);
-	// installTargetType 1 = an app (IXSimpleInstaller refuses anything else: "This SPI can only install apps")
-	MSG(void, id, SEL, unsigned long)(opts, sel_getUid("setInstallTargetType:"), 1);
-	fprintf(logf_, "install: options %s\n", [opts description].UTF8String ?: "(nil)"); fflush(logf_);
-	dispatch_semaphore_t done = dispatch_semaphore_create(0);
-	__block NSString* result = @"failed (no answer in 120 s)";
-	void (^completion)(id, NSError*) = ^(id rec, NSError* err) {
-		result = err ? [NSString stringWithFormat:@"failed %@", err]
-			: [NSString stringWithFormat:@"ok %@", looksLikeObject(rec) ? NSStringFromClass(object_getClass(rec)) : @""];
-		dispatch_semaphore_signal(done);
-	};
-	MSG(void, id, SEL, id, BOOL, id, id)(NSClassFromString(@"IXAppInstallCoordinator"),
-		sel_getUid("installApplication:consumeSource:options:completion:"), url, NO, opts, completion);
-	dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_SEC));
-	fprintf(logf_, "install %s (%s): %s\n", path.UTF8String, bid.UTF8String ?: "?", result.UTF8String); fflush(logf_);
-}
-
-static void uninstallApp(NSString* bid) {
-	dlopen("/System/Library/PrivateFrameworks/InstallCoordination.framework/InstallCoordination", RTLD_NOW);
-	NSError* err = nil;
-	BOOL ok = MSG(BOOL, id, SEL, id, BOOL, BOOL, NSError**)(NSClassFromString(@"IXAppInstallCoordinator"),
-		sel_getUid("uninstallAppWithBundleID:requestUserConfirmation:waitForDeletion:error:"), bid, NO, YES, &err);
-	fprintf(logf_, "uninstall %s: %s %s\n", bid.UTF8String, ok ? "ok" : "failed", err.description.UTF8String ?: "");
-	fflush(logf_);
-}
-
 static void openViaLS(NSURL* url, NSString* u) {
 	id w = MSG(id, id, SEL)(NSClassFromString(@"LSApplicationWorkspace"), sel_getUid("defaultWorkspace"));
 	NSError* err = nil;
@@ -135,6 +58,9 @@ static void answer(NSString* rid, NSDictionary* r) {
 }
 
 static NSString* devPath(NSString* p) { return [p hasPrefix:@"/"] ? p : [home_ stringByAppendingPathComponent:p]; }
+
+// x86Sim: CoreSimulator's side of Apple's CoreSimulatorBridge (host_support MIG): simctl's app commands, location
+#include "bridge.m"
 
 // Inputs 2: simctl spawn. {path, args, env, stdout, stderr}: posix_spawn in the device (this job's bootstrap, so the
 // program reaches the device's services), stdout / stderr to those files (device paths, relative to the data
@@ -191,186 +117,6 @@ static NSDictionary* spawnProgram(NSDictionary* q) {
 	return @{ @"ok": @YES, @"pid": @(pid) };
 }
 
-static NSDictionary* rbsTerminate(NSString* bid) {
-	dlopen("/System/Library/PrivateFrameworks/RunningBoardServices.framework/RunningBoardServices", RTLD_NOW);
-	id pred = MSG(id, id, SEL, id)(NSClassFromString(@"RBSProcessPredicate"), sel_getUid("predicateMatchingBundleIdentifier:"), bid);
-	id ctx = MSG(id, id, SEL, id)(MSG(id, id, SEL)(NSClassFromString(@"RBSTerminateContext"), sel_getUid("alloc")),
-		sel_getUid("initWithExplanation:"), @"Termination requested by simulator host");
-	MSG(void, id, SEL, long)(ctx, sel_getUid("setReportType:"), 0);   // no crash report
-	MSG(void, id, SEL, long)(ctx, sel_getUid("setMaximumTerminationResistance:"), 40);   // up to a foreground app
-	id req = MSG(id, id, SEL, id, id)(MSG(id, id, SEL)(NSClassFromString(@"RBSTerminateRequest"), sel_getUid("alloc")),
-		sel_getUid("initWithPredicate:context:"), pred, ctx);
-	NSError* err = nil;
-	BOOL ok = req && MSG(BOOL, id, SEL, NSError* __autoreleasing*)(req, sel_getUid("execute:"), &err);
-	return ok ? @{ @"ok": @YES } : @{ @"ok": @NO, @"error": err ? err.description : @"RBSTerminateRequest failed" };
-}
-
-// a process of the app is running (RunningBoard's view: what FrontBoard and simctl terminate act on)
-static BOOL appRunning(NSString* bid) {
-	dlopen("/System/Library/PrivateFrameworks/RunningBoardServices.framework/RunningBoardServices", RTLD_NOW);
-	id pred = MSG(id, id, SEL, id)(NSClassFromString(@"RBSProcessPredicate"), sel_getUid("predicateMatchingBundleIdentifier:"), bid);
-	NSError* err = nil;
-	id h = pred ? MSG(id, id, SEL, id, NSError* __autoreleasing*)(NSClassFromString(@"RBSProcessHandle"), sel_getUid("handleForPredicate:error:"), pred, &err) : nil;
-	return h != nil;
-}
-
-// simctl terminate. FrontBoard (FBSSystemService) ends the app, as CoreSimulatorBridge asks it; its completion often
-// came only after its 5 s wait here (or never: visionOS's SurfBoard looks the caller up as an app, "Failed to find
-// bundle record for com.x86sim.openurl"), so every terminate took ~6 s. The answer is given as soon as RunningBoard
-// no longer has the process (polled every 20 ms), and RunningBoard terminates it directly
-// (com.apple.runningboard.terminateprocess) when FrontBoard has not within 1.5 s.
-// Once RunningBoard has dropped the process, FrontBoard may still be ending its scene: an open of the same app in that
-// window completed with no process and no error, and nothing started (5 of 7 such quick relaunches, 0 of 36 once
-// FrontBoard had answered). So the answer also waits for FrontBoard's completion, up to 1 s more.
-static NSDictionary* terminateApp(NSString* bid) {
-	if (!appRunning(bid)) return @{ @"ok": @NO, @"error": @"not running" };
-	dlopen("/System/Library/PrivateFrameworks/FrontBoardServices.framework/FrontBoardServices", RTLD_NOW);
-	id svc = MSG(id, id, SEL)(NSClassFromString(@"FBSSystemService"), sel_getUid("sharedService"));
-	__block volatile int answered = 0;
-	__block BOOL fbsOk = NO;
-	void (^completion)(BOOL) = ^(BOOL ok) {
-		fbsOk = ok;
-		answered = 1;
-	};
-	// reason 5 = FBSTerminationReasonUserInitiated? the Bridge passes its own; any reason terminates
-	MSG(void, id, SEL, id, long, BOOL, id, id)(svc, sel_getUid("terminateApplication:forReason:andReport:withDescription:completion:"),
-		bid, 5, NO, @"Termination requested by simulator host", completion);
-	uint64_t t0 = clock_gettime_nsec_np(CLOCK_MONOTONIC);
-	BOOL rbsTried = NO;
-	for (;;) {
-		usleep(20000);
-		uint64_t ms = (clock_gettime_nsec_np(CLOCK_MONOTONIC) - t0) / 1000000;
-		if (!appRunning(bid)) {
-			uint64_t gone = ms;
-			while (!answered && !rbsTried && ms < gone + 1000) {
-				usleep(20000);
-				ms = (clock_gettime_nsec_np(CLOCK_MONOTONIC) - t0) / 1000000;
-			}
-			fprintf(logf_, "terminate %s: gone after %llu ms (%s), answered %s\n", bid.UTF8String, (unsigned long long)gone,
-				rbsTried ? "RunningBoard" : answered ? "FrontBoard answered" : "FrontBoard",
-				answered ? [NSString stringWithFormat:@"after %llu ms", (unsigned long long)ms].UTF8String : "not in 1 s");
-			fflush(logf_);
-			return @{ @"ok": @YES };
-		}
-		if (answered && !fbsOk && !rbsTried) {
-			// FrontBoard declined (CoreSimulatorBridge's "not running or termination failed")
-			rbsTried = YES;
-			NSDictionary* r = rbsTerminate(bid);
-			if (![r[@"ok"] boolValue]) return r;
-		}
-		if (ms >= 1500 && !rbsTried) {
-			rbsTried = YES;
-			NSDictionary* r = rbsTerminate(bid);
-			if (![r[@"ok"] boolValue]) return r;
-		}
-		if (ms >= 15000) return @{ @"ok": @NO, @"error": @"still running after 15 s" };
-	}
-}
-
-static NSDictionary* launchApp(NSDictionary* q) {
-	NSString* bid = q[@"bundle"];
-	if ([q[@"terminate"] boolValue]) terminateApp(bid);
-	NSMutableDictionary* d = [@{ @"__UnlockDevice": @YES, @"__ActivateSuspended": @NO } mutableCopy];
-	// x86Sim: arguments, environment, standard output paths and wait-for-debugger are FBSDebugOptionKey* values in the
-	// FBSOpenApplicationOptionKeyDebuggingOptions dictionary (__DebugOptions), as CoreSimulatorBridge passes them;
-	// at the top level FrontBoard only takes __Arguments
-	NSMutableDictionary* dbg = [NSMutableDictionary new];
-	if ([q[@"args"] count]) d[@"__Arguments"] = dbg[@"__Arguments"] = q[@"args"];
-	if ([q[@"env"] count]) dbg[@"__Environment"] = q[@"env"];
-	if (q[@"stdout"]) dbg[@"__StandardOutPath"] = devPath(q[@"stdout"]);
-	if (q[@"stderr"]) dbg[@"__StandardErrorPath"] = devPath(q[@"stderr"]);
-	if ([q[@"waitForDebugger"] boolValue]) dbg[@"__WaitForDebugger"] = @YES;
-	if (dbg.count) d[@"__DebugOptions"] = dbg;
-	id svc = MSG(id, id, SEL)(NSClassFromString(@"FBSOpenApplicationService"), sel_getUid("serviceWithDefaultShellEndpoint"));
-	id opts = MSG(id, id, SEL, id)(NSClassFromString(@"FBSOpenApplicationOptions"), sel_getUid("optionsWithDictionary:"), d);
-	dispatch_semaphore_t done = dispatch_semaphore_create(0);
-	__block NSDictionary* r = @{ @"ok": @NO, @"error": @"no reply in 30 s" };
-	void (^completion)(id, NSError*) = ^(id process, NSError* err) {
-		if (err) r = @{ @"ok": @NO, @"error": err.description ?: @"?" };
-		else {
-			int pid = [process respondsToSelector:sel_getUid("pid")] ? MSG(int, id, SEL)(process, sel_getUid("pid")) : -1;
-			r = @{ @"ok": @YES, @"pid": @(pid) };
-		}
-		dispatch_semaphore_signal(done);
-	};
-	// x86Sim: with __WaitForDebugger FrontBoard answers only once the app runs (after a debugger resumed it): don't
-	// hold the helper; the caller finds the waiting process itself (cli/libexec/simctl.py)
-	BOOL waits = [q[@"waitForDebugger"] boolValue];
-	// An open that FrontBoard completes without error and without a process started nothing: it arrived while
-	// FrontBoard was still ending the app's previous process (a terminate + launch in a row). Asked again after a
-	// pause, up to 3 s, it starts the app.
-	for (int attempt = 0;; attempt++) {
-		MSG(void, id, SEL, id, id, id)(svc, sel_getUid("openApplication:withOptions:completion:"), bid, opts, completion);
-		if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (waits ? 5 : 30) * NSEC_PER_SEC)) && waits)
-			return @{ @"ok": @YES, @"pid": @(-1), @"waiting": @YES };
-		if (waits || ![r[@"ok"] boolValue] || [r[@"pid"] intValue] > 0 || attempt >= 12) break;
-		usleep(250000);
-		if (appRunning(bid)) break;
-		fprintf(logf_, "launch %s: opened without a process (attempt %d): again\n", bid.UTF8String, attempt + 1);
-		fflush(logf_);
-		r = @{ @"ok": @NO, @"error": @"no reply in 30 s" };
-	}
-	return r;
-}
-
-static NSString* urlPath(id u) { return [u isKindOfClass:NSURL.class] ? [u path] : nil; }
-
-static NSDictionary* appInfo(id proxy) {
-	NSMutableDictionary* a = [NSMutableDictionary new];
-	#define PUT(key, sel) { id v = [proxy respondsToSelector:sel_getUid(sel)] ? MSG(id, id, SEL)(proxy, sel_getUid(sel)) : nil; \
-		if ([v isKindOfClass:NSURL.class]) v = [v path]; if ([v isKindOfClass:NSString.class]) a[key] = v; }
-	PUT(@"CFBundleIdentifier", "bundleIdentifier");
-	PUT(@"CFBundleDisplayName", "localizedName");
-	PUT(@"CFBundleExecutable", "bundleExecutable");
-	PUT(@"CFBundleVersion", "bundleVersion");
-	PUT(@"CFBundleShortVersionString", "shortVersionString");
-	PUT(@"ApplicationType", "applicationType");
-	PUT(@"Path", "bundleURL");
-	PUT(@"DataContainer", "dataContainerURL");
-	#undef PUT
-	id groups = [proxy respondsToSelector:sel_getUid("groupContainerURLs")] ? MSG(id, id, SEL)(proxy, sel_getUid("groupContainerURLs")) : nil;
-	if ([groups isKindOfClass:NSDictionary.class] && [groups count]) {
-		NSMutableDictionary* g = [NSMutableDictionary new];
-		for (id k in groups) if (urlPath(groups[k])) g[k] = urlPath(groups[k]);
-		a[@"GroupContainers"] = g;
-	}
-	return a;
-}
-
-static NSDictionary* listApps(void) {
-	id w = MSG(id, id, SEL)(NSClassFromString(@"LSApplicationWorkspace"), sel_getUid("defaultWorkspace"));
-	NSMutableDictionary* all = [NSMutableDictionary new];
-	for (id p in MSG(id, id, SEL)(w, sel_getUid("allInstalledApplications"))) {
-		NSDictionary* a = appInfo(p);
-		if (a[@"CFBundleIdentifier"]) all[a[@"CFBundleIdentifier"]] = a;
-	}
-	return @{ @"ok": @YES, @"apps": all };
-}
-
-static NSDictionary* container(NSString* bid) {
-	id p = MSG(id, id, SEL, id)(NSClassFromString(@"LSApplicationProxy"), sel_getUid("applicationProxyForIdentifier:"), bid);
-	NSDictionary* a = p ? appInfo(p) : nil;
-	if (!a[@"Path"]) return @{ @"ok": @NO, @"error": [NSString stringWithFormat:@"no app %@ installed", bid] };
-	return @{ @"ok": @YES, @"app": a };
-}
-
-static NSDictionary* push(NSString* bid, NSDictionary* payload) {
-	dlopen("/System/Library/Frameworks/UserNotifications.framework/UserNotifications", RTLD_NOW);
-	id req = MSG(id, id, SEL, id, id, id)(NSClassFromString(@"UNNotificationRequest"),
-		sel_getUid("requestWithIdentifier:pushPayload:bundleIdentifier:"), NSUUID.UUID.UUIDString, payload, bid);
-	if (!req) return @{ @"ok": @NO, @"error": @"UNNotificationRequest from the payload failed (no \"aps\"?)" };
-	id center = MSG(id, id, SEL, id)([NSClassFromString(@"UNUserNotificationCenter") alloc], sel_getUid("initWithBundleIdentifier:"), bid);
-	dispatch_semaphore_t done = dispatch_semaphore_create(0);
-	__block NSDictionary* r = @{ @"ok": @NO, @"error": @"no answer in 15 s" };
-	void (^completion)(NSError*) = ^(NSError* err) {
-		r = err ? @{ @"ok": @NO, @"error": err.description } : @{ @"ok": @YES };
-		dispatch_semaphore_signal(done);
-	};
-	MSG(void, id, SEL, id, id)(center, sel_getUid("addNotificationRequest:withCompletionHandler:"), req, completion);
-	dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC));
-	return r;
-}
-
 // x86Sim: simctl location, as CoreSimulatorBridge does it: CLSimulationManager (CoreLocation SPI) talks to locationd's
 // com.apple.locationd.simulation service. q: {clear} | {lat, lon} | {points: [[lat, lon]...], speed, distance,
 // interval} (simctl location start: interpolated between waypoints) | {scenario: name} (simctl location run) | {list}.
@@ -386,6 +132,24 @@ static NSString* scenarioName(id m, id u) {
 }
 
 static NSDictionary* location(NSDictionary* q) {
+	// set / clear / list / run go to Apple's CoreSimulatorBridge as simctl location does (set_location_lat_lon,
+	// clear_location, get_available_location_scenarios, set_location_scenario); a route of waypoints (start) is
+	// still CLSimulationManager here
+	if (!q[@"points"]) {
+		NSDictionary* r = nil;
+		if ([q[@"list"] boolValue]) {
+			r = bridgeCall(@{ @"routine": @"get_available_location_scenarios" });
+			if (bridgeError(r)) return bridgeFail(r);
+			NSMutableArray* names = [NSMutableArray array];
+			for (id d in [r[@"objects"] firstObject]) if ([d isKindOfClass:NSDictionary.class] && d[@"name"]) [names addObject:d];
+			return @{ @"ok": @YES, @"scenarios": names };
+		}
+		if ([q[@"clear"] boolValue]) r = bridgeCall(@{ @"routine": @"clear_location" });
+		else if (q[@"scenario"]) r = bridgeCall(@{ @"routine": @"set_location_scenario", @"strings": @[ q[@"scenario"] ] });
+		else r = bridgeCall(@{ @"routine": @"set_location_lat_lon", @"ints": @[ q[@"lat"] ?: @0, q[@"lon"] ?: @0 ] });
+		if (bridgeError(r)) return bridgeFail(r);
+		return q[@"scenario"] ? @{ @"ok": @YES, @"scenario": q[@"scenario"] } : @{ @"ok": @YES };
+	}
 	dlopen("/System/Library/Frameworks/CoreLocation.framework/CoreLocation", RTLD_NOW);
 	static id m;
 	if (!m) m = [NSClassFromString(@"CLSimulationManager") new];
@@ -535,16 +299,17 @@ static void request(NSString* rest) {
 	if (![q isKindOfClass:NSDictionary.class]) { answer(rid, @{ @"ok": @NO, @"error": @"bad request" }); return; }
 	NSString* c = q[@"cmd"];
 	NSDictionary* r;
-	if ([c isEqual:@"launch"]) r = launchApp(q);
-	else if ([c isEqual:@"terminate"]) r = terminateApp(q[@"bundle"]);
-	else if ([c isEqual:@"container"]) r = container(q[@"bundle"]);
-	else if ([c isEqual:@"listapps"]) r = listApps();
-	else if ([c isEqual:@"push"]) r = push(q[@"bundle"], q[@"payload"]);
+	if ([c isEqual:@"launch"]) r = bridgeLaunch(q);
+	else if ([c isEqual:@"terminate"]) r = bridgeTerminate(q[@"bundle"]);
+	else if ([c isEqual:@"container"]) r = bridgeContainer(q[@"bundle"]);
+	else if ([c isEqual:@"listapps"]) r = bridgeListApps();
+	else if ([c isEqual:@"push"]) r = bridgePush(q[@"bundle"], q[@"payload"]);
 	else if ([c isEqual:@"location"]) r = location(q);
 	else if ([c isEqual:@"privacy"]) r = privacy(q);
 	else if ([c isEqual:@"xpcping"]) r = xpcPing(q[@"service"]);
 	else if ([c isEqual:@"addmedia"]) r = addMedia(q[@"paths"]);
 	else if ([c isEqual:@"spawn"]) r = spawnProgram(q);
+	else if ([c isEqual:@"bridge"]) r = bridgeCall(q);
 	else if ([c isEqual:@"kill"]) {   // x86Sim: {pid, signal}: a test process past its time allowance (x86sim test)
 		int pid = [q[@"pid"] intValue], sig = q[@"signal"] ? [q[@"signal"] intValue] : SIGKILL;
 		r = pid > 1 && kill(pid, sig) == 0 ? @{ @"ok": @YES } :
@@ -719,16 +484,18 @@ int main(void) {
 					if ([u hasPrefix:@"app "]) {
 						NSArray* f = [[u substringFromIndex:4] componentsSeparatedByString:@"\t"];
 						NSString* bid = [f[0] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-						openViaFrontBoard(nil, bid, bid, [f subarrayWithRange:NSMakeRange(1, f.count - 1)]);
+						NSDictionary* r = bridgeLaunch(@{ @"bundle": bid, @"args": [f subarrayWithRange:NSMakeRange(1, f.count - 1)] });
+						fprintf(logf_, "openurl %s -> %s: %s\n", bid.UTF8String, bid.UTF8String, [r[@"ok"] boolValue] ? "ok" : [r[@"error"] description].UTF8String);
+						fflush(logf_);
 						continue;
 					}
 					// "install <path>" (absolute, or relative to the device's data directory), "uninstall <bundle id>"
 					if ([u hasPrefix:@"install "]) {
-						installApp(devPath([[u substringFromIndex:8] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]));
+						bridgeInstall(devPath([[u substringFromIndex:8] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]));
 						continue;
 					}
 					if ([u hasPrefix:@"uninstall "]) {
-						uninstallApp([[u substringFromIndex:10] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]);
+						bridgeUninstall([[u substringFromIndex:10] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]);
 						continue;
 					}
 					BOOL ls = [u hasPrefix:@"ls "];
@@ -736,7 +503,7 @@ int main(void) {
 					if (!u.length) continue;
 					NSURL* url = [NSURL URLWithString:u];
 					if (!url) { fprintf(logf_, "openurl %s: not a URL\n", u.UTF8String); fflush(logf_); continue; }
-					if (ls) openViaLS(url, u); else openViaFrontBoard(url, u, nil, nil);
+					if (ls) openViaLS(url, u); else bridgeOpenURL(u);
 				}
 			}
 		}
