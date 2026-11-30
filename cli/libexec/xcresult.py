@@ -708,6 +708,7 @@ class Writer:
         self.project = summary.get("project") or info.get("project") or guess_project(summary.get("targets") or [])
         self.scheme = summary.get("scheme") or info.get("scheme") or self.project
         self.plan = summary.get("test_plan") or info.get("plan") or self.scheme
+        self.plan_used = bool(summary.get("test_plan") or info.get("plan"))   # (a test plan's .xctestrun, FormatVersion 2)
         self.source = summary.get("source_root") or info.get("source")
         self.di = device_info(summary)
         self.t0 = float(summary["started_unix"]) if summary.get("started_unix") else parse_time(summary.get("started"))
@@ -1245,7 +1246,9 @@ class Writer:
         dl = ["Downloading profiles for %s from %d director%s" % (k, n, "y" if n == 1 else "ies")
               for k, n in self.profile_sources(targets)]
         subs = [step("Downloading profiles from %s" % self.di["name"], t0, t0, dl),
-                step("Merging %d profiles using llvm-profdata%s" % (cov.get("profiles") or 0, ver), t0, tm, details=False),
+                step("Merging %d profile%s using llvm-profdata%s" % (cov.get("profiles") or 0,
+                                                                     "" if (cov.get("profiles") or 0) == 1 else "s", ver),
+                     t0, tm, details=False),
                 step("Pre-processing target built products", tm, tm),
                 step("Processing source file data", tm, t1,
                      ["Archived line-level coverage for %d file(s):\n%s" % (len(files), "\n".join(files))]),
@@ -1467,11 +1470,26 @@ class Writer:
         targets = s.get("targets") or []
         clock, logs = self.t0, []
         runs = {}   # a test plan's configurations: one run summary each, in the order they ran
+        groups = {}   # a test plan's run: each configuration's targets in a "Testing <configuration>" group (Xcode 27.2)
         for t in targets:
             at = max(float(t["started"]), self.t0) if t.get("started") else clock   # its real start (x86sim test's)
             runs.setdefault(t.get("configuration") or RUN_NAME, []).append(self.testable(t, at))
-            logs.append(self.log_section(t, at))
+            sec = self.log_section(t, at)
+            if self.plan_used:
+                g = groups.get(t.get("configuration") or RUN_NAME)
+                if g is None:
+                    g = groups[t.get("configuration") or RUN_NAME] = {"start": at, "end": at, "logs": []}
+                    logs.append(g)
+                g["logs"].append(sec)
+                g["end"] = max(g["end"], at + float(t.get("duration") or 0))
+            else:
+                logs.append(sec)
             clock = at + float(t.get("duration") or 0)
+        logs = [O("ActivityLogSection", domainType=S("Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"),
+                  title=S("Testing %s" % n), subtitle=S("Test plan %s" % self.plan), startTime=T(g["start"]),
+                  duration=D(g["end"] - g["start"]), result=S("succeeded"), subsections=g["logs"], messages=[],
+                  attachments=[]) if isinstance(g, dict) else g
+                for n, g in [(next((k for k, v in groups.items() if v is x), None), x) for x in logs]]
         launches, covlog = self.launch_actions(targets), self.coverage_log(s.get("coverage"), targets)
         if covlog:
             logs.insert(0, covlog)
