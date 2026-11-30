@@ -137,6 +137,23 @@ When the translator itself ends a process (a full code cache, an internal assert
 translator log has `translator fatal: <message>`, which `app_state`, `app_launch` and `x86sim logs BUNDLEID` give as
 the abort reason (`reason: translator: ...`).
 
+## Memory: resident zero pages
+
+A phone's real memory is its cgroup (`memory.stat` of its `x86sim-<pid>.scope`), not summed RSS or PSS.
+`tools/debug/zeropages.py` (root: `sudo python3 tools/debug/zeropages.py --scope x86sim-<pid>.scope [--regions]`)
+gives the part of its private anonymous memory that is in RAM and all zero, by mapping class (guest anonymous, host
+anonymous, `[heap]`, `[anon:a64:*]`, memfds) and by process; `--regions` lists the largest zero runs. A page counts only
+when pagemap says it is present and private and it is not the kernel's zero page. Hashing every page of every mapping
+through `/proc/<pid>/mem` instead counts untouched address space too (it reads as zeros without being faulted in: on
+an iPhone, ~240 GB of it), and "Anonymous minus non-zero pages" also counts the copy-on-write pages of file mappings
+(~200 MB per iPhone) as zeros.
+
+iPhone 17, iOS 27.2, idle home screen (2026-11-29): ~20 MB of ~700 MB anonymous memory is resident zeros (~26 MB with
+Settings and Safari open), spread thinly: guest heap blocks that apps zero themselves, host thread and signal stacks,
+Darling's per-process buffers. Before RAM 15 the native guest heap (`linux/arm64jit/gheap.cpp`) held another ~18-25
+MB: zero on free memset free 5-32 KB blocks (now their whole pages are given back), and a large `calloc` memset its
+fresh mapping.
+
 ## Web Inspector
 
 Safari's pages and apps' web views can be inspected as from Safari's Develop menu on a Mac: WebKit's own Web

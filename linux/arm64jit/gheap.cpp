@@ -16,8 +16,15 @@
 // header (list link + free marker), which small_alloc clears, so every small allocation comes back zeroed (and calloc
 // needs no memset). Code relies on it: assetsd's LEOTokenizerCreate ARC-stores into a fresh sqlite3_malloc(8) and
 // released the stale free-list link it found there. X86SIM_A64_GHEAP_ZERO=0 turns it off.
+// RAM 15 (zero pages): zeroing by memset kept every page of a free block resident, also pages its owner never
+// touched: free blocks of the 5-32 KB classes were 21 of a phone's ~37 MB of resident all-zero memory at idle (thread
+// caches and global lists hold them). A free block now gives its whole interior pages back (MADV_DONTNEED: they read
+// as zero and fault in fresh when used again) and memsets only the partial pages at its ends.
+// X86SIM_A64_GHEAP_RELEASE=<bytes> is the smallest page run given back (default 4096; 0: memset everything, as before).
+// A large calloc no longer memsets: large blocks are fresh mappings (reserve_low maps them anew), already zero.
 #include "a64.h"
 #include <cerrno>
+#include <cstdlib>
 #include <signal.h>
 #include <atomic>
 #include <mutex>
@@ -56,6 +63,10 @@ struct Global {
 } g_global[kClasses];
 std::atomic<u64> g_released_bytes{0};
 const bool g_zero = [] { const char *e = getenv("X86SIM_A64_GHEAP_ZERO"); return !(e && *e == '0'); }();
+const u64 g_release_min = [] {
+    const char *e = getenv("X86SIM_A64_GHEAP_RELEASE");
+    return e && *e ? strtoull(e, nullptr, 0) : 4096ull;
+}();
 
 std::mutex g_large_mu;
 std::unordered_map<u64, u64> g_large;  // address -> mapped size
@@ -205,6 +216,19 @@ void start_scavenger() {
     });
 }
 
+// Zero on free (Speed 13) without keeping pages resident (RAM 15): the whole pages past the header are dropped
+// (zero-fill on the next touch), the partial pages at both ends memset. The header page is always memset: the free
+// marker and list link are written right after.
+inline void zero_block(u64 p, u64 sz) {
+    const u64 ps = (p + sizeof(FreeBlock) + 0xfff) & ~0xfffull, pe = (p + sz) & ~0xfffull;
+    if (!g_release_min || pe < ps + g_release_min || madvise((void *)ps, pe - ps, MADV_DONTNEED)) {
+        memset((void *)p, 0, sz);
+        return;
+    }
+    memset((void *)p, 0, ps - p);
+    if (p + sz > pe) memset((void *)pe, 0, p + sz - pe);
+}
+
 inline int class_of_ptr(u64 p) {
     if (p < kLo || p >= kHi) return -1;
     return (int)g_chunk_class[(p - kLo) / kChunk] - 1;
@@ -280,7 +304,8 @@ void *gh_calloc(size_t n, size_t s) {
     size_t t;
     if (__builtin_mul_overflow(n, s, &t)) return nullptr;
     void *p = gh_malloc(t);
-    if (p && !(g_zero && t <= kMaxSmall)) memset(p, 0, t);
+    // small blocks are zero already (zero on free); large ones are fresh anonymous mappings (large_alloc)
+    if (p && !g_zero && t <= kMaxSmall) memset(p, 0, t);
     return p;
 }
 void gh_free(void *p) {
@@ -297,7 +322,7 @@ void gh_free(void *p) {
             }
             return;
         }
-        if (g_zero) memset(p, 0, g_class_size[c]);
+        if (g_zero) zero_block((u64)p, g_class_size[c]);
         b->magic = kFreeMagic;
         b->next = tc.head[c]; tc.head[c] = b;
         if (++tc.count[c] > limit_for(c)) flush(c, limit_for(c) / 2);
