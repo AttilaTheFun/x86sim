@@ -1193,8 +1193,8 @@ class Writer:
             args = list(ln.get("args") or [])
             if args[-2:] == ["-DisableDiagnosticScreenshots", "YES"]:   # (x86sim test's own, not Xcode's: see xctest.py)
                 args = args[:-2]
-            if args:
-                details += "\nArguments:\n" + "".join("%s\n" % a for a in args)
+            if args:   # (Xcode 27.2: its launch arguments first, a blank line, then the environment)
+                details = "Launch arguments:\n" + "".join("%s\n" % x for x in args) + "\n" + details
             what = ln.get("bid") or t["name"]
             kids.append(O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.LogSection"),
                           title=S("Launching %s" % t["name"]), startTime=T(start), duration=D(ln.get("duration") or 0),

@@ -121,6 +121,11 @@ def mask_json(o, ctx, key=None):
             o = drop_noise(o)
         if o.startswith("Environment variables:\n"):
             return environment_fields(o)
+        if o.startswith("Launch arguments:\n") and "\n\nEnvironment variables:\n" in o:
+            head, _, env = o.partition("\n\nEnvironment variables:\n")
+            f = environment_fields("Environment variables:\n" + env)
+            f["arguments"] = head
+            return f
         return o
     return o
 
