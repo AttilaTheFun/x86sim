@@ -64,6 +64,16 @@ before connecting (Linux's own limit is 108):
   button menu|tv|playpause|side|siri|action|wallet|select|back|mute down|up
                                  Apple's usages per platform (Inputs 2 table below)
   usage <page> <usage> down|up   any page / usage on the buttons service (for finding what a platform reads)
+  wheel notch <dx> <dy> <nx> <ny> | wheel px <dx> <dy> <nx> <ny> <pw> <ph> | wheel end | wheel lift
+                                 the mouse wheel / touchpad scroll over a viewer's screen, as the host gave it (a
+                                 wheel's notches, or a touchpad's pixels over a picture of pw x ph; positive = the page
+                                 scrolls down / right; nx ny the pointer, 0..1 like a touch; end: the touchpad's fingers
+                                 left it; lift: let go now). simhid makes the gesture every viewer shares
+                                 (host/simhid/wheel.h): iPhone / iPad a finger dragging the content (40 pt a notch, a
+                                 touchpad's pixels as on the picture), an iPad with its mouse and a Vision Pro the
+                                 pointer's phased scroll, an Apple Watch the crown, phased (40 a notch, a touchpad's
+                                 pixels one for one), an Apple TV an arrow key a notch (40 px of touchpad). The launcher,
+                                 `x86sim serve`'s page and simview send it; a touch command lifts the wheel's finger
   crown <delta> [x|y|z]          Apple Watch: the Digital Crown turned by <delta> (a scroll event on that axis,
                                  default y; positive = down). The crown service is Apple's: vendor page 0xff0b,
                                  usage 1, built in. Vision Pro: the same scroll event on its Dial service
@@ -167,4 +177,5 @@ Escape (0x40, Menu, closes the app from any depth; 0x224 AC Back does nothing), 
 from anywhere), 0xcd play / pause, 0xe2 mute. 0x223 (AC Home) also goes back one level. Holding 0x30 (power) puts the TV
 to sleep, and nothing here wakes it again; the launcher does not offer it. On an Apple Watch 0x40 is the crown's
 press (watch face / app grid) and a short 0x30 the side button (sleep / wake the screen); a crown step of ~120
-scrolls a Settings list about one row.
+scrolls a Settings list about one row: the watch's Settings moves in whole rows (60 pt) and lets go of a turn under ~100
+(phased or not), so the wheel's 40 a notch takes three notches in one turn to move it a row, and a lone notch snaps back.

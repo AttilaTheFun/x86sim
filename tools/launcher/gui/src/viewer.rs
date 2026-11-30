@@ -94,11 +94,12 @@ pub struct Viewer {
     pub id: String,
     pinch: bool,
     pan2: bool,
-    /// mouse wheel as a one-finger drag: the finger's position and the last wheel event
-    wheel: Option<((f32, f32), std::time::Instant)>,
-    /// the screen the current touch (or wheel scroll) began on: it carries on there
+    /// the screen the current touch began on: it carries on there
     touch_hit: Option<Hit>,
-    wheel_hit: Option<Hit>,
+    /// the screen the current wheel scroll began on and its last event: it carries on there a moment off it too
+    wheel_hit: Option<(Hit, std::time::Instant)>,
+    /// the frame whose wheel events went out (egui may run a frame's UI twice, with the same events)
+    wheel_frame: u64,
     /// Shift as the phone knows it
     shift_held: bool,
     /// Platforms 1: an Apple Watch: the mouse wheel turns its Digital Crown (host/simhid "crown")
@@ -112,8 +113,6 @@ pub struct Viewer {
     /// Platforms 1: an Apple TV: no touchscreen; a click is the remote's select, the wheel moves focus (the Siri
     /// Remote's touch surface), F1 the TV button
     pub remote: bool,
-    /// the wheel distance not yet sent as an arrow key (remote)
-    wheel_acc: egui::Vec2,
     /// the screen's corner radius as a fraction of its upright width, the device type's (Instance::corner)
     pub corner: f32,
 }
@@ -249,10 +248,9 @@ impl Viewer {
                 }
             })
             .expect("ring thread");
-        Viewer { shared, tex: None, tex_seq: 0, hid: hid::Hid::new(&inst.sock), touching: false, last_norm: (0.0, 0.0), focused: false, screen: inst.screen, id: inst.id.clone(), pinch: false, pan2: false, wheel: None, touch_hit: None, wheel_hit: None, shift_held: false,
+        Viewer { shared, tex: None, tex_seq: 0, hid: hid::Hid::new(&inst.sock), touching: false, last_norm: (0.0, 0.0), focused: false, screen: inst.screen, id: inst.id.clone(), pinch: false, pan2: false, touch_hit: None, wheel_hit: None, wheel_frame: u64::MAX, shift_held: false,
             crown: inst.model_id.starts_with("Watch"),
             remote: inst.model_id.starts_with("AppleTV"),
-            wheel_acc: egui::Vec2::ZERO,
             orient: 0,
             pointer_mode: false,
             last_hover: None,
@@ -409,7 +407,6 @@ impl Viewer {
 
     /// Inputs 2: the host mouse as the iPad's mouse: the pointer kept under the cursor, buttons, the wheel as scroll
     fn pointer_input(&mut self, ctx: &egui::Context, resp: &egui::Response, screen: egui::Rect) {
-        let delta = raw_scroll_delta(ctx);
         let (pressed, released, hover) = ctx.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_released(), i.pointer.hover_pos()));
         let Some(p) = hover.filter(|p| screen.contains(*p)) else {
             self.last_hover = None;
@@ -422,17 +419,11 @@ impl Viewer {
             self.hid.send(&format!("pointer at {x:.5} {y:.5}"));
         }
         self.last_hover = Some(p);
-        // device points a screen pixel of the picture (the device's pixels are 2 a point), for the wheel
-        let k = self.screen.0 as f32 / screen.width() / 2.0;
         if pressed && resp.rect.contains(p) {
             self.hid.send("pointer button down");
         }
         if released {
             self.hid.send("pointer button up");
-        }
-        if delta != egui::Vec2::ZERO {
-            // the wheel turned down (egui: negative y) scrolls the page down: simhid's positive dy
-            self.hid.send(&format!("pointer scroll {:.2} {:.2}", -delta.x * k, -delta.y * k));
         }
         ctx.output_mut(|o| o.cursor_icon = egui::CursorIcon::None);
     }
@@ -492,28 +483,9 @@ impl Viewer {
                 }
             }
         }
-        if self.remote {
-            if self.touching && released {
-                self.touching = false;
-                self.hid.key(false, 0x28);
-            }
-            // the wheel / touchpad as the remote's touch surface: an arrow key a notch (40 points of scroll)
-            if live {
-                let (delta, hover) = (raw_scroll_delta(&ctx), ctx.input(|i| i.pointer.hover_pos()));
-                if delta != egui::Vec2::ZERO && hover.is_some_and(|p| map.hit(p).is_some()) {
-                    self.wheel_acc += delta;
-                    const NOTCH: f32 = 40.0;
-                    while self.wheel_acc.y.abs() >= NOTCH || self.wheel_acc.x.abs() >= NOTCH {
-                        // content follows the wheel: wheel down (negative y) = focus down
-                        let u = if self.wheel_acc.y <= -NOTCH { self.wheel_acc.y += NOTCH; 0x51 }
-                            else if self.wheel_acc.y >= NOTCH { self.wheel_acc.y -= NOTCH; 0x52 }
-                            else if self.wheel_acc.x <= -NOTCH { self.wheel_acc.x += NOTCH; 0x4f }
-                            else { self.wheel_acc.x -= NOTCH; 0x50 };
-                        self.hid.key(true, u);
-                        self.hid.key(false, u);
-                    }
-                }
-            }
+        if self.remote && self.touching && released {
+            self.touching = false;
+            self.hid.key(false, 0x28);
         }
         if !self.remote && self.touching && moving {
             if let (Some(p), Some(h)) = (pos, self.touch_hit) {
@@ -543,55 +515,29 @@ impl Viewer {
             self.pinch = false;
             self.pan2 = false;
         }
-        // Platforms 1: on an Apple Watch the wheel turns the Digital Crown (as Apple's Simulator and simview.py do):
-        // wheel down / content up = crown towards the bottom (positive)
-        if live && self.crown {
-            let (delta, hover) = (raw_scroll_delta(&ctx), ctx.input(|i| i.pointer.hover_pos()));
-            if delta.y != 0.0 && hover.is_some_and(|p| map.hit(p).is_some()) {
-                // ~60 a notch: half a Settings row (a step of ~120 scrolls one; 0.16 a pixel barely moved)
-                self.hid.crown(-delta.y * 1.2);
-            }
-        }
-        // mouse wheel / touchpad scroll over the screen: a finger dragging the content (lifted after a short pause)
-        if live && !self.touching && !self.crown && !self.remote && !self.pointer_mode {
-            let (delta, hover) = (raw_scroll_delta(&ctx), ctx.input(|i| i.pointer.hover_pos()));
-            let over = hover.and_then(|p| map.hit(p));
-            if delta != egui::Vec2::ZERO && (over.is_some() || self.wheel.is_some()) {
-                // a scroll carries on on the screen it began on
-                let h = self.wheel_hit.or(over).unwrap();
-                self.wheel_hit = Some(h);
-                self.aim(Some(h));
-                let start = over.map(|o| (o.x, o.y)).unwrap_or((0.5, 0.5));
-                let ((mut x, mut y), _) = self.wheel.unwrap_or_else(|| {
-                    // never start on an edge (that would be a system gesture)
-                    let s = (start.0.clamp(0.1, 0.9), start.1.clamp(0.15, 0.85));
-                    self.hid.touch("down", s.0, s.1, None);
-                    (s, std::time::Instant::now())
-                });
-                let span = map.span(&h);
-                x += delta.x / span.0.max(1.0);
-                y += delta.y / span.1.max(1.0);
-                if !(0.05..=0.95).contains(&x) || !(0.08..=0.92).contains(&y) {
-                    // ran out of screen: lift and grab again where the scroll began
-                    self.hid.touch("up", x.clamp(0.0, 1.0), y.clamp(0.0, 1.0), None);
-                    let s = (start.0.clamp(0.1, 0.9), start.1.clamp(0.15, 0.85));
-                    self.hid.touch("down", s.0, s.1, None);
-                    (x, y) = s;
-                } else {
-                    self.hid.touch("move", x, y, None);
+        // the mouse wheel / touchpad scroll over the screen, passed on as it comes: host/simhid's "wheel" makes it the
+        // gesture every viewer shares (a finger dragging the content, the Digital Crown, the remote's arrows, the
+        // pointer's scroll); not while the mouse is touching the screen
+        if live && !(self.touching && !self.remote) && std::mem::replace(&mut self.wheel_frame, ctx.cumulative_frame_nr()) != ctx.cumulative_frame_nr() {
+            let over = ctx.input(|i| i.pointer.hover_pos()).and_then(|p| map.hit(p));
+            for w in wheel_events(&ctx) {
+                let recent = self.wheel_hit.filter(|(_, at)| at.elapsed() < Duration::from_millis(300)).map(|(h, _)| h);
+                match w {
+                    Wheel::End => {
+                        if recent.is_some() {
+                            self.hid.wheel_end();
+                        }
+                    }
+                    Wheel::Scroll(notch, d) => {
+                        // a scroll carries on on the screen it began on
+                        let Some(h) = recent.or(over) else { continue };
+                        self.aim(Some(h));
+                        let (x, y) = over.filter(|o| o.surface == h.surface).map(|o| (o.x, o.y)).unwrap_or((h.x, h.y));
+                        let unit = if notch { hid::WheelUnit::Notch } else { let s = map.span(&h); hid::WheelUnit::Px(s.0, s.1) };
+                        self.hid.wheel(unit, d.x, d.y, x, y);
+                        self.wheel_hit = Some((Hit { x, y, ..h }, std::time::Instant::now()));
+                    }
                 }
-                self.wheel = Some(((x, y), std::time::Instant::now()));
-                ctx.request_repaint_after(Duration::from_millis(150));
-            }
-        }
-        if let Some(((x, y), at)) = self.wheel {
-            if at.elapsed() >= Duration::from_millis(140) {
-                let h = self.wheel_hit.take();
-                self.aim(h);
-                self.hid.touch("up", x, y, None);
-                self.wheel = None;
-            } else {
-                ctx.request_repaint_after(Duration::from_millis(150) - at.elapsed());
             }
         }
         if self.focused && live {
@@ -900,4 +846,45 @@ mod tests {
         }
         eprintln!("1206x2622 step 2: smooth {smooth:?}, sharp {:?} a frame", t.elapsed() / 10);
     }
+}
+
+/// A wheel / touchpad event as host/simhid's "wheel" takes it
+enum Wheel {
+    /// notches (a discrete wheel's lines) or points; positive = the page scrolls down / right
+    Scroll(bool, egui::Vec2),
+    /// the touchpad's fingers left it
+    End,
+}
+
+/// This frame's wheel / touchpad events, unsmoothed: egui's lines are a wheel's notches, its points a touchpad's
+/// (pages as the window's height in points); Shift turns a vertical scroll horizontal, as egui's own scrolling does
+fn wheel_events(ctx: &egui::Context) -> Vec<Wheel> {
+    let o = ctx.options(|o| o.input_options);
+    ctx.input(|i| {
+        let mut out = vec![];
+        for e in &i.events {
+            if let egui::Event::MouseWheel { unit, delta, modifiers, phase, .. } = e {
+                if matches!(phase, egui::TouchPhase::End | egui::TouchPhase::Cancel) {
+                    out.push(Wheel::End);
+                }
+                let (notch, mut d) = match unit {
+                    egui::MouseWheelUnit::Line => (true, *delta),
+                    egui::MouseWheelUnit::Point => (false, *delta),
+                    egui::MouseWheelUnit::Page => (false, i.viewport_rect().height() * *delta),
+                };
+                let horizontal = modifiers.matches_any(o.horizontal_scroll_modifier);
+                let vertical = modifiers.matches_any(o.vertical_scroll_modifier);
+                if horizontal && !vertical {
+                    d = egui::vec2(d.x + d.y, 0.0);
+                } else if vertical && !horizontal {
+                    d = egui::vec2(0.0, d.x + d.y);
+                }
+                // egui: the direction to move the content; simhid: the way the page scrolls
+                if d != egui::Vec2::ZERO {
+                    out.push(Wheel::Scroll(notch, -d));
+                }
+            }
+        }
+        out
+    })
 }

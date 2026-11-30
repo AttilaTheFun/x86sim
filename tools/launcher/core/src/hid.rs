@@ -71,6 +71,34 @@ pub fn unrotate(x: f32, y: f32, rot: u32) -> (f32, f32) {
     }
 }
 
+/// The unit of a wheel's scroll (`Hid::wheel`): a discrete wheel's notches, or smooth scroll in pixels of the screen's
+/// picture as shown (its width, height in the same pixels)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WheelUnit {
+    Notch,
+    Px(f32, f32),
+}
+
+/// The browser view's wheel (share/web/app.js wheelOf: m 0 pixels, 1 a mouse wheel's notches, 2 pages) as `Hid::wheel`
+/// takes it: a page is the picture's height (or width) in pixels
+pub fn web_wheel(mode: u64, dx: f32, dy: f32, pw: f32, ph: f32) -> (WheelUnit, f32, f32) {
+    match mode {
+        1 => (WheelUnit::Notch, dx, dy),
+        2 => (WheelUnit::Px(pw, ph), dx * pw, dy * ph),
+        _ => (WheelUnit::Px(pw, ph), dx, dy),
+    }
+}
+
+/// An upright vector on a panel mounted at `rot` degrees -> the panel's framebuffer directions (unrotate's turn)
+pub fn unrotate_vec(dx: f32, dy: f32, rot: u32) -> (f32, f32) {
+    match rot % 360 {
+        270 => (dy, -dx),
+        90 => (-dy, dx),
+        180 => (-dx, -dy),
+        _ => (dx, dy),
+    }
+}
+
 fn unrotate_edge(e: &str, rot: u32) -> &str {
     const E: [&str; 4] = ["top", "right", "bottom", "left"];
     let Some(i) = E.iter().position(|n| *n == e) else { return e };
@@ -132,6 +160,32 @@ impl Hid {
             None => (String::new(), unrotate(c(x1), c(y1), self.main_rot), unrotate(c(x2), c(y2), self.main_rot)),
         };
         self.send(&format!("{pre}touch2 {phase} {x1:.5} {y1:.5} {x2:.5} {y2:.5}"));
+    }
+
+    /// The mouse wheel / touchpad scroll over the screen, as the host gave it (host/simhid "wheel": the gesture, a
+    /// finger dragging the content, the crown, the TV's arrows or the pointer's scroll, is simhid's, the same for every
+    /// viewer). `d`: the scroll, positive = the page scrolls down / right (content moves up / left), in `unit`;
+    /// (x, y) the pointer, normalized and upright like a touch
+    pub fn wheel(&mut self, unit: WheelUnit, dx: f32, dy: f32, x: f32, y: f32) {
+        let (x, y) = (x.clamp(0.0, 1.0), y.clamp(0.0, 1.0));
+        let (pre, rot) = match self.display {
+            Some((id, rot)) => (format!("@{id} "), rot),
+            None => (String::new(), self.main_rot),
+        };
+        let (x, y) = unrotate(x, y, rot);
+        let (dx, dy) = unrotate_vec(dx, dy, rot);
+        match unit {
+            WheelUnit::Notch => self.send(&format!("{pre}wheel notch {dx:.3} {dy:.3} {x:.5} {y:.5}")),
+            WheelUnit::Px(w, h) => {
+                let (w, h) = if rot % 180 == 90 { (h, w) } else { (w, h) };
+                self.send(&format!("{pre}wheel px {dx:.2} {dy:.2} {x:.5} {y:.5} {:.1} {:.1}", w.max(1.0), h.max(1.0)))
+            }
+        }
+    }
+
+    /// the touchpad's scroll ended (its fingers left it): a finger lifts once caught up, and flings as after a swipe
+    pub fn wheel_end(&mut self) {
+        self.send("wheel end");
     }
 
     /// Models 2: the hinge of a two-screen phone, degrees (0 folded .. 180 flat), moved over `ms`
@@ -314,6 +368,36 @@ mod tests {
         let lines: Vec<String> = std::io::BufReader::new(c).lines().take(2).map(|l| l.unwrap()).collect();
         assert!(lines[0].starts_with("kbidle "));
         assert_eq!(lines[1], "touch down 0.5 0.5");
+        std::fs::remove_dir_all(&t).unwrap();
+    }
+
+    #[test]
+    fn wheel_lines() {
+        // the browser's deltaMode: lines are notches, pixels stay, a page is the picture
+        assert_eq!(web_wheel(1, 0.0, 3.0, 300.0, 600.0), (WheelUnit::Notch, 0.0, 3.0));
+        assert_eq!(web_wheel(0, 2.0, -5.0, 300.0, 600.0), (WheelUnit::Px(300.0, 600.0), 2.0, -5.0));
+        assert_eq!(web_wheel(2, 0.0, 1.0, 300.0, 600.0), (WheelUnit::Px(300.0, 600.0), 0.0, 600.0));
+        // a turned picture: the scroll turns with the point (unrotate's turn), the picture's size swaps
+        for rot in [0, 90, 180, 270] {
+            let (a, b) = (unrotate(0.5, 0.5, rot), unrotate(0.6, 0.5, rot));
+            let v = unrotate_vec(0.1, 0.0, rot);
+            assert!((b.0 - a.0 - v.0).abs() < 1e-6 && (b.1 - a.1 - v.1).abs() < 1e-6, "rot {rot}");
+        }
+        use std::io::BufRead;
+        let t = std::env::temp_dir().join(format!("x86sim-wheel-{}", std::process::id()));
+        std::fs::create_dir_all(&t).unwrap();
+        let sock = t.join("s.sock");
+        let l = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        let mut h = Hid::new(&sock);
+        h.main_rot = 270;
+        h.wheel(WheelUnit::Px(400.0, 200.0), 0.0, 10.0, 0.25, 0.5);
+        h.main_rot = 0;
+        h.display = Some((2, 0));
+        h.wheel(WheelUnit::Notch, 0.0, -1.0, 0.5, 0.5);
+        h.wheel_end();
+        let (c, _) = l.accept().unwrap();
+        let lines: Vec<String> = std::io::BufReader::new(c).lines().skip(1).take(3).map(|l| l.unwrap()).collect();
+        assert_eq!(lines, ["wheel px 10.00 -0.00 0.50000 0.75000 200.0 400.0", "@2 wheel notch 0.000 -1.000 0.50000 0.50000", "wheel end"]);
         std::fs::remove_dir_all(&t).unwrap();
     }
 }

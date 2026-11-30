@@ -936,6 +936,87 @@ static bool handle_inputs2(char* line) {
 	return false;
 }
 
+// --- the mouse wheel / touchpad scroll of every viewer: host/simhid/wheel.h has the gesture; here its outputs, and a
+// thread for its frames and pauses (under cmd_mu, as every command)
+static void handle_line(char* line, Client* cl);
+static VService* wheel_touch_svc;     // the finger's touchscreen (the @<screen> of the scroll that put it down)
+static uint64_t wheel_now(void);
+static int wheel_kind(void);
+static void wheel_screen_pt(double* w, double* h);
+static void wheel_out_touch(const char* phase, double x, double y);
+static void wheel_out_pointer_at(double x, double y);
+static void wheel_out_scroll(int crown, int phase, double dx, double dy);
+static void wheel_out_key(unsigned usage);
+static void wheel_log(const char* line);
+#include "wheel.h"
+static uint64_t wheel_now(void) { return now_ns(); }
+static VService* wheel_crown(void) { return crown_svc.service ? &crown_svc : &dial_svc; }
+static int wheel_kind(void) {
+	if (platform == P_TV) return WK_TV;
+	if (platform == P_WATCH) return wheel_crown()->service ? WK_CROWN : WK_NONE;
+	if (pointer_svc.service && (platform == P_XR || platform == P_IOS)) return WK_POINTER;
+	return platform == P_IOS ? WK_FINGER : WK_NONE;
+}
+static void wheel_screen_pt(double* w, double* h) {
+	static double sw, sh;
+	if (!sw) {
+		const char *ew = getenv("SIMULATOR_MAINSCREEN_WIDTH"), *eh = getenv("SIMULATOR_MAINSCREEN_HEIGHT"),
+			*es = getenv("SIMULATOR_MAINSCREEN_SCALE");
+		const double s = es && atof(es) > 0 ? atof(es) : 2;
+		sw = ew && atof(ew) > 0 ? atof(ew) / s : 390;
+		sh = eh && atof(eh) > 0 ? atof(eh) / s : 844;
+	}
+	*w = sw; *h = sh;
+}
+static void wheel_out_touch(const char* phase, double x, double y) {
+	VService* was = cur_touch;
+	if (!strcmp(phase, "down")) wheel_touch_svc = cur_touch;
+	cur_touch = wheel_touch_svc ? wheel_touch_svc : &touch_svc;
+	send_touch(phase, x, y, 0);
+	cur_touch = was;
+}
+static void wheel_out_pointer_at(double x, double y) {
+	dispatch_event(&pointer_svc, IOHIDEventCreateRelativePointerEvent(kCFAllocatorDefault, mach_absolute_time(), x, y, 0,
+		pointer_buttons, pointer_buttons, 1));
+}
+static void wheel_out_scroll(int crown, int phase, double dx, double dy) {
+	VService* s = crown ? wheel_crown() : &pointer_svc;
+	if (!s->service) return;
+	IOHIDEventRef e = IOHIDEventCreateScrollEvent(kCFAllocatorDefault, mach_absolute_time(), dx, dy, 0, 0);
+	IOHIDEventSetPhase(e, (uint16_t)phase);
+	dispatch_event(s, e);
+	if (crown && phase == 2) slog("wheel: crown %.2f", dy);
+}
+static void wheel_out_key(unsigned u) {
+	char k[32];
+	snprintf(k, sizeof(k), "key down %u", u); handle_line(k, NULL);
+	snprintf(k, sizeof(k), "key up %u", u); handle_line(k, NULL);
+}
+static void wheel_log(const char* line) { slog("bad wheel command: %s", line); }
+static pthread_cond_t wheel_cv = PTHREAD_COND_INITIALIZER;
+static void* wheel_thread(void* arg) {
+	(void)arg;
+	pthread_mutex_lock(&cmd_mu);
+	for (;;) {
+		if (wh.mode == WM_NONE) { pthread_cond_wait(&wheel_cv, &cmd_mu); continue; }
+		const uint64_t t = now_ns();
+		if (t < wh.next_ns) {
+			const uint64_t d = wh.next_ns - t;
+			struct timespec ts = { (time_t)(d / 1000000000ull), (long)(d % 1000000000ull) };
+			pthread_cond_timedwait_relative_np(&wheel_cv, &cmd_mu, &ts);
+			continue;
+		}
+		wheel_tick();
+	}
+	return NULL;
+}
+static void wheel_line(const char* line) {
+	static bool started;
+	if (!started) { started = true; pthread_t th; pthread_create(&th, NULL, wheel_thread, NULL); pthread_detach(th); }
+	note_input();
+	if (wheel_command(line)) pthread_cond_signal(&wheel_cv);
+}
+
 static void handle_line(char* line, Client* cl) {
 	unsigned scr;
 	if (handle_inputs2(line)) return;
@@ -947,6 +1028,9 @@ static void handle_line(char* line, Client* cl) {
 		cur_touch = &touch_svc;
 		return;
 	}
+	if (!strncmp(line, "wheel ", 6)) { wheel_line(line); return; }
+	// a touch of the viewer's own (a click on the screen) ends a wheel's finger first
+	if (wh.mode == WM_FINGER && (!strncmp(line, "touch ", 6) || !strncmp(line, "touch2 ", 7))) wheel_lift();
 	double deg;
 	int ms = 600;
 	if (!strcmp(line, "fold") || !strcmp(line, "unfold") || sscanf(line, "hinge %lf %d", &deg, &ms) >= 1) {
