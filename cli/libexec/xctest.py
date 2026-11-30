@@ -1083,6 +1083,11 @@ def swift_testing_results(lines):
     else failed, as Xcode's "Expected Failure"); a parameterized test also lists its "arguments" (each test case:
     argument description, id = Xcode's ?args= hash, result, failures). None when no event could be read."""
     tests, order, read = {}, [], False
+    suites = {}   # (module, suite path): {"display": its display name (@Suite("...")), "tags": its tags}
+
+    def traits(snap):
+        name = snap.get("displayName")
+        return {"display": name if name else None, "tags": sorted({x.lstrip(".") for x in snap.get("tags") or []})}
     for ln in lines:
         try:
             d = json.loads(ln)
@@ -1095,8 +1100,10 @@ def swift_testing_results(lines):
         snap = d.get("test") or {}
         kind = ev.get("kind") or {}
         k = next(iter(kind), "")
-        # test functions only (a suite's Test.Snapshot has no parameters)
+        # test functions only (a suite's Test.Snapshot has no parameters): a suite's display name and tags are kept
         if not comps or ("parameters" not in snap and not comps[-1].endswith(")")):
+            if comps and snap:
+                suites.setdefault((tid.get("moduleName"), tuple(comps)), traits(snap))
             continue
         key = (tid.get("moduleName"), tuple(comps))
         t = tests.get(key)
@@ -1109,6 +1116,11 @@ def swift_testing_results(lines):
                               "suite": suite, "swift_testing": True, "result": "running", "duration": None,
                               "failures": [], "source": {"file": loc.get("filePath"), "line": loc.get("line")},
                               "_cases": {}, "_args": {}}
+            tr = traits(snap)   # (Xcode shows a test's display name, @Test("..."), and keeps its tags)
+            if tr["display"]:
+                t["display_name"] = tr["display"]
+            if tr["tags"]:
+                t["tags"] = tr["tags"]
             for c in snap.get("testCases") or []:
                 ids = (c.get("id") or {}).get("argIDs")
                 if ids:
@@ -1184,6 +1196,10 @@ def swift_testing_results(lines):
     out = []
     for key in order:
         t = tests[key]
+        # each suite of its path: its display name and tags (the result bundle's groups have them)
+        st = [suites.get((key[0], key[1][:i + 1])) or {} for i in range(len(t["suite"]))]
+        if any(x.get("display") or x.get("tags") for x in st):
+            t["suite_traits"] = st
         cases = list(t.pop("_cases").values())
         t.pop("_args")
         t.pop("_start", None)
@@ -2411,6 +2427,7 @@ class Runner:
         and their tests: X86SIM_XCTEST_ENUMERATE), enabled or not by the selection, sorted by name as Xcode 27.2;
         nothing runs. Swift Testing tests are not listed."""
         tree = []
+        self.enum_diag = []
         for t in targets:
             sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
             if sel is None:
@@ -2427,9 +2444,10 @@ class Runner:
                 r0 = self.run_target(t, rerun=[], extra_env=env)
             finally:
                 self.a["quiet"] = quiet
-            for f in (r0 or {}).get("log"), (r0 or {}).get("session_log"):   # the listing run's files: not a run
-                if f and os.path.exists(f):
-                    os.unlink(f)
+            # the listing process's output and XCTest's debug log: the result bundle's diagnostics, as Xcode keeps them
+            # for a listing (<Target>-<UUID>/: Session-...log, StandardOutputAndStandardError.txt)
+            self.enum_diag.append({"name": t["_name"], "log": (r0 or {}).get("log"),
+                                   "session_log": (r0 or {}).get("session_log"), "started": (r0 or {}).get("started")})
             try:
                 rows = [ln.split() for ln in open(listing).read().splitlines() if ln.strip()]
             except OSError:
@@ -2501,6 +2519,7 @@ class Runner:
         info = xcresult.xctestrun_info({"xctestrun": self.a.get("xctestrun")}, self.root) if self.a.get("xctestrun") else {}
         s = summary(self, [], t0)
         s["result"] = "passed"
+        s["enumeration_diagnostics"] = self.enum_diag
         s["enumeration"] = {"plan": info.get("plan") or info.get("scheme") or info.get("project") or
                             self.a.get("spm_project") or "Tests",
                             "targets": tree, "style": self.a["enum_style"], "format": self.a["enum_format"],
@@ -3361,7 +3380,9 @@ def summary(run, results, t0):
     return {"phone": run.phone, "device": run.dev, "runtime": run.rt, "platform": run.plat,
             "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0)), "started_unix": round(t0, 3),
             "duration": round(time.time() - t0, 3),
-            "result": "passed" if ok else "failed", "counts": counts, "out": run.out, "targets": results}
+            "result": "passed" if ok else "failed", "counts": counts, "out": run.out, "targets": results,
+            # (the .xctestrun this run used: its test plan names the run, not the products dir's first one)
+            "xctestrun": os.path.abspath(run.a["xctestrun"]) if run.a.get("xctestrun") else None}
 
 
 def build_failed(a, blog):

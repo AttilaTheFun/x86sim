@@ -286,6 +286,11 @@ def parse_time(s):
         return time.time()
 
 
+def test_tags(tags):
+    """Swift Testing tags as the result bundle keeps them (TestTag: the name, no identifier, no anchors)"""
+    return [O("TestTag", identifier=S(""), name=S(x), anchors=[]) for x in sorted(tags or [])]
+
+
 def xctestrun_source_root(path, d):
     """The project's directory for an .xctestrun: Swift Build's metadata, else the derived data's info.plist
     (WorkspacePath, as Xcode writes it next to Build/: <dd>/Build/Products/F.xctestrun), else the common directory
@@ -876,19 +881,23 @@ class Writer:
         reps = O("ActionTestRepetitionPolicySummary", iteration=I(run["iteration"]), totalIterations=I((rep or {}).get("total")),
                  repetitionMode=S((rep or {}).get("mode"))) if run else None
         perf = [performance_metric(m) for m in (t.get("metrics") or []) if not run] if not swift else []
+        # (a Swift Testing test's display name is the summary Xcode shows; its tags, its suites' too, as TestTags)
         summ = O("ActionTestSummary", name=S(name), identifier=S(ident), identifierURL=S(url),
                  testStatus=S(status), duration=D(dur), performanceMetrics=perf, failureSummaries=fails, expectedFailures=expected,
-                 skipNoticeSummary=skip, activitySummaries=acts, arguments=args, warningSummaries=[], documentation=[],
-                 trackedIssues=[], tags=[], repetitionPolicySummary=reps)
+                 skipNoticeSummary=skip, activitySummaries=acts, arguments=args, warningSummaries=[],
+                 summary=S(t["display_name"]) if swift and t.get("display_name") else None, documentation=[],
+                 trackedIssues=[], tags=test_tags(t.get("tags")) if swift else [], repetitionPolicySummary=reps)
         ref = self.st.obj(summ)
         return O("ActionTestMetadata", name=S(name), identifier=S(ident), identifierURL=S(url),
                  testStatus=S(status), duration=D(dur), summaryRef=Ref(ref, "ActionTestSummary"),
                  performanceMetricsCount=I(len(perf)), failureSummariesCount=I(len(fails)), activitySummariesCount=I(len(acts))), dur
 
-    def group(self, target, ident, name, subtests, dur):
+    def group(self, target, ident, name, subtests, dur, traits=None):
+        traits = traits or {}
         return O("ActionTestSummaryGroup", name=S(name), identifier=S(ident), identifierURL=S(self.url(target, *ident.split("/"))),
                  duration=D(dur), subtests=subtests, failureSummaries=[], warningSummaries=[], expectedFailures=[],
-                 activitySummaries=[], documentation=[], trackedIssues=[], tags=[])
+                 activitySummaries=[], summary=S(traits["display"]) if traits.get("display") else None, documentation=[],
+                 trackedIssues=[], tags=test_tags(traits.get("tags")))
 
     def testable(self, target, start):
         skips = skip_locations(target.get("logs") or target.get("log"))
@@ -908,7 +917,8 @@ class Writer:
             node = swift
             for i, s in enumerate(t.get("suite") or []):
                 if s not in node["suites"]:
-                    node["suites"][s] = {"tests": [], "suites": {}, "order": [], "ident": "/".join(t["suite"][:i + 1])}
+                    node["suites"][s] = {"tests": [], "suites": {}, "order": [], "ident": "/".join(t["suite"][:i + 1]),
+                                         "traits": (t.get("suite_traits") or [{}] * (i + 1))[i]}
                     node["order"].append(s)
                 node = node["suites"][s]
             for a in t.get("arguments") or [None]:
@@ -921,7 +931,7 @@ class Writer:
             out, total = [], 0.0
             for s in node["order"]:
                 sub, d = swift_nodes(node["suites"][s])
-                out.append(self.group(target["name"], node["suites"][s]["ident"], s, sub, d))
+                out.append(self.group(target["name"], node["suites"][s]["ident"], s, sub, d, node["suites"][s].get("traits")))
                 total += d
             out += [m for m, _ in node["tests"]]
             return out, total + sum(d for _, d in node["tests"])
@@ -1257,6 +1267,25 @@ class Writer:
                 ents.append((outer, ("dir", self.st.directory(
                     [(inner, ("dir", self.st.directory(files)))] +
                     ([("scheduling.log", ("file", self.st.put(sched.encode())))] if sched else [])))))
+        # a test listing (-enumerate-tests): per target its listing process's output and XCTest's debug log, in
+        # <Target>-<UUID>/ (no configuration folder: nothing ran)
+        for e in self.s.get("enumeration_diagnostics") or []:
+            files = []
+            if e.get("session_log") and os.path.isfile(e["session_log"]):
+                oid, _ = self.st.file(e["session_log"])
+                files.append((self.session_name({"name": e["name"], "started": e.get("started")}), ("file", oid)))
+            if e.get("log") and os.path.isfile(e["log"]):
+                files.append(("StandardOutputAndStandardError.txt", ("file", self.st.put(self.output({"log": e["log"]}).encode()))))
+            if files:
+                ents.append(("%s-%s" % (e["name"], uid("diag-run", self.s.get("out"), e["name"], None)),
+                             ("dir", self.st.directory(files))))
+        # the device's testmanagerd log, in a folder named for the device (Xcode: <device name>_<UDID>/testmanagerd.log,
+        # every test run, listings too): here the log of the phone's own testmanagerd job
+        tm = os.path.join(self.s.get("device") or "", "data", "var", "log", "com.apple.testmanagerd.log")
+        if self.s.get("device") and (ents or self.s.get("enumeration")):
+            data = open(tm, "rb").read() if os.path.isfile(tm) else b""
+            ents.append(("%s_%s" % (self.di["name"], self.di["udid"]),
+                         ("dir", self.st.directory([("testmanagerd.log", ("file", self.st.put(data)))]))))
         extra = self.failure_diagnostics()
         if extra:
             ents.append(("simctl_diagnostics", ("dir", extra)))
@@ -1506,10 +1535,9 @@ class Writer:
                    metrics=metrics(errors=len(a_err)),
                    issues=issues(self.issues, a_err), coverage=cov, logRef=Ref(log_ref, "ActivityLogSection"),
                    testsRef=Ref(tests_ref, "ActionTestPlanRunSummaries"), diagnosticsRef=Ref(diag) if diag else None)
-        if s.get("enumeration"):   # xcodebuild -enumerate-tests: nothing ran (Xcode's: no tests, no action log)
-            action.f.pop("testsRef", None)
+        if s.get("enumeration"):   # xcodebuild -enumerate-tests: nothing ran (Xcode's: no tests, no action log; its
+            action.f.pop("testsRef", None)   # diagnostics: each listing process's)
             action.f.pop("logRef", None)
-            action.f.pop("diagnosticsRef", None)
         # Xcode's build action: "notRequested" for test-without-building (x86sim test), "succeeded" / "failed" when the
         # run built the products first (the xcodebuild stand-in's test: x86sim test --built / --build-log), with the
         # build's activity log when there is one
