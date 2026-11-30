@@ -50,6 +50,9 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   by dsymutil from a Debug build's objects); a failed `#expect` / `#require` keeps its expression with each
   subexpression's value (`expression`). A test that fails by throwing, or an `XCTExpectFailure` a thrown error
   matched, gets the line it threw from, as Xcode reports it: the stack XCTest captured at the throw.
+  A run cut short by a device error (the phone stops answering while the tests run) keeps the results it already
+  had, Swift Testing's from its events too: the target fails with the error, is marked `incomplete` in
+  `results.json`, and a test that had not ended fails with the error.
 - **Attachments and screen recordings**: the tests' XCTest attachments (screenshots, UI hierarchies, their own) go to
   `attachments/<Class>.<test>/` and are listed per test in `results.json`, kept as the `.xctestrun`'s
   `UserAttachmentLifetime` / `SystemAttachmentLifetime` say (Xcode's default, deleteOnSuccess: only a failed test's
