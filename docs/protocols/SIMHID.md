@@ -49,7 +49,11 @@ before connecting (Linux's own limit is 108):
                                  UIKit shows the software keyboard on every focus and keeps it up while keys type.
                                  backboardd sets the state to 1 whenever a keyboard service arrives (our on-demand one
                                  at its first key): simhid watches it and puts 0 back while disconnected. Kept in
-                                 <data>/hwkeyboard (connected | disconnected) and applied again at the next boot
+                                 <data>/hwkeyboard (connected | disconnected) and applied again at the next boot.
+                                 Connected (now, or saved before the boot), the keyboard service stays attached for
+                                 the rest of the boot (no idle detach), so a focused field shows no software keyboard
+                                 before the first key either, as in Apple's simulator (#91); with no saved choice the
+                                 service stays on demand
   kbidle <seconds>               this client's keyboard idle detach: after its last key the on-demand keyboard stays
                                  attached that long (default SIMHID_KB_IDLE_S, 30; <= 0 never detaches)
   kbsettle <ms>                  this client's wait after the keyboard service is attached (default
