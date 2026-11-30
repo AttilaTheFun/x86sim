@@ -1187,11 +1187,14 @@ class Writer:
                               result=S("succeeded"), subsections=[], attachments=[], commandDetails=S(""),
                               emittedOutput=S(""), exitCode=I(0),
                               messages=notes(["Installing on %s" % di["name"], "Successfully installed"])))
-            env = "".join("%s=%s\n" % (k, v) for k, v in (ln.get("env") or {}).items()
-                          if not k.startswith(("X86SIM_",)))
+            env = "\n".join("%s=%s" % (k, v) for k, v in (ln.get("env") or {}).items()
+                           if not k.startswith(("X86SIM_",)))
             details = "Environment variables:\n" + env
-            if ln.get("args"):
-                details += "\nArguments:\n" + "".join("%s\n" % a for a in ln["args"])
+            args = list(ln.get("args") or [])
+            if args[-2:] == ["-DisableDiagnosticScreenshots", "YES"]:   # (x86sim test's own, not Xcode's: see xctest.py)
+                args = args[:-2]
+            if args:
+                details += "\nArguments:\n" + "".join("%s\n" % a for a in args)
             what = ln.get("bid") or t["name"]
             kids.append(O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.LogSection"),
                           title=S("Launching %s" % t["name"]), startTime=T(start), duration=D(ln.get("duration") or 0),
@@ -1223,7 +1226,7 @@ class Writer:
                         O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.LogSection"),
                           title=S("Launching %s" % app), startTime=T(x[0]), duration=D(x[1] - x[0]), result=S("succeeded"),
                           subsections=[], attachments=[], emittedOutput=S(""), exitCode=I(0),
-                          commandDetails=S("Environment variables:\n" + "".join("%s=%s\n" % kv for kv in (tg.get("env") or {}).items())
+                          commandDetails=S("Environment variables:\n" + "\n".join("%s=%s" % kv for kv in (tg.get("env") or {}).items())
                                            if tg.get("env") else ""),
                           messages=notes(["Launching %s" % tg["bid"], "Launching from %s" % tg["path"],
                                           "Successfully launched %s" % app]

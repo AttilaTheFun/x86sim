@@ -44,9 +44,13 @@ ENTRIES = [
          reason="Xcode's own build activity log, index store, SDK stat cache and test results database: Swift Build "
                 "on Linux and x86sim test write none of them",
          doc="not four of Xcode's own files"),
-    dict(id="no-mac-destination", scenarios="demo-showdest", artifact="stdout", apple=r"Destinations incompatible with",
-         reason="Xcode lists the Mac itself as an incompatible destination of an iOS scheme; x86Sim runs on Linux: no Mac",
-         doc="x86Sim has no Mac destination"),
+    dict(id="launch-env-x86sim", artifact="log_action",
+         field=r"\.commandInvocationDetails\.commandDetails\.env\.(DYLD_INSERT_LIBRARIES|DYLD_FRAMEWORK_PATH|DYLD_LIBRARY_PATH|"
+               r"__XPC_DYLD_FRAMEWORK_PATH|__XPC_DYLD_LIBRARY_PATH|XCTestBundlePath|XCTestConfigurationFilePath|"
+               r"XCTestSessionIdentifier|XCTestBundleInjectPath)$",
+         reason="x86Sim's own libraries and paths in the test process's dyld variables; the bundle and configuration "
+                "file x86sim test wrote in place of Xcode's IDE session",
+         doc="Where the environment differs from Xcode's launch"),
 ]
 
 _used = set()

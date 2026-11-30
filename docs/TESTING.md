@@ -228,7 +228,11 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
 - **Test output**: the test processes get Xcode's environment (`NSUnbufferedIO`, `OS_ACTIVITY_DT_MODE`, the
   `RUN_DESTINATION_DEVICE_*` variables, …; not `XCTestSessionIdentifier`, which makes XCTest wait for Xcode), so
   `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
-  Xcode, logic tests too. Thread ids in those lines are the process id.
+  Xcode, logic tests too. Thread ids in those lines are the process id. Where the environment differs from Xcode's
+  launch: the dyld variables (`DYLD_INSERT_LIBRARIES` starts with x86Sim's own libraries, the framework and library
+  paths add the platform's private frameworks), `XCTestBundlePath` and `XCTestConfigurationFilePath` name the
+  bundle and the configuration file x86sim test wrote (Xcode's are relative / empty: its IDE session has them), and
+  `XCTestSessionIdentifier` / `XCTestBundleInjectPath` are not set.
 - **Diagnostics** (`--collect-test-diagnostics on-failure|never`, the stand-in's `-collect-test-diagnostics`):
   each target's `scheduling.log` (its test processes, as Xcode's), the device's `testmanagerd.log`, and on a failure
   (Xcode's default) a `simctl_diagnostics` folder with Apple's `simctl diagnose` layout, each file x86Sim's own

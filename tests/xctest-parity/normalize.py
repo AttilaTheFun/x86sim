@@ -120,7 +120,7 @@ def mask_json(o, ctx, key=None):
         if "\n" in o:   # (a process's output in a log: the console's noise lines dropped there too)
             o = drop_noise(o)
         if o.startswith("Environment variables:\n"):
-            o = sort_environment(o)
+            return environment_fields(o)
         return o
     return o
 
@@ -168,6 +168,19 @@ def canonical_races(ls):
 # Apple runs: probe-unit's goldens have them, probe-result-stream's and probe-sel-response's, the same app, none).
 NOISE = re.compile(r"^<DATE> \S+\[<PID>:<TID>\] (\[General\] Failed to send CA Event for app launch measurements for "
                    r"|\[API\] cannot add handler to 0 from 0 - dropping$)")
+
+
+def environment_fields(text):
+    """a launch's "Environment variables:" list as {"env": {name: value}, "rest": what follows ("Arguments:")}: each
+    variable its own field (Xcode prints a dictionary: no order of its own)"""
+    head, _, rest = text.partition("\n")
+    lines, after = rest.split("\n"), []
+    for k, ln in enumerate(lines):
+        if ln == "" or ln.startswith("Arguments:"):
+            lines, after = lines[:k], lines[k:]
+            break
+    env = dict(ln.split("=", 1) if "=" in ln else (ln, "") for ln in lines)
+    return {"env": env, "rest": "\n".join(after)}
 
 
 def sort_environment(text):
