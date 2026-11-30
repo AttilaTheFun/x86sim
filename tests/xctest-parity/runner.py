@@ -140,6 +140,8 @@ def main():
     for b in plan.get("builds", []):
         if not run_build(b):
             failed.add(b["key"])
+    if os.environ.get("XCTPARITY_BUILDS_ONLY"):
+        return
     for s in plan.get("scenarios", []):
         if s.get("needs") in failed:
             say("scenario %s skipped: build %s failed" % (s["id"], s["needs"]))

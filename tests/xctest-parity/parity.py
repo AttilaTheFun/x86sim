@@ -656,13 +656,16 @@ def run_linux(args, plat, scens):
             fixture_tar(fx, t)
             subprocess.run(["tar", "xf", t, "-C", tmp], check=True)
             os.rename(tmp, dst)
-    ensure_phone(plat)
-    was_running = phone_running(plat)
     plan = plan_for("linux", plat, scens, base)
     pf = os.path.join(base, "plan-%s.json" % plat)
     json.dump(plan, open(pf, "w"))
     env = dict(os.environ, X86SIM_ROOT=ROOT,
                PATH=os.path.join(ROOT, "external/omarchy-apple-dev/linux-bin") + os.pathsep + os.environ["PATH"])
+    if args.builds_only:   # (the fixtures' shared builds, no phone: a host that cannot take a build and a phone at once)
+        subprocess.run([sys.executable, os.path.join(HERE, "runner.py"), pf], env=dict(env, XCTPARITY_BUILDS_ONLY="1"))
+        return None
+    ensure_phone(plat)
+    was_running = phone_running(plat)
     t0 = time.time()
     works = [s["work"] for s in plan["scenarios"]]
     try:
@@ -834,6 +837,7 @@ def main():
     ap.add_argument("--self-check-only", action="store_true", help="only re-read Apple's stored bundles (the reader's check)")
     ap.add_argument("--max-lines", type=int, default=12, help="differences shown per scenario in the report")
     ap.add_argument("--inventory", action="store_true", help="INVENTORY.md's status column from the last reports")
+    ap.add_argument("--builds-only", action="store_true", help="only the fixtures' shared builds (no phone, no scenario)")
     args = ap.parse_args()
     if args.quick:
         args_quick_limit[0] = 4   # (the self-check reads a few of Apple's bundles then)
@@ -881,6 +885,8 @@ def main():
             if args.mac:
                 mac_sync_tools_and_sources({s["fixture"] for s in scens})
             base = run_linux(args, plat, scens)
+            if args.builds_only:
+                continue
         for sid, st, real, tol in compare(args, plat, scens, base, report):
             results.setdefault(plat, {})[sid] = {"status": st, "differences": len(real), "tolerated": len(tol),
                                                  "artifacts": sorted({r[0] for r in real})}
