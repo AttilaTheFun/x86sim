@@ -27,6 +27,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -317,12 +318,28 @@ def formatter_cmds(out_dir):
     return out
 
 
+def canonical_swt_order(text):
+    """the console with each block of Swift Testing's lines (they run in parallel: their order varies on Apple too)
+    in one order (by the line without its numbers), so that a formatter fed it gives comparable output"""
+    out, block = [], []
+    for ln in text.split("\n") + [None]:
+        if ln is not None and N.SWT_LINE.match(ln):
+            block.append(ln)
+            continue
+        out += sorted(block, key=lambda x: re.sub(r"[\d.]+", "", x.replace("\u200b", "")))
+        block = []
+        if ln is not None:
+            out.append(ln)
+    return "\n".join(out)
+
+
 def formatted(stdout):
     """{"fmt-<tool>": its output, "junit-<tool>": its JUnit report} for one console"""
     import tempfile
     res = {}
     if not stdout:
         return res
+    stdout = canonical_swt_order(stdout)
     with tempfile.TemporaryDirectory(dir=SCR_BASE) as tmp:
         for name, (cmd, junit) in formatter_cmds(tmp).items():
             try:
