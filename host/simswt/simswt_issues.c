@@ -5,7 +5,7 @@
 // thrown (libXCTestSwiftSupport's swift_willThrow hook) and no location; Xcode reports the throwing line of the test
 // method (XCTestDemoTests.swift:35), which XCTest here cannot find ("<unknown>:0" in the log). With
 // X86SIM_SWT_ISSUES=<file> (set by xctest.py), -[XCTestCase recordIssue:] first writes each issue as one JSON line,
-// {"test": "-[Class test]", "message": ..., "error": {"domain", "code"} (a thrown error's), "file", "line" (when
+// {"test": "-[Class test]", "time" (Unix), "message": ..., "error": {"domain", "code"} (a thrown error's), "file", "line" (when
 // located), "frames": [["<image path>", <offset>,
 // <address>], ...]}; xctest.py symbolicates the frames on Linux (llvm-symbolizer + the test bundle's debug info),
 // locates an issue without a location at the first frame in the test bundle, and keeps the frames as its call stack.
@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 static const char* iss_path;
@@ -61,8 +62,11 @@ static void iss_write(id self, id issue, id expected)
 	pthread_mutex_lock(&iss_mu);
 	FILE* f = fopen(iss_path, "a");
 	if (f) {
+		struct timeval tv;
+		gettimeofday(&tv, NULL);
 		fputs("{\"test\":", f);
 		iss_str(f, iss_cstr(iss_msg(self, "name")));
+		fprintf(f, ",\"time\":%ld.%06ld", (long) tv.tv_sec, (long) tv.tv_usec);   // (when it was recorded)
 		fputs(",\"message\":", f);
 		iss_str(f, iss_cstr(iss_msg(issue, "compactDescription")));
 		// the error a thrown failure carries (XCTIssue.associatedError): Xcode keeps its domain and code

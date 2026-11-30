@@ -714,6 +714,16 @@ class Writer:
         self.t0 = float(summary["started_unix"]) if summary.get("started_unix") else parse_time(summary.get("started"))
         self.issues = []
 
+    def screen_scale(self):
+        """the device's screen scale (its sim.env), 3 when unknown"""
+        try:
+            for ln in open(os.path.join(self.s.get("device") or "", "sim.env")):
+                if ln.startswith("SIMULATOR_MAINSCREEN_SCALE="):
+                    return int(round(float(ln.split("=", 1)[1])))
+        except (OSError, ValueError):
+            pass
+        return 3
+
     def url(self, *parts):
         return "test://com.apple.xcode/" + "/".join(url_part(p) for p in (self.project,) + parts)
 
@@ -736,6 +746,11 @@ class Writer:
         if a.get("from") == "x86sim" and (a.get("type") or "").startswith("public.mpeg-4"):
             name = "kXCTAttachmentScreenRecording"   # xctest.py's recording of the test: XCTest's own name for it
             when = start
+            # XCTest's recording info (Xcode 27.2): the screen's scale, the interface's orientation at the start
+            # (1: portrait) and the device's (0: unknown, as a simulator reports it before a rotation)
+            info = O("SortedKeyValueArray", storage=[
+                O("SortedKeyValueArrayPair", key=S(k), value=I(v)) for k, v in
+                (("initialDeviceOrientation", 0), ("initialInterfaceOrientation", 1), ("scale", self.screen_scale()))])
         else:
             try:   # XCTAttachment.timestamp (x86sim test's "time"), else when its file was written
                 when = min(max(float(a.get("time") or os.path.getmtime(path)), start), end)
@@ -865,7 +880,9 @@ class Writer:
                      associatedError=O("TestAssociatedError", domain=S(err.get("domain")), code=I(err.get("code")),
                                        userInfo=O("SortedKeyValueArray", storage=[])) if isinstance(err, dict) else None,
                      sourceCodeContext=O("SourceCodeContext", location=loc, callStack=stack),
-                     timestamp=T(start + dur), isTopLevelFailure=B(top), expression=expression(f.get("expression")))
+                     # (when XCTest recorded it, libsimswt's time: before the test's tear down, as Xcode's)
+                     timestamp=T(min(max(float(f["time"]), start), start + dur) if f.get("time") else start + dur),
+                     isTopLevelFailure=B(top), expression=expression(f.get("expression")))
         expected = [O("ActionTestExpectedFailure", failureReason=S(f.get("reason") or None),
                       failureSummary=failure(f, uid("expected-issue", target["name"], target.get("configuration"), key, i), [], False),
                       isTopLevelFailure=B(True), uuid=S(uid("expected", target["name"], target.get("configuration"), key, i)))
@@ -1191,7 +1208,9 @@ class Writer:
                           messages=notes(["Installing on %s" % di["name"], "Successfully installed"])),
                         O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.LogSection"),
                           title=S("Launching %s" % app), startTime=T(x[0]), duration=D(x[1] - x[0]), result=S("succeeded"),
-                          subsections=[], attachments=[], commandDetails=S(""), emittedOutput=S(""), exitCode=I(0),
+                          subsections=[], attachments=[], emittedOutput=S(""), exitCode=I(0),
+                          commandDetails=S("Environment variables:\n" + "".join("%s=%s\n" % kv for kv in (tg.get("env") or {}).items())
+                                           if tg.get("env") else ""),
                           messages=notes(["Launching %s" % tg["bid"], "Launching from %s" % tg["path"],
                                           "Successfully launched %s" % app]
                                          + (["Process with pid %s launched" % pid] if pid else []) + [CONSOLE_POLICY]))]))
@@ -1759,21 +1778,25 @@ def log_tree(text, tests, start, skips=None):
     roots, stack = [], []
     lines = text.splitlines(True)
     clock = start
+    pre = []   # what the process printed before XCTest's first suite (a UI runner's "Running tests...")
     i = 0
     while i < len(lines):
         ln = lines[i]
         bare = ln.rstrip("\n")
         for n in stack:
             n["output"] += ln
+        if not stack and not roots and not SUITE_START.match(bare):
+            pre.append(ln)
         if stack and stack[-1]["kind"] == "case":
             # a test case's summary: its lines after the last issue (Xcode's), its end line with them
             stack[-1]["tail"] = "" if ISSUE_LINE.match(bare) else stack[-1]["tail"] + ln
         m = SUITE_START.match(bare)
         if m:
             at = log_time(m.group(2)) or clock
+            # (the first suite's output from the process's start, as Xcode slices what it receives)
             node = {"kind": "suite", "title": "Run test suite " + m.group(1), "suite": m.group(1), "test": None,
-                    "start": at, "duration": 0.0, "output": ln, "summary": "", "passed_string": "", "messages": [],
-                    "children": [], "counts": (0, 0, 0, 0, 0)}
+                    "start": at, "duration": 0.0, "output": ("".join(pre) if not stack and not roots else "") + ln,
+                    "summary": "", "passed_string": "", "messages": [], "children": [], "counts": (0, 0, 0, 0, 0)}
             (stack[-1]["children"] if stack else roots).append(node)
             stack.append(node)
             i += 1

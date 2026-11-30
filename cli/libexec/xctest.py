@@ -396,6 +396,21 @@ def tag_selection(tags):
         "XCTTagSelectionTagSet": {Obj(["XCTTag", "NSObject"], {"XCTTagSourceCodeRepresentation": str(x)}) for x in tags or []}})
 
 
+def xcode_app_env(products, scheme, coverage=False):
+    """the environment Xcode 27.2 launches a UI test's app with (its action log's "Launching <app>"): the products
+    for dyld, the runtime's Main Thread Checker and RPAC, logging and diagnostics settings. Coverage: x86sim test's own
+    LLVM_PROFILE_FILE comes after (profile_env)"""
+    return {"__XPC_DYLD_FRAMEWORK_PATH": products, "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+            "__XCODE_BUILT_PRODUCTS_DIR_PATHS": products, "__XPC_DYLD_LIBRARY_PATH": products,
+            "LLVM_PROFILE_FILE": "/dev/null", "CA_DEBUG_TRANSACTIONS": "0", "DYLD_FRAMEWORK_PATH": products,
+            "DYLD_INSERT_LIBRARIES": "/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+            "XCODE_SCHEME_NAME": scheme or "", "PERFC_SUPPRESS_SYSTEM_REPORTS": "1", "DYLD_LIBRARY_PATH": products,
+            "NSUnbufferedIO": "YES", "SWIFT_BACKTRACE": "enable=no", "OS_ACTIVITY_DT_MODE": "YES",
+            "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore", "PERFC_RESET_INSERT_LIBRARIES": "1",
+            "__XPC_LLVM_PROFILE_FILE": "/dev/null", "TERM": "dumb", "PERFC_ENABLE_PROFILE_MODE": "1",
+            "OS_ACTIVITY_MODE": "info", "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1", "IDE_CHOSEN_LOGGING_METHOD": "1"}
+
+
 def configuration(bundle, module, target_path=None, target_bid=None, target_args=(), target_env=None, ui=False,
                   only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None):
     """The XCTestConfiguration Xcode 27.2 hands a test process in `xcodebuild test-without-building` (read on the Mac
@@ -1877,6 +1892,8 @@ class Parser:
             if f is None:
                 continue
             taken.add(id(f))
+            if isinstance(e.get("time"), (int, float)):   # (when XCTest recorded it: the failure's timestamp)
+                f["time"] = e["time"]
             if isinstance(e.get("error"), dict):   # (a thrown error's domain and code: Xcode's associated error)
                 f["error"] = {"domain": e["error"].get("domain") or "", "code": int(e["error"].get("code") or 0)}
             if f.get("file") is None:
@@ -2794,7 +2811,15 @@ class Runner:
                 env["X86SIM_SWT_ISSUES"] = dv(swt_issues)
                 env.update(extra_env or {})
                 if kind == "ui":
-                    tenv = {k: self.subst(str(v), host) for k, v in t.get("UITargetAppEnvironmentVariables", {}).items()}
+                    # the environment Xcode launches the app under test with (Xcode 27.2's "Launching <app>": its
+                    # products for dyld, the Main Thread Checker, logging and diagnostics settings), then the scheme's
+                    tenv = xcode_app_env(dv(os.path.dirname(os.path.abspath(tapp))), self.scheme, self.a.get("coverage"))
+                    tenv.update({k: self.subst(str(v), host) for k, v in t.get("UITargetAppEnvironmentVariables", {}).items()})
+                    shown_env = dict(tenv)   # (what Xcode passes, as its log shows it)
+                    # x86Sim's own libraries first: the app gets this list as is (its DYLD_* go as X86SIM_A64_GENV_*,
+                    # in place of launchd_sim's, which carries libsimshim)
+                    tenv["DYLD_INSERT_LIBRARIES"] = ":".join([x for x in self.insert.split(":") if x] +
+                                                             [x for x in tenv["DYLD_INSERT_LIBRARIES"].split(":") if x])
                     tenv.update(self.profile_env(t["_name"] + "-app"))
                     # libsimshim: the app's standard output and error (Xcode's StandardOutputAndStandardError-<bid>.txt)
                     appout = os.path.join(att, "app-output")
@@ -2833,7 +2858,8 @@ class Runner:
                 if kind == "ui":   # the app the UI tests launch (XCUIApplication.launch(): Xcode logs each)
                     parser.ui_bid = tbid
                     tins = self.install_times.get(os.path.realpath(tapp))
-                    res["launch"]["target"] = {"path": tapp, "bid": tbid, "install": list(tins) if tins else None}
+                    res["launch"]["target"] = {"path": tapp, "bid": tbid, "install": list(tins) if tins else None,
+                                               "env": shown_env}
                 alive = lambda: self.simctl.pidof(bid) is not None   # noqa: E731
                 time.sleep(1)
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)

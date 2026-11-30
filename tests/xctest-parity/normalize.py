@@ -66,6 +66,9 @@ VAR_KEYS = {
 
 # masks applied before each side's path tokens (they name a path inside a root that has its own token, <HOME>)
 PRE_MASKS = [
+    # an x86Sim process's view of a host path (/Volumes/SystemRoot/<path>): the same path a simulator process on a
+    # Mac sees as is
+    ("guest-host-path", re.compile(r"/Volumes/SystemRoot(?=/(?:home|srv|tmp|Users)/)"), ""),
     ("runtime-root", re.compile(r"(?:/private)?/var/run/com\.apple\.security\.cryptexd/mnt/com\.apple\.[A-Za-z]+\.SimulatorRuntime-v[\d.]+\.[A-Za-z0-9]+/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/RuntimeRoot"), "<RUNTIMEROOT>"),
     ("runtime-root-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"':]*?/runtimes/[a-z]+-[\d.]+-[A-Za-z0-9]+-arm64/(?:extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/)?RuntimeRoot"), "<RUNTIMEROOT>"),
     # Xcode's simulator platforms (Apple: inside Xcode.app; x86Sim: x86sim test's arm64 copy of the SDK's, and the
@@ -113,7 +116,12 @@ def mask_json(o, ctx, key=None):
         if "{ platform:" in o and ctx.get("filters"):   # (a destination list inside a message: the same filters)
             keep = [FILTERS[f] for f in ctx["filters"]]
             o = "\n".join(ln for ln in o.split("\n") if all(k(ln, ctx) for k in keep))
-        return mask_text(o, ctx)
+        o = mask_text(o, ctx)
+        if "\n" in o:   # (a process's output in a log: the console's noise lines dropped there too)
+            o = drop_noise(o)
+        if o.startswith("Environment variables:\n"):
+            o = sort_environment(o)
+        return o
     return o
 
 
@@ -157,6 +165,18 @@ def canonical_races(ls):
 # 27.2: demo-enum-text-hier's goldens have two, demo-enum-text-flat / -json-flat / -json-hier, which launch the same
 # app the same way, none; probe-crash's yes, probe-fatal's no). Dropped on both sides, in consoles and output files.
 NOISE = re.compile(r"^<DATE> \S+\[<PID>:<TID>\] \[General\] Failed to send CA Event for app launch measurements for ")
+
+
+def sort_environment(text):
+    """a launch's "Environment variables:" list (Xcode prints its dictionary in hash order: no order of its own) by
+    name; the rest ("Arguments:") as it is"""
+    head, _, rest = text.partition("\n")
+    env, after = rest.split("\n"), []
+    for k, ln in enumerate(env):
+        if ln == "" or ln.startswith("Arguments:"):
+            env, after = env[:k], env[k:]
+            break
+    return "\n".join([head] + sorted(env) + after)
 
 
 def drop_noise(text):
