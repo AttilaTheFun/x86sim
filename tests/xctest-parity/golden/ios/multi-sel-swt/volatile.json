@@ -1,0 +1,17 @@
+{
+ "coverage": [
+  "targets[name=GammaTests].files#order"
+ ],
+ "log_action": [
+  "subsections[title=Launch actions].subsections[title=Launch AlphaTests].subsections[title=Launching AlphaTests].commandInvocationDetails.commandDetails",
+  "subsections[title=Launch actions].subsections[title=Launch BetaTests].subsections[title=Launching BetaTests].commandInvocationDetails.commandDetails",
+  "subsections[title=Launch actions].subsections[title=Launch GammaTests].subsections[title=Launching GammaTests].commandInvocationDetails.commandDetails"
+ ],
+ "log_build": [
+  "subsections#order",
+  "subsections[title=Build stat cache for /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk].attachments[0].data"
+ ],
+ "stdout": [
+  "PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "commonFailureInsights": [
+  {
+   "associatedTestIdentifiers": [
+    "test://com.apple.xcode/Probe/ProbeUITests/UIDeviceTests/testAccessibilityAudit"
+   ],
+   "description": "Contrast nearly passed",
+   "failuresCount": 1,
+   "impact": "(12%)"
+  },
+  {
+   "associatedTestIdentifiers": [
+    "test://com.apple.xcode/Probe/ProbeUITests/UIDeviceTests/testAccessibilityAudit"
+   ],
+   "description": "Contrast failed",
+   "failuresCount": 1,
+   "impact": "(12%)"
+  }
+ ],
+ "failureDistributionInsights": [],
+ "longestTestRunsInsights": []
+}

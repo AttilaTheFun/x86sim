@@ -1,0 +1,42 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Probe.xcodeproj -scheme Probe -destination "platform=iOS Simulator,name=xctp-iphone" -derivedDataPath <DD> -resultBundlePath <W>/R.xcresult "-only-testing:ProbeTests/GatedTests" -retry-tests-on-failure
+
+Retrying tests on failure. Running tests repeatedly up to 3 times. Pass -test-iterations also to override the default of running up to 3 times.
+
+Writing result bundle at path:
+	<W>/R.xcresult
+
+<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
+<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
+<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
+<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
+Test Suite 'Selected tests' started at <DATE>.
+Test Suite 'ProbeTests.xctest' started at <DATE>.
+Test Suite 'GatedTests' started at <DATE>.
+Test Case '-[ProbeTests.GatedTests testAfterGated]' started (Iteration 1 of 3).
+Test Case '-[ProbeTests.GatedTests testAfterGated]' passed (<T> seconds).
+Test Case '-[ProbeTests.GatedTests testCrash]' started (Iteration 1 of 3).
+Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).
+Test Case '-[ProbeTests.GatedTests testFatalError]' started (Iteration 1 of 3).
+Test Case '-[ProbeTests.GatedTests testFatalError]' passed (<T> seconds).
+Test Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 3).
+<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only
+Test Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).
+Test Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 3).
+Test Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).
+Test Case '-[ProbeTests.GatedTests testHang]' started (Iteration 1 of 3).
+Test Case '-[ProbeTests.GatedTests testHang]' passed (<T> seconds).
+Test Suite 'GatedTests' failed at <DATE>.
+	 Executed 6 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+Test Suite 'ProbeTests.xctest' failed at <DATE>.
+	 Executed 6 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+Test Suite 'Selected tests' failed at <DATE>.
+	 Executed 6 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+
+Test session results, code coverage, and logs:
+	<W>/R.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

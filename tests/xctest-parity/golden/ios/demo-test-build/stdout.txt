@@ -1,0 +1,963 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project XCTestDemo.xcodeproj -scheme XCTestDemo -destination "platform=iOS Simulator,name=xctp-iphone" -derivedDataPath <DD> -resultBundlePath <W>/R.xcresult "-only-testing:XCTestDemoLogicTests"
+
+Writing result bundle at path:
+	<W>/R.xcresult
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (4 targets)
+    Target 'XCTestDemoUITests' in project 'XCTestDemo'
+        ➜ Explicit dependency on target 'XCTestDemo' in project 'XCTestDemo'
+    Target 'XCTestDemoLogicTests' in project 'XCTestDemo' (no dependencies)
+    Target 'XCTestDemoTests' in project 'XCTestDemo'
+        ➜ Explicit dependency on target 'XCTestDemo' in project 'XCTestDemo'
+    Target 'XCTestDemo' in project 'XCTestDemo' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: a56779864f3e4a52a279b104dbcb014f
+Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/a56779864f3e4a52a279b104dbcb014f.xcbuilddata
+CreateBuildDirectory <DD>/ModuleCache.noindex
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/ModuleCache.noindex
+
+CreateBuildDirectory <DD>/SDKExplicitPrecompiledModules
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/CompilationCache.noindex
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/CompilationCache.noindex
+
+CreateBuildDirectory <DD>/Build/Products
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/Build/Products
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+    cd <SRC>/XCTestDemo.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo-de0bd6670c5c23041094a59952ce0d5e-VFS-iphonesimulator/all-product-headers.yaml
+    cd <SRC>/XCTestDemo.xcodeproj
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo-de0bd6670c5c23041094a59952ce0d5e-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+CreateBuildDirectory <DD>/Build/Products/Debug-iphonesimulator
+    cd <SRC>/XCTestDemo.xcodeproj
+    builtin-create-build-directory <DD>/Build/Products/Debug-iphonesimulator
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/empty-XCTestDemoUITests.plist (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/empty-XCTestDemoUITests.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.hmap (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.DependencyStaticMetadataFileList (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.DependencyMetadataFileList (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-project-headers.hmap (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-project-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-own-target-headers.hmap (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-own-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-generated-files.hmap (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-generated-files.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-all-target-headers.hmap (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-all-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-all-non-framework-target-headers.hmap (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/ProductTypeInfoPlistAdditions.plist (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_const_extract_protocols.json (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftFileList (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftConstValuesFileList (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.LinkFileList (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-OutputFileMap.json (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources/Entitlements-Simulated.plist (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources/Entitlements-Simulated.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/empty-XCTestDemoTests.plist (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/empty-XCTestDemoTests.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.hmap (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.DependencyStaticMetadataFileList (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.DependencyMetadataFileList (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-project-headers.hmap (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-project-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-own-target-headers.hmap (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-own-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-generated-files.hmap (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-generated-files.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-all-target-headers.hmap (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-all-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-all-non-framework-target-headers.hmap (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_const_extract_protocols.json (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftFileList (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftConstValuesFileList (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.LinkFileList (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-OutputFileMap.json (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/empty-XCTestDemoLogicTests.plist (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/empty-XCTestDemoLogicTests.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.hmap (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.DependencyStaticMetadataFileList (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.DependencyMetadataFileList (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-project-headers.hmap (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-project-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-own-target-headers.hmap (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-own-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-generated-files.hmap (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-generated-files.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-all-target-headers.hmap (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-all-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-all-non-framework-target-headers.hmap (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_const_extract_protocols.json (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftFileList (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftConstValuesFileList (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.LinkFileList (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-OutputFileMap.json (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/empty-XCTestDemo.plist (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/empty-XCTestDemo.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.hmap (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.DependencyStaticMetadataFileList (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.DependencyMetadataFileList (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-project-headers.hmap (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-project-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-own-target-headers.hmap (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-own-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-generated-files.hmap (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-generated-files.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-all-target-headers.hmap (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-all-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-all-non-framework-target-headers.hmap (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-DebugDylibPath-normal-arm64.txt (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-DebugDylibInstallName-normal-arm64.txt (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-DebugDylibInstallName-normal-arm64.txt
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_const_extract_protocols.json (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftFileList (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftConstValuesFileList (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.LinkFileList (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-OutputFileMap.json (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources/Entitlements-Simulated.plist (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources/Entitlements-Simulated.plist
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app
+
+ProcessProductPackaging "" <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "3KZ8V6BWWQ.com.x86sim.test.XCTestDemo";
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent
+
+ProcessProductPackagingDER <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent.der (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /usr/bin/derq query -f xml -i <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent.der --raw
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/empty-XCTestDemoLogicTests.plist (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/empty-XCTestDemoLogicTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Info.plist
+
+Ld <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/__preview.dylib normal (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Products/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator -install_name @rpath/XCTestDemo.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_dependency_info.dat -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/__preview.dylib
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Info.plist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/empty-XCTestDemo.plist (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/empty-XCTestDemo.plist -producttype com.apple.product-type.application -genpkginfo <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Info.plist
+
+SwiftDriver XCTestDemoLogicTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoLogicTests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver XCTestDemo normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemo -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -F <DD>/Build/Products/Debug-iphonesimulator -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/DeveloperToolsSupport-4JRT3K5P68E1V1YCIWLOCNU3N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrcheck-2OLB6VQBHCQVZF3ZEA1RU8PLQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stddef-DTZXNYFL8FA586T0ATYDU5547.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdarg-CYRLT4IR6MCJC4PLBQVKPXDW5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/SwiftShims-7DWMGR8MO7EIDNI7VXY8ZD14.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_AvailabilityInternal-DCEKUPKHM7S93Q2VHSZMI84YZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdbool-7LJ7GAOYNZHFNLCWNLZ58VUPZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrauth-8GKKIAAK1G78NCIUZ07MNMS9X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_float-DLYASX93L9SV6D57Y1YVTLKB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-AD5PNFFFO0D76B5RK8313SNK5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation1-BJEPYLM6BM8FLY6LQ2VHU5DS7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation2-D9SYX6PAXORW40K9NTCZLV477.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_limits-1QK2L5WOZTKK0A75KSXCQBY6F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/string_h-83B5A4368FDQRAM0KOQFZ6CJ4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdint-7UUG2NTSU2KE23HTTTF2HI2M9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/sys_types-DB4HPA6PHYVUGY9U62XV73BM7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_tgmath-7YG4YB87LMVHNPF2BJDBLOPQM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdatomic-3IF3P21BR34EUIUPSZZ12X6BV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_intrinsics-558CH8JF97VJBF25VVDM6D10R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation3-5OVZ08ZNTU9JXZP2ZC3NOMDQ8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_inttypes-7JNR4VDYTJ40IG4DIBEWSOKYK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Darwin-9E7HNBLZCUQL9HKJME1086M2W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/simd-9VXXTPWQSAJZY0MGVW4U49YGU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/MachO-IHGZC2ZDRNKEAA7261SZOPA8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ObjectiveC-458Q2Z754R9S9F2VKWS8M0QPA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_object-8LA9WC2LUFRDBGH3010QKUIEK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_workgroup-4CNC0JGOV0CE347ZLWW523T2F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Dispatch-4CDOQZLAQYBNYP993VB4GB4XX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Spatial-1462W9FYX1ENWQAAY66EKDAL3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/XPC-9B28DA7L11SVA0PIYWSBLQM43.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreFoundation-8R3EOZU8IAIYSI14FEYHKTI9X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os-87302G6SM0WZQSV7ZYQ9D8U1C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreGraphics-QE20FS32KNKT2R5N9RGT8QI9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Security-31IWVYLTHAG0VR2LNO5CSJC6Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CFNetwork-C0S5ORTCOABSABHWDBBSNRB1C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreAudioTypes-8ND3TOWLU9VAJV95BK8EUFSTS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreAudio-2GKYPDHV9L084SYOMH3SK9GPB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Foundation-WUUGI9I8AXWP0KI0YCSB1493.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ImageIO-CH1X94BO1PWIFXBSXZMG1TD1W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreText-9C0AF7A949YXDCD5OGDHH8GPN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-31D0CJWXLN1982VQFLXR3S9A5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UIUtilities-5O69XP87PAMKJUJ487O5RBA5B.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_LocationEssentials-1M91NPW3YYDV8EALX4PEPTU6T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OSLog-4M3AC4EB9JENF6H03U5UZMBI9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/DataDetection-GSGAHOUEP1XVSXF8LO45YLG6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UserNotifications-47VMKPVCPLHOW18KC8KXJGV5Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/FileProvider-CNLWD7IWY3CL6WB2Z9M0PCPQH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/IOSurface-8XIVLL721KPLA2PJ5AW611DPM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Accessibility-3XSNVA9MQ7ZWT8TX08NZ2XEV0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Metal-75FFZQH196QII5KTZA8N7T9G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OpenGLES-9QDTP2SIAOPLENYV08WVB2P7W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreData-7PKK5WHET2OA1QS2BRIINIZ0C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Symbols-B8QMIWKRU6VQ1Z6985HH8SAVD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreLocation-DBN1T8DO12E8U5GP2495QAKZ8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreTransferable-6KBKTWXBH5Y935CEHR8V91CJA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreMotion-DI904JMSXOUJPXB6SIW72C2CA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreVideo-E4VONLA1ZMXI17WD09ML57KP6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreImage-7I253VSXOY29AWPU517XHKKSH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/QuartzCore-7WAXSZ6S99H3WVO55FTI9YSMZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreMedia-65Z8JMCTRA4BCBW3UMX430W2C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/SwiftUICore-16IR226O3QPNQGUWA1662N037.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UIKit-DNTYY3LXF0GQLUQXX0310907K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/SwiftUI-5LPBUXMDVIY8A3GJU0Q7ZOEZN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-DIVHDPI6A36L1GQOWV80VLIQ4.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ XCTestDemo (in target 'XCTestDemo' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    
+
+SwiftCompile normal arm64 Compiling\ App.swift <SRC>/XCTestDemo/App.swift (in target 'XCTestDemo' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 <SRC>/XCTestDemo/App.swift (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftPerFileCompile App.swift
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-1KBYRRL07GWZZQYLBMCQ1DF4B.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-17TXA7OLOWI0G.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-6R2QDQQ22D2Z.swiftmodule
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for XCTestDemo (in target 'XCTestDemo' from project 'XCTestDemo')
+
+SwiftDriver\ Compilation\ Requirements XCTestDemo normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemo -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -F <DD>/Build/Products/Debug-iphonesimulator -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources/XCTestDemo-Swift.h <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-Swift.h (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftHeaderTool -arch arm64 <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-Swift.h -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources/XCTestDemo-Swift.h
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftdoc (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftmodule (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.abi.json (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.abi.json <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftsourceinfo (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+ProcessProductPackaging "" <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "3KZ8V6BWWQ.com.x86sim.test.XCTestDemoUITests.xctrunner";
+    "keychain-access-groups" =     (
+        "3KZ8V6BWWQ.com.x86sim.test.XCTestDemoUITests.xctrunner"
+    );
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent
+
+ProcessProductPackagingDER <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent.der (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /usr/bin/derq query -f xml -i <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent.der --raw
+
+SwiftDriver XCTestDemoTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoTests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver XCTestDemoUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoUITests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ XCTestDemoLogicTests (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    
+
+SwiftCompile normal arm64 Compiling\ LogicTests.swift <SRC>/XCTestDemoLogicTests/LogicTests.swift (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 <SRC>/XCTestDemoLogicTests/LogicTests.swift (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftPerFileCompile LogicTests.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for XCTestDemoLogicTests (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+
+SwiftDriver\ Compilation\ Requirements XCTestDemoLogicTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoLogicTests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources/XCTestDemoLogicTests-Swift.h <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-Swift.h (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftHeaderTool -arch arm64 <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-Swift.h -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources/XCTestDemoLogicTests-Swift.h
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftmodule (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftdoc (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.abi.json (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.abi.json <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftsourceinfo (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/Testing-2QESJZ56NU2CV.swiftmodule
+
+SwiftCompile normal arm64 Compiling\ XCTestDemoUITests.swift <SRC>/XCTestDemoUITests/XCTestDemoUITests.swift (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 <SRC>/XCTestDemoUITests/XCTestDemoUITests.swift (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftPerFileCompile XCTestDemoUITests.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ XCTestDemoUITests (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for XCTestDemoUITests (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+
+SwiftDriver\ Compilation\ Requirements XCTestDemoUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoUITests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources/XCTestDemoUITests-Swift.h <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-Swift.h (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftHeaderTool -arch arm64 <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-Swift.h -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources/XCTestDemoUITests-Swift.h
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftmodule (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftdoc (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.abi.json (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.abi.json <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftsourceinfo (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ XCTestDemoTests (in target 'XCTestDemoTests' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    
+
+SwiftCompile normal arm64 Compiling\ XCTestDemoTests.swift <SRC>/XCTestDemoTests/XCTestDemoTests.swift (in target 'XCTestDemoTests' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 <SRC>/XCTestDemoTests/XCTestDemoTests.swift (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftPerFileCompile XCTestDemoTests.swift
+
+SwiftCompile normal arm64 Compiling\ LateSwiftTests.swift <SRC>/XCTestDemoTests/LateSwiftTests.swift (in target 'XCTestDemoTests' from project 'XCTestDemo')
+
+SwiftCompile normal arm64 <SRC>/XCTestDemoTests/LateSwiftTests.swift (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-SwiftPerFileCompile LateSwiftTests.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for XCTestDemoTests (in target 'XCTestDemoTests' from project 'XCTestDemo')
+
+SwiftDriver\ Compilation\ Requirements XCTestDemoTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoTests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources/XCTestDemoTests-Swift.h <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-Swift.h (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftHeaderTool -arch arm64 <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-Swift.h -o <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources/XCTestDemoTests-Swift.h
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftmodule (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftdoc (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.abi.json (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.abi.json <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftsourceinfo (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling LateSwiftTests.swift (in target 'XCTestDemoTests' from project 'XCTestDemo')
+
+SwiftDriverJobDiscovery normal arm64 Compiling LogicTests.swift (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+
+SwiftDriver\ Compilation XCTestDemoLogicTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoLogicTests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling XCTestDemoUITests.swift (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+
+Ld <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/XCTestDemoLogicTests normal (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L<DD>/Build/Products/Debug-iphonesimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/XCTestDemoLogicTests
+
+SwiftDriver\ Compilation XCTestDemoUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoUITests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling XCTestDemoTests.swift (in target 'XCTestDemoTests' from project 'XCTestDemo')
+
+SwiftDriver\ Compilation XCTestDemoTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemoTests -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+ExtractAppIntentsMetadata (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name XCTestDemoLogicTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 27.0 --bundle-identifier com.x86sim.test.XCTestDemoLogicTests --output <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest --target-triple arm64-apple-ios27.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/XCTestDemoLogicTests --dependency-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/Objects-normal/arm64/XCTestDemoLogicTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/XCTestDemoLogicTests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+AppIntentsSSUTraining (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Info.plist --temp-dir-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/ssu --bundle-id com.x86sim.test.XCTestDemoLogicTests --product-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest --extracted-metadata-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Metadata.appintents --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoLogicTests.build/XCTestDemoLogicTests.DependencyMetadataFileList --source-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest/Info.plist --archive-ssu-assets
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Parsing options for appintentsnltrainingprocessor
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Starting AppIntents SSU YAML Generation
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] No AppShortcuts found - Skipping.
+
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest
+
+Touch <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest (in target 'XCTestDemoLogicTests' from project 'XCTestDemo')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoLogicTests.xctest
+
+SwiftDriverJobDiscovery normal arm64 Compiling App.swift (in target 'XCTestDemo' from project 'XCTestDemo')
+
+SwiftDriver\ Compilation XCTestDemo normal arm64 com.apple.xcode.tools.swift.compiler (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name XCTestDemo -Onone @<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios27.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I <DD>/Build/Products/Debug-iphonesimulator -F <DD>/Build/Products/Debug-iphonesimulator -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_const_extract_protocols.json -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-generated-files.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-own-target-headers.hmap -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-all-target-headers.hmap -Xcc -iquote -Xcc <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-project-headers.hmap -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/DerivedSources -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo-Swift.h -working-directory <SRC> -experimental-emit-module-separately -disable-cmo
+
+Ld <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib normal (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L<DD>/Build/Products/Debug-iphonesimulator -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator -filelist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.LinkFileList -install_name @rpath/XCTestDemo.debug.dylib -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib
+
+ConstructStubExecutorLinkFileList <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-ExecutorLinkFileList-normal-arm64.txt (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    construct-stub-executor-link-file-list <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'XCTestDemo' from project 'XCTestDemo')
+
+Ld <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo normal (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Products/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.app-Simulated.xcent.der <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo
+
+ExtractAppIntentsMetadata (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name XCTestDemo --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 27.0 --bundle-identifier com.x86sim.test.XCTestDemo --output <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app --target-triple arm64-apple-ios27.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo --dependency-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/Objects-normal/arm64/XCTestDemo.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+AppIntentsSSUTraining (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Info.plist --temp-dir-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/ssu --bundle-id com.x86sim.test.XCTestDemo --product-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app --extracted-metadata-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Metadata.appintents --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemo.build/XCTestDemo.DependencyMetadataFileList --source-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/Info.plist --archive-ssu-assets
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Parsing options for appintentsnltrainingprocessor
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Starting AppIntents SSU YAML Generation
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] No AppShortcuts found - Skipping.
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/empty-XCTestDemoTests.plist (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/empty-XCTestDemoTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Info.plist
+
+Ld <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/XCTestDemoTests normal (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L<DD>/Build/Products/Debug-iphonesimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -bundle_loader <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/XCTestDemoTests
+
+ExtractAppIntentsMetadata (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name XCTestDemoTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 27.0 --bundle-identifier com.x86sim.test.XCTestDemoTests --output <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest --target-triple arm64-apple-ios27.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/XCTestDemoTests --dependency-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/Objects-normal/arm64/XCTestDemoTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/XCTestDemoTests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+AppIntentsSSUTraining (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Info.plist --temp-dir-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/ssu --bundle-id com.x86sim.test.XCTestDemoTests --product-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest --extracted-metadata-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Metadata.appintents --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoTests.build/XCTestDemoTests.DependencyMetadataFileList --source-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest/Info.plist --archive-ssu-assets
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Parsing options for appintentsnltrainingprocessor
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Starting AppIntents SSU YAML Generation
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] No AppShortcuts found - Skipping.
+
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest
+
+Touch <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest (in target 'XCTestDemoTests' from project 'XCTestDemo')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/PlugIns/XCTestDemoTests.xctest
+
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/XCTestDemo.debug.dylib
+
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/__preview.dylib (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app/__preview.dylib
+
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app
+
+Validate <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-validationUtility <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/XCTestDemo.app
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Info.plist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/empty-XCTestDemoUITests.plist (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/empty-XCTestDemoUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/ProductTypeInfoPlistAdditions.plist -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Info.plist
+
+Ld <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/XCTestDemoUITests normal (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios27.0-simulator -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L<DD>/Build/Products/Debug-iphonesimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.xctest-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/XCTestDemoUITests
+
+ExtractAppIntentsMetadata (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name XCTestDemoUITests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 27.0 --bundle-identifier com.x86sim.test.XCTestDemoUITests --output <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest --target-triple arm64-apple-ios27.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/XCTestDemoUITests --dependency-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/Objects-normal/arm64/XCTestDemoUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/XCTestDemoUITests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+AppIntentsSSUTraining (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Info.plist --temp-dir-path <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/ssu --bundle-id com.x86sim.test.XCTestDemoUITests --product-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest --extracted-metadata-path <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Metadata.appintents --metadata-file-list <DD>/Build/Intermediates.noindex/XCTestDemo.build/Debug-iphonesimulator/XCTestDemoUITests.build/XCTestDemoUITests.DependencyMetadataFileList --source-file <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Info.plist --archive-ssu-assets
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Parsing options for appintentsnltrainingprocessor
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] Starting AppIntents SSU YAML Generation
+<DATE> appintentsnltrainingprocessor[<PID>:<TID>] No AppShortcuts found - Skipping.
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app
+
+CopyPlistFile <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/Info.plist /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME XCTestDemoUITests-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER com.x86sim.test.XCTestDemoUITests.xctrunner --macro-expansion TESTPRODUCTNAME XCTestDemoUITests --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER com.x86sim.test.XCTestDemoUITests --copy-value UIDeviceFamily <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest/Info.plist --outdir <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app -- /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+CopyAndPreserveArchs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/XCTestDemoUITests-Runner (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/XCTestDemoUITests-Runner -extract arm64
+
+Copy <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PkgInfo /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app
+
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest
+
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app
+<DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app: replacing existing signature
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest
+
+Touch <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/XCTestDemoUITests-Runner.app/PlugIns/XCTestDemoUITests.xctest
+
+PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules
+
+Test Suite 'All tests' started at <DATE>.
+Test Suite 'XCTestDemoLogicTests.xctest' started at <DATE>.
+Test Suite 'LogicTests' started at <DATE>.
+Test Case '-[XCTestDemoLogicTests.LogicTests testDeliberateFailure]' started.
+<SRC>/XCTestDemoLogicTests/LogicTests.swift:8: error: -[XCTestDemoLogicTests.LogicTests testDeliberateFailure] : XCTAssertTrue failed - deliberate logic failure
+Test Case '-[XCTestDemoLogicTests.LogicTests testDeliberateFailure]' failed (<T> seconds).
+Test Case '-[XCTestDemoLogicTests.LogicTests testNoHostApp]' started.
+Test Case '-[XCTestDemoLogicTests.LogicTests testNoHostApp]' passed (<T> seconds).
+Test Case '-[XCTestDemoLogicTests.LogicTests testSort]' started.
+Test Case '-[XCTestDemoLogicTests.LogicTests testSort]' passed (<T> seconds).
+Test Case '-[XCTestDemoLogicTests.LogicTests testString]' started.
+Test Case '-[XCTestDemoLogicTests.LogicTests testString]' passed (<T> seconds).
+Test Suite 'LogicTests' failed at <DATE>.
+	 Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+Test Suite 'XCTestDemoLogicTests.xctest' failed at <DATE>.
+	 Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+Test Suite 'All tests' failed at <DATE>.
+	 Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+
+Test session results, code coverage, and logs:
+	<W>/R.xcresult
+
+Testing started

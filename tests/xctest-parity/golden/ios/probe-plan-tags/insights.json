@@ -1,0 +1,20 @@
+{
+ "commonFailureInsights": [],
+ "failureDistributionInsights": [
+  {
+   "associatedTestIdentifiers": [
+    "BasicsSuite/issueRecord()",
+    "BasicsSuite/expectThrows()",
+    "BasicsSuite/requireBool()",
+    "BasicsSuite/requireFails()",
+    "BasicsSuite/throwsError()",
+    "BasicsSuite/expectFails()"
+   ],
+   "distributionPercent": 0.375,
+   "impact": 85,
+   "tag": "fast",
+   "title": "6 out of 16 tests tagged with fast failed"
+  }
+ ],
+ "longestTestRunsInsights": []
+}

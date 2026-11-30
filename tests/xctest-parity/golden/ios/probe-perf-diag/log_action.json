@@ -1,0 +1,545 @@
+{
+ "attachments": [],
+ "domainType": "com.apple.dt.unit.cocoaUnitTest",
+ "duration": "<T>",
+ "messages": [],
+ "result": "succeeded",
+ "startTime": "<T>",
+ "subsections": [
+  {
+   "attachments": [],
+   "domainType": "Xcode.IDEActivityLogDomainType.LaunchLog",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [
+    {
+     "attachments": [],
+     "domainType": "com.apple.dt.IDE.LogSection",
+     "duration": "<T>",
+     "messages": [
+      {
+       "annotations": [],
+       "shortTitle": "Platform: iOS Simulator",
+       "title": "Platform: iOS Simulator",
+       "type": "notice"
+      },
+      {
+       "annotations": [],
+       "shortTitle": "Device Identifier: <UUID>",
+       "title": "Device Identifier: <UUID>",
+       "type": "notice"
+      },
+      {
+       "annotations": [],
+       "shortTitle": "Operating System Version: 27.2 (24B8117)",
+       "title": "Operating System Version: 27.2 (24B8117)",
+       "type": "notice"
+      },
+      {
+       "annotations": [],
+       "shortTitle": "Model: iPhone 18 Pro (iPhone19,2)",
+       "title": "Model: iPhone 18 Pro (iPhone19,2)",
+       "type": "notice"
+      },
+      {
+       "annotations": [],
+       "shortTitle": "Target Architecture: arm64",
+       "title": "Target Architecture: arm64",
+       "type": "notice"
+      }
+     ],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [
+      {
+       "attachments": [],
+       "commandInvocationDetails": {
+        "commandDetails": "",
+        "emittedOutput": "",
+        "exitCode": 0
+       },
+       "domainType": "com.apple.dt.IDE.LogSection",
+       "duration": "<T>",
+       "messages": [
+        {
+         "annotations": [],
+         "shortTitle": "Installing on xctp-iphone",
+         "title": "Installing on xctp-iphone",
+         "type": "notice"
+        },
+        {
+         "annotations": [],
+         "shortTitle": "Successfully installed",
+         "title": "Successfully installed",
+         "type": "notice"
+        }
+       ],
+       "result": "succeeded",
+       "startTime": "<T>",
+       "subsections": [],
+       "title": "Installing built products"
+      },
+      {
+       "attachments": [],
+       "commandInvocationDetails": {
+        "commandDetails": "Environment variables:\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-iphonesimulator\nRUN_DESTINATION_DEVICE_NAME=xctp-iphone\nNSApplicationQuitWithoutSuddenTermination=YES\nXCTestSessionIdentifier=<UUID>\nRUN_DESTINATION_DEVICE_UDID=<UUID>\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-iphonesimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-iphonesimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-81758-00002CB29DA1432D/<UUID>-%p%c.profraw\nXCTestBundleInjectPath=/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-iphonesimulator/Probe.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-iphonesimulator:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks\nCA_DEBUG_TRANSACTIONS=0\nXCInjectBundleInto=unused\nDYLD_INSERT_LIBRARIES=/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-iphonesimulator/Probe.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib\nXCTestConfigurationFilePath=\nXCODE_SCHEME_NAME=Probe\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-iphonesimulator:/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nRUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER=com.apple.platform.iphonesimulator\nSQLITE_ENABLE_THREAD_ASSERTIONS=1\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nSWIFT_BACKTRACE=enable=no\nNSUnbufferedIO=YES\nXCTestBundlePath=PlugIns/ProbeTests.xctest\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-81758-00002CB29DA1432D/<UUID>-%p%c.profraw\nPERFC_RESET_INSERT_LIBRARIES=1\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "emittedOutput": "",
+        "exitCode": 0
+       },
+       "domainType": "com.apple.dt.IDE.LogSection",
+       "duration": "<T>",
+       "messages": [
+        {
+         "annotations": [],
+         "shortTitle": "Launching com.x86sim.test.Probe",
+         "title": "Launching com.x86sim.test.Probe",
+         "type": "notice"
+        },
+        {
+         "annotations": [],
+         "shortTitle": "Launching from <DD>/Build/Products/Debug-iphonesimulator/Probe.app",
+         "title": "Launching from <DD>/Build/Products/Debug-iphonesimulator/Probe.app",
+         "type": "notice"
+        },
+        {
+         "annotations": [],
+         "shortTitle": "Launching suspended and the launcher is responsible for resuming.",
+         "title": "Launching suspended and the launcher is responsible for resuming.",
+         "type": "notice"
+        },
+        {
+         "annotations": [],
+         "shortTitle": "Successfully launched ProbeTests",
+         "title": "Successfully launched ProbeTests",
+         "type": "notice"
+        },
+        {
+         "annotations": [],
+         "shortTitle": "Process with pid <PID> launched",
+         "title": "Process with pid <PID> launched",
+         "type": "notice"
+        },
+        {
+         "annotations": [],
+         "shortTitle": "Console logging policy: Mirror os_logs to std:err, and read stdio from File Descriptors",
+         "title": "Console logging policy: Mirror os_logs to std:err, and read stdio from File Descriptors",
+         "type": "notice"
+        },
+        {
+         "annotations": [],
+         "shortTitle": "Resumed target process.",
+         "title": "Resumed target process.",
+         "type": "notice"
+        }
+       ],
+       "result": "succeeded",
+       "startTime": "<T>",
+       "subsections": [],
+       "title": "Launching ProbeTests"
+      }
+     ],
+     "title": "Launch ProbeTests"
+    }
+   ],
+   "title": "Launch actions"
+  },
+  {
+   "attachments": [],
+   "domainType": "com.apple.dt.IDE.UnitTestLogSection.Coverage",
+   "duration": "<T>",
+   "messages": [
+    {
+     "annotations": [],
+     "shortTitle": "Unable to load coverage tools for toolchain 'com.apple.dt.toolchain.Metal.32023.922.4': Error Domain=XCTHLLVMCoverageToolsErrorDomain Code=2 \"libLTO.dylib is not present in the toolchain at path /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain\" UserInfo={NSLocalizedDescription=libLTO.dylib is not present in the toolchain at path /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain}",
+     "title": "Unable to load coverage tools for toolchain 'com.apple.dt.toolchain.Metal.32023.922.4': Error Domain=XCTHLLVMCoverageToolsErrorDomain Code=2 \"libLTO.dylib is not present in the toolchain at path /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain\" UserInfo={NSLocalizedDescription=libLTO.dylib is not present in the toolchain at path /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain}",
+     "type": "notice"
+    }
+   ],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [
+    {
+     "attachments": [],
+     "domainType": "com.apple.dt.IDE.UnitTestLogSection.Coverage",
+     "duration": "<T>",
+     "messages": [
+      {
+       "annotations": [],
+       "shortTitle": "Downloading profiles for com.x86sim.test.Probe from 1 directory",
+       "title": "Downloading profiles for com.x86sim.test.Probe from 1 directory",
+       "type": "notice"
+      }
+     ],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "testDetails": {
+      "wasSkipped": false
+     },
+     "title": "Downloading profiles from xctp-iphone"
+    },
+    {
+     "attachments": [],
+     "domainType": "com.apple.dt.IDE.UnitTestLogSection.Coverage",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Merging 1 profile using llvm-profdata (2100.4.1.1.0)"
+    },
+    {
+     "attachments": [],
+     "domainType": "com.apple.dt.IDE.UnitTestLogSection.Coverage",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "testDetails": {
+      "wasSkipped": false
+     },
+     "title": "Pre-processing target built products"
+    },
+    {
+     "attachments": [],
+     "domainType": "com.apple.dt.IDE.UnitTestLogSection.Coverage",
+     "duration": "<T>",
+     "messages": [
+      {
+       "annotations": [],
+       "shortTitle": "Archived line-level coverage for 5 file(s):\n<SRC>/Probe/App.swift\n<SRC>/ProbeLogicTests/LogicProbe.swift\n<SRC>/ProbeTests/SwiftTestingProbe.swift\n<SRC>/ProbeTests/XCTestAPIProbe.swift\n<SRC>/ProbeUITests/UIProbe.swift",
+       "title": "Archived line-level coverage for 5 file(s):\n<SRC>/Probe/App.swift\n<SRC>/ProbeLogicTests/LogicProbe.swift\n<SRC>/ProbeTests/SwiftTestingProbe.swift\n<SRC>/ProbeTests/XCTestAPIProbe.swift\n<SRC>/ProbeUITests/UIProbe.swift",
+       "type": "notice"
+      }
+     ],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "testDetails": {
+      "wasSkipped": false
+     },
+     "title": "Processing source file data"
+    },
+    {
+     "attachments": [],
+     "domainType": "com.apple.dt.IDE.UnitTestLogSection.Coverage",
+     "duration": "<T>",
+     "messages": [
+      {
+       "annotations": [],
+       "shortTitle": "Generating entry for target Probe.app",
+       "title": "Generating entry for target Probe.app",
+       "type": "notice"
+      },
+      {
+       "annotations": [],
+       "shortTitle": "Generating entry for target ProbeLogicTests.xctest",
+       "title": "Generating entry for target ProbeLogicTests.xctest",
+       "type": "notice"
+      },
+      {
+       "annotations": [],
+       "shortTitle": "Generating entry for target ProbeTests.xctest",
+       "title": "Generating entry for target ProbeTests.xctest",
+       "type": "notice"
+      },
+      {
+       "annotations": [],
+       "shortTitle": "Generating entry for target ProbeUITests.xctest",
+       "title": "Generating entry for target ProbeUITests.xctest",
+       "type": "notice"
+      }
+     ],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "testDetails": {
+      "wasSkipped": false
+     },
+     "title": "Generating target entries"
+    }
+   ],
+   "testDetails": {
+    "wasSkipped": false
+   },
+   "title": "Generating coverage report"
+  },
+  {
+   "attachments": [],
+   "domainType": "Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [
+    {
+     "attachments": [],
+     "domainType": "com.apple.dt.unit.cocoaUnitTest",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [
+      {
+       "attachments": [],
+       "domainType": "com.apple.dt.IDE.UnitTestLogSection.Worker",
+       "duration": "<T>",
+       "messages": [],
+       "result": "succeeded",
+       "startTime": "<T>",
+       "subsections": [
+        {
+         "attachments": [],
+         "commandInvocationDetails": {
+          "commandDetails": "<W>/R.xcresult/Staging/1_Test/Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/Session-ProbeTests-<DATE>-<RAND>.log",
+          "emittedOutput": "",
+          "exitCode": 0
+         },
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
+         "messages": [
+          {
+           "annotations": [],
+           "location": {
+            "concreteTypeName": "DVTTextDocumentLocation",
+            "url": "file://<W>/R.xcresult/Staging/1_Test/Diagnostics/ProbeTests-<UUID>-Configuration-Test%20Scheme%20Action-Iteration-1/ProbeTests-<UUID>/Session-ProbeTests-<DATE>-<RAND>.log"
+           },
+           "shortTitle": "<W>/R.xcresult/Staging/1_Test/Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/Session-ProbeTests-<DATE>-<RAND>.log",
+           "title": "<W>/R.xcresult/Staging/1_Test/Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/Session-ProbeTests-<DATE>-<RAND>.log",
+           "type": "notice"
+          }
+         ],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [],
+         "title": "Writing diagnostic log for test runner launch."
+        },
+        {
+         "attachments": [],
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
+         "messages": [],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [
+            {
+             "attachments": [],
+             "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+             "duration": "<T>",
+             "messages": [],
+             "result": "succeeded",
+             "startTime": "<T>",
+             "subsections": [
+              {
+               "attachments": [],
+               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+               "duration": "<T>",
+               "messages": [
+                {
+                 "annotations": [],
+                 "shortTitle": "Time average: <T> seconds, relative standard deviation: 56.4%",
+                 "title": "Time average: <T> seconds, relative standard deviation: 56.4%",
+                 "type": "notice"
+                }
+               ],
+               "result": "succeeded",
+               "startTime": "<T>",
+               "subsections": [],
+               "testDetails": {
+                "emittedOutput": "Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:331: Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' measured [Time, seconds] average: 0.001, relative standard deviation: 56.428%, values: [0.001022, 0.000970, 0.000891, 0.000358, 0.000341, 0.000339, 0.000328, 0.000309, 0.000309, 0.000310], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' passed (<T> seconds).\n",
+                "suiteName": "PerformanceTests",
+                "summary": "Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' passed (<T> seconds).\n",
+                "testName": "testMeasureDefault()",
+                "wasSkipped": false
+               },
+               "title": "Run test case testMeasureDefault()"
+              },
+              {
+               "attachments": [],
+               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+               "duration": "<T>",
+               "messages": [
+                {
+                 "annotations": [],
+                 "shortTitle": "Clock Monotonic Time average: 0.000 s, relative standard deviation: 2.1%",
+                 "title": "Clock Monotonic Time average: 0.000 s, relative standard deviation: 2.1%",
+                 "type": "notice"
+                }
+               ],
+               "result": "succeeded",
+               "startTime": "<T>",
+               "subsections": [],
+               "testDetails": {
+                "emittedOutput": "Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:344: Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 2.126%, values: [0.000092, 0.000088], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' passed (<T> seconds).\n",
+                "suiteName": "PerformanceTests",
+                "summary": "Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' passed (<T> seconds).\n",
+                "testName": "testMeasureManual()",
+                "wasSkipped": false
+               },
+               "title": "Run test case testMeasureManual()"
+              },
+              {
+               "attachments": [],
+               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+               "duration": "<T>",
+               "messages": [
+                {
+                 "annotations": [],
+                 "shortTitle": "Disk Logical Writes average: 0.000 kB, relative standard deviation: 0.0%",
+                 "title": "Disk Logical Writes average: 0.000 kB, relative standard deviation: 0.0%",
+                 "type": "notice"
+                },
+                {
+                 "annotations": [],
+                 "shortTitle": "Clock Monotonic Time average: 0.000 s, relative standard deviation: 0.7%",
+                 "title": "Clock Monotonic Time average: 0.000 s, relative standard deviation: 0.7%",
+                 "type": "notice"
+                },
+                {
+                 "annotations": [],
+                 "shortTitle": "CPU Time average: 0.002 s, relative standard deviation: 4.9%",
+                 "title": "CPU Time average: 0.002 s, relative standard deviation: 4.9%",
+                 "type": "notice"
+                },
+                {
+                 "annotations": [],
+                 "shortTitle": "Memory Physical average: 0.000 kB, relative standard deviation: 0.0%",
+                 "title": "Memory Physical average: 0.000 kB, relative standard deviation: 0.0%",
+                 "type": "notice"
+                },
+                {
+                 "annotations": [],
+                 "shortTitle": "CPU Instructions Retired average: 7115.362 kI, relative standard deviation: 1.2%",
+                 "title": "CPU Instructions Retired average: 7115.362 kI, relative standard deviation: 1.2%",
+                 "type": "notice"
+                },
+                {
+                 "annotations": [],
+                 "shortTitle": "Memory Peak Physical average: 32207.931 kB, relative standard deviation: 0.0%",
+                 "title": "Memory Peak Physical average: 32207.931 kB, relative standard deviation: 0.0%",
+                 "type": "notice"
+                },
+                {
+                 "annotations": [],
+                 "shortTitle": "CPU Cycles average: 3600.910 kC, relative standard deviation: 5.6%",
+                 "title": "CPU Cycles average: 3600.910 kC, relative standard deviation: 5.6%",
+                 "type": "notice"
+                }
+               ],
+               "result": "succeeded",
+               "startTime": "<T>",
+               "subsections": [],
+               "testDetails": {
+                "emittedOutput": "Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Disk Logical Writes, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Disk.logical_writes, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.682%, values: [0.000273, 0.000269, 0.000272], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Time, s] average: 0.002, relative standard deviation: 4.899%, values: [0.001626, 0.001447, 0.001579], performanceMetricID:com.apple.dt.XCTMetric_CPU.time, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Physical, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Instructions Retired, kI] average: 7115.362, relative standard deviation: 1.226%, values: [7176.870000, 6991.994000, 7177.223000], performanceMetricID:com.apple.dt.XCTMetric_CPU.instructions_retired, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Peak Physical, kB] average: 32207.931, relative standard deviation: 0.048%, values: [32197.008000, 32197.008000, 32229.776000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical_peak, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Cycles, kC] average: 3600.910, relative standard deviation: 5.567%, values: [3707.609000, 3320.099000, 3775.021000], performanceMetricID:com.apple.dt.XCTMetric_CPU.cycles, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' passed (<T> seconds).\n",
+                "suiteName": "PerformanceTests",
+                "summary": "Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' passed (<T> seconds).\n",
+                "testName": "testMeasureMetrics()",
+                "wasSkipped": false
+               },
+               "title": "Run test case testMeasureMetrics()"
+              },
+              {
+               "attachments": [],
+               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+               "duration": "<T>",
+               "messages": [
+                {
+                 "annotations": [],
+                 "shortTitle": "Time average: <T> seconds, relative standard deviation: 7.6%",
+                 "title": "Time average: <T> seconds, relative standard deviation: 7.6%",
+                 "type": "notice"
+                }
+               ],
+               "result": "succeeded",
+               "startTime": "<T>",
+               "subsections": [],
+               "testDetails": {
+                "emittedOutput": "Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:351: Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' measured [Time, seconds] average: 0.000, relative standard deviation: 7.569%, values: [0.000305, 0.000256, 0.000246, 0.000264, 0.000250, 0.000242, 0.000240, 0.000242, 0.000240, 0.000239], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' passed (<T> seconds).\n",
+                "suiteName": "PerformanceTests",
+                "summary": "Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' passed (<T> seconds).\n",
+                "testName": "testMeasureMetricsLegacy()",
+                "wasSkipped": false
+               },
+               "title": "Run test case testMeasureMetricsLegacy()"
+              },
+              {
+               "attachments": [],
+               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+               "duration": "<T>",
+               "messages": [],
+               "result": "succeeded",
+               "startTime": "<T>",
+               "subsections": [],
+               "testDetails": {
+                "emittedOutput": "Test Case '-[ProbeTests.PerformanceTests testSignpostMetric]' started.\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' passed (<T> seconds).\n",
+                "suiteName": "PerformanceTests",
+                "summary": "Test Case '-[ProbeTests.PerformanceTests testSignpostMetric]' passed (<T> seconds).\n",
+                "testName": "testSignpostMetric()",
+                "wasSkipped": false
+               },
+               "title": "Run test case testSignpostMetric()"
+              }
+             ],
+             "testDetails": {
+              "emittedOutput": "Test Suite 'PerformanceTests' started at <DATE>.\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:331: Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' measured [Time, seconds] average: 0.001, relative standard deviation: 56.428%, values: [0.001022, 0.000970, 0.000891, 0.000358, 0.000341, 0.000339, 0.000328, 0.000309, 0.000309, 0.000310], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:344: Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 2.126%, values: [0.000092, 0.000088], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Disk Logical Writes, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Disk.logical_writes, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.682%, values: [0.000273, 0.000269, 0.000272], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Time, s] average: 0.002, relative standard deviation: 4.899%, values: [0.001626, 0.001447, 0.001579], performanceMetricID:com.apple.dt.XCTMetric_CPU.time, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Physical, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Instructions Retired, kI] average: 7115.362, relative standard deviation: 1.226%, values: [7176.870000, 6991.994000, 7177.223000], performanceMetricID:com.apple.dt.XCTMetric_CPU.instructions_retired, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Peak Physical, kB] average: 32207.931, relative standard deviation: 0.048%, values: [32197.008000, 32197.008000, 32229.776000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical_peak, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Cycles, kC] average: 3600.910, relative standard deviation: 5.567%, values: [3707.609000, 3320.099000, 3775.021000], performanceMetricID:com.apple.dt.XCTMetric_CPU.cycles, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:351: Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' measured [Time, seconds] average: 0.000, relative standard deviation: 7.569%, values: [0.000305, 0.000256, 0.000246, 0.000264, 0.000250, 0.000242, 0.000240, 0.000242, 0.000240, 0.000239], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' started.\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' passed (<T> seconds).\nTest Suite 'PerformanceTests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+              "suiteName": "PerformanceTests",
+              "summary": "Test Suite 'PerformanceTests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+              "testsPassedString": "5 tests total, 5 passed",
+              "wasSkipped": false
+             },
+             "title": "Run test suite PerformanceTests"
+            }
+           ],
+           "testDetails": {
+            "emittedOutput": "Test Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'PerformanceTests' started at <DATE>.\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:331: Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' measured [Time, seconds] average: 0.001, relative standard deviation: 56.428%, values: [0.001022, 0.000970, 0.000891, 0.000358, 0.000341, 0.000339, 0.000328, 0.000309, 0.000309, 0.000310], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:344: Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 2.126%, values: [0.000092, 0.000088], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Disk Logical Writes, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Disk.logical_writes, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.682%, values: [0.000273, 0.000269, 0.000272], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Time, s] average: 0.002, relative standard deviation: 4.899%, values: [0.001626, 0.001447, 0.001579], performanceMetricID:com.apple.dt.XCTMetric_CPU.time, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Physical, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Instructions Retired, kI] average: 7115.362, relative standard deviation: 1.226%, values: [7176.870000, 6991.994000, 7177.223000], performanceMetricID:com.apple.dt.XCTMetric_CPU.instructions_retired, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Peak Physical, kB] average: 32207.931, relative standard deviation: 0.048%, values: [32197.008000, 32197.008000, 32229.776000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical_peak, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Cycles, kC] average: 3600.910, relative standard deviation: 5.567%, values: [3707.609000, 3320.099000, 3775.021000], performanceMetricID:com.apple.dt.XCTMetric_CPU.cycles, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:351: Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' measured [Time, seconds] average: 0.000, relative standard deviation: 7.569%, values: [0.000305, 0.000256, 0.000246, 0.000264, 0.000250, 0.000242, 0.000240, 0.000242, 0.000240, 0.000239], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' started.\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' passed (<T> seconds).\nTest Suite 'PerformanceTests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+            "suiteName": "ProbeTests.xctest",
+            "summary": "Test Suite 'ProbeTests.xctest' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+            "testsPassedString": "5 tests total, 5 passed",
+            "wasSkipped": false
+           },
+           "title": "Run test suite ProbeTests.xctest"
+          }
+         ],
+         "testDetails": {
+          "emittedOutput": "<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\nTest Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'PerformanceTests' started at <DATE>.\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:331: Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' measured [Time, seconds] average: 0.001, relative standard deviation: 56.428%, values: [0.001022, 0.000970, 0.000891, 0.000358, 0.000341, 0.000339, 0.000328, 0.000309, 0.000309, 0.000310], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:344: Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 2.126%, values: [0.000092, 0.000088], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Disk Logical Writes, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Disk.logical_writes, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.682%, values: [0.000273, 0.000269, 0.000272], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Time, s] average: 0.002, relative standard deviation: 4.899%, values: [0.001626, 0.001447, 0.001579], performanceMetricID:com.apple.dt.XCTMetric_CPU.time, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Physical, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Instructions Retired, kI] average: 7115.362, relative standard deviation: 1.226%, values: [7176.870000, 6991.994000, 7177.223000], performanceMetricID:com.apple.dt.XCTMetric_CPU.instructions_retired, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Peak Physical, kB] average: 32207.931, relative standard deviation: 0.048%, values: [32197.008000, 32197.008000, 32229.776000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical_peak, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Cycles, kC] average: 3600.910, relative standard deviation: 5.567%, values: [3707.609000, 3320.099000, 3775.021000], performanceMetricID:com.apple.dt.XCTMetric_CPU.cycles, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:351: Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' measured [Time, seconds] average: 0.000, relative standard deviation: 7.569%, values: [0.000305, 0.000256, 0.000246, 0.000264, 0.000250, 0.000242, 0.000240, 0.000242, 0.000240, 0.000239], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' started.\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' passed (<T> seconds).\nTest Suite 'PerformanceTests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+          "suiteName": "Selected tests",
+          "summary": "Test Suite 'Selected tests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+          "testsPassedString": "5 tests total, 5 passed",
+          "wasSkipped": false
+         },
+         "title": "Run test suite Selected tests"
+        }
+       ],
+       "testDetails": {
+        "emittedOutput": "<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\nTest Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'PerformanceTests' started at <DATE>.\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:331: Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' measured [Time, seconds] average: 0.001, relative standard deviation: 56.428%, values: [0.001022, 0.000970, 0.000891, 0.000358, 0.000341, 0.000339, 0.000328, 0.000309, 0.000309, 0.000310], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureDefault]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:344: Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 2.126%, values: [0.000092, 0.000088], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureManual]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Disk Logical Writes, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Disk.logical_writes, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.682%, values: [0.000273, 0.000269, 0.000272], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Time, s] average: 0.002, relative standard deviation: 4.899%, values: [0.001626, 0.001447, 0.001579], performanceMetricID:com.apple.dt.XCTMetric_CPU.time, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Physical, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Instructions Retired, kI] average: 7115.362, relative standard deviation: 1.226%, values: [7176.870000, 6991.994000, 7177.223000], performanceMetricID:com.apple.dt.XCTMetric_CPU.instructions_retired, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Peak Physical, kB] average: 32207.931, relative standard deviation: 0.048%, values: [32197.008000, 32197.008000, 32229.776000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical_peak, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\n<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Cycles, kC] average: 3600.910, relative standard deviation: 5.567%, values: [3707.609000, 3320.099000, 3775.021000], performanceMetricID:com.apple.dt.XCTMetric_CPU.cycles, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' started.\n<SRC>/ProbeTests/XCTestAPIProbe.swift:351: Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' measured [Time, seconds] average: 0.000, relative standard deviation: 7.569%, values: [0.000305, 0.000256, 0.000246, 0.000264, 0.000250, 0.000242, 0.000240, 0.000242, 0.000240, 0.000239], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: \"\", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100\nTest Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' passed (<T> seconds).\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' started.\nTest Case '-[ProbeTests.PerformanceTests testSignpostMetric]' passed (<T> seconds).\nTest Suite 'PerformanceTests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' passed at <DATE>.\n\t Executed 5 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+        "runnablePath": "<DD>/Build/Products/Debug-iphonesimulator/Probe.app",
+        "runnableUTI": "com.apple.application-bundle",
+        "testsPassedString": "5 tests total, 5 passed",
+        "wasSkipped": false
+       },
+       "title": "Probe (<PID>)"
+      }
+     ],
+     "testDetails": {
+      "wasSkipped": false
+     },
+     "title": "Test target ProbeTests"
+    }
+   ],
+   "subtitle": "Test plan Probe",
+   "title": "Testing Test Scheme Action"
+  }
+ ],
+ "title": "Test Probe"
+}

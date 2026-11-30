@@ -1,0 +1,243 @@
+"""x86Sim XCTest parity suite: the normalizer. Apple's outputs and x86Sim's go through the same code: what is masked
+is listed here, explicitly, and nothing else is. Every mask names what varies from run to run on either side (a time,
+an id, a process id, a path, a machine) - never what x86Sim gets wrong.
+
+normalize(raw, ctx) -> {artifact: value}   value: JSON-able (dicts / lists / strings), console artifacts as line lists
+ctx: {"paths": {"<SRC>": "/abs/src", ...}}  each side's own roots, replaced by their token (longest first)
+"""
+import json
+import re
+
+# ---------------------------------------------------------------------------------------------------------------------
+# text masks, applied in this order to every string (console lines, JSON string values, attachment / diagnostics text)
+
+TEXT_MASKS = [
+    # dates and times as Apple's tools and XCTest print them
+    ("date-iso", re.compile(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z| ?[+-]\d\d:?\d\d)?"), "<DATE>"),
+    ("date-xcresult-name", re.compile(r"\d{4}\.\d\d\.\d\d_\d\d-\d\d-\d\d-[+-]\d{4}"), "<DATE>"),
+    ("date-spindump", re.compile(r"\d{4}-\d\d-\d\d \d{6} [+-]\d{4}"), "<DATE>"),
+    ("date-at", re.compile(r"\d{1,2}/\d{1,2}/\d{2,4},? \d{1,2}:\d\d(?::\d\d)?\s?[AP]M"), "<DATE>"),
+    ("date-text", re.compile(r"\d{4}-\d\d-\d\d at \d\d\.\d\d\.\d\d(?: [AP]M)?"), "<DATE>"),
+    # identifiers made per run
+    ("uuid", re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"), "<UUID>"),
+    # a Mac's / a paired device's hardware identifier (ECID form): the machine's, never the test's
+    ("hardware-id", re.compile(r"\b0000[0-9]{4}-00[0-9A-F]{14}\b"), "<HWID>"),
+    ("legacy-object-id", re.compile(r"0~[A-Za-z0-9_-]{20,}={0,2}"), "<ID>"),
+    # durations; XCTest's activity log lines "    t =    10.10s Tap ..." (the time's width pads the line)
+    ("activity-t", re.compile(r"\bt =\s+\d+\.\d+s"), "t = <T>"),
+    ("seconds", re.compile(r"\b\d+\.\d+ seconds\b"), "<T> seconds"),
+    ("seconds-paren", re.compile(r"\(\d+\.\d+\)"), "(<T>)"),
+    ("executed-in", re.compile(r"\bin \d+\.\d+ \("), "in <T> ("),
+    ("secs-short", re.compile(r"\b\d+(?:\.\d+)?s\b"), "<T>s"),
+    ("secs-sec", re.compile(r"\b\d+(?:\.\d+)? sec\b"), "<T> sec"),
+    ("swt-after", re.compile(r"after \d+\.\d+ seconds"), "after <T> seconds"),
+    # xcodebuild's IDETestOperationsObserverDebug timings: "79.046 elapsed", "0.000 sec, +0.000 sec"
+    ("ide-elapsed", re.compile(r"\b\d+\.\d+ elapsed\b"), "<T> elapsed"),
+    ("ide-sec", re.compile(r"(\+?)\d+\.\d+ sec\b"), r"\1<T> sec"),
+    # the simulator runtime's install location (Apple: a cryptex mount with a random suffix; x86Sim: runtimes/)
+    ("runtime-root", re.compile(r"(?:/private)?/var/run/com\.apple\.security\.cryptexd/mnt/com\.apple\.[A-Za-z]+\.SimulatorRuntime-v[\d.]+\.[A-Za-z0-9]+/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/RuntimeRoot"), "<RUNTIMEROOT>"),
+    ("runtime-root-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"']*?/runtimes/[a-z]+-[\d.]+-[A-Za-z0-9]+-arm64/(?:extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/)?RuntimeRoot"), "<RUNTIMEROOT>"),
+    # XCTest's session log names: Session-<Target>-<date>_<time>-<random>.log
+    ("session-log", re.compile(r"(Session-[^/]*-)\d{4}-\d\d-\d\d_\d{6}-[A-Za-z0-9]{6}"), r"\1<DATE>-<RAND>"),
+    # process and thread ids
+    ("objc-pid", re.compile(r"\bobjc\[\d+\]"), "objc[<PID>]"),
+    ("tool-pid-tid", re.compile(r"\[\d+:[0-9a-fx]+\]"), "[<PID>:<TID>]"),
+    ("proc-pid", re.compile(r"(\b[\w.+-]+(?: [\w.+-]+)*) \((\d{2,7})\)"), r"\1 (<PID>)"),
+    ("pid-word", re.compile(r"\b(pid|PID|process|Process|with pid)[ :=]+\d{2,7}\b"), r"\1 <PID>"),
+    ("terminate-pid", re.compile(r"(Terminate \S+):\d+"), r"\1:<PID>"),
+    # memory addresses (object descriptions, crash frames)
+    ("address", re.compile(r"0x[0-9a-fA-F]{5,16}"), "<ADDR>"),
+]
+
+# keys whose values are times, durations or run-dependent counters: their value becomes "<T>" whatever it is
+TIME_KEYS = {
+    "startTime", "finishTime", "endTime", "duration", "durationInSeconds", "timestamp", "timestamps", "startDate",
+    "endDate", "date", "creationDate", "creatingWorkspaceFilePath_time", "lastModified", "started", "ended",
+    "measuredDuration", "testRunsStartTime", "_time", "time", "startedTime", "finishedTime", "emittedOutput_time",
+    "uptime", "duration_ms",
+}
+# keys whose values identify this run, machine or device (ids, host names): their value becomes "<VAR>"
+VAR_KEYS = {
+    "deviceId", "identifier_device", "udid", "hostName", "hostname", "deviceIdentifier", "boot_uuid", "processId",
+    "pid", "bootUUID", "dateCreated",
+}
+
+
+def mask_text(s, ctx):
+    if not isinstance(s, str):
+        return s
+    for old, new in (ctx.get("renames") or {}).items():   # (Apple's second simulator: named as the first)
+        s = s.replace(old, new)
+    for tok, path in ctx.get("_paths_sorted", []):
+        if path and path in s:
+            s = s.replace(path, tok)
+    for _, rx, rep in TEXT_MASKS:
+        s = rx.sub(rep, s)
+    return s
+
+
+def prepare(ctx):
+    ctx = dict(ctx)
+    pairs = []
+    for t, p in (ctx.get("paths") or {}).items():
+        if p:   # (as written, and JSON-escaped once and twice: a result stream's "\/Users\/...")
+            pairs += [(t, p), (t, p.replace("/", "\\/")), (t, p.replace("/", "\\\\/"))]
+    ctx["_paths_sorted"] = sorted(set(pairs), key=lambda tp: -len(tp[1]))
+    return ctx
+
+
+def mask_json(o, ctx, key=None):
+    if key in TIME_KEYS and not isinstance(o, (dict, list)):
+        return "<T>"
+    if key in VAR_KEYS and not isinstance(o, (dict, list)):
+        return "<VAR>"
+    if isinstance(o, dict):
+        return {mask_text(k, ctx): mask_json(v, ctx, k) for k, v in o.items()}
+    if isinstance(o, list):
+        return [mask_json(v, ctx, key) for v in o]
+    if isinstance(o, str):
+        if "{ platform:" in o and ctx.get("filters"):   # (a destination list inside a message: the same filters)
+            keep = [FILTERS[f] for f in ctx["filters"]]
+            o = "\n".join(ln for ln in o.split("\n") if all(k(ln, ctx) for k in keep))
+        return mask_text(o, ctx)
+    return o
+
+
+def lines(text, ctx):
+    return [mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n")]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# per artifact
+
+def _legacy_plain(o):
+    """xcresulttool's legacy JSON ({"_type": .., "_value": ..}) as plain JSON, the type kept as "_t" """
+    if isinstance(o, dict):
+        if "_value" in o and set(o) <= {"_type", "_value"}:
+            return o["_value"]
+        if "_values" in o and set(o) <= {"_type", "_values"}:
+            return [_legacy_plain(x) for x in o["_values"]]
+        out = {k: _legacy_plain(v) for k, v in o.items() if k != "_type"}
+        t = (o.get("_type") or {}).get("_name")
+        if t:
+            out["_t"] = t
+        return out
+    if isinstance(o, list):
+        return [_legacy_plain(x) for x in o]
+    return o
+
+
+# scenario filters: what the machine around the simulator adds, dropped on both sides (named in the scenario)
+FILTERS = {
+    # -showdestinations: the Mac's own devices (paired phones, Apple TVs, the Mac) and simulators other than the
+    # suite's own device are the machine's, not the scheme's; placeholders and the suite's simulators stay
+    "env-destinations": lambda ln, ctx: not (
+        "{ platform:" in ln and "id:dvtdevice-" not in ln and
+        ("Simulator" not in ln or "name:%s }" % ctx.get("device", "") not in ln)),
+}
+
+
+# export diagnostics: every file by name; the text only of the files a test's output is in (StandardOutputAndStandardError*,
+# scheduling.log): the rest (simctl diagnose's device logs, the session log of the IDE session) is the machine's and
+# huge; raw copies stay in the reference store
+DIAG_TEXT = re.compile(r"(^|/)(StandardOutputAndStandardError[^/]*\.txt|scheduling\.log)$")
+
+
+def diagnostics_view(d, ctx):
+    if not isinstance(d, dict) or "_error" in d:
+        return mask_json(d, ctx)
+    out = {}
+    for path, ent in d.items():
+        p = mask_text(path, ctx)
+        if "/simctl_diagnostics/" in "/" + p:   # (simctl diagnose's dump: its layout, 3 levels deep)
+            head, _, rest = p.partition("simctl_diagnostics/")
+            parts = rest.split("/")
+            out[head + "simctl_diagnostics/" + "/".join(parts[:2]) + ("/..." if len(parts) > 2 else "")] = "file"
+            continue
+        if DIAG_TEXT.search(path) and "text" in ent:
+            out[p] = {"text": mask_text(ent["text"], ctx)}
+        else:
+            out[p] = "file"
+    return out
+
+
+def normalize(raw, ctx):
+    """raw: {"exit": int, "stdout": str, "stderr": str, "files": {name: text}, "collected": {...} | None}"""
+    ctx = prepare(ctx)
+    out = {"exit": raw.get("exit")}
+    keep = [FILTERS[f] for f in ctx.get("filters", ())]
+    plain = dict(ctx, renames={})   # (filters see the lines before a second Apple simulator is renamed)
+
+    def kept(text):
+        return [ln for ln, p in zip(lines(text, ctx), lines(text, plain)) if all(k(p, ctx) for k in keep)]
+    out["stdout"] = kept(raw.get("stdout"))
+    out["stderr"] = kept(raw.get("stderr"))
+    for name, text in sorted((raw.get("files") or {}).items()):
+        out["file:" + name] = lines(text, ctx)
+    if raw.get("products") is not None:
+        out["products"] = mask_json(raw["products"], ctx)
+    c = raw.get("collected")
+    if c is None:
+        return out
+    if c.get("_no_bundle"):
+        out["bundle"] = "none"
+        return out
+    for k in ("summary", "tests", "insights", "metrics", "build_results", "log_build", "log_action", "log_console",
+              "content_availability", "test_details", "activities", "attachments_manifest",
+              "attachments_files", "coverage", "info_plist", "bundle_files"):
+        if k in c:
+            out[k] = mask_json(c[k], ctx)
+    if "diagnostics" in c:
+        out["diagnostics"] = diagnostics_view(c["diagnostics"], ctx)
+    if "legacy" in c:
+        out["legacy"] = mask_json(_legacy_plain(c["legacy"]), ctx)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# flattening for field-level diffs: lists of dicts keyed by a natural key where they have one
+
+LIST_KEYS = ("nodeIdentifierURL", "nodeIdentifier", "identifierURL", "identifier", "testIdentifier", "name", "title",
+             "displayName", "path", "key", "testName")
+
+
+def _key_of(item):
+    if isinstance(item, dict):
+        for k in LIST_KEYS:
+            v = item.get(k)
+            if isinstance(v, str) and v:
+                return "%s=%s" % (k, v)
+    return None
+
+
+def flatten(o, path="", out=None):
+    """[(path, value)] in document order; a list of keyed dicts is addressed by key (#n when a key repeats), and its
+    order is a field of its own (path#order)"""
+    if out is None:
+        out = []
+    if isinstance(o, dict):
+        if not o:
+            out.append((path, "{}"))
+        for k in o:
+            flatten(o[k], "%s.%s" % (path, k) if path else k, out)
+    elif isinstance(o, list):
+        if not o:
+            out.append((path, "[]"))
+        keys = [_key_of(x) for x in o]
+        if keys and all(keys):
+            seen = {}
+            order = []
+            for x, k in zip(o, keys):
+                n = seen.get(k, 0)
+                seen[k] = n + 1
+                kk = k if n == 0 else "%s#%d" % (k, n)
+                order.append(kk)
+                flatten(x, "%s[%s]" % (path, kk), out)
+            if not all(k.startswith("key=") for k in order):   # ({key, value} lists are dictionaries: no order)
+                out.append((path + "#order", " | ".join(order)))
+        else:
+            for i, x in enumerate(o):
+                flatten(x, "%s[%d]" % (path, i), out)
+    else:
+        out.append((path, json.dumps(o, ensure_ascii=False)))
+    return out

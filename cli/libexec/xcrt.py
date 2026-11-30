@@ -251,6 +251,12 @@ def dv(p):
 class Device:
     """xcresulttool in an x86Sim device: many(list of argument lists) -> [(rc, stdout, stderr)]"""
 
+    def cached(self):
+        import glob
+        name = os.path.basename(self.t["xcresulttool"])
+        return bool(glob.glob(os.path.join(x86config.get("X86SIM_SCRATCH") or os.path.expanduser("~/scratch/x86sim"),
+                                           "jc-*", "*.%s.bin" % name)))
+
     def __init__(self, phone, platform="ios", jobs=6, scratch=None):
         self.phone, self.jobs = phone, jobs
         self.t = prepare(platform)
@@ -286,9 +292,11 @@ class Device:
                         raise SystemExit("xcrt: a newline in an argument")
                     f.write(line + "\n")
             shim = dv(self.t["shim"])
+            env = ["--env", "DYLD_INSERT_LIBRARIES=" + shim, "--env", "X86SIM_A64_GENV_DYLD_INSERT_LIBRARIES=" + shim]
+            if self.cached():   # (the tool's translations are saved once: every call saving them again cost ~1.5 s)
+                env += ["--env", "X86SIM_A64_JITCACHE_AUTOSAVE=0"]
             r = subprocess.run([os.path.join(ROOT, "cli/x86sim"), "--phone", self.phone, "spawn", "--timeout",
-                                str(max(300, 3 * len(cmds))), "--env", "DYLD_INSERT_LIBRARIES=" + shim,
-                                "--env", "X86SIM_A64_GENV_DYLD_INSERT_LIBRARIES=" + shim, self.t["batch"],
+                                str(max(300, 3 * len(cmds)))] + env + [self.t["batch"],
                                 dv(os.path.join(work, "list")), dv(work), str(self.jobs)],
                                capture_output=True, text=True)
             out = []
@@ -299,8 +307,10 @@ class Device:
                     except OSError:
                         return None
                 rc = rd("rc")
+                # (the translator's own lines on the tool's stderr are not the tool's)
+                err = "".join(ln for ln in (rd("err") or "").splitlines(True) if not ln.startswith("arm64host: "))
                 out.append((int(rc) if rc and rc.strip().lstrip("-").isdigit() else 125, rd("out") or "",
-                            (rd("err") or "") if rc else "xcrt: no status (%s)" % r.stdout[-300:]))
+                            err if rc else "xcrt: no status (%s)" % r.stdout[-300:]))
             return out
         finally:
             shutil.rmtree(work, ignore_errors=True)
@@ -338,7 +348,7 @@ def main():
     rc, out, err = Device(dev, platform=plat).many([a])[0]
     sys.stdout.write(out)
     # (the translator's own lines are not the tool's)
-    sys.stderr.write("".join(ln for ln in err.splitlines(True) if not ln.startswith("arm64host: ")))
+    sys.stderr.write(err)
     sys.exit(rc)
 
 

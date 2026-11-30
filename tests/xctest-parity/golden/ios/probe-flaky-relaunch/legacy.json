@@ -1,0 +1,2262 @@
+{
+ "_t": "ActionsInvocationRecord",
+ "actions": [
+  {
+   "_t": "ActionRecord",
+   "actionResult": {
+    "_t": "ActionResult",
+    "coverage": {
+     "_t": "CodeCoverageInfo",
+     "archiveRef": {
+      "_ref": "raw"
+     },
+     "hasCoverageData": "true",
+     "reportRef": {
+      "_ref": "raw"
+     }
+    },
+    "diagnosticsRef": {
+     "_ref": "raw"
+    },
+    "issues": {
+     "_t": "ResultIssueSummaries",
+     "analyzerWarningSummaries": {
+      "_t": "Array"
+     },
+     "errorSummaries": {
+      "_t": "Array"
+     },
+     "testFailureSummaries": [
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=419&StartingLineNumber=419"
+       },
+       "issueType": "Uncategorized",
+       "message": "failed - fails the first time only",
+       "testCaseName": "GatedTests.testFlaky()"
+      }
+     ],
+     "testWarningSummaries": {
+      "_t": "Array"
+     },
+     "warningSummaries": {
+      "_t": "Array"
+     }
+    },
+    "logRef": {
+     "_ref": "ActivityLogSection"
+    },
+    "metrics": {
+     "_t": "ResultMetrics",
+     "analyzerWarningCount": "0",
+     "errorCount": "0",
+     "testsCount": "5",
+     "testsFailedCount": "1",
+     "testsSkippedCount": "0",
+     "warningCount": "0"
+    },
+    "resultName": "action",
+    "status": "failed",
+    "testsRef": {
+     "_object": {
+      "_t": "ActionTestPlanRunSummaries",
+      "summaries": [
+       {
+        "_t": "ActionTestPlanRunSummary",
+        "name": "Test Scheme Action",
+        "testableSummaries": [
+         {
+          "_t": "ActionTestableSummary",
+          "diagnosticsDirectoryName": "",
+          "failureSummaries": {
+           "_t": "Array"
+          },
+          "identifierURL": "test://com.apple.xcode/Probe/ProbeTests",
+          "name": "ProbeTests",
+          "projectRelativePath": "Probe.xcodeproj",
+          "targetName": "ProbeTests",
+          "testKind": "app hosted",
+          "testLanguage": "",
+          "testRegion": "",
+          "tests": [
+           {
+            "_t": "ActionTestSummaryGroup",
+            "activitySummaries": {
+             "_t": "Array"
+            },
+            "documentation": {
+             "_t": "Array"
+            },
+            "duration": "<T>",
+            "expectedFailures": {
+             "_t": "Array"
+            },
+            "failureSummaries": {
+             "_t": "Array"
+            },
+            "identifier": "Selected tests",
+            "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/Selected%20tests",
+            "name": "Selected tests",
+            "subtests": [
+             {
+              "_t": "ActionTestSummaryGroup",
+              "activitySummaries": {
+               "_t": "Array"
+              },
+              "documentation": {
+               "_t": "Array"
+              },
+              "duration": "<T>",
+              "expectedFailures": {
+               "_t": "Array"
+              },
+              "failureSummaries": {
+               "_t": "Array"
+              },
+              "identifier": "ProbeTests.xctest",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest",
+              "name": "ProbeTests.xctest",
+              "subtests": [
+               {
+                "_t": "ActionTestSummaryGroup",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "GatedTests",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests",
+                "name": "GatedTests",
+                "subtests": [
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testAfterGated()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testAfterGated?i=1",
+                  "name": "testAfterGated()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testAfterGated()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testAfterGated?i=1",
+                    "name": "testAfterGated()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "1",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testAfterGated()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testAfterGated?i=2",
+                  "name": "testAfterGated()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testAfterGated()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testAfterGated?i=2",
+                    "name": "testAfterGated()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "2",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testAfterGated()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testAfterGated?i=3",
+                  "name": "testAfterGated()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testAfterGated()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testAfterGated?i=3",
+                    "name": "testAfterGated()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "3",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testCrash()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testCrash?i=1",
+                  "name": "testCrash()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testCrash()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testCrash?i=1",
+                    "name": "testCrash()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "1",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testCrash()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testCrash?i=2",
+                  "name": "testCrash()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testCrash()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testCrash?i=2",
+                    "name": "testCrash()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "2",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testCrash()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testCrash?i=3",
+                  "name": "testCrash()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testCrash()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testCrash?i=3",
+                    "name": "testCrash()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "3",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testFatalError()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError?i=1",
+                  "name": "testFatalError()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testFatalError()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError?i=1",
+                    "name": "testFatalError()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "1",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testFatalError()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError?i=2",
+                  "name": "testFatalError()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testFatalError()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError?i=2",
+                    "name": "testFatalError()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "2",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testFatalError()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError?i=3",
+                  "name": "testFatalError()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testFatalError()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError?i=3",
+                    "name": "testFatalError()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "3",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "GatedTests/testFlaky()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
+                  "name": "testFlaky()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "420",
+                      "message": "failed - fails the first time only",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320055396"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319595643"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319596799"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319596727"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4338712387"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4339854823",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "ProbeTests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                           "lineNumber": "420"
+                          },
+                          "symbolName": "GatedTests.testFlaky()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518879743"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518867923"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319901163"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319901099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319899307"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319603327"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320060555"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320060639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319603107"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319898799"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319900447"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319901291"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319970287"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319971787"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319992775"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319970811"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319976683"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319992775"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319976387"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319975099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585331"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319974075"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319959631"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320016683"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320016227"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320013931"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585331"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320013803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320015011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319959631"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320016683"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320016227"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320013931"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585331"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320013803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320015011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319959631"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320016683"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320016227"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320013931"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585331"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320013803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4320015011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319959631"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319692883"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585331"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319585111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319692563"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319654955"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319658555"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319658919"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319654595"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319654055"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319655227"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319646891"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319712307"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319645671"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4319653311"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4301984371"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7517922023"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518184203"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518181723"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518177899"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518155987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "9080412587"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7604532435"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7681293131"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7681292743"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7678817171"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4314066475"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4314132131"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4302586835"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4303609471"
+                        }
+                       ],
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                        "lineNumber": "420"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "GatedTests/testFlaky()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
+                    "name": "testFlaky()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "1",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "GatedTests/testFlaky()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
+                  "name": "testFlaky()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "420",
+                      "message": "failed - fails the first time only",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318040164"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317580411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317581567"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317581495"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349722435"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350864871",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "ProbeTests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                           "lineNumber": "420"
+                          },
+                          "symbolName": "GatedTests.testFlaky()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518879743"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518867923"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317885931"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317885867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317884075"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317588095"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318045323"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318045407"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317587875"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317883567"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317885215"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317886059"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317955055"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317956555"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317977543"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317955579"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317961451"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317977543"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317961155"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317959867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317570099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317569879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317958843"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317944399"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318001451"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318000995"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317998699"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317570099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317569879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317998571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317999779"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317944399"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318001451"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318000995"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317998699"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317570099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317569879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317998571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317999779"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317944399"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318001451"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4318000995"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317998699"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317570099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317569879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317998571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317999779"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317944399"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317677651"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317570099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317569879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317677331"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317639723"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317643323"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317643687"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317639363"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317638823"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317639995"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317631659"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317697075"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317630439"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4317638079"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4300034675"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7517922023"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518184203"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518181723"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518177899"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518155987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "9080412587"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7604532435"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7681293131"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7681292743"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7678817171"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4311739947"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4311805603"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4302537683"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4301184639"
+                        }
+                       ],
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                        "lineNumber": "420"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "GatedTests/testFlaky()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
+                    "name": "testFlaky()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "2",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "GatedTests/testFlaky()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=3",
+                  "name": "testFlaky()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "420",
+                      "message": "failed - fails the first time only",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389933156"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389473403"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389474559"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389474487"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4408590147"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4409732583",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "ProbeTests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                           "lineNumber": "420"
+                          },
+                          "symbolName": "GatedTests.testFlaky()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518879743"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518867923"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389778923"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389778859"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389777067"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389481087"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389938315"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389938399"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389480867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389776559"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389778207"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389779051"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389848047"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389849547"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389870535"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389848571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389854443"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389870535"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389854147"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389852859"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389463091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389462871"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389851835"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389837391"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389894443"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389893987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389891691"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389463091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389462871"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389891563"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389892771"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389837391"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389894443"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389893987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389891691"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389463091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389462871"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389891563"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389892771"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389837391"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389894443"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389893987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389891691"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389463091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389462871"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389891563"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389892771"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389837391"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389570643"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389463091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389462871"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389570323"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389532715"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389536315"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389536679"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389532355"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389531815"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389532987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389524651"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389590067"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389523431"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4389531071"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4372075123"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7517922023"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518184203"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518181723"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518177899"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7518155987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "9080412587"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7604532435"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7681293131"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7681292743"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7678817171"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4384402987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4384468643"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4372677587"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4376075903"
+                        }
+                       ],
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                        "lineNumber": "420"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "GatedTests/testFlaky()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=3",
+                    "name": "testFlaky()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "3",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testHang()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testHang?i=1",
+                  "name": "testHang()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testHang()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testHang?i=1",
+                    "name": "testHang()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "1",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testHang()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testHang?i=2",
+                  "name": "testHang()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testHang()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testHang?i=2",
+                    "name": "testHang()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "2",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "GatedTests/testHang()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testHang?i=3",
+                  "name": "testHang()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "GatedTests/testHang()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testHang?i=3",
+                    "name": "testHang()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "3",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "3"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 }
+                ],
+                "tags": {
+                 "_t": "Array"
+                },
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               }
+              ],
+              "tags": {
+               "_t": "Array"
+              },
+              "trackedIssues": {
+               "_t": "Array"
+              },
+              "warningSummaries": {
+               "_t": "Array"
+              }
+             }
+            ],
+            "tags": {
+             "_t": "Array"
+            },
+            "trackedIssues": {
+             "_t": "Array"
+            },
+            "warningSummaries": {
+             "_t": "Array"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "_ref": "ActionTestPlanRunSummaries"
+    }
+   },
+   "buildResult": {
+    "_t": "ActionResult",
+    "coverage": {
+     "_t": "CodeCoverageInfo",
+     "hasCoverageData": "false"
+    },
+    "issues": {
+     "_t": "ResultIssueSummaries",
+     "analyzerWarningSummaries": {
+      "_t": "Array"
+     },
+     "errorSummaries": {
+      "_t": "Array"
+     },
+     "testFailureSummaries": {
+      "_t": "Array"
+     },
+     "testWarningSummaries": {
+      "_t": "Array"
+     },
+     "warningSummaries": {
+      "_t": "Array"
+     }
+    },
+    "metrics": {
+     "_t": "ResultMetrics",
+     "analyzerWarningCount": "0",
+     "errorCount": "0",
+     "testsCount": "0",
+     "testsFailedCount": "0",
+     "testsSkippedCount": "0",
+     "warningCount": "0"
+    },
+    "resultName": "build",
+    "status": "notRequested"
+   },
+   "endedTime": "<DATE>",
+   "runDestination": {
+    "_t": "ActionRunDestinationRecord",
+    "displayName": "xctp-iphone",
+    "localComputerRecord": {
+     "_t": "ActionDeviceRecord",
+     "busSpeedInMHz": "0",
+     "cpuCount": "1",
+     "cpuKind": "Apple M1",
+     "cpuSpeedInMHz": "0",
+     "identifier": "<HWID>",
+     "isConcreteDevice": "true",
+     "isWireless": "false",
+     "logicalCPUCoresPerPackage": "8",
+     "modelCode": "Macmini9,1",
+     "modelName": "Mac mini",
+     "modelUTI": "com.apple.macmini-2020",
+     "name": "My Mac",
+     "nativeArchitecture": "arm64e",
+     "operatingSystemVersion": "27.0",
+     "operatingSystemVersionWithBuildNumber": "27.0 (26A428)",
+     "physicalCPUCoresPerPackage": "8",
+     "platformRecord": {
+      "_t": "ActionPlatformRecord",
+      "identifier": "com.apple.platform.macosx",
+      "userDescription": "macOS"
+     },
+     "ramSizeInMegabytes": "16384"
+    },
+    "targetArchitecture": "arm64",
+    "targetDeviceRecord": {
+     "_t": "ActionDeviceRecord",
+     "busSpeedInMHz": "0",
+     "cpuCount": "0",
+     "cpuKind": "",
+     "cpuSpeedInMHz": "0",
+     "identifier": "<UUID>",
+     "isConcreteDevice": "true",
+     "isWireless": "false",
+     "logicalCPUCoresPerPackage": "0",
+     "modelCode": "iPhone19,2",
+     "modelName": "iPhone 18 Pro",
+     "modelUTI": "com.apple.iphone-18-pro-1",
+     "name": "xctp-iphone",
+     "nativeArchitecture": "arm64",
+     "operatingSystemVersion": "27.2",
+     "operatingSystemVersionWithBuildNumber": "27.2 (24B8117)",
+     "physicalCPUCoresPerPackage": "0",
+     "platformRecord": {
+      "_t": "ActionPlatformRecord",
+      "identifier": "com.apple.platform.iphonesimulator",
+      "userDescription": "iOS Simulator"
+     },
+     "ramSizeInMegabytes": "0"
+    },
+    "targetSDKRecord": {
+     "_t": "ActionSDKRecord",
+     "identifier": "iphonesimulator27.2",
+     "isInternal": "false",
+     "name": "Simulator - iOS 27.2",
+     "operatingSystemVersion": "27.2"
+    }
+   },
+   "schemeCommandName": "Test",
+   "schemeTaskName": "Action",
+   "startedTime": "<T>",
+   "testPlanName": "Probe"
+  }
+ ],
+ "issues": {
+  "_t": "ResultIssueSummaries",
+  "analyzerWarningSummaries": {
+   "_t": "Array"
+  },
+  "errorSummaries": {
+   "_t": "Array"
+  },
+  "testFailureSummaries": [
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=419&StartingLineNumber=419"
+    },
+    "issueType": "Uncategorized",
+    "message": "failed - fails the first time only",
+    "testCaseName": "GatedTests.testFlaky()"
+   }
+  ],
+  "testWarningSummaries": {
+   "_t": "Array"
+  },
+  "warningSummaries": {
+   "_t": "Array"
+  }
+ },
+ "metadataRef": {
+  "_object": {
+   "_t": "ActionsInvocationMetadata",
+   "creatingWorkspaceFilePath": "<SRC>/Probe.xcodeproj",
+   "schemeIdentifier": {
+    "_t": "EntityIdentifier",
+    "containerName": "Probe project",
+    "entityName": "Probe",
+    "entityType": "scheme",
+    "sharedState": "shared"
+   },
+   "uniqueIdentifier": "<UUID>"
+  },
+  "_ref": "ActionsInvocationMetadata"
+ },
+ "metrics": {
+  "_t": "ResultMetrics",
+  "analyzerWarningCount": "0",
+  "errorCount": "0",
+  "testsCount": "5",
+  "testsFailedCount": "1",
+  "testsSkippedCount": "0",
+  "totalCoveragePercentage": "0.13216957605985039",
+  "warningCount": "0"
+ }
+}

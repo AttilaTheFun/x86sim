@@ -1,0 +1,18 @@
+{
+ "<UUID>": {
+  "sha256": "31c0be4e1c752976ec871a56ccacb87f164e5a2be7d733a67985cdc196ce5a38",
+  "size": 1905
+ },
+ "<UUID>.mp4": {
+  "sha256": "7bc81cbe41be1bd4dc951ea5c6c2af7b7c63e9dacfcc9003a44d5a62ecd7ef5f",
+  "size": 5763674
+ },
+ "<UUID>.png": {
+  "sha256": "24bb2ac610c6428f2852c2bd5c6bcc09c27b28ac11cb6fefdf2fc9cb2adfaca5",
+  "size": 203487
+ },
+ "<UUID>.txt": {
+  "size": 8,
+  "text": "Count: 2"
+ }
+}

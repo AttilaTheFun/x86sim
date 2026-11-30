@@ -1,0 +1,9 @@
+{
+ "diagnostics": [
+  "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
+ ],
+ "stdout": [
+  "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric",
+  "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics"
+ ]
+}
