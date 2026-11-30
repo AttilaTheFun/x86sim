@@ -94,9 +94,12 @@ performance metrics); repetitions, retries, time limits, test plan configuration
 | Apple Intelligence (FoundationModels) | through a Mac with Apple Intelligence (`X86SIM_FM_RELAY`) | same requirement as Apple's simulator; without a Mac: "not ready" | sdkcov with the relay (iPad = Apple) |
 | Pairing a watch with an iPhone | `x86sim pair WATCH PHONE` (MCP `sim_pair`): both booted, IDS between them (host/pairsimhost), NanoRegistry pairs them, WatchConnectivity works; the iPhone's Watch app shows the watch and changes its faces (set as current, edits, Face Gallery's Add) | same answers as Apple's 27.2 pair (messages, application context; userInfo transfers finish and are never delivered on both; a face chosen on the phone shows on the watch in seconds, one chosen on the watch never reaches the phone on both); a pair change applies at the next boot (Apple's at once) | tests/apps/x86wcpair (`run.sh WATCH PHONE` / `--mac`, `faces.sh WATCH PHONE`) |
 | GPU (Metal) | translated to Vulkan (`mtlvk`) on NVIDIA and AMD (RADV); a GPU per device (`x86sim gpu`, MCP `sim_gpu`: auto, one GPU, or `cpu` = lavapipe); software fallback | close: coverage is what metal2vulkan translates ([METAL.md](METAL.md)); some Metal features abort on Apple's simulator too | sdkcov graphics checks |
-| iCloud sync | none | gap | |
+| iCloud sync | none (`x86sim icloud_sync` answers as Apple's simulator without an iCloud account) | gap | |
 
 ## simctl commands
+
+The `appinfo` to `darwinup` rows: checked against Xcode 27.2's `xcrun simctl` (iOS 27.2) on the Mac mini, 2026-11-29
+(arguments, output, error texts and exit statuses; tests/cli/test_simctl_gaps.py).
 
 | `xcrun simctl` | x86Sim | Rating |
 |---|---|---|
@@ -113,7 +116,15 @@ performance metrics); repetitions, retries, time limits, test plan configuration
 | `io screenshot`, `io recordVideo` | same (`--codec h264\|hevc`); also `record start\|stop`, MCP `sim_record_video` | same; no `io enumerate` |
 | `spawn ... log stream` | `x86sim log stream --app\|--process` | close (one app or process) |
 | `runtime list / add / delete` | `x86sim runtime list\|fetch\|delete` (downloads from Apple's catalogue) | same |
-| `appinfo`, `getenv`, `install_app_data`, `icloud_sync`, `diagnose`, `logverbose`, `monitor`, `upgrade`, `darwinup` | none | gap |
+| `appinfo` | same name and arguments, MCP `sim_appinfo` | same: Apple's keys, values and Foundation's formatting (CFBundleName from the bundle's InfoPlist strings, IsDeveloperApp / IsRemovable for installed apps, SBAppTags, file URLs); paths are this computer's. Off device: 405, exit 149 |
+| `getenv` | same, MCP `sim_getenv` | same: launchd_sim's environment (the device's sim.env), booted or not; a name it lacks: `'X' not found` on stderr, exit 0 |
+| `install_app_data` | same, MCP `sim_install_app_data` | better: Apple's checks and messages (`AppDataInfo.plist` CFBundleIdentifier, `AppData/`; not installed / not valid: exit 22), the app terminated first; Apple's own fails on iOS 27.2 with every valid package (containermanagerd refuses CoreSimulatorBridge the lookup: "Container manager error code: 55"), x86Sim replaces the container |
+| `logverbose` | same (`[<device>] enable\|disable`), MCP `sim_logverbose` | same: what Apple's writes (`defaults` in the device: companionappd / gizmoappd File- and ConsoleLoggingLevel 7, DTServiceHub MaxLogLevelInclusive 5 and its DTXPC logs; disable deletes them), reboot to apply; not booted: "Device ... is not booted!", exit 149 |
+| `monitor` | same | close: Apple's notifications and format for devices added, removed, renamed, state changes (Booting, Booted, Shutting Down, Shutdown) and pairs; not Apple's boot-status and disk-image notifications |
+| `diagnose` | same flags (`-b -X --timeout --output --no-archive --all-logs --data-containers --udid`), MCP `sim_diagnose` | close: x86Sim's host logs and versions, per device its settings, launchd log, logs, job logs, crash reports, the translator's crash logs, processes and apps; a `.tar.gz` (default in ~/.cache/x86sim/diagnose). No logarchive (os_log is in files here); asks for ENTER only on a terminal (Apple's waits always: with stdin closed it collects nothing) |
+| `upgrade` | same, MCP `sim_upgrade` | same: a device that is off moves to a newer version, UDID, apps and data kept; Apple's refusals (booted 405 / exit 149, older 401 / 145, other platform or model 403 / 147, unknown `Invalid runtime: X` / 145); the same version does nothing |
+| `icloud_sync` | same | same as Apple's simulator without an iCloud account: BRCloudDocsErrorDomain 153 (no iCloud sign-in on x86Sim's devices) |
+| `darwinup` | same flags | close: `-n` prints what Apple's would hand darwinup; darwinup itself is Apple-internal (not on a Mac either: Apple's simctl crashes without it, exit 139), so x86Sim says so |
 | `pair`, `unpair`, `pair_activate`, `list pairs` | same names and arguments (MCP `sim_pair`, `sim_unpair`, `sim_pair_activate`, `sim_pairs`) | close: applies at the devices' next boot |
 | (none) | `locale`, `timezone`, `fidelity`, `logs BUNDLEID`, `biometric`, `shake`, `rotate`, `gamepad`, `button`, `crown` | better: Simulator.app menu items as commands |
 
@@ -146,7 +157,7 @@ benchmarks. Full table, diagnosis and perf ratios: [tests/web/webcov/COVERAGE.md
 | Forms and controls | `fill` (a whole form), `set_value` (sliders, switches, steppers, pickers, dates), `drag`, `expect` (checks with conditions), `batch` (several tools in one call) | better |
 | Game engines and other UI kits | Flutter's semantics tree, SpriteKit / SceneKit named nodes, Unity objects (IL2CPP) in the snapshot | better |
 | An app's network traffic | `x86sim net`, MCP `net_capture` / `net_log` / `net_request` / `net_mock`: URLSession requests with headers, bodies and timings, mock answers and failures, no proxy ([protocols/NET.md](protocols/NET.md)) | better: simctl has none (Instruments' network template not compared) |
-| MCP server | `x86sim-mcp`, 111 tools | unverified against what Xcode 27 ships for agents |
+| MCP server | `x86sim-mcp`, 117 tools | unverified against what Xcode 27 ships for agents |
 | Device pool with leases | `x86sim pool`, MCP `phone_take` / `phone_release` | better |
 | Build-install-launch in one call | `x86sim dev run`, MCP `dev_run` | close to `xcodebuild` + `simctl` |
 | Watch or drive a device from a browser, share it | `x86sim serve`, MCP `share_*`, Tailscale / cloudflared | better: Apple has no browser streaming |

@@ -45,6 +45,18 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {}}}),
         json!({"name": "sim_screenshot", "description": "The running device's newest frame as a PNG (simctl io screenshot); returns the path.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "path": {"type": "string"}}, "required": ["path"]}}),
+        json!({"name": "sim_appinfo", "description": "An installed app's information as simctl appinfo prints it (running device): ApplicationType, Bundle / BundleContainer / DataContainer / GroupContainers (file URLs), Path, CFBundle names and versions, IsAppClip / IsDeveloperApp / IsFirstParty / IsHidden / IsRemovable, SBAppTags.",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}}, "required": ["bundle_id"]}}),
+        json!({"name": "sim_getenv", "description": "A variable of the device's launchd_sim environment (simctl getenv: SIMULATOR_UDID, HOME, TMPDIR, SIMULATOR_RUNTIME_VERSION, ...), booted or not; found=false when it has none.",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "name": {"type": "string"}}, "required": ["name"]}}),
+        json!({"name": "sim_install_app_data", "description": "Replace an app's data container with an .xcappdata package's AppData (simctl install_app_data; running device). The app is the one its AppDataInfo.plist names (CFBundleIdentifier) and must be installed; it is terminated first when it runs.",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "path": {"type": "string"}}, "required": ["path"]}}),
+        json!({"name": "sim_logverbose", "description": "Verbose logging on or off on a running device, as simctl logverbose writes it (the companion daemons' and DTServiceHub's logging preferences); takes effect at its next boot (sim_restart).",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "enabled": {"type": "boolean"}}, "required": ["enabled"]}}),
+        json!({"name": "sim_upgrade", "description": "Move a device that is off to a newer OS version of its platform (simctl upgrade), its apps and data kept: runtime is simctl's id (com.apple.CoreSimulator.SimRuntime.iOS-27-2), a build (24B8117) or a runtimes/ folder (sim_devices lists them). An older version, another platform or a model the version refuses is an error.",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "runtime": {"type": "string"}}, "required": ["phone", "runtime"]}}),
+        json!({"name": "sim_diagnose", "description": "Collect diagnostics for a bug report (simctl diagnose): x86Sim's host logs and versions, and per device its settings, logs, crash reports, translator crash logs, processes and apps. Default: the booted devices (all when none is booted); phone: only that one; all_logs: every device; data_containers: also the devices' data (may hold private data). Answers the archive's path (archive=false: the folder's).",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "all_logs": {"type": "boolean"}, "data_containers": {"type": "boolean"}, "archive": {"type": "boolean"}, "output": {"type": "string"}, "timeout": {"type": "number"}}}}),
     ]
 }
 
@@ -166,6 +178,32 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             x86sim_nodev(cmd, &[id.clone()]).map(|_| json!({"pair": id, "done": cmd}))
         })(),
         "sim_pairs" => x86sim_nodev("list", &["pairs".into(), "--json".into()]).and_then(|t| Ok(serde_json::from_str::<Value>(&t)?)),
+        "sim_diagnose" => (|| {
+            let mut v = vec!["-b".to_string()];
+            if a["phone"].as_str().or(a["device"].as_str()).is_some_and(|s| !s.is_empty()) {
+                v.push(format!("--udid={}", phone()?.dir.display()));
+            }
+            if a["all_logs"].as_bool().unwrap_or(false) {
+                v.push("--all-logs".into());
+            }
+            if a["data_containers"].as_bool().unwrap_or(false) {
+                v.push("--data-containers".into());
+            }
+            if !a["archive"].as_bool().unwrap_or(true) {
+                v.push("--no-archive".into());
+            }
+            if let Some(o) = s(a, "output") {
+                v.push(format!("--output={o}"));
+            }
+            if let Some(t) = a["timeout"].as_f64() {
+                v.push(format!("--timeout={t}"));
+            }
+            let t = x86sim_nodev("diagnose", &v)?;
+            // the last line names what it wrote: "Successfully wrote ... to '<path>'"
+            let path = t.lines().rev().find_map(|l| l.strip_prefix("Successfully wrote").and_then(|r| r.split('\'').nth(1))).map(String::from);
+            Ok(json!({"path": path, "log": t}))
+        })(),
+        "sim_upgrade" if a["phone"].as_str().or(a["device"].as_str()).is_none_or(|s| s.is_empty()) => Err(anyhow::anyhow!("sim_upgrade needs phone: name the device it acts on (phones_list)")),
         // destructive: only on a phone the caller named, never the "only running device" / configured default
         "sim_erase" | "sim_clone" | "sim_keychain_reset" if a["phone"].as_str().or(a["device"].as_str()).is_none_or(|s| s.is_empty()) => {
             Err(anyhow::anyhow!("{name} needs phone: name the device it acts on (phones_list)"))
@@ -276,6 +314,23 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                         Ok(json!({"phone": inst.name, "path": path, "bytes": len, "secs": secs}))
                     })
                 }
+                "sim_appinfo" => {
+                    let bid = opt("bundle_id").unwrap_or_default();
+                    if !valid_bundle_id(&bid) {
+                        return Some(Err(anyhow::anyhow!("bundle_id {bid:?} is not a bundle id (com.example.App)")));
+                    }
+                    x86sim(&d, "appinfo", &[bid]).map(|t| json!({"phone": inst.name, "appinfo": t}))
+                }
+                "sim_getenv" => positional("name", opt("name").unwrap_or_default()).and_then(|n| {
+                    // simctl's answer for a name it lacks is on stderr with exit 0: empty output here
+                    x86sim(&d, "getenv", std::slice::from_ref(&n)).map(|t| json!({"phone": inst.name, "name": n, "found": !t.is_empty(), "value": t}))
+                }),
+                "sim_install_app_data" => positional("path", opt("path").unwrap_or_default()).and_then(|p| x86sim(&d, "install_app_data", std::slice::from_ref(&p)).map(|_| json!({"phone": inst.name, "installed": p}))),
+                "sim_logverbose" => {
+                    let on = a["enabled"].as_bool().unwrap_or(false);
+                    x86sim(&d, "logverbose", &[if on { "enable" } else { "disable" }.into()]).map(|t| json!({"phone": inst.name, "enabled": on, "note": t, "applies": "at the next boot"}))
+                }
+                "sim_upgrade" => positional("runtime", opt("runtime").unwrap_or_default()).and_then(|r| x86sim(&d, "upgrade", std::slice::from_ref(&r)).map(|_| json!({"phone": inst.name, "runtime": r}))),
                 "sim_screenshot" => {
                     let path = opt("path").unwrap_or_default();
                     if let Err(e) = positional("path", path.clone()) {
@@ -299,7 +354,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
 fn is_ours(name: &str) -> bool {
     matches!(
         name,
-        "sim_ui" | "sim_status_bar" | "sim_pasteboard" | "sim_erase" | "sim_clone" | "app_logs" | "sim_keychain_reset" | "sim_locale" | "sim_timezone" | "sim_fidelity" | "sim_record_video" | "sim_screenshot"
+        "sim_ui" | "sim_status_bar" | "sim_pasteboard" | "sim_erase" | "sim_clone" | "app_logs" | "sim_keychain_reset" | "sim_locale" | "sim_timezone" | "sim_fidelity" | "sim_record_video" | "sim_screenshot" | "sim_appinfo" | "sim_getenv" | "sim_install_app_data" | "sim_logverbose" | "sim_upgrade"
     )
 }
 
