@@ -15,8 +15,14 @@ LO, HI = 0x2AC000000, 0x2FFF00000  # RAM 13: HI was 0x2C0000000 (libarm64jit kCa
 GUARD = 0x10000
 
 
-def arm64_vmsize(path):
-    """the span of the arm64 slice's segments (as libarm64jit/dyld reserve it), or None"""
+# Mach-O file types dyld loads and runs code from: MH_EXECUTE, MH_DYLIB, MH_DYLINKER, MH_BUNDLE. Not MH_DSYM (a
+# .dSYM's DWARF companion: the image's load commands with no code bytes), MH_OBJECT, MH_CORE, MH_KEXT_BUNDLE.
+LOADABLE = (0x2, 0x6, 0x7, 0x8)
+
+
+def arm64_vmsize(path, loadable=False):
+    """the span of the arm64 slice's segments (as libarm64jit/dyld reserve it), or None; loadable: None too for a
+    file type dyld does not run (LOADABLE)"""
     try:
         with open(path, "rb") as f:
             b = f.read(1 << 16)
@@ -36,6 +42,8 @@ def arm64_vmsize(path):
             f.seek(off)
             b = f.read(1 << 16)
     if b[:4] != b"\xcf\xfa\xed\xfe" or struct.unpack_from("<i", b, 4)[0] != 0x0100000C:
+        return None
+    if loadable and struct.unpack_from("<I", b, 12)[0] not in LOADABLE:
         return None
     ncmds, sz = struct.unpack_from("<II", b, 16)
     p, lo, hi = 32, None, 0

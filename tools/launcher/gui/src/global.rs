@@ -896,6 +896,7 @@ impl App {
                 let (t, col) = match c.state.as_str() {
                     "up-to-date" => ("Ready", pal().good),
                     "stale" => ("Out of date", pal().warn),
+                    "failed" => ("Failed", pal().warn),
                     _ => ("Missing", pal().ink_3),
                 };
                 let (r, resp) = ui.allocate_exact_size(egui::vec2(w, 30.0), egui::Sense::hover());

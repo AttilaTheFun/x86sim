@@ -210,7 +210,7 @@ pub fn maintain(p: &Paths, cfg: &Config) -> Result<String> {
     if cfg.device.is_some() && p.placement().exists() {
         let plan = aot::plan(p, cfg)?;
         let st = plan.status(p);
-        let apps: Vec<String> = st.chunks.iter().filter(|c| c.kind == crate::discover::Kind::App && c.state != "up-to-date").map(|c| c.name.clone()).collect();
+        let apps: Vec<String> = st.chunks.iter().filter(|c| c.kind == crate::discover::Kind::App && !matches!(c.state.as_str(), "up-to-date" | "failed")).map(|c| c.name.clone()).collect();
         if !apps.is_empty() {
             let opts = BuildOpts { workers: 1, only: Some(apps.clone()), ..Default::default() };
             match aot::build_locked(p, cfg, &opts, &mut progress_printer()) {

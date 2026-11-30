@@ -205,7 +205,8 @@ pub struct ChunkRec {
     pub hot: u64,
     pub file: Option<String>,
     pub bytes: u64,
-    /// "built" | "empty" (nothing persistable) | "truncated" (slot full: the rest stays lazy)
+    /// "built" | "empty" (nothing persistable) | "truncated" (slot full: the rest stays lazy) | "evicted" (no room) |
+    /// "conflict" (constant pool clash) | "failed" (its builder failed twice with this key: left out, see `error`)
     pub state: String,
     pub secs: f64,
     pub pool: u64,
@@ -214,6 +215,9 @@ pub struct ChunkRec {
     /// blocks since then make it stale, so a chunk whose slot cannot hold them all is not rebuilt on every update)
     #[serde(default)]
     pub live_seen: u64,
+    /// state "failed": why its builder failed
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -325,7 +329,8 @@ pub struct PlanChunk {
 pub struct ChunkStatus {
     pub name: String,
     pub kind: Kind,
-    /// "up-to-date" | "stale" | "missing"
+    /// "up-to-date" | "stale" | "missing" | "failed" (its build failed with this key: left out, translated live,
+    /// retried when the key changes or by `update --only NAME --force`)
     pub state: String,
     pub reasons: Vec<String>,
     pub hot_blocks: usize,
@@ -348,6 +353,9 @@ pub struct Status {
     pub up_to_date: usize,
     pub stale: usize,
     pub missing: usize,
+    /// chunks whose build failed with their current key (left out until the key changes; not counted as stale)
+    #[serde(default)]
+    pub failed: usize,
     pub dropped: usize,
     pub training_files: usize,
     pub hot_blocks: usize,
@@ -794,6 +802,7 @@ impl Plan {
             up_to_date: 0,
             stale: 0,
             missing: 0,
+            failed: 0,
             dropped: 0,
             training_files: self.hot.files,
             hot_blocks: self.hot.total,
@@ -823,6 +832,7 @@ impl Plan {
             match state.as_str() {
                 "up-to-date" => st.up_to_date += 1,
                 "stale" => st.stale += 1,
+                "failed" => st.failed += 1,
                 _ => st.missing += 1,
             }
             let rec = m.chunks.get(&c.src.name);
@@ -867,6 +877,13 @@ fn chunk_state(p: &Paths, m: &Manifest, c: &PlanChunk) -> (String, Vec<String>) 
         }
         // RAM 14: a chunk with training that came out empty is a builder fault, not "nothing to persist": builders with
         // the cold-code interpreter on (2026-11-25 to 11-26) left every runtime's image with libsystem alone
+        // 2026-11-29: a chunk whose builder fails on every try (two XCTestDemo .dSYM files on tvOS) was rebuilt twice
+        // by every update and left out each time: an update that never finished cleanly. Recorded once, it stays out
+        // under this key with its error; a new key (file, slot or translator changed) or --force retries it
+        if r.state == "failed" {
+            let why = r.error.as_deref().unwrap_or("builder error");
+            return ("failed".into(), vec![format!("build failed: {why}"), format!("retry: x86sim-aot update --only '{}' --force", c.src.name)]);
+        }
         if r.state == "conflict" {
             return ("stale".into(), vec!["left out of the image: its constant pool clashed with another chunk's".into()]);
         }
@@ -936,6 +953,9 @@ pub struct Progress {
     /// chunks left out of this image because their constant pool clashed with another chunk's (rebuilt next)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pool_clash: Vec<String>,
+    /// the error a builder reported for a failed chunk
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub failed_why: BTreeMap<String, String>,
 }
 
 pub struct BuildOpts {
@@ -1039,18 +1059,51 @@ fn build_failed_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mu
     if r.chunks_done == 0 {
         bail!("{} (no chunk finished in either try: the builders could not run; their logs are kept there)", r.message);
     }
-    let name = plan(p, cfg)?.image_name;
+    let pl = plan(p, cfg)?;
+    let name = pl.image_name.clone();
     // the chunks that did finish are recorded; a chunk whose rebuild failed keeps its previous build when its key
     // did not change (feedback rebuilds), else it is left out: only the failed ones are skipped
     eprintln!("x86sim-aot: {} chunk(s) failed twice ({}): assembling {name} without them", failed.len(), short_list(&failed));
+    record_failed(p, &pl, &failed, &r.failed_why)?;
     let a = BuildOpts { workers: opts.workers, cancel: opts.cancel.clone(), assemble_only: true, ..Default::default() };
     let mut r2 = build_once(p, cfg, &a, on_progress)?;
     if r2.state == "done" {
-        r2.message = format!("{} ({} chunk(s) left out, translated live until the next update: {})", r2.message, failed.len(), short_list(&failed));
+        r2.message = format!("{} ({} chunk(s) failed, left out and translated live until they change: {})", r2.message, failed.len(), short_list(&failed));
         r2.failed = failed;
         let _ = write_json(&p.progress(), &r2);
     }
     Ok(r2)
+}
+
+/// Chunks that failed twice in one update get a "failed" record under their current key (unless a previous build with
+/// that key is kept): later updates skip them, with the error in `status`, instead of failing on them every run.
+fn record_failed(p: &Paths, pl: &Plan, failed: &[String], why: &BTreeMap<String, String>) -> Result<()> {
+    let mut man = p.load_manifest();
+    for name in failed {
+        let Some(c) = pl.chunks.iter().find(|c| &c.src.name == name) else { continue };
+        if man.chunks.get(name).is_some_and(|r| r.key == c.key && r.file.is_some()) {
+            continue;
+        }
+        let error = why.get(name).cloned().unwrap_or_else(|| "its builder stopped before finishing it".into());
+        eprintln!("x86sim-aot: {name}: build failed twice ({error}): left out until it changes (retry: update --only '{name}' --force)");
+        man.chunks.insert(
+            name.clone(),
+            ChunkRec {
+                name: name.clone(),
+                kind: Some(c.src.kind.clone()),
+                key: c.key.clone(),
+                ident: c.src.ident.clone(),
+                addr: c.src.addr,
+                codegen: key::codegen(),
+                hot: c.hot.len() as u64,
+                state: "failed".into(),
+                built_at: now(),
+                error: Some(error),
+                ..Default::default()
+            },
+        );
+    }
+    write_json(&p.manifest(), &man)
 }
 
 fn short_list(v: &[String]) -> String {
@@ -1163,7 +1216,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
         .iter()
         .filter(|c| c.want > 0 || opts.measure)
         .filter(|c| opts.only.as_ref().is_none_or(|o| o.iter().any(|n| c.src.name.contains(n.as_str()))))
-        .filter(|c| opts.measure || (opts.force && opts.only.is_some()) || chunk_state(p, &man, c).0 != "up-to-date")
+        .filter(|c| opts.measure || (opts.force && opts.only.is_some()) || !matches!(chunk_state(p, &man, c).0.as_str(), "up-to-date" | "failed"))
         .filter(|c| !c.foreign && !opts.assemble_only)
         .collect();
     prog.chunks_total = todo.len();
@@ -1662,11 +1715,14 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                                     pool: v["pool"].as_u64().unwrap_or(0),
                                     built_at: now(),
                                     live_seen: c.hot.iter().filter(|h| hot::is_live(h.1)).count() as u64,
+                                    error: None,
                                 },
                             );
                             write_json(&p.manifest(), &man)?; // resumable: every finished chunk is recorded
                         } else {
-                            prog.message = format!("chunk {name} failed: {}", v["why"].as_str().unwrap_or(state));
+                            let why = v["why"].as_str().map(String::from).unwrap_or_else(|| format!("{state}, {blocks} blocks, nothing saved"));
+                            prog.message = format!("chunk {name} failed: {why}");
+                            prog.failed_why.insert(name.clone(), why);
                         }
                     }
                     _ => {}
@@ -2302,6 +2358,37 @@ mod tests {
         assert_eq!(process_room_mb(1842), 158);
         assert_eq!(process_room_mb(2100), 0);
         assert!(process_room_mb(SLAB_MB - FULL_LIVE_ROOM_MB) >= FULL_LIVE_ROOM_MB);
+    }
+
+    #[test]
+    fn failed_chunk_is_recorded_and_skipped_until_its_key_changes() {
+        let d = std::env::temp_dir().join(format!("aot-failed-test-{}", std::process::id()));
+        let p = Paths::new(&d);
+        std::fs::create_dir_all(p.chunks()).unwrap();
+        write_json(&p.manifest(), &Manifest::default()).unwrap();
+        let src = Source { name: "Containers/X/A.app/A".into(), kind: Kind::App, ident: "u.1".into(), addr: 0x2_0000_0000, ranges: vec![], code_bytes: 0 };
+        let c = PlanChunk { key: "k1".into(), src, hot: vec![], est_hot: 0, est_full: 0, want: 1 << 20, feature: None, placed_path: None, foreign: false };
+        let pl = Plan { cfg: Config::default(), cache_uuid: String::new(), build: 0, image_name: "i.aot".into(), chunks: vec![c.clone()], hot: Hot { blocks: vec![], files: 0, total: 0, live: vec![], sampled: 0 } };
+        assert_eq!(chunk_state(&p, &p.load_manifest(), &c).0, "missing");
+        let why: BTreeMap<String, String> = [(c.src.name.clone(), "entries".to_string())].into();
+        record_failed(&p, &pl, std::slice::from_ref(&c.src.name), &why).unwrap();
+        let m = p.load_manifest();
+        let (state, reasons) = chunk_state(&p, &m, &c);
+        assert_eq!(state, "failed");
+        assert!(reasons[0].contains("entries") && reasons[1].contains("--force"), "{reasons:?}");
+        let st = pl.status(&p);
+        assert_eq!((st.failed, st.stale, st.missing), (1, 0, 0));
+        // a new key (app rebuilt, translator update) builds it again
+        let c2 = PlanChunk { key: "k2".into(), ..c.clone() };
+        assert_eq!(chunk_state(&p, &m, &c2).0, "stale");
+        // a previous build under the same key is kept, not replaced by the failure
+        let mut m = Manifest::default();
+        std::fs::write(p.chunks().join("a.aotc"), b"x").unwrap();
+        m.chunks.insert(c.src.name.clone(), ChunkRec { name: c.src.name.clone(), key: "k1".into(), file: Some("a.aotc".into()), state: "built".into(), ..Default::default() });
+        write_json(&p.manifest(), &m).unwrap();
+        record_failed(&p, &pl, std::slice::from_ref(&c.src.name), &why).unwrap();
+        assert_eq!(p.load_manifest().chunks[&c.src.name].state, "built");
+        std::fs::remove_dir_all(&d).ok();
     }
 
     #[test]

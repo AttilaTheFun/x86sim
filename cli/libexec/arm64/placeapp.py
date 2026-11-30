@@ -90,11 +90,20 @@ def main():
             datas.add(rp[:i])
     datas |= {os.path.realpath(x) for x in extra_data}
     for r in list(rows):
-        if is_app(r[4]) and not any(os.path.isfile(os.path.join(x, r[4])) for x in datas):
-            rows.remove(r)
-            by_key.pop(r[4], None)
-            changed += 1
-            print(f"placeapp: pruned stale {r[4]}")
+        if not is_app(r[4]):
+            continue
+        files = [os.path.join(x, r[4]) for x in datas if os.path.isfile(os.path.join(x, r[4]))]
+        if not files:
+            why = "stale"
+        elif all(arm64_vmsize(p, loadable=True) is None for p in files):
+            # 2026-11-29: a test bundle's .dSYM DWARF file (MH_DSYM) placed before file types were checked: no code
+            why = "no-code"
+        else:
+            continue
+        rows.remove(r)
+        by_key.pop(r[4], None)
+        changed += 1
+        print(f"placeapp: pruned {why} {r[4]}")
     # the app area: above the shipped table's end (jc-<build> -> cli/libexec/arm64/placement-<build>.txt)
     area = LO
     build = os.path.basename(os.path.realpath(jc))[3:] if os.path.basename(os.path.realpath(jc)).startswith("jc-") else ""
@@ -137,7 +146,9 @@ def main():
                 p = os.path.join(dd, n)
                 if os.path.islink(p) or not os.path.isfile(p):
                     continue
-                vs, k = arm64_vmsize(p), key_of(p)
+                # only what dyld runs: an app's .dSYM (MH_DSYM, test bundles keep theirs in PlugIns/) has the
+                # image's segments but no code, and its chunk failed every update
+                vs, k = arm64_vmsize(p, loadable=True), key_of(p)
                 if not vs or not k:
                     continue
                 mine.add(k)

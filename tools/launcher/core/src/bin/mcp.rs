@@ -676,7 +676,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             let st = aot::plan(&p, &cfg)?.status(&p);
             let attention: Vec<_> = st.chunks.iter().filter(|c| c.state != "up-to-date").take(50).collect();
             json!({"phone": inst.name, "ios": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
-                   "stale": st.stale, "missing": st.missing, "codegen": format!("{:#x}", st.codegen), "codegen_source": st.codegen_source,
+                   "stale": st.stale, "missing": st.missing, "failed": st.failed, "codegen": format!("{:#x}", st.codegen), "codegen_source": st.codegen_source,
                    "image_mb": st.image_mb, "process_room_mb": st.process_room_mb, "room_low": st.room_low, "need_rebuild": attention})
         }
         _ => anyhow::bail!("unknown tool {name}"),
