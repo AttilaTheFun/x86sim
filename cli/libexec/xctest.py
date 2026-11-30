@@ -2252,6 +2252,9 @@ class Runner:
                                 print(out, flush=True)
                     elif not quiet and (verbose or own or (xb and not X86SIM_LINE.match(s))):
                         print(s, flush=True)
+                    m = R_LAUNCH.match(s) if xb and not quiet else None
+                    if m and m.group(1) == getattr(parser, "ui_bid", None):
+                        launch_parameters_lines()   # (Xcode launches the UI tests' target app: its IDE logs it)
                 if parser.done and done_at is None:
                     done_at = time.monotonic()
             now = time.monotonic()
@@ -2809,6 +2812,7 @@ class Runner:
                 res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": host_local, "bid": bid,
                                  "env": env, "pid": pid, "args": args, "install": list(ins) if ins else None}
                 if kind == "ui":   # the app the UI tests launch (XCUIApplication.launch(): Xcode logs each)
+                    parser.ui_bid = tbid
                     tins = self.install_times.get(os.path.realpath(tapp))
                     res["launch"]["target"] = {"path": tapp, "bid": tbid, "install": list(tins) if tins else None}
                 alive = lambda: self.simctl.pidof(bid) is not None   # noqa: E731
@@ -3056,12 +3060,24 @@ class Runner:
                       and x["class"].split(".")[-1] == cls), None)
             if t is None:
                 continue
+            # the duration to the microsecond, as Xcode's (XCTest's console line rounds it to milliseconds, and a
+            # test's 0.000 would be no duration at all in xcresulttool's views): when it is the console's, rounded
+            exact = e["finish"] - e["start"] if isinstance(e.get("finish"), (int, float)) else None
+
+            def precise(x):
+                if exact is not None and isinstance(x.get("duration"), (int, float)) and abs(exact - x["duration"]) < 0.002:
+                    x["duration"] = round(max(exact, 0.0), 6)
             if "started" not in t:
                 t["started"] = round(e["start"], 6)
+                if not t.get("iterations"):
+                    precise(t)
             # a repeated test: each run's start, in order
             run = next((r for r in t.get("iterations") or [] if "started" not in r), None)
             if run is not None:
                 run["started"] = round(e["start"], 6)
+                precise(run)
+                if "_iteration" not in t:   # (already closed: the test's own is the runs' sum)
+                    t["duration"] = round(sum(float(r.get("duration") or 0) for r in t["iterations"]), 6)
 
     @staticmethod
     def activities(raw, tests):
@@ -3382,7 +3398,7 @@ def summary(run, results, t0):
             "duration": round(time.time() - t0, 3),
             "result": "passed" if ok else "failed", "counts": counts, "out": run.out, "targets": results,
             # (the .xctestrun this run used: its test plan names the run, not the products dir's first one)
-            "xctestrun": os.path.abspath(run.a["xctestrun"]) if run.a.get("xctestrun") else None}
+            "xctestrun": os.path.abspath(run.a["xctestrun"]) if (getattr(run, "a", None) or {}).get("xctestrun") else None}
 
 
 def build_failed(a, blog):
@@ -3533,6 +3549,24 @@ def xcodebuild_report(s, action, p):
 
 STARTED = time.time()
 PARALLEL_LINES = []
+
+
+# a UI test's launch of an app (XCTest's activity line)
+R_LAUNCH = re.compile(r"^\s+t = +\S+ +Launch (\S+)$")
+
+
+def nslog_stamp():
+    now = time.time()
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)) + ".%03d" % int((now % 1) * 1000)
+
+
+def launch_parameters_lines():
+    """xcodebuild's lines (stderr) when it launches the app a UI test asks for, Xcode 27.2's (no debugger: none
+    attached to a command line run)"""
+    who = "%s xcodebuild[%d:%d] [MT] IDELaunchParametersSnapshot: " % (nslog_stamp(), os.getppid(), threading.get_native_id())
+    sys.stdout.flush()
+    print("%sdebugger version lookup failed for path '<nil>': noURL\n%sno debugger version" % (who, who),
+          file=sys.stderr, flush=True)
 
 
 def ide_debug_lines(e):
