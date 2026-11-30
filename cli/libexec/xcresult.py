@@ -119,6 +119,10 @@ PLATFORMS = {   # x86sim platform -> (platform identifier, description, sdk pref
 }
 KINDS = {"logic": "xctest-tool hosted", "hosted": "app hosted", "ui": "UI"}
 RUN_NAME = "Test Scheme Action"
+# an attachment's file extension by its type, as Xcode 27.2 names the files of attachments
+TYPE_EXT = {"com.apple.xml-property-list": ".plist", "com.apple.property-list": ".plist", "public.plain-text": ".txt",
+            "public.utf8-plain-text": ".txt", "public.png": ".png", "public.jpeg": ".jpeg", "public.json": ".json",
+            "public.patch-file": ".patch", "com.apple.ips": ".ips", "public.mpeg-4": ".mp4", "public.html": ".html"}
 LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib")
 
 
@@ -736,7 +740,9 @@ class Writer:
         if not path or not os.path.isfile(path):
             return None
         oid, size = self.st.file(path)
-        name = a.get("name") or os.path.basename(path)
+        # an attachment without a name: Xcode names it by its type ("public.plain-text_0_<uuid>.txt")
+        name = a.get("name") or (a.get("type") if a.get("from") in ("test", "activity") and a.get("type") else None) \
+            or os.path.basename(path)
         info = None
         lt = a.get("lifetime")
         if lt in (0, 1, "0", "1"):
@@ -758,12 +764,14 @@ class Writer:
                 when = end
         u = uid("attachment", path)
         ext = os.path.splitext(path)[1]
+        if ext in ("", ".bin"):   # (a payload saved without a type's extension: the one Xcode names it with)
+            ext = TYPE_EXT.get(a.get("type") or "", ext)
         idx, au = slot or (0, u)
         if a.get("original_name"):   # (a crash report: its own file name, as Xcode keeps it)
             fn = os.path.basename(path)
         elif a.get("type") == "com.apple.dt.xctest.element-snapshot":
             fn = "Snapshot_%d_%s" % (idx, au)
-        elif slot and "." in name:
+        elif "." in name and not name.startswith(("public.", "com.")):   # ("probe-file.txt": probe-file_0_<uuid>.txt)
             stem, _, sfx = name.rpartition(".")
             fn = "%s_%d_%s.%s" % (stem, idx, au, sfx)
         else:
@@ -778,6 +786,8 @@ class Writer:
         label = a.get("name") or os.path.basename(a["path"])
         if att.f["name"].v == "kXCTAttachmentScreenRecording":
             title, kind = "Start Test at %s" % local_ms(start), "internal"
+        elif a.get("from") == "test" and not a.get("name"):   # XCTestCase.add(_:) of an unnamed one
+            title, kind = "Added attachment of type '%s'" % (a.get("type") or "public.data"), "attachmentContainer"
         elif a.get("from") == "test":   # XCTestCase.add(_:)
             title, kind = "Added attachment named '%s'" % label, "attachmentContainer"
         else:   # an XCTest activity's (automatic screenshots, debug descriptions): its title is not known here
@@ -946,6 +956,7 @@ class Writer:
             return max(float(t["started"]), start) if t.get("started") else clock
         # Swift Testing's tests: beside "All tests", in their suites' groups (nested, as Xcode keeps them)
         swift = {"tests": [], "suites": {}, "order": []}
+        i0 = len(self.issues)
         for t in tests:
             if not t.get("swift_testing"):
                 continue
@@ -961,6 +972,8 @@ class Writer:
                 md, dur = self.test_summary(target, t, at, skips, a)
                 clock = at + dur
                 node["tests"].append((md, dur))
+        # (the run's issues in the order they happened: XCTest's tests run first, Swift Testing's after)
+        swift_issues, self.issues[i0:] = self.issues[i0:], []
 
         def swift_nodes(node):
             out, total = [], 0.0
@@ -987,6 +1000,7 @@ class Writer:
             dur = sum(d for _, d in classes[cls])
             total += dur
             groups.append(self.group(target["name"], cls, cls, [m for m, _ in classes[cls]], dur))
+        self.issues += swift_issues
         bundle = self.group(target["name"], target["name"] + ".xctest", target["name"] + ".xctest", groups, total)
         swift_tests, _ = swift_nodes(swift)
         # attachments added outside a test (class setUp): the bundle's own activities
