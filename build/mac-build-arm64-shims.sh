@@ -111,6 +111,11 @@ mmhost)
 	# X86SIM_FM_RELAY; relays to a Mac through linux/fmrelay/fmrelay.py)
 	tar cf - -C "$X/host/mmhost" mmhost.c xpcwire.h | build_exe a64mmh "$X/host/mmhost/arm64$SUF/mmhost" "$CC \
 		-O1 -g -Wall -o mmhost mmhost.c" ;;
+indigohid)
+	# the host side of Apple's SimulatorHID (job com.x86sim.indigohid, MachServices IndigoHIDRegistrationPort): x86Sim's
+	# input (simhid.sock) as the Indigo messages Xcode's SimulatorKit sends (docs/protocols/SIMHID.md)
+	tar cf - -C "$X/host/indigohid" indigohid.c indigo.h wheel.h indigohid.entitlements | build_exe a64ind "$X/host/indigohid/arm64$SUF/indigohid" "$CC \
+		-O1 -g -Wall -framework CoreFoundation -Wl,-sectcreate,__TEXT,__entitlements,indigohid.entitlements -o indigohid indigohid.c" ;;
 pairsimhost)
 	# a paired iPhone + Apple Watch (job com.x86sim.pairsimhost, RunAtLoad on a paired device): the IDS relay between
 	# the two devices' ids_simd and CoreSimulatorBridge's pairing calls (iOS and watchOS builds)

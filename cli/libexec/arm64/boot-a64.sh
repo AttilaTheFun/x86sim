@@ -562,6 +562,15 @@ case $A64_PLATFORM in
 	xros) UI=$XR_UI; UI_SLIM=$XR_UI_SLIM; FULLUI=; OUR_JOBS="$MM_JOB com.x86sim.openurl=host/openurl/$A64_HOSTDIR/openurl
 		com.x86sim.fpsim2host=host/fpsim2host/$A64_HOSTDIR/fpsim2host|mach:com.apple.FileProvider.sim2host $NI_JOB $FSE_JOB" ;;
 esac
+# Input: Apple's SimulatorHID (from the user's Xcode.xip, cli/lib/applesim.py; mksimdevice points backboardd at it)
+# registers at IndigoHIDRegistrationPort, which host/indigohid holds (started by that registration) as a Mac's
+# SimulatorKit does; it turns <data>/simhid.sock's lines into Apple's Indigo messages (docs/protocols/SIMHID.md).
+# Without Apple's parts the phone boots with no input at all: said here and by x86sim check.
+if HID_PROBLEM=$(python3 -c 'import sys; sys.path.insert(0, "cli/lib"); import applesim; p = applesim.problem(sys.argv[1]); print(p or ""); sys.exit(1 if p else 0)' "$A64_PLATFORM"); then
+	[ "${X86SIM_HID:-}" = 0 ] || OUR_JOBS="$OUR_JOBS com.x86sim.indigohid=host/indigohid/$A64_HOSTDIR/indigohid|mach:IndigoHIDRegistrationPort"
+else
+	echo "boot-a64: NO INPUT on this phone (no touches, keys or buttons): $HID_PROBLEM" >&2
+fi
 case "${A64_JOBS:-std}" in
 	min) JOBS="$MIN $OUR_JOBS" ;;
 	slim) JOBS="$MIN $UI_SLIM $OUR_JOBS" ;;

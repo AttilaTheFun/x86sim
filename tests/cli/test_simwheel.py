@@ -1,4 +1,4 @@
-"""The wheel / touchpad gesture every viewer shares (host/simhid/wheel.h, built here on Linux with
+"""The wheel / touchpad gesture every viewer shares (host/indigohid/wheel.h, built here on Linux with
 tests/cli/simwheel_harness.c on a virtual clock), and simview's forwarder (cli/libexec/simwheel.py). Offline: nothing
 runs on a phone. Needs cc.
     python3 tests/cli/test_simwheel.py"""

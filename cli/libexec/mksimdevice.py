@@ -20,6 +20,7 @@ import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 import x86config  # noqa: E402  (cli/lib/config.sh: repo root, Darling prefix, runtime, state dir)
+import applesim  # noqa: E402  (Apple's simulator parts from Xcode.xip)
 
 PROJECT = x86config.ROOT
 RUNTIME = x86config.get("X86SIM_RUNTIME")
@@ -717,10 +718,11 @@ def main():
         **({"X86SIM_AUDIO_LOG": "1"} if os.environ.get("X86SIM_AUDIO_LOG") else {}),
         **({"SIMULATOR_FRAMEBUFFER_FRAMEWORK": darling(host_path("host/simfb/SimFramebuffer.framework/SimFramebuffer"))}
            if host_path("host/simfb/SimFramebuffer.framework/SimFramebuffer") else {}),
-        # x86Sim: our SimulatorHID stand-in (host/simhid): backboardd's virtual touchscreen/buttons/keyboard,
-        # fed through <data>/simhid.sock by cli/libexec/simview.py / cli/libexec/simtouch.py. X86SIM_HID=0 leaves it out.
-        **({} if os.environ.get("X86SIM_HID") == "0" or not host_path("host/simhid/SimulatorHID.framework") else
-           {"SIMULATOR_HID_SYSTEM_MANAGER": darling(host_path("host/simhid/SimulatorHID.framework"))}),
+        # Apple's SimulatorHID (from the user's Xcode.xip, cli/lib/applesim.py): backboardd's touchscreens, buttons,
+        # keyboard, crown, game controller, ...; x86Sim's input reaches it through host/indigohid (job
+        # com.x86sim.indigohid, <data>/simhid.sock). X86SIM_HID=0 leaves it out.
+        **({} if os.environ.get("X86SIM_HID") == "0" or not applesim.simulator_hid(PLATFORM) else
+           {"SIMULATOR_HID_SYSTEM_MANAGER": darling(applesim.simulator_hid(PLATFORM))}),
     })
 
     bootstrap = {
