@@ -2,13 +2,6 @@
  "bundle_files": [
   "data_objects"
  ],
- "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/assetsd-2026-11-30-084046.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/dtdeviceinfod-2026-11-30-084100.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/fitcored-2026-11-30-084048.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/iconservicesagent-2026-11-30-084048.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriinferenced-2026-11-30-084049.ips"
- ],
  "insights": [
   "longestTestRunsInsights[title=1 longest test run with outlier durations exceeding <T>s (three standard deviations)].durationOfSlowTests",
   "longestTestRunsInsights[title=1 longest test run with outlier durations exceeding <T>s (three standard deviations)].impact"

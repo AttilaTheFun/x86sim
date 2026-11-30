@@ -9,16 +9,7 @@
   "0_Test_xctp-iphone_Diagnostics/AlphaTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/AlphaTests-<UUID>/StandardOutputAndStandardError.txt.text",
   "0_Test_xctp-iphone_Diagnostics/BetaTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/BetaTests-<UUID>/StandardOutputAndStandardError.txt.text",
   "0_Test_xctp-iphone_Diagnostics/DeltaTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/DeltaTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/GammaTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/GammaTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/donotdisturbd-2026-11-30-085424.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/ind-2026-11-27-192049.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/ind-2026-11-27-192134.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/ind-2026-11-27-192155.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/ind-2026-11-30-085425.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/logd-2026-11-30-085421.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/maild-2026-11-30-085425.0002.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/searchd-2026-11-30-085425.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriinferenced-2026-11-30-085351.ips"
+  "0_Test_xctp-iphone_Diagnostics/GammaTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/GammaTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "file:fmt-xcbeautify": [
   "    [!]  Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]",

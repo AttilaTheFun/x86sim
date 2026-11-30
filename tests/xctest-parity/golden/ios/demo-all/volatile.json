@@ -15,9 +15,7 @@
  ],
  "diagnostics": [
   "0_Test_xctp-iphone_Diagnostics/XCTestDemoTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/XCTestDemoUITests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoUITests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/AppIntentsLiveEntityService-2026-11-30-082832.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/maild-2026-11-30-082832.ips"
+  "0_Test_xctp-iphone_Diagnostics/XCTestDemoUITests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoUITests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
@@ -339,9 +337,6 @@
   "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].testDetails.emittedOutput",
   "subsections[title=Test target XCTestDemoUITests].subsections[title=XCTestDemoUITests-Runner (<PID>)].subsections[title=Run test suite All tests].testDetails.emittedOutput",
   "subsections[title=Test target XCTestDemoUITests].subsections[title=XCTestDemoUITests-Runner (<PID>)].testDetails.emittedOutput"
- ],
- "stdout": [
-  "objc[<PID>]: Class UIAccessibilityLoaderWebShared is implemented in both <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (<ADDR>) and <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (<ADDR>). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed."
  ],
  "summary": [
   "testFailures[testName=failsAfterTwentyFiveSeconds()].testIdentifier"

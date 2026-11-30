@@ -3,14 +3,7 @@
   "data_objects"
  ],
  "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/XCTestDemoLogicTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoLogicTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/ScreenTimeSettingsAgent-2026-11-30-084544.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/accountsd-2026-11-30-084602.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/avatarsd-2026-11-30-084544.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/coreidvd-2026-11-30-084603.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/gamed-2026-11-30-084544.0002.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/routined-2026-11-30-084602.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriinferenced-2026-11-30-084603.000.ips"
+  "0_Test_xctp-iphone_Diagnostics/XCTestDemoLogicTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoLogicTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",

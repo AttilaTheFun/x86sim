@@ -3,18 +3,7 @@
   "data_objects"
  ],
  "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/XCTestDemoTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/avatarsd-2026-11-30-083003.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/chronod-2026-11-25-184604.0003.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/chronod-2026-11-26-035126.0002.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/chronod-2026-11-26-035645.0002.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/chronod-2026-11-26-041151.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/chronod-2026-11-26-042640.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/chronod-2026-11-30-083004.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/dasd-2026-11-30-083002.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/logd-2026-11-30-083002.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/maild-2026-11-30-083117.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/sirittsd-2026-11-30-083003.ips"
+  "0_Test_xctp-iphone_Diagnostics/XCTestDemoTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",

@@ -2,15 +2,6 @@
  "bundle_files": [
   "data_objects"
  ],
- "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/avatarsd-2026-11-30-084833.000.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/generativeexperiencesd-2026-11-30-084833.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/maild-2026-11-30-084833.0002.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriactionsd-2026-11-25-181007.0004.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriactionsd-2026-11-25-184253.0003.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriactionsd-2026-11-26-160836.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriactionsd-2026-11-30-084833.0003.ips"
- ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[10].addressString",

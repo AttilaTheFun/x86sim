@@ -2,9 +2,6 @@
  "bundle_files": [
   "data_objects"
  ],
- "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/routined-2026-11-30-093738.ips"
- ],
  "file:stream.json": [
   "{\"_type\":{\"_name\":\"StreamedEvent\"},\"name\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"advisoryMessage\"},\"structuredPayload\":{\"_type\":{\"_name\":\"AdvisoryMessageEventPayload\",\"_supertype\":{\"_name\":\"AnyStreamedEventPayload\"}},\"message\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"Testing…\"},\"progress\":{\"_type\":{\"_name\":\"Double\"},\"_value\":\"1.0\"}}}",
   "{\"_type\":{\"_name\":\"StreamedEvent\"},\"name\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"advisoryMessage\"},\"structuredPayload\":{\"_type\":{\"_name\":\"AdvisoryMessageEventPayload\",\"_supertype\":{\"_name\":\"AnyStreamedEventPayload\"}},\"message\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"Testing…\"}}}",

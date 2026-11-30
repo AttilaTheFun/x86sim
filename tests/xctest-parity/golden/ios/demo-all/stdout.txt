@@ -64,8 +64,8 @@ Test Suite 'XCTestDemoLogicTests.xctest' failed at <DATE>.
 Test Suite 'All tests' failed at <DATE>.
 	 Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
 <DATE> XCTestDemoUITests-Runner[<PID>:<TID>] [Default] Running tests...
-    t =      nans Interface orientation changed to Portrait
 objc[<PID>]: Class UIAccessibilityLoaderWebShared is implemented in both <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (<ADDR>) and <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (<ADDR>). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'XCTestDemoUITests.xctest' started at <DATE>.
 Test Suite 'XCTestDemoUITests' started at <DATE>.

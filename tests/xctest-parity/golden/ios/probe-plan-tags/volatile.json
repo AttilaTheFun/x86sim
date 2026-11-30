@@ -6,8 +6,7 @@
   "targets[name=ProbeTests.xctest].files#order"
  ],
  "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriinferenced-2026-11-30-092736.ips"
+  "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "file:fmt-xcbeautify": [
   "    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6",

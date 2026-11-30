@@ -27,9 +27,7 @@
   "targets[name=ProbeTests.xctest].files#order"
  ],
  "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/ProbeUITests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeUITests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/icloudmailagent-2026-11-30-090203.ips",
-  "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriinferenced-2026-11-30-090202.ips"
+  "0_Test_xctp-iphone_Diagnostics/ProbeUITests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeUITests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeUITests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeUITests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeUITests/ProbeUITests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeUITests/UIQueryTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeUITests/UIQueryTests/testMultipleMatchesFails].summaryRef._object.activitySummaries[title=Start Test at <DATE>].attachments[name=kXCTAttachmentScreenRecording].payloadSize",
