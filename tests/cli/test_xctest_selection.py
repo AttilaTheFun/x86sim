@@ -824,11 +824,60 @@ class HostedSwiftTesting(unittest.TestCase):
         how, _ = self.wait(alive=lambda: time.monotonic() < t_end)
         self.assertEqual(how, "exited")
 
+    def console(self, text):
+        with open(self.out, "a") as f:
+            f.write(text)
+
+    def test_row23_console_only_waits_for_run_end(self):
+        # issue #114: no libsimswt (no event file lines): Swift Testing's console lines say when its run ends
+        import threading
+        open(self.events, "w").close()
+        self.console("\u25c7 Test run started.\n\u25c7 Test slow() started.\n")
+        threading.Timer(4, self.console, ["\u2714 Test slow() passed after 4.0 seconds.\n"
+                                          "\u2714 Test run with 1 test in 1 suite passed after 4.0 seconds.\n"]).start()
+        how, took = self.wait()
+        self.assertEqual(how, "done")
+        self.assertGreaterEqual(took, 4)   # not 1 s after XCTest's end (DONE_GRACE)
+        self.assertLess(took, 8)
+
+    def test_row23_console_only_failed_run_ends(self):
+        self.console("\u25c7 Test run started.\n"
+                     "\u2718 Test run with 198 tests in 12 suites failed after 70.1 seconds with 1 issue.\n")
+        how, took = self.wait(timeout=10)
+        self.assertEqual(how, "done")
+        self.assertLess(took, 4)
+
     def test_row23_xctest_alone(self):
         open(self.events, "w").close()
         how, took = self.wait()
         self.assertEqual(how, "done")
         self.assertLess(took, 4)
+
+
+class PrebuiltSimswt(unittest.TestCase):
+    """issue #114: a release ships libsimswt prebuilt (host/simswt/arm64*/), used when built from these sources"""
+    HERE = os.path.join(ROOT, "host", "simswt")
+
+    def test_prebuilt_is_current(self):
+        import hashlib
+        h = hashlib.sha256()
+        for p in sorted(os.path.join(self.HERE, f) for f in os.listdir(self.HERE)):
+            if os.path.isfile(p):
+                h.update(open(p, "rb").read())
+        for sub in ("arm64", "arm64-tvos", "arm64-watchos", "arm64-xros"):
+            d = os.path.join(self.HERE, sub)
+            self.assertEqual(open(os.path.join(d, "libsimswt.src")).read().strip(), h.hexdigest()[:16],
+                             "%s: host/simswt changed: build/mac-build-arm64-shims.sh simswt (each platform)" % sub)
+            self.assertTrue(os.path.isfile(os.path.join(d, "libsimswt.dylib")))
+            self.assertTrue(open(os.path.join(d, "libsimswt.imports")).read().split())
+
+    def test_testing_without_a_symbol_is_refused(self):
+        # the prebuilt one's own exports stand in for a Testing.framework: none of its Testing imports -> refused
+        lib = os.path.join(self.HERE, "arm64", "libsimswt.dylib")
+        src = open(os.path.join(self.HERE, "arm64", "libsimswt.src")).read().strip()
+        self.assertIsNotNone(X.macho_exports(lib))
+        self.assertIsNone(X.simswt_prebuilt(self.HERE, "ios", lib, src))
+        self.assertIsNone(X.simswt_prebuilt(self.HERE, "ios", lib, "stale"))
 
 
 if __name__ == "__main__":

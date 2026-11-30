@@ -65,3 +65,8 @@ core.[0-9]*
 
 # a local unpack of Apple's Metal toolchain (Apple content: never committed; build/metal-toolchain.py keeps it in sdks/)
 /build/metal-research/
+# x86sim test's libsimswt (issue #114: a release has no Swift toolchain to build it)
+!/host/simswt/arm64/libsimswt.dylib
+!/host/simswt/arm64-tvos/libsimswt.dylib
+!/host/simswt/arm64-watchos/libsimswt.dylib
+!/host/simswt/arm64-xros/libsimswt.dylib
