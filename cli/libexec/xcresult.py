@@ -1785,14 +1785,14 @@ def log_tree(text, tests, start, skips=None):
         m = CASE_START.match(bare)
         if m:
             cls = m.group(1).split(".")[-1]
-            t = by_name.get((cls, m.group(2)))
+            t = base = by_name.get((cls, m.group(2)))
             if t and m.group(3) and t.get("iterations"):   # a repetition: that run's own results (Xcode: a node each)
                 k = int(m.group(3)) - 1
                 t = t["iterations"][k] if k < len(t["iterations"]) else t
             at = float(t["started"]) if t and t.get("started") else clock
             node = {"kind": "case", "title": "Run test case %s()" % m.group(2), "suite": cls, "test": m.group(2) + "()",
                     "start": at, "duration": 0.0, "output": ln, "summary": "", "messages": [], "children": [],
-                    "skipped": False, "_t": t, "tail": ""}
+                    "skipped": False, "_t": t, "_base": base, "tail": ""}
             (stack[-1]["children"] if stack else roots).append(node)
             stack.append(node)
             i += 1
@@ -1804,6 +1804,7 @@ def log_tree(text, tests, start, skips=None):
             node["duration"] = float(m.group(4))
             clock = node["start"] + node["duration"]
             t = node.pop("_t")
+            base = node.pop("_base", None) or t
             if t:
                 node["expected"] = bool(t.get("expected_failures"))
                 for f in t.get("expected_failures") or []:
@@ -1815,7 +1816,7 @@ def log_tree(text, tests, start, skips=None):
                 if m.group(3) == "skipped":
                     node["skipped"] = True
                     msg = t.get("skip_message")
-                    fl = (skips or {}).get((t.get("class"), t["name"])) or (None, None)   # (where XCTSkip was thrown)
+                    fl = (skips or {}).get((base.get("class"), base.get("name"))) or (None, None)   # (where XCTSkip was thrown)
                     node["messages"].append({"type": "test skipped",
                                              "title": "Test skipped - %s" % msg if msg else "Test skipped",
                                              "file": fl[0] or None, "line": fl[1] or None})
