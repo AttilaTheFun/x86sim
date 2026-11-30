@@ -173,7 +173,7 @@ window.PANELS = (() => {
     const logFilter = h("input", { type: "search", placeholder: "Filter text or process", "aria-label": "Filter logs" });
     const logSel = h("select", { "aria-label": "Which logs" }, h("option", { value: "", text: "All logs" }), ...GROUPS.map((g) => h("option", { value: g, text: g })));
     const pauseBtn = h("button", { type: "button", class: "btn small", text: "Pause", title: "Stop following new lines" });
-    const clearBtn = h("button", { type: "button", class: "btn small ghost", text: "Clear", title: "Clear the lines shown here (the log files stay)" });
+    const clearBtn = h("button", { type: "button", class: "btn small", text: "Clear", title: "Clear the lines shown here (the log files stay)" });
     // the lines shown, as text: copied, or saved as a file (selecting lines with the mouse works too)
     const shownText = () => [...logBox.querySelectorAll(".ll")].map((l) => `${l.querySelector(".ls").textContent}: ${l.querySelector(".lm").textContent}`).join("\n");
     const copyBtn = h("button", { type: "button", class: "btn small", text: "Copy", title: "Copy the lines shown" });
@@ -185,7 +185,7 @@ window.PANELS = (() => {
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     };
-    const logs = control ? fold("logs", "Logs", [h("div", { class: "logbar" }, logFilter, logSel, pauseBtn, copyBtn, saveBtn, clearBtn), logBox], (open) => { if (open) { resetLogs(); pollLogs(); } else logBox.replaceChildren(); logs.sum.textContent = ""; }) : null;
+    const logs = control ? fold("logs", "Logs", [h("div", { class: "bar" }, logFilter, logSel, h("div", { class: "bgrp" }, pauseBtn, copyBtn, saveBtn, clearBtn)), logBox], (open) => { if (open) { resetLogs(); pollLogs(); } else logBox.replaceChildren(); logs.sum.textContent = ""; }) : null;
     function resetLogs() { logLast = 0; logGen++; logBox.replaceChildren(h("div", { class: "muted lempty", text: "Reading…" })); }
     let filterT = 0;
     logFilter.oninput = () => { clearTimeout(filterT); filterT = setTimeout(() => { logQ = logFilter.value.trim(); resetLogs(); pollLogs(); }, 250); };
@@ -243,7 +243,7 @@ window.PANELS = (() => {
       const idle = !simBusy && (running || off);
       const sizeSel = SIZES.some(([v]) => v === s.content_size);
       simBody.replaceChildren(
-        ...(running && !simBusy ? [] : [h("div", { class: "muted", text: simBusy ? "Working…" : off ? "Applies at next start" : "Starting or stopping" })]),
+        ...(running && !simBusy ? [] : [h("div", { class: "muted", text: simBusy ? "Working…" : off ? "Applies at next start" : "Starting or stopping", title: off ? "The device is off: these settings take effect when it starts" : "" })]),
         field("Appearance", "Features > Toggle Appearance", seg([["light", "Light"], ["dark", "Dark"]], s.appearance, idle, (v) => setSim({ appearance: v }, `${v === "dark" ? "Dark" : "Light"} appearance`))),
         field("Text size", "Dynamic Type", h("div", { class: "segscroll" }, seg(SIZES, s.content_size, idle, (v) => setSim({ content_size: v }, "Text size " + SIZES.find((x) => x[0] === v)[1]))),
           !sizeSel && s.content_size.startsWith("accessibility") ? h("div", { class: "muted", text: "Now " + s.content_size }) : null),

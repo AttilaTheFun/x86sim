@@ -1,38 +1,22 @@
 // x86Sim share page: the Network section (an app's requests recorded by host/simnet; server share/netapi.rs, core
-// net.rs): capture on / off per app, the list (filter, app), a request's details, mock rules. A fold like panels.js's.
+// net.rs): capture on / off per app, the list (filter, app), a request's details, mock rules. A fold like panels.js's;
+// its CSS is in app.css (the page's CSP refuses <style> elements).
 "use strict";
 window.NETPANEL = (() => {
   const OPEN_KEY = "x86sim.folds";
   const opened = () => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || "{}"); } catch { return {}; } };
   const setOpen = (k, v) => { try { const o = opened(); o[k] = v; localStorage.setItem(OPEN_KEY, JSON.stringify(o)); } catch {} };
-  const CSS = `
-.netbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.netbar input, .netbar select { flex: 1 1 120px; min-width: 0; }
-.netlist { background: var(--well); border: 1px solid var(--line); border-radius: var(--r); height: 300px; overflow: auto; font-size: 11px; overscroll-behavior: contain; }
-.nr { display: grid; grid-template-columns: 44px 34px minmax(0, 1fr) 52px; gap: 0 6px; padding: 2px 8px; cursor: pointer; white-space: nowrap; }
-.nr:hover { background: var(--hover); } .nr.sel { background: var(--selected); }
-.netlist:focus { outline: none; }
-.nr span { overflow: hidden; text-overflow: ellipsis; }
-.nr .st.bad { color: var(--red, #e06c75); } .nr .st.redir { color: var(--ink-3); } .nr .mk { color: var(--cyan, #56b6c2); }
-.nr .du { text-align: right; color: var(--ink-3); }
-.netdetail { background: var(--well); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; font-size: 11px; max-height: 360px; overflow: auto; }
-.netdetail h5 { margin: 8px 0 2px; font-size: 11px; color: var(--ink-3); font-weight: 600; }
-.netdetail pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
-.netcaps .srow { display: flex; align-items: center; gap: 8px; }
-.netcaps .srow span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-`;
 
   function attach(o) {
     const { id, api, h, toast } = o;
     const copy = o.copy || ((t) => navigator.clipboard.writeText(t).then(() => toast("Copied")));
-    if (!document.getElementById("netpanel-css")) document.head.append(h("style", { id: "netpanel-css", text: CSS }));
     const base = `/api/phones/${encodeURIComponent(id)}/net/`;
     let alive = true, last = 0, busy = false, sel = null, selEnd = null, entries = [], filter = "", app = "", gen = 0;
 
     const sum = h("span", { class: "sum" });
     const caps = h("div", { class: "netcaps" });
     // the device's apps (installed first, then Apple's), for capture and for names in the lists
-    const capSel = h("select", { "aria-label": "App to capture" }, h("option", { value: "", text: "Choose an app" }));
+    const capSel = h("select", { class: "fill", "aria-label": "App to capture" }, h("option", { value: "", text: "Choose an app" }));
     let appNames = new Map();
     const nameOf = (b) => appNames.get(b) || b;
     async function loadApps() {
@@ -50,7 +34,7 @@ window.NETPANEL = (() => {
     const capBtn = h("button", { type: "button", class: "btn small", text: "Capture + relaunch", title: "Its requests from a fresh launch, HTTPS in the clear (URLSession; other stacks as connections)" });
     const filterIn = h("input", { type: "search", placeholder: "Filter", title: "Words, status:4xx, method:POST, error", "aria-label": "Filter requests" });
     const appSel = h("select", { "aria-label": "Which app" }, h("option", { value: "", text: "All apps" }));
-    const clearBtn = h("button", { type: "button", class: "btn small ghost", text: "Clear", title: "Empty the recorded requests" });
+    const clearBtn = h("button", { type: "button", class: "btn small", text: "Clear", title: "Empty the recorded requests" });
     const list = h("div", { class: "netlist", role: "list", tabindex: "0" });
     // the picked range (a click picks one and shows it, Shift+click extends), as text
     const pickedRange = () => {
@@ -74,15 +58,15 @@ window.NETPANEL = (() => {
       }
     });
     const detail = h("div", { class: "netdetail", hidden: true });
-    const mocks = h("div", { class: "muted" });
+    const mocks = h("div", { class: "muted netmocks" });
     const body = h("div", { class: "fbody" },
-      caps, h("div", { class: "netbar" }, capSel, capBtn),
-      h("div", { class: "netbar" }, filterIn, appSel, copyBtn, saveBtn, clearBtn), list, detail, mocks);
+      caps, h("div", { class: "bar" }, capSel, capBtn),
+      h("div", { class: "bar" }, filterIn, appSel, h("div", { class: "bgrp" }, copyBtn, saveBtn, clearBtn)), list, detail, mocks);
     const d = h("details", { class: "fold" }, h("summary", {}, h("span", { class: "ft", text: "Network" }), sum), body);
     d.open = !!opened().network;
     d.addEventListener("toggle", () => { setOpen("network", d.open); if (d.open) { reset(); poll(); loadApps(); } });
 
-    function reset() { last = 0; entries = []; gen++; list.replaceChildren(h("div", { class: "muted", text: "Reading…", style: "padding:6px 8px" })); }
+    function reset() { last = 0; entries = []; gen++; list.replaceChildren(h("div", { class: "lempty", text: "Reading…" })); }
     let ft = 0;
     filterIn.oninput = () => { clearTimeout(ft); ft = setTimeout(() => { filter = filterIn.value.trim(); reset(); poll(); }, 250); };
     appSel.onchange = () => { app = appSel.value; reset(); poll(); };
@@ -115,7 +99,7 @@ window.NETPANEL = (() => {
     }
     function draw() {
       const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-      list.replaceChildren(...(entries.length ? entries.map(row) : [h("div", { class: "muted", text: filter || app ? "Nothing matches" : "No requests yet", style: "padding:6px 8px" })]));
+      list.replaceChildren(...(entries.length ? entries.map(row) : [h("div", { class: "lempty", text: filter || app ? "Nothing matches" : "No requests yet" })]));
       if (stick) list.scrollTop = list.scrollHeight;
       sum.textContent = d.open ? "" : entries.length ? `${entries.length} requests` : "";
     }
@@ -131,8 +115,8 @@ window.NETPANEL = (() => {
         const curl = () => ["curl -X " + (r.method || "GET"), q(r.url), ...Object.entries(r.req_headers || {}).map(([k, v]) => "-H " + q(`${k}: ${v}`)),
           ...(r.req_body != null && !r.req_body_b64 ? ["--data-raw " + q(r.req_body)] : [])].join(" ");
         detail.replaceChildren(
-          h("div", { text: `${r.method || r.proto || ""} ${r.url || r.host + ":" + r.port}`, style: "font-weight:600;overflow-wrap:anywhere" }),
-          ...(r.kind === "conn" ? [] : [h("div", { class: "netbar" },
+          h("div", { text: `${r.method || r.proto || ""} ${r.url || r.host + ":" + r.port}`, class: "nethead" }),
+          ...(r.kind === "conn" ? [] : [h("div", { class: "bar" },
             h("button", { type: "button", class: "btn small", text: "Copy URL", onclick: () => copy(r.url) }),
             h("button", { type: "button", class: "btn small", text: "Copy as curl", onclick: () => copy(curl()) }))]),
           h("div", { class: "muted", text: [r.status != null ? "status " + r.status : null, r.error ? `${r.error.domain} ${r.error.code}: ${r.error.text}` : null, r.protocol, r.remote, r.mock ? "mock " + r.mock : null, r.redirect_to ? "→ " + r.redirect_to : null].filter(Boolean).join(" · ") }),
@@ -167,7 +151,7 @@ window.NETPANEL = (() => {
         mocks.textContent = r.mocks.length ? "Mocks: " + r.mocks.join(" · ") : "";
         draw();
       } catch (e) {
-        if (g === gen) list.replaceChildren(h("div", { class: "muted", text: e.message, style: "padding:6px 8px" }));
+        if (g === gen) list.replaceChildren(h("div", { class: "lempty", text: e.message }));
       } finally { busy = false; }
     }
     const timer = setInterval(poll, 1500);

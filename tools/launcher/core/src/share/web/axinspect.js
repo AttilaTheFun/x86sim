@@ -22,8 +22,8 @@ window.AXI = (() => {
       h("h4", { text: "Accessibility" }),
       h("div", { class: "btns" }, inspectBtn, auditBtn),
       h("div", { class: "axopts" },
-        h("label", { title: "Draw every element's frame" }, allBox, " all frames"),
-        control ? h("label", { title: "Also checks the largest text size; the device's changes for a few seconds" }, dynBox, " Dynamic Type") : null),
+        h("label", { title: "Draw every element's frame" }, allBox, "All frames"),
+        control ? h("label", { title: "Also checks the largest text size; the device's changes for a few seconds" }, dynBox, "Dynamic Type") : null),
       status, props, list);
 
     const isXr = () => tree?.platform === "xros";
