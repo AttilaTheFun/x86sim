@@ -74,7 +74,17 @@ impl App {
                             if ui.add(Btn::tinted("Stop", pal().crit_ink).icon(icon::STOP).key("s").min_w(84.0)).on_hover_text("Shut this device down. Its apps and data are kept.").clicked() {
                                 self.stop(id);
                             }
-                            if instance::needs_restart(&inst, st.as_ref()) {
+                            let pend = x86sim_core::pairs::pending(&x86sim_core::pairs::list(), &inst, true);
+                            if pend {
+                                if ui.add(Btn::primary("Restart to apply").icon(icon::ARROW_CLOCKWISE).key("r")).on_hover_text("Pairing changed since this device started").clicked() {
+                                    self.restart(id);
+                                    if let Some((_, p)) = self.partner(&inst) {
+                                        if x86sim_core::pairs::pending(&x86sim_core::pairs::list(), &p, self.phase(&p.id) != Phase::Off) {
+                                            self.restart(&p.id);
+                                        }
+                                    }
+                                }
+                            } else if instance::needs_restart(&inst, st.as_ref()) {
                                 if ui.add(Btn::primary("Restart to apply").icon(icon::ARROW_CLOCKWISE).key("r")).on_hover_text("Feature or start settings changed since this device started").clicked() {
                                     self.restart(id);
                                 }
@@ -202,12 +212,33 @@ impl App {
             // the screen and, to its right, the tools (as Simulator's side buttons): centred together
             let watch = inst.platform == "watchos";
             let edge = if watch { WATCH_EDGE } else { 0.0 };
-            let avail = ui.available_size() - egui::vec2(toolbar_w(&inst.platform) + S3 + edge, 0.0);
+            // the partner in its phone's active pair (pairs_ui.rs): its own live screen right of the tools, smaller
+            let partner = self.partner(&inst).map(|p| p.1);
+            let full = ui.available_size();
+            let pw = match &partner {
+                Some(p) if p.platform == "watchos" => (full.x * 0.3).clamp(170.0, 320.0),
+                Some(_) => (full.x * 0.26).clamp(170.0, 320.0),
+                None => 0.0,
+            };
+            let ph = match &partner {
+                Some(p) if p.platform == "watchos" => (full.y * 0.5).max(200.0),
+                _ => (full.y * 0.75).max(260.0),
+            };
+            let avail = full - egui::vec2(toolbar_w(&inst.platform) + S3 + edge + if pw > 0.0 { pw + S4 } else { 0.0 }, 0.0);
             let rid = egui::Id::unique(("screen-row", id));
             let w: f32 = ui.data(|d| d.get_temp(rid)).unwrap_or(avail.x);
+            // a watch at the phone's left, a phone at the watch's right
+            let partner_left = partner.as_ref().is_some_and(|p| p.platform == "watchos");
             let r = ui.horizontal_top(|ui| {
                 ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
                 let start = ui.cursor().min.x;
+                if let (true, Some(p)) = (partner_left, &partner) {
+                    ui.allocate_ui_with_layout(egui::vec2(pw, avail.y), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.add_space(((avail.y - ph) / 2.0).max(0.0));
+                        self.partner_screen(ui, p, egui::vec2(pw, ph));
+                    });
+                    ui.add_space(S4);
+                }
                 // Models 2: a two-screen phone is shown as its 3D model while it runs (when this machine has Apple's
                 // model, else flat), its screens live on it and touchable through it (duo3d::DuoMap); the right (or
                 // middle) button, or Alt, turns and zooms it
@@ -256,6 +287,13 @@ impl App {
                 }
                 ui.add_space(S3);
                 self.screen_toolbar(ui, id, live);
+                if let (false, Some(p)) = (partner_left, &partner) {
+                    ui.add_space(S4);
+                    ui.allocate_ui_with_layout(egui::vec2(pw, avail.y), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.add_space(((avail.y - ph) / 2.0).max(0.0));
+                        self.partner_screen(ui, p, egui::vec2(pw, ph));
+                    });
+                }
                 ui.min_rect().right() - start
             });
             ui.data_mut(|d| d.insert_temp(rid, r.inner));
@@ -290,6 +328,7 @@ impl App {
             self.dialog = Some(crate::Dialog::Rename { id: inst.id.clone(), text: inst.name.clone() });
             ui.close();
         }
+        self.pair_menu_items(ui, inst);
         let off = phase == Phase::Off;
         let can = off && !inst.is_default;
         let r = menu_row(ui, icon::TRASH, "Remove device…", "Del", can, true);
@@ -719,7 +758,7 @@ impl App {
     /// (drag / scroll to turn, click to press: the watch face or the app grid), the long side button below it (Inputs 2:
     /// Apple's watch side button, consumer 0x95: Control Center; was 0x30, sleep / wake). Sized from the case's height.
     /// No volume buttons on a watch.
-    fn watch_controls(&mut self, ui: &mut egui::Ui, id: &str, live: bool, case: egui::Rect) {
+    pub(crate) fn watch_controls(&mut self, ui: &mut egui::Ui, id: &str, live: bool, case: egui::Rect) {
         let h = case.height();
         let x = case.right();
         let crown_h = (h * 0.15).clamp(24.0, 72.0);

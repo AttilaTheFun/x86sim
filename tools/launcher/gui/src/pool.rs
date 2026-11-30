@@ -129,6 +129,11 @@ impl App {
                                 _ => m.state.clone(),
                             };
                             ui.label(muted(what));
+                            // its paired watch, taken and given back with it
+                            if let Some(w) = &m.watch {
+                                ui.label(egui::RichText::new(icon::WATCH).family(icons()).size(13.0).color(if w.ready { pal().good } else { pal().ink_3 })).on_hover_text(format!("Paired watch · {}", if w.ready { "home" } else { &w.phase }));
+                                ui.label(muted(&w.phone));
+                            }
                             if m.state == "leased" {
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     if ui.add(Btn::ghost("Release")).on_hover_text("Give it back now (reset as the holder asked)").clicked() {

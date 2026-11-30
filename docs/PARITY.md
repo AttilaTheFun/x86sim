@@ -92,7 +92,7 @@ performance metrics); repetitions, retries, time limits, test plan configuration
 | Maps | the app runs | close: tiles draw (boot-a64.sh writes geod's seed manifest; geod downloads Apple's resources) | |
 | Siri | the Siri button and feature toggle exist | unverified | |
 | Apple Intelligence (FoundationModels) | through a Mac with Apple Intelligence (`X86SIM_FM_RELAY`) | same requirement as Apple's simulator; without a Mac: "not ready" | sdkcov with the relay (iPad = Apple) |
-| Pairing a watch with an iPhone | `x86sim pair WATCH PHONE` (MCP `sim_pair`): both booted, IDS between them (host/pairsimhost), NanoRegistry pairs them, WatchConnectivity works; the iPhone's Watch app shows the watch and changes its faces (set as current, edits, Face Gallery's Add) | same answers as Apple's 27.2 pair (messages, application context; userInfo transfers finish and are never delivered on both; a face chosen on the phone shows on the watch in seconds, one chosen on the watch never reaches the phone on both); a pair change applies at the next boot (Apple's at once) | tests/apps/x86wcpair (`run.sh WATCH PHONE` / `--mac`, `faces.sh WATCH PHONE`) |
+| Pairing a watch with an iPhone | `x86sim pair WATCH PHONE` (MCP `sim_pair`): both booted, IDS between them (host/pairsimhost), NanoRegistry pairs them, WatchConnectivity works; the iPhone's Watch app shows the watch and changes its faces (set as current, edits, Face Gallery's Add) | same answers as Apple's 27.2 pair (messages, application context; userInfo transfers finish and are never delivered on both; a face chosen on the phone shows on the watch in seconds, one chosen on the watch never reaches the phone on both); a pair change applies when the device restarts: the launcher, web page and MCP restart booted devices for it (Apple's applies at once, without a reboot) | tests/apps/x86wcpair (`run.sh WATCH PHONE` / `--mac`, `faces.sh WATCH PHONE`) |
 | GPU (Metal) | translated to Vulkan (`mtlvk`) on NVIDIA and AMD (RADV); a GPU per device (`x86sim gpu`, MCP `sim_gpu`: auto, one GPU, or `cpu` = lavapipe); software fallback | close: coverage is what metal2vulkan translates ([METAL.md](METAL.md)); some Metal features abort on Apple's simulator too | sdkcov graphics checks |
 | iCloud sync | none | gap | |
 
@@ -114,7 +114,7 @@ performance metrics); repetitions, retries, time limits, test plan configuration
 | `spawn ... log stream` | `x86sim log stream --app\|--process` | close (one app or process) |
 | `runtime list / add / delete` | `x86sim runtime list\|fetch\|delete` (downloads from Apple's catalogue) | same |
 | `appinfo`, `getenv`, `install_app_data`, `icloud_sync`, `diagnose`, `logverbose`, `monitor`, `upgrade`, `darwinup` | none | gap |
-| `pair`, `unpair`, `pair_activate`, `list pairs` | same names and arguments (MCP `sim_pair`, `sim_unpair`, `sim_pair_activate`, `sim_pairs`) | close: applies at the devices' next boot |
+| `pair`, `unpair`, `pair_activate`, `list pairs` | same names and arguments (MCP `sim_pair`, `sim_unpair`, `sim_pair_activate`, `sim_pairs`) | close: applies at a restart (done for you by the launcher, web page and MCP; `pair_set --together` is x86Sim's own) |
 | (none) | `locale`, `timezone`, `fidelity`, `logs BUNDLEID`, `biometric`, `shake`, `rotate`, `gamepad`, `button`, `crown` | better: Simulator.app menu items as commands |
 
 ## Web platform
@@ -165,7 +165,8 @@ logic and UI tests) on iPhone, iPad, Apple TV, Apple Watch and Vision Pro.
 | Trimming a device | feature sets (Full, Lean, Minimal) with each part's memory cost; per-device memory cap; idle clean-up | better |
 | Shared memory between devices | KSM opt-in for pool devices (`x86sim pool ksm`) | better (Linux only) |
 | Fast copies | reflink clones (`clone`, pool members) | same as APFS clones on a Mac |
-| Watch paired to an iPhone | yes (`x86sim pair`), both booted at once | same (WatchConnectivity, the Watch app) |
+| Watch paired to an iPhone | yes (`x86sim pair`), both booted at once; started and stopped together; the watch's screen beside the iPhone in the launcher and the browser; pairing from the device menu | same (WatchConnectivity, the Watch app); better: Simulator shows them as separate windows |
+| A paired set from the pool | `phone_take paired_watch=true` (`x86sim pool take --paired-watch`): a booted iPhone and its watch, released and reset together | better (no pool on a Mac) |
 
 ## Speed
 
