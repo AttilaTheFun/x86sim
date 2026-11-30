@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include <dlfcn.h>
 #include <time.h>
+#include <math.h>
 #include <notify.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -153,11 +154,45 @@ static void read_displays(void) {
 }
 
 static void create_digitizers(void) {
+	// an Apple TV has no touchscreen: Apple's host creates none there (checked in Xcode 27.2's tvOS simulator; its
+	// watchOS and visionOS simulators get the main display's, an iPhone's also a second, external one)
+	if (platform == P_TV) return;
 	for (int i = 0; i < nscreens; i++) {
 		struct screen* s = &screens[i];
 		send_msg(ind_create_digitizer(0x40000000u | s->id, s->builtin, s->uid));
 		slog("touchscreen of display %u (%s): target 0x%x%s", s->id, s->uid, s->target, s->builtin ? ", built in" : "");
 	}
+}
+
+// SimulatorHID registers once, when backboardd starts. So that a restart of this job (a crash, an update) does not
+// leave the phone without input until backboardd's next start, its port is also parked in a message on this job's
+// second Mach service, com.x86sim.indigohid.port: launchd keeps a job's service ports, queued messages and all, while
+// the job is not running, and starts the job again for a message there. At start the parked port is taken (the
+// newest one) and parked again.
+static mach_port_t stash_port = MACH_PORT_NULL;
+static void stash_put(mach_port_t p) {
+	if (stash_port == MACH_PORT_NULL) return;
+	mach_msg_header_t h = { 0 };
+	h.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_MAKE_SEND, MACH_MSG_TYPE_COPY_SEND);
+	h.msgh_size = sizeof h;
+	h.msgh_remote_port = stash_port;
+	h.msgh_local_port = p;
+	h.msgh_id = 0x78636869;
+	kern_return_t kr = mach_msg(&h, MACH_SEND_MSG | MACH_SEND_TIMEOUT, sizeof h, 0, MACH_PORT_NULL, 100, MACH_PORT_NULL);
+	if (kr) slog("parking the port: 0x%x", kr);
+}
+// the newest parked port (the older ones dropped), or MACH_PORT_NULL
+static mach_port_t stash_take(void) {
+	mach_port_t got = MACH_PORT_NULL;
+	for (;;) {
+		struct { mach_msg_header_t h; mach_msg_trailer_t t; uint8_t pad[64]; } m;
+		memset(&m, 0, sizeof m);
+		if (mach_msg(&m.h, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof m, stash_port, 0, MACH_PORT_NULL)) break;
+		if (m.h.msgh_id != 0x78636869 || m.h.msgh_remote_port == MACH_PORT_NULL) { mach_msg_destroy(&m.h); continue; }
+		if (got != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), got);
+		got = m.h.msgh_remote_port;
+	}
+	return got;
 }
 
 static void* reg_thread(void* arg) {
@@ -174,6 +209,8 @@ static void* reg_thread(void* arg) {
 		pthread_mutex_lock(&port_mu);
 		if (hid_port != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), hid_port);
 		hid_port = msg.h.msgh_remote_port;
+		mach_port_deallocate(mach_task_self(), stash_take());
+		stash_put(hid_port);
 		pthread_cond_broadcast(&port_cv);
 		pthread_mutex_unlock(&port_mu);
 		slog("SimulatorHID registered (port 0x%x)", hid_port);
@@ -287,14 +324,18 @@ static const struct button buttons[] = {
 	{ "menu", { -1, 0x191, -1, -1 }, { 0xc0046, 0, 0xc0046, 0xc0046 } },   // the Siri Remote's Menu: 0x01/0x86
 };
 
+// the buttons' target: the device's buttons (0x33), on an Apple TV the first Siri Remote's buttons (21; Apple's tvOS
+// SimulatorHID files each of its four remotes' buttons as 21, 24, 27 and 30, and has no 0x33)
+static uint32_t buttons_target(void) { return platform == P_TV ? 21 : IND_TGT_BUTTONS; }
+
 static int press_button(const char* name, int down) {
 	for (size_t i = 0; i < sizeof buttons / sizeof buttons[0]; i++) {
 		if (strcmp(name, buttons[i].name)) continue;
 		int code = buttons[i].code[platform];
 		if (code == -2) return 0;
 		uint32_t op = down ? IND_DOWN : IND_UP;
-		if (code >= 0) send_msg(ind_button((uint32_t)code, op, IND_TGT_BUTTONS, now_ns()));
-		else { uint32_t u = buttons[i].usage[platform]; send_msg(ind_hid(IND_TGT_BUTTONS, u >> 16, u & 0xffff, op, now_ns())); }
+		if (code >= 0) send_msg(ind_button((uint32_t)code, op, buttons_target(), now_ns()));
+		else { uint32_t u = buttons[i].usage[platform]; send_msg(ind_hid(buttons_target(), u >> 16, u & 0xffff, op, now_ns())); }
 		return 1;
 	}
 	return 0;
@@ -365,6 +406,10 @@ static int hwkb_saved(void) {
 
 // ---- the device orientation, as Xcode's in-device dthidd sets it (BackBoardServices' automation call, with dthidd's
 // entitlement com.apple.backboardd.setDeviceOrientation, in this binary's __TEXT,__entitlements). iPhone and iPad.
+static int hinge_on;
+static double hinge_deg;
+static void hinge_pose(void);
+static void post_device_state(double deg);
 static const char* const orient_names[7] = { "unknown", "portrait", "portraitUpsideDown", "landscapeLeft", "landscapeRight",
 	"faceUp", "faceDown" };
 static void (*bks_set_orientation)(int);
@@ -398,6 +443,91 @@ static void set_orientation(const char* arg, int rotate) {
 	}
 	if (o > 0) { bks_set_orientation(o); slog("orientation -> %d (%s)", o, orient_names[o]); usleep(50000); }
 	note_orientation();
+	// a two-screen phone's relay and device state take the orientation too (a half open landscape pose)
+	if (o > 0 && hinge_on) { hinge_pose(); post_device_state(hinge_deg); }
+}
+
+// ---- the iPhone Duo's hinge (host/indigohid/hinge.m adds its services beside Apple's SimulatorHID): a hinge moving as a
+// hand opens it, 100 Hz reports over the move with the velocity, phase Began / Changed / Ended, at least a report per
+// degree; while part open the angle is reported again every 100 ms ("hingestream <ms>", 0 off: SpringBoard drops a
+// part-open fold state about a second after the last report). <data>/hinge has the angle for the launcher.
+static volatile int hinge_moving, hinge_stream_ms = 100;
+static unsigned hinge_gen;
+static void hinge_report(double deg, double vel, int phase) {
+	uint64_t st = (uint64_t)(lround(deg * 100) & 0xffff) | (uint64_t)(phase & 0xff) << 16 | (uint64_t)(uint32_t)(int32_t)lround(vel * 100) << 24;
+	notify_state("com.x86sim.hinge.report", st);
+}
+static void hinge_pose(void) {
+	int o = load_bks() ? bk_get_orientation() : 1;
+	notify_state("com.x86sim.hinge.pose", (uint64_t)(o >= 1 && o <= 6 ? o : 1));
+}
+static void hinge_file(double deg) {
+	char t[32];
+	snprintf(t, sizeof t, "%.1f", deg);
+	write_shared_file("hinge", t);
+}
+// CoreMotion's device state as the simulator build of CMDeviceStateManager also takes it: the distributed notification
+// CMDeviceStateEventSendNotification (A orientation, B the hinge angle, C tabletop pose, D stable orientation)
+static void post_device_state(double deg) {
+	hinge_file(deg);
+	CFNotificationCenterRef (*dc)(void) = (CFNotificationCenterRef (*)(void))dlsym(RTLD_DEFAULT, "CFNotificationCenterGetDistributedCenter");
+	if (!dc || !dc()) return;
+	int o = load_bks() ? bk_get_orientation() : 1;
+	if (o < 1 || o > 6) o = 1;
+	float b = (float)deg;
+	int zero = 0, two = 2;
+	CFNumberRef no = CFNumberCreate(NULL, kCFNumberIntType, &o), nb = CFNumberCreate(NULL, kCFNumberFloatType, &b),
+		nz = CFNumberCreate(NULL, kCFNumberIntType, &zero), n2 = CFNumberCreate(NULL, kCFNumberIntType, &two);
+	const void* k[6] = { CFSTR("CMDeviceStateEventPropertyAKey"), CFSTR("CMDeviceStateEventPropertyA0Key"), CFSTR("CMDeviceStateEventPropertyA1Key"),
+		CFSTR("CMDeviceStateEventPropertyBKey"), CFSTR("CMDeviceStateEventPropertyCKey"), CFSTR("CMDeviceStateEventPropertyDKey") };
+	const void* v[6] = { no, no, no, nb, nz, n2 };
+	CFDictionaryRef info = CFDictionaryCreate(NULL, k, v, 6, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	CFNotificationCenterPostNotification(dc(), CFSTR("CMDeviceStateEventSendNotification"), NULL, info, true);
+	CFRelease(info); CFRelease(no); CFRelease(nb); CFRelease(nz); CFRelease(n2);
+}
+static void hinge_move(double to, int ms) {
+	double from = hinge_deg;
+	if (ms < 0) ms = 0;
+	int steps = ms > 0 ? (ms + 9) / 10 : 0;
+	int per_deg = (int)ceil(fabs(to - from));
+	if (ms > 0 && per_deg > steps) steps = per_deg;
+	useconds_t step_us = steps > 0 ? (useconds_t)(ms * 1000 / steps) : 0;
+	slog("hinge %.1f -> %.1f in %d ms", from, to, ms);
+	hinge_pose();
+	hinge_moving = 1;
+	unsigned my = ++hinge_gen;
+	const double vel = ms > 0 ? (to - from) * 1000.0 / ms : 0;
+	for (int i = 1; i <= steps; i++) {
+		hinge_deg = from + (to - from) * i / steps;
+		hinge_report(hinge_deg, vel, i == 1 ? 1 : 2);
+		if (i == 1) post_device_state(hinge_deg);
+		pthread_mutex_unlock(&cmd_mu);
+		usleep(step_us);
+		pthread_mutex_lock(&cmd_mu);
+		if (my != hinge_gen) return;   // a newer hinge command took over: this move stops where it is
+	}
+	hinge_moving = 0;
+	hinge_deg = to;
+	hinge_report(to, 0, 4);
+	post_device_state(to);
+}
+static void* hinge_thread(void* arg) {
+	(void)arg;
+	for (int n = 0;; n++) {
+		int ms = hinge_stream_ms;
+		usleep((ms > 0 ? ms : 250) * 1000);
+		pthread_mutex_lock(&cmd_mu);
+		if (ms > 0 && !hinge_moving && hinge_deg > 0.5 && hinge_deg < 179.5) hinge_report(hinge_deg, 0, 2);
+		// the relay has no state until it has all three inputs and locationd starts after this job: the pose and the
+		// angle a few times over the first two minutes
+		const int t = n * (ms > 0 ? ms : 250);
+		if (t / 1000 >= 5 && t / 1000 <= 105 && t % 20000 < (ms > 0 ? ms : 250) && (t / 1000 - 5) % 20 == 0) {
+			hinge_pose();
+			hinge_report(hinge_deg, 0, 2);
+		}
+		pthread_mutex_unlock(&cmd_mu);
+	}
+	return NULL;
 }
 
 // ---- the game controller (IndigoHIDMessageForGameControllerEvent): up down left right A B X Y L1 R1 L2 R2 LX LY RX RY
@@ -466,13 +596,16 @@ static void pointer_scroll(int phase, double dx, double dy) {
 // read from Apple's visionOS SimulatorHID __IOHIDEventFromIndigoHIDData): type 1 to the Manipulator service (target
 // 302): the hands' data (pinching, chirality 2 left / 1 right, touching) and phases, the gaze's origin and direction,
 // each hand's position and orientation. RealitySimulation's RSVirtualHMDInput turns it into the eyes and the hands.
-static double xr_fov[2] = { 0.667, 0.41 };   // tan of the half field of view (measured: ~67 x 45 degrees)
+// tan of the half field of view: the simulator's view is 90 degrees wide at the display's aspect (RealitySimulation's
+// projection for the shown eye, read in backboardd: [0] 1.0, [5] width / height)
+static double xr_fov[2] = { 1.0, 0.5625 };
 static void paloma_send(const float o[3], const float d[3], int hands, int pinchL, int pinchR, uint16_t phL, uint16_t phR,
 	float dxR, float dyR) {
 	uint8_t* m = ind_new(1);
 	if (!m) return;
 	unsigned p = 0x20;
 	ind_u32(m, p, 1); ind_stamp(m, p, now_ns());
+	ind_u32(m, p + 0xc, 2);   // the events' options (SimulatorHID gives the left hand 2 itself)
 	ind_u32(m, p + 0x10, 302);
 	ind_u32(m, p + 0x14, 3); ind_u8(m, p + 0x18, pinchL ? 1 : 0); ind_u8(m, p + 0x19, 2); ind_u8(m, p + 0x1a, 0);
 	ind_u32(m, p + 0x1b, 3); ind_u8(m, p + 0x1f, pinchR ? 1 : 0); ind_u8(m, p + 0x20, 1); ind_u8(m, p + 0x21, 0);
@@ -575,6 +708,7 @@ static void handle_line(char* line, Client* cl) {
 		return;
 	}
 	struct screen* s = cur_screen ? cur_screen : &screens[0];
+	if (platform == P_TV && (!strncmp(line, "touch", 5))) { slog("no touchscreen on this device: %s", line); return; }
 	if (!strncmp(line, "raw ", 4)) {   // a message's bytes from 0x18 (debugging: tests/indigo)
 		size_t len = strlen(line + 4) / 2;
 		if (len < 8) return;
@@ -642,7 +776,7 @@ static void handle_line(char* line, Client* cl) {
 	}
 	if (sscanf(line, "usage %i %i %15s", &page, &usage, a) == 3) {
 		note_input();
-		send_msg(ind_hid(IND_TGT_BUTTONS, page, usage, !strcmp(a, "down") ? IND_DOWN : IND_UP, now_ns()));
+		send_msg(ind_hid(buttons_target(), page, usage, !strcmp(a, "down") ? IND_DOWN : IND_UP, now_ns()));
 		return;
 	}
 	double delta;
@@ -760,8 +894,13 @@ static void handle_line(char* line, Client* cl) {
 		note_input();
 		return;
 	}
-	if (!strcmp(line, "fold") || !strcmp(line, "unfold") || !strncmp(line, "hinge", 5)) {
-		slog("no hinge on this device: %s", line);
+	int hs;
+	if (sscanf(line, "hingestream %d", &hs) == 1) { hinge_stream_ms = hs < 0 ? 0 : hs; return; }
+	double deg;
+	int ms = 600;
+	if (!strcmp(line, "fold") || !strcmp(line, "unfold") || sscanf(line, "hinge %lf %d", &deg, &ms) >= 1) {
+		if (!hinge_on) { slog("no hinge on this device: %s", line); return; }
+		hinge_move(!strcmp(line, "fold") ? 0 : !strcmp(line, "unfold") ? 180 : deg < 0 ? 0 : deg > 180 ? 180 : deg, ms);
 		return;
 	}
 	if (*line) slog("unknown command: %s", line);
@@ -853,6 +992,10 @@ int main(void) {
 	platform = !model ? P_IOS : !strncmp(model, "AppleTV", 7) ? P_TV : !strncmp(model, "Watch", 5) ? P_WATCH
 		: !strncmp(model, "RealityDevice", 13) ? P_XR : P_IOS;
 	is_ipad = model && !strncmp(model, "iPad", 4);
+	{
+		const char *ew = getenv("SIMULATOR_MAINSCREEN_WIDTH"), *eh = getenv("SIMULATOR_MAINSCREEN_HEIGHT");
+		if (ew && eh && atof(ew) > 0 && atof(eh) > 0) xr_fov[1] = atof(eh) / atof(ew);
+	}
 	read_displays();
 	mach_port_t rp;
 	kern_return_t kr = bootstrap_check_in(bootstrap_port, "IndigoHIDRegistrationPort", &rp);
@@ -866,6 +1009,24 @@ int main(void) {
 		pthread_t kt;
 		pthread_create(&kt, NULL, hwkb_later, NULL);
 		pthread_detach(kt);
+	}
+	if (bootstrap_check_in(bootstrap_port, "com.x86sim.indigohid.port", &stash_port)) stash_port = MACH_PORT_NULL;
+	mach_port_t parked = stash_take();
+	if (parked != MACH_PORT_NULL) {
+		// this job started again while backboardd's SimulatorHID lives on: its port from before (touch state: none)
+		hid_port = parked;
+		stash_put(parked);
+		slog("SimulatorHID's port from the last run (0x%x)", parked);
+	}
+	// the Duo: host/indigohid/hinge.m runs in backboardd (mksimdevice sets it for two integrated displays)
+	hinge_on = nscreens > 1;
+	if (hinge_on) {
+		const char* h = getenv("SIMHID_HINGE");
+		hinge_deg = h && *h ? atof(h) : 0;
+		hinge_file(hinge_deg);
+		pthread_t ht;
+		pthread_create(&ht, NULL, hinge_thread, NULL);
+		pthread_detach(ht);
 	}
 	pthread_t t;
 	pthread_create(&t, NULL, reg_thread, (void*)(uintptr_t)rp);

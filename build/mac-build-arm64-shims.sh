@@ -115,7 +115,15 @@ indigohid)
 	# the host side of Apple's SimulatorHID (job com.x86sim.indigohid, MachServices IndigoHIDRegistrationPort): x86Sim's
 	# input (simhid.sock) as the Indigo messages Xcode's SimulatorKit sends (docs/protocols/SIMHID.md)
 	tar cf - -C "$X/host/indigohid" indigohid.c indigo.h wheel.h indigohid.entitlements | build_exe a64ind "$X/host/indigohid/arm64$SUF/indigohid" "$CC \
-		-O1 -g -Wall -framework CoreFoundation -Wl,-sectcreate,__TEXT,__entitlements,indigohid.entitlements -o indigohid indigohid.c" ;;
+		-O1 -g -Wall -framework CoreFoundation -Wl,-sectcreate,__TEXT,__entitlements,indigohid.entitlements -o indigohid indigohid.c"
+	# the iPhone Duo's hinge (iOS only): a bundle that runs Apple's SimulatorHID and adds the hinge services
+	if [ "${X86SIM_PLATFORM:-ios}" = ios ]; then
+		tar cf - -C "$X/host/indigohid" hinge.m | build a64hinge "$X/host/indigohid/arm64/X86SimHinge.framework/X86SimHinge" "$CC \
+			-O1 -Wall -fno-objc-arc -dynamiclib -framework Foundation -framework IOKit -lobjc -o X86SimHinge hinge.m"
+		python3 -c 'import plistlib, sys; plistlib.dump({"CFBundleExecutable": "X86SimHinge", "CFBundleIdentifier": "com.x86sim.X86SimHinge",
+			"CFBundlePackageType": "FMWK", "NSPrincipalClass": "X86SimHingeHIDSystem", "CFBundleSupportedPlatforms": ["iPhoneSimulator"]},
+			open(sys.argv[1], "wb"))' "$X/host/indigohid/arm64/X86SimHinge.framework/Info.plist"
+	fi ;;
 pairsimhost)
 	# a paired iPhone + Apple Watch (job com.x86sim.pairsimhost, RunAtLoad on a paired device): the IDS relay between
 	# the two devices' ids_simd and CoreSimulatorBridge's pairing calls (iOS and watchOS builds)

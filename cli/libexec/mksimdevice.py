@@ -721,7 +721,12 @@ def main():
         # Apple's SimulatorHID (from the user's Xcode.xip, cli/lib/applesim.py): backboardd's touchscreens, buttons,
         # keyboard, crown, game controller, ...; x86Sim's input reaches it through host/indigohid (job
         # com.x86sim.indigohid, <data>/simhid.sock). X86SIM_HID=0 leaves it out.
+        # A device with two integrated displays (iPhone Duo) gets host/indigohid's hinge bundle instead, which runs
+        # Apple's SimulatorHID ($X86SIM_APPLE_SIMHID) and adds the hinge Apple's has no service for.
         **({} if os.environ.get("X86SIM_HID") == "0" or not applesim.simulator_hid(PLATFORM) else
+           {"SIMULATOR_HID_SYSTEM_MANAGER": darling(host_path("host/indigohid/X86SimHinge.framework")),
+            "X86SIM_APPLE_SIMHID": darling(applesim.simulator_hid(PLATFORM))}
+           if len([d for d in disp if d.get("displayType") == "integrated"]) > 1 and host_path("host/indigohid/X86SimHinge.framework") else
            {"SIMULATOR_HID_SYSTEM_MANAGER": darling(applesim.simulator_hid(PLATFORM))}),
     })
 

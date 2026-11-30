@@ -567,7 +567,7 @@ esac
 # SimulatorKit does; it turns <data>/simhid.sock's lines into Apple's Indigo messages (docs/protocols/SIMHID.md).
 # Without Apple's parts the phone boots with no input at all: said here and by x86sim check.
 if HID_PROBLEM=$(python3 -c 'import sys; sys.path.insert(0, "cli/lib"); import applesim; p = applesim.problem(sys.argv[1]); print(p or ""); sys.exit(1 if p else 0)' "$A64_PLATFORM"); then
-	[ "${X86SIM_HID:-}" = 0 ] || OUR_JOBS="$OUR_JOBS com.x86sim.indigohid=host/indigohid/$A64_HOSTDIR/indigohid|mach:IndigoHIDRegistrationPort"
+	[ "${X86SIM_HID:-}" = 0 ] || OUR_JOBS="$OUR_JOBS com.x86sim.indigohid=host/indigohid/$A64_HOSTDIR/indigohid|mach:IndigoHIDRegistrationPort|mach:com.x86sim.indigohid.port"
 else
 	echo "boot-a64: NO INPUT on this phone (no touches, keys or buttons): $HID_PROBLEM" >&2
 fi
