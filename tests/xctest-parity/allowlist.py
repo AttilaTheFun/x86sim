@@ -8,7 +8,7 @@ An entry matches a difference when all its given keys match:
   scenarios  glob of the scenario id (default *)
   artifact   glob of the artifact (stdout, summary, test_details, legacy, ...)
   field      regex searched in the field path (JSON artifacts) or "line N" (console)
-  apple      regex searched in Apple's value (console: the lines)
+  apple      regex searched in Apple's value (console: the lines; JSON artifacts: the value as JSON, a string quoted)
   ours       regex searched in ours
   reason     why it can't (yet) match
   doc        phrase of docs/TESTING.md it corresponds to
@@ -36,7 +36,7 @@ ENTRIES = [
          doc="neither the runtime (it declares the iPhone Duo's only) nor Xcode.xip has them"),
     dict(id="launch-running", artifact="log_action",
          field=r"\.subsections\[title=Launching [^\]]+\]\.messages(\[title=(Launching suspended and the launcher is responsible for resuming\.|Resumed target process\.)\]\.\w+|#order)$",
-         apple=r"Launching suspended and the launcher is responsible for resuming\.|Resumed target process\.|^\[\]$|^notice$",
+         apple=r"Launching suspended and the launcher is responsible for resuming\.|Resumed target process\.|^\[\]$|^\"notice\"$",
          reason="Xcode starts a test process suspended and resumes it (a debugger can attach first); x86sim test launches it "
                 "running, so its launch log has neither note",
          doc="x86sim test launches the test processes running"),

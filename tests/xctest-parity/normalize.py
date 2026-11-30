@@ -153,8 +153,19 @@ def canonical_races(ls):
     return out
 
 
+# Lines Apple's simulator prints in some runs and not others: UIKit's launch-measurement CoreAnalytics notes (Xcode
+# 27.2: demo-enum-text-hier's goldens have two, demo-enum-text-flat / -json-flat / -json-hier, which launch the same
+# app the same way, none; probe-crash's yes, probe-fatal's no). Dropped on both sides, in consoles and output files.
+NOISE = re.compile(r"^<DATE> \S+\[<PID>:<TID>\] \[General\] Failed to send CA Event for app launch measurements for ")
+
+
+def drop_noise(text):
+    return "\n".join(ln for ln in text.split("\n") if not NOISE.match(ln))
+
+
 def lines(text, ctx):
-    return canonical_races(sort_swift_testing([mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n")]))
+    return canonical_races(sort_swift_testing([ln for ln in (mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n"))
+                                               if not NOISE.match(ln)]))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -213,7 +224,7 @@ def diagnostics_view(d, ctx):
             out[head + "simctl_diagnostics/" + "/".join(parts[:2]) + ("/..." if len(parts) > 2 else "")] = "file"
             continue
         if DIAG_TEXT.search(path) and "text" in ent:
-            out[p] = {"text": mask_text(ent["text"], ctx)}
+            out[p] = {"text": drop_noise(mask_text(ent["text"], ctx))}
         else:
             out[p] = "file"
     return out
