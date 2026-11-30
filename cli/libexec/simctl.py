@@ -91,7 +91,7 @@ def check(r, what):
     return r
 
 
-def check_bridge(r, verb, bid):
+def check_bridge(r, verb, bid=None):
     """An answer of Apple's CoreSimulatorBridge (host/openurl bridge.m): its error as simctl prints it ("Simulator device
     failed to <verb> <bid>.", the failure reason, the Bridge's error underneath) with simctl's exit status"""
     e = r.get("nserror") if not r.get("ok") else None
@@ -100,7 +100,8 @@ def check_bridge(r, verb, bid):
     dom, code, desc = e.get("error_domain", "?"), int(e.get("error_code", 1)), e.get("description", "")
     reason = (e.get("userInfo") or {}).get("NSLocalizedFailureReason")
     more = [reason] if isinstance(reason, str) and reason else []
-    sim_error(dom, code, ["Simulator device failed to %s %s." % (verb, bid)] + more, (dom, code, [desc] + more))
+    first = "Simulator device failed to %s %s." % (verb, bid) if bid else "Simulator device failed to complete the requested operation."
+    sim_error(dom, code, [first] + more, (dom, code, [desc] + more))
 
 
 def app_info(bid):
@@ -375,7 +376,7 @@ def cmd_push(a):
         die("x86sim push: no bundle id (argument or \"Simulator Target Bundle\" in the payload)", 2)
     if not isinstance(payload.get("aps"), dict):
         die("x86sim push: the payload has no \"aps\" dictionary", 2)
-    check(request("push", bundle=bid, payload=payload), "push")
+    check_bridge(request("push", bundle=bid, payload=payload), "push")
     print("Notification sent to '%s'" % bid)
 
 
