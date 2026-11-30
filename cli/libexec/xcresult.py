@@ -999,9 +999,12 @@ class Writer:
         root = root_suite_name(target)
         top = self.group(target["name"], root, root,
                          [bundle] if groups or bundle.f["activitySummaries"] or not swift_tests else [], total)
+        # tests run in parallel workers: no process ran a whole "All tests" suite, and Xcode keeps the classes'
+        # groups directly under the target (Xcode 27.2)
+        tests = list(groups) + swift_tests if target.get("workers") and groups else [top] + swift_tests
         return O("ActionTestableSummary", name=S(target["name"]), identifierURL=S(self.url(target["name"])),
                  projectRelativePath=S(self.project + ".xcodeproj"), targetName=S(target["name"]),
-                 testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=[top] + swift_tests, diagnosticsDirectoryName=S(""),
+                 testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=tests, diagnosticsDirectoryName=S(""),
                  failureSummaries=[], testLanguage=S(target.get("language") or ""), testRegion=S(target.get("region") or ""))
 
     def build_log(self, log):
