@@ -446,27 +446,55 @@ pub(crate) fn ask(sock: &Path, req: &Value, timeout: Duration) -> Result<Option<
     Ok(Some(serde_json::from_str(&line)?))
 }
 
-/// The same request to every process on screen, in parallel
+/// The same request to every process on screen, in parallel.
+///
+/// A process FrontBoard suspended can keep its `.fg` marker: an extension whose scene stays in the foreground while
+/// RunningBoard suspends it (MercuryPoster, the wallpaper poster renderer, from every boot on; a view service after
+/// its app closed it). Its threads never run, so it never answers, and waiting the whole timeout for it made a
+/// phone's first snapshot take 6 s. SpringBoard's answer lists those processes (`suspended`): once it has come, the
+/// ones in that list are not waited for. Their markers go (simax makes them again when they come back on screen) and
+/// they are left out of the answers. Their requests finish on their own in the background.
 fn ask_fg(inst: &Instance, req: &Value, timeout: Duration, stuck: &HashSet<u32>) -> Vec<(PathBuf, Result<Value>)> {
     let eps: Vec<Endpoint> = endpoints(inst).into_iter().filter(|e| e.fg).collect();
-    std::thread::scope(|sc| {
-        let hs: Vec<_> = eps
-            .iter()
-            .map(|ep| {
-                let req = req.clone();
-                let t = if stuck.contains(&pid_of_sock(&ep.sock)) { Duration::from_millis(80) } else { timeout };
-                sc.spawn(move || (ep.sock.clone(), ask(&ep.sock, &req, t)))
-            })
-            .collect();
-        hs.into_iter()
-            .filter_map(|h| h.join().ok())
-            .filter_map(|(p, r)| match r {
-                Ok(None) => None,
-                Ok(Some(v)) => Some((p, Ok(v))),
-                Err(e) => Some((p, Err(e))),
-            })
-            .collect()
-    })
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut pending: HashSet<PathBuf> = HashSet::new();
+    for ep in eps {
+        let (tx, req) = (tx.clone(), req.clone());
+        let t = if stuck.contains(&pid_of_sock(&ep.sock)) { Duration::from_millis(80) } else { timeout };
+        pending.insert(ep.sock.clone());
+        std::thread::spawn(move || {
+            let r = ask(&ep.sock, &req, t);
+            let _ = tx.send((ep.sock, r));
+        });
+    }
+    drop(tx);
+    let mut out = Vec::new();
+    let mut suspended: Option<HashSet<u32>> = None;
+    while !pending.is_empty() {
+        if let Some(sus) = &suspended {
+            if pending.iter().all(|p| sus.contains(&pid_of_sock(p))) {
+                for p in pending.drain() {
+                    let _ = std::fs::remove_file(p.with_extension("fg"));
+                }
+                break;
+            }
+        }
+        let Ok((p, r)) = rx.recv() else { break };
+        pending.remove(&p);
+        match r {
+            Ok(None) => {}
+            Ok(Some(v)) => {
+                if v["bundle"] == SPRINGBOARD {
+                    if let Some(a) = v["suspended"].as_array() {
+                        suspended = Some(a.iter().filter_map(Value::as_u64).map(|p| p as u32).collect());
+                    }
+                }
+                out.push((p, Ok(v)));
+            }
+            Err(e) => out.push((p, Err(e))),
+        }
+    }
+    out
 }
 
 /// One request to one process of the phone (its reader's socket by pid): the inspector's actions
@@ -837,8 +865,9 @@ pub fn snapshot(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
     if !s.ax_fresh {
         return Ok(s);
     }
-    // a process just turned accessibility on for this request: its answer came before the accessibility bundles
-    // labelled anything (a fresh phone's first snapshot listed no home-screen icons). Once more after they load.
+    // a process just turned accessibility on for this request and answered before its accessibility bundles were in
+    // (simax waits for them, up to half the request's time; a runtime without UIKit's bundle loader answers at once):
+    // a fresh phone's first snapshot then listed no home-screen icons. Once more after they load.
     settle(inst, Duration::from_millis(300), Duration::from_secs(2));
     snapshot_once(inst, opt)
 }

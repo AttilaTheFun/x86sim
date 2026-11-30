@@ -70,6 +70,13 @@ Snapshots come from host/simax, a reader loaded into every process that has UIKi
 ([docs/protocols/SIMAX.md](protocols/SIMAX.md)). On an iPhone 17, a snapshot that has settled takes about 10 ms in
 Settings, about 15 ms on the home screen, and 25-35 ms for a long web page (about 130 elements).
 
+**First snapshot.** A phone's first snapshot turns accessibility on, and SpringBoard then loads about 140
+accessibility bundles before its icons have labels. That snapshot waits for them and comes complete in about
+0.7-1.0 s on an iPhone 17 Pro. Later ones are warm, also after the phone has idled for minutes, and so is the first
+snapshot of an app launched afterwards (about 0.1 s: it loads the bundles at launch). In Apple's simulator, turning
+accessibility on in a fresh Settings takes about 0.4 s natively before its labels are there. `tests/ax/axfirst_e2e.py`
+measures all of this on a phone of your own.
+
 ### Text in pixels (OCR)
 
 A view that draws its own pixels (Metal, OpenGL, SpriteKit / SceneKit, a game engine, a web page's `<canvas>`) has no
