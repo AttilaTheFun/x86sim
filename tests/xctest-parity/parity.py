@@ -44,7 +44,13 @@ import allowlist as AL  # noqa: E402
 import store as ST  # noqa: E402
 
 MAC = os.environ.get("X86SIM_MAC") or "bobby@192.168.1.217"
-SCR = os.path.expanduser(os.environ.get("XCTPARITY_SCRATCH") or "~/scratch/xctparity")
+# shared by every worktree: Apple's raw outputs (apple-raw/) and the reference store (store/); a worktree's own runs
+# (its builds, run/, report/) under ws-<hash of its root>, so that two branches' runs never mix
+SCR_BASE = os.path.expanduser(os.environ.get("XCTPARITY_SCRATCH") or "~/scratch/xctparity")
+SCR = os.environ.get("XCTPARITY_RUNS") or os.path.join(SCR_BASE, "ws-" + hashlib.sha1(ROOT.encode()).hexdigest()[:8])
+# the Linux side's devices: <prefix>-iphone, ... (XCTPARITY_DEVICE_PREFIX, default xctp: each branch its own phones);
+# named as the goldens' (xctp-*) when normalized
+DEVICE_PREFIX = os.environ.get("XCTPARITY_DEVICE_PREFIX") or "xctp"
 MAC_BASE = "x86sim-parity"   # in the Mac user's home
 GOLDEN = os.path.join(HERE, "golden")
 
@@ -143,9 +149,9 @@ def stand_in_rev():
     return h.hexdigest()[:10]
 
 
-def destination(plat, lane=""):
+def destination(plat, lane="", side="apple"):
     p = PLATFORMS[plat]
-    return "platform=%s,name=%s%s" % (p["dest"], p["device"], lane)
+    return "platform=%s,name=%s%s" % (p["dest"], p["device"] if side == "apple" else linux_device(plat), lane)
 
 
 def plan_for(side, plat, scenarios, base, lane=""):
@@ -169,7 +175,7 @@ def plan_for(side, plat, scenarios, base, lane=""):
             key = (s["fixture"], bkind)
             if key not in keys:
                 argv = ["xcodebuild", "build-for-testing"] + f["container"] + [
-                    "-scheme", f["scheme"], "-destination", destination(plat, lane), "-derivedDataPath", dd]
+                    "-scheme", f["scheme"], "-destination", destination(plat, lane, side), "-derivedDataPath", dd]
                 if bkind == "cov":
                     argv += ["-enableCodeCoverage", "YES"]
                 keys[key] = "%s-%s" % key
@@ -177,7 +183,7 @@ def plan_for(side, plat, scenarios, base, lane=""):
             need = keys[key]
         argv = ["xcodebuild"] + ([s["action"]] if s["action"] else []) + f["container"] + ["-scheme", f["scheme"]]
         if s["dest"]:
-            argv += ["-destination", destination(plat, lane)]
+            argv += ["-destination", destination(plat, lane, side)]
         if s["action"]:
             argv += ["-derivedDataPath", dd]
         if s["bundle"] and s["action"]:
@@ -471,7 +477,7 @@ def run_apple(args, plat, scens):
         with_bundles = [w for w, s in zip(works, scens) if s["bundle"] and s["action"]]
         if with_bundles:
             ssh("cd %s && python3 tools/collect.py %s" % (MAC_BASE, " ".join(shlex.quote(w) for w in with_bundles)))
-        local = os.path.join(SCR, "apple-raw", "r%d" % rep)
+        local = os.path.join(SCR_BASE, "apple-raw", "r%d" % rep)
         for w in works:
             shutil.rmtree(os.path.join(local, os.path.relpath(w, b)), ignore_errors=True)
         fetch_dirs(works, local, b)
@@ -484,7 +490,7 @@ def run_apple(args, plat, scens):
     for t in ts:
         t.join()
     json.dump({"home": home, "base": [results[r][1] for r in sorted(results)], "lanes": lanes},
-              open(os.path.join(SCR, "apple-raw", "ctx-%s.json" % plat), "w"))
+              open(os.path.join(SCR_BASE, "apple-raw", "ctx-%s.json" % plat), "w"))
     build_store(plat, scens, home, results[1][1], results[1][0])
 
     for s in scens:
@@ -508,7 +514,7 @@ def build_store(plat, scens, home, b1, local1):
         os.makedirs(dst, exist_ok=True)
         subprocess.run(["rsync", "-a", "--delete", "--exclude", "database.sqlite3*",
                         "%s:%s/run/%s/%s/R.xcresult" % (MAC, b1, plat, sid), dst + "/"], check=False)
-    info = ST.build(local1, plat, sids, os.path.join(SCR, "store"), os.path.join(GOLDEN, plat), {"home": home, "base": b1})
+    info = ST.build(local1, plat, sids, os.path.join(SCR_BASE, "store"), os.path.join(GOLDEN, plat), {"home": home, "base": b1})
     say("reference store: %s (%.1f MB; publish it where $XCTPARITY_STORE_URL points)" % (info["file"], info["size"] / 1e6))
 
 
@@ -517,11 +523,11 @@ def lane_rename(plat, lane):
 
 
 def renormalize(args, plat, scens):
-    c = json.load(open(os.path.join(SCR, "apple-raw", "ctx-%s.json" % plat)))
+    c = json.load(open(os.path.join(SCR_BASE, "apple-raw", "ctx-%s.json" % plat)))
     for s in scens:
         norms = []
         for rep, b in zip((1, 2), c["base"]):
-            w = os.path.join(SCR, "apple-raw", "r%d" % rep, "run", plat, s["id"])
+            w = os.path.join(SCR_BASE, "apple-raw", "r%d" % rep, "run", plat, s["id"])
             if not os.path.isdir(w):
                 break
             lane = (c.get("lanes") or {}).get(str(rep), "")
@@ -530,8 +536,12 @@ def renormalize(args, plat, scens):
             write_golden(plat, s["id"], norms[0], volatile_of(norms[0], norms[1]))
 
 
+def linux_device(plat):
+    return PLATFORMS[plat]["device"].replace("xctp-", DEVICE_PREFIX + "-", 1)
+
+
 def ensure_phone(plat):
-    p = PLATFORMS[plat]
+    p = dict(PLATFORMS[plat], device=linux_device(plat))
     r = subprocess.run([os.path.join(ROOT, "cli/x86sim"), "device", "list"], capture_output=True, text=True)
     if (" " + p["device"]) not in r.stdout and not any(ln.endswith(p["device"]) for ln in r.stdout.splitlines()):
         say("creating device %s (%s)" % (p["device"], p["model"]))
@@ -546,13 +556,13 @@ def phone_running(plat):
     except Exception:
         return None
     for ph in (d if isinstance(d, list) else d.get("phones", [])):
-        if ph.get("name") == PLATFORMS[plat]["device"]:
+        if ph.get("name") == linux_device(plat):
             return ph.get("state") == "running"
     return None
 
 
 def stop_phone(plat):
-    dev = os.path.join(ROOT, "var", "device-a64-" + PLATFORMS[plat]["device"])
+    dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
     subprocess.run([os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "stop"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -595,7 +605,7 @@ def run_linux(args, plat, scens):
             t1 = time.time()
             import collect
             import xcrt
-            dev = xcrt.Device(PLATFORMS[plat]["device"], platform="ios" if plat == "ios" else plat)
+            dev = xcrt.Device(linux_device(plat), platform=plat)
             collect.write(collect.collect_all(bundles, dev.many, None, tmpdir=SCR))
             say("xcresulttool in the device: %.0f s for %d bundles" % (time.time() - t1, len(bundles)))
             if not args.no_self_check:
@@ -604,7 +614,7 @@ def run_linux(args, plat, scens):
                 mac_cross_check(bundles, base)
     finally:
         if not was_running and not args.keep_phone:
-            say("stopping %s" % PLATFORMS[plat]["device"])
+            say("stopping %s" % linux_device(plat))
             stop_phone(plat)
     return base
 
@@ -616,7 +626,7 @@ def self_check(plat, scens, dev):
     """Apple's own stored bundles read here (xcresulttool in the device) against the goldens (the Mac's reading of
     them): [(scenario, artifact, field)] that differ; None without the reference store"""
     import collect
-    root, info = ST.ensure(os.path.join(GOLDEN, plat), os.path.join(SCR, "store"))
+    root, info = ST.ensure(os.path.join(GOLDEN, plat), os.path.join(SCR_BASE, "store"))
     if not root:
         say("self-check: no reference store here (golden/%s/store.json; $XCTPARITY_STORE_URL): skipped" % plat)
         return None
@@ -710,7 +720,8 @@ def compare(args, plat, scens, base, report):
                                                  fixture_hash(s["fixture"]), None)], []))
             continue
         w = os.path.join(base, "run", plat, s["id"])
-        ours = N.normalize(read_raw(w, s), side_ctx("linux", w, home, base, s))
+        ren = {linux_device(plat): PLATFORMS[plat]["device"]} if DEVICE_PREFIX != "xctp" else {}
+        ours = N.normalize(read_raw(w, s), side_ctx("linux", w, home, base, s, ren))
         real, tol = [], []
         skipped = set()
         if "coverage" in gold and "coverage" not in ours and "bundle" not in ours:
@@ -762,8 +773,8 @@ def main():
             if not scens:
                 continue
             if args.build_store:
-                c = json.load(open(os.path.join(SCR, "apple-raw", "ctx-%s.json" % plat)))
-                build_store(plat, scens, c["home"], c["base"][0], os.path.join(SCR, "apple-raw", "r1"))
+                c = json.load(open(os.path.join(SCR_BASE, "apple-raw", "ctx-%s.json" % plat)))
+                build_store(plat, scens, c["home"], c["base"][0], os.path.join(SCR_BASE, "apple-raw", "r1"))
             elif args.renormalize:
                 renormalize(args, plat, scens)
             else:
@@ -780,7 +791,7 @@ def main():
             continue
         if args.self_check_only:
             import xcrt
-            SELF_CHECK[plat] = self_check(plat, scens, xcrt.Device(PLATFORMS[plat]["device"], platform=plat))
+            SELF_CHECK[plat] = self_check(plat, scens, xcrt.Device(linux_device(plat), platform=plat))
             continue
         if args.compare_only:
             base = SCR

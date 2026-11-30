@@ -15,6 +15,12 @@ tests/xctest-parity/parity.py --list                  # the scenarios
 tests/xctest-parity/parity.py --refresh-apple         # record Apple's side again (needs the Mac)
 ```
 
+It runs from any worktree (paths from its own root). Each worktree's runs go to
+`~/scratch/xctparity/ws-<hash of its root>/` (`$XCTPARITY_RUNS`); Apple's raw outputs and the reference store are
+shared (`~/scratch/xctparity/{apple-raw,store}`, `$XCTPARITY_SCRATCH`). Phones: `xctp-iphone`, `xctp-tv`,
+`xctp-watch`, `xctp-vision`; another branch uses its own with `XCTPARITY_DEVICE_PREFIX=<p>` (`<p>-iphone`, ...;
+named as the goldens' when compared).
+
 ## How a run works
 
 1. **Scenarios** (`scenarios.py`): one xcodebuild command line each, run in a fixture's source directory with the
@@ -112,6 +118,16 @@ Linux). Each piece today, measured:
 | in-process symbolication of issues (`file:line` XCTest prints) | **ours** (dsymutil / llvm-symbolizer in xctest.py rewriting lines) | XCTest's own symbolication fails here: CoreSymbolication finds no image owner. Fixed half: a guest's `task_info(TASK_DYLD_INFO)` now gives dyld_sim's list (translator); open: dyld's process-info API answers from `task_get_dyld_image_infos` (Darling's two host images). Work item in the translator / Darling |
 | CoreSimulator, simctl | glue (x86Sim's device control, `xcrun simctl` stand-in) | off the phone on a Mac too |
 | the build (Swift Build via sweetpad, SwiftPM) | glue (Linux) | builds the products Apple's test tools run |
+
+What `x86sim test` (xctest.py) assumes of the phone's openurl service (`simctl.request`), to be kept when the
+device control moves (to Apple's CoreSimulatorBridge):
+- `spawn` (logic tests: the `xctest` agent): path, arguments, environment as given (DYLD_* as well, and no inherited
+  `OS_ACTIVITY_MODE=disable`: XCTest's NSLog / os_log lines must reach the output), stdout+stderr into a file in the
+  device's data dir, `<file>.exit` written when the process ends (its wait status), the pid in the answer.
+- `launch` (hosted tests, UI test runners): bundle id, environment, arguments, stdout and stderr into one file,
+  `terminate: true` (a running copy is ended first), the pid in the answer; `pidof` to see it alive.
+- `kill` of a pid (a test past its time allowance: Xcode ends the process, then relaunches), `terminate` of a bundle.
+- `app_info` (an installed app's path).
 
 **Work items** (what removes custom code):
 1. A macOS userland under x86Sim for Apple's macOS tools (xccov, xcodebuild's engine, IDEFoundation's bundle writer):
