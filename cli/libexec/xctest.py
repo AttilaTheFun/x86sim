@@ -2063,7 +2063,7 @@ class Runner:
                 "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": di["platform"],
                 "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0", "CA_DEBUG_TRANSACTIONS": "0",
                 "SQLITE_ENABLE_THREAD_ASSERTIONS": "1", "SWIFT_BACKTRACE": "enable=no",
-                "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore", "NSApplicationQuitWithoutSuddenTermination": "YES",
+                "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
                 "IDE_CHOSEN_LOGGING_METHOD": "1",
                 # (Xcode 27.2 sets them without coverage too; with it, the profile's path: profile_env())
                 "LLVM_PROFILE_FILE": "/dev/null", "__XPC_LLVM_PROFILE_FILE": "/dev/null"}
