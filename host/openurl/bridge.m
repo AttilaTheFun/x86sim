@@ -12,6 +12,9 @@
 #include <mach/mach.h>
 
 extern kern_return_t bootstrap_look_up(mach_port_t, const char*, mach_port_t*);
+// marked unavailable in the tvOS / watchOS SDKs' headers; libSystem has it
+extern mach_msg_return_t br_mach_msg(mach_msg_header_t*, mach_msg_option_t, mach_msg_size_t, mach_msg_size_t, mach_port_name_t,
+	mach_msg_timeout_t, mach_port_name_t) __asm__("_mach_msg");
 
 // in: the inline arguments in order: s a string (0x800 bytes), i an int, d a double, o an object (an OOL archive,
 // whose descriptor comes first and whose count comes last); out: o an OOL archive (descriptors), i an int after NDR,
@@ -154,7 +157,7 @@ static NSDictionary* bridgeCall(NSDictionary* q) {
 	h->msgh_local_port = reply;
 	h->msgh_id = r->id;
 	const int timeout_ms = q[@"timeout"] ? [q[@"timeout"] intValue] * 1000 : 120000;
-	kr = mach_msg(h, MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT, (mach_msg_size_t)size, (mach_msg_size_t)cap, reply, timeout_ms, MACH_PORT_NULL);
+	kr = br_mach_msg(h, MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT, (mach_msg_size_t)size, (mach_msg_size_t)cap, reply, timeout_ms, MACH_PORT_NULL);
 	if (kr != MACH_MSG_SUCCESS) {
 		free(m);
 		mach_port_deallocate(mach_task_self(), port);
