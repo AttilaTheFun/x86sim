@@ -39,7 +39,9 @@ want = {  # Apple's simulator: target -> {test: result}
     "XCTestDemoTests": {"CalcTests/testAdd": "passed", "CalcTests/testAsyncExpectation": "passed",
                         "CalcTests/testDeliberateFailure": "failed", "CalcTests/testGreeting": "passed",
                         "CalcTests/testSkipped": "skipped", "HostTests/testDeliberateThrow": "failed",
-                        "HostTests/testRunsInsideHostApp": "passed"},
+                        "HostTests/testRunsInsideHostApp": "passed",
+                        "LateSwiftTests/completesQuickly()": "passed",
+                        "LateSwiftTests/failsAfterTwentyFiveSeconds()": "failed"},
     "XCTestDemoLogicTests": {"LogicTests/testDeliberateFailure": "failed", "LogicTests/testNoHostApp": "passed",
                              "LogicTests/testSort": "passed", "LogicTests/testString": "passed"},
     "XCTestDemoUITests": {"XCTestDemoUITests/testDeliberateUIFailure": "failed", "XCTestDemoUITests/testIncrement": "passed",
@@ -53,7 +55,7 @@ if sys.argv[2] == "0":
     del want["XCTestDemoUITests"]
 # testDeliberateThrow: where it throws (Xcode symbolicates the stack XCTest captured at the throw; x86sim test too)
 lines = {"CalcTests/testDeliberateFailure": 15, "LogicTests/testDeliberateFailure": 8, "XCTestDemoUITests/testDeliberateUIFailure": 49,
-         "HostTests/testDeliberateThrow": 35}
+         "HostTests/testDeliberateThrow": 35, "LateSwiftTests/failsAfterTwentyFiveSeconds()": 13}
 bad = 0
 got = {r["name"]: r for r in s["targets"]}
 for tgt, tests in want.items():
