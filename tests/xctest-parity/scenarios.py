@@ -113,7 +113,7 @@ SCENARIOS = [
               "swt-known-issue", "swt-issue-record", "swt-attachment", "swt-scoping", "swt-serialized"]),
     S("probe-unit-tv", "probe", "full", args=["-only-testing:ProbeTests"], plats=("tvos", "watchos", "xros")),
     S("probe-logic", "probe", "quick", args=["-only-testing:ProbeLogicTests"], covers=["logic"]),
-    S("probe-ui-core", "probe", "quick", args=UI_CORE, covers=["ui-query", "ui-tap", "ui-type", "ui-errors", "ui-wait"]),
+    S("probe-ui-core", "probe", "full", args=UI_CORE, covers=["ui-query", "ui-tap", "ui-type", "ui-errors", "ui-wait"]),
     S("probe-ui", "probe", "full", args=["-only-testing:ProbeUITests"], plats=ALL, timeout=900,
       covers=["ui-launch", "ui-query", "ui-tap", "ui-gesture", "ui-type", "ui-controls", "ui-picker", "ui-scroll",
               "ui-alert", "ui-interruption", "ui-webview", "ui-navigation", "ui-device", "ui-screenshot",
