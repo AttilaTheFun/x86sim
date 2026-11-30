@@ -25,10 +25,9 @@ window.NETPANEL = (() => {
         appNames = new Map(r.apps.map((a) => [a.bundle_id, a.name]));
         const cur = capSel.value;
         const opt = (a) => h("option", { value: a.bundle_id, text: a.name, title: a.bundle_id, selected: a.bundle_id === cur });
-        const mine = r.apps.filter((a) => a.user), apple = r.apps.filter((a) => !a.user);
-        capSel.replaceChildren(h("option", { value: "", text: "Choose an app" }),
-          ...(mine.length ? [h("optgroup", { label: "Installed" }, ...mine.map(opt))] : []),
-          ...(apple.length ? [h("optgroup", { label: "Apple" }, ...apple.map(opt))] : []));
+        // capture: installed apps only (the hook loads only in third-party apps); Apple's keep their names
+        const mine = r.apps.filter((a) => a.user);
+        capSel.replaceChildren(h("option", { value: "", text: mine.length ? "Choose an app" : "No installed apps" }), ...mine.map(opt));
       } catch {}
     }
     const capBtn = h("button", { type: "button", class: "btn small", text: "Capture + relaunch", title: "Its requests from a fresh launch, HTTPS in the clear (URLSession; other stacks as connections)" });
@@ -140,10 +139,11 @@ window.NETPANEL = (() => {
         const byId = new Map(entries.map((e) => [e.id, e]));
         for (const e of r.entries) byId.set(e.id, e);
         entries = [...byId.values()].sort((a, b) => a.ts - b.ts).slice(-500);
-        const done = entries.filter((e) => !e.pending);
-        // keep asking from before the oldest request still in flight
+        // ask for what was written since (end_ts: a connection's record comes at its close, with its connect time as
+        // ts), from before the oldest request still in flight
         const pend = entries.filter((e) => e.pending);
-        last = pend.length ? Math.min(...pend.map((e) => e.ts)) - 1e-3 : done.length ? done[done.length - 1].ts : last;
+        const ends = entries.filter((e) => !e.pending).map((e) => e.end_ts ?? e.ts);
+        last = pend.length ? Math.min(...pend.map((e) => e.ts)) - 1e-3 : ends.length ? Math.max(last, ...ends) : last;
         const cur = appSel.value;
         appSel.replaceChildren(h("option", { value: "", text: "All apps" }), ...r.apps.map((a) => h("option", { value: a, text: nameOf(a), title: a, selected: a === cur })));
         caps.replaceChildren(...r.captures.map((c) => h("div", { class: "srow" }, h("span", { text: nameOf(c.app), title: c.app }),

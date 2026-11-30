@@ -21,7 +21,10 @@ mocks.json                     {"rules": [...]}: mock rules, newest first
 libsimshim is in every process. Its constructor `shim_net_init` does nothing unless the executable is a third-party
 app or extension (under `.../Containers/Bundle/Application/`) and `capture/<its bundle id>` exists. Then it dlopens
 `X86SIM_NET_DYLIB` and calls `simnet_start(capfile, logpath, mockpath, bundle)`, and turns on its connection records.
-So capture starts with a launch: `net_capture relaunch=true` restarts the app.
+So capture starts with a launch: `net_capture relaunch=true` restarts the app. Turning capture on for one of Apple's
+apps (Safari, Maps...) is refused, as the hook would never load there; the page's and the launcher's app pickers list
+installed apps only. Web pages (Safari, an app's WKWebView: WebKit loads them in its own networking process) are seen
+with `web_network` instead.
 
 Turning capture off removes the capture file. libsimnet checks it at most every 300 ms (a `stat`) and from then on
 answers `canInitWithRequest:` with NO: requests go to the system's loader as if it were not there. Connection records
@@ -72,6 +75,10 @@ One JSON object per line. `k` is the kind; `n` numbers requests within the proce
 | `error` | `{domain, code, text}`; `cancelled: true` for a cancellation |
 | `redirect_to` | the redirect this request was answered with |
 | `mock` | the rule that answered (or delayed) it |
+
+`ts` is always the start (a connection's: its connect), but a record is written at the end, a connection's at its
+close, maybe long after later requests. So the host's "newer than" (`net_log since` / `follow_s`, the page's `after=`
+polling) goes by the end, `ts` + the duration (`end_ts` in the page's entries; a request in flight: its start).
 
 ## Connections (libsimshim)
 

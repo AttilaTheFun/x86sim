@@ -6,13 +6,15 @@ tests/apps/x86netcap talking to tests/ax/netserve.py on this machine (the phone 
   capture   capture on with relaunch: the hook says hello; one Run press is recorded: GET JSON, POST JSON (request
             body and headers, the echoed response header), a PNG (binary body as base64), a redirect (302 with
             redirect_to, then the target), HTTPS (example.com, when the host has internet), a refused connection
-            (ERR), an upload (PUT, 4096 bytes from a stream), an ephemeral session's request, a raw TCP connection
+            (ERR), an upload (PUT, 4096 bytes from a stream), an ephemeral session's request, a raw TCP connection;
+            one of Apple's apps is refused
   log       net_log filters (status:3xx, method:POST, error, -word), since an id, follow_s waits for new requests
   request   net_request: headers both ways, bodies, timings, sizes
   mock      net_mock: an answer (status + JSON body), a body_file, offline / dns / timeout failures, latency on a real
             request, rules applied to the running app at once; clear restores the real answers
-  share     the browser page's Network routes (a private x86sim-serve): the list, one request, mocks; a view link is
-            refused (requests carry tokens and bodies)
+  share     the browser page's Network routes (a private x86sim-serve): the list, a poll made while a connection was
+            open still gets its record (after= goes by end_ts), one request, mocks; a view link is refused (requests
+            carry tokens and bodies)
   off       capture off: new requests are not recorded and still work
 
 Usage: tests/ax/net_e2e.py --phone NAME [--mcp PATH] [--app PATH] [--out DIR] [--port 7431]
@@ -136,8 +138,21 @@ def share_check(a, bindir, es):
     try:
         dev = "device-a64-" + a.phone
         code, v = call("GET", "/api/phones/%s/net/log" % dev)
-        ids = [e["id"] for e in (v or {}).get("entries", [])]
+        got = (v or {}).get("entries", [])
+        ids = [e["id"] for e in got]
         check("share.log", code == 200 and es and es[-1]["id"] in ids and BID in v.get("apps", []), "%d, %d entries" % (code, len(ids)))
+        # the page asks for what was written since its last poll (after=); a connection's record is written at its
+        # close but carries its connect time, so a poll made while it was open must still get it (it used to be
+        # skipped: the page went by ts)
+        conns = sorted((e for e in got if e["kind"] == "conn" and (e.get("duration_ms") or 0) > 5), key=lambda e: -e["duration_ms"])
+        if conns:
+            c = conns[0]
+            mid = c["ts"] + c["duration_ms"] / 2000.0
+            code, v2 = call("GET", "/api/phones/%s/net/log?after=%.6f" % (dev, mid))
+            check("share.cursor", code == 200 and c["id"] in [e["id"] for e in v2.get("entries", [])] and c.get("end_ts", 0) > mid,
+                  "%s ts %.3f end %.3f, after %.3f" % (c["id"], c["ts"], c.get("end_ts", 0), mid))
+        else:
+            print("SKIP share.cursor (no connection with a duration)")
         rq = next((e for e in es if e["method"] == "POST"), None)
         if rq:
             code, d = call("GET", "/api/phones/%s/net/request?id=%s" % (dev, rq["id"]))
@@ -206,6 +221,10 @@ def main():
         check("capture.ephemeral", eph and eph[-1]["status"] == 200, eph and eph[-1]["id"])
         conns = [e for e in es if e["kind"] == "conn" and e["url"].endswith(":%d" % a.port)]
         check("capture.conn", conns and any(c["size"] and c["size"] > 50 for c in conns), json.dumps([c["url"] + " in=" + str(c["size"]) for c in conns[-3:]]))
+        # one of Apple's apps: the hook never loads there, so capture is refused rather than left at "no requests"
+        t, s, err = m.call("net_capture", app="com.apple.mobilesafari", action="on")
+        st, _ = m.ok("net_capture", action="status")
+        check("capture.apple", err and "Apple" in t and "mobilesafari" not in st, t[:160])
 
         # ---- request details
         if p:

@@ -2,7 +2,8 @@
 //! server.rs like axapi.rs. Control links only: requests carry cookies, tokens and bodies. Under
 //! /api/phones/<id>/net/:
 //!   GET  log?after=<ts>&filter=&app=   requests and connections (newest 500), `apps` (bundle ids seen), `captures`,
-//!                                      `mocks`; after: only entries newer than that time
+//!                                      `mocks`; after: only entries written since that time (each has its `end_ts`,
+//!                                      net::Entry::end_ts: the next `after`)
 //!   GET  request?id=<id>               one request, everything
 //!   GET  apps                          the device's apps, from its files (installed first, then Apple's)
 //!   POST capture {app, on, relaunch}   capture on / off for an app
@@ -33,6 +34,7 @@ pub fn handle(req: &Req, inst: &Instance, what: &str, control: bool) -> (u16, Va
                 .map(|e| {
                     let mut o = serde_json::to_value(e).unwrap_or_default();
                     o["line"] = json!(e.line());
+                    o["end_ts"] = json!(e.end_ts());
                     o
                 })
                 .collect();
