@@ -93,6 +93,12 @@ pub fn set_capture(inst: &Instance, app: &str, on: bool, body_limit: Option<u64>
     let f = cap_dir(inst).join(app);
     let mut hooked = Value::Null;
     if on {
+        // the hook loads only in third-party apps and their extensions (libsimshim: under
+        // Containers/Bundle/Application); one of Apple's would stay at "no requests" for good. Ids not on the
+        // device are let through (an app installed later, an extension's own id).
+        if crate::apps::on_disk(inst).iter().any(|a| a.bundle_id == app && !a.user) {
+            bail!("{app} is one of Apple's apps: capture records third-party apps only (Safari's and WKWebView pages: web_network)");
+        }
         let limit = body_limit.unwrap_or(DEFAULT_BODY_LIMIT);
         write_atomic(&f, json!({"body_limit": limit, "since": now()}).to_string().as_bytes())?;
         std::fs::create_dir_all(log_dir(inst))?;
@@ -156,6 +162,13 @@ pub struct Entry {
 }
 
 impl Entry {
+    /// When it was written in full: the end of a request or connection, the start of one in flight. Records carry
+    /// their start (`ts`) but are written at their end (a connection at its close, maybe long after later requests),
+    /// so "newer than" (net_log since / follow, the page's polling) goes by this, else such records are skipped.
+    pub fn end_ts(&self) -> f64 {
+        self.ts + if self.pending { 0.0 } else { self.duration_ms.unwrap_or(0.0).max(0.0) / 1000.0 }
+    }
+
     /// One line: id, method, status, URL, duration, size
     pub fn line(&self) -> String {
         let st = if self.pending {
@@ -349,7 +362,7 @@ pub struct Query {
     /// words that must all be in the line (case-insensitive); `status:4xx` / `status:404`, `method:POST`,
     /// `kind:conn`, `kind:request`, `error`, `mock` match those fields; `-word` excludes
     pub filter: String,
-    /// unix seconds; entries at or after it
+    /// unix seconds; entries written in full at or after it (Entry::end_ts)
     pub since_ts: Option<f64>,
 }
 
@@ -361,7 +374,7 @@ impl Query {
             return Ok(());
         }
         if let Some(e) = all.iter().find(|e| e.id == since || e.id == since.trim_start_matches('#')) {
-            self.since_ts = Some(e.ts + 1e-6);
+            self.since_ts = Some(e.end_ts() + 1e-6);
             return Ok(());
         }
         let (num, mul) = match since.chars().last() {
@@ -379,7 +392,7 @@ impl Query {
         if self.app.as_deref().is_some_and(|a| !a.is_empty() && a != e.app) {
             return false;
         }
-        if self.since_ts.is_some_and(|t| e.ts < t) {
+        if self.since_ts.is_some_and(|t| e.end_ts() < t) {
             return false;
         }
         let line = e.line().to_lowercase();
@@ -594,5 +607,24 @@ mod tests {
         assert!(q("method:post").matches(&b) && !q("method:post").matches(&a));
         assert!(q("-https").matches(&b) && !q("-https").matches(&a));
         assert!(q("h/x 200").matches(&a));
+    }
+
+    #[test]
+    fn newer_than_goes_by_end() {
+        // a connection opened at 10 and closed at 40 is written at 40: still newer than a request that ended at 20
+        let mut c = e("1.c1", "TCP", None, "h:443");
+        c.kind = "conn";
+        c.ts = 10.0;
+        c.duration_ms = Some(30_000.0);
+        let mut r = e("1.3", "GET", Some(200), "https://h/z");
+        r.ts = 19.0;
+        r.duration_ms = Some(1000.0);
+        assert_eq!(r.end_ts(), 20.0);
+        let after_r = Query { since_ts: Some(r.end_ts() + 1e-6), ..Default::default() };
+        assert!(after_r.matches(&c) && !after_r.matches(&r));
+        // one in flight: its start
+        let mut p = r.clone();
+        p.pending = true;
+        assert_eq!(p.end_ts(), 19.0);
     }
 }

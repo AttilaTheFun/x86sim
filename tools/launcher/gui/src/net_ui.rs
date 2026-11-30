@@ -105,20 +105,15 @@ pub fn section(ui: &mut egui::Ui, inst: &Instance, live: bool) {
         });
     }
     ui.horizontal(|ui| {
-        // the device's apps: installed ones first, then Apple's
+        // the device's installed apps (the hook loads only in third-party apps; Apple's keep their names in the lists)
         let cur = if s.bundle.is_empty() { "Choose an app".to_string() } else { app_name(&s.apps, &s.bundle) };
-        let apps = s.apps.clone();
+        let apps: Vec<_> = s.apps.iter().filter(|a| a.user).cloned().collect();
         let picker = egui::ComboBox::from_id_salt(("netcapapp", &inst.id)).icon(caret).width(180.0).selected_text(egui::RichText::new(cur).size(T_SMALL)).show_ui(ui, |ui| {
-            let mut last_user = None;
             for a in &apps {
-                if last_user == Some(true) && !a.user {
-                    ui.separator();
-                }
-                last_user = Some(a.user);
                 ui.selectable_value(&mut s.bundle, a.bundle_id.clone(), &a.name).on_hover_text(&a.bundle_id);
             }
             if apps.is_empty() {
-                ui.label(muted("No apps"));
+                ui.label(muted("No installed apps"));
             }
         });
         // a fresh list each time the picker opens (an app installed since shows up)
