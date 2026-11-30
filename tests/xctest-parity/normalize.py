@@ -126,8 +126,24 @@ def sort_swift_testing(ls):
     return out
 
 
+# Two outputs of a UI test runner's start that race: libobjc's warning on stderr as accessibility loads, XCTest's
+# first activity line on stdout. Xcode's own runs have them in either order (Xcode 27.2: demo-all's goldens the
+# activity first, demo-ui's / probe-ui's the warning first, each the same in both Apple runs); this pair, when adjacent,
+# is compared warning first.
+RACE_PAIRS = [(re.compile(r"^ +t = +\S+ Interface orientation changed to "), re.compile(r"^objc\[<PID>\]: Class "))]
+
+
+def canonical_races(ls):
+    out = list(ls)
+    for first, second in RACE_PAIRS:
+        for i in range(len(out) - 1):
+            if first.match(out[i]) and second.match(out[i + 1]):
+                out[i], out[i + 1] = out[i + 1], out[i]
+    return out
+
+
 def lines(text, ctx):
-    return sort_swift_testing([mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n")])
+    return canonical_races(sort_swift_testing([mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n")]))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -175,6 +191,8 @@ def diagnostics_view(d, ctx):
         if "/simctl_diagnostics/" in "/" + p:   # (simctl diagnose's dump: its layout, 3 levels deep)
             head, _, rest = p.partition("simctl_diagnostics/")
             parts = rest.split("/")
+            if parts[0] == "DiagnosticReports":   # (every crash report the host ever kept: its history, not the run's)
+                continue
             out[head + "simctl_diagnostics/" + "/".join(parts[:2]) + ("/..." if len(parts) > 2 else "")] = "file"
             continue
         if DIAG_TEXT.search(path) and "text" in ent:

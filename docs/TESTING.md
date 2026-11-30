@@ -221,13 +221,20 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
   Xcode, logic tests too. Thread ids in those lines are the process id.
 - **Diagnostics** (`--collect-test-diagnostics on-failure|never`, the stand-in's `-collect-test-diagnostics`):
-  each target's `scheduling.log` (its test processes, as Xcode's), and on a failure (Xcode's default) a
-  `simctl_diagnostics` folder with what `simctl diagnose` gathers that x86Sim has: the device's logs
-  (`<UDID>/logs`: its `Library/Logs`, `CrashReporter`, `system.log`) and the host's version; `never` leaves it
-  out. `X86SIM_TEST_LOGARCHIVE=1` adds the device's unified log as `<UDID>/system.logarchive` (its logd stores and
-  uuidtext, an `Info.plist` from its timesync boot records; Apple's `log show --archive` reads it), off by default as
-  it is about twice the size of Apple's. Not there: the Mac's own diagnostic reports and xcodebuild's
-  `testmanagerd.log` (its simulator notifications).
+  each target's `scheduling.log` (its test processes, as Xcode's), the device's `testmanagerd.log`, and on a failure
+  (Xcode's default) a `simctl_diagnostics` folder with Apple's `simctl diagnose` layout, each file x86Sim's own
+  counterpart: per device `device.plist`, `system.logarchive` (its logd stores and uuidtext, an `Info.plist` from its
+  timesync boot records; Apple's `log show --archive` reads it), `launchd_state.log` (the runtime's `launchctl
+  dumpstate`), `io_enumerate.log`, `hostLaunchd_state.log` (the Linux process running its `launchd_sim`),
+  `launchd_bootstrap.plist` and `logs`; then the host's and x86Sim's versions, the device set, `simctl list`, the
+  runtimes, x86Sim's device service log as `CoreSimulator.log`, and the devices' crash reports as `DiagnosticReports`
+  (Apple's are every report the Mac kept). `never` leaves it out. x86Sim has nothing to gather for five of Apple's
+  files: `SharedWebCredentialsState.txt` and `lsaw.csstoredump` (CoreSimulator asks the device's `swcd` and `lsd` for
+  them through host-side SPI; the runtime has no tool that writes them), `dyld_cache_logs` (no simulator dyld cache is
+  built), `simdiskimaged.log` (no runtime disk images) and `Simulator.log` (Simulator.app's own log).
+- **The device's model UTI** (`modelUTI` in the run destination's device record): Xcode looks the model code up in
+  macOS's type declarations (`com.apple.iphone-18-pro-1`); neither the runtime (it declares the iPhone Duo's only) nor
+  Xcode.xip has them, so it is empty here.
 - **Listing the tests** (`--enumerate-tests`, the stand-in's `-enumerate-tests` with `-test-enumeration-style`,
   `-format` and `-output-path`): every XCTest test of each selected target, the others "(disabled)", as Xcode 27.2
   lists them (text and JSON, hierarchical and flat: equal to Xcode's for XCTestDemo); nothing runs, and the result

@@ -16,7 +16,7 @@ with Apple's arguments, output and exit statuses (checked against Xcode 27.2's s
                                   -n prints what simctl would hand darwinup (Apple's internal root installer); there is
                                   no darwinup here
 """
-import glob, importlib.util, json, os, plistlib, re, shutil, signal, subprocess, sys, tarfile, time
+import datetime, glob, importlib.util, json, os, plistlib, re, shutil, signal, struct, subprocess, sys, tarfile, time, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib"))
@@ -487,6 +487,257 @@ def prefix_of(dev):
 CRASH = re.compile(r"no guest handler|SIGABRT \(code|fatal native fault|guest fault at pc|stack overflow|translator fatal: ")
 
 
+# Apple's layout: what simctl diagnose gathers (and xcodebuild's -collect-test-diagnostics on-failure puts in a result
+# bundle as simctl_diagnostics), checked against Xcode 27.2's for an iOS 27.2 device. Each file holds x86Sim's own
+# counterpart of Apple's (x86Sim's device set, its runtimes, its host, its logs). Not here, nothing in x86Sim to gather:
+# SharedWebCredentialsState.txt and lsaw.csstoredump (CoreSimulator asks swcd / lsd for a dump through host-side SPI;
+# the runtime has no tool that writes them), dyld_cache_logs (no simulator dyld cache is built), simdiskimaged.log (no
+# disk images), Simulator.log (Simulator.app's own log). DiagnosticReports: the devices' crash reports (Apple's: every
+# report of the Mac's ~/Library/Logs/DiagnosticReports).
+
+class DirSink:
+    """gather()'s files into a folder (simctl diagnose --no-archive)"""
+    def __init__(self, out, dg=None):
+        self.out, self.dg = out, dg
+
+    def put(self, rel, data):
+        p = os.path.join(self.out, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(data)
+
+    def file(self, rel, src):
+        p = os.path.join(self.out, rel)
+        try:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            shutil.copy2(src, p)
+        except OSError as e:
+            if self.dg:
+                self.dg.log.write("copy %s: %s\n" % (src, e))
+
+
+def capture(argv, left=None, env=None):
+    """a command's output and errors, bounded by the time left"""
+    try:
+        r = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                           timeout=left() if left else None, env=env, cwd=ROOT)
+        return r.stdout
+    except subprocess.TimeoutExpired as e:
+        return (e.stdout or b"") + b"\n(timed out)\n"
+    except OSError as e:
+        return ("(%s)\n" % e).encode()
+
+
+def files_under(d, skip=None):
+    """(path relative to d, path) of every regular file under d, sorted"""
+    out = []
+    for dp, dns, fns in os.walk(d):
+        dns.sort()
+        for n in sorted(fns):
+            p = os.path.join(dp, n)
+            if os.path.isfile(p) and not os.path.islink(p) and not (skip and skip(n)):
+                out.append((os.path.relpath(p, d), p))
+    return out
+
+
+def logarchive_files(db):
+    """the device's unified log as the system.logarchive simctl diagnose gathers: its logd's tracev3 stores and
+    uuidtext, an Info.plist from its timesync boot records (Apple's `log show --archive` reads it):
+    [(relative path, source path or bytes)]"""
+    diag, uuidtext = os.path.join(db, "diagnostics"), os.path.join(db, "uuidtext")
+    if not os.path.isdir(diag):
+        return []
+    ents = []
+    for n in ("Persist", "Special", "Signpost", "HighVolume", "timesync"):
+        for rel, p in files_under(os.path.join(diag, n), lambda f: f.endswith((".log", ".jsonl", ".txt"))):
+            ents.append((os.path.join(n, rel), p))
+    for rel, p in files_under(uuidtext) if os.path.isdir(uuidtext) else []:
+        if "/" in rel:
+            ents.append((rel, p))
+    info_ = logarchive_info(os.path.join(diag, "timesync"))
+    if info_:
+        ents.append(("Info.plist", plistlib.dumps(info_)))
+    return ents
+
+
+def host_version():
+    """system_profiler SPSoftwareDataType's text, of the machine x86Sim runs on"""
+    u = os.uname()
+    try:
+        osr = dict(l.rstrip("\n").split("=", 1) for l in open("/etc/os-release") if "=" in l)
+        name = osr.get("PRETTY_NAME", "").strip('"') or u.sysname
+    except OSError:
+        name = u.sysname
+    up = ""
+    try:
+        s = int(float(open("/proc/uptime").read().split()[0]))
+        up = "%d days, %d hours, %d minutes" % (s // 86400, s % 86400 // 3600, s % 3600 // 60)
+    except (OSError, ValueError):
+        pass
+    return ("Software:\n\n    System Software Overview:\n\n      System Version: %s (%s)\n      Kernel Version: %s %s\n"
+            "      Computer Name: %s\n      Time since boot: %s\n\n" % (name, u.release, u.sysname, u.release, u.nodename, up)).encode()
+
+
+def launchd_sim_pid(dev):
+    want = "/Volumes/SystemRoot%s/data/var/run/launchd_bootstrap.plist" % os.path.realpath(dev)
+    for p in os.listdir("/proc"):
+        if not p.isdigit():
+            continue
+        try:
+            if slurp("/proc/%s/comm" % p, "r").strip() == "launchd_sim" and want.encode() in slurp("/proc/%s/cmdline" % p):
+                return int(p)
+        except OSError:
+            pass
+    return None
+
+
+def host_launchd_state(dev, i):
+    """launchctl print's text of the host's job running the device (Apple: user/<uid>/com.apple.CoreSimulator.
+    SimDevice.<UDID>, launchd_sim's trampoline): here the Linux process running its launchd_sim"""
+    pid = launchd_sim_pid(dev)
+    if not pid:
+        return None
+    try:
+        argv = [x.decode(errors="replace") for x in slurp("/proc/%d/cmdline" % pid).split(b"\0") if x]
+        exe = os.readlink("/proc/%d/exe" % pid)
+    except OSError:
+        return None
+    lines = ["user/%d/com.apple.CoreSimulator.SimDevice.%s = {" % (os.getuid(), i["udid"]), "\tstate = running", "",
+             "\tprogram = %s" % exe, "\targuments = {"] + ["\t\t%s" % x for x in argv] + \
+            ["\t}", "", "\tenvironment = {", "\t\tXPC_SERVICE_NAME => com.apple.CoreSimulator.SimDevice.%s" % i["udid"],
+             "\t}", "", "\tdomain = user/%d" % os.getuid(), "\tpid = %d" % pid, "}", ""]
+    return "\n".join(lines).encode()
+
+
+def io_enumerate(dev, i):
+    """simctl io enumerate's text: the device's IO ports (x86Sim: its main display, simfb's framebuffer)"""
+    env = read_env(dev)
+    w, h = env.get("SIMULATOR_MAINSCREEN_WIDTH"), env.get("SIMULATOR_MAINSCREEN_HEIGHT")
+    if not (w and h):
+        return b""
+    u = str(uuid.uuid5(uuid.NAMESPACE_URL, "x86sim:display:" + i["udid"])).upper()
+    return ("Port:\n    UUID: %s\n    Class: Display\n    Port Identifier: com.apple.framebuffer.display\n"
+            "    Power state: On\n    Display class: 0\n    Default width: %s\n    Default height: %s\n"
+            "    Default pixel format: 'BGRA'\n" % (u, w, h)).encode()
+
+
+def device_plist(dev, i, st):
+    """CoreSimulator's device.plist of the device (its keys, Xcode 27.2)"""
+    try:
+        used = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(dev, "data")), datetime.timezone.utc)
+    except OSError:
+        used = datetime.datetime.now(datetime.timezone.utc)
+    return plistlib.dumps({"UDID": i["udid"], "deviceType": "com.apple.CoreSimulator.SimDeviceType." + re.sub(r"[^A-Za-z0-9]+", "-", i["model"]).strip("-"),
+                           "isDeleted": False, "isEphemeral": False, "lastUsedAt": used.replace(tzinfo=None, microsecond=0),
+                           "name": i["name"], "runtime": "com.apple.CoreSimulator.SimRuntime.%s-%s" % (RT_NAMES.get(i["platform"], "iOS"), i["version"].replace(".", "-")),
+                           "runtimePolicy": "System", "state": st})
+
+
+def gather(sink, pick, devs=None, scan=None, note=print, left=None, archive=True):
+    """Apple's simctl diagnose files of the devices pick into sink (put(rel, bytes), file(rel, src))"""
+    scan = scan or proc_scan()
+    devs = all_devices() if devs is None else devs
+    reports = []
+    for d in pick:
+        i = info(d)
+        st = state_of(d, scan)
+        who = "%s (%s)" % (describe(d), i["udid"])
+        u = i["udid"] or os.path.basename(d)
+        note("Gathering device info for %s" % who)
+        sink.put(u + "/device.plist", device_plist(d, i, st))
+        if archive:
+            ents = logarchive_files(os.path.join(d, "data", "var", "db"))
+            if ents:
+                note("Gathering logarchive for %s" % who)
+                for rel, src in ents:
+                    (sink.put if isinstance(src, bytes) else sink.file)(u + "/system.logarchive/" + rel, src)
+        if st == 3:
+            note("Gathering launchd state for %s" % who)
+            launchctl = os.path.join(ROOT, "runtimes", runtime_dir(d), "RuntimeRoot", "bin", "launchctl")
+            sink.put(u + "/launchd_state.log", capture([os.path.join(ROOT, "cli/x86sim"), "--phone", d, "spawn",
+                                                        "--timeout", str(int(left() if left else 120)), launchctl, "dumpstate"], left))
+        note("Gathering io enumerate for %s" % who)
+        sink.put(u + "/io_enumerate.log", io_enumerate(d, i))
+        hl = host_launchd_state(d, i) if st == 3 else None
+        if hl:
+            note("Gathering host launchd state for %s" % who)
+            sink.put(u + "/hostLaunchd_state.log", hl)
+        note("Gathering device launchd bootstrap logs for %s" % who)
+        bp = os.path.join(d, "data/var/run/launchd_bootstrap.plist")
+        if os.path.isfile(bp):
+            sink.file(u + "/launchd_bootstrap.plist", bp)
+        note("Gathering logs for %s" % who)
+        for rel, p in files_under(os.path.join(d, "data/Library/Logs")):
+            sink.file(u + "/logs/" + rel, p)
+        for pat in ("data/Library/Logs/DiagnosticReports/*", "data/Library/Logs/CrashReporter/*.ips"):
+            reports += [r for r in glob.glob(os.path.join(d, pat)) if os.path.isfile(r)]
+        if left and left() <= 1.0:
+            note("TIMEOUT - Waited for all devices to finish gathering but they never did.")
+            break
+    sink.put("host_version.log", host_version())
+    sink.put("simulator_version.log", ("Bundle 'x86Sim':\n\tpath: %s\n\tversion:%s\n\n" % (
+        ROOT, capture(["git", "-C", ROOT, "describe", "--always", "--tags"]).decode(errors="replace").strip())).encode())
+    fork = os.path.join(ROOT, "external/omarchy-apple-dev/linux-bin")
+    if os.path.isfile(os.path.join(fork, "xcodebuild")):
+        sink.put("xcode_version.log", capture([os.path.join(fork, "xcodebuild"), "-version"], left) +
+                 b"\n" + capture([os.path.join(fork, "xcodebuild"), "-showsdks"], left))
+    sink.put("simctl_list.log", capture([sys.executable, os.path.join(HERE, "arm64/device-a64.py"), "list"], left))
+    sink.put("simctl_runtime_list.log", capture([sys.executable, os.path.join(HERE, "arm64/device-a64.py"), "runtimes"], left))
+    lg = os.path.join(VAR, "launcher.log")
+    if os.path.isfile(lg):
+        with open(lg, "rb") as f:   # (x86Sim's device service: its last 8 MB)
+            f.seek(max(0, os.path.getsize(lg) - (8 << 20)))
+            sink.put("CoreSimulator.log", f.read())
+    # Apple's device_set.plist: the default devices, the pairs, its version
+    sink.put("device_set.plist", plistlib.dumps({
+        "DefaultDevices": {"version": 0},
+        "DevicePairs": {pid: {"active": bool(p.get("active")), "companion": p.get("companion", ""), "gizmo": p.get("gizmo", "")}
+                        for pid, p in load_pairs().items()},
+        "Version": 0}))
+    if reports:
+        note("Gathering %d crash reports..." % len(reports))
+    for r in reports:
+        sink.file("DiagnosticReports/" + os.path.basename(r), r)
+
+
+def logarchive_info(timesync):
+    """A .logarchive's Info.plist (Apple's keys) from a device's timesync files: its newest boot's UUID, the oldest
+    and newest time references (continuous and wall time)"""
+    boots = {}
+    for f in sorted(os.listdir(timesync)) if os.path.isdir(timesync) else []:
+        b = open(os.path.join(timesync, f), "rb").read()
+        i, cur = 0, None
+        while i + 4 <= len(b):
+            if struct.unpack_from("<H", b, i)[0] == 0xBBB0:   # a boot record: its UUID, timebase, wall time
+                hs = struct.unpack_from("<H", b, i + 2)[0]
+                cur = str(uuid.UUID(bytes=b[i + 8:i + 24])).upper()
+                boots.setdefault(cur, []).append((0, struct.unpack_from("<q", b, i + 32)[0]))
+                i += hs or 48
+            elif b[i:i + 4] == b"Ts \x00":   # a time sample: continuous and wall time
+                if cur:
+                    boots[cur].append(struct.unpack_from("<Qq", b, i + 8))
+                i += 32
+            else:
+                i += 1
+    if not boots:
+        return None
+    u, ts = max(boots.items(), key=lambda kv: max(w for _, w in kv[1]))
+    ts = sorted(ts, key=lambda x: x[1])
+
+    def ref(t):
+        return {"ContinuousTime": t[0], "UUID": u, "WallTime": t[1]}
+    d = {"ArchiveIdentifier": str(uuid.uuid4()).upper(), "EndTimeRef": ref(ts[-1]), "OSArchiveVersion": 6,
+         "OSLoggingSupportProject": "libtrace-1966.40.15.0.2", "OSLoggingSupportVersion": 1966.4,
+         "SourceIdentifier": str(uuid.uuid4()).upper()}
+    for k in ("HighVolume", "Live", "Persist", "Signpost", "Special"):
+        d[k + "Metadata"] = {"OldestTimeRef": ref(ts[0])}
+        if k != "Live":
+            d[k + "SizeLimit"] = 2 ** 63 - 1
+    d["SpecialMetadata"]["TTL"] = {}
+    return d
+
+
+
 def diagnose(a):
     opts = {"timeout": 300.0, "output": None, "archive": True, "all": False, "data": False, "udids": []}
     for x in a:
@@ -539,46 +790,26 @@ def diagnose(a):
     dg.note("Getting x86Sim component versions...")
     dg.run(os.path.join(out, "x86sim_version.log"), ["sh", "-c", "git -C \"$0\" describe --always --dirty --tags; "
                                                      "git -C \"$0\" log -1 --format='%H %ci %s'; git -C \"$0\" submodule status", ROOT])
-    dg.run(os.path.join(out, "host_version.log"), ["sh", "-c", "uname -a; cat /etc/os-release; echo; nproc; free -h; "
-                                                   "df -h \"$0\"; command -v vulkaninfo >/dev/null && vulkaninfo --summary 2>/dev/null | "
-                                                   "sed -n '/^Devices:/,$p'", ROOT])
     dg.note("Collecting x86Sim host logs...")
     aot = os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot")
     if os.path.exists(aot):
         dg.run(os.path.join(out, "host_check.log"), [aot, "check", "--no-aot"])
     for p in glob.glob(os.path.join(VAR, "*.log")):
         dg.copy(p, os.path.join(out, "host_logs", os.path.basename(p)))
-    dg.run(os.path.join(out, "simctl_list.log"), [sys.executable, os.path.join(HERE, "arm64/device-a64.py"), "list"])
-    dg.run(os.path.join(out, "simctl_runtime_list.log"), [sys.executable, os.path.join(HERE, "arm64/device-a64.py"), "runtimes"])
-    # Apple's device_set.plist: the devices and the pairs of this set
-    dset = {"DevicePairs": {pid: {"companion": p.get("companion", ""), "gizmo": p.get("gizmo", ""), "active": bool(p.get("active"))}
-                            for pid, p in load_pairs().items()},
-            "Devices": {info(d)["udid"]: os.path.basename(d) for d in devs}}
-    with open(os.path.join(out, "device_set.plist"), "wb") as f:
-        plistlib.dump(dset, f)
     dg.note("Collecting device information (this may take some time)...")
     if dg.deadline is not None:
         dg.note("This operation will time-out after %d seconds." % opts["timeout"])
-    reports = []
+    gather(DirSink(out, dg), pick, devs=devs, scan=scan, note=dg.note, left=dg.left)
+    # x86Sim's own: what a bug report on x86Sim needs besides Apple's files (each device's x86Sim settings, its other
+    # logs, the boot's state folder, the translator's crash logs, processes, apps)
     for d in pick:
         i = info(d)
         st = state_of(d, scan)
-        who = "%s (%s)" % (describe(d), i["udid"])
         u = os.path.join(out, i["udid"] or os.path.basename(d))
-        dg.note("Gathering device info for %s" % who)
-        os.makedirs(u, exist_ok=True)
-        with open(os.path.join(u, "device.plist"), "wb") as f:
-            plistlib.dump({"UDID": i["udid"], "name": i["name"], "deviceType": i["model"], "modelIdentifier": i["model_id"],
-                           "runtime": "com.apple.CoreSimulator.SimRuntime.%s-%s" % (RT_NAMES.get(i["platform"], "iOS"), i["version"].replace(".", "-")),
-                           "runtimeBuild": i["build"], "runtimeDir": runtime_dir(d), "state": st, "folder": d}, f)
         for n in ("sim.env", "features.json", "translator.conf", "launcher.json", "capabilities.plist", "gpu", "runtime", "model", "name"):
             dg.copy(os.path.join(d, n), os.path.join(u, n))
-        dg.note("Gathering device launchd bootstrap logs for %s" % who)
-        dg.copy(os.path.join(d, "data/var/run/launchd_bootstrap.plist"), os.path.join(u, "launchd_bootstrap.plist"))
         dg.copy(os.path.join(prefix_of(d), "private/var/tmp/com.apple.CoreSimulator.SimDevice.%s/launchd.log" % i["udid"]),
                 os.path.join(u, "launchd.log"))
-        dg.note("Gathering logs for %s" % who)
-        dg.copy(os.path.join(d, "data/Library/Logs"), os.path.join(u, "logs"))
         dg.copy(os.path.join(d, "data/var/log"), os.path.join(u, "var_log"))
         dg.copy(state_dir(d), os.path.join(u, "state"))
         # the translator's process logs that record a crash (this boot's and the last one's)
@@ -589,23 +820,16 @@ def diagnose(a):
                         dg.copy(p, os.path.join(u, "translator", os.path.basename(sub), os.path.basename(p)))
                 except OSError:
                     pass
-        for pat in ("data/Library/Logs/DiagnosticReports/*", "data/Library/Logs/CrashReporter/*.ips"):
-            reports += glob.glob(os.path.join(d, pat))
         if st == 3:
-            dg.note("Gathering process list for %s" % who)
+            dg.note("Gathering process list for %s (%s)" % (describe(d), i["udid"]))
             dg.run(os.path.join(u, "processes.log"), [x, "--phone", d, "ps"])
-            dg.note("Gathering installed apps for %s" % who)
             dg.run(os.path.join(u, "listapps.json"), [x, "listapps", d, "--json"])
         if opts["data"] and st == 3:
-            dg.note("Gathering data container for %s" % who)
+            dg.note("Gathering data container for %s (%s)" % (describe(d), i["udid"]))
             dg.run(os.path.join(u, "data.copy.log"), ["cp", "-a", "--reflink=auto", os.path.join(d, "data"), os.path.join(u, "data")])
         if dg.deadline is not None and time.monotonic() > dg.deadline:
             dg.note("TIMEOUT - Waited %d seconds for all devices to finish gathering but they never did." % opts["timeout"])
             break
-    reports = [r for r in reports if os.path.isfile(r)]
-    dg.note("Gathering %d crash reports..." % len(reports))
-    for r in reports:
-        dg.copy(r, os.path.join(out, "DiagnosticReports", os.path.basename(r)))
     dg.log.close()
     if not opts["archive"]:
         print("Successfully wrote files to '%s'" % out)
