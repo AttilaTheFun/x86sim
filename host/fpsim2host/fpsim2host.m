@@ -400,7 +400,10 @@ static void replyv(NSInvocation* inv, NSArray* objs, const long long* nums, int 
 			if (pwrite(dst.fileDescriptor, buf, n, off) != n) { r = -1; break; }
 			off += n;
 		}
-		if (r == 0) r = ftruncate(dst.fileDescriptor, off);
+		// (the dataless file already has its logical size: a truncate to it changed nothing, but the Mac reports a
+		// truncate as a change of the file at once, host/fseventsd only at the close)
+		struct stat stw;
+		if (r == 0 && !(fstat(dst.fileDescriptor, &stw) == 0 && stw.st_size == off)) r = ftruncate(dst.fileDescriptor, off);
 		struct stat st;
 		if (r == 0 && fstat(dst.fileDescriptor, &st) == 0 && (st.st_flags & SF_DATALESS))
 			r = flagsUpdate(dst.fileDescriptor, 0, SF_DATALESS);
