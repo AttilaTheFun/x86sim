@@ -436,7 +436,7 @@ OUR_JOBS="$MM_JOB com.x86sim.openurl=host/openurl/$A64_HOSTDIR/openurl
 # retried com.apple.geod ~15000 times in one sdkcov run (and its SwiftUI Map built 19 views, Apple's 21); without
 # mediaremoted NowPlaying's MediaSession.requestToBecomeApplicationPrimary() failed (internalFailure: no
 # com.apple.mediaremoted.xpc). Both checked against Apple's tvOS 27.2 simulator (tests/apps/sdkcov/ref-mac.sh tvos).
-# gamecontrollerd (on demand: an app's GameController looks it up): it turns host/simhid's virtual gamepad (the
+# gamecontrollerd (on demand: an app's GameController looks it up): it turns host/indigohid's virtual gamepad (the
 # simulator's "Gamepad", as Apple's tvOS SimulatorHID adds) into a GCController. Without it GCController.controllers()
 # stayed empty where Apple's tvOS simulator lists that one controller.
 # sdkcov P1: mediaremoted (on demand) on iOS, watchOS and visionOS too, as on tvOS above: NowPlaying's

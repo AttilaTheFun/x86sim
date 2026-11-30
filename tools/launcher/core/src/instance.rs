@@ -52,7 +52,7 @@ pub struct Instance {
 
 /// Models 2: the second integrated display of a two-screen model (iPhone Duo: "LCD-1", screenID 3, 2007x2853,
 /// nativeRotation 270), as host/simfb publishes it: its own frame ring (<ring>-<id>.ring) and touchscreen (simhid
-/// "@<id> touch ..."). SpringBoard shows it when the hinge is open (host/simhid "hinge"/"fold"/"unfold").
+/// "@<id> touch ..."). SpringBoard shows it when the hinge is open (host/indigohid "hinge"/"fold"/"unfold").
 #[derive(Clone, Debug, Serialize)]
 pub struct InnerDisplay {
     pub id: u32,
@@ -126,7 +126,7 @@ impl Instance {
         self.dir_forms().iter().any(|f| f == s)
     }
 
-    /// The hinge angle host/simhid last set (<device>/data/hinge: degrees, 0 folded .. 180 flat); None for a
+    /// The hinge angle host/indigohid last set (<device>/data/hinge: degrees, 0 folded .. 180 flat); None for a
     /// one-screen phone or before simhid wrote it (the phone boots folded)
     pub fn hinge(&self) -> Option<f64> {
         self.inner.as_ref()?;
@@ -138,7 +138,7 @@ impl Instance {
         self.hinge().is_some_and(|a| a >= 85.0)
     }
 
-    /// Inputs 2: the device orientation host/simhid last reported (<device>/data/orientation: portrait,
+    /// Inputs 2: the device orientation host/indigohid last reported (<device>/data/orientation: portrait,
     /// landscapeLeft, ...; written at each "orientation" / "rotate"); None before any
     pub fn orientation(&self) -> Option<String> {
         std::fs::read_to_string(self.dir.join("data/orientation")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())

@@ -8,7 +8,7 @@ spent ~200 ms redrawing each 590x1278 photo image (about 5 fps).
 Mouse: click/drag = touch; Ctrl+drag = two-finger pinch around the window centre (fingers mirrored through the
 centre); Shift+drag = two-finger pan (fingers 100 px apart at device scale, moving together); the wheel or a touchpad's
 two-finger scroll scrolls what is under the pointer (an Apple Watch: turns the Digital Crown; cli/libexec/simwheel.py).
-Keyboard: typed keys go to the simulator's hardware keyboard (host/simhid). F1 or Ctrl+H = home button, F2 = lock
+Keyboard: typed keys go to the simulator's hardware keyboard (host/indigohid). F1 or Ctrl+H = home button, F2 = lock
 button, F3/F4 = volume up/down. Input goes through <device data>/simhid.sock (backboardd's SimulatorHID stand-in).
 Right of the screen, a column of the launcher's tools: Home, Lock (side button), volume, Siri, Save Screenshot (to
 Pictures), gesture help. The phone's logs are in the launcher (Logs)."""
@@ -135,7 +135,7 @@ def send(line):
                 s.settimeout(0.5)
                 s.connect(os.path.realpath(current_sock()))  # long paths: a symlink to a short socket
                 # keep simhid's on-demand keyboard attached 5 min after our last key (its default is 30 s, then
-                # the next key pays a re-attach + 1.5 s settle); see host/simhid/simhid.m kbidle
+                # the next key pays a re-attach + 1.5 s settle); see docs/protocols/SIMHID.md kbidle
                 s.sendall(("kbidle %s\n" % os.environ.get("X86SIM_VIEWER_KB_IDLE_S", "300")).encode())
                 state["sock"] = s
             state["sock"].sendall((line + "\n").encode())
@@ -339,7 +339,7 @@ def on_activate(app):
             edge = ""
             if phase == "down":
                 # an edge touch, as Apple's Simulator marks one (begins within ~16 pt of the edge; top/bottom win in
-                # the corners): home indicator gestures, Notification/Control Center (see host/simhid/simhid.m)
+                # the corners): home indicator gestures, Notification/Control Center (see docs/protocols/SIMHID.md)
                 mx, my = 0.04, 0.04 * state["size"][0] / max(state["size"][1], 1)
                 edge = " bottom" if y >= 1 - my else " top" if y <= my else " left" if x <= mx else " right" if x >= 1 - mx else ""
             send("touch %s %.5f %.5f%s" % (phase, x, y, edge))
@@ -375,7 +375,7 @@ def on_activate(app):
     drag.connect("drag-end", end)
     pic.add_controller(drag)
 
-    # the mouse wheel / touchpad scroll, passed on to host/simhid (cli/libexec/simwheel.py): the gesture is simhid's,
+    # the mouse wheel / touchpad scroll, passed on to host/indigohid (cli/libexec/simwheel.py): the gesture is simhid's,
     # the launcher's and the browser view's too
     wheel = simwheel.Wheel(send)
     scroller = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.BOTH_AXES)

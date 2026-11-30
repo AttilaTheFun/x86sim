@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send touches/keys/buttons to the simulator (host/simhid, backboardd's virtual HID services).
+"""Send touches/keys/buttons to the simulator (host/indigohid, backboardd's virtual HID services).
     cli/libexec/simtouch.py tap <x> <y>                    device pixels (size from the frame ring / device env)
     cli/libexec/simtouch.py swipe <x1> <y1> <x2> <y2> [ms] [hold_ms]   a swipe that starts at a screen edge is an edge
                                                       touch, as in Apple's Simulator (bottom: home indicator; top
@@ -33,7 +33,7 @@
                                                       (shown when the phone is locked and in landscape)
     cli/libexec/simtouch.py gesture doubletap|wristflick   Apple Watch hand gestures
     cli/libexec/simtouch.py memwarn                        Simulate Memory Warning (every process's memory-pressure event)
-    cli/libexec/simtouch.py raw "<line>" ...               protocol lines (see host/simhid/simhid.m)
+    cli/libexec/simtouch.py raw "<line>" ...               protocol lines (see docs/protocols/SIMHID.md)
     cli/libexec/simtouch.py app <bundle id>                open an app (also ones the home screen doesn't show); as openurl
     cli/libexec/simtouch.py dismiss [rounds]               answer permission prompts on screen (location: "Allow While Using
                                                       App", notifications/others: "Allow"), found by OCR (tesseract)
@@ -135,7 +135,7 @@ def feature_on(fid):
 
 def connect():
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    s.connect(os.path.realpath(SOCK))  # a long device path is a symlink to a short socket (host/simhid listen_thread)
+    s.connect(os.path.realpath(SOCK))  # a long device path is a symlink to a short socket (host/indigohid listen_socket)
     return s
 
 
@@ -329,7 +329,7 @@ def main(a):
         except OSError:
             sys.exit("simtouch: no orientation reported (this device has none, or an older simhid)")
     elif a[0] == "crown":
-        # Platforms 1: host/simhid's crown service (Apple Watch models)
+        # Platforms 1: host/indigohid's crown service (Apple Watch models)
         for _ in range(int(a[2]) if len(a) > 2 else 8):
             send(s, "crown %s y" % float(a[1]))
             time.sleep(0.03)

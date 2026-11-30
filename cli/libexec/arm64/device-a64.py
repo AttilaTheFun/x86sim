@@ -198,7 +198,7 @@ def cmd_create(args):
         rt = ([r for r in hit if r in own] or hit)[0][2]
     name = name or model
     # the folder name is capped (the name itself is kept whole in <device>/name): every path in the phone grows with
-    # it, and Unix socket paths are short (simhid's socket; host/simhid also handles a path that is still too long)
+    # it, and Unix socket paths are short (simhid's socket; host/indigohid also handles a path that is still too long)
     full = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     slug = full[:MAX_SLUG].strip("-")
     dev = os.path.join(VAR, "device-a64-" + slug)

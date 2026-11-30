@@ -759,7 +759,7 @@ def main():
     with open(device + "/sim.env", "w") as f:
         for k, v in env.items():
             f.write("%s=%s\n" % (k, v))
-    # the last boot's device orientation (host/simhid writes it at a rotation): the device boots upright, and a stale
+    # the last boot's device orientation (host/indigohid writes it at a rotation): the device boots upright, and a stale
     # landscape here turned screenshots and touches sideways (an iPad rebooted after landscapeRight)
     try:
         os.unlink(os.path.join(data, "orientation"))
