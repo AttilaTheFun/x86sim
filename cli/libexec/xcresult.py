@@ -1411,8 +1411,12 @@ class Writer:
         -only-testing of no test target): the action "failedToStart" with the error, the build "succeeded" without a
         log, an empty run destination, an action log of the error alone (Xcode 27.2's)"""
         err = self.s["start_error"]
+        # its title: the scheme's first test bundle (Xcode 27.2: "XCTestDemoTests.xctest"), or what the refusal names
+        # (an unknown test plan: the scheme)
+        title = self.s.get("start_title") or os.environ.get("X86SIM_XCODEBUILD_FIRST_TESTABLE") or \
+            first_test_bundle(self.s.get("xctestrun")) or self.scheme
         issue = O("IssueSummary", issueType=S("Uncategorized"), message=S(err))
-        log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"), title=S(self.scheme),
+        log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"), title=S(title),
                                 startTime=T(self.t0), duration=D(0.0), result=S("failed"), subsections=[], attachments=[],
                                 messages=[O("ActivityLogMessage", type=S("error"), title=S(err), shortTitle=S(err),
                                             annotations=[])]))
@@ -1439,7 +1443,7 @@ class Writer:
                    issues=issues([issue]), coverage=nocov, logRef=Ref(log_ref, "ActivityLogSection"))
         build = O("ActionResult", resultName=S("Build Succeeded"), status=S("succeeded"), metrics=metrics(0),
                   issues=issues([]), coverage=nocov)
-        rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction"), title=S(self.scheme),
+        rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction"), title=S(title),
                 startedTime=T(self.t0), endedTime=T(self.t0), runDestination=dest, buildResult=build, actionResult=action,
                 testPlanName=S(self.plan))
         ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
@@ -1570,6 +1574,19 @@ class Writer:
         root = self.st.obj(O("ActionsInvocationRecord", metadataRef=Ref(meta, "ActionsInvocationMetadata"),
                              metrics=top, issues=iss, actions=records))
         return root
+
+
+def first_test_bundle(xctestrun):
+    """the first test target's bundle name of an .xctestrun ("XCTestDemoTests.xctest"), or None"""
+    try:
+        with open(xctestrun, "rb") as f:
+            d = plistlib.load(f)
+    except (OSError, TypeError, ValueError, plistlib.InvalidFileException):
+        return None
+    tts = [t for c in d.get("TestConfigurations") or [] for t in c.get("TestTargets") or []] or \
+        [v for k, v in sorted(d.items()) if isinstance(v, dict) and v.get("TestBundlePath")]
+    p = (tts[0].get("TestBundlePath") or "") if tts else ""
+    return os.path.basename(p.rstrip("/")) or None
 
 
 def text_location(path, line=None, column=None, when=None):

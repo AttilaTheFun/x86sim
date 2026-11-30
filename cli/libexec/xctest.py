@@ -3422,6 +3422,30 @@ def summary(run, results, t0):
             "xctestrun": os.path.abspath(run.a["xctestrun"]) if (getattr(run, "a", None) or {}).get("xctestrun") else None}
 
 
+def failed_start(a):
+    """x86sim test --start-error MESSAGE (the xcodebuild stand-in: a run Xcode refuses before it starts, a destination
+    no device matches, an unknown test plan): nothing runs; the result bundle is Xcode's for it (the action failed to
+    start, MESSAGE its issue; --start-title: its title, else the scheme's first test bundle, as Xcode names it)"""
+    out = a["out"] or os.path.join(x86config.get("X86SIM_SCRATCH"), "xctest", "start-" + time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(out, exist_ok=True)
+    t0 = time.time()
+    s = {"phone": None, "device": None, "runtime": None, "platform": "ios",
+         "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0)), "started_unix": round(t0, 3),
+         "duration": 0.0, "result": "failed", "counts": {"passed": 0, "failed": 0, "skipped": 0, "expected_failures": 0,
+                                                         "total": 0},
+         "out": out, "targets": [], "start_error": a["start_error"], "error": a["start_error"],
+         "start_title": a["start_title"], "xctestrun": os.path.abspath(a["xctestrun"]) if a["xctestrun"] else None}
+    with open(os.path.join(out, "results.json"), "w") as f:
+        json.dump(s, f, indent=1)
+    if a["result_bundle"]:
+        import xcresult
+        try:
+            xcresult.write(s, a["result_bundle"], None)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as e:
+            print("x86sim test: result bundle not written: %s" % e, file=sys.stderr)
+    return 1
+
+
 def build_failed(a, blog):
     """x86sim test --build-log of a build that failed: no test runs; results.json and the result bundle say what Xcode's
     say then (the build's errors, "Testing cancelled because the build failed.")"""
@@ -3695,7 +3719,7 @@ def parse(argv):
     a = {"xctestrun": None, "products": None, "app": None, "bundles": [], "runner": None, "spm": None, "only": [],
          "skip": [], "targets": [], "platform": None, "out": None, "json": None, "junit": None, "timeout": 1800.0,
          "verbose": False, "quiet": False, "coverage": False, "no_recording": False, "result_bundle": None,
-         "built": False, "build_log": None, "xcodebuild": None,
+         "built": False, "build_log": None, "xcodebuild": None, "start_error": None, "start_title": None,
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
          "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
          "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
@@ -3801,6 +3825,10 @@ def parse(argv):
             a["built"] = True
         elif k == "--build-log":
             a["build_log"] = val()
+        elif k == "--start-error":
+            a["start_error"] = val()
+        elif k == "--start-title":
+            a["start_title"] = val()
         elif k == "--result-bundle":
             a["result_bundle"] = val()
         elif k == "--timeout":
@@ -3835,6 +3863,8 @@ def main(argv):
         return fetch_platform(argv[1:])
     a = parse(argv)
     blog = None
+    if a["start_error"]:
+        return failed_start(a)
     if a["build_log"]:
         try:
             with open(a["build_log"]) as f:
