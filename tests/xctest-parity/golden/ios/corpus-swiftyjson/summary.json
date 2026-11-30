@@ -1,6 +1,6 @@
 {
  "devicesAndConfigurations": [],
- "environmentDescription": "SwiftyJSON.xcodeproj",
+ "environmentDescription": "SwiftyJSON iOS · Built with macOS 27.0",
  "expectedFailures": 0,
  "failedTests": 0,
  "finishTime": "<T>",
@@ -11,7 +11,7 @@
  "startTime": "<T>",
  "statistics": [],
  "testFailures": [],
- "title": "Test - SwiftyJSON.xcodeproj",
+ "title": "Test - SwiftyJSON iOS",
  "topInsights": [],
  "totalTestCount": 0
 }

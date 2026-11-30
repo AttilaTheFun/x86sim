@@ -1,0 +1,51 @@
+Test run started.
+Suite "Basics" started
+    ⊘ disabled() skipped (not today)
+    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
+    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
+    [!]  Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
+    ✔ "A display name" (<T> seconds)
+    ✔ passes() (<T> seconds)
+    ✔ currentTest() (<T> seconds)
+    ✔ tagged() (<T> seconds)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
+    ✔ conditionallyOn() (<T> seconds)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
+    [!]  Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
+    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
+    [!]  Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
+    ✔ withBug() (<T> seconds)
+    ✖ requireBool() (<T> seconds) 1 issue(s)
+    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
+    ✖ requireFails() (<T> seconds) 1 issue(s)
+    ✔ asyncPasses() (<T> seconds)
+    ✖ throwsError() (<T> seconds) 1 issue(s)
+    ✖ expectThrows() (<T> seconds) 2 issue(s)
+    ✔ withTimeLimit() (<T> seconds)
+    ✖ issueRecord() (<T> seconds) 2 issue(s)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
+    ✖ expectFails() (<T> seconds) 5 issue(s)
+Suite "Basics" failed after <T> seconds with 12 issue(s)
+Test Suite 'All tests' started at <DATE>.
+Test Suite 'ProbeLogicTests.xctest' started at <DATE>.
+Test Suite 'LogicProbe' started at <DATE>.
+    ✔ LogicProbe testConfiguration] (<T> seconds)
+    ✖ LogicProbe testFails], XCTAssertEqual failed: ("a") is not equal to ("b") - logic failure
+    ✔ LogicProbe testPasses] (<T> seconds)
+    ✔ LogicProbe testSlowish] (<T> seconds)
+Test Suite 'LogicProbe' failed at <DATE>.
+Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+Test Suite 'LogicSecond' started at <DATE>.
+    ✔ LogicSecond testOne] (<T> seconds)
+    ✔ LogicSecond testThree] (<T> seconds)
+    ✔ LogicSecond testTwo] (<T> seconds)
+Test Suite 'LogicSecond' passed at <DATE>.
+Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'ProbeLogicTests.xctest' failed at <DATE>.
+Executed 7 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+Test Suite 'All tests' failed at <DATE>.
+Executed 7 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+Test session results: <W>/R.xcresult
+Testing started

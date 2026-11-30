@@ -3,6 +3,25 @@
   "errors[1].sourceURL",
   "errors[2].sourceURL"
  ],
+ "file:fmt-xcbeautify": [
+  "[XCTestDemoLogicTests] Copy arm64-apple-ios-simulator.abi.json -> XCTestDemoLogicTests.abi.json",
+  "[XCTestDemoLogicTests] RegisterExecutionPolicyException XCTestDemoLogicTests.xctest",
+  "[XCTestDemoLogicTests] Touching XCTestDemoLogicTests.xctest",
+  "[XCTestDemoLogicTests] Write Auxiliary File XCTestDemoLogicTests_const_extract_protocols.json",
+  "[XCTestDemoTests] Write Auxiliary File XCTestDemoTests.DependencyStaticMetadataFileList",
+  "[XCTestDemoTests] Write Auxiliary File XCTestDemoTests.hmap",
+  "[XCTestDemoTests] Write Auxiliary File empty-XCTestDemoTests.plist",
+  "[XCTestDemoUITests] Copy arm64-apple-ios-simulator.swiftdoc -> XCTestDemoUITests.swiftdoc",
+  "[XCTestDemoUITests] Write Auxiliary File XCTestDemoUITests-generated-files.hmap",
+  "[XCTestDemoUITests] Write Auxiliary File XCTestDemoUITests-own-target-headers.hmap",
+  "[XCTestDemoUITests] Write Auxiliary File XCTestDemoUITests-project-headers.hmap",
+  "[XCTestDemoUITests] Write Auxiliary File XCTestDemoUITests.SwiftConstValuesFileList",
+  "[XCTestDemoUITests] Write Auxiliary File XCTestDemoUITests.hmap",
+  "[XCTestDemo] Copy arm64-apple-ios-simulator.swiftmodule -> XCTestDemo.swiftmodule",
+  "[XCTestDemo] Write Auxiliary File XCTestDemo-DebugDylibPath-normal-arm64.txt",
+  "[XCTestDemo] Write Auxiliary File XCTestDemo.SwiftConstValuesFileList",
+  "[XCTestDemo] Write Auxiliary File XCTestDemo.hmap"
+ ],
  "legacy": [
   "actions[title=Testing project XCTestDemo with scheme XCTestDemo].buildResult.issues.errorSummaries[0].documentLocationInCreatingWorkspace.url",
   "actions[title=Testing project XCTestDemo with scheme XCTestDemo].buildResult.issues.errorSummaries[1].documentLocationInCreatingWorkspace.url",

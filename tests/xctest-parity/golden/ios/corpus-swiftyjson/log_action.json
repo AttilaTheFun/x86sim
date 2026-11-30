@@ -5,13 +5,24 @@
  "messages": [
   {
    "annotations": [],
-   "shortTitle": "xcodebuild encountered an error (<PID>)",
-   "title": "xcodebuild encountered an error (<PID>)",
+   "shortTitle": "Testing cancelled because the build failed.",
+   "title": "Testing cancelled because the build failed.",
    "type": "error"
   }
  ],
- "result": "failed",
+ "result": "succeeded",
  "startTime": "<T>",
- "subsections": [],
- "title": "(Transient Testing)"
+ "subsections": [
+  {
+   "attachments": [],
+   "domainType": "Xcode.IDEActivityLogDomainType.LaunchLog",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Launch actions"
+  }
+ ],
+ "title": "Test SwiftyJSON iOS"
 }

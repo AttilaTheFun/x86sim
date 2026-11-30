@@ -2,6 +2,26 @@
  "diagnostics": [
   "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
+ "file:fmt-xcbeautify": [
+  "    ◷ PerformanceTests testMeasureDefault] measured (<T> seconds ±56.428% -- Time)",
+  "    ◷ PerformanceTests testMeasureDefault] measured (<T> seconds ±9.822% -- Time)",
+  "    ◷ PerformanceTests testMeasureManual] measured (0.000 s ±0.751% -- Clock Monotonic Time)",
+  "    ◷ PerformanceTests testMeasureManual] measured (0.000 s ±2.126% -- Clock Monotonic Time)",
+  "    ◷ PerformanceTests testMeasureMetricsLegacy] measured (<T> seconds ±14.679% -- Time)",
+  "    ◷ PerformanceTests testMeasureMetricsLegacy] measured (<T> seconds ±7.569% -- Time)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (0.000 kB ±0.000% -- Memory Physical)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (0.000 s ±0.682% -- Clock Monotonic Time)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (0.000 s ±1.401% -- Clock Monotonic Time)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (0.001 s ±2.356% -- CPU Time)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (0.002 s ±4.899% -- CPU Time)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (2135.020 kC ±2.351% -- CPU Cycles)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (32207.931 kB ±0.048% -- Memory Peak Physical)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (32453.691 kB ±0.024% -- Memory Peak Physical)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (3600.910 kC ±5.567% -- CPU Cycles)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (5.461 kB ±141.421% -- Memory Physical)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (7115.362 kI ±1.226% -- CPU Instructions Retired)",
+  "    ◷ PerformanceTests testMeasureMetrics] measured (7229.882 kI ±0.569% -- CPU Instructions Retired)"
+ ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/PerformanceTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/PerformanceTests/testMeasureDefault].summaryRef._object.performanceMetrics[identifier=com.apple.XCTPerformanceMetric_WallClockTime].measurements[0]",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/PerformanceTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/PerformanceTests/testMeasureDefault].summaryRef._object.performanceMetrics[identifier=com.apple.XCTPerformanceMetric_WallClockTime].measurements[1]",

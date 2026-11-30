@@ -1,5 +1,5 @@
 {
- "file": "apple-ios-ffaef7b4dd9c.tar.xz",
+ "file": "apple-ios-3f5501160af5.tar.xz",
  "scenarios": [
   "corpus-nimble",
   "corpus-snapshot",
@@ -52,8 +52,8 @@
   "probe-ui-core",
   "probe-unit"
  ],
- "sha256": "ffaef7b4dd9c4a6c033b56dbceb5f16ae402f32982cc5334f9569db30ab69658",
- "size": 461791068,
+ "sha256": "3f5501160af57459a63a194bdb31dfb8c215773d2f3bb5151d618580ed02bc6e",
+ "size": 478942696,
  "strip_over": 1048576,
  "stripped": {
   "corpus-nimble": [
@@ -76,6 +76,33 @@
     "object": "data.0~KITthsfaHZmNspCLN9RaIZgak6i0KhRCQUrTRZ38dhFkRGM4S4-iZOAUI3Mo9MFKGfSwVlJu4nNVXwCdokzfMg==",
     "sha256": "087eb22ad3d861961fdecbf4ae12647febff0afc2b65de6934eaf32d0ee8de6f",
     "size": 10013882
+   }
+  ],
+  "corpus-snapshot": [
+   {
+    "object": "data.0~0RjoPgS52ziaTaE4nBZmJ0aFkOetHfLuDFD33NyGxG5KB0e_K81rXFOEYwLpaWzUyNY8PzG01S7_AqQLwcRyIQ==",
+    "sha256": "cf6d246b51612ea7eeaead683d176b9e083ac55607aac5353a0c7a90a18c28bd",
+    "size": 1492970
+   },
+   {
+    "object": "data.0~G43qes12aC8Nt27mviK3Ua_JkIi23Wkn83cEx9VBQ5Is2kZK2b18S751TxOKIg_KPTJJE8mEjq2cEZfUeDpl7Q==",
+    "sha256": "28b72d1b9702248dd4a96738ef142400990e05e4efa20ba1f46b55e771e41534",
+    "size": 25545891
+   },
+   {
+    "object": "data.0~Lr-XDXqY3uxOtITtaa9nLOV2YpPWeJif3HuKDsQ7jHwgWWTge1u4csJHDu6CnN2pcZ4vvObRqIkwy287Tx7PkA==",
+    "sha256": "37cb8e355338ae76e110b3101de95b948191ea6443c38ddeea1742fde461b648",
+    "size": 6077222
+   },
+   {
+    "object": "data.0~fTMFuCIaNqIFZh24XVNNkRpcL-ALN3RQvLTKSeXMOY08cx2BpxkNVpe9DjvKdvyZWbELXFguEWZ_V7qSvnaBlw==",
+    "sha256": "8896eef6d1ba91d3ded3f4f6bd5566e4bedd927afab15b7ebdb0442af5479987",
+    "size": 9983939
+   },
+   {
+    "object": "data.0~rdSwvTeskmjYpfGNszsMCR4fylntfn1RrW-wh-5y-D38UbeFzzU7yp7OMNclW2mAli7VwVWuwP21z4mGAfP4wQ==",
+    "sha256": "f70e4e420f07733ab7b3d8ca169274b3644419f80a56eef6a5f8e31c2ddd39c0",
+    "size": 2438773
    }
   ],
   "demo-all": [

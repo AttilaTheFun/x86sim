@@ -3,11 +3,11 @@
   "xcodebuild",
   "test",
   "-scheme",
-  "SwiftyJSON",
+  "SwiftyJSON iOS",
   "-destination",
   "platform=iOS Simulator,name=xctp-iphone",
   "-derivedDataPath",
-  "<BASE>/dd/ios/swiftyjson-3d2544101a03",
+  "<BASE>/dd/ios/swiftyjson-3d2544101a03-none",
   "-resultBundlePath",
   "<W>/R.xcresult"
  ],

@@ -3,7 +3,7 @@
   "xcodebuild",
   "test",
   "-scheme",
-  "SnapshotTesting",
+  "swift-snapshot-testing-Package",
   "-destination",
   "platform=iOS Simulator,name=xctp-iphone",
   "-derivedDataPath",

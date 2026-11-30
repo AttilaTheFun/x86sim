@@ -29,6 +29,14 @@
  "diagnostics": [
   "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
+ "file:fmt-xcbeautify": [
+  "    ✔ \"A display name\" (<T> seconds)",
+  "    ✔ freeFunction() (<T> seconds)",
+  "Suite \"Basics\" passed after <T> seconds"
+ ],
+ "file:junit-xcbeautify": [
+  "        <testcase classname=\"SwiftTesting\" name=\"freeFunction()\" time=\"<T>\" />"
+ ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Parameterized].subtests#order",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Parameterized].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",

@@ -39,6 +39,21 @@
  "diagnostics": [
   "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
+ "file:fmt-xcbeautify": [
+  "    ✔ GatedTests testCrash] (<T> seconds)",
+  "Test Suite 'GatedTests' started at <DATE>.",
+  "Test Suite 'ProbeTests.xctest' started at <DATE>.",
+  "Test Suite 'Selected tests' started at <DATE>.",
+  "[x] <DATE> Probe[<PID>:<TID>] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error",
+  "[x] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error"
+ ],
+ "file:junit-xcbeautify": [
+  "        <testcase classname=\"-[ProbeTests\" name=\"GatedTests testCrash]\" time=\"<T>\" />",
+  "    <testsuite name=\"-[ProbeTests\" tests=\"4\" failures=\"0\">",
+  "    <testsuite name=\"-[ProbeTests\" tests=\"5\" failures=\"0\">",
+  "<testsuites name=\"Selected tests\" tests=\"4\" failures=\"0\">",
+  "<testsuites name=\"Selected tests\" tests=\"5\" failures=\"0\">"
+ ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError].summaryRef._object.failureSummaries[0].attachments[name=kXCTAttachmentLegacyDiagnosticReportData].filename",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError].summaryRef._object.failureSummaries[0].attachments[name=kXCTAttachmentLegacyDiagnosticReportData].payloadSize"

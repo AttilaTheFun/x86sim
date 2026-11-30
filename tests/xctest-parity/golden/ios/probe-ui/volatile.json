@@ -69,6 +69,24 @@
  "diagnostics": [
   "0_Test_xctp-iphone_Diagnostics/ProbeUITests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeUITests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
+ "file:fmt-xcbeautify": [
+  "    ◷ UILaunchTests testLaunchPerformance] measured (4.559 s ±3.156% -- Duration (AppLaunch))",
+  "    ◷ UILaunchTests testLaunchPerformance] measured (4.716 s ±7.243% -- Duration (AppLaunch))",
+  "    ✖ UIDeviceTests testOrientationAndHome], XCTAssertEqual failed: (\"XCUIApplicationState(rawValue: 3)\") is not equal to (\"XCUIApplicationState(rawValue: 4)\")",
+  "Executed 26 tests, with 11 failures (0 unexpected) in <T> (<T>) seconds",
+  "Executed 26 tests, with 12 failures (0 unexpected) in <T> (<T>) seconds",
+  "Executed 4 tests, with 5 failures (0 unexpected) in <T> (<T>) seconds",
+  "Executed 4 tests, with 6 failures (0 unexpected) in <T> (<T>) seconds"
+ ],
+ "file:junit-xcbeautify": [
+  "            <failure message=\"<SRC>/ProbeUITests/UIProbe.swift:294 - XCTAssertEqual failed: (&quot;XCUIApplicationState(rawValue: 3)&quot;) is not equal to (&quot;XCUIApplicationState(rawValue: 4)&quot;)\" />",
+  "        </testcase>",
+  "        <testcase classname=\"-[ProbeUITests\" name=\"UIDeviceTests testOrientationAndHome]\">",
+  "    <testsuite name=\"-[ProbeUITests\" tests=\"29\" failures=\"11\">",
+  "    <testsuite name=\"-[ProbeUITests\" tests=\"30\" failures=\"12\">",
+  "<testsuites name=\"All tests\" tests=\"29\" failures=\"11\">",
+  "<testsuites name=\"All tests\" tests=\"30\" failures=\"12\">"
+ ],
  "legacy": [
   "actions[0].actionResult.issues.testFailureSummaries[3].documentLocationInCreatingWorkspace.url",
   "actions[0].actionResult.issues.testFailureSummaries[3].message",

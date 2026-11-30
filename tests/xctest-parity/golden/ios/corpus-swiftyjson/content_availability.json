@@ -1,8 +1,9 @@
 {
  "hasCoverage": false,
- "hasDiagnostics": false,
- "hasTestResults": false,
+ "hasDiagnostics": true,
+ "hasTestResults": true,
  "logs": [
+  "build",
   "action"
  ]
 }

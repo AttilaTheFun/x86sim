@@ -1,4 +1,234 @@
 {
- "_error": 1,
- "_stderr": "Error: No build log available"
+ "attachments": [],
+ "domainType": "Xcode.IDEActivityLogDomainType.BuildLog",
+ "duration": "<T>",
+ "messages": [
+  {
+   "annotations": [],
+   "category": "Target Integrity",
+   "location": {
+    "concreteTypeName": "Xcode3ProjectDocumentLocation",
+    "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%20Tests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+   },
+   "shortTitle": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "title": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "type": "error"
+  },
+  {
+   "annotations": [],
+   "category": "Target Integrity",
+   "location": {
+    "concreteTypeName": "Xcode3ProjectDocumentLocation",
+    "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+   },
+   "shortTitle": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "title": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "type": "error"
+  }
+ ],
+ "result": "failed",
+ "startTime": "<T>",
+ "subsections": [
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "ComputePackagePrebuildTargetDependencyGraph",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Compute target dependency graph for package preparation"
+  },
+  {
+   "attachments": [],
+   "domainType": "com.apple.dt.IDE.LogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Prepare packages"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "CreateBuildRequest",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Create build request"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "SendProjectDescription",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Send project description to build service"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "CreateBuildOperation",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Create build operation"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "ComputeTargetDependencyGraph",
+    "emittedOutput": "note: Building targets in dependency order\nnote: Target dependency graph (2 targets)\n    Target 'SwiftyJSON iOS Tests' in project 'SwiftyJSON'\n        ➜ Explicit dependency on target 'SwiftyJSON iOS' in project 'SwiftyJSON'\n    Target 'SwiftyJSON iOS' in project 'SwiftyJSON' (no dependencies)\n",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [
+    {
+     "annotations": [],
+     "category": "Notice",
+     "shortTitle": "Building targets in dependency order",
+     "title": "Building targets in dependency order",
+     "type": "notice"
+    },
+    {
+     "annotations": [
+      {
+       "location": null,
+       "title": "Target 'SwiftyJSON iOS Tests' in project 'SwiftyJSON'"
+      },
+      {
+       "location": null,
+       "title": "Target 'SwiftyJSON iOS' in project 'SwiftyJSON' (no dependencies)"
+      }
+     ],
+     "category": "Notice",
+     "shortTitle": "Target dependency graph (2 targets)",
+     "title": "Target dependency graph (2 targets)",
+     "type": "notice"
+    }
+   ],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Compute target dependency graph"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "GatherProvisioningInputs",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Gather provisioning inputs"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "CreateBuildDescription",
+    "emittedOutput": "Build description signature: ee4382288c7445480df14b13a3b55a80\nBuild description path: <DD>/Build/Intermediates.noindex/XCBuildData/ee4382288c7445480df14b13a3b55a80.xcbuilddata\n",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [
+    {
+     "attachments": [],
+     "commandInvocationDetails": {
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
+      "emittedOutput": "",
+      "exitCode": 0
+     },
+     "domainType": "com.apple.dt.IDE.BuildLogSection",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Discovering version info for clang"
+    },
+    {
+     "attachments": [],
+     "commandInvocationDetails": {
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
+      "emittedOutput": "",
+      "exitCode": 0
+     },
+     "domainType": "com.apple.dt.IDE.BuildLogSection",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Discovering version info for clang"
+    },
+    {
+     "attachments": [],
+     "commandInvocationDetails": {
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version",
+      "emittedOutput": "",
+      "exitCode": 0
+     },
+     "domainType": "com.apple.dt.IDE.BuildLogSection",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Discovering version info for swiftc"
+    },
+    {
+     "attachments": [],
+     "commandInvocationDetails": {
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details",
+      "emittedOutput": "",
+      "exitCode": 0
+     },
+     "domainType": "com.apple.dt.IDE.BuildLogSection",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Discovering version info for ld"
+    }
+   ],
+   "title": "Create build description"
+  }
+ ],
+ "title": "Testing project SwiftyJSON with scheme SwiftyJSON iOS"
 }

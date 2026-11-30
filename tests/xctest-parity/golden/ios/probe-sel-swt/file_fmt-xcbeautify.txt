@@ -1,0 +1,25 @@
+Test Suite 'Selected tests' started at <DATE>.
+Test Suite 'ProbeTests.xctest' started at <DATE>.
+Test Suite 'AssertionTests' started at <DATE>.
+    ✔ AssertionTests testAllPass] (<T> seconds)
+Test Suite 'AssertionTests' passed at <DATE>.
+Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'ProbeTests.xctest' passed at <DATE>.
+Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'Selected tests' passed at <DATE>.
+Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test run started.
+Suite Parameterized started
+Suite "Basics" started
+Suite Serialized started
+    ✔ first() (<T> seconds)
+    ✔ second() (<T> seconds)
+Suite Serialized passed after <T> seconds
+    ✔ freeFunction() (<T> seconds)
+    ✔ "A display name" (<T> seconds)
+Suite "Basics" passed after <T> seconds
+    [!]  Test even(n:) recorded an issue with 1 argument(s)
+    [!]  Test even(n:) recorded an issue with 1 argument(s)
+Suite Parameterized failed after <T> seconds with 2 issue(s)
+Test session results: <W>/R.xcresult
+Testing started

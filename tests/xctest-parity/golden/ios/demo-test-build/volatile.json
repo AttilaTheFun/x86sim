@@ -2,6 +2,18 @@
  "bundle_files": [
   "data_objects"
  ],
+ "file:fmt-xcbeautify": [
+  "[XCTestDemoLogicTests] Copy arm64-apple-ios-simulator.abi.json -> XCTestDemoLogicTests.abi.json",
+  "[XCTestDemoLogicTests] Copy arm64-apple-ios-simulator.swiftdoc -> XCTestDemoLogicTests.swiftdoc",
+  "[XCTestDemoTests] Write Auxiliary File XCTestDemoTests.SwiftFileList",
+  "[XCTestDemoTests] Write Auxiliary File empty-XCTestDemoTests.plist",
+  "[XCTestDemoUITests] Copy arm64-apple-ios-simulator.swiftmodule -> XCTestDemoUITests.swiftmodule",
+  "[XCTestDemoUITests] Write Auxiliary File Entitlements-Simulated.plist",
+  "[XCTestDemoUITests] Write Auxiliary File XCTestDemoUITests.hmap",
+  "[XCTestDemo] Copy arm64-apple-ios-simulator.abi.json -> XCTestDemo.abi.json",
+  "[XCTestDemo] Copy arm64-apple-ios-simulator.swiftmodule -> XCTestDemo.swiftmodule",
+  "[XCTestDemo] Copy arm64-apple-ios-simulator.swiftsourceinfo -> XCTestDemo.swiftsourceinfo"
+ ],
  "legacy": [
   "actions[title=Testing project XCTestDemo with scheme XCTestDemo].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
   "actions[title=Testing project XCTestDemo with scheme XCTestDemo].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[10].addressString",

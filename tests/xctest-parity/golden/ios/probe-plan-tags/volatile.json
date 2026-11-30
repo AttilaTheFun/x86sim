@@ -9,6 +9,38 @@
   "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text",
   "0_Test_xctp-iphone_Diagnostics/simctl_diagnostics/DiagnosticReports/siriinferenced-2026-11-30-092736.ips"
  ],
+ "file:fmt-xcbeautify": [
+  "    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6",
+  "    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2",
+  "    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)",
+  "    [!]  Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o",
+  "    ⊘ conditionallyOff() skipped (condition false)",
+  "    ⊘ disabled() skipped (not today)",
+  "    ✔ asyncPasses() (<T> seconds)",
+  "    ✔ conditionallyOn() (<T> seconds)",
+  "    ✔ tagged() (<T> seconds)",
+  "    ✔ withBug() (<T> seconds)",
+  "    ✔ withTimeLimit() (<T> seconds)",
+  "    ✖ expectThrows() (<T> seconds) 2 issue(s)",
+  "    ✖ issueRecord() (<T> seconds) 2 issue(s)",
+  "    ✖ requireBool() (<T> seconds) 1 issue(s)",
+  "    ✖ requireFails() (<T> seconds) 1 issue(s)"
+ ],
+ "file:junit-xcbeautify": [
+  "            <failure message=\"Swift testing test failed\" />",
+  "            <skipped message=\"condition false\" />",
+  "            <skipped message=\"not today\" />",
+  "        </testcase>",
+  "        <testcase classname=\"SwiftTesting\" name=\"conditionallyOff()\">",
+  "        <testcase classname=\"SwiftTesting\" name=\"conditionallyOn()\" time=\"<T>\" />",
+  "        <testcase classname=\"SwiftTesting\" name=\"currentTest()\" time=\"<T>\" />",
+  "        <testcase classname=\"SwiftTesting\" name=\"disabled()\">",
+  "        <testcase classname=\"SwiftTesting\" name=\"issueRecord()\" time=\"<T>\">",
+  "        <testcase classname=\"SwiftTesting\" name=\"passes()\" time=\"<T>\" />",
+  "        <testcase classname=\"SwiftTesting\" name=\"requireFails()\" time=\"<T>\">",
+  "        <testcase classname=\"SwiftTesting\" name=\"throwsError()\" time=\"<T>\">",
+  "        <testcase classname=\"SwiftTesting\" name=\"withTimeLimit()\" time=\"<T>\" />"
+ ],
  "insights": [
   "failureDistributionInsights[title=6 out of 16 tests tagged with fast failed].associatedTestIdentifiers[4]",
   "failureDistributionInsights[title=6 out of 16 tests tagged with fast failed].associatedTestIdentifiers[5]"
