@@ -1912,6 +1912,41 @@ class Parser:
 # ---------------------------------------------------------------------------------------------------------------------
 # Running
 
+class SwtRuns:
+    """Swift Testing's runs in a test process's event file (libsimswt, X86SIM_SWT_EVENTS), read as it grows: how many
+    started (runStarted) and ended (runEnded)."""
+
+    def __init__(self, path):
+        self.path, self.pos, self.buf = path, 0, b""
+        self.started = self.ended = 0
+
+    def poll(self):
+        if not self.path:
+            return
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self.pos)
+                b = f.read()
+        except OSError:
+            return
+        self.pos += len(b)
+        *lines, self.buf = (self.buf + b).split(b"\n")
+        for ln in lines:
+            if b'"runStarted"' not in ln and b'"runEnded"' not in ln:
+                continue
+            try:
+                k = next(iter(json.loads(ln)["event"]["kind"]), "")
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+            if k == "runStarted":
+                self.started += 1
+            elif k == "runEnded":
+                self.ended += 1
+
+    def running(self):
+        return self.started > self.ended
+
+
 class Runner:
     def __init__(self, a):
         self.a = a
@@ -2128,12 +2163,18 @@ class Runner:
             f.write(data)
         return dv(p)
 
-    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None):
+    DONE_GRACE = 20      # s after XCTest's top suite ended with no Swift Testing run: an app that stays up
+    RUN_END_GRACE = 2    # s after Swift Testing's runs ended: their last lines
+
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
-        ended, or the time is up. Returns 'done', 'exited' or 'timeout'."""
+        ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
+        after its own (issue #99): once Swift Testing's run started (`events`, libsimswt), the run is done only when
+        every run that started has ended."""
         pos, buf = 0, b""
         end = time.monotonic() + timeout
         last_alive, gone_since, done_at = 0.0, None, None
+        swt = SwtRuns(events)
         verbose, quiet = self.a["verbose"], self.a["quiet"]
         # xcodebuild prints all of a test process's output, not x86Sim's own lines (libsimshim, the translator)
         xb = bool(self.a["xcodebuild"])
@@ -2193,11 +2234,16 @@ class Runner:
                     gone_since = gone_since or now
                     if now - gone_since > 1.5:   # its last writes are in the file
                         if not b:
-                            return "done" if parser.done else "exited"
+                            swt.poll()   # (a process gone during Swift Testing's run crashed: "exited")
+                            return "done" if parser.done and not swt.running() else "exited"
                 else:
                     gone_since = None
-            if done_at and now - done_at > 20:
-                return "done"   # finished but still running (an app that stays up): stopped below
+            if done_at:
+                swt.poll()
+                if swt.running():
+                    done_at = now   # Swift Testing's run after XCTest's (no limit but the target's timeout)
+                elif now - done_at > (self.RUN_END_GRACE if swt.started else self.DONE_GRACE):
+                    return "done"   # finished but still running (an app that stays up): stopped below
             if now > end:
                 return "timeout"
             time.sleep(0.2)
@@ -2717,7 +2763,7 @@ class Runner:
                 time.sleep(1)
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as raw:
-                how = self.wait(parser, outf, self.a["timeout"], alive, raw, label,
+                how = self.wait(parser, outf, self.a["timeout"], alive, raw, label, events=swt_events,
                                 kill=(lambda: (self.spindump(pid, spin), self.simctl.request("kill", pid=pid)))
                                 if pid and pid > 0 else None,
                                 locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
@@ -2745,6 +2791,9 @@ class Runner:
                         res["planned"] = [ln.strip() for ln in f if ln.strip()]
                 except OSError:
                     pass
+            elif how == "done":
+                # stopped with a test that never ended (issue #99): failed, not left "running" beside a passing target
+                parser.finish("the test did not finish before the test process was stopped")
             if bid and how != "exited":
                 try:
                     self.simctl.request("terminate", bundle=bid)

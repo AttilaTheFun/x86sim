@@ -60,6 +60,10 @@ Rows (expected values are Xcode's, copied from the captured configurations):
      tab-indented "Target" / "Class" / "Test t()" with "(disabled)" (a class only when all its tests are), flat
      "T/C/t()" lines (no newline after the last), JSON as NSJSONSerialization pretty-prints it (sorted keys, " : ",
      an empty array as "[", blank line, "]"; "disabled" only when true)
+ 23  a hosted target's Swift Testing run after XCTest's (issue #99): Runner.wait waits past XCTest's top suite while
+     Swift Testing's run (libsimswt's runStarted, no runEnded yet) goes on, and returns soon after runEnded; a test
+     process gone during that run is "exited" (a crash), not "done"; without a Swift Testing run XCTest's end alone
+     still ends the wait
 Mutants (each must fail its row; checked by hand when the test was written):
   M1  both XCTest method forms in a run list (the old double run)          -> rows 2, 3, 5
   M2  a=[] on the class form (made Swift Testing run every test)            -> row 1
@@ -78,6 +82,7 @@ Mutants (each must fail its row; checked by hand when the test was written):
   M14 a value's children dropped / subexpressions synthesized for unlabelled children too -> row 18
   M15 strict ignored (a bare skip applied to every target) / start_error without --xcodebuild -> row 21
   M16 "disabled": false written / keys unsorted / a trailing newline on the flat list -> row 22
+  M17 the wait ending a fixed time after XCTest's end (the old stop) / a gone process "done" mid-run -> row 23
 """
 import importlib.util
 import json
@@ -773,6 +778,57 @@ class PerformanceMetrics(unittest.TestCase):
         f = {k: (v.v if hasattr(v, "v") else v) for k, v in m.f.items()}
         self.assertEqual((f["polarity"], f["maxStandardDeviation"], f["maxRegression"], f["baselineAverage"],
                           f["baselineName"], len(f["measurements"])), ("prefers smaller", "10.0", "0.1", "0.0", "", 2))
+
+
+class HostedSwiftTesting(unittest.TestCase):
+    XCT = ("Test Suite 'All tests' started at 2026-11-30 03:40:00.000.\n"
+           "Test Suite 'All tests' passed at 2026-11-30 03:40:00.010.\n")
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.out, self.events = (os.path.join(self.dir.name, n) for n in ("out", "swt.jsonl"))
+        with open(self.out, "w") as f:
+            f.write(self.XCT)
+        r = X.Runner.__new__(X.Runner)
+        r.a = {"verbose": False, "quiet": True, "xcodebuild": None}
+        r.DONE_GRACE, r.RUN_END_GRACE = 1, 0.5
+        self.r = r
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def event(self, kind):
+        with open(self.events, "a") as f:
+            f.write(json.dumps({"event": {"kind": {kind: {}}, "instant": {"absolute": 0, "since1970": 0}}}) + "\n")
+
+    def wait(self, alive=lambda: True, timeout=30):
+        import io
+        import time
+        t0 = time.monotonic()
+        how = self.r.wait(X.Parser("T"), self.out, timeout, alive, io.BytesIO(), events=self.events)
+        return how, time.monotonic() - t0
+
+    def test_row23_waits_for_run_end(self):
+        import threading
+        self.event("runStarted")
+        threading.Timer(4, self.event, ["runEnded"]).start()
+        how, took = self.wait()
+        self.assertEqual(how, "done")
+        self.assertGreaterEqual(took, 4)   # not 1 s after XCTest's end (DONE_GRACE)
+        self.assertLess(took, 8)
+
+    def test_row23_gone_mid_run_is_exited(self):
+        import time
+        self.event("runStarted")
+        t_end = time.monotonic() + 1
+        how, _ = self.wait(alive=lambda: time.monotonic() < t_end)
+        self.assertEqual(how, "exited")
+
+    def test_row23_xctest_alone(self):
+        open(self.events, "w").close()
+        how, took = self.wait()
+        self.assertEqual(how, "done")
+        self.assertLess(took, 4)
 
 
 if __name__ == "__main__":
