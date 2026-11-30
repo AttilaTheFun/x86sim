@@ -669,9 +669,16 @@ def run_linux(args, plat, scens):
     t0 = time.time()
     works = [s["work"] for s in plan["scenarios"]]
     try:
-        if not args.collect_only:
+        if args.rewrite_bundles:
+            rewrite_bundles(plan["scenarios"], env)
+        elif not args.collect_only:
             subprocess.run([sys.executable, os.path.join(HERE, "runner.py"), pf], env=env)
             say("linux runs: %.0f s" % (time.time() - t0))
+        for w, s in zip(works, scens):   # (a writer that failed: say so here, not as thousands of differences)
+            if s["bundle"] and s["action"] and not os.path.isdir(os.path.join(w, "R.xcresult")) and \
+                    os.path.isdir(os.path.join(w, "R.xcresult.x86sim")):
+                err = [ln for ln in open(os.path.join(w, "stderr.txt"), errors="replace").read().splitlines() if ln.strip()]
+                say("NO BUNDLE %s: %s" % (s["id"], err[-1] if err else "?"))
         bundles = [w for w, s in zip(works, scens) if s["bundle"] and s["action"] and os.path.isdir(os.path.join(w, "R.xcresult"))]
         for w in works:
             try:
@@ -695,6 +702,25 @@ def run_linux(args, plat, scens):
             say("stopping %s" % linux_device(plat))
             stop_phone(plat)
     return base
+
+
+def rewrite_bundles(scens, env):
+    """each scenario's R.xcresult again from its x86sim test results (R.xcresult.x86sim/results.json, the products
+    of its derived data), as x86sim test writes it"""
+    for s in scens:
+        w = s["work"]
+        rj = os.path.join(w, "R.xcresult.x86sim", "results.json")
+        if not os.path.exists(rj):
+            continue
+        shutil.rmtree(os.path.join(w, "R.xcresult"), ignore_errors=True)
+        argv = s["argv"]
+        dd = argv[argv.index("-derivedDataPath") + 1].replace("{W}", w) if "-derivedDataPath" in argv else None
+        prod = os.path.join(dd, "Build", "Products") if dd else None
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "cli/libexec/xcresult.py"), rj, os.path.join(w, "R.xcresult")]
+                           + (["--products", prod] if prod and os.path.isdir(prod) else []),
+                           capture_output=True, text=True, env=env)
+        if r.returncode:
+            say("rewrite %s: %s" % (s["id"], (r.stderr.strip().splitlines() or ["rc %d" % r.returncode])[-1]))
 
 
 SELF_CHECK = {}
@@ -838,6 +864,9 @@ def main():
     ap.add_argument("--max-lines", type=int, default=12, help="differences shown per scenario in the report")
     ap.add_argument("--inventory", action="store_true", help="INVENTORY.md's status column from the last reports")
     ap.add_argument("--builds-only", action="store_true", help="only the fixtures' shared builds (no phone, no scenario)")
+    ap.add_argument("--rewrite-bundles", action="store_true",
+                    help="write the last run's result bundles again from x86sim test's results (a writer change, "
+                         "no new run), then read and compare them")
     args = ap.parse_args()
     if args.quick:
         args_quick_limit[0] = 4   # (the self-check reads a few of Apple's bundles then)
