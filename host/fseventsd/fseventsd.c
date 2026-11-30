@@ -29,6 +29,7 @@
 //     changed item's directory is reported, with a trailing "/" and no flags;
 //   - mkdir is FS_DIRCREATED (also "created" for the client), a file created FS_CREATED, chmod FS_CHOWN (the client's
 //     ItemChangeOwner), utimes FS_INODEMETA, xattrs FS_XATTR;
+//   - a file's content change (FS_MODIFIED) is reported when the writer closes it, as XNU does (written_add below);
 //   - with a sinceWhen, the history since then comes first (one batch, coalesced per path, sorted by path), then a
 //     history-done event on the first watched path with the last replayed id (sinceWhen when there was none).
 // Watching: Linux inotify on every directory under the streams' paths (Darling processes make Linux system calls; the
@@ -120,6 +121,7 @@ static long linux_syscall3(long n, long a, long b, long c)
 #define L_FIONREAD 0x541b
 #define IN_MODIFY 0x2
 #define IN_ATTRIB 0x4
+#define IN_CLOSE_WRITE 0x8
 #define IN_MOVED_FROM 0x40
 #define IN_MOVED_TO 0x80
 #define IN_CREATE 0x100
@@ -384,7 +386,7 @@ static int add_watch(const char* path)
 	char fdpath[64];
 	snprintf(fdpath, sizeof fdpath, "/proc/self/fd/%d", fd);
 	long wd = linux_syscall3(L_INOTIFY_ADD_WATCH, ifd, (long)fdpath,
-		IN_MODIFY | IN_ATTRIB | IN_MOVED_FROM | IN_MOVED_TO | IN_CREATE | IN_DELETE | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR);
+		IN_MODIFY | IN_CLOSE_WRITE | IN_ATTRIB | IN_MOVED_FROM | IN_MOVED_TO | IN_CREATE | IN_DELETE | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR);
 	close(fd);
 	if (wd < 0) {
 		LOG("inotify_add_watch %s: %ld", path, wd);
@@ -726,6 +728,47 @@ static void overflow(void)
 	}
 }
 
+// files written since they were last closed, by inode (a rename in between keeps it): their content change is reported
+// when the writer closes them. XNU posts FSE_CONTENT_MODIFIED from vn_close of a file opened for writing that was
+// written (FWASWRITTEN), not at each write (measured on the Mac: a write, even with fsync, shows nothing until the
+// close; a close without a write, nothing). Reported at each write (inotify IN_MODIFY), the change a File Provider
+// download made reached fileproviderd while its update job still held the file (fpsim2host writes the content through
+// fileproviderd's descriptor): it took it for a change from outside ("item changed ... force fetch", where Apple's
+// simulator says "already known"), the job's post-operation lookup gave up after 3 s, and the file was fetched from the
+// extension again, with its unset date (Files: 12/31/69). Not told apart here: ftruncate, which the Mac reports at once
+// (inotify gives it as a write too).
+#define WRITTEN_MAX 4096
+static uint64_t written[WRITTEN_MAX];
+static int nwritten;
+
+static uint64_t path_ino(const char* path)
+{
+	struct stat st;
+	return lstat(path, &st) == 0 && S_ISREG(st.st_mode) ? (uint64_t)st.st_ino : 0;
+}
+
+static void written_add(uint64_t ino)
+{
+	if (!ino)
+		return;
+	for (int i = 0; i < nwritten; i++)
+		if (written[i] == ino)
+			return;
+	if (nwritten == WRITTEN_MAX) // a file kept open and written for ever: the oldest is forgotten
+		memmove(written, written + 1, --nwritten * sizeof *written);
+	written[nwritten++] = ino;
+}
+
+static int written_take(uint64_t ino)
+{
+	for (int i = 0; ino && i < nwritten; i++)
+		if (written[i] == ino) {
+			written[i] = written[--nwritten];
+			return 1;
+		}
+	return 0;
+}
+
 static void handle_inotify(char* buf, long n)
 {
 	char* movedfrom = NULL; // a directory moved away; dropped unless its IN_MOVED_TO follows
@@ -781,6 +824,9 @@ static void handle_inotify(char* buf, long n)
 			}
 		} else if (e->mask & IN_MODIFY) {
 			if (!isdir)
+				written_add(path_ino(path));
+		} else if (e->mask & IN_CLOSE_WRITE) {
+			if (!isdir && written_take(path_ino(path)))
 				raw_event(path, FS_MODIFIED | item_type(path, 0));
 		} else if (e->mask & IN_ATTRIB) {
 			// inotify doesn't say what changed. utimes sets the modification time to the change time; chmod / chown /
