@@ -446,7 +446,7 @@ dialog::backdrop { background: var(--scrim); }
 .kv.warn > span:last-child { color: var(--warn); }
 
 /* the paired device beside the screen (pairview.js): its own small live screen, its name, its buttons */
-.pairside { flex: none; display: flex; flex-direction: column; gap: 8px; align-self: center; width: clamp(96px, 26vw, 150px); }
+.pairside { flex: none; display: flex; flex-direction: column; gap: 8px; align-self: center; width: clamp(96px, 26vw, 150px); min-width: 0; }
 .pairhead { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
 .pairname { font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .pairname:hover { text-decoration: underline; }
@@ -469,3 +469,4 @@ canvas.pairscreen.watch { border-radius: 24px; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pairtag.pend { color: var(--warn); }
 @media (min-width: 761px) { .pairside { width: clamp(130px, 16vw, 240px); } }
+.pairhead { max-width: 100%; }

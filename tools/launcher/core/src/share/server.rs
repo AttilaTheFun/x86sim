@@ -506,6 +506,8 @@ impl Server {
                     "orientation": i.orientation(), "hinge": i.hinge(),
                     "ipad": i.model.contains("iPad"),
                     "pairable": crate::pairs::can_pair(i) && !crate::pool::is_template(&i.id),
+                    // its screen in points (a pair is drawn at one scale: pairview.js)
+                    "pt": [(i.screen.0 as f32 / i.scale.max(1.0)).round(), (i.screen.1 as f32 / i.scale.max(1.0)).round()],
                     "pair": active, "pairs": mine,
                     "pair_pending": crate::pairs::pending(&pairs, i, on),
                 })

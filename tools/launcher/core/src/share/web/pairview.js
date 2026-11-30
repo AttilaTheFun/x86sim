@@ -15,7 +15,7 @@
     const name = h("a", { class: "pairname", href: "#/phone/" + encodeURIComponent(p.id), title: "Open " + p.name });
     const badge = h("span", { class: "badge" });
     const tools = h("div", { class: "pairtools" });
-    const el = h("div", { class: "pairside" }, h("div", { class: "pairhead" }, name, badge), h("div", { class: "pairbody" }, wrap, tools));
+    const el = h("div", { class: "pairside" + (p.platform === "watchos" ? "" : " phonepeer") }, h("div", { class: "pairhead" }, name, badge), h("div", { class: "pairbody" }, wrap, tools));
     const send = (m) => { if (control && ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
     const icon = (c) => h("span", { class: "ic", text: c });
     function tool(c, title, down, up) {
@@ -35,7 +35,20 @@
            tool("\uE136", "Digital Crown: turn down", () => send({ t: "crown", d: 120 })), hold("side", "\uE2FA", "Side button")]
         : [hold("home", "\uE2C2", "Home"), hold("lock", "\uE2FA", "Side button")]));
     }
+    // the size the page gives the screen (CSS pixels): the pair drawn at one scale
+    let want = null;
+    function setCanvas(w, hh) {
+      want = [Math.max(40, Math.floor(w)), Math.max(40, Math.floor(hh))];
+      el.style.width = want[0] + (tools.offsetWidth || 0) + 6 + "px";
+      fit();
+    }
     function fit() {
+      if (want) {
+        canvas.style.width = want[0] + "px";
+        canvas.style.height = want[1] + "px";
+        if (typeof p.corner === "number") canvas.style.borderRadius = Math.max(2, p.corner * Math.min(want[0], want[1])) + "px";
+        return;
+      }
       const scr = p.screen || [396, 484];
       const w = fw || scr[0], hh = fh || scr[1];
       const r = el.getBoundingClientRect();
@@ -123,7 +136,10 @@
     // a much wider drawing asks for a sharper stream
     const iv = setInterval(() => { const w = wantW(); if (connW && Math.abs(w - connW) / connW > 0.33) connect(); }, 2000);
     return {
-      el, set, fit,
+      el, set, fit, setCanvas,
+      // its screen in points, and the room around the screen (tools, gap; name row)
+      pt: () => p.pt,
+      extra: () => [(tools.offsetWidth || 0) + 6, 28],
       close() { alive = false; clearInterval(iv); ro.disconnect(); if (ws) { ws.onclose = null; ws.close(); } },
     };
   }

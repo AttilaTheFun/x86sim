@@ -215,26 +215,35 @@ impl App {
             // the partner in its phone's active pair (pairs_ui.rs): its own live screen right of the tools, smaller
             let partner = self.partner(&inst).map(|p| p.1);
             let full = ui.available_size();
-            let pw = match &partner {
-                Some(p) if p.platform == "watchos" => (full.x * 0.3).clamp(170.0, 320.0),
-                Some(_) => (full.x * 0.26).clamp(170.0, 320.0),
-                None => 0.0,
+            let room = full - egui::vec2(toolbar_w(&inst.platform) + S3 + edge, 0.0);
+            // a pair is drawn at one scale (points of the device per point here), as the two devices are side by side:
+            // the watch watch-sized next to its iPhone, whichever page it is
+            let (avail, pw, ph) = match &partner {
+                None => (room, 0.0, 0.0),
+                Some(p) => {
+                    let pt = |i: &instance::Instance| egui::vec2(i.screen.0 as f32, i.screen.1 as f32) / i.scale.max(1.0);
+                    let (me, other) = (pt(&inst), pt(p));
+                    // bezels (10 a side), the partner's name row and its crown edge, the gap between them
+                    let other_extra = egui::vec2(20.0 + if p.platform == "watchos" { 16.0 } else { 0.0 }, 20.0 + 30.0);
+                    let rw = room.x - S4 - 20.0 - other_extra.x;
+                    let rh = room.y - 20.0;
+                    let k = (rw / (me.x + other.x)).min(rh / me.y).min((rh - 30.0) / other.y).max(0.05);
+                    let o = other * k + other_extra;
+                    (me * k + egui::vec2(20.0, 20.0), o.x, o.y)
+                }
             };
-            let ph = match &partner {
-                Some(p) if p.platform == "watchos" => (full.y * 0.5).max(200.0),
-                _ => (full.y * 0.75).max(260.0),
-            };
-            let avail = full - egui::vec2(toolbar_w(&inst.platform) + S3 + edge + if pw > 0.0 { pw + S4 } else { 0.0 }, 0.0);
             let rid = egui::Id::unique(("screen-row", id));
             let w: f32 = ui.data(|d| d.get_temp(rid)).unwrap_or(avail.x);
+            // the row's height: the taller of the two (each centred in it)
+            let hh = avail.y.max(ph);
             // a watch at the phone's left, a phone at the watch's right
             let partner_left = partner.as_ref().is_some_and(|p| p.platform == "watchos");
             let r = ui.horizontal_top(|ui| {
                 ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
                 let start = ui.cursor().min.x;
                 if let (true, Some(p)) = (partner_left, &partner) {
-                    ui.allocate_ui_with_layout(egui::vec2(pw, avail.y), egui::Layout::top_down(egui::Align::Min), |ui| {
-                        ui.add_space(((avail.y - ph) / 2.0).max(0.0));
+                    ui.allocate_ui_with_layout(egui::vec2(pw, hh), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.add_space(((hh - ph) / 2.0).max(0.0));
                         self.partner_screen(ui, p, egui::vec2(pw, ph));
                     });
                     ui.add_space(S4);
@@ -244,7 +253,10 @@ impl App {
                 // middle) button, or Alt, turns and zooms it
                 let ctx = ui.ctx().clone();
                 let three_d = live && self.duo(id, &ctx).is_some();
-                let case = if three_d {
+                let dm = ((hh - avail.y) / 2.0).max(0.0);
+                let case = ui.vertical(|ui| {
+                    ui.add_space(dm);
+                    if three_d {
                     if let Some(v) = self.viewer(id) {
                         v.shared.mode.store(viewer::OFF, std::sync::atomic::Ordering::Relaxed);
                     }
@@ -279,7 +291,9 @@ impl App {
                         crate::axinspect_ui::overlay(ui, &inst, r.shrink(10.0));
                     }
                     r
-                };
+                    }
+                })
+                .inner;
                 // Platforms 1: a watch's crown and side button stand off its case's right edge, as on the watch
                 if let (true, Some(case)) = (watch, case) {
                     ui.add_space(edge);
@@ -289,8 +303,8 @@ impl App {
                 self.screen_toolbar(ui, id, live);
                 if let (false, Some(p)) = (partner_left, &partner) {
                     ui.add_space(S4);
-                    ui.allocate_ui_with_layout(egui::vec2(pw, avail.y), egui::Layout::top_down(egui::Align::Min), |ui| {
-                        ui.add_space(((avail.y - ph) / 2.0).max(0.0));
+                    ui.allocate_ui_with_layout(egui::vec2(pw, hh), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.add_space(((hh - ph) / 2.0).max(0.0));
                         self.partner_screen(ui, p, egui::vec2(pw, ph));
                     });
                 }

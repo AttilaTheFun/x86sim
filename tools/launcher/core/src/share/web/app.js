@@ -422,7 +422,18 @@ function phoneView(id) {
     const r = stage.getBoundingClientRect(), m = innerWidth <= 760 ? 28 : 64;
     // the tool column beside the screen takes its width and the gap, the paired device beside it too
     const tw = (tools.offsetWidth ? tools.offsetWidth + 14 : 0) + (pv && pv.el.offsetWidth ? pv.el.offsetWidth + 14 : 0);
-    const s = Math.min((r.width - m - tw) / w, (r.height - m) / hh);
+    let s = Math.min((r.width - m - tw) / w, (r.height - m) / hh);
+    // a pair at one scale (points of the device per CSS pixel), as the two devices side by side: the watch
+    // watch-sized beside its iPhone, whichever page it is
+    if (pv && Array.isArray(info?.pt) && Array.isArray(pv.pt())) {
+      let me = info.pt;
+      if ((w > hh) !== (me[0] > me[1])) me = [me[1], me[0]];
+      const ot = pv.pt(), extra = pv.extra();
+      const rw = r.width - m - (tools.offsetWidth ? tools.offsetWidth + 14 : 0) - 14 - extra[0];
+      const k = Math.max(0.05, Math.min(rw / (me[0] + ot[0]), (r.height - m) / me[1], (r.height - m - extra[1]) / ot[1]));
+      pv.setCanvas(ot[0] * k, ot[1] * k);
+      s = k * me[0] / w;
+    }
     const cw = Math.max(50, Math.floor(w * s)), ch = Math.max(50, Math.floor(hh * s));
     canvas.style.width = cw + "px";
     canvas.style.height = ch + "px";
