@@ -821,8 +821,8 @@ fi
 ENVS=$(sed 's/^/"/; s/$/"/' "$D/sim.env" | tr '\n' ' ')
 ENVS="$ENVS ${A64_ENV:-}"   # A64_ENV: extra K=V for launchd_sim (e.g. X86SIM_A64_TRACE=1)
 # stop only this prefix's container. Its launchers (darling shell, and the `timeout` that holds the mDNSResponder
-# link) are found by their command line (this device's path, this state dir, or tests/arm64/run.sh's a64home), so
-# the x86_64 container's are never touched. Then darling shutdown, then a sweep of what it misses: darling shutdown
+# link) are found by their command line (this device's path, this state dir, or tests/arm64/run.sh's a64home in this
+# prefix: prefix-launchers.sh), so the x86_64 container's and the AOT builders' are never touched. Then darling shutdown, then a sweep of what it misses: darling shutdown
 # SIGKILLs darlingserver and the first entry of /proc/<darlingserver>/task/<main>/children only, and launchd is often
 # not a child of the main thread (or the entry is another process), so launchd -- pid 1 of the container's pid
 # namespace -- survived, reparented to the session's subreaper, with every daemon and app of the old boot under it.
@@ -841,15 +841,11 @@ prefix_procs() {
 		esac
 	done
 }
+. "$X/cli/libexec/arm64/prefix-launchers.sh"
 stop_prefix() {
-	local pids="" d p i left
-	for d in /proc/[0-9]*; do
-		p=${d#/proc/}
-		[ -r "$d/cmdline" ] || continue
-		tr '\0' '\n' < "$d/cmdline" 2>/dev/null | grep -qxF "$X86SIM_DARLING" || continue
-		tr '\0' '\n' < "$d/cmdline" 2>/dev/null | grep -q -e "$D/" -e "$ST/" -e "/a64home" && pids="$pids $p"
-	done
-	if [ -n "$pids" ]; then
+	local pids d p i left
+	pids=$(prefix_launchers "$X86SIM_DARLING" "$D" "$ST" "$DPREFIX" | tr '\n' ' ')
+	if [ -n "${pids// }" ]; then
 		kill -9 $pids 2>/dev/null
 		# the setuid darling launchers (real uid 0) refuse the user's signal; they exit with their container
 		x86sim_sudo -n kill -9 $pids 2>/dev/null </dev/null

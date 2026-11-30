@@ -1492,6 +1492,14 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     // it: two builds at once (two runtimes, or before the cache dir lock, two phones' app installs) killed each other's
     // builders ("only 0 of 1 chunks finished"). One build at a time per prefix.
     let prefix_lock = if jobs.iter().any(|j| !j.chunks.is_empty()) { Some(Lock::acquire(&prefix_lock_path(cfg), "the builders' test prefix")?) } else { None };
+    if prefix_lock.is_some() {
+        // 2026-11-29: a darlingserver left without its .init.pid (its launcher killed while it started the container)
+        // made every builder refuse to start ("only 0 of 1 chunks finished"). With the lock held nobody else is
+        // starting this prefix: stop it (by its pid) and say so.
+        if let Some(note) = free_test_prefix(&cfg.test_prefix, std::time::Duration::from_secs(15))? {
+            eprintln!("x86sim-aot: {note}");
+        }
+    }
     let mut children: Vec<(Child, PathBuf, usize)> = vec![];
     for (i, j) in jobs.iter().enumerate() {
         if j.chunks.is_empty() {
@@ -1542,8 +1550,14 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                 Ok(())
             });
         }
-        children.push((cmd.spawn().context("starting a builder")?, pp, i));
-        std::thread::sleep(std::time::Duration::from_millis(1500)); // the first one starts the container
+        let mut child = cmd.spawn().context("starting a builder")?;
+        if children.is_empty() {
+            // the first one starts the container. A second builder started while the first one's darlingserver had
+            // not written .init.pid yet found a server without one and refused to start ("retry shortly"): the others
+            // start once it has (a fixed 1.5 s was too short on a loaded host).
+            wait_test_prefix_up(&cfg.test_prefix, &mut child, std::time::Duration::from_secs(120));
+        }
+        children.push((child, pp, i));
     }
 
     // follow the workers' progress files
@@ -1759,6 +1773,120 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
 pub fn shutdown_test_prefix(cfg: &Config) {
     let darling = repo_root().join("darling-prefix/bin/darling");
     let _ = Command::new(darling).arg("shutdown").env("DPREFIX", &cfg.test_prefix).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    // `darling shutdown` waits for the server it names in .init.pid; one without a valid .init.pid it does not see:
+    // the next build (any runtime: they share the prefix) would refuse to start. End that one too.
+    match free_test_prefix(&cfg.test_prefix, std::time::Duration::ZERO) {
+        Ok(Some(note)) => eprintln!("x86sim-aot: {note}"),
+        Ok(None) => {}
+        Err(e) => eprintln!("x86sim-aot: {e:#}"),
+    }
+}
+
+/// The pids of this user's darlingservers for `prefix` (comm `darlingserver`, the argument after the server's own
+/// path is the prefix: what Darling's launcherFindPrefixServer matches).
+fn prefix_servers(prefix: &Path) -> Vec<i32> {
+    use std::os::unix::fs::MetadataExt;
+    let uid = unsafe { libc::getuid() };
+    let want = prefix.as_os_str().as_encoded_bytes();
+    let mut out = vec![];
+    let Ok(rd) = std::fs::read_dir("/proc") else { return out };
+    for e in rd.flatten() {
+        let Some(pid) = e.file_name().to_str().and_then(|n| n.parse::<i32>().ok()) else { continue };
+        let d = e.path();
+        if std::fs::read_to_string(d.join("comm")).ok().as_deref().map(str::trim) != Some("darlingserver") {
+            continue;
+        }
+        if std::fs::metadata(&d).map(|m| m.uid()).ok() != Some(uid) && proc_real_uid(&d) != Some(uid) {
+            continue;
+        }
+        let Ok(cmd) = std::fs::read(d.join("cmdline")) else { continue };
+        let args: Vec<&[u8]> = cmd.split(|&b| b == 0).collect();
+        let Some(k) = args.iter().position(|a| a.rsplit(|&b| b == b'/').next() == Some(b"darlingserver")) else { continue };
+        if args.get(k + 1) == Some(&want) && !proc_is_zombie(&d) {
+            out.push(pid);
+        }
+    }
+    out
+}
+
+fn proc_real_uid(d: &Path) -> Option<u32> {
+    let s = std::fs::read_to_string(d.join("status")).ok()?;
+    s.lines().find_map(|l| l.strip_prefix("Uid:"))?.split_whitespace().next()?.parse().ok()
+}
+
+fn proc_is_zombie(d: &Path) -> bool {
+    std::fs::read_to_string(d.join("status")).is_ok_and(|s| s.lines().any(|l| l.starts_with("State:") && l.contains('Z')))
+}
+
+fn init_pid(prefix: &Path) -> Option<i32> {
+    std::fs::read_to_string(prefix.join(".init.pid")).ok()?.trim().parse().ok()
+}
+
+/// A darlingserver of the builders' test prefix that its .init.pid does not name: Darling refuses to start another
+/// one ("darlingserver N is still running for <prefix> but its .init.pid is missing or invalid"), so every builder of
+/// every runtime failed until it was gone. Call with the prefix lock held (nobody else may be starting the prefix):
+/// waits up to `grace` for a server being started outside the lock to write .init.pid, then stops the ones that did
+/// not (SIGKILL by pid, as `darling shutdown` does, and waits until they are gone). Returns what it did; an error
+/// only when a server cannot be stopped, naming it.
+fn free_test_prefix(prefix: &Path, grace: std::time::Duration) -> Result<Option<String>> {
+    let t0 = std::time::Instant::now();
+    let stray = loop {
+        let ip = init_pid(prefix);
+        let stray: Vec<i32> = prefix_servers(prefix).into_iter().filter(|&p| Some(p) != ip).collect();
+        if stray.is_empty() {
+            return Ok(None);
+        }
+        if t0.elapsed() >= grace {
+            break stray;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    };
+    for &p in &stray {
+        unsafe {
+            libc::kill(p, libc::SIGKILL);
+        }
+    }
+    let t1 = std::time::Instant::now();
+    loop {
+        let left: Vec<i32> = prefix_servers(prefix).into_iter().filter(|p| stray.contains(p)).collect();
+        if left.is_empty() {
+            break;
+        }
+        if t1.elapsed() > std::time::Duration::from_secs(10) {
+            bail!(
+                "darlingserver {} of the builders' test prefix {} has no .init.pid and does not exit on SIGKILL: stop it (kill -9 {}, or DPREFIX={} darling shutdown) and start again",
+                left.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(", "),
+                prefix.display(),
+                left.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(" "),
+                prefix.display()
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    // the container's launchd may have outlived its server: `darling shutdown` ends that one (launcherFindOrphanedInit)
+    let darling = repo_root().join("darling-prefix/bin/darling");
+    if darling.exists() && !cfg!(test) {
+        let _ = Command::new(darling).arg("shutdown").env("DPREFIX", prefix).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
+    Ok(Some(format!(
+        "stopped darlingserver {} of {}: it was running without a valid .init.pid (its launcher had been killed while it started)",
+        stray.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(", "),
+        prefix.display()
+    )))
+}
+
+/// Waits until the first builder's container is up (.init.pid names a running darlingserver of the prefix), the
+/// builder exits, or `max` passes; the other builders then join that container instead of racing its start.
+fn wait_test_prefix_up(prefix: &Path, first: &mut Child, max: std::time::Duration) {
+    let t0 = std::time::Instant::now();
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    while t0.elapsed() < max {
+        if init_pid(prefix).is_some_and(|ip| prefix_servers(prefix).contains(&ip)) || !matches!(first.try_wait(), Ok(None)) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    eprintln!("x86sim-aot: the first builder's container of {} was not up after {} s: starting the others anyway", prefix.display(), max.as_secs());
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2068,6 +2196,81 @@ fn builder_exe(runtime_root: &Path) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // 2026-11-29: a phone boot killed an AOT builder's `darling shell` while it started the test prefix; its
+    // darlingserver ran on without .init.pid and every later build refused to start. A stand-in server (a script named
+    // darlingserver: comm and argument as the real one's) with and without a valid .init.pid.
+    // Manual check against a real Darling prefix (hold its .aot-lock): X86SIM_STRAY_PREFIX=<prefix> cargo test -p
+    // x86sim-core --lib stray_server_real -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn stray_server_real() {
+        let prefix = PathBuf::from(std::env::var("X86SIM_STRAY_PREFIX").expect("X86SIM_STRAY_PREFIX"));
+        println!("servers before: {:?}, .init.pid {:?}", prefix_servers(&prefix), init_pid(&prefix));
+        println!("{:?}", free_test_prefix(&prefix, std::time::Duration::from_secs(2)));
+        println!("servers after: {:?}", prefix_servers(&prefix));
+    }
+
+    #[test]
+    fn stray_test_prefix_server_is_stopped() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::process::ExitStatusExt;
+        let t = std::env::temp_dir().join(format!("x86sim-aot-stray-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let prefix = t.join("a64testprefix");
+        std::fs::create_dir_all(&prefix).unwrap();
+        let server = t.join("darlingserver");
+        std::fs::write(&server, "#!/bin/sh\nwhile :; do sleep 0.2; done\n").unwrap();
+        std::fs::set_permissions(&server, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let start = || {
+            let c = Command::new(&server).args([prefix.as_os_str(), "1000".as_ref(), "1000".as_ref(), "4".as_ref(), "0".as_ref()]).spawn().unwrap();
+            let t0 = std::time::Instant::now();
+            while !prefix_servers(&prefix).contains(&(c.id() as i32)) {
+                assert!(t0.elapsed().as_secs() < 5, "stand-in server not found");
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            c
+        };
+
+        // named by .init.pid: a running container, left alone
+        let mut up = start();
+        std::fs::write(prefix.join(".init.pid"), up.id().to_string()).unwrap();
+        assert!(free_test_prefix(&prefix, std::time::Duration::ZERO).unwrap().is_none());
+        assert!(up.try_wait().unwrap().is_none());
+        let _ = up.kill();
+        let _ = up.wait();
+
+        // no .init.pid: waits the grace (a start in progress may still write it), then stops it by pid
+        std::fs::remove_file(prefix.join(".init.pid")).unwrap();
+        let mut stray = start();
+        let t0 = std::time::Instant::now();
+        let note = free_test_prefix(&prefix, std::time::Duration::from_millis(500)).unwrap().expect("stray server stopped");
+        assert!(t0.elapsed() >= std::time::Duration::from_millis(500));
+        assert!(note.contains(&stray.id().to_string()), "{note}");
+        assert!(stray.wait().unwrap().signal() == Some(libc::SIGKILL));
+        assert!(prefix_servers(&prefix).is_empty());
+
+        // .init.pid naming another (dead) process: still stray
+        std::fs::write(prefix.join(".init.pid"), "1").unwrap();
+        let mut stray = start();
+        assert!(free_test_prefix(&prefix, std::time::Duration::ZERO).unwrap().is_some());
+        let _ = stray.wait();
+
+        // a server written into .init.pid during the grace (another start finishing): left alone
+        std::fs::remove_file(prefix.join(".init.pid")).unwrap();
+        let mut late = start();
+        let (pf, id) = (prefix.join(".init.pid"), late.id());
+        let w = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            std::fs::write(pf, id.to_string()).unwrap();
+        });
+        assert!(free_test_prefix(&prefix, std::time::Duration::from_secs(5)).unwrap().is_none());
+        w.join().unwrap();
+        assert!(late.try_wait().unwrap().is_none());
+        let _ = late.kill();
+        let _ = late.wait();
+        let _ = std::fs::remove_dir_all(&t);
+    }
 
     #[test]
     fn pool_clash_leaves_the_chunk_out() {
