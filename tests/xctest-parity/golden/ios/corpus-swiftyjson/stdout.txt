@@ -25,18 +25,18 @@ GatherProvisioningInputs
 
 CreateBuildDescription
 
-ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
 
-ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
 
-Build description signature: ee4382288c7445480df14b13a3b55a80
-Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/ee4382288c7445480df14b13a3b55a80.xcbuilddata
-<SRC>/SwiftyJSON.xcodeproj: error: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS Tests' from project 'SwiftyJSON')
+Build description signature: fb4d0c854e0fb63f21c27089b7c8e110
+Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/fb4d0c854e0fb63f21c27089b7c8e110.xcbuilddata
 <SRC>/SwiftyJSON.xcodeproj: error: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS' from project 'SwiftyJSON')
+<SRC>/SwiftyJSON.xcodeproj: error: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS Tests' from project 'SwiftyJSON')
 
 Test session results, code coverage, and logs:
 	<W>/R.xcresult

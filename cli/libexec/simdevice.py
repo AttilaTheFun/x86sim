@@ -633,6 +633,49 @@ def device_plist(dev, i, st):
                            "runtimePolicy": "System", "state": st})
 
 
+DEVICE_SDKS = (("appletvos", "AppleTVOS", "tvos", "com.apple.platform.appletvos"),
+               ("iphoneos", "iPhoneOS", "ios", "com.apple.platform.iphoneos"),
+               ("watchos", "WatchOS", "watchos", "com.apple.platform.watchos"),
+               ("xros", "XROS", "xros", "com.apple.platform.xros"))
+
+
+def runtime_match_list():
+    """simctl runtime match list -v's text: each device SDK of the Darwin SDK bundle and the runtime its builds run
+    on here (the newest installed runtime of its platform)"""
+    bundle = None
+    for base in (os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), os.path.expanduser("~")):
+        for sub in ("swiftpm/swift-sdks/darwin.artifactbundle", ".swiftpm/swift-sdks/darwin.artifactbundle"):
+            if os.path.isdir(os.path.join(base, sub)):
+                bundle = bundle or os.path.join(base, sub)
+    rts = {}
+    for d in sorted(os.listdir(os.path.join(ROOT, "runtimes"))) if os.path.isdir(os.path.join(ROOT, "runtimes")) else []:
+        m = re.match(r"([a-z]+)-([0-9.]+)-([0-9A-Za-z]+)-arm64$", d)
+        if m and os.path.isdir(os.path.join(ROOT, "runtimes", d, "RuntimeRoot")):
+            rts.setdefault(m[1], []).append((tuple(int(x) for x in m[2].split(".")), m[2], m[3]))
+    known, evals = [], []
+    for canon, pdir, plat, pid in DEVICE_SDKS:
+        sdks = sorted(glob.glob(os.path.join(bundle or "/nonexistent", "Developer/Platforms/%s.platform/Developer/SDKs/%s[0-9]*.sdk" % (pdir, pdir))))
+        if not sdks:
+            continue
+        sdk = sdks[-1]
+        try:
+            sv = plistlib.load(open(os.path.join(sdk, "System/Library/CoreServices/SystemVersion.plist"), "rb"))
+        except (OSError, ValueError, plistlib.InvalidFileException):
+            sv = {}
+        ver = re.search(r"([0-9.]+)\.sdk$", sdk).group(1)
+        name = canon + ver
+        known.append(name)
+        build = sv.get("ProductBuildVersion", "")
+        best = max(rts.get(plat, []), default=None)
+        chosen = "%s %s (%s - %s) - com.apple.CoreSimulator.SimRuntime.%s-%s" % (
+            PLATFORMS[plat], best[1], best[1], best[2], RT_NAMES[plat], best[1].replace(".", "-")) if best else "(null)"
+        evals.append("%s:\n    SDK Version: %s\n    SDK Build: %s\n    SDK Directory: %s\n    Platform: %s\n"
+                     "    Chosen Runtime: %s\n        User Override: (null)\n        Preferred: (null)\n"
+                     "        Default: %s\n" % (name, ver, build, sdk, pid, chosen, build))
+    return ("== Known SDKs ==\n%s\n\n== Preferred Build Map ==\n(None)\n\n\n== User Overrides ==\n(None)\n\n\n"
+            "== Evaluation Results ==\n%s" % ("".join("    %s\n" % k for k in known), "\n".join(evals))).encode()
+
+
 def gather(sink, pick, devs=None, scan=None, note=print, left=None, archive=True):
     """Apple's simctl diagnose files of the devices pick into sink (put(rel, bytes), file(rel, src))"""
     scan = scan or proc_scan()
@@ -682,6 +725,7 @@ def gather(sink, pick, devs=None, scan=None, note=print, left=None, archive=True
         sink.put("xcode_version.log", capture([os.path.join(fork, "xcodebuild"), "-version"], left) +
                  b"\n" + capture([os.path.join(fork, "xcodebuild"), "-showsdks"], left))
     sink.put("simctl_list.log", capture([sys.executable, os.path.join(HERE, "arm64/device-a64.py"), "list"], left))
+    sink.put("simctl_runtime_match_list.log", runtime_match_list())
     sink.put("simctl_runtime_list.log", capture([sys.executable, os.path.join(HERE, "arm64/device-a64.py"), "runtimes"], left))
     lg = os.path.join(VAR, "launcher.log")
     if os.path.isfile(lg):

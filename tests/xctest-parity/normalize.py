@@ -38,8 +38,6 @@ TEXT_MASKS = [
     ("ide-elapsed", re.compile(r"\b\d+\.\d+ elapsed\b"), "<T> elapsed"),
     ("ide-sec", re.compile(r"(\+?)\d+\.\d+ sec\b"), r"\1<T> sec"),
     # the simulator runtime's install location (Apple: a cryptex mount with a random suffix; x86Sim: runtimes/)
-    ("runtime-root", re.compile(r"(?:/private)?/var/run/com\.apple\.security\.cryptexd/mnt/com\.apple\.[A-Za-z]+\.SimulatorRuntime-v[\d.]+\.[A-Za-z0-9]+/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/RuntimeRoot"), "<RUNTIMEROOT>"),
-    ("runtime-root-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"']*?/runtimes/[a-z]+-[\d.]+-[A-Za-z0-9]+-arm64/(?:extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/)?RuntimeRoot"), "<RUNTIMEROOT>"),
     # XCTest's session log names: Session-<Target>-<date>_<time>-<random>.log
     ("session-log", re.compile(r"(Session-[^/]*-)\d{4}-\d\d-\d\d_\d{6}-[A-Za-z0-9]{6}"), r"\1<DATE>-<RAND>"),
     # process and thread ids
@@ -68,10 +66,12 @@ VAR_KEYS = {
 
 # masks applied before each side's path tokens (they name a path inside a root that has its own token, <HOME>)
 PRE_MASKS = [
+    ("runtime-root", re.compile(r"(?:/private)?/var/run/com\.apple\.security\.cryptexd/mnt/com\.apple\.[A-Za-z]+\.SimulatorRuntime-v[\d.]+\.[A-Za-z0-9]+/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/RuntimeRoot"), "<RUNTIMEROOT>"),
+    ("runtime-root-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"':]*?/runtimes/[a-z]+-[\d.]+-[A-Za-z0-9]+-arm64/(?:extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/[^/]+\.simruntime/Contents/Resources/)?RuntimeRoot"), "<RUNTIMEROOT>"),
     # Xcode's simulator platforms (Apple: inside Xcode.app; x86Sim: x86sim test's arm64 copy of the SDK's, and the
     # Darwin SDK bundle's), where the xctest agent, XCTRunner.app and the test frameworks are taken from
     ("platforms", re.compile(r"/Applications/Xcode[^/\s\"']*\.app/Contents/Developer/Platforms(?=/)"), "<PLATFORMS>"),
-    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"']*?/(?:xctest/platforms|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
+    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"':]*?/(?:xctest/platforms|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
 ]
 
 
@@ -161,7 +161,9 @@ def lines(text, ctx):
 # per artifact
 
 def _legacy_plain(o):
-    """xcresulttool's legacy JSON ({"_type": .., "_value": ..}) as plain JSON, the type kept as "_t" """
+    """xcresulttool's legacy JSON ({"_type": .., "_value": ..}) as plain JSON, the type kept as "_t"; an issue's call
+    stack as its symbolicated frames (the test's own: function, file, line) and "callStackFrames", how many frames
+    it has (the others are only addresses, this run's; how many there are depends on the machine)"""
     if isinstance(o, dict):
         if "_value" in o and set(o) <= {"_type", "_value"}:
             return o["_value"]
@@ -171,6 +173,10 @@ def _legacy_plain(o):
         t = (o.get("_type") or {}).get("_name")
         if t:
             out["_t"] = t
+        if isinstance(out.get("callStack"), list):
+            frames = out["callStack"]
+            out["callStack"] = [f for f in frames if isinstance(f, dict) and f.get("symbolInfo")]
+            out["callStackFrames"] = str(len(frames))
         return out
     if isinstance(o, list):
         return [_legacy_plain(x) for x in o]
@@ -228,6 +234,9 @@ def normalize(raw, ctx):
         out["file:" + name] = lines(text, ctx)
     if raw.get("products") is not None:
         out["products"] = mask_json(raw["products"], ctx)
+        dd = out["products"].get("derived_data") if isinstance(out["products"], dict) else None
+        if isinstance(dd, list):   # (the derived data's entries as a set: one missing does not shift the others)
+            out["products"]["derived_data"] = {n: "present" for n in dd}
     c = raw.get("collected")
     if c is None:
         return out

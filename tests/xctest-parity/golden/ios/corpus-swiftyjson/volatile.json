@@ -1,23 +1,40 @@
 {
  "build_results": [
+  "errors[1].message",
   "errors[1].sourceURL",
+  "errors[2].message",
   "errors[2].sourceURL"
+ ],
+ "file:fmt-xcbeautify": [
+  "<SRC>/SwiftyJSON.xcodeproj: error: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS' from project 'SwiftyJSON')",
+  "<SRC>/SwiftyJSON.xcodeproj: error: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS Tests' from project 'SwiftyJSON')",
+  "[x] <SRC>/SwiftyJSON.xcodeproj: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS' from project 'SwiftyJSON')",
+  "[x] <SRC>/SwiftyJSON.xcodeproj: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS Tests' from project 'SwiftyJSON')"
  ],
  "legacy": [
   "actions[title=Testing project SwiftyJSON with scheme SwiftyJSON iOS].buildResult.issues.errorSummaries[0].documentLocationInCreatingWorkspace.url",
+  "actions[title=Testing project SwiftyJSON with scheme SwiftyJSON iOS].buildResult.issues.errorSummaries[0].message",
   "actions[title=Testing project SwiftyJSON with scheme SwiftyJSON iOS].buildResult.issues.errorSummaries[1].documentLocationInCreatingWorkspace.url",
+  "actions[title=Testing project SwiftyJSON with scheme SwiftyJSON iOS].buildResult.issues.errorSummaries[1].message",
   "issues.errorSummaries[0].documentLocationInCreatingWorkspace.url",
-  "issues.errorSummaries[1].documentLocationInCreatingWorkspace.url"
+  "issues.errorSummaries[0].message",
+  "issues.errorSummaries[1].documentLocationInCreatingWorkspace.url",
+  "issues.errorSummaries[1].message"
  ],
  "log_build": [
+  "messages#order",
   "messages[title=The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x.].location.url",
   "messages[title=The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x.].location.url",
   "subsections[title=Create build description].commandInvocationDetails.emittedOutput"
  ],
+ "stderr": [
+  "\tThe iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x."
+ ],
  "stdout": [
-  "Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/90bbf8c9ef0f7f5eb9bf1ac9fbf71288.xcbuilddata",
-  "Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/ee4382288c7445480df14b13a3b55a80.xcbuilddata",
-  "Build description signature: 90bbf8c9ef0f7f5eb9bf1ac9fbf71288",
-  "Build description signature: ee4382288c7445480df14b13a3b55a80"
+  "<SRC>/SwiftyJSON.xcodeproj: error: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'SwiftyJSON iOS Tests' from project 'SwiftyJSON')",
+  "Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/a5ac441c5b37b4fdd3b087d8e0ff3a72.xcbuilddata",
+  "Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/fb4d0c854e0fb63f21c27089b7c8e110.xcbuilddata",
+  "Build description signature: a5ac441c5b37b4fdd3b087d8e0ff3a72",
+  "Build description signature: fb4d0c854e0fb63f21c27089b7c8e110"
  ]
 }

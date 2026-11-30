@@ -5,7 +5,8 @@
 // thrown (libXCTestSwiftSupport's swift_willThrow hook) and no location; Xcode reports the throwing line of the test
 // method (XCTestDemoTests.swift:35), which XCTest here cannot find ("<unknown>:0" in the log). With
 // X86SIM_SWT_ISSUES=<file> (set by xctest.py), -[XCTestCase recordIssue:] first writes each issue as one JSON line,
-// {"test": "-[Class test]", "message": ..., "file", "line" (when located), "frames": [["<image path>", <offset>,
+// {"test": "-[Class test]", "message": ..., "error": {"domain", "code"} (a thrown error's), "file", "line" (when
+// located), "frames": [["<image path>", <offset>,
 // <address>], ...]}; xctest.py symbolicates the frames on Linux (llvm-symbolizer + the test bundle's debug info),
 // locates an issue without a location at the first frame in the test bundle, and keeps the frames as its call stack.
 // Expected failures (XCTExpectFailure): XCTest's log names only the file (no directory), so the observation center's
@@ -64,6 +65,14 @@ static void iss_write(id self, id issue, id expected)
 		iss_str(f, iss_cstr(iss_msg(self, "name")));
 		fputs(",\"message\":", f);
 		iss_str(f, iss_cstr(iss_msg(issue, "compactDescription")));
+		// the error a thrown failure carries (XCTIssue.associatedError): Xcode keeps its domain and code
+		id err = class_respondsToSelector(object_getClass(issue), sel_registerName("associatedError"))
+		         ? iss_msg(issue, "associatedError") : NULL;
+		if (err) {
+			fputs(",\"error\":{\"domain\":", f);
+			iss_str(f, iss_cstr(iss_msg(err, "domain")));
+			fprintf(f, ",\"code\":%ld}", ((long (*)(id, SEL)) objc_msgSend)(err, sel_registerName("code")));
+		}
 		if (expected) {
 			const char* why = iss_cstr(iss_msg(expected, "failureReason"));
 			fputs(",\"expected\":true,\"reason\":", f);

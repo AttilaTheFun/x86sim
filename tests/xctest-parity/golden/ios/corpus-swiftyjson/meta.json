@@ -7,7 +7,7 @@
   "-destination",
   "platform=iOS Simulator,name=xctp-iphone",
   "-derivedDataPath",
-  "<BASE>/dd/ios/swiftyjson-3d2544101a03-none",
+  "<W>/dd",
   "-resultBundlePath",
   "<W>/R.xcresult"
  ],
@@ -16,7 +16,7 @@
  "fixture": "swiftyjson",
  "fixture_hash": "3d2544101a03",
  "macos": "27.0 (26A428)",
- "normalizer": "9a9878e46733",
+ "normalizer": "876c4b19b2cc",
  "platform": "ios",
  "refreshed": "2026-11-30",
  "runtime": "iOS 27.2 (24B8117)",

@@ -227,11 +227,17 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   timesync boot records; Apple's `log show --archive` reads it), `launchd_state.log` (the runtime's `launchctl
   dumpstate`), `io_enumerate.log`, `hostLaunchd_state.log` (the Linux process running its `launchd_sim`),
   `launchd_bootstrap.plist` and `logs`; then the host's and x86Sim's versions, the device set, `simctl list`, the
-  runtimes, x86Sim's device service log as `CoreSimulator.log`, and the devices' crash reports as `DiagnosticReports`
+  runtimes and which one each SDK's builds run on, x86Sim's device service log as `CoreSimulator.log`, and the devices' crash reports as `DiagnosticReports`
   (Apple's are every report the Mac kept). `never` leaves it out. x86Sim has nothing to gather for five of Apple's
   files: `SharedWebCredentialsState.txt` and `lsaw.csstoredump` (CoreSimulator asks the device's `swcd` and `lsd` for
   them through host-side SPI; the runtime has no tool that writes them), `dyld_cache_logs` (no simulator dyld cache is
   built), `simdiskimaged.log` (no runtime disk images) and `Simulator.log` (Simulator.app's own log).
+- **Derived data**: the build leaves Xcode's folders (`Build/`, `CompilationCache.noindex`, `ModuleCache.noindex`,
+  `SDKExplicitPrecompiledModules`, `Logs/Build|Launch|Localization|Package|Test`, `info.plist`), not four of
+  Xcode's own files: the build's `Logs/Build/<UUID>.xcactivitylog` with its `LogStoreManifest.plist` (Swift Build on
+  Linux writes no activity log; the result bundle has the build log), `Index.noindex` (no index store while
+  building), `SDKStatCaches.noindex` (no "Build stat cache" step) and `TestResults/metadata.db` (Xcode's own test
+  results database).
 - **The device's model UTI** (`modelUTI` in the run destination's device record): Xcode looks the model code up in
   macOS's type declarations (`com.apple.iphone-18-pro-1`); neither the runtime (it declares the iPhone Duo's only) nor
   Xcode.xip has them, so it is empty here.

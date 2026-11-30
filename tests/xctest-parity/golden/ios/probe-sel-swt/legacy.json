@@ -343,14 +343,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4372266996"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371913043"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4380323599",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -362,92 +354,9 @@
                       },
                       "symbolName": "Parameterized.even(n:)"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372172584"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372178160"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372141488"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372016496"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372140580"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372227392"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372210340"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372142880"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372139656"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372177100"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372138412"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371636052"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372168876"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "7538430184"
                     }
                    ],
+                   "callStackFrames": "24",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
@@ -582,14 +491,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4372266996"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371913043"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4380323599",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -601,92 +502,9 @@
                       },
                       "symbolName": "Parameterized.even(n:)"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372172584"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372178160"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372141488"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372016496"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372140580"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372227392"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372210340"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372142880"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372139656"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372177100"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372138412"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371636052"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4372168876"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4371609296"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "7538430184"
                     }
                    ],
+                   "callStackFrames": "24",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",

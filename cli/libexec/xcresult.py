@@ -857,9 +857,12 @@ class Writer:
             else:   # the test method's frame, as Xcode symbolicates it (its "Source Code Reference")
                 stack = [O("SourceCodeFrame", addressString=S("0"), symbolInfo=O(
                     "SourceCodeSymbolInfo", imageName=S(target["name"]), symbolName=S(symbol), location=loc))] if loc else []
+            err = f.get("error")   # (a thrown error: its NSError domain and code, userInfo as Xcode keeps an empty one)
             return O("ActionTestFailureSummary", message=S(msg), fileName=S(f.get("file") or ""),
                      lineNumber=I(f.get("line") or 0), isPerformanceFailure=B(False), uuid=S(u),
                      issueType=S(issue_type(msg)), attachments=atts,
+                     associatedError=O("TestAssociatedError", domain=S(err.get("domain")), code=I(err.get("code")),
+                                       userInfo=O("SortedKeyValueArray", storage=[])) if isinstance(err, dict) else None,
                      sourceCodeContext=O("SourceCodeContext", location=loc, callStack=stack),
                      timestamp=T(start + dur), isTopLevelFailure=B(top), expression=expression(f.get("expression")))
         expected = [O("ActionTestExpectedFailure", failureReason=S(f.get("reason") or None),
@@ -874,9 +877,9 @@ class Writer:
                 ln = max(0, int(f.get("line") or 1) - 1)
                 doc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
                         url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(f["file"]), ln, ln)))
+            # (Xcode 27.2's has no producingTarget)
             self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
-                                 producingTarget=S(target["name"]), documentLocationInCreatingWorkspace=doc,
-                                 testCaseName=S(symbol)))
+                                 documentLocationInCreatingWorkspace=doc, testCaseName=S(symbol)))
         skip = None
         if status == "Skipped":
             m = t.get("skip_message")
@@ -1036,9 +1039,11 @@ class Writer:
     def output(target):
         """A test process's output as Xcode keeps it: without the lines x86Sim's own pieces print (libsimshim,
         the translator, dyld_sim's note on DYLD_SHARED_REGION)"""
+        rw = target.get("rewrites") or {}   # (lines the console showed with a thrown error's file:line)
         try:
             with open(target.get("log") or "", errors="replace") as f:
-                return "".join(ln for ln in f if not X86SIM_LINE.match(ln) and not ALLOWANCE_LOG.match(ln))
+                return "".join(rw[ln.rstrip("\n")] + "\n" if ln.rstrip("\n") in rw else ln
+                               for ln in f if not X86SIM_LINE.match(ln) and not ALLOWANCE_LOG.match(ln))
         except OSError:
             return ""
 
@@ -1048,10 +1053,11 @@ class Writer:
         test suite All tests" > ... > "Run test case t()", each with its own lines of the output, its summary line, a
         test case's failures ("test failure") and skip ("test skipped") as messages (log_tree())."""
         out = self.output(target)
-        # Xcode's sections say whether the process ran, not whether its tests passed
-        res = "failed" if target.get("error") else "succeeded"
+        # Xcode's sections say the run happened, not whether its tests passed: "succeeded" even for a target whose
+        # process crashed or ended before its tests (Xcode 27.2; only a run that never started says "failed")
+        res = "succeeded"
         tests = target.get("tests") or []
-        suites = log_tree(out, tests, start)
+        suites = log_tree(out, tests, start, skip_locations(target.get("logs") or target.get("log")))
         top = next((n for n in suites if n["kind"] == "suite"), None)
         swift = swift_log_tree(out, tests, start)
         passed = top["passed_string"] if top else "%d test%s total, %d passed" % (
@@ -1467,10 +1473,9 @@ class Writer:
         end = self.t0 + float(s.get("duration") or (clock - self.t0))
         tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[
             O("ActionTestPlanRunSummary", name=S(n), testableSummaries=ts) for n, ts in (runs.items() or [(RUN_NAME, [])])]))
-        failed = s.get("result") != "passed"
         log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
                                 title=S("Test %s" % self.scheme), startTime=T(self.t0), duration=D(end - self.t0),
-                                result=S("failed" if failed else "succeeded"), subsections=logs, messages=[], attachments=[]))
+                                result=S("succeeded"), subsections=logs, messages=[], attachments=[]))
         diag = self.diagnostics()
         all_tests = [x for t in targets for x in t.get("tests") or []]
         c = s.get("counts") or {}
@@ -1646,8 +1651,11 @@ def swift_log_tree(text, tests, start):
         if not t.get("swift_testing"):
             continue
         name = t.get("name") or ""
-        mine = [ln for ln in lines if re.search(r"(Test|Suite) %s( |$)" % re.escape(name), ln)
-                and re.match(r"^[◇✔✘➜↳━􀟈􁁛􀢄􀙟􀄵]", ln.lstrip())]
+        own = [i for i, ln in enumerate(lines) if re.search(r"(Test|Suite) %s( |$)" % re.escape(name), ln)
+               and re.match(r"^[◇✔✘➜↳━􀟈􁁛􀢄􀙟􀄵]", ln.lstrip("\u200b").lstrip())]
+        # what the console printed from the test's start to its end, as Xcode slices the output it receives (a test
+        # alone: its own lines; tests running in parallel: others' lines between, as on Apple's)
+        mine = lines[own[0]:own[-1] + 1] if own else []
         path = tuple(t.get("suite") or ())
         for a in t.get("arguments") or [None]:
             r = (a or t).get("result") or t.get("result")
@@ -1672,9 +1680,25 @@ def swift_log_tree(text, tests, start):
             c[1] += t.get("result") == "skipped"
             c[2] += t.get("result") == "failed"
             c[4] += bool(t.get("expected_failures"))
+    run_start = next((i for i, ln in enumerate(lines) if re.match(r"^\u200b*◇ Test run started\.", ln)), None)
+    prev_end = [run_start]
+    tops = set(id(r) for r in roots)
+    order = []
     for n in suites.values():
-        own = [ln for ln in lines if re.search(r"Suite %s (started|passed|failed)" % re.escape(n["suite"]), ln)]
-        n["output"], n["summary"] = "".join(own), own[-1] if own else ""
+        own = [i for i, ln in enumerate(lines) if re.search(r"Suite %s (started|passed|failed)" % re.escape(n["suite"]), ln)]
+        order.append((own[-1] if own else -1, n, own))
+    for end, n, own in sorted(order, key=lambda x: x[0]):
+        # the console from the suite's start to its end; a top-level suite's from where the one before it ended
+        # (the first's: from Swift Testing's "Test run started." header), as Xcode slices its output
+        if own:
+            first = own[0]
+            if id(n) in tops and prev_end[0] is not None and prev_end[0] < first:
+                first = prev_end[0]
+            n["output"], n["summary"] = "".join(lines[first:end + 1]), lines[end]
+            if id(n) in tops:
+                prev_end[0] = end + 1
+        else:
+            n["output"], n["summary"] = "", ""
         n["counts"] = tuple(n["counts"])
         n["passed_string"] = passed_string(*n["counts"])
         kids = [c for c in n["children"]]
@@ -1684,7 +1708,7 @@ def swift_log_tree(text, tests, start):
     return roots
 
 
-def log_tree(text, tests, start):
+def log_tree(text, tests, start, skips=None):
     """XCTest's suites and test cases in a test process's output, as Xcode's action log nests them: [{"kind" (suite /
     case), "title", "suite", "test", "start", "duration", "output" (its lines), "summary", "passed_string",
     "messages", "skipped", "children"}]. A test case's start is when x86sim test saw it run ("started"), its failures
@@ -1767,8 +1791,10 @@ def log_tree(text, tests, start):
                 if m.group(3) == "skipped":
                     node["skipped"] = True
                     msg = t.get("skip_message")
+                    fl = (skips or {}).get((t.get("class"), t["name"])) or (None, None)   # (where XCTSkip was thrown)
                     node["messages"].append({"type": "test skipped",
-                                             "title": "Test skipped - %s" % msg if msg else "Test skipped"})
+                                             "title": "Test skipped - %s" % msg if msg else "Test skipped",
+                                             "file": fl[0] or None, "line": fl[1] or None})
             i += 1
             continue
         i += 1

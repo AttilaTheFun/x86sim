@@ -1,18 +1,18 @@
 {
  "<UUID>": {
-  "sha256": "2a824159fbfddb2d3c507e266f32151197ce28c25f181658571784baf2a98682",
-  "size": 162769
+  "sha256": "1b0cd8c76ab3c6874d09c740672827e7dbf85053ccd41e368a58df4d1a8e5bc5",
+  "size": 32447
  },
  "<UUID>.patch": {
   "size": 84,
   "text": "@@ −1,4 +1,4 @@\n ▿ 2 elements\n−  - \"Hello\"\n+  - \"Goodbye\"\n   - \"World\"\n "
  },
  "<UUID>.png": {
-  "sha256": "ec73335215ad33051af8ad7bc711147084fb805b21f706c4ec98982ea19373a0",
-  "size": 128876
+  "sha256": "1b0cd8c76ab3c6874d09c740672827e7dbf85053ccd41e368a58df4d1a8e5bc5",
+  "size": 32447
  },
  "<UUID>.txt": {
-  "size": 497,
-  "text": "failed - Snapshot \"ipad-mini-66-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png\"\n\nNewly-taken snapshot does not match reference."
+  "size": 502,
+  "text": "failed - Snapshot \"noWidth.noHeight\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth-noHeight.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth-noHeight.png\"\n\nNewly-taken snapshot could not be loaded."
  }
 }

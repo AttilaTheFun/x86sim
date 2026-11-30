@@ -1,10 +1,12 @@
 {
- "file": "apple-ios-3f5501160af5.tar.xz",
+ "file": "apple-ios-fc0e0670c7a5.tar.xz",
  "scenarios": [
   "corpus-nimble",
   "corpus-snapshot",
   "corpus-swiftyjson",
   "demo-all",
+  "demo-bft-twb",
+  "demo-bft-twb-fail",
   "demo-build-fail",
   "demo-coverage",
   "demo-dest-nomatch",
@@ -15,6 +17,7 @@
   "demo-enum-text-hier",
   "demo-lang",
   "demo-parallel-logic",
+  "demo-pass",
   "demo-relaunch",
   "demo-rep-fixed",
   "demo-rep-retry",
@@ -52,57 +55,52 @@
   "probe-ui-core",
   "probe-unit"
  ],
- "sha256": "3f5501160af57459a63a194bdb31dfb8c215773d2f3bb5151d618580ed02bc6e",
- "size": 478942696,
+ "sha256": "fc0e0670c7a570e5f0d539244cfd8f874346519d6ae6fb9165bad8237f6575c8",
+ "size": 502760508,
  "strip_over": 1048576,
  "stripped": {
   "corpus-nimble": [
    {
-    "object": "data.0~DtIG5qvaHByOryr8OUe3RSSS5LvNB2pr6K7ZfbHDCsxvDeFVDjC2CgTrr2-Ij0MPE2iVgKNazY14kBJvUMRGmg==",
-    "sha256": "5159f5705415c04a06c01dee75c3392ac68b4957e3e674b761ff8dab209758f2",
-    "size": 1070963
-   },
-   {
-    "object": "data.0~ECfFOVCAm4Tg2OFmJ-RL5MJ7yfqcAPKy4c24D2umawU-nASUoav-uCgXO9PXuHZaxp_noioyI9kS69L-EIq0Dg==",
-    "sha256": "7654d6e30380ca0c5f2858d0ecf26abebb45d7037f6e9e15717e6085c83f2db6",
-    "size": 1865390
-   },
-   {
     "object": "data.0~G43qes12aC8Nt27mviK3Ua_JkIi23Wkn83cEx9VBQ5Is2kZK2b18S751TxOKIg_KPTJJE8mEjq2cEZfUeDpl7Q==",
     "sha256": "28b72d1b9702248dd4a96738ef142400990e05e4efa20ba1f46b55e771e41534",
     "size": 25545891
    },
    {
-    "object": "data.0~KITthsfaHZmNspCLN9RaIZgak6i0KhRCQUrTRZ38dhFkRGM4S4-iZOAUI3Mo9MFKGfSwVlJu4nNVXwCdokzfMg==",
-    "sha256": "087eb22ad3d861961fdecbf4ae12647febff0afc2b65de6934eaf32d0ee8de6f",
-    "size": 10013882
+    "object": "data.0~X7Tiby6vqMsPparia--dGkip7J9yJhKo4jXr0oQKDjQlQhvGax9mlzGYN13D0AMsoZYNjsYs379OFuZJf98S5w==",
+    "sha256": "4691627ef087402b3d3f182bb1e6b61cc1a62916a94ec3df0fc89d68ab50b919",
+    "size": 10016133
+   },
+   {
+    "object": "data.0~_IARihU4qpFqo1jftXg2ghrQ_Rln-g5D6LuTON0gfoRw0CYqOoDiUnfMqDkslIFXdz0PiXcYHfDbEbdi5Bj4yQ==",
+    "sha256": "299c10d07ee0d8426c5c0516ab8c226a574173b63c1fcf381c3043d81af51f21",
+    "size": 1780646
+   },
+   {
+    "object": "data.0~ebZQiOyg5a24R4wrBPWz94OCj76sAHbwdcU6t-JYX8ZS3KjXaqFpzaLO_ZZexjHrOARvdOo6vED5XGLGykfHcQ==",
+    "sha256": "f1457dab52f0844d4c6bbd3a0ea29d425033ffeedc5ba97979c90fa45619edf6",
+    "size": 1540291
    }
   ],
   "corpus-snapshot": [
    {
-    "object": "data.0~0RjoPgS52ziaTaE4nBZmJ0aFkOetHfLuDFD33NyGxG5KB0e_K81rXFOEYwLpaWzUyNY8PzG01S7_AqQLwcRyIQ==",
-    "sha256": "cf6d246b51612ea7eeaead683d176b9e083ac55607aac5353a0c7a90a18c28bd",
-    "size": 1492970
-   },
-   {
     "object": "data.0~G43qes12aC8Nt27mviK3Ua_JkIi23Wkn83cEx9VBQ5Is2kZK2b18S751TxOKIg_KPTJJE8mEjq2cEZfUeDpl7Q==",
     "sha256": "28b72d1b9702248dd4a96738ef142400990e05e4efa20ba1f46b55e771e41534",
     "size": 25545891
    },
    {
-    "object": "data.0~Lr-XDXqY3uxOtITtaa9nLOV2YpPWeJif3HuKDsQ7jHwgWWTge1u4csJHDu6CnN2pcZ4vvObRqIkwy287Tx7PkA==",
-    "sha256": "37cb8e355338ae76e110b3101de95b948191ea6443c38ddeea1742fde461b648",
-    "size": 6077222
+    "object": "data.0~jJmRvoq6KQSQUvVyLTIfL_v5e6IO1w_hRCVGdux0_hQ0utc_PuSWl4nx8odm-lXzzpOl1EIcfxZCy3TwIpNuaw==",
+    "sha256": "d8218c85fb06694bc7c834071fc9e8035d36b1896b1d1a6bffa0870fb18427ff",
+    "size": 9962047
    },
    {
-    "object": "data.0~fTMFuCIaNqIFZh24XVNNkRpcL-ALN3RQvLTKSeXMOY08cx2BpxkNVpe9DjvKdvyZWbELXFguEWZ_V7qSvnaBlw==",
-    "sha256": "8896eef6d1ba91d3ded3f4f6bd5566e4bedd927afab15b7ebdb0442af5479987",
-    "size": 9983939
+    "object": "data.0~tfukOwJwrp7LmCkHUMEXX5W9NhJ6Q__Tv9cxWnmlD8-PX8s5lTDeGoqQsoFmyIv3C3y3xXzblgWoSNJnPFjtAg==",
+    "sha256": "50d9e9b873429070d426f47d282e85aa5768c7b0bd751a5fd380e69a19fe5371",
+    "size": 1204667
    },
    {
-    "object": "data.0~rdSwvTeskmjYpfGNszsMCR4fylntfn1RrW-wh-5y-D38UbeFzzU7yp7OMNclW2mAli7VwVWuwP21z4mGAfP4wQ==",
-    "sha256": "f70e4e420f07733ab7b3d8ca169274b3644419f80a56eef6a5f8e31c2ddd39c0",
-    "size": 2438773
+    "object": "data.0~uqv4nZGybSoQto-CdbD1HvL0tFqyOXGmDqOi8womq26Vpt5l7Vkp6hNaKNlK19qbm4pGkZ-cfx1iS2yOuOnq3A==",
+    "sha256": "4fc82dbd8828263f8cf2bac6d69de4f5a76c772912bbade5f58ed589406f062b",
+    "size": 2145153
    }
   ],
   "demo-all": [
@@ -130,6 +128,50 @@
     "object": "data.0~m1OXt9dnQkt1pPUMYSYbec8eGptcUjYmLA-fAPY1LnSav4FchN82yYg1421dQonQx9avEo6rfksEWK7bF-dINQ==",
     "sha256": "771a957ce542a444376d2b7fe22dcb143489797a88a6a81b178aeb76813007ec",
     "size": 1502896
+   }
+  ],
+  "demo-bft-twb": [
+   {
+    "object": "data.0~G43qes12aC8Nt27mviK3Ua_JkIi23Wkn83cEx9VBQ5Is2kZK2b18S751TxOKIg_KPTJJE8mEjq2cEZfUeDpl7Q==",
+    "sha256": "28b72d1b9702248dd4a96738ef142400990e05e4efa20ba1f46b55e771e41534",
+    "size": 25545891
+   },
+   {
+    "object": "data.0~MgiK6j4HBZlzLjGEi0JyyT_Nagn8iYNXwvXE9RSjuAD3LEGhIUPajWg0rkEYXhRRipggvvL3D3QkXmKRQzn79g==",
+    "sha256": "cee554e9d9497ed6ecb16dd773e540995b5de406ab65c9dd58d4e9a8ab2168cc",
+    "size": 1282283
+   },
+   {
+    "object": "data.0~ZybDteTuTARWzSSbKDYCUzRZtgkJehIf1eqBBMgPWqmFWTTq1_ERhccPPRzK0GFiE4Q0UNDvmOb--cKfZXB63w==",
+    "sha256": "a75f5b6e77f916d723f09675b971d298daca64a697d46a87a8744b2077a8ee80",
+    "size": 1216523
+   },
+   {
+    "object": "data.0~jix99Ozf8F3wi6cZNIhFKCYyF_-EqTDerzLqsj2Ooues8D9DCll-V5sc0zSQVq0vMlaKwFKWhpWKfpq2KCNPAQ==",
+    "sha256": "fc9a2a8f2ede485746318f1819b9f9ef4636b19a292e28a8524acc6531ec6600",
+    "size": 10001679
+   }
+  ],
+  "demo-bft-twb-fail": [
+   {
+    "object": "data.0~45fo0JicVgRvY_MmEUFa18-uRaq7d0G85rwJCFjdneXWAsx327JZVnfU7AauoWaUwAwHMQdJtdkxYaUhEtDwZw==",
+    "sha256": "90085e916c1022bdc2e4dda489269bf588f47b197daadc06c63aa68660a6368c",
+    "size": 9984112
+   },
+   {
+    "object": "data.0~G43qes12aC8Nt27mviK3Ua_JkIi23Wkn83cEx9VBQ5Is2kZK2b18S751TxOKIg_KPTJJE8mEjq2cEZfUeDpl7Q==",
+    "sha256": "28b72d1b9702248dd4a96738ef142400990e05e4efa20ba1f46b55e771e41534",
+    "size": 25545891
+   },
+   {
+    "object": "data.0~XbvmxUlwzMDEVSo0u7VYnhL-57ZLzbsKiNatxldF3E0bEgdV5C98mKdJOcXqGWY3PysCXXIOk6qGjR-B_oFyDQ==",
+    "sha256": "2fa97a5b244bcead822dbb1077f684f294c152c8dbafb085c67c57a9857cd9a8",
+    "size": 1464906
+   },
+   {
+    "object": "data.0~b4pKUhEZLFSkAH7Pn-fnoQu2utb_93wyjmgdwI2I6oOI4ZlOer3QkD61CjTQOjjokgfEsigEO6A9ddRqi9NeVA==",
+    "sha256": "dd78c07a1f572125e819531b4ccc180b99c8c4bd93d167444c91bc17d0deeb88",
+    "size": 1214718
    }
   ],
   "demo-coverage": [

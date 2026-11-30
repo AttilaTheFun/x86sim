@@ -1683,6 +1683,7 @@ class Parser:
         self.done = False
         self.last_fail = None
         self.on_start = self.on_end = None   # UI tests' screen recording: called with the test at its start / end
+        self.rewrites = {}   # output lines as the console showed them instead (a thrown error's file:line)
 
     def test(self, cls, name):
         k = (cls, name)
@@ -1876,6 +1877,8 @@ class Parser:
             if f is None:
                 continue
             taken.add(id(f))
+            if isinstance(e.get("error"), dict):   # (a thrown error's domain and code: Xcode's associated error)
+                f["error"] = {"domain": e["error"].get("domain") or "", "code": int(e["error"].get("code") or 0)}
             if f.get("file") is None:
                 loc = throw_location(e.get("frames") or [], products)
                 if loc:
@@ -2232,12 +2235,16 @@ class Runner:
                         # the throw's file:line, which the stack libsimswt kept for the issue gives (throw_location())
                         loc = locate(m.group(1), m.group(2))
                         if loc:
-                            s = "%s:%d: error: -[%s %s] : %s" % (loc[0], loc[1], m.group(1), m.group(2), m.group(3))
+                            new = "%s:%d: error: -[%s %s] : %s" % (loc[0], loc[1], m.group(1), m.group(2), m.group(3))
+                            parser.rewrites[s] = new   # (the result bundle's copy of the output too)
+                            s = new
                     m = R_UNLOCATED_XFAIL.match(s)
                     if m and locate:   # (the same for an XCTExpectFailure matched by a thrown error: file name only)
                         loc = locate(m.group(1), m.group(2), True)
                         if loc:
-                            s = "%s:%d: %s" % (os.path.basename(loc[0]), loc[1], s)
+                            new = "%s:%d: %s" % (os.path.basename(loc[0]), loc[1], s)
+                            parser.rewrites[s] = new
+                            s = new
                     m = R_ALLOWANCE.match(s)
                     if m and kill and not getattr(parser, "hung", None):
                         # past its execution time allowance: Xcode ends the test process (after a spindump) and
@@ -2357,6 +2364,7 @@ class Runner:
         res["tests"] = sorted([x for r in runs for x in r["tests"]], key=lambda x: (x.get("started") or 0))
         res["attachments"] = [x for r in runs for x in r.get("attachments") or []]
         res["logs"] = [r["log"] for r in runs]
+        res["rewrites"] = {k: v for r in runs for k, v in (r.get("rewrites") or {}).items()}
         res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"], "device": r.get("device_name")}
                           for g, r in zip(groups, runs)]
         res["duration"] = round(time.monotonic() - t0, 3)
@@ -2603,6 +2611,7 @@ class Runner:
         res["started"] = runs[0].get("started")
         res["tests"] = [x for q in runs for x in q["tests"]]
         res["logs"] = [q["log"] for q in runs]
+        res["rewrites"] = {k: v for q in runs for k, v in (q.get("rewrites") or {}).items()}
         res["launches"] = [q.get("launch") for q in runs if q.get("launch")]
         res["attachments"] = [x for q in runs for x in q.get("attachments") or []]
         res["duration"] = round(sum(float(q.get("duration") or 0) for q in runs), 3)
@@ -2674,6 +2683,7 @@ class Runner:
         res["tests"] = [tests[k] for k in order]
         res["duration"] = round(sum(r["duration"] for r in runs), 3)
         res["logs"] = [r["log"] for r in runs]
+        res["rewrites"] = {k: v for r in runs for k, v in (r.get("rewrites") or {}).items()}
         res["result"] = "failed" if any(x["result"] == "failed" for x in res["tests"]) or "error" in res else "passed"
         return res
 
@@ -2898,6 +2908,8 @@ class Runner:
             self.keep_partial(parser, res, swt_read, swt_events, swt_issues, stem)
         parser.close(repetition_mode(self.a, t))
         res["tests"] = parser.tests
+        if parser.rewrites:
+            res["rewrites"] = parser.rewrites
         # XCTest's debug log (libsimshim: Xcode's session log, which XCTest otherwise prints among the output)
         appout = os.path.join(att, "app-output")
         if os.path.isdir(appout):   # the UI tests' app, each launch (libsimshim): in launch order

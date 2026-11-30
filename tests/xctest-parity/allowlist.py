@@ -23,7 +23,7 @@ ENTRIES = [
     dict(id="host-environment", artifact="summary", field=r"^environmentDescription$",
          reason="xcresulttool adds \"Built with macOS <version>\" from the host record, which is the Linux machine's",
          doc="the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`"),
-    dict(id="stack-frames", artifact="legacy", field=r"sourceCodeContext\.callStack(#order)?(\[\d+\](\.addressString|\._t)?)?$",
+    dict(id="stack-frames", artifact="legacy", field=r"sourceCodeContext\.callStack(Frames|#order)$",
          reason="frames below the test's own: x86Sim's thread start and libsimshim's hooks add some; addresses are per run",
          doc="the stack has more frames here than on a Mac"),
     dict(id="diagnose-no-source", artifact="diagnostics",
@@ -40,6 +40,10 @@ ENTRIES = [
          reason="Xcode starts a test process suspended and resumes it (a debugger can attach first); x86sim test launches it "
                 "running, so its launch log has neither note",
          doc="x86sim test launches the test processes running"),
+    dict(id="derived-data-files", artifact="products", field=r"^derived_data\.(Index\.noindex/|Logs/Build/(<UUID>\.xcactivitylog|LogStoreManifest\.plist)|SDKStatCaches\.noindex/|TestResults/(metadata\.db)?)$",
+         reason="Xcode's own build activity log, index store, SDK stat cache and test results database: Swift Build "
+                "on Linux and x86sim test write none of them",
+         doc="not four of Xcode's own files"),
     dict(id="no-mac-destination", scenarios="demo-showdest", artifact="stdout", apple=r"Destinations incompatible with",
          reason="Xcode lists the Mac itself as an incompatible destination of an iOS scheme; x86Sim runs on Linux: no Mac",
          doc="x86Sim has no Mac destination"),

@@ -7,8 +7,8 @@
     "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testTraits"
    ],
    "deviceName": "xctp-iphone",
-   "durationOfSlowTests": 116.1206419467926,
-   "impact": "(61%)",
+   "durationOfSlowTests": 6.770664930343628,
+   "impact": "(22%)",
    "meanTime": "<T>s across 60 test runs",
    "osNameAndVersion": "iOS Simulator 27.2",
    "targetName": "SnapshotTestingTests",
@@ -20,8 +20,8 @@
     "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/InlineSnapshotTestingTests/testRecordFailed_IncorrectExpectation"
    ],
    "deviceName": "xctp-iphone",
-   "durationOfSlowTests": 0.846235990524292,
-   "impact": "(88%)",
+   "durationOfSlowTests": 0.9975210428237915,
+   "impact": "(90%)",
    "meanTime": "<T>s across 36 test runs",
    "osNameAndVersion": "iOS Simulator 27.2",
    "targetName": "InlineSnapshotTestingTests",

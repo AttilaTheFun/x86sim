@@ -18,13 +18,13 @@
    "className": "Xcode3ProjectDocumentLocation",
    "issueType": "Target Integrity",
    "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 13.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
-   "sourceURL": "file://<SRC>/Nimble.xcodeproj#Timestamp=817756599.076313&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22NimbleTests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+   "sourceURL": "file://<SRC>/Nimble.xcodeproj#Timestamp=817762461.10005&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22Nimble%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
   },
   {
    "className": "Xcode3ProjectDocumentLocation",
    "issueType": "Target Integrity",
    "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 13.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
-   "sourceURL": "file://<SRC>/Nimble.xcodeproj#Timestamp=817756599.076313&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22Nimble%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+   "sourceURL": "file://<SRC>/Nimble.xcodeproj#Timestamp=817762461.10005&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22NimbleTests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
   },
   {
    "issueType": "Uncategorized",

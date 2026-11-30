@@ -8,10 +8,10 @@
    "category": "Target Integrity",
    "location": {
     "concreteTypeName": "Xcode3ProjectDocumentLocation",
-    "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%20Tests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+    "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817762732.5986741&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
    },
-   "shortTitle": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x.",
-   "title": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "shortTitle": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "title": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
    "type": "error"
   },
   {
@@ -19,10 +19,10 @@
    "category": "Target Integrity",
    "location": {
     "concreteTypeName": "Xcode3ProjectDocumentLocation",
-    "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+    "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817762732.5986741&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%20Tests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
    },
-   "shortTitle": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
-   "title": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "shortTitle": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x.",
+   "title": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x.",
    "type": "error"
   }
  ],
@@ -157,7 +157,7 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "CreateBuildDescription",
-    "emittedOutput": "Build description signature: ee4382288c7445480df14b13a3b55a80\nBuild description path: <DD>/Build/Intermediates.noindex/XCBuildData/ee4382288c7445480df14b13a3b55a80.xcbuilddata\n",
+    "emittedOutput": "Build description signature: fb4d0c854e0fb63f21c27089b7c8e110\nBuild description path: <DD>/Build/Intermediates.noindex/XCBuildData/fb4d0c854e0fb63f21c27089b7c8e110.xcbuilddata\n",
     "exitCode": 0
    },
    "domainType": "com.apple.dt.IDE.BuildLogSection",
@@ -169,7 +169,7 @@
     {
      "attachments": [],
      "commandInvocationDetails": {
-      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
       "emittedOutput": "",
       "exitCode": 0
      },
@@ -184,7 +184,7 @@
     {
      "attachments": [],
      "commandInvocationDetails": {
-      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
       "emittedOutput": "",
       "exitCode": 0
      },

@@ -75,20 +75,20 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "Xcode3ProjectDocumentLocation",
-        "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%20Tests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+        "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817762732.5986741&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
        },
        "issueType": "Target Integrity",
-       "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x."
+       "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x."
       },
       {
        "_t": "IssueSummary",
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "Xcode3ProjectDocumentLocation",
-        "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+        "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817762732.5986741&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%20Tests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
        },
        "issueType": "Target Integrity",
-       "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x."
+       "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x."
       }
      ],
      "testFailureSummaries": {
@@ -197,20 +197,20 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "Xcode3ProjectDocumentLocation",
-     "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%20Tests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+     "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817762732.5986741&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
     },
     "issueType": "Target Integrity",
-    "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x."
+    "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x."
    },
    {
     "_t": "IssueSummary",
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "Xcode3ProjectDocumentLocation",
-     "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817757326.4756351&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
+     "url": "file://<SRC>/SwiftyJSON.xcodeproj#Timestamp=817762732.5986741&XcodeLocation=%7B%22Selection%22:%7B%22Editor%22:%22Xcode3BuildSettingsEditor%22,%22Targets%22:%5B%22SwiftyJSON%20iOS%20Tests%22%5D,%22Xcode3BuildSettingsEditorLocations%22:%5B%7B%22Selected%20Build%20Properties%22:%5B%22IPHONEOS_DEPLOYMENT_TARGET%22%5D%7D%5D%7D%7D"
     },
     "issueType": "Target Integrity",
-    "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.0, but the range of supported deployment target versions is 15.0 to 27.2.x."
+    "message": "The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 9.1, but the range of supported deployment target versions is 15.0 to 27.2.x."
    },
    {
     "_t": "IssueSummary",

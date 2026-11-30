@@ -162,14 +162,14 @@
            "duration": "<T>",
            "durationInSeconds": "<T>",
            "name": "dump()",
-           "nodeIdentifier": "BaseSuite/MainActorTests/dump()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/MainActorTests/dump()",
+           "nodeIdentifier": "BaseSuite/AssertSnapshotTests/dump()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/AssertSnapshotTests/dump()",
            "nodeType": "Test Case",
            "result": "Passed"
           }
          ],
-         "name": "MainActorTests",
-         "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/MainActorTests",
+         "name": "AssertSnapshotTests",
+         "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/AssertSnapshotTests",
          "nodeType": "Test Suite",
          "result": "Passed"
         },
@@ -210,23 +210,6 @@
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/SwiftTestingTests",
          "nodeType": "Test Suite",
          "result": "Expected Failure"
-        },
-        {
-         "children": [
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "dump()",
-           "nodeIdentifier": "BaseSuite/AssertSnapshotTests/dump()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/AssertSnapshotTests/dump()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          }
-         ],
-         "name": "AssertSnapshotTests",
-         "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/AssertSnapshotTests",
-         "nodeType": "Test Suite",
-         "result": "Passed"
         },
         {
          "children": [
@@ -295,6 +278,23 @@
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/SnapshotsTraitTests",
          "nodeType": "Test Suite",
          "result": "Passed"
+        },
+        {
+         "children": [
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "dump()",
+           "nodeIdentifier": "BaseSuite/MainActorTests/dump()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/MainActorTests/dump()",
+           "nodeType": "Test Case",
+           "result": "Passed"
+          }
+         ],
+         "name": "MainActorTests",
+         "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/BaseSuite/MainActorTests",
+         "nodeType": "Test Suite",
+         "result": "Passed"
         }
        ],
        "name": "BaseSuite",
@@ -332,66 +332,22 @@
          "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"iPad-image\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.iPad-image.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.iPad-image.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 374
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iPhoneSE-image\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.iPhoneSE-image.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.iPhoneSE-image.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 374
-           }
-          },
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.1.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.1.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 377
-           }
-          },
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.2.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.2.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 377
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testAssertMultipleSnapshot()",
          "nodeIdentifier": "SnapshotTestingTests/testAssertMultipleSnapshot()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testAssertMultipleSnapshot",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAutolayout.1.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAutolayout.1.png\"\n\nNewly-taken snapshot@(402.0, 874.0) does not match reference@(375.0, 812.0).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 84
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testAutolayout()",
          "nodeIdentifier": "SnapshotTestingTests/testAutolayout()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testAutolayout",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
          "duration": "<T>",
@@ -403,23 +359,13 @@
          "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testCALayerWithGradient.1.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testCALayerWithGradient.1.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1071
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testCALayerWithGradient()",
          "nodeIdentifier": "SnapshotTestingTests/testCALayerWithGradient()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testCALayerWithGradient",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
          "duration": "<T>",
@@ -467,23 +413,13 @@
          "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"ios\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testEmbeddedWebView.ios.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testEmbeddedWebView.ios.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1206
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testEmbeddedWebView()",
          "nodeIdentifier": "SnapshotTestingTests/testEmbeddedWebView()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testEmbeddedWebView",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
          "duration": "<T>",
@@ -594,870 +530,58 @@
          "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.1.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.1.png\"\n\nNewly-taken snapshot@(125.33333333333333, 50.333333333333336) does not match reference@(82.0, 33.666666666666664).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1289
-           }
-          },
-          {
-           "name": "failed - Snapshot \"size-that-fits\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.size-that-fits.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.size-that-fits.png\"\n\nNewly-taken snapshot@(125.33333333333333, 50.333333333333336) does not match reference@(82.0, 33.666666666666664).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1290
-           }
-          },
-          {
-           "name": "failed - Snapshot \"fixed\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.fixed.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.fixed.png\"\n\nNewly-taken snapshot@(200.0, 100.0) does not match reference@(133.33333333333334, 66.66666666666667).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1293
-           }
-          },
-          {
-           "name": "failed - Snapshot \"device\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.device.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.device.png\"\n\nNewly-taken snapshot@(320.0, 568.0) does not match reference@(213.33333333333334, 378.6666666666667).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1298
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testSwiftUIView_iOS()",
          "nodeIdentifier": "SnapshotTestingTests/testSwiftUIView_iOS()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testSwiftUIView_iOS",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTableViewController.1.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTableViewController.1.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 350
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testTableViewController()",
          "nodeIdentifier": "SnapshotTestingTests/testTableViewController()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testTableViewController",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"iphone-se\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 456
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 457
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8-plus\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8-plus.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 458
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-x\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-x.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 459
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xr\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xr.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 460
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xs-max\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xs-max.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 461
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 462
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 463
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 464
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10-5\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 465
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 466
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12-9\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 467
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini-33-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-33-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-33-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 517
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini-50-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-50-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-50-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 520
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini-66-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-66-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-66-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 523
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini-33-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-33-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-33-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 526
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini-66-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 529
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7-33-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-33-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-33-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 533
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7-50-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-50-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-50-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 536
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7-66-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-66-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-66-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 539
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7-33-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-33-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-33-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 542
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7-66-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-66-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-66-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 545
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 549
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2-50-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-50-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-50-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 552
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2-66-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-66-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-66-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 555
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2-33-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-33-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-33-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 558
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2-66-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-66-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-66-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 561
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10inch-33-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 565
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10inch-50-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-50-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-50-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 568
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10inch-66-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 571
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10inch-33-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 574
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10inch-66-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 577
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11inch-33-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 581
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11inch-50-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-50-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-50-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 584
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11inch-66-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 587
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11inch-33-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 590
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11inch-66-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 593
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12inch-33-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 597
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12inch-50-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-50-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-50-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 600
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12inch-66-split-landscape\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-landscape.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-landscape.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 603
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12inch-33-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 606
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12inch-66-split-portrait\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-portrait.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-portrait.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 609
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-se-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 613
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 616
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8-plus-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8-plus-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 618
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-x-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-x-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 621
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xr-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xr-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 623
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xs-max-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xs-max-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 626
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 629
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 632
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 634
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10-5-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 637
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 640
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12-9-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 643
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-se-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-large.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 648
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-se-accessibility-medium\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-medium.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-medium.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 648
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-se-extra-extra-extra-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-extra-extra-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-extra-extra-large.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 648
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-se-accessibility-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-large.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 648
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testTraits()",
          "nodeIdentifier": "SnapshotTestingTests/testTraits()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testTraits",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"iphone-se\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 740
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 741
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8-plus\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 742
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-x\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 743
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xr\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 744
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xs-max\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 745
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 746
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 747
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 748
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10-5\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 749
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 750
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12-9\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 751
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-se-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 773
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 775
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-8-plus-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 777
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-x-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 780
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xr-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 782
-           }
-          },
-          {
-           "name": "failed - Snapshot \"iphone-xs-max-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 784
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-mini-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 787
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-9-7-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 789
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-10-2-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 791
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-10-5-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 793
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-11-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 796
-           }
-          },
-          {
-           "name": "failed - Snapshot \"ipad-pro-12-9-alternative\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9-alternative.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9-alternative.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 799
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testTraitsEmbeddedInTabNavigation()",
          "nodeIdentifier": "SnapshotTestingTests/testTraitsEmbeddedInTabNavigation()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"label-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-large.png\"\n\nNewly-taken snapshot@(212.66666666666666, 33.666666666666664) does not match reference@(210.66666666666666, 33.666666666666664).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-accessibility-extra-extra-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-large.png\"\n\nNewly-taken snapshot@(395.0, 63.333333333333336) does not match reference@(392.6666666666667, 63.333333333333336).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-extra-small\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-small.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-small.png\"\n\nNewly-taken snapshot@(189.33333333333334, 30.0) does not match reference@(188.66666666666666, 30.0).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-accessibility-medium\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-medium.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-medium.png\"\n\nNewly-taken snapshot@(286.0, 45.666666666666664) does not match reference@(284.0, 45.666666666666664).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-accessibility-extra-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-large.png\"\n\nNewly-taken snapshot@(359.0, 57.333333333333336) does not match reference@(356.6666666666667, 57.333333333333336).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-extra-extra-extra-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-extra-extra-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-extra-extra-large.png\"\n\nNewly-taken snapshot@(256.6666666666667, 40.666666666666664) does not match reference@(255.0, 40.666666666666664).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-accessibility-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-large.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-large.png\"\n\nNewly-taken snapshot@(322.3333333333333, 51.333333333333336) does not match reference@(320.6666666666667, 51.333333333333336).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-medium\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-medium.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-medium.png\"\n\nNewly-taken snapshot@(204.66666666666666, 32.333333333333336) does not match reference@(203.33333333333334, 32.333333333333336).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 904
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testTraitsWithView()",
          "nodeIdentifier": "SnapshotTestingTests/testTraitsWithView()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testTraitsWithView",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"label-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-large.txt\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-large.txt\"\n\n@@ −1,2 +1,2 @@\n <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>\n−   | <UILabel; frame = (16 20; 288 33.6667); text = 'What's the point?'; userInteractionEnabled = NO; layer = <_UILabelLayer>>\n+   | <UILabel; frame = (16 20; 288 33.6667); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 934
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-accessibility-extra-extra-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-large.txt\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-large.txt\"\n\n@@ −1,2 +1,2 @@\n <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>\n−   | <UILabel; frame = (16 20; 288 63.3333); text = 'What's the point?'; userInteractionEnabled = NO; layer = <_UILabelLayer>>\n+   | <UILabel; frame = (16 20; 288 63.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 934
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-accessibility-medium\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-medium.txt\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-medium.txt\"\n\n@@ −1,2 +1,2 @@\n <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>\n−   | <UILabel; frame = (16 20; 288 45.6667); text = 'What's the point?'; userInteractionEnabled = NO; layer = <_UILabelLayer>>\n+   | <UILabel; frame = (16 20; 288 45.6667); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 934
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-extra-extra-extra-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-extra-large.txt\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-extra-large.txt\"\n\n@@ −1,2 +1,2 @@\n <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>\n−   | <UILabel; frame = (16 20; 288 40.6667); text = 'What's the point?'; userInteractionEnabled = NO; layer = <_UILabelLayer>>\n+   | <UILabel; frame = (16 20; 288 40.6667); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 934
-           }
-          },
-          {
-           "name": "failed - Snapshot \"label-accessibility-large\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-large.txt\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-large.txt\"\n\n@@ −1,2 +1,2 @@\n <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>\n−   | <UILabel; frame = (16 20; 288 51.3333); text = 'What's the point?'; userInteractionEnabled = NO; layer = <_UILabelLayer>>\n+   | <UILabel; frame = (16 20; 288 51.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 934
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testTraitsWithViewController()",
          "nodeIdentifier": "SnapshotTestingTests/testTraitsWithViewController()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testTraitsWithViewController",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
          "duration": "<T>",
@@ -1469,50 +593,16 @@
          "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIView.1.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIView.1.png\"\n\nNewly-taken snapshot@(25.666666666666668, 25.666666666666668) does not match reference@(24.333333333333332, 23.666666666666668).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 968
-           }
-          },
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIView.2.txt\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIView.2.txt\"\n\n@@ −1,2 +1,2 @@\n−<UIButton; frame = (0 0; 24.3333 23.6667); opaque = NO; layer = <CALayer>>\n−   | <UIImageView; frame = (0 0; 24.3333 23.6667); clipsToBounds = YES; opaque = NO; userInteractionEnabled = NO; layer = <CALayer>>\n+<UIButton; frame = (0 0; 25.6667 25.6667); opaque = NO; gestureRecognizers = <NSArray>; layer = <CALayer>>\n+   | <UIImageView; frame = (0 0; 25.6667 25.6667); clipsToBounds = YES; opaque = NO; userInteractionEnabled = NO; image = <UIImage symbol \"plus.circle\"; (26 26)@3{2}>; layer = <CALayer>>",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 969
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testUIView()",
          "nodeIdentifier": "SnapshotTestingTests/testUIView()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testUIView",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
          "children": [
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIViewControllerLifeCycle.1.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIViewControllerLifeCycle.1.png\"\n\nNewly-taken snapshot@(402.0, 874.0) does not match reference@(414.0, 896.0).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1038
-           }
-          },
-          {
-           "name": "failed - Snapshot does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIViewControllerLifeCycle.2.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIViewControllerLifeCycle.2.png\"\n\nNewly-taken snapshot@(402.0, 874.0) does not match reference@(414.0, 896.0).",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1039
-           }
-          },
           {
            "name": "Asynchronous wait failed: Exceeded timeout of 1 seconds, with unfulfilled expectations: \"viewWillDisappear\", \"viewDidDisappear\".",
            "nodeType": "Failure Message",
@@ -1593,61 +683,31 @@
          "result": "Failed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"ios\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebView.ios.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testWebView.ios.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1150
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testWebView()",
          "nodeIdentifier": "SnapshotTestingTests/testWebView()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testWebView",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"ios\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate.ios.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate.ios.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1262
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testWebViewWithCancellingNavigationDelegate()",
          "nodeIdentifier": "SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         },
         {
-         "children": [
-          {
-           "name": "failed - Snapshot \"ios\" does not match reference. A new snapshot was automatically recorded.\n\nksdiff \"<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate.ios.png\" \"<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate.ios.png\"\n\nNewly-taken snapshot does not match reference.",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift",
-            "lineNumber": 1232
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
          "name": "testWebViewWithManipulatingNavigationDelegate()",
          "nodeIdentifier": "SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate()",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/SnapshotTestingTests/SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate",
          "nodeType": "Test Case",
-         "result": "Failed"
+         "result": "Passed"
         }
        ],
        "name": "SnapshotTestingTests",
@@ -1868,26 +928,28 @@
           {
            "duration": "<T>",
            "durationInSeconds": "<T>",
-           "name": "inlineSnapshot_NamedTrailingClosure()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/inlineSnapshot_NamedTrailingClosure()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/inlineSnapshot_NamedTrailingClosure()",
+           "name": "basics()",
+           "nodeIdentifier": "BaseSuite/CustomDumpSnapshotTests/basics()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/CustomDumpSnapshotTests/basics()",
            "nodeType": "Test Case",
            "result": "Passed"
-          },
+          }
+         ],
+         "name": "CustomDumpSnapshotTests",
+         "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/CustomDumpSnapshotTests",
+         "nodeType": "Test Suite",
+         "result": "Passed"
+        },
+        {
+         "children": [
           {
-           "children": [
-            {
-             "name": "AssertInlineSnapshotSwiftTests.swift:139: Issue recorded: No expected value to assert against.",
-             "nodeType": "Expected Failure"
-            }
-           ],
            "duration": "<T>",
            "durationInSeconds": "<T>",
-           "name": "conditionalInlineSnapshot_Goodbye_NoTrailingClosure()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Goodbye_NoTrailingClosure()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Goodbye_NoTrailingClosure()",
+           "name": "customInlineSnapshot_NoTrailingClosure()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_NoTrailingClosure()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_NoTrailingClosure()",
            "nodeType": "Test Case",
-           "result": "Expected Failure"
+           "result": "Passed"
           },
           {
            "duration": "<T>",
@@ -1895,6 +957,33 @@
            "name": "carriageReturnRawInlineSnapshot()",
            "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/carriageReturnRawInlineSnapshot()",
            "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/carriageReturnRawInlineSnapshot()",
+           "nodeType": "Test Case",
+           "result": "Passed"
+          },
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "conditionalInlineSnapshot_Hello()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello()",
+           "nodeType": "Test Case",
+           "result": "Passed"
+          },
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "nestedInClosureFunction()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/nestedInClosureFunction()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/nestedInClosureFunction()",
+           "nodeType": "Test Case",
+           "result": "Passed"
+          },
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "customInlineSnapshot()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot()",
            "nodeType": "Test Case",
            "result": "Passed"
           },
@@ -1910,42 +999,9 @@
           {
            "duration": "<T>",
            "durationInSeconds": "<T>",
-           "name": "empty()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/empty()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/empty()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          },
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "carriageReturnInlineSnapshot()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/carriageReturnInlineSnapshot()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/carriageReturnInlineSnapshot()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          },
-          {
-           "children": [
-            {
-             "name": "AssertInlineSnapshotSwiftTests.swift:147: Issue recorded: No expected value to assert against. Actual: …\n\n  - \"Hello\"\n",
-             "nodeType": "Expected Failure"
-            }
-           ],
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "conditionalInlineSnapshot_Hello_NoTrailingClosure()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello_NoTrailingClosure()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello_NoTrailingClosure()",
-           "nodeType": "Test Case",
-           "result": "Expected Failure"
-          },
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "inlineSnapshot()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/inlineSnapshot()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/inlineSnapshot()",
+           "name": "customInlineSnapshot_Multiline()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_Multiline()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_Multiline()",
            "nodeType": "Test Case",
            "result": "Passed"
           },
@@ -1976,6 +1032,63 @@
           {
            "duration": "<T>",
            "durationInSeconds": "<T>",
+           "name": "inlineSnapshot_NamedTrailingClosure()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/inlineSnapshot_NamedTrailingClosure()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/inlineSnapshot_NamedTrailingClosure()",
+           "nodeType": "Test Case",
+           "result": "Passed"
+          },
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "asyncThrowing()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/asyncThrowing()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/asyncThrowing()",
+           "nodeType": "Test Case",
+           "result": "Passed"
+          },
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "customInlineSnapshot_SingleTrailingClosure()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_SingleTrailingClosure()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_SingleTrailingClosure()",
+           "nodeType": "Test Case",
+           "result": "Passed"
+          },
+          {
+           "children": [
+            {
+             "name": "AssertInlineSnapshotSwiftTests.swift:139: Issue recorded: No expected value to assert against.",
+             "nodeType": "Expected Failure"
+            }
+           ],
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "conditionalInlineSnapshot_Goodbye_NoTrailingClosure()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Goodbye_NoTrailingClosure()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Goodbye_NoTrailingClosure()",
+           "nodeType": "Test Case",
+           "result": "Expected Failure"
+          },
+          {
+           "children": [
+            {
+             "name": "AssertInlineSnapshotSwiftTests.swift:147: Issue recorded: No expected value to assert against. Actual: …\n\n  - \"Hello\"\n",
+             "nodeType": "Expected Failure"
+            }
+           ],
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "conditionalInlineSnapshot_Hello_NoTrailingClosure()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello_NoTrailingClosure()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello_NoTrailingClosure()",
+           "nodeType": "Test Case",
+           "result": "Expected Failure"
+          },
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
            "name": "inlineSnapshot_Escaping()",
            "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/inlineSnapshot_Escaping()",
            "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/inlineSnapshot_Escaping()",
@@ -1985,27 +1098,18 @@
           {
            "duration": "<T>",
            "durationInSeconds": "<T>",
-           "name": "customInlineSnapshot_NoTrailingClosure()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_NoTrailingClosure()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_NoTrailingClosure()",
+           "name": "carriageReturnInlineSnapshot()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/carriageReturnInlineSnapshot()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/carriageReturnInlineSnapshot()",
            "nodeType": "Test Case",
            "result": "Passed"
           },
           {
            "duration": "<T>",
            "durationInSeconds": "<T>",
-           "name": "customInlineSnapshot_Multiline()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_Multiline()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_Multiline()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          },
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "conditionalInlineSnapshot_Hello()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/conditionalInlineSnapshot_Hello()",
+           "name": "inlineSnapshot()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/inlineSnapshot()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/inlineSnapshot()",
            "nodeType": "Test Case",
            "result": "Passed"
           },
@@ -2021,59 +1125,15 @@
           {
            "duration": "<T>",
            "durationInSeconds": "<T>",
-           "name": "customInlineSnapshot_SingleTrailingClosure()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_SingleTrailingClosure()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot_SingleTrailingClosure()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          },
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "nestedInClosureFunction()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/nestedInClosureFunction()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/nestedInClosureFunction()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          },
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "customInlineSnapshot()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/customInlineSnapshot()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          },
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "asyncThrowing()",
-           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/asyncThrowing()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/asyncThrowing()",
+           "name": "empty()",
+           "nodeIdentifier": "BaseSuite/AssertInlineSnapshotTests/empty()",
+           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests/empty()",
            "nodeType": "Test Case",
            "result": "Passed"
           }
          ],
          "name": "AssertInlineSnapshotTests",
          "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/AssertInlineSnapshotTests",
-         "nodeType": "Test Suite",
-         "result": "Passed"
-        },
-        {
-         "children": [
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "basics()",
-           "nodeIdentifier": "BaseSuite/CustomDumpSnapshotTests/basics()",
-           "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/CustomDumpSnapshotTests/basics()",
-           "nodeType": "Test Case",
-           "result": "Passed"
-          }
-         ],
-         "name": "CustomDumpSnapshotTests",
-         "nodeIdentifierURL": "test://com.apple.xcode/swift-snapshot-testing/InlineSnapshotTestingTests/BaseSuite/CustomDumpSnapshotTests",
          "nodeType": "Test Suite",
          "result": "Passed"
         }
