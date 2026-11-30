@@ -166,4 +166,34 @@ reference followed), `export attachments` (manifest and files), `export diagnost
 | StoreKit Testing (.storekit in scheme / plan, SKTestSession) | gap |
 | simctl commands tests rely on (status_bar, privacy, push, location, openurl, addmedia, ui, keychain, pbcopy, io, spawn, launch, get_app_container, listapps, erase, clone, diagnose) | gap |
 | `swift test` on a package (macOS host only on Apple: n/a for simulators) | n/a |
-| real-world corpus (open-source projects' own suites, their CI invocations and formatters) | gap |
+| simctl diagnose (and a failing run's `simctl_diagnostics`) | demo-* / probe-* failing runs: Apple's layout, x86Sim's counterpart of each file (five files allowlisted: `diagnose-no-source`) |
+
+## Real-world corpus
+
+Open-source projects at pinned commits, fetched into the scratch dir (never vendored), run with their own CI command
+lines; formatter outputs (xcpretty, xcbeautify, their JUnit reports) compared too. Xcode 27.2 refuses two of them at
+these pins (their deployment targets are below the SDK's 15.0): the comparison then checks the failure path.
+
+| id | project | pin | command | Apple's result |
+|----|---------|-----|---------|----------------|
+| corpus-nimble | Quick/Nimble | 727f75d91a0f | `build-for-testing test-without-building -configuration Debug -sdk iphonesimulator OTHER_SWIFT_FLAGS=...` (its `./test ios`) | build fails (IPHONEOS_DEPLOYMENT_TARGET 13.0), tests then fail to load: exit 65 |
+| corpus-snapshot | pointfreeco/swift-snapshot-testing | 0c6380dd46cd | `xcodebuild test -scheme swift-snapshot-testing-Package` (its `make test-ios`) | 96 tests, 80 passed, 2 failed, 14 expected failures: exit 65 |
+| corpus-swiftyjson | SwiftyJSON/SwiftyJSON | 3d2544101a03 | `xcodebuild test -scheme "SwiftyJSON iOS"` | build fails (IPHONEOS_DEPLOYMENT_TARGET 9.0): exit 65 |
+
+## Components: Apple's binary or x86Sim's
+
+What runs the tests is Apple's own code wherever it can run in the phone; x86Sim's code is glue (the device, the
+host side Xcode and CoreSimulator do on a Mac, files written off the phone). README.md's map has the evidence per row.
+
+| component | whose | why |
+|-----------|-------|-----|
+| XCTest, XCTestCore, XCUIAutomation, XCTAutomationSupport, Testing, libXCTestBundleInject | Apple (Xcode.xip) | as is |
+| XCTRunner.app (UI test runners) | Apple (Xcode.xip, the SDK setup) | as is |
+| xctest agent (logic tests) | Apple (Xcode.xip, `xcrt.py setup`) | as is (it was the runtime's /Developer/usr/bin/xctest before) |
+| testmanagerd, launchd_sim, accessibility, the app's frameworks | Apple (the simulator runtime) | as is |
+| xcresulttool | Apple (Xcode.xip, `xcrt.py setup`), run in a phone | retargeted Mach-O (platform load command, install names, one flat import): the suite's reader and `xcrun xcresulttool` |
+| xcodebuild's test scheduler, console and result bundle writer | ours (the stand-in, `x86sim test`, xcresult.py) | Xcode's IDE frameworks link AppKit, DiskArbitration and 65 macOS libraries the iOS runtime lacks: needs a macOS userland in the phone (work item) |
+| the IDE session (results, activities, attachments, Swift Testing events) | ours (libsimshim, libsimswt) | testmanagerd's DTX link to the IDE is not played yet (work item: would replace them) |
+| xccov | ours (llvm-profdata / llvm-cov) | Xcode's xccov needs DVTFoundation, IDEFoundation, XCTHarness (macOS frameworks) |
+| simctl / CoreSimulator, simctl diagnose | glue | host side on a Mac too |
+| the build | glue (Swift Build via sweetpad, SwiftPM) | builds what Apple's test tools run |
