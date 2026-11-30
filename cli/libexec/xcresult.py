@@ -286,6 +286,20 @@ def parse_time(s):
         return time.time()
 
 
+def root_suite_name(target):
+    """XCTest's top suite of a target's run, from its log: "All tests" or "Selected tests" """
+    for p in [target.get("log")] + list(target.get("logs") or []):
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                for ln in f:
+                    m = re.match(r"Test Suite '(All tests|Selected tests)' started", ln)
+                    if m:
+                        return m.group(1)
+        except (OSError, TypeError):
+            continue
+    return "All tests"
+
+
 def test_tags(tags):
     """Swift Testing tags as the result bundle keeps them (TestTag: the name, no identifier, no anchors)"""
     return [O("TestTag", identifier=S(""), name=S(x), anchors=[]) for x in sorted(tags or [])]
@@ -977,8 +991,10 @@ class Writer:
                      projectRelativePath=S(self.project + ".xcodeproj"), targetName=S(target["name"]),
                      testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=[group],
                      diagnosticsDirectoryName=S(""), failureSummaries=[fail], testLanguage=S(""), testRegion=S(""))
-        # Xcode: a target without XCTest tests has an empty "All tests"
-        top = self.group(target["name"], "All tests", "All tests",
+        # Xcode: a target without XCTest tests has an empty "All tests"; the group is named as XCTest named its top
+        # suite ("Selected tests" when the run had a selection of the target's tests)
+        root = root_suite_name(target)
+        top = self.group(target["name"], root, root,
                          [bundle] if groups or bundle.f["activitySummaries"] or not swift_tests else [], total)
         return O("ActionTestableSummary", name=S(target["name"]), identifierURL=S(self.url(target["name"])),
                  projectRelativePath=S(self.project + ".xcodeproj"), targetName=S(target["name"]),

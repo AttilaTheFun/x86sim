@@ -213,6 +213,9 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   shows its own version, not Apple's), and a Swift Testing test's summary is its own last line
   (Xcode's, as Swift Testing runs tests in parallel, is often another test's). How often a UI test's "Waiting …" activity re-checks before it times out
   depends on timing, so a slow host can record a different count than Apple's.
+- **Call stacks** of issues in a result bundle: the test's own frames (function, `file:line`) are Xcode's; below them
+  the stack has more frames here than on a Mac (x86Sim's thread start and libsimshim's XCTest hooks are among them),
+  and every frame's address is this run's.
 - **Test output**: the test processes get Xcode's environment (`NSUnbufferedIO`, `OS_ACTIVITY_DT_MODE`, the
   `RUN_DESTINATION_DEVICE_*` variables, …; not `XCTestSessionIdentifier`, which makes XCTest wait for Xcode), so
   `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
