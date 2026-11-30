@@ -24,6 +24,10 @@
   - The iPhone Duo's 3D model (Xcode DeviceHub's `V68.usdz`, Apple's) is never committed or shipped: each user's own
     Xcode.xip gives it (`tools/devicemodels/extract-devicemodels.py`, run by `account download-xcode` / `dev setup sdk
     --xip`) into ~/.local/share/x86sim/devicemodels; without it the launcher and web page show the Duo flat.
+  - What the phones run of CoreSimulator's own in-device parts (SimulatorHID, CoreSimulatorBridge, ...) is Apple's, from
+    each user's Xcode.xip (`tools/applesim/extract-applesim.py`, run by `account download-xcode` / `dev setup sdk --xip`,
+    into ~/.local/share/x86sim/applesim), never committed; x86Sim's code only talks to them (`host/indigohid`). Without
+    it a phone has no input.
 
 ## Stopping processes
 

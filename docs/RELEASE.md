@@ -59,7 +59,7 @@ usr/share/x86sim/
                                lzfse (BSD-3), omarchy-apple-dev (MIT), webinspector (BSD-2 + MIT); NOTICE lists them all
 ```
 
-The committed simulator-side binaries in `host/` (simfb, simhid, simshim, simax, simnet, simaudio, metalhostd,
+The committed simulator-side binaries in `host/` (simfb, indigohid, simshim, simax, simnet, simaudio, metalhostd,
 iosurfaced, openurl and the others; iOS, tvOS, watchOS and visionOS builds) are **ours**, built on Linux from `host/`
 sources by `build/mac-build-*.sh` (clang, ld64.lld and the SDKs in `sdks/`; the scripts keep their names from when
 they ran on a Mac, see [LINUX-BUILD.md](LINUX-BUILD.md)). They link against Apple's SDK stubs but contain no Apple

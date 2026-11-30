@@ -1,23 +1,66 @@
 # simhid: touch, buttons, keyboard and the simulator's other inputs
 
-`host/simhid/simhid.m` builds `SimulatorHID.framework`, a stand-in for CoreSimulator's SimulatorHID. backboardd loads
-it from `SIMULATOR_HID_SYSTEM_MANAGER` (SimulatorClient's `IndigoHIDSystemSpawnLoopback`): the bundle's principal
-class `SimHIDSystem` is created with backboardd's `IOHIDEventSystemRef` and adds virtual HID services to it
-(`_IOHIDServiceCreateVirtual`, `_IOHIDEventSystemAddService`, `_IOHIDServiceDispatchEvent`): a built-in
-touchscreen, the main-screen buttons (home, lock, volume) and a keyboard. Apple's version receives "Indigo" messages
-from Simulator.app over a mach port; ours reads a Unix socket.
+A phone's input runs through Apple's own `SimulatorHID.framework`, the one Xcode's simulators load, taken from the
+user's Xcode.xip (`tools/applesim/extract-applesim.py`: CoreSimulator 1174.21's `Resources/Platforms/<platform>`, into
+`$XDG_DATA_HOME/x86sim/applesim`; `cli/lib/applesim.py`). backboardd loads it from `SIMULATOR_HID_SYSTEM_MANAGER`
+(SimulatorClient's `IndigoHIDSystemSpawnLoopback`); its `SimHIDSystem` adds the virtual HID services Apple's simulator
+has (table below) and looks up `IndigoHIDRegistrationPort` to register its receive port. On a Mac the host's SimulatorKit
+(Simulator / DeviceHub, through CoreSimulator's IndigoLegacyHIDServices) holds that port and sends "Indigo" Mach messages
+to SimulatorHID. Here `host/indigohid` (launchd job `com.x86sim.indigohid`, MachServices `IndigoHIDRegistrationPort` and
+`com.x86sim.indigohid.port`, started by SimulatorHID's registration) is that host: it reads x86Sim's input lines from
+`simhid.sock` (protocol below) and sends the messages Xcode's SimulatorKit builds for them.
 
-Clients: `cli/libexec/simview.py` (mouse, keyboard; Ctrl/Shift+drag = two fingers; F1/Ctrl+H home, F2 lock, F3/F4
-volume) and `cli/libexec/simtouch.py` (`x86sim tap|swipe|pinch|pan2|key|type|home|lock|crown|button|shake|rotate|
-orientation|biometric|gamepad|memwarn|raw`); the launcher's MCP server has sim_button, sim_crown, sim_shake,
-sim_orientation, sim_biometric, sim_gamepad and sim_memory_warning. Device pixel size comes
-from the live frame ring / `SIMULATOR_MAINSCREEN_*` (arm64 is 1206×2622).
+Clients: the launcher (`tools/launcher/core/src/hid.rs`), `x86sim serve`'s page, the MCP tools (sim_button, sim_crown,
+sim_shake, sim_orientation, sim_biometric, sim_gamepad, sim_pointer, sim_system, sim_fold, tap, swipe, ...),
+`cli/libexec/simview.py` and `cli/libexec/simtouch.py` (`x86sim tap|swipe|pinch|key|type|home|lock|crown|button|...|raw`).
 
-Arm64 notes: the touchscreen HID props must include `displayUUID` = `x86Sim-main-display` (same as
-`SFBDisplayGetDisplayUID`); `BKIOHIDService` copies that property into its displayUUID ivar, and without it
-`BKDisplayConvertCAScreenLocationToContext` drops every touch. Dispatch `_IOHIDServiceDispatchEvent` on the
-socket thread (not `dispatch_async`) and serialize `handle_line` with a mutex (`dispatch_sync` was a silent
-no-op under the A64 JIT).
+What is ours, and why:
+- `host/indigohid/indigo.h`: SimulatorKit's `IndigoHIDMessageFor*` builders, byte for byte. `tests/indigo` checks 46
+  cases against messages SimulatorKit built on a Mac (`tests/indigo/mac/indigodump.m`, `refresh.sh`).
+- `host/indigohid/indigohid.c`: the line protocol; what the Mac's side does outside SimulatorHID: Shake, biometrics,
+  StandBy (darwin notifications, as SimulatorCoreDevicePlugin / CoreSimulatorBridge post them), the hardware keyboard's
+  connection (GraphicsServices' attached state), the device orientation (BackBoardServices' automation call, with Xcode's
+  dthidd's entitlement `com.apple.backboardd.setDeviceOrientation`); the wheel gesture every viewer shares (`wheel.h`).
+- `host/indigohid/hinge.m` (`X86SimHinge.framework`, iPhone Duo only: mksimdevice loads it for a device with two
+  integrated displays, `X86SIM_APPLE_SIMHID` = Apple's): it runs Apple's SimulatorHID unchanged and adds the two services
+  Apple's has none of, the hinge sensor (0xff0c/0x21) and locationd's CLAVPMonitor relay (0xff61/0x5b). No Mac runs a Duo
+  runtime; the glue drives them with the darwin notifications `com.x86sim.hinge.report` / `.pose`.
+
+Without Apple's parts (no Xcode.xip set up) a phone boots with no input at all: boot-a64.sh says so and the host check
+fails ("Apple's simulator parts"). Fix: `x86sim dev setup sdk --xip <Xcode.xip>` or `x86sim account download-xcode`.
+
+## Indigo messages (CoreSimulator 1174.21, Xcode 27.2)
+
+A message: `mach_msg_header_t` (bits COPY_SEND, no reply port, id 0, size = 0x20 + payloads x 0xa0), u32 payload size
+(0xa0) at 0x18, u8 payload count at 0x1c, then the payloads (`IndigoHIDData`, packed) from 0x20: u32 type at +0, u64
+timestamp (ns) at +4, u32 options at +0xc, the event union at +0x10 (its ObjC type encoding is in SimulatorHID), s8
+parent index at +0x90, u8 flags at +0x91 (bit 0: has a timestamp).
+
+| type | what | target (payload offset) | builder |
+|---|---|---|---|
+| 1 | watch gesture (+0x10 = 0x46, +0x14 gesture); visionOS look and pinch (+0x10 = 301 / 302) | +0x10 | ForWatchGesture; VisionDeviceKitExtension's PalomaCollection |
+| 2 | button / key: +0x10 source (Indigo button code, 0x2710 keyboard, 0x2711 arbitrary), +0x14 op (1 down, 2 up), +0x1c usage, +0x20 keyboard type, +0x24 page | +0x18 | ForButton, ForKeyboardArbitrary, ForHIDArbitrary |
+| 6 | scroll: +0x10 phase-ish, +0x14 / +0x1c / +0x24 dx dy dz; the crown / dial: +0xc 0x10, delta in dy | +0x2c | ForScrollEvent, ForDigitalCrownEvent, ForDigitalDialEvent |
+| 0xb | digitizer: a hand and a finger per message (a second finger a third payload), mask at +0x18, x y at +0x1c | +0x4c | ForMouseNSEvent, ForTrackpadMoveEvent |
+| 0x11 | pointer: deltas +0x10, buttons +0x28, children follow | +0x2c | ForPointerEventFromHIDEventRef, ForScrollEventFromHIDEventRef |
+| 0x23 | game controller: 16 doubles from +0x10 (up down left right A B X Y L1 R1 L2 R2 LX LY RX RY) | the gamepad | ForGameControllerEvent |
+| 0x7fff0001 | service op at +0x10 (1 create / 2 remove a touchscreen, 3 / 4 the trackpad, 5 / 6 the mouse, 7 / 8 CarPlay), target at +0x20; op 1: built in at +0x24, display UID from +0x25 | | ToCreate*/ToRemove* |
+
+Targets (SimulatorHID's service map): touchscreen 0x32 (the built-in display's, created by the host: op 1 with screen
+ID | 0x40000000; others by that ID), buttons 0x33 (Apple TV: the Siri Remotes' 21 / 24 / 27 / 30), crown 0x34, trackpad
+0x35, mouse 0x36, keyboard 0x64, game controller 11..14, Dial 200, proximity 60, PalomaPose / SelectionStream /
+Manipulator 300 / 301 / 302. An Indigo event for a target SimulatorHID does not know aborts backboardd.
+
+SimulatorKit's facts the glue keeps: a touch message within 16 ms of the last one is dropped unless it changes the
+contact (down / up); a touch keeps the edge it began on on every message (`IndigoHIDEdge` 1..4 top left bottom right:
+the home indicator, Control / Notification Center); the keyboard type is the host keyboard's (3 on the reference Mac,
+which leaves GraphicsServices' attached state alone; 0xcc..0xce would set it). The host creates the touchscreens once
+SimulatorHID registers: the main display's built in (iPhone, iPad, Apple Watch, Vision Pro; none on an Apple TV, as
+Apple's host there), an iPhone Duo's inner display not built in (target 0x40000003). visionOS: the gaze direction from
+the point is a 90 degree wide view at the display's aspect (RealitySimulation's projection for the shown eye).
+
+SimulatorHID registers once, at backboardd's start: the glue parks its port in a message on its own Mach service
+(`com.x86sim.indigohid.port`), which launchd keeps while the job is not running, so a restarted glue gets it back.
 
 ## Socket protocol
 
@@ -47,19 +90,10 @@ before connecting (Linux's own limit is 108):
                                  notification GSEventHardwareKeyboardAttached (bit 0 attached, country << 8, type << 16)
                                  + a post (Apple's iOS 27.2 simulator: 1 at boot, 0 after a disconnect). Disconnected,
                                  UIKit shows the software keyboard on every focus and keeps it up while keys type.
-                                 backboardd sets the state to 1 whenever a keyboard service arrives (our on-demand one
-                                 at its first key): simhid watches it and puts 0 back while disconnected. Kept in
-                                 <data>/hwkeyboard (connected | disconnected) and applied again at the next boot.
-                                 Connected (now, or saved before the boot), the keyboard service stays attached for
-                                 the rest of the boot (no idle detach), so a focused field shows no software keyboard
-                                 before the first key either, as in Apple's simulator (#91); with no saved choice the
-                                 service stays on demand
-  kbidle <seconds>               this client's keyboard idle detach: after its last key the on-demand keyboard stays
-                                 attached that long (default SIMHID_KB_IDLE_S, 30; <= 0 never detaches)
-  kbsettle <ms>                  this client's wait after the keyboard service is attached (default
-                                 SIMHID_KB_SETTLE_MS, 150; the first attach of a boot SIMHID_KB_FIRST_SETTLE_MS, 800:
-                                 UIKit's switch to hardware-keyboard mode is cold then, and a Shift typed 150 ms after
-                                 it turned that whole burst into capitals)
+                                 Kept in <data>/hwkeyboard (connected | disconnected); a disconnect is applied again at
+                                 the next boot (and 20 / 40 s later: backboardd attaches the keyboard as its service
+                                 arrives). Apple's keyboard service is there from boot, as in Apple's simulator
+  kbidle <seconds> | kbsettle <ms>   accepted and ignored (our old on-demand keyboard's; Apple's stays attached)
   button home|lock|volup|voldown down|up
   button menu|tv|playpause|side|siri|action|wallet|select|back|mute down|up
                                  Apple's usages per platform (Inputs 2 table below)
@@ -68,14 +102,14 @@ before connecting (Linux's own limit is 108):
                                  the mouse wheel / touchpad scroll over a viewer's screen, as the host gave it (a
                                  wheel's notches, or a touchpad's pixels over a picture of pw x ph; positive = the page
                                  scrolls down / right; nx ny the pointer, 0..1 like a touch; end: the touchpad's fingers
-                                 left it; lift: let go now). simhid makes the gesture every viewer shares
-                                 (host/simhid/wheel.h): iPhone / iPad a finger dragging the content (40 pt a notch, a
+                                 left it; lift: let go now). The glue makes the gesture every viewer shares
+                                 (host/indigohid/wheel.h): iPhone / iPad a finger dragging the content (40 pt a notch, a
                                  touchpad's pixels as on the picture), an iPad with its mouse and a Vision Pro the
-                                 pointer's phased scroll, an Apple Watch the crown, phased (40 a notch, a touchpad's
+                                 pointer's phased scroll, an Apple Watch the crown (SimulatorKit's crown message has no phase; 40 a notch, a touchpad's
                                  pixels one for one), an Apple TV an arrow key a notch (40 px of touchpad). The launcher,
                                  `x86sim serve`'s page and simview send it; a touch command lifts the wheel's finger
-  crown <delta> [x|y|z]          Apple Watch: the Digital Crown turned by <delta> (a scroll event on that axis,
-                                 default y; positive = down). The crown service is Apple's: vendor page 0xff0b,
+  crown <delta> [y]              Apple Watch: the Digital Crown turned by <delta> (IndigoHIDMessageForDigitalCrownEvent:
+                                 the y axis only; positive = down). The crown service is Apple's: vendor page 0xff0b,
                                  usage 1, built in. Vision Pro: the same scroll event on its Dial service
                                  (GenericDesktop 0x37, as Apple's IndigoHIDMessageForDigitalDialEvent)
   button <name> down|up          Inputs 2: Apple's buttons per platform (table below)
@@ -94,14 +128,14 @@ before connecting (Linux's own limit is 108):
                                  nomatch> (default: pearl + fingerTouch, oyster on a Vision Pro)
   gamepad <b> down|up | gamepad press <b> | gamepad stick left|right <x> <y> | gamepad state <16 values>
                                  the simulated game controller (b: up down left right a b x y l1 r1 l2 r2; sticks
-                                 -1..1, y up): IOHIDEventCreateGameControllerEvent (extended), Indigo's value order
+                                 -1..1, y up): IndigoHIDMessageForGameControllerEvent, its value order
   pointer move <dx> <dy> | pointer at <nx> <ny> | pointer click | pointer button down|up | pointer scroll <dx> <dy> |
   pointer remove
                                  Vision Pro: its pointer. iPad: a mouse, added at the first pointer command as Apple's
                                  simulator adds one for pointer capture (IndigoHIDMessageToCreateMouseService: Generic-
                                  Desktop Mouse + Pointer, not built in; pointeruid draws iPadOS's pointer); points,
                                  moved in the interface's orientation (and sped up: one +300 went 450 points, 30 x 10
-                                 went 305); "at" places it (a pointer event with kIOHIDEventOptionIsAbsolute, 0..1 of the
+                                 went 305); "at" places it (the pointer message with the absolute option at +0xc, 0..1 of the
                                  screen as the interface is turned), exact, used by the launcher's pointer capture
                                  (Apple's capture sends relative moves and hides the Mac's cursor); scroll = one phased
                                  gesture (Began, 3 Changed,
@@ -117,9 +151,10 @@ before connecting (Linux's own limit is 108):
                                  blurred widget backdrop comes from PosterBoard (posterboardservices, a non-launching
                                  endpoint: only while PosterBoard runs), i.e. with the "wallpaper" feature
   gesture doubletap|wristflick|<n>
-                                 Apple Watch hand gestures: WatchGestures' -[WAGSimulatorServerInterface
-                                 handleGestureType:] (Apple's watchOS SimulatorHID does the same; watchgesturesd turns it
-                                 into a GenericGesture event): 0 double tap (opens the Smart Stack), 1 wrist flick
+                                 Apple Watch hand gestures: IndigoHIDMessageForWatchGesture (Apple's watchOS
+                                 SimulatorHID hands it to WatchGestures' -[WAGSimulatorServerInterface handleGestureType:];
+                                 watchgesturesd turns it into a GenericGesture event): 0 double tap (opens the Smart
+                                 Stack), 1 wrist flick
 ```
 
 The launcher turns an iPhone's or iPad's picture with the device orientation (<data>/orientation; landscapeLeft = the
@@ -131,8 +166,8 @@ Looked at, not added: Simulate Fall (DeviceHub sets the state of com.apple.sos.u
 to an unpaired watch in Apple's simulator showed nothing); the Siri Remote's swipes (DeviceHub's remote goes through
 Xcode's in-device dtuhidd, which synthesizes a whole Siri Remote with UniversalHID "FluidTouch" gesture reports;
 Indigo touches with every swipe mask sent to Apple's remote digitizer moved no focus, so the launcher keeps wheel =
-arrow keys); Apple's second iPhone digitizer (Built-In 0, another display's UUID: for an external display) and
-visionOS's selection stream / manipulator services (registered by Apple, nothing in the simulator drives them).
+arrow keys); Apple's second iPhone digitizer (Built-In 0, another display's UUID: for an external display: x86Sim's
+simfb has no second display there).
 
 ## Inputs 2: Apple's virtual HID services and buttons (Xcode 27, read 2026-11-15)
 
@@ -142,17 +177,17 @@ SimulatorHID's own service map (SimHIDVirtualServiceManager):
 
 | Apple's service | page/usage | properties | platforms | here |
 |---|---|---|---|---|
-| MainScreenButtonsService | 0x0b/1 (Telephony) | Built-In, Authenticated; iPhone: PressCountUsagePairs (0xc0040), tracking off; Vision Pro: tracking on, 2 s timeouts | iOS, watchOS, visionOS | buttons_svc (same properties) |
-| AppleTVRemote{Buttons,Digitizer,MotionLite}Service | 0x0c/1; 0x0d/5 + 0x0d/0xc; 0xff00/0x10 | VendorID 76, ProductID 614, one PhysicalDeviceUniqueID: "source:externalAccessory" | tvOS | buttons_svc + remote-digitizer + remote-motion (touch surface and motion registered, not driven: Indigo touches sent to Apple's remote digitizer moved no focus in a test) |
-| GamePadService "Gamepad" | 1/5 | PhysicalDeviceUniqueID SimulatedGamepad, GameControllerType 1 | iOS, tvOS, visionOS | gamepad_svc |
-| MainScreenDigitalCrownService | 0xff0b/1 | built in | watchOS | crown_svc |
-| DigitalDialService | 1/0x37 | Built-In | visionOS | dial_svc |
-| ProximitySensorService | 0xff00/8 | Built-In | iOS, visionOS | proximity_svc (never driven, as Apple's) |
-| ExternalKeyboardService | 1/6 | press counts on iPhone / Vision Pro | all, at boot | keyboard_svc, attached at the first key (Speed 34) |
-| ScreenTouchService.<display> | 0x0d/4 | DisplayIntegrated, displayUUID | iOS, watchOS, visionOS | touch_svc (also on tvOS) |
-| PalomaPose / SelectionStream / Manipulator | 0xff00/0x6f, 0x71, 0x72 | Built-In | all | paloma_svc on visionOS only (the other two have no observable use) |
-| Mouse (pointer capture) | 1/2 + 1/1 | not built in | iPad, on demand | pointer_svc on demand |
-| Trackpad ("Simulate Trackpad") | 0x0d/0xc + 0xff00/1, 0xff00/0xc, 1/1, 1/2, 0x0d/5 | not built in | iPad, on demand | trackpad_svc ("trackpad on"); gestures not driven |
+| MainScreenButtonsService | 0x0b/1 (Telephony) | Built-In, Authenticated; iPhone: PressCountUsagePairs (0xc0040), tracking off; Vision Pro: tracking on, 2 s timeouts | iOS, watchOS, visionOS | Apple's |
+| AppleTVRemote{Buttons,Digitizer,MotionLite}Service | 0x0c/1; 0x0d/5 + 0x0d/0xc; 0xff00/0x10 | VendorID 76, ProductID 614, one PhysicalDeviceUniqueID: "source:externalAccessory" | tvOS | Apple's (touch surface and motion not driven) |
+| GamePadService "Gamepad" | 1/5 | PhysicalDeviceUniqueID SimulatedGamepad, GameControllerType 1 | iOS, tvOS, visionOS | Apple's |
+| MainScreenDigitalCrownService | 0xff0b/1 | built in | watchOS | Apple's |
+| DigitalDialService | 1/0x37 | Built-In | visionOS | Apple's |
+| ProximitySensorService | 0xff00/8 | Built-In | iOS, visionOS | Apple's (never driven) |
+| ExternalKeyboardService | 1/6 | press counts on iPhone / Vision Pro | all, at boot | Apple's (attached at boot) |
+| ScreenTouchService.<display> | 0x0d/4 | DisplayIntegrated, displayUUID | iOS, watchOS, visionOS | Apple's, created by the glue |
+| PalomaPose / SelectionStream / Manipulator | 0xff00/0x72, 0x71, 0x6f | Built-In | all | Apple's; look and pinch to the Manipulator (302) |
+| Mouse (pointer capture) | 1/2 + 1/1 | not built in | iPad, on demand | Apple's, created at the first pointer command |
+| Trackpad ("Simulate Trackpad") | 0x0d/0xc + 0xff00/1, 0xff00/0xc, 1/1, 1/2, 0x0d/5 | not built in | iPad, on demand | Apple's ("trackpad on"); gestures not driven |
 
 The buttons Apple's simulator presses (Indigo button sources -> usages, backboardd's names; the same table on every
 platform, what reacts differs):
