@@ -42,11 +42,15 @@
       el.style.width = want[0] + (tools.offsetWidth || 0) + 6 + "px";
       fit();
     }
+    // the device type's corners on the wrapper (--sr), so the screen and the overlay over it share them
+    function corner(w, hh) {
+      if (typeof p.corner === "number") wrap.style.setProperty("--sr", Math.max(2, p.corner * Math.min(w, hh)) + "px");
+    }
     function fit() {
       if (want) {
         canvas.style.width = want[0] + "px";
         canvas.style.height = want[1] + "px";
-        if (typeof p.corner === "number") canvas.style.borderRadius = Math.max(2, p.corner * Math.min(want[0], want[1])) + "px";
+        corner(want[0], want[1]);
         return;
       }
       const scr = p.screen || [396, 484];
@@ -57,7 +61,7 @@
       const s = Math.min(avail / w, maxH / hh);
       canvas.style.width = Math.floor(w * s) + "px";
       canvas.style.height = Math.floor(hh * s) + "px";
-      if (typeof p.corner === "number") canvas.style.borderRadius = Math.max(2, p.corner * Math.min(w * s, hh * s)) + "px";
+      corner(w * s, hh * s);
     }
     const ro = new ResizeObserver(fit);
     ro.observe(el);

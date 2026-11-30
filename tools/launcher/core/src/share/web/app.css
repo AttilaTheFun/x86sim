@@ -452,10 +452,10 @@ dialog::backdrop { background: var(--scrim); }
 .pairname:hover { text-decoration: underline; }
 .pairhead .badge { flex: none; }
 .pairbody { display: flex; align-items: center; gap: 6px; }
-.pairwrap { position: relative; display: flex; }
-.pairwrap .overlay { border-radius: inherit; font-size: 12px; padding: 8px; }
+.pairwrap { position: relative; display: flex; --sr: 18px; border-radius: var(--sr); }
+.pairwrap:has(.pairscreen.watch) { --sr: 24px; }
+.pairwrap .overlay { border-radius: var(--sr); font-size: 12px; padding: 8px; }
 canvas.pairscreen { box-shadow: 0 0 0 4px var(--bezel), 0 0 0 5px var(--line); }
-canvas.pairscreen.watch { border-radius: 24px; }
 .pairtools { display: flex; flex-direction: column; gap: 2px; }
 .pairtools .tool { width: 28px; height: 28px; }
 .pairtools .tool .ic { font-size: 15px; }
