@@ -13,7 +13,14 @@ tests/xctest-parity/parity.py --only 'probe-ui*'      # some scenarios (globs, c
 tests/xctest-parity/parity.py --compare-only          # the last run again, against the goldens (no new run)
 tests/xctest-parity/parity.py --list                  # the scenarios
 tests/xctest-parity/parity.py --refresh-apple         # record Apple's side again (needs the Mac)
+tests/xctest-parity/parity.py --builds-only           # the fixtures' builds alone (with no phone up)
+tests/xctest-parity/parity.py --rewrite-bundles       # the last run's bundles written again (a writer change), compared
+tests/xctest-parity/parity.py --inventory             # INVENTORY.md's status column from the last reports
 ```
+
+On a shared host, build first with the phone off (`--builds-only`), then boot the phone and run: the suite never
+needs a build and a phone at once except in scenarios whose action builds (`xcodebuild test`). A scenario whose
+bundle was not written is reported as `NO BUNDLE <scenario>: <x86sim test's last error line>`.
 
 It runs from any worktree (paths from its own root). Each worktree's runs go to
 `~/scratch/xctparity/ws-<hash of its root>/` (`$XCTPARITY_RUNS`); Apple's raw outputs and the reference store are
@@ -33,7 +40,8 @@ named as the goldens' when compared).
 3. **x86Sim's side**: the same command lines through the `xcodebuild` stand-in (`external/omarchy-apple-dev`) on one
    x86Sim device per platform (`xctp-iphone`, `xctp-tv`, `xctp-watch`, `xctp-vision`, created when missing, booted by
    the stand-in when off, stopped at the end unless `--keep-phone`).
-4. **Reading the bundles**: `collect_mac.py` reads each bundle with Apple's tools (below) into one `collected.json`.
+4. **Reading the bundles**: `collect.py` reads each bundle with Apple's xcresulttool (in the device on Linux, xcrun
+   on the Mac) into one `collected.json`.
 5. **Normalizing** (`normalize.py`): explicit masks only (dates, UUIDs, process ids, addresses, the machine's paths,
    each listed with what varies), the same code for both sides.
 6. **Comparing**: each artifact field by field (JSON flattened to paths; lists of keyed objects addressed by key;
