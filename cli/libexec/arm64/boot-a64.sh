@@ -661,8 +661,11 @@ if [ "$A64_PLATFORM" = ios ] || [ "$A64_PLATFORM" = watchos ]; then
 		mkdir -p "$PAIR_SOCKDIR"
 		PJ="com.x86sim.pairsimhost=host/pairsimhost/$A64_HOSTDIR/pairsimhost|load|env:PAIRSIM_CLEANUP=/Volumes/SystemRoot$D/pair-cleanup"
 		[ -n "$PAIR_PEER" ] && PJ="$PJ|mach:com.apple.IDSSimRPC.remote.$PAIR_PEER|env:PAIRSIM_PEER=$PAIR_PEER|env:PAIRSIM_ACTIVE=$PAIR_ACTIVE|env:PAIRSIM_SOCK=/Volumes/SystemRoot$PAIR_SOCKDIR/$PAIR_UDID.sock|env:PAIRSIM_PEER_SOCK=/Volumes/SystemRoot$PAIR_SOCKDIR/$PAIR_PEER.sock"
-		PAIR_JOBS="com.apple.ids_simd com.apple.identityservicesd com.apple.apsd com.apple.appconduitd com.apple.companionappd"
-		[ "$A64_PLATFORM" = watchos ] && PAIR_JOBS="com.apple.ids_simd com.apple.identityservicesd com.apple.apsd com.apple.appconduitd com.apple.gizmoappd"
+		# nanoprefsyncd (both, as on Apple's paired sims; on demand here): the paired devices' preference sync, which
+		# nanotimekitd / nanotimekitcompaniond use for the watch faces' backups and settings (without it every face change
+		# logged "com.apple.nanoprefsync ... No such process"). pairedsyncd (iPhone only, as on Apple's): PairedSync's state
+		PAIR_JOBS="com.apple.ids_simd com.apple.identityservicesd com.apple.apsd com.apple.appconduitd com.apple.companionappd com.apple.nanoprefsyncd com.apple.pairedsyncd"
+		[ "$A64_PLATFORM" = watchos ] && PAIR_JOBS="com.apple.ids_simd com.apple.identityservicesd com.apple.apsd com.apple.appconduitd com.apple.gizmoappd com.apple.nanoprefsyncd"
 		JOBS="$JOBS $PAIR_JOBS $PJ"
 		# appconduitd at boot (RunAtLoad + KeepAlive as Apple ships it): it tells the watch its apps' iPhone apps are
 		# installed and the iPhone which watch apps are. On demand, nothing started it: the watch refused to launch a
