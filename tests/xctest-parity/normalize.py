@@ -163,9 +163,41 @@ def drop_noise(text):
     return "\n".join(ln for ln in text.split("\n") if not NOISE.match(ln))
 
 
+# A build's task paragraphs ("SwiftCompile normal arm64 ...", its indented command lines, a blank line): xcodebuild
+# prints them as its parallel scheduler finishes them, an order that depends on the machine (cores, caches). Each run of
+# consecutive task paragraphs is compared as a sorted list (the paragraphs themselves stay exact): a task missing or
+# added still shows. The steps before them (ComputeTargetDependencyGraph ...) keep their order.
+TASK_HEAD = re.compile(r"^(?!(?:Command|Build|Writing|Result|Test|Testing|Failing|Prepare|Resolve|Resolved|Fetching|"
+                       r"Creating|Checking|Compute\w*|Create(?:Build(?:Request|Operation|Description))|SendProjectDescription|"
+                       r"GatherProvisioningInputs|ExecuteExternalTool|ReadFileContents)\b)[A-Z][A-Za-z]+ \S")
+
+
+def sort_build_tasks(ls):
+    out, i = [], 0
+    while i < len(ls):
+        if TASK_HEAD.match(ls[i]):
+            paras = []
+            while i < len(ls) and TASK_HEAD.match(ls[i]):
+                j = i + 1
+                while j < len(ls) and ls[j].startswith((" ", "\t")):
+                    j += 1
+                para = ls[i:j]
+                if j < len(ls) and ls[j] == "":
+                    para.append("")
+                    j += 1
+                paras.append(para)
+                i = j
+            for para in sorted(paras):
+                out += para
+        else:
+            out.append(ls[i])
+            i += 1
+    return out
+
+
 def lines(text, ctx):
-    return canonical_races(sort_swift_testing([ln for ln in (mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n"))
-                                               if not NOISE.match(ln)]))
+    return sort_build_tasks(canonical_races(sort_swift_testing([ln for ln in (mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n"))
+                                               if not NOISE.match(ln)])))
 
 
 # ---------------------------------------------------------------------------------------------------------------------

@@ -1480,6 +1480,7 @@ class Writer:
         end = self.t0 + float(s.get("duration") or (clock - self.t0))
         tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[
             O("ActionTestPlanRunSummary", name=S(n), testableSummaries=ts) for n, ts in (runs.items() or [(RUN_NAME, [])])]))
+        failed = s.get("result") != "passed"   # (the action's status; its log says "succeeded", as Xcode's)
         log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
                                 title=S("Test %s" % self.scheme), startTime=T(self.t0), duration=D(end - self.t0),
                                 result=S("succeeded"), subsections=logs, messages=[], attachments=[]))
