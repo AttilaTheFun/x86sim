@@ -19,6 +19,9 @@ esac
 sdks=${X86SIM_SDKS:-$X/sdks}
 # watchOS / visionOS: the SDKs with Swift modules are the -xcode ones (as for the shims, build/mac-build-arm64-shims.sh)
 if [ -d "$sdks/$sdk-xcode.sdk/usr/lib/swift/Swift.swiftmodule" ]; then sdk=$sdks/$sdk-xcode.sdk; else sdk=$sdks/$sdk.sdk; fi
+# (no Darwin SDK / Swift toolchain here, e.g. an AppImage install without `x86sim dev setup sdk`: say so, issue #114)
+[ -d "$sdk/usr/include" ] || { echo "simswt: no $(basename "$sdk") in $sdks (x86sim dev setup sdk)" >&2; exit 2; }
+[ -x "$X/build/linux-swiftc.sh" ] || { echo "simswt: no build/linux-swiftc.sh (a source checkout's)" >&2; exit 2; }
 fw=$plat_dir/Developer/Library/Frameworks
 iface=$fw/Testing.framework/Modules/Testing.swiftmodule/$arch.swiftinterface
 [ -f "$iface" ] || { echo "simswt: no $iface" >&2; exit 2; }

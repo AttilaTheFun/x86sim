@@ -594,8 +594,11 @@ def simswt(src, plat):
         if not os.path.exists(out):
             r = subprocess.run([os.path.join(here, "build.sh"), src, plat, out], capture_output=True, text=True)
             if r.returncode:
+                # build.sh's own reason (no SDK / Swift toolchain: its first line) or the compiler's errors
+                err = r.stderr.strip().splitlines() or ["?"]
+                why = next((l for l in err if l.startswith(("simswt:", "linux-swiftc:")) or "error:" in l), err[-1])
                 print("x86sim test: libsimswt not built (Swift Testing's results from its console lines): %s"
-                      % (r.stderr.strip().splitlines() or ["?"])[-1], file=sys.stderr)
+                      % why, file=sys.stderr)
                 return None
     return out
 
@@ -1912,13 +1915,35 @@ class Parser:
 # ---------------------------------------------------------------------------------------------------------------------
 # Running
 
+R_ST_RUN_START = re.compile(r"^\S+ Test run started\.\s*$")
+R_ST_RUN_END = re.compile(r"^\S+ Test run with \d+ tests?\b.* (?:passed|failed)\b")
+
+
 class SwtRuns:
-    """Swift Testing's runs in a test process's event file (libsimswt, X86SIM_SWT_EVENTS), read as it grows: how many
-    started (runStarted) and ended (runEnded)."""
+    """Swift Testing's runs in a test process: how many started (runStarted) and ended (runEnded), from its event file
+    (libsimswt, X86SIM_SWT_EVENTS) read as it grows. Without libsimswt (it could not be built: no Swift toolchain or
+    SDK here, issue #114) or before its first event, from Swift Testing's console lines ("Test run started." ...
+    "Test run with N tests ... passed/failed"), fed by line()."""
 
     def __init__(self, path):
         self.path, self.pos, self.buf = path, 0, b""
-        self.started = self.ended = 0
+        self.ev_started = self.ev_ended = 0
+        self.con_started = self.con_ended = 0
+
+    def line(self, s):
+        if R_ST_RUN_START.match(s):
+            self.con_started += 1
+        elif R_ST_RUN_END.match(s):
+            self.con_ended += 1
+
+    @property
+    def started(self):
+        return self.ev_started or self.con_started
+
+    @property
+    def ended(self):
+        # the event file once it has a run (its runEnded is written before the console's last line); else the console
+        return self.ev_ended if self.ev_started else self.con_ended
 
     def poll(self):
         if not self.path:
@@ -1939,9 +1964,9 @@ class SwtRuns:
             except (ValueError, KeyError, TypeError, AttributeError):
                 continue
             if k == "runStarted":
-                self.started += 1
+                self.ev_started += 1
             elif k == "runEnded":
-                self.ended += 1
+                self.ev_ended += 1
 
     def running(self):
         return self.started > self.ended
@@ -2169,8 +2194,8 @@ class Runner:
     def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
-        after its own (issue #99): once Swift Testing's run started (`events`, libsimswt), the run is done only when
-        every run that started has ended."""
+        after its own (issue #99): once Swift Testing's run started (`events`, libsimswt, or its console lines when
+        libsimswt is not there: issue #114), the run is done only when every run that started has ended."""
         pos, buf = 0, b""
         end = time.monotonic() + timeout
         last_alive, gone_since, done_at = 0.0, None, None
@@ -2192,6 +2217,7 @@ class Runner:
                 *lines, buf = buf.split(b"\n")
                 for l in lines:
                     s = l.decode(errors="replace").rstrip("\r")
+                    swt.line(s)
                     if R_ALLOWANCE_LOG.match(s):
                         continue   # XCTest's os_log copy of the line below (Xcode's console has it once)
                     m = R_UNLOCATED.match(s)
