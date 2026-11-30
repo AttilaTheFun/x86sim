@@ -8,6 +8,14 @@ const LC_SEGMENT_64: u32 = 0x19;
 const LC_SYMTAB: u32 = 0x2;
 const LC_UUID: u32 = 0x1b;
 const LC_FUNCTION_STARTS: u32 = 0x26;
+/// Mach-O file types (mach-o/loader.h) whose code dyld maps and runs: the only ones with code to translate. Others
+/// carry headers copied from an image but no code: MH_DSYM (a .dSYM's DWARF companion: its __TEXT sections keep
+/// the image's code flags with no bytes in the file), MH_OBJECT (.o), MH_CORE, MH_KEXT_BUNDLE (the kernel's).
+pub const MH_EXECUTE: u32 = 0x2;
+pub const MH_DYLIB: u32 = 0x6;
+pub const MH_DYLINKER: u32 = 0x7;
+pub const MH_BUNDLE: u32 = 0x8;
+pub const MH_DSYM: u32 = 0xa;
 const S_ATTR_PURE_INSTRUCTIONS: u32 = 0x8000_0000;
 const S_ATTR_SOME_INSTRUCTIONS: u32 = 0x0000_0400;
 
@@ -48,6 +56,8 @@ impl Section {
 
 #[derive(Debug, Clone, Default)]
 pub struct Header {
+    /// mach_header_64.filetype (MH_EXECUTE, MH_DYLIB, MH_DSYM, ...)
+    pub filetype: u32,
     pub segments: Vec<Segment>,
     pub sections: Vec<Section>,
     pub uuid: Option<[u8; 16]>,
@@ -60,13 +70,18 @@ pub struct Header {
 }
 
 impl Header {
+    /// a file type dyld loads and runs code from (executable, dylib, dyld, bundle): see MH_EXECUTE
+    pub fn is_loadable(&self) -> bool {
+        matches!(self.filetype, MH_EXECUTE | MH_DYLIB | MH_DYLINKER | MH_BUNDLE)
+    }
+
     /// Parse the load commands of a thin arm64 Mach-O header at the start of `b`.
     pub fn parse(b: &[u8]) -> Option<Header> {
         if b.len() < 32 || u32le(b, 0) != MH_MAGIC_64 || u32le(b, 4) != CPU_TYPE_ARM64 {
             return None;
         }
         let ncmds = u32le(b, 16) as usize;
-        let mut h = Header::default();
+        let mut h = Header { filetype: u32le(b, 12), ..Default::default() };
         let mut off = 32usize;
         for _ in 0..ncmds {
             if off + 8 > b.len() {

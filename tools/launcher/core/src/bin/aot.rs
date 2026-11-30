@@ -90,8 +90,17 @@ fn run() -> Result<()> {
                 );
             }
             println!(
-                "scope {} budget {} MB; {} chunks: {} up to date, {} stale, {} missing ({} libraries over budget stay lazy); training: {} profiles, {} hot blocks",
-                st.scope, st.budget_mb, st.total, st.up_to_date, st.stale, st.missing, st.dropped, st.training_files, st.hot_blocks
+                "scope {} budget {} MB; {} chunks: {} up to date, {} stale, {} missing{} ({} libraries over budget stay lazy); training: {} profiles, {} hot blocks",
+                st.scope,
+                st.budget_mb,
+                st.total,
+                st.up_to_date,
+                st.stale,
+                st.missing,
+                if st.failed > 0 { format!(", {} failed (left out, see below)", st.failed) } else { String::new() },
+                st.dropped,
+                st.training_files,
+                st.hot_blocks
             );
             let need = st.stale + st.missing;
             if need > 0 {

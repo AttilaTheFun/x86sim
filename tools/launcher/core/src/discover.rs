@@ -103,6 +103,12 @@ pub fn placed_source(p: &Placement, path: &Path) -> Result<Option<PlacedFile>> {
     }
     let data = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
     let Some(img) = FileImage::parse(&data) else { return Ok(None) };
+    // 2026-11-29: a test bundle's .dSYM DWARF file (MH_DSYM) is placed when something maps it (symbolication), and
+    // its __TEXT sections keep the code flags with no bytes: every update's builder failed on it, twice. By file type,
+    // not by path: no code to translate in anything dyld does not load and run
+    if !img.header.is_loadable() {
+        return Ok(None);
+    }
     let base = img.header.base();
     let ranges: Vec<(u64, u64)> = img.header.code_ranges().iter().map(|&(lo, hi)| (p.addr + lo - base, p.addr + hi - base)).collect();
     let code_bytes = ranges.iter().map(|r| r.1 - r.0).sum();
@@ -131,4 +137,58 @@ pub fn placed_entries(p: &Placement, path: &Path) -> Vec<u64> {
     let Some(img) = FileImage::parse(&data) else { return vec![] };
     let base = img.header.base();
     function_entries(&img.header, &img).into_iter().map(|a| p.addr + a - base).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A thin arm64 Mach-O of `filetype`: one __TEXT segment with a __text section flagged as code (a .dSYM keeps
+    /// these from its image, with no code bytes in the file).
+    fn macho(filetype: u32) -> Vec<u8> {
+        let mut b = vec![0u8; 0x1000];
+        let w32 = |b: &mut Vec<u8>, o: usize, v: u32| b[o..o + 4].copy_from_slice(&v.to_le_bytes());
+        let w64 = |b: &mut Vec<u8>, o: usize, v: u64| b[o..o + 8].copy_from_slice(&v.to_le_bytes());
+        w32(&mut b, 0, crate::macho::MH_MAGIC_64);
+        w32(&mut b, 4, crate::macho::CPU_TYPE_ARM64);
+        w32(&mut b, 12, filetype);
+        w32(&mut b, 16, 1); // ncmds
+        w32(&mut b, 20, 72 + 80);
+        let c = 32;
+        w32(&mut b, c, 0x19); // LC_SEGMENT_64
+        w32(&mut b, c + 4, 72 + 80);
+        b[c + 8..c + 14].copy_from_slice(b"__TEXT");
+        w64(&mut b, c + 24, 0); // vmaddr
+        w64(&mut b, c + 32, 0x1000); // vmsize
+        w64(&mut b, c + 48, 0x1000); // filesize
+        w32(&mut b, c + 64, 1); // nsects
+        let s = c + 72;
+        b[s..s + 6].copy_from_slice(b"__text");
+        b[s + 16..s + 22].copy_from_slice(b"__TEXT");
+        w64(&mut b, s + 32, 0x800); // addr
+        w64(&mut b, s + 40, 0x100); // size
+        w32(&mut b, s + 64, 0x8000_0400); // S_ATTR_PURE_INSTRUCTIONS | S_ATTR_SOME_INSTRUCTIONS
+        b
+    }
+
+    // 2026-11-29: XCTestDemo's .dSYM DWARF files (MH_DSYM) were placed and became chunks that failed every update
+    #[test]
+    fn dsym_and_other_non_loadable_files_are_no_chunk() {
+        let d = std::env::temp_dir().join(format!("discover-dsym-test-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        use std::os::unix::fs::MetadataExt;
+        for (ft, loadable) in [(crate::macho::MH_DSYM, false), (0x1, false), (0xb, false), (crate::macho::MH_EXECUTE, true), (crate::macho::MH_BUNDLE, true)] {
+            let f = d.join(format!("t{ft}"));
+            std::fs::write(&f, macho(ft)).unwrap();
+            let md = std::fs::metadata(&f).unwrap();
+            let key = format!("Containers/Bundle/Application/X/T.app/PlugIns/T.xctest.dSYM/Contents/Resources/DWARF/t{ft}");
+            let pl = Placement { addr: 0x2_0000_0000, slot: 0x10000, fsize: md.len(), mtime: md.mtime() as u64, key };
+            let got = placed_source(&pl, &f).unwrap();
+            assert_eq!(got.is_some(), loadable, "file type {ft:#x}");
+            if let Some(pf) = got {
+                assert_eq!(pf.source.ranges, vec![(0x2_0000_0800, 0x2_0000_0900)]);
+            }
+        }
+        std::fs::remove_dir_all(&d).ok();
+    }
 }
