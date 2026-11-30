@@ -53,6 +53,8 @@ pub const C_CS_END: u32 = 20;
 pub const C_CS_BUFFER_OFFSET: u32 = 21;
 pub const C_CS_DISPATCH_INDIRECT: u32 = 22;
 pub const C_CS_STAGE_IN_REGION: u32 = 23;
+/// The last compute encoder command: a new one takes the next number and moves this.
+pub const C_CS_LAST: u32 = C_CS_STAGE_IN_REGION;
 pub const C_RE_PIPELINE: u32 = 30;
 pub const C_RE_BUFFER: u32 = 31;
 pub const C_RE_BYTES: u32 = 32;
@@ -77,6 +79,8 @@ pub const C_RE_DRAW_INDIRECT: u32 = 50;
 pub const C_RE_DRAW_INDEXED_INDIRECT: u32 = 51;
 pub const C_RE_VIEWPORTS: u32 = 52;
 pub const C_RE_SCISSORS: u32 = 53;
+/// The last render encoder command: a new one takes the next number and moves this.
+pub const C_RE_LAST: u32 = C_RE_SCISSORS;
 
 pub const MAX_COLOR: usize = 8;
 

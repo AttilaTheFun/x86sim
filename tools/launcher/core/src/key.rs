@@ -1,7 +1,7 @@
 //! Cache keys. Mirrors linux/arm64jit/jitcache.cpp: the image is `<cache uuid>-<build>.aot` with
-//! build = CODEGEN_VERSION | code-shaping flags << 16 | FNV-1a(placement.txt) << 32. A chunk's key covers only what its
-//! translated code depends on: the library's identity (UUID or size+mtime), its load address, CODEGEN_VERSION and the
-//! flags. libarm64jit's build-id is not part of either: a translator rebuild that leaves codegen alone keeps
+//! build = CODEGEN_VERSION | code-shaping flags << 16 | (FNV-1a(placement.txt) ^ host_feature_hash()) << 32. A
+//! chunk's key covers only what its translated code depends on: the library's identity (UUID or size+mtime), its load
+//! address, CODEGEN_VERSION, the flags and the host CPU's features. libarm64jit's build-id is not part of either: a translator rebuild that leaves codegen alone keeps
 //! everything.
 use std::path::{Path, PathBuf};
 
@@ -155,7 +155,83 @@ pub fn placement_hash(path: &Path) -> u32 {
 }
 
 pub fn build_id(placement: &Path) -> u64 {
-    codegen() | flags() | (placement_hash(placement) as u64) << 32
+    codegen() | flags() | ((placement_hash(placement) ^ host_feature_hash()) as u64) << 32
+}
+
+/// The host CPU features dynarmic's emitter uses, as its GetHostFeatures (backend/x64/block_of_code.cpp, Xbyak's Cpu)
+/// reports them: bit k is HostFeature's bit k (host_feature.h). Code translated with a feature dies of SIGILL on a CPU
+/// without it, so the features are part of every key (jitcache.cpp host_feature_hash).
+pub fn host_features() -> u64 {
+    #[cfg(target_arch = "x86_64")]
+    {
+        // Xbyak::util::Cpu's conditions (externals/xbyak/xbyak/xbyak_util.h), read the same way from CPUID
+        use std::arch::x86_64::{__cpuid, __cpuid_count, _xgetbv};
+        let bit = |r: u32, k: u32| r >> k & 1 != 0;
+        let l0 = __cpuid(0);
+        let amd = [l0.ebx, l0.edx, l0.ecx] == [0x6874_7541, 0x6974_6e65, 0x444d_4163]; // "AuthenticAMD"
+        let ext = __cpuid(0x8000_0000).eax >= 0x8000_0001 && bit(__cpuid(0x8000_0001).ecx, 5); // LZCNT
+        let l1 = __cpuid(1);
+        let (mut avx, mut fma, mut avx512) = (false, false, None);
+        if bit(l1.ecx, 27) {
+            // OSXSAVE: XCR0[2:1] = 11b for AVX / FMA, XCR0[7:5] = 111b for AVX-512
+            let xcr0 = unsafe { _xgetbv(0) };
+            if xcr0 & 6 == 6 {
+                fma = bit(l1.ecx, 12);
+                avx = bit(l1.ecx, 28);
+                if (xcr0 >> 5) & 7 == 7 {
+                    let l7 = __cpuid_count(7, 0);
+                    if bit(l7.ebx, 16) {
+                        avx512 = Some(l7);
+                    }
+                }
+            }
+        }
+        let l7 = if l0.eax >= 7 { Some(__cpuid_count(7, 0)) } else { None };
+        let l7b = |k| l7.is_some_and(|r| bit(r.ebx, k));
+        let l7c = |k| l7.is_some_and(|r| bit(r.ecx, k));
+        let a5b = |k| avx512.is_some_and(|r| bit(r.ebx, k));
+        let a5c = |k| avx512.is_some_and(|r| bit(r.ecx, k));
+        let bmi2 = l7b(8);
+        // HostFeature's bits 0..=22 in order (host_feature.h)
+        let bits = [
+            bit(l1.ecx, 9),       // SSSE3
+            bit(l1.ecx, 19),      // SSE41
+            bit(l1.ecx, 20),      // SSE42
+            avx,                  // AVX
+            avx && l7b(5),        // AVX2
+            avx512.is_some(),     // AVX512F
+            a5b(28),              // AVX512CD
+            a5b(31),              // AVX512VL
+            a5b(30),              // AVX512BW
+            a5b(17),              // AVX512DQ
+            a5c(12),              // AVX512BITALG
+            a5c(1),               // AVX512VBMI
+            bit(l1.ecx, 1),       // PCLMULQDQ
+            bit(l1.ecx, 29),      // F16C
+            fma,                  // FMA
+            bit(l1.ecx, 25),      // AES
+            l7b(29),              // SHA
+            bit(l1.ecx, 23),      // POPCNT
+            l7b(3),               // BMI1
+            bmi2,                 // BMI2
+            ext,                  // LZCNT
+            l7c(8),               // GFNI
+            // FastBMI2: dynarmic takes BMI2 as fast except on AMD before Zen 3 (family base + extended < 0x19)
+            bmi2 && (!amd || ((l1.eax >> 8) & 0xf) + ((l1.eax >> 20) & 0xff) >= 0x19),
+        ];
+        bits.iter().enumerate().fold(0u64, |m, (k, &on)| m | (on as u64) << k)
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    0
+}
+
+/// FNV-1a (32-bit) over host_features()' 8 bytes, little-endian: jitcache.cpp's host_feature_hash.
+pub fn host_feature_hash() -> u32 {
+    let mut h: u32 = 2_166_136_261;
+    for c in host_features().to_le_bytes() {
+        h = (h ^ c as u32).wrapping_mul(16_777_619);
+    }
+    h
 }
 
 pub fn image_name(cache_uuid: &str, build: u64) -> String {
@@ -169,6 +245,7 @@ pub fn chunk_key(name: &str, ident: &str, addr: u64) -> String {
     h.u64(addr);
     h.u64(codegen());
     h.u64(flags());
+    h.u64(host_features());
     format!("{:016x}", h.finish())
 }
 
@@ -178,4 +255,29 @@ pub fn name_id(name: &str) -> String {
     let base = name.rsplit('/').next().unwrap_or(name);
     let clean: String = base.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' }).take(40).collect();
     format!("{clean}.{:08x}", h.finish() as u32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn host_features_follow_dynarmic_rules() {
+        let m = host_features();
+        // FastBMI2 (22) only with BMI2 (19); every AVX-512 part (6..=11) only with AVX512F (5); AVX2 (4) only with AVX (3)
+        assert!(m & 1 << 22 == 0 || m & 1 << 19 != 0);
+        assert!(m & 0xfc0 == 0 || m & 1 << 5 != 0);
+        assert!(m & 1 << 4 == 0 || m & 1 << 3 != 0);
+        assert_eq!(m >> 23, 0);
+    }
+
+    #[test]
+    fn feature_hash_is_fnv1a_of_the_mask() {
+        // jitcache.cpp's host_feature_hash: FNV-1a (32-bit) over the mask's 8 little-endian bytes
+        let mut h: u32 = 2_166_136_261;
+        for c in host_features().to_le_bytes() {
+            h = (h ^ c as u32).wrapping_mul(16_777_619);
+        }
+        assert_eq!(host_feature_hash(), h);
+    }
 }

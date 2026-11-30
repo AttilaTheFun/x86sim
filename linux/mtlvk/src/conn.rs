@@ -1501,7 +1501,10 @@ impl State {
                     }
                     dump_targets.clear();
                 }
-                C_CS_PIPELINE..=C_CS_USE | C_CS_BUFFER_OFFSET | C_CS_DISPATCH_INDIRECT => {
+                // Every compute encoder command (C_CS_END, matched above, ends one); a new one is numbered
+                // after the last, so this range takes it (C_CS_STAGE_IN_REGION was left out of a list here
+                // once, and every command buffer that set a stage-in region failed as "unknown command 23").
+                C_CS_PIPELINE..=C_CS_LAST => {
                     if dump_dir.is_some() && std::env::var_os("MTLVK_DUMP_IDS").is_none() && std::env::var_os("MTLVK_DUMP_RESOLVES").is_none() {
                         self.dump_compute_command(id, kind, body, &mut dump_targets);
                     }
@@ -1549,7 +1552,8 @@ impl State {
                         npass += 1;
                     }
                 }
-                C_RE_PIPELINE..=C_RE_USE | C_RE_DRAW_INDIRECT | C_RE_DRAW_INDEXED_INDIRECT | C_RE_VIEWPORTS | C_RE_SCISSORS => {
+                // Every render encoder command (C_RE_END, matched above, ends one), as the compute range.
+                C_RE_PIPELINE..=C_RE_LAST => {
                     let Enc::Render(re) = &mut enc else {
                         return Err(format!("render command {kind} outside a render encoder"));
                     };
@@ -2015,7 +2019,7 @@ impl State {
             }
             C_RE_VIEWPORT => {
                 let v = viewport(c);
-                enc.set_viewport(v).map_err(e)?;
+                enc.set_viewport(v).map_err(|x| format!("{x} ({v:?})"))?;
             }
             C_RE_SCISSOR => {
                 let s = ScissorRect { x: c.u64(), y: c.u64(), width: c.u64(), height: c.u64() };
