@@ -2228,7 +2228,11 @@ class Runner:
                         if not quiet and own:
                             out = multi_line(s, label or self.phone,
                                              self.a.get("_parallel_now") or self.a.get("worker_child"))
-                            if out:
+                            if out and self.a.get("_parallel_now") and not self.a.get("multi"):
+                                # (Xcode 27.2 prints parallel workers' lines after its own closing block and
+                                # "Testing started": xcodebuild_report() prints them)
+                                PARALLEL_LINES.append(out)
+                            elif out:
                                 print(out, flush=True)
                     elif not quiet and (verbose or own or (xb and not X86SIM_LINE.match(s))):
                         print(s, flush=True)
@@ -2298,7 +2302,8 @@ class Runner:
             rows = []
         classes = [(r[0].split(".")[-1], int(r[1])) for r in rows if len(r) >= 2]   # (then its tests' names)
         n = max(1, int(self.a.get("parallel_workers") or 2))
-        if len(classes) < 2 or n < 2:
+        # (xcodebuild runs a single class on a worker too: its console is the workers')
+        if not classes or ((len(classes) < 2 or n < 2) and not self.a["xcodebuild"]):
             return self.run_target(t)
         groups = [[] for _ in range(min(n, len(classes)))]
         load = [0] * len(groups)
@@ -2415,7 +2420,9 @@ class Runner:
             env = {"X86SIM_XCTEST_ENUMERATE": dv(listing)}
             if self.swt:   # (libsimswt lists the Swift Testing tests: Testing's own entry point, "listTests")
                 env["X86SIM_SWT_LIST"] = dv(swt_listing)
-            quiet, self.a["quiet"] = self.a["quiet"], True
+            # (xcodebuild shows what the processes it launches to list the tests print: a UI runner's "Running
+            # tests...", the runtime's warnings; x86sim test alone keeps quiet)
+            quiet, self.a["quiet"] = self.a["quiet"], self.a["quiet"] or not self.a["xcodebuild"]
             try:
                 r0 = self.run_target(t, rerun=[], extra_env=env)
             finally:
@@ -2591,7 +2598,9 @@ class Runner:
         mode, total, name = rep
         if selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"])) is None:
             return None   # not selected
-        if not self.a["quiet"] and not getattr(self, "_noted", False):   # xcodebuild's line for each kind, once
+        # xcodebuild's line for each kind, once (the stand-in prints it where xcodebuild does: before "Writing result
+        # bundle at path:", for every repetition run)
+        if not self.a["quiet"] and not self.a.get("xcodebuild") and not getattr(self, "_noted", False):
             self._noted = True
             note = {3: "Running tests repeatedly %d times." % total,
                     1: "Running tests multiple times until a failure occurs. Running tests repeatedly up to %d times." % total,
@@ -3475,21 +3484,45 @@ def xcodebuild_report(s, action, p):
         if key not in seen:
             seen.add(key)
             names.append(n)
+    # Xcode 27.2: a passing run's verdict on stdout; a failing run's "Failing tests:" / "Testing failed:" blocks and
+    # verdict on stderr, after xcodebuild's IDETestOperationsObserverDebug timing lines (stderr either way)
+    e = (lambda *x: print(*x, file=sys.stderr, flush=True)) if p is print else p
+    sys.stdout.flush()
+    ide_debug_lines(e)
+    failed = s["result"] != "passed"
+    out = e if failed else p
     if names:
-        p("Failing tests:")
+        out("Failing tests:")
         for n in names:
-            p("\t%s" % n)
-        p("")
+            out("\t%s" % n)
+        out("")
     if system:   # (a test process that ended before any test ran: Xcode's "encountered an error")
-        p("Testing failed:")
+        out("Testing failed:")
         for n in system:
-            p("\t%s" % n)
-        p("")
-    p("** TEST %s%s **" % ("EXECUTE " if action == "test-without-building" else "",
-                           "SUCCEEDED" if s["result"] == "passed" else "FAILED"))
+            out("\t%s" % n)
+        out("")
+    out("** TEST %s%s **" % ("EXECUTE " if action == "test-without-building" else "", "FAILED" if failed else "SUCCEEDED"))
+    out("")
+    sys.stderr.flush()
     if not s.get("_multi"):   # (several destinations: each device's "Testing started" came first)
-        p("")
         p("Testing started")
+    for ln in PARALLEL_LINES:
+        p(ln)
+
+
+STARTED = time.time()
+PARALLEL_LINES = []
+
+
+def ide_debug_lines(e):
+    """xcodebuild's own debug lines at the end of a test run (NSLog format: date, process [pid:thread], subsystem)"""
+    el = time.time() - STARTED
+    now = time.time()
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)) + ".%03d" % int((now % 1) * 1000)
+    who = "xcodebuild[%d:%d] [MT] IDETestOperationsObserverDebug: " % (os.getppid(), threading.get_native_id())
+    e("%s %s%.3f elapsed -- Testing started completed." % (stamp, who, el))
+    e("%s %s0.000 sec, +0.000 sec -- start" % (stamp, who))
+    e("%s %s%.3f sec, +%.3f sec -- end" % (stamp, who, el, el))
 
 
 def report(s, quiet, action=None):
@@ -3514,7 +3547,9 @@ def report(s, quiet, action=None):
         return
     if action and s.get("start_error"):   # xcodebuild's one line, no report
         name = s.get("scheme_name") or "Tests"
-        print("xcodebuild: error: Failed to build workspace %s with scheme %s.: %s" % (s.get("project_name") or name, name,
+        # ("project" for xcodebuild -project, "workspace" for -workspace and a package: the stand-in says which)
+        print("xcodebuild: error: Failed to build %s %s with scheme %s.: %s" % (
+              os.environ.get("X86SIM_XCODEBUILD_CONTAINER") or "workspace", s.get("project_name") or name, name,
               s["start_error"]), file=sys.stderr, flush=True)
         return
     if action:
