@@ -46,6 +46,7 @@
 #include <fcntl.h>
 #include <stdatomic.h>
 #include <mach/mach_time.h>
+#include <mach-o/dyld.h>
 
 static const char kSystemRoot[] = "/Volumes/SystemRoot";
 static char g_path[256];
@@ -82,9 +83,35 @@ NSDictionary* simax_unity_type(NSDictionary* req);
 // on); a running process loads them when the AX preference changes. We turn automation on the first time a process is
 // asked for its tree, so a phone nobody inspects pays nothing. The two settings are the device's preferences (every app
 // launched afterwards gets the bundles too): boot-a64.sh turns them off again at the next boot.
-// true the first time (the caller's answer is then taken before the bundles labelled anything: the host asks again)
+//
+// Whether UIKit's accessibility bundle is in this process (an image .../AccessibilityBundles/UIKit.axbundle/UIKit)
+static bool uikit_ax_loaded(void) {
+	for (uint32_t i = 0, n = _dyld_image_count(); i < n; i++) {
+		const char* p = _dyld_get_image_name(i);
+		if (p && strstr(p, "/AccessibilityBundles/UIKit.axbundle/")) return true;
+	}
+	return false;
+}
+
+// Whether the process's first round of accessibility bundles is in (AXCodeLoader, AccessibilityUtilities: UIKit's
+// loader of the bundles for every framework the process has): 1 / 0, -1 when this runtime has no such loader. A
+// fresh boot's SpringBoard loads ~140 bundles in ~0.7 s after accessibility is turned on; its icons get their labels
+// with the last ones (SpringBoardHome).
+static int ax_initial_load_finished(void) {
+	Class c = NSClassFromString(@"AXCodeLoader");
+	SEL dl = NSSelectorFromString(@"defaultLoader"), fin = NSSelectorFromString(@"isInitialLoadFinished");
+	if (!c || ![c respondsToSelector:dl]) return -1;
+	id l = ((id(*)(id, SEL))objc_msgSend)(c, dl);
+	if (![l respondsToSelector:fin]) return -1;
+	return ((BOOL(*)(id, SEL))objc_msgSend)(l, fin) ? 1 : 0;
+}
+
+// true when this call turned accessibility on in a process that had no bundles yet: they load asynchronously, on the
+// main queue, so an answer taken now comes before they labelled anything (tree() waits for them). A process launched
+// while the settings were already on (every app after the phone's first inspection) loaded them at launch.
 static bool load_ax(void) {
 	if (atomic_exchange(&g_ax_loaded, true)) return false;
+	bool had = uikit_ax_loaded();
 	void* h = dlopen("/usr/lib/libAccessibility.dylib", RTLD_LAZY);
 	void (*set_auto)(int) = h ? dlsym(h, "_AXSSetAutomationEnabled") : NULL;
 	void (*set_app)(int) = h ? dlsym(h, "_AXSApplicationAccessibilitySetEnabled") : NULL;
@@ -93,8 +120,8 @@ static bool load_ax(void) {
 	// UIKit's own initializer re-reads the settings and loads the bundles for UIKit and this process's frameworks
 	void (*init)(void) = dlsym(RTLD_DEFAULT, "_UIAccessibilityInitialize");
 	if (init) init();
-	alog("ax: automation %p app %p init %p", set_auto, set_app, init);
-	return true;
+	alog("ax: automation %p app %p init %p, bundles before: %s", set_auto, set_app, init, had ? "yes" : "no");
+	return !had;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1002,6 +1029,7 @@ static NSMutableDictionary* info(void) {
 		}
 	}
 	d[@"ax"] = @(atomic_load(&g_ax_loaded));
+	if (atomic_load(&g_ax_loaded)) d[@"ax_loaded"] = @(ax_initial_load_finished());
 	if ([d[@"bundle"] isEqualToString:@"com.apple.springboard"]) springboard_info(d);
 	return d;
 }
@@ -1273,6 +1301,32 @@ static CGRect focus_frame_of(id item) {
 	return ff;
 }
 
+static void tree(NSDictionary* req, void (^reply)(NSDictionary*));
+
+// The walk once the accessibility bundles load_ax() asked for are in (they load on the main queue, after this
+// request: waited for without blocking it), or at `until`: then the answer says ax_fresh and the host asks again.
+// In: AXCodeLoader says its initial load finished, or UIKit's bundle is in and no image has loaded for 400 ms (in
+// Apple's simulator the loader's flag can stay off for seconds after the labels are all there: Settings had them at
+// 0.4 s, the flag still off at 4 s; here a fresh boot's SpringBoard loads its ~140 bundles in bursts < 0.25 s apart).
+static void tree_when_ax_loaded(NSDictionary* req, void (^reply)(NSDictionary*), uint64_t until, uint32_t images, uint64_t since) {
+	uint64_t now = clock_gettime_nsec_np(CLOCK_MONOTONIC);
+	uint32_t n = _dyld_image_count();
+	if (n != images) images = n, since = now;
+	bool done = ax_initial_load_finished() == 1 || (now - since >= 400 * NSEC_PER_MSEC && uikit_ax_loaded());
+	if (done || now >= until) {
+		alog("ax: bundles %s", done ? "loaded" : "still loading: answering without them");
+		tree(req, done ? reply : ^(NSDictionary* r) {
+			NSMutableDictionary* m = [r mutableCopy];
+			m[@"ax_fresh"] = @YES;
+			reply(m);
+		});
+		return;
+	}
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+		tree_when_ax_loaded(req, reply, until, images, since);
+	});
+}
+
 static void tree(NSDictionary* req, void (^reply)(NSDictionary*)) {
 	NSMutableDictionary* d = info();
 	// fg: only a process on screen walks (a background app answers its state and nothing else, and loads nothing)
@@ -1280,7 +1334,19 @@ static void tree(NSDictionary* req, void (^reply)(NSDictionary*)) {
 		reply(d);
 		return;
 	}
-	if (![req[@"noax"] boolValue] && load_ax()) d[@"ax_fresh"] = @YES;
+	if (![req[@"noax"] boolValue] && load_ax()) {
+		// accessibility just turned on here: the first answer waits for the bundles (a fresh boot's SpringBoard: ~0.7 s)
+		// for at most half the request's time (2 s), so that it has the labels. A runtime without UIKit's loader of
+		// them (AXCodeLoader): answered now, and the host asks again (ax_fresh).
+		if (ax_initial_load_finished() >= 0) {
+			id tv = req[@"timeout"];
+			double t = [tv isKindOfClass:[NSNumber class]] ? [tv doubleValue] : 5.0;
+			uint64_t now = clock_gettime_nsec_np(CLOCK_MONOTONIC);
+			tree_when_ax_loaded(req, reply, now + (uint64_t)(MIN(2.0, MAX(0.1, t * 0.5)) * NSEC_PER_SEC), _dyld_image_count(), now);
+			return;
+		}
+		d[@"ax_fresh"] = @YES;
+	}
 	if (![req[@"noax"] boolValue]) simax_engines_screen_reader();
 	if (!UIApplication.sharedApplication) {
 		reply(d);
@@ -1931,7 +1997,10 @@ __attribute__((constructor)) static void simax_init(void) {
 	const char* ring = getenv("SIMFB_RING");
 	const char* slash = ring ? strrchr(ring, '/') : NULL;
 	char dir[200];
-	if (slash && !strncmp(ring, kSystemRoot, sizeof(kSystemRoot) - 1)) snprintf(dir, sizeof(dir), "%.*s", (int)(slash - ring), ring);
+	// X86SIM_AX_DIR: the sockets' directory as this process sees it (the same reader injected into Apple's simulator, to
+	// compare timings: tests/ax/axfirst_e2e.py)
+	if (getenv("X86SIM_AX_DIR")) snprintf(dir, sizeof(dir), "%s", getenv("X86SIM_AX_DIR"));
+	else if (slash && !strncmp(ring, kSystemRoot, sizeof(kSystemRoot) - 1)) snprintf(dir, sizeof(dir), "%.*s", (int)(slash - ring), ring);
 	else snprintf(dir, sizeof(dir), "%s/run/user/%u", kSystemRoot, (unsigned)getuid());
 	int n = snprintf(g_path, sizeof(g_path), "%s/x86sim-ax-%s-%d.sock", dir, udid && *udid ? udid : "phone", getpid());
 	if (n <= 0 || n >= (int)sizeof(((struct sockaddr_un*)0)->sun_path)) return;

@@ -17,8 +17,15 @@ starts at once. `X86SIM_AX_OFF=1` turns it off, and `X86SIM_AX_LOG=1` logs to st
 The first `tree` request in a process loads UIKit's accessibility bundles by turning accessibility automation on,
 as XCUITest does (`_AXSApplicationAccessibilitySetEnabled`, `_AXSSetAutomationEnabled`, `_UIAccessibilityInitialize`).
 Without the bundles, SpringBoard icons, SwiftUI views and most system UI have no labels. The setting is stored in
-the device, so apps launched later load the bundles at startup. It costs about 0.1-0.2 s on the first snapshot of a
-running process.
+the device, so apps launched later load the bundles at startup. The bundles load asynchronously on the main queue,
+so that first request waits for them there (without blocking the queue) and walks once they are in: when
+`AXCodeLoader` says its initial load finished, or once UIKit's bundle is in and no image has loaded for 400 ms. It
+waits at most half the request's `timeout` (2 s at most); when they are still loading then, the answer says
+`ax_fresh` and the host asks again after the screen settles. A fresh boot's SpringBoard loads about 140 bundles in
+about 0.65 s; a process that already had UIKit's bundle when the request came (every app launched after the phone's
+first inspection) answers at once. `info` says `ax_loaded` (the loader's flag: 1, 0, or -1 when there is no loader)
+once the reader turned accessibility on. `X86SIM_AX_DIR` puts the sockets in another directory (the same reader
+injected into Apple's simulator to compare timings).
 
 ## Endpoints
 
@@ -305,9 +312,10 @@ turns them by that window's interface orientation onto the panel. An unfolded iP
 screen's display (`@<id> touch`, its native turn added), and settling and screenshots use that screen's ring. A
 snapshot says `· inner screen` / `· outer screen` and `· landscape` in its first line.
 
-A process on screen that does not answer while SpringBoard lists it as `suspended` (a poster extension, a view
-service whose app closed it) is not on screen: the host removes its `.fg` without a word, and simax makes it again
-when the process comes back. `locked` from SpringBoard becomes the snapshot's `locked` and a `locked:` line. The status
+A process on screen that SpringBoard lists as `suspended` (a poster extension, a view service whose app closed it)
+is not on screen. Once SpringBoard's answer has come, the host stops waiting for those: it removes their `.fg`
+without a word, and simax makes it again when the process comes back. MercuryPoster (the wallpaper poster renderer)
+is one from every boot on, and waiting out the whole timeout for it made a phone's first snapshot take 6 s. `locked` from SpringBoard becomes the snapshot's `locked` and a `locked:` line. The status
 bar's time is the text it draws (its accessibility label is the wall clock, also under a status bar override), unless
 the label starts with that text (it adds AM / PM).
 
