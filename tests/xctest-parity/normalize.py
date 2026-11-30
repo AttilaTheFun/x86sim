@@ -27,6 +27,9 @@ TEXT_MASKS = [
     ("activity-t", re.compile(r"\bt =\s+\d+\.\d+s"), "t = <T>"),
     ("seconds", re.compile(r"\b\d+\.\d+ seconds\b"), "<T> seconds"),
     ("seconds-paren", re.compile(r"\(\d+\.\d+\)"), "(<T>)"),
+    # JUnit reports' times, and formatters' "(0.123 seconds)" / "(123 ms)"
+    ("junit-time", re.compile(r"\b(time|timestamp)=\"[^\"]*\""), r'\1="<T>"'),
+    ("ms", re.compile(r"\(\d+(?:\.\d+)? ?ms\)"), "(<T> ms)"),
     ("executed-in", re.compile(r"\bin \d+\.\d+ \("), "in <T> ("),
     ("secs-short", re.compile(r"\b\d+(?:\.\d+)?s\b"), "<T>s"),
     ("secs-sec", re.compile(r"\b\d+(?:\.\d+)? sec\b"), "<T> sec"),
@@ -103,8 +106,28 @@ def mask_json(o, ctx, key=None):
     return o
 
 
+# Swift Testing's console lines (◇ started, ✔ passed, ✘ failed, ↳ details, ━ known issue, ➜ ...): it runs tests in
+# parallel, so their order varies from run to run on Apple's simulator too. Each contiguous block of them is compared
+# as a sorted list (the lines themselves stay exact); "\u200b" (zero-width spaces Swift Testing puts before a line's
+# symbol when lines interleave) is dropped for the same reason.
+SWT_LINE = re.compile(r"^\u200b*[\u25c7\u2714\u2718\u21b3\u2501\u279c\u26a0\u24d8\u2192\u25b6\U0001f6c8]")
+
+
+def sort_swift_testing(ls):
+    out, block = [], []
+    for ln in ls + [None]:
+        if ln is not None and SWT_LINE.match(ln):
+            block.append(ln.replace("\u200b", ""))
+            continue
+        out += sorted(block)
+        block = []
+        if ln is not None:
+            out.append(ln)
+    return out
+
+
 def lines(text, ctx):
-    return [mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n")]
+    return sort_swift_testing([mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n")])
 
 
 # ---------------------------------------------------------------------------------------------------------------------

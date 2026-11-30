@@ -17,6 +17,15 @@ import fnmatch
 import re
 
 ENTRIES = [
+    dict(id="host-record", artifact="legacy", field=r"runDestination\.localComputerRecord\.",
+         reason="the run's host is the Linux machine x86Sim runs on, not a Mac: its record describes it",
+         doc="The run destination's host record describes the Linux machine"),
+    dict(id="host-environment", artifact="summary", field=r"^environmentDescription$",
+         reason="xcresulttool adds \"Built with macOS <version>\" from the host record, which is the Linux machine's",
+         doc="the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`"),
+    dict(id="no-mac-destination", scenarios="demo-showdest", artifact="stdout", apple=r"Destinations incompatible with",
+         reason="Xcode lists the Mac itself as an incompatible destination of an iOS scheme; x86Sim runs on Linux: no Mac",
+         doc="x86Sim has no Mac destination"),
 ]
 
 _used = set()

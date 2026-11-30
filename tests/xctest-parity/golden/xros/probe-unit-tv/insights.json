@@ -1,0 +1,44 @@
+{
+ "commonFailureInsights": [
+  {
+   "associatedTestIdentifiers": [
+    "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)"
+   ],
+   "description": "Expectation failed: n % 2 == 0\nn % 2 → 1",
+   "failuresCount": 1,
+   "impact": "(2%)"
+  }
+ ],
+ "failureDistributionInsights": [
+  {
+   "associatedTestIdentifiers": [
+    "BasicsSuite/requireFails()",
+    "BasicsSuite/expectFails()",
+    "BasicsSuite/issueRecord()",
+    "BasicsSuite/requireBool()",
+    "BasicsSuite/throwsError()",
+    "BasicsSuite/expectThrows()"
+   ],
+   "distributionPercent": 0.375,
+   "impact": 13,
+   "tag": "fast",
+   "title": "6 out of 16 tests tagged with fast failed"
+  }
+ ],
+ "longestTestRunsInsights": [
+  {
+   "associatedTestIdentifiers": [
+    "test://com.apple.xcode/Probe/ProbeTests/ExpectationTests/testPredicate",
+    "test://com.apple.xcode/Probe/ProbeTests/PerformanceTests/testSignpostMetric"
+   ],
+   "deviceName": "xctp-vision",
+   "durationOfSlowTests": 4.5691899061203,
+   "impact": "(55%)",
+   "meanTime": "<T>s across 105 test runs",
+   "osNameAndVersion": "visionOS Simulator 27.2",
+   "targetName": "ProbeTests",
+   "testPlanConfigurationName": "Test Scheme Action",
+   "title": "2 longest test runs with outlier durations exceeding <T>s (three standard deviations)"
+  }
+ ]
+}

@@ -341,8 +341,7 @@
   "subsections[title=Test target XCTestDemoUITests].subsections[title=XCTestDemoUITests-Runner (<PID>)].testDetails.emittedOutput"
  ],
  "stdout": [
-  "objc[<PID>]: Class UIAccessibilityLoaderWebShared is implemented in both <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (<ADDR>) and <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (<ADDR>). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.",
-  "◇ Test completesQuickly() started."
+  "objc[<PID>]: Class UIAccessibilityLoaderWebShared is implemented in both <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (<ADDR>) and <RUNTIMEROOT>/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (<ADDR>). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed."
  ],
  "summary": [
   "testFailures[testName=failsAfterTwentyFiveSeconds()].testIdentifier"

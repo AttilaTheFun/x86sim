@@ -1,0 +1,17 @@
+{
+ "attachments": [],
+ "domainType": "com.apple.dt.unit.cocoaUnitTest",
+ "duration": "<T>",
+ "messages": [
+  {
+   "annotations": [],
+   "shortTitle": "xcodebuild encountered an error (<PID>)",
+   "title": "xcodebuild encountered an error (<PID>)",
+   "type": "error"
+  }
+ ],
+ "result": "failed",
+ "startTime": "<T>",
+ "subsections": [],
+ "title": "(Transient Testing)"
+}

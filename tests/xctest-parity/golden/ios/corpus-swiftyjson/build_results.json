@@ -1,0 +1,25 @@
+{
+ "actionTitle": "(Transient Testing)",
+ "analyzerWarningCount": 0,
+ "analyzerWarnings": [],
+ "destination": {
+  "architecture": "",
+  "deviceId": "<VAR>",
+  "deviceName": "",
+  "modelName": "",
+  "osVersion": "",
+  "platform": ""
+ },
+ "endTime": "<T>",
+ "errorCount": 1,
+ "errors": [
+  {
+   "issueType": "Uncategorized",
+   "message": "xcodebuild encountered an error (<PID>)"
+  }
+ ],
+ "startTime": "<T>",
+ "status": "notRequested",
+ "warningCount": 0,
+ "warnings": []
+}

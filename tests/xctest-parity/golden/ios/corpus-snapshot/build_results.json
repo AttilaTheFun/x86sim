@@ -1,0 +1,25 @@
+{
+ "actionTitle": "SnapshotTesting",
+ "analyzerWarningCount": 0,
+ "analyzerWarnings": [],
+ "destination": {
+  "architecture": "",
+  "deviceId": "<VAR>",
+  "deviceName": "",
+  "modelName": "",
+  "osVersion": "",
+  "platform": ""
+ },
+ "endTime": "<T>",
+ "errorCount": 1,
+ "errors": [
+  {
+   "issueType": "Uncategorized",
+   "message": "Unable to start testing"
+  }
+ ],
+ "startTime": "<T>",
+ "status": "succeeded",
+ "warningCount": 0,
+ "warnings": []
+}

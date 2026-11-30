@@ -1,0 +1,4886 @@
+{
+ "_t": "ActionsInvocationRecord",
+ "actions": [
+  {
+   "_t": "ActionRecord",
+   "actionResult": {
+    "_t": "ActionResult",
+    "coverage": {
+     "_t": "CodeCoverageInfo",
+     "hasCoverageData": "false"
+    },
+    "diagnosticsRef": {
+     "_ref": "raw"
+    },
+    "issues": {
+     "_t": "ResultIssueSummaries",
+     "analyzerWarningSummaries": {
+      "_t": "Array"
+     },
+     "errorSummaries": {
+      "_t": "Array"
+     },
+     "testFailureSummaries": [
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/XCTestDemoTests/XCTestDemoTests.swift#EndingLineNumber=14&StartingLineNumber=14"
+       },
+       "issueType": "Uncategorized",
+       "message": "XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure",
+       "testCaseName": "CalcTests.testDeliberateFailure()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/XCTestDemoTests/XCTestDemoTests.swift#EndingLineNumber=34&StartingLineNumber=34"
+       },
+       "issueType": "Uncategorized",
+       "message": "failed: caught error: \"Oops()\"",
+       "testCaseName": "HostTests.testDeliberateThrow()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/XCTestDemoTests/LateSwiftTests.swift#EndingLineNumber=12&StartingLineNumber=12"
+       },
+       "issueType": "Uncategorized",
+       "message": "Issue recorded: intentional late failure",
+       "testCaseName": "LateSwiftTests.failsAfterTwentyFiveSeconds()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/XCTestDemoLogicTests/LogicTests.swift#EndingLineNumber=7&StartingLineNumber=7"
+       },
+       "issueType": "Uncategorized",
+       "message": "XCTAssertTrue failed - deliberate logic failure",
+       "testCaseName": "LogicTests.testDeliberateFailure()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift#EndingLineNumber=48&StartingLineNumber=48"
+       },
+       "issueType": "Uncategorized",
+       "message": "XCTAssertTrue failed - deliberate UI failure",
+       "testCaseName": "XCTestDemoUITests.testDeliberateUIFailure()"
+      }
+     ],
+     "testWarningSummaries": {
+      "_t": "Array"
+     },
+     "warningSummaries": {
+      "_t": "Array"
+     }
+    },
+    "logRef": {
+     "_ref": "ActivityLogSection"
+    },
+    "metrics": {
+     "_t": "ResultMetrics",
+     "analyzerWarningCount": "0",
+     "errorCount": "0",
+     "testsCount": "16",
+     "testsFailedCount": "5",
+     "testsSkippedCount": "1",
+     "warningCount": "0"
+    },
+    "resultName": "action",
+    "status": "failed",
+    "testsRef": {
+     "_object": {
+      "_t": "ActionTestPlanRunSummaries",
+      "summaries": [
+       {
+        "_t": "ActionTestPlanRunSummary",
+        "name": "Test Scheme Action",
+        "testableSummaries": [
+         {
+          "_t": "ActionTestableSummary",
+          "diagnosticsDirectoryName": "",
+          "failureSummaries": {
+           "_t": "Array"
+          },
+          "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests",
+          "name": "XCTestDemoTests",
+          "projectRelativePath": "XCTestDemo.xcodeproj",
+          "targetName": "XCTestDemoTests",
+          "testKind": "app hosted",
+          "testLanguage": "",
+          "testRegion": "",
+          "tests": [
+           {
+            "_t": "ActionTestSummaryGroup",
+            "activitySummaries": {
+             "_t": "Array"
+            },
+            "documentation": {
+             "_t": "Array"
+            },
+            "duration": "<T>",
+            "expectedFailures": {
+             "_t": "Array"
+            },
+            "failureSummaries": {
+             "_t": "Array"
+            },
+            "identifier": "All tests",
+            "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/All%20tests",
+            "name": "All tests",
+            "subtests": [
+             {
+              "_t": "ActionTestSummaryGroup",
+              "activitySummaries": {
+               "_t": "Array"
+              },
+              "documentation": {
+               "_t": "Array"
+              },
+              "duration": "<T>",
+              "expectedFailures": {
+               "_t": "Array"
+              },
+              "failureSummaries": {
+               "_t": "Array"
+              },
+              "identifier": "XCTestDemoTests.xctest",
+              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/XCTestDemoTests.xctest",
+              "name": "XCTestDemoTests.xctest",
+              "subtests": [
+               {
+                "_t": "ActionTestSummaryGroup",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "CalcTests",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests",
+                "name": "CalcTests",
+                "subtests": [
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "CalcTests/testAdd()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testAdd",
+                  "name": "testAdd()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "CalcTests/testAdd()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testAdd",
+                    "name": "testAdd()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "CalcTests/testAsyncExpectation()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testAsyncExpectation",
+                  "name": "testAsyncExpectation()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "CalcTests/testAsyncExpectation()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testAsyncExpectation",
+                    "name": "testAsyncExpectation()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "CalcTests/testDeliberateFailure()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testDeliberateFailure",
+                  "name": "testDeliberateFailure()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/XCTestDemoTests/XCTestDemoTests.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "15",
+                      "message": "XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350430460"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349956999"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349958191"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349958119"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4359684419"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4346478851",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoTests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/XCTestDemoTests/XCTestDemoTests.swift",
+                           "lineNumber": "15"
+                          },
+                          "symbolName": "CalcTests.testDeliberateFailure()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546322367"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546310547"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350271899"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350271835"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350270011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349964863"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350435767"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350435851"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349964639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350269491"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350271179"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350272027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350342543"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350344091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350365803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350343099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350349203"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350365803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350348895"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350347563"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350346487"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390483"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387511"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350388759"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390483"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387511"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350388759"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390483"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387511"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350388759"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350058447"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350058127"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350019295"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350022911"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350023279"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350018935"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350018391"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350019571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350010987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350078571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350009727"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350017639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332163823"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545360691"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545624143"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545621663"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545617839"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545595927"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7485999531"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "8833845711"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6873278423"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6873278035"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6870406819"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332246755"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332260267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332784027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4335918719"
+                        }
+                       ],
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/XCTestDemoTests/XCTestDemoTests.swift",
+                        "lineNumber": "15"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "CalcTests/testDeliberateFailure()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testDeliberateFailure",
+                    "name": "testDeliberateFailure()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "CalcTests/testGreeting()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testGreeting",
+                  "name": "testGreeting()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "CalcTests/testGreeting()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testGreeting",
+                    "name": "testGreeting()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "CalcTests/testSkipped()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testSkipped",
+                  "name": "testSkipped()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "CalcTests/testSkipped()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testSkipped",
+                    "name": "testSkipped()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "skipNoticeSummary": {
+                     "_t": "ActionTestNoticeSummary",
+                     "fileName": "<SRC>/XCTestDemoTests/XCTestDemoTests.swift",
+                     "lineNumber": "16",
+                     "message": "Test skipped - deliberately skipped",
+                     "timestamp": "<T>"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Skipped",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Skipped"
+                 }
+                ],
+                "tags": {
+                 "_t": "Array"
+                },
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               {
+                "_t": "ActionTestSummaryGroup",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "HostTests",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests",
+                "name": "HostTests",
+                "subtests": [
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "HostTests/testDeliberateThrow()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests/testDeliberateThrow",
+                  "name": "testDeliberateThrow()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "associatedError": {
+                       "_t": "TestAssociatedError",
+                       "code": "1",
+                       "domain": "XCTestDemoTests.HostTests.(unknown context at $10312249c).(unknown context at $1031224a8).Oops",
+                       "userInfo": {
+                        "_t": "SortedKeyValueArray",
+                        "storage": {
+                         "_t": "Array"
+                        }
+                       }
+                      },
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/XCTestDemoTests/XCTestDemoTests.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Thrown Error",
+                      "lineNumber": "35",
+                      "message": "failed: caught error: \"Oops()\"",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350435384"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350435539"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349963623"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4361989775"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "9050387131"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4346483291",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoTests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/XCTestDemoTests/XCTestDemoTests.swift",
+                           "lineNumber": "35"
+                          },
+                          "symbolName": "HostTests.testDeliberateThrow()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546322367"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546310547"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350271403"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350271311"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350270011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349964863"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350435767"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350435851"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349964639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350269491"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350270915"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350272027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350342543"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350344091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350365803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350343099"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350349203"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350365803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350348895"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350347563"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350346487"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390483"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387511"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350388759"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390483"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387511"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350388759"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390483"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350390027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350387511"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350388759"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350331411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350058447"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4349946039"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350058127"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350019295"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350022911"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350023279"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350018935"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350018391"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350019571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350010987"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350078571"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350009727"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4350017639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332163823"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545360691"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545624143"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545621663"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545617839"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545595927"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7485999531"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "8833845711"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6873278423"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6873278035"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6870406819"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332246755"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332260267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4332784027"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4335918719"
+                        }
+                       ],
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/XCTestDemoTests/XCTestDemoTests.swift",
+                        "lineNumber": "35"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "HostTests/testDeliberateThrow()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests/testDeliberateThrow",
+                    "name": "testDeliberateThrow()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "HostTests/testRunsInsideHostApp()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests/testRunsInsideHostApp",
+                  "name": "testRunsInsideHostApp()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "HostTests/testRunsInsideHostApp()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests/testRunsInsideHostApp",
+                    "name": "testRunsInsideHostApp()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 }
+                ],
+                "tags": {
+                 "_t": "Array"
+                },
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               }
+              ],
+              "tags": {
+               "_t": "Array"
+              },
+              "trackedIssues": {
+               "_t": "Array"
+              },
+              "warningSummaries": {
+               "_t": "Array"
+              }
+             }
+            ],
+            "tags": {
+             "_t": "Array"
+            },
+            "trackedIssues": {
+             "_t": "Array"
+            },
+            "warningSummaries": {
+             "_t": "Array"
+            }
+           },
+           {
+            "_t": "ActionTestSummaryGroup",
+            "activitySummaries": {
+             "_t": "Array"
+            },
+            "documentation": {
+             "_t": "Array"
+            },
+            "duration": "<T>",
+            "expectedFailures": {
+             "_t": "Array"
+            },
+            "failureSummaries": {
+             "_t": "Array"
+            },
+            "identifier": "LateSwiftTests",
+            "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests",
+            "name": "LateSwiftTests",
+            "subtests": [
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "0",
+              "identifier": "LateSwiftTests/completesQuickly()",
+              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/completesQuickly()",
+              "name": "completesQuickly()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "LateSwiftTests/completesQuickly()",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/completesQuickly()",
+                "name": "completesQuickly()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Success",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "1",
+              "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
+              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
+              "name": "failsAfterTwentyFiveSeconds()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": [
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "fileName": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Assertion Failure",
+                  "lineNumber": "13",
+                  "message": "Issue recorded: intentional late failure",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361985376"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361725503"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4346473815",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "XCTestDemoTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                       "lineNumber": "13"
+                      },
+                      "symbolName": "LateSwiftTests.failsAfterTwentyFiveSeconds()"
+                     }
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361890608"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361896184"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361859436"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361321404"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361733448"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361858528"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361321404"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361945688"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361928636"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361860828"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361857556"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361895124"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361856312"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361321404"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361348772"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361321404"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361886900"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4361321404"
+                    },
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "9046851792"
+                    }
+                   ],
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                    "lineNumber": "13"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
+                "name": "failsAfterTwentyFiveSeconds()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Failure"
+             }
+            ],
+            "tags": {
+             "_t": "Array"
+            },
+            "trackedIssues": {
+             "_t": "Array"
+            },
+            "warningSummaries": {
+             "_t": "Array"
+            }
+           }
+          ]
+         },
+         {
+          "_t": "ActionTestableSummary",
+          "diagnosticsDirectoryName": "",
+          "failureSummaries": {
+           "_t": "Array"
+          },
+          "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests",
+          "name": "XCTestDemoLogicTests",
+          "projectRelativePath": "XCTestDemo.xcodeproj",
+          "targetName": "XCTestDemoLogicTests",
+          "testKind": "xctest-tool hosted",
+          "testLanguage": "",
+          "testRegion": "",
+          "tests": [
+           {
+            "_t": "ActionTestSummaryGroup",
+            "activitySummaries": {
+             "_t": "Array"
+            },
+            "documentation": {
+             "_t": "Array"
+            },
+            "duration": "<T>",
+            "expectedFailures": {
+             "_t": "Array"
+            },
+            "failureSummaries": {
+             "_t": "Array"
+            },
+            "identifier": "All tests",
+            "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests",
+            "name": "All tests",
+            "subtests": [
+             {
+              "_t": "ActionTestSummaryGroup",
+              "activitySummaries": {
+               "_t": "Array"
+              },
+              "documentation": {
+               "_t": "Array"
+              },
+              "duration": "<T>",
+              "expectedFailures": {
+               "_t": "Array"
+              },
+              "failureSummaries": {
+               "_t": "Array"
+              },
+              "identifier": "XCTestDemoLogicTests.xctest",
+              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest",
+              "name": "XCTestDemoLogicTests.xctest",
+              "subtests": [
+               {
+                "_t": "ActionTestSummaryGroup",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "LogicTests",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests",
+                "name": "LogicTests",
+                "subtests": [
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "LogicTests/testDeliberateFailure()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure",
+                  "name": "testDeliberateFailure()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/XCTestDemoLogicTests/LogicTests.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "8",
+                      "message": "XCTAssertTrue failed - deliberate logic failure",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328312060"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327838599"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327839791"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327839719"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4338792899"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4325923279",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoLogicTests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/XCTestDemoLogicTests/LogicTests.swift",
+                           "lineNumber": "8"
+                          },
+                          "symbolName": "LogicTests.testDeliberateFailure()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546322367"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546310547"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328153499"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328153435"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328151611"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327846463"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328317367"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328317451"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327846239"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328151091"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328152779"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328153627"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328224143"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328225691"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328247403"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328224699"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328230803"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328247403"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328230495"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328229163"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328228087"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328213011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328272083"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328271627"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328269239"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328269111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328270359"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328213011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328272083"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328271627"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328269239"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328269111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328270359"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328213011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328272083"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328271627"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328269239"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328269111"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328270359"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4328213011"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327940047"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327827639"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327939727"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327900895"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327904511"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327904879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327900535"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327899991"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327901171"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327892587"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327960171"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327891327"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4327899239"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4310290347"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4310290463"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4311697819"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4313652863"
+                        }
+                       ],
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/XCTestDemoLogicTests/LogicTests.swift",
+                        "lineNumber": "8"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "LogicTests/testDeliberateFailure()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure",
+                    "name": "testDeliberateFailure()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "LogicTests/testNoHostApp()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testNoHostApp",
+                  "name": "testNoHostApp()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "LogicTests/testNoHostApp()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testNoHostApp",
+                    "name": "testNoHostApp()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "LogicTests/testSort()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testSort",
+                  "name": "testSort()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "LogicTests/testSort()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testSort",
+                    "name": "testSort()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "LogicTests/testString()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testString",
+                  "name": "testString()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "LogicTests/testString()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testString",
+                    "name": "testString()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 }
+                ],
+                "tags": {
+                 "_t": "Array"
+                },
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               }
+              ],
+              "tags": {
+               "_t": "Array"
+              },
+              "trackedIssues": {
+               "_t": "Array"
+              },
+              "warningSummaries": {
+               "_t": "Array"
+              }
+             }
+            ],
+            "tags": {
+             "_t": "Array"
+            },
+            "trackedIssues": {
+             "_t": "Array"
+            },
+            "warningSummaries": {
+             "_t": "Array"
+            }
+           }
+          ]
+         },
+         {
+          "_t": "ActionTestableSummary",
+          "diagnosticsDirectoryName": "",
+          "failureSummaries": {
+           "_t": "Array"
+          },
+          "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests",
+          "name": "XCTestDemoUITests",
+          "projectRelativePath": "XCTestDemo.xcodeproj",
+          "targetName": "XCTestDemoUITests",
+          "testKind": "UI",
+          "testLanguage": "",
+          "testRegion": "",
+          "tests": [
+           {
+            "_t": "ActionTestSummaryGroup",
+            "activitySummaries": {
+             "_t": "Array"
+            },
+            "documentation": {
+             "_t": "Array"
+            },
+            "duration": "<T>",
+            "expectedFailures": {
+             "_t": "Array"
+            },
+            "failureSummaries": {
+             "_t": "Array"
+            },
+            "identifier": "All tests",
+            "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/All%20tests",
+            "name": "All tests",
+            "subtests": [
+             {
+              "_t": "ActionTestSummaryGroup",
+              "activitySummaries": {
+               "_t": "Array"
+              },
+              "documentation": {
+               "_t": "Array"
+              },
+              "duration": "<T>",
+              "expectedFailures": {
+               "_t": "Array"
+              },
+              "failureSummaries": {
+               "_t": "Array"
+              },
+              "identifier": "XCTestDemoUITests.xctest",
+              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests.xctest",
+              "name": "XCTestDemoUITests.xctest",
+              "subtests": [
+               {
+                "_t": "ActionTestSummaryGroup",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "XCTestDemoUITests",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests",
+                "name": "XCTestDemoUITests",
+                "subtests": [
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "6",
+                  "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "XCTestDemoUITests/testDeliberateUIFailure()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure",
+                  "name": "testDeliberateUIFailure()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": [
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": [
+                       {
+                        "_t": "ActionTestAttachment",
+                        "filename": "kXCTAttachmentScreenRecording_0_<UUID>.mp4",
+                        "inActivityIdentifier": "0",
+                        "lifetime": "deleteOnSuccess",
+                        "name": "kXCTAttachmentScreenRecording",
+                        "payloadRef": {
+                         "_ref": "raw"
+                        },
+                        "payloadSize": "54545224",
+                        "timestamp": "<T>",
+                        "uniformTypeIdentifier": "public.mpeg-4",
+                        "userInfo": {
+                         "_t": "SortedKeyValueArray",
+                         "storage": [
+                          {
+                           "_t": "SortedKeyValueArrayPair",
+                           "key": "initialDeviceOrientation",
+                           "value": "0"
+                          },
+                          {
+                           "_t": "SortedKeyValueArrayPair",
+                           "key": "initialInterfaceOrientation",
+                           "value": "0"
+                          },
+                          {
+                           "_t": "SortedKeyValueArrayPair",
+                           "key": "scale",
+                           "value": "2"
+                          }
+                         ]
+                        },
+                        "uuid": "<UUID>"
+                       }
+                      ],
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Start Test at <DATE>",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Set Up",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Setting up automation session",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         },
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Launch com.x86sim.test.XCTestDemo",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Open com.x86sim.test.XCTestDemo",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": [
+                         {
+                          "_t": "ActionTestAttachment",
+                          "filename": "Debug description for `\"noSuchButton\" Button`_0_<UUID>.txt",
+                          "inActivityIdentifier": "0",
+                          "lifetime": "deleteOnSuccess",
+                          "name": "Debug description for `\"noSuchButton\" Button`",
+                          "payloadRef": {
+                           "_ref": "raw"
+                          },
+                          "payloadSize": "194",
+                          "timestamp": "<T>",
+                          "uniformTypeIdentifier": "public.plain-text",
+                          "uuid": "<UUID>"
+                         }
+                        ],
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Checking existence of `\"noSuchButton\" Button`",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         },
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Capturing element debug description",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"noSuchButton\" Button`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": [
+                         {
+                          "_t": "ActionTestAttachment",
+                          "filename": "Debug description for `\"noSuchButton\" Button`_0_<UUID>.txt",
+                          "inActivityIdentifier": "0",
+                          "lifetime": "deleteOnSuccess",
+                          "name": "Debug description for `\"noSuchButton\" Button`",
+                          "payloadRef": {
+                           "_ref": "raw"
+                          },
+                          "payloadSize": "194",
+                          "timestamp": "<T>",
+                          "uniformTypeIdentifier": "public.plain-text",
+                          "uuid": "<UUID>"
+                         }
+                        ],
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Checking existence of `\"noSuchButton\" Button`",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         },
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Capturing element debug description",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"noSuchButton\" Button`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Checking existence of `\"noSuchButton\" Button`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Waiting <T>s for \"noSuchButton\" Button to exist",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": [
+                       {
+                        "_t": "ActionTestAttachment",
+                        "filename": "App UI hierarchy for com.x86sim.test_0_<UUID>.XCTestDemo",
+                        "inActivityIdentifier": "0",
+                        "lifetime": "deleteOnSuccess",
+                        "name": "App UI hierarchy for com.x86sim.test.XCTestDemo",
+                        "payloadRef": {
+                         "_ref": "raw"
+                        },
+                        "payloadSize": "2647",
+                        "timestamp": "<T>",
+                        "uniformTypeIdentifier": "public.plain-text",
+                        "uuid": "<UUID>"
+                       },
+                       {
+                        "_t": "ActionTestAttachment",
+                        "filename": "Snapshot_1_<UUID>",
+                        "inActivityIdentifier": "1",
+                        "lifetime": "deleteOnSuccess",
+                        "name": "kXCTAttachmentLegacySnapshot",
+                        "payloadRef": {
+                         "_ref": "raw"
+                        },
+                        "payloadSize": "21690",
+                        "timestamp": "<T>",
+                        "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
+                        "uuid": "<UUID>"
+                       }
+                      ],
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Requesting snapshot of accessibility hierarchy for app with pid <PID>",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Collecting debug information to assist test failure triage",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Tear Down",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     }
+                    ],
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "49",
+                      "message": "XCTAssertTrue failed - deliberate UI failure",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393602300"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393128839"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393130031"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393129959"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4480547267"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4412137627",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+                           "lineNumber": "49"
+                          },
+                          "symbolName": "XCTestDemoUITests.testDeliberateUIFailure()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546322367"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6546310547"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393443739"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393443675"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393441851"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393136703"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393607607"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393607691"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393136479"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393441331"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393443019"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393443867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393514383"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393515931"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393537643"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393514939"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393521043"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393537643"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393520735"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393519403"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393118107"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393117879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393518327"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393503251"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393562323"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393561867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393559479"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393118107"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393117879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393559351"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393560599"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393503251"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393562323"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393561867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393559479"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393118107"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393117879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393559351"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393560599"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393503251"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393562323"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393561867"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393559479"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393118107"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393117879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393559351"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393560599"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393503251"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393230287"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393118107"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393117879"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393229967"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393191135"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393194751"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393195119"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393190775"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393190231"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393191411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393182827"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393250411"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393181567"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4393189479"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4376317935",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests-Runner",
+                          "symbolName": "_XCTRunnerRunTests"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4376317539",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests-Runner",
+                          "symbolName": "__46-[_XCTRunnerAppDelegate runTestsInBackground:]_block_invoke"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545621839"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545619675"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545616467"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "6545595927"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "7485999531"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "8833845711"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4376318771",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests-Runner",
+                          "symbolName": "main"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4377168283"
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4378205823"
+                        }
+                       ],
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+                        "lineNumber": "49"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "XCTestDemoUITests/testDeliberateUIFailure()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure",
+                    "name": "testDeliberateUIFailure()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "11",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "XCTestDemoUITests/testIncrement()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testIncrement",
+                  "name": "testIncrement()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": [
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Start Test at <DATE>",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Set Up",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Terminate com.x86sim.test.XCTestDemo:<PID>",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         },
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Setting up automation session",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         },
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Launch com.x86sim.test.XCTestDemo",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Open com.x86sim.test.XCTestDemo",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Checking existence of `\"countLabel\" StaticText`",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"countLabel\" StaticText`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Waiting <T>s for \"countLabel\" StaticText to exist",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Find the \"countLabel\" StaticText",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Find the \"incrementButton\" Button",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.apple.SurfBoard to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Check for interrupting elements affecting \"incrementButton\" Button",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Synthesize event",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Tap \"incrementButton\" Button",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Find the \"incrementButton\" Button",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.apple.SurfBoard to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Check for interrupting elements affecting \"incrementButton\" Button",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Synthesize event",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Tap \"incrementButton\" Button",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Find the \"countLabel\" StaticText",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Find the \"resetButton\" Button",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.apple.SurfBoard to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Check for interrupting elements affecting \"resetButton\" Button",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Synthesize event",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Tap \"resetButton\" Button",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Find the \"countLabel\" StaticText",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Tear Down",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     }
+                    ],
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "XCTestDemoUITests/testIncrement()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testIncrement",
+                    "name": "testIncrement()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "8",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "XCTestDemoUITests/testTypeName()",
+                  "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testTypeName",
+                  "name": "testTypeName()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": [
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Start Test at <DATE>",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Set Up",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Terminate com.x86sim.test.XCTestDemo:<PID>",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         },
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Setting up automation session",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         },
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Launch com.x86sim.test.XCTestDemo",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Open com.x86sim.test.XCTestDemo",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Checking existence of `\"nameField\" TextField`",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"nameField\" TextField`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Waiting <T>s for \"nameField\" TextField to exist",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Find the \"nameField\" TextField",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.apple.SurfBoard to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Check for interrupting elements affecting \"nameField\" TextField",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Synthesize event",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Tap \"nameField\" TextField",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Find the \"nameField\" TextField",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Wait for com.apple.SurfBoard to idle",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Check for interrupting elements affecting \"nameField\" TextField",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Synthesize event",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
+                        "subactivities": {
+                         "_t": "Array"
+                        },
+                        "title": "Wait for com.x86sim.test.XCTestDemo to idle",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Type 'Ada' into \"nameField\" TextField",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Find the \"greetingLabel\" StaticText",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": {
+                       "_t": "Array"
+                      },
+                      "title": "Tear Down",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     }
+                    ],
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "XCTestDemoUITests/testTypeName()",
+                    "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testTypeName",
+                    "name": "testTypeName()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 }
+                ],
+                "tags": {
+                 "_t": "Array"
+                },
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               }
+              ],
+              "tags": {
+               "_t": "Array"
+              },
+              "trackedIssues": {
+               "_t": "Array"
+              },
+              "warningSummaries": {
+               "_t": "Array"
+              }
+             }
+            ],
+            "tags": {
+             "_t": "Array"
+            },
+            "trackedIssues": {
+             "_t": "Array"
+            },
+            "warningSummaries": {
+             "_t": "Array"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "_ref": "ActionTestPlanRunSummaries"
+    }
+   },
+   "buildResult": {
+    "_t": "ActionResult",
+    "coverage": {
+     "_t": "CodeCoverageInfo",
+     "hasCoverageData": "false"
+    },
+    "issues": {
+     "_t": "ResultIssueSummaries",
+     "analyzerWarningSummaries": {
+      "_t": "Array"
+     },
+     "errorSummaries": {
+      "_t": "Array"
+     },
+     "testFailureSummaries": {
+      "_t": "Array"
+     },
+     "testWarningSummaries": {
+      "_t": "Array"
+     },
+     "warningSummaries": {
+      "_t": "Array"
+     }
+    },
+    "metrics": {
+     "_t": "ResultMetrics",
+     "analyzerWarningCount": "0",
+     "errorCount": "0",
+     "testsCount": "0",
+     "testsFailedCount": "0",
+     "testsSkippedCount": "0",
+     "warningCount": "0"
+    },
+    "resultName": "build",
+    "status": "notRequested"
+   },
+   "endedTime": "<DATE>",
+   "runDestination": {
+    "_t": "ActionRunDestinationRecord",
+    "displayName": "xctp-vision",
+    "localComputerRecord": {
+     "_t": "ActionDeviceRecord",
+     "busSpeedInMHz": "0",
+     "cpuCount": "1",
+     "cpuKind": "Apple M1",
+     "cpuSpeedInMHz": "0",
+     "identifier": "<HWID>",
+     "isConcreteDevice": "true",
+     "isWireless": "false",
+     "logicalCPUCoresPerPackage": "8",
+     "modelCode": "Macmini9,1",
+     "modelName": "Mac mini",
+     "modelUTI": "com.apple.macmini-2020",
+     "name": "My Mac",
+     "nativeArchitecture": "arm64e",
+     "operatingSystemVersion": "27.0",
+     "operatingSystemVersionWithBuildNumber": "27.0 (26A428)",
+     "physicalCPUCoresPerPackage": "8",
+     "platformRecord": {
+      "_t": "ActionPlatformRecord",
+      "identifier": "com.apple.platform.macosx",
+      "userDescription": "macOS"
+     },
+     "ramSizeInMegabytes": "16384"
+    },
+    "targetArchitecture": "arm64",
+    "targetDeviceRecord": {
+     "_t": "ActionDeviceRecord",
+     "busSpeedInMHz": "0",
+     "cpuCount": "0",
+     "cpuKind": "",
+     "cpuSpeedInMHz": "0",
+     "identifier": "<UUID>",
+     "isConcreteDevice": "true",
+     "isWireless": "false",
+     "logicalCPUCoresPerPackage": "0",
+     "modelCode": "RealityDevice14,1",
+     "modelName": "Apple Vision Pro",
+     "modelUTI": "com.apple.vision-pro",
+     "name": "xctp-vision",
+     "nativeArchitecture": "arm64",
+     "operatingSystemVersion": "27.2",
+     "operatingSystemVersionWithBuildNumber": "27.2 (24N120)",
+     "physicalCPUCoresPerPackage": "0",
+     "platformRecord": {
+      "_t": "ActionPlatformRecord",
+      "identifier": "com.apple.platform.xrsimulator",
+      "userDescription": "visionOS Simulator"
+     },
+     "ramSizeInMegabytes": "0"
+    },
+    "targetSDKRecord": {
+     "_t": "ActionSDKRecord",
+     "identifier": "xrsimulator27.2",
+     "isInternal": "false",
+     "name": "Simulator - visionOS 27.2",
+     "operatingSystemVersion": "27.2"
+    }
+   },
+   "schemeCommandName": "Test",
+   "schemeTaskName": "Action",
+   "startedTime": "<T>",
+   "testPlanName": "XCTestDemo"
+  }
+ ],
+ "issues": {
+  "_t": "ResultIssueSummaries",
+  "analyzerWarningSummaries": {
+   "_t": "Array"
+  },
+  "errorSummaries": {
+   "_t": "Array"
+  },
+  "testFailureSummaries": [
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/XCTestDemoTests/XCTestDemoTests.swift#EndingLineNumber=14&StartingLineNumber=14"
+    },
+    "issueType": "Uncategorized",
+    "message": "XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure",
+    "testCaseName": "CalcTests.testDeliberateFailure()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/XCTestDemoTests/XCTestDemoTests.swift#EndingLineNumber=34&StartingLineNumber=34"
+    },
+    "issueType": "Uncategorized",
+    "message": "failed: caught error: \"Oops()\"",
+    "testCaseName": "HostTests.testDeliberateThrow()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/XCTestDemoTests/LateSwiftTests.swift#EndingLineNumber=12&StartingLineNumber=12"
+    },
+    "issueType": "Uncategorized",
+    "message": "Issue recorded: intentional late failure",
+    "testCaseName": "LateSwiftTests.failsAfterTwentyFiveSeconds()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/XCTestDemoLogicTests/LogicTests.swift#EndingLineNumber=7&StartingLineNumber=7"
+    },
+    "issueType": "Uncategorized",
+    "message": "XCTAssertTrue failed - deliberate logic failure",
+    "testCaseName": "LogicTests.testDeliberateFailure()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift#EndingLineNumber=48&StartingLineNumber=48"
+    },
+    "issueType": "Uncategorized",
+    "message": "XCTAssertTrue failed - deliberate UI failure",
+    "testCaseName": "XCTestDemoUITests.testDeliberateUIFailure()"
+   }
+  ],
+  "testWarningSummaries": {
+   "_t": "Array"
+  },
+  "warningSummaries": {
+   "_t": "Array"
+  }
+ },
+ "metadataRef": {
+  "_object": {
+   "_t": "ActionsInvocationMetadata",
+   "creatingWorkspaceFilePath": "<SRC>/XCTestDemo.xcodeproj",
+   "schemeIdentifier": {
+    "_t": "EntityIdentifier",
+    "containerName": "XCTestDemo project",
+    "entityName": "XCTestDemo",
+    "entityType": "scheme",
+    "sharedState": "shared"
+   },
+   "uniqueIdentifier": "<UUID>"
+  },
+  "_ref": "ActionsInvocationMetadata"
+ },
+ "metrics": {
+  "_t": "ResultMetrics",
+  "analyzerWarningCount": "0",
+  "errorCount": "0",
+  "testsCount": "16",
+  "testsFailedCount": "5",
+  "testsSkippedCount": "1",
+  "warningCount": "0"
+ }
+}

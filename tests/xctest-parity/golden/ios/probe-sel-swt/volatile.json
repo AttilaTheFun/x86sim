@@ -122,16 +122,10 @@
  "stdout": [
   "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric",
   "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics",
-  "​​◇ Test first() started.",
-  "​◇ Test case passing 1 argument n → 3 to even(n:) started.",
-  "​✔ Suite \"Basics\" passed after <T> seconds.",
   "◇ Test case passing 1 argument n → 1 to even(n:) started.",
   "◇ Test case passing 1 argument n → 2 to even(n:) started.",
   "◇ Test case passing 1 argument n → 3 to even(n:) started.",
   "◇ Test case passing 1 argument n → 4 to even(n:) started.",
-  "◇ Test first() started.",
-  "✔ Suite \"Basics\" passed after <T> seconds.",
-  "✔ Test \"A display name\" passed after <T> seconds.",
   "✔ Test freeFunction() passed after <T> seconds."
  ],
  "test_details": [

@@ -74,10 +74,19 @@ def run_scenario(s):
     env = dict(os.environ, **s.get("env", {}))
     argv = [a.replace("{W}", w).replace("{SRC}", cwd) for a in s["argv"]]
     with open(os.path.join(w, "stdout.txt"), "wb") as o, open(os.path.join(w, "stderr.txt"), "wb") as e:
+        # its own process group: past the scenario's time limit, the whole run it started is ended (that group's id,
+        # never a name pattern)
+        p = subprocess.Popen(argv, cwd=cwd, stdout=o, stderr=e, env=env, start_new_session=True)
         try:
-            r = subprocess.run(argv, cwd=cwd, stdout=o, stderr=e, env=env, timeout=s.get("timeout") or 1800)
-            rc = r.returncode
+            rc = p.wait(timeout=s.get("timeout") or 1800)
         except subprocess.TimeoutExpired:
+            import signal
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+                p.wait(timeout=30)
+            except (OSError, subprocess.TimeoutExpired):
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
             rc = "timeout"
     with open(os.path.join(w, "exit"), "w") as f:
         f.write("%s\n" % rc)

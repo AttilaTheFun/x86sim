@@ -1,0 +1,257 @@
+[
+ {
+  "testIdentifier": "PerformanceTests/testMeasureDefault()",
+  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/PerformanceTests/testMeasureDefault",
+  "testRuns": [
+   {
+    "device": {
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-vision"
+    },
+    "metrics": [
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "Time",
+      "identifier": "com.apple.XCTPerformanceMetric_WallClockTime",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0.1,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       0.000622833,
+       0.000566416,
+       0.000562583,
+       0.00055625,
+       0.000556916,
+       0.000565416,
+       0.000557083,
+       0.000541333,
+       0.000544333,
+       0.000547083
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "seconds"
+     }
+    ],
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   }
+  ]
+ },
+ {
+  "testIdentifier": "PerformanceTests/testMeasureManual()",
+  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/PerformanceTests/testMeasureManual",
+  "testRuns": [
+   {
+    "device": {
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-vision"
+    },
+    "metrics": [
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "Clock Monotonic Time",
+      "identifier": "com.apple.dt.XCTMetric_Clock.time.monotonic",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       0.000168428,
+       0.00016026900000000002
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "s"
+     }
+    ],
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   }
+  ]
+ },
+ {
+  "testIdentifier": "PerformanceTests/testMeasureMetrics()",
+  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/PerformanceTests/testMeasureMetrics",
+  "testRuns": [
+   {
+    "device": {
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-vision"
+    },
+    "metrics": [
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "Disk Logical Writes",
+      "identifier": "com.apple.dt.XCTMetric_Disk.logical_writes",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       0,
+       0,
+       0
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "kB"
+     },
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "Clock Monotonic Time",
+      "identifier": "com.apple.dt.XCTMetric_Clock.time.monotonic",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       0.000467605,
+       0.000449729,
+       0.00045436200000000004
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "s"
+     },
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "CPU Time",
+      "identifier": "com.apple.dt.XCTMetric_CPU.time",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       0.0012055640000000001,
+       0.001325571,
+       0.0012391020000000002
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "s"
+     },
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "Memory Physical",
+      "identifier": "com.apple.dt.XCTMetric_Memory.physical",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       0,
+       0,
+       0
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "kB"
+     },
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "CPU Instructions Retired",
+      "identifier": "com.apple.dt.XCTMetric_CPU.instructions_retired",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       7395.666,
+       8920.923,
+       7415.483
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "kI"
+     },
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "Memory Peak Physical",
+      "identifier": "com.apple.dt.XCTMetric_Memory.physical_peak",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       68799.176,
+       68815.56,
+       68815.56
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "kB"
+     },
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "CPU Cycles",
+      "identifier": "com.apple.dt.XCTMetric_CPU.cycles",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       3427.508,
+       3814.263,
+       3441.253
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "kC"
+     }
+    ],
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   }
+  ]
+ },
+ {
+  "testIdentifier": "PerformanceTests/testMeasureMetricsLegacy()",
+  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/PerformanceTests/testMeasureMetricsLegacy",
+  "testRuns": [
+   {
+    "device": {
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-vision"
+    },
+    "metrics": [
+     {
+      "baselineAverage": 0,
+      "baselineName": "",
+      "displayName": "Time",
+      "identifier": "com.apple.XCTPerformanceMetric_WallClockTime",
+      "maxPercentRegression": 10,
+      "maxPercentRelativeStandardDeviation": 10,
+      "maxRegression": 0.1,
+      "maxStandardDeviation": 10,
+      "measurements": [
+       0.000231625,
+       0.000167791,
+       0.00016375,
+       0.000163333,
+       0.000163791,
+       0.000163291,
+       0.000162875,
+       0.000162916,
+       0.000162875,
+       0.000162791
+      ],
+      "polarity": "prefers smaller",
+      "unitOfMeasurement": "seconds"
+     }
+    ],
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,27 @@
+{
+ "file:fmt-xcbeautify": [
+  "Checking out ‘swift-custom-dump’ @ 1.3.3",
+  "Fetching https://github.com/pointfreeco/swift-custom-dump",
+  "Fetching https://github.com/pointfreeco/swift-custom-dump (cached)",
+  "Fetching https://github.com/pointfreeco/xctest-dynamic-overlay",
+  "Fetching https://github.com/pointfreeco/xctest-dynamic-overlay (cached)",
+  "Fetching https://github.com/swiftlang/swift-syntax",
+  "Fetching https://github.com/swiftlang/swift-syntax (cached)",
+  "swift-syntax - https://github.com/swiftlang/swift-syntax @ 603.0.0"
+ ],
+ "stdout": [
+  "  swift-custom-dump: https://github.com/pointfreeco/swift-custom-dump @ 1.3.3",
+  "  swift-snapshot-testing: <SRC>",
+  "  swift-syntax: https://github.com/swiftlang/swift-syntax @ 603.0.0",
+  "  xctest-dynamic-overlay: https://github.com/pointfreeco/xctest-dynamic-overlay @ 1.6.1",
+  "Checking out 1.3.3 of package ‘swift-custom-dump’",
+  "Creating working copy of package ‘swift-custom-dump’",
+  "Fetching from https://github.com/pointfreeco/swift-custom-dump",
+  "Fetching from https://github.com/pointfreeco/swift-custom-dump (cached)",
+  "Fetching from https://github.com/pointfreeco/xctest-dynamic-overlay",
+  "Fetching from https://github.com/pointfreeco/xctest-dynamic-overlay (cached)",
+  "Fetching from https://github.com/swiftlang/swift-syntax",
+  "Fetching from https://github.com/swiftlang/swift-syntax (cached)",
+  "Resolved source packages:"
+ ]
+}

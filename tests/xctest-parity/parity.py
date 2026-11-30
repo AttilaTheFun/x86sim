@@ -77,6 +77,16 @@ FIXTURES = {
                   exclude=("check.sh", ".build", ".swiftpm")),
     "probe": dict(dir="tests/xctest-parity/fixtures/Probe", kind="project", container=["-project", "Probe.xcodeproj"],
                   scheme="Probe", exclude=()),
+    # the real-world corpus: open-source projects at a pinned commit, fetched by each side at run time (never vendored),
+    # run the way their own CI runs them (scenarios.py "corpus-*")
+    "nimble": dict(git="https://github.com/Quick/Nimble.git", commit="727f75d91a0f7501d08d938966d17e6728b76a2a",
+                   kind="project", container=["-project", "Nimble.xcodeproj"], scheme="Nimble"),
+    "snapshot": dict(git="https://github.com/pointfreeco/swift-snapshot-testing.git",
+                     commit="0c6380dd46cd45e00f2bf87cf6002f3478e84452", kind="package", container=[],
+                     scheme="swift-snapshot-testing-Package"),
+    # (its directory has SwiftyJSON.xcodeproj next to Package.swift: xcodebuild takes the project)
+    "swiftyjson": dict(git="https://github.com/SwiftyJSON/SwiftyJSON.git", commit="3d2544101a03f22b2217d464dc7d359eeb86e159",
+                       kind="project", container=[], scheme="SwiftyJSON iOS"),
 }
 
 # artifacts compared, in report order; console ones are line lists
@@ -108,6 +118,8 @@ def ssh(cmd, inp=None, check=True, stream=False):
 
 def fixture_files(fx):
     f = FIXTURES[fx]
+    if f.get("git"):
+        return None, []
     base = os.path.join(ROOT, f["dir"])
     out = []
     for dp, dns, fns in os.walk(base):
@@ -122,6 +134,8 @@ def fixture_files(fx):
 
 
 def fixture_hash(fx):
+    if FIXTURES[fx].get("git"):
+        return FIXTURES[fx]["commit"][:12]
     base, files = fixture_files(fx)
     h = hashlib.sha256()
     for r in files:
@@ -181,14 +195,16 @@ def plan_for(side, plat, scenarios, base, lane=""):
                 keys[key] = "%s-%s" % key
                 builds.append(dict(key=keys[key], cwd=src, argv=argv, marker=os.path.join(dd, ".parity-built")))
             need = keys[key]
-        argv = ["xcodebuild"] + ([s["action"]] if s["action"] else []) + f["container"] + ["-scheme", f["scheme"]]
+        acts = s["action"].split() if s["action"] else []
+        # (the actions where the command line has them: first, or after the options as a project's CI writes them)
+        argv = ["xcodebuild"] + ([] if s.get("actions_last") else acts) + f["container"] + ["-scheme", f["scheme"]]
         if s["dest"]:
             argv += ["-destination", destination(plat, lane, side)]
         if s["action"]:
             argv += ["-derivedDataPath", dd]
         if s["bundle"] and s["action"]:
             argv += ["-resultBundlePath", "{W}/R.xcresult"]
-        argv += s["args"]
+        argv += s["args"] + (acts if s.get("actions_last") else [])
         w = os.path.join(base, "run", plat, s["id"])
         scens.append(dict(id=s["id"], cwd=src, argv=argv, env=s["env"], work=w, needs=need, write=s["write"],
                           timeout=s["timeout"], products=s.get("products", False),
@@ -228,6 +244,11 @@ def mac_sync_tools_and_sources(fixtures):
         for fx in sorted(fixtures):
             name = "%s-%s" % (fx, fixture_hash(fx))
             if name in have:
+                continue
+            if FIXTURES[fx].get("git"):
+                f = FIXTURES[fx]
+                ssh("cd %s/src && rm -rf %s.tmp && git clone -q --filter=blob:none %s %s.tmp && git -C %s.tmp checkout -q %s "
+                    "&& mv %s.tmp %s" % (MAC_BASE, name, shlex.quote(f["git"]), name, name, f["commit"], name, name))
                 continue
             base, files = fixture_files(fx)
             for r in files:
@@ -276,6 +297,44 @@ def fetch_dirs(remote_dirs, local_base, remote_base, exclude=("R.xcresult", "src
 # ---------------------------------------------------------------------------------------------------------------------
 # reading a side's run
 
+# CI's formatters over xcodebuild's stdout (as `xcodebuild ... | xcpretty` / `| xcbeautify` read it), each with its
+# JUnit report: run here on both sides' raw stdout (the same program on the same text: nothing on the Mac). Found in
+# $XCTPARITY_TOOLS (xcpretty, xcbeautify) or on PATH; a missing one is not compared.
+TOOLS_DIR = os.environ.get("XCTPARITY_TOOLS") or os.path.join(SCR_BASE, "tools")
+
+
+def formatter_cmds(out_dir):
+    xp = shutil.which("xcpretty") or next(iter(glob.glob(os.path.expanduser("~/.local/share/gem/ruby/*/bin/xcpretty"))), None)
+    xb = shutil.which("xcbeautify") or (os.path.join(TOOLS_DIR, "xcb", "xcbeautify")
+                                        if os.path.exists(os.path.join(TOOLS_DIR, "xcb", "xcbeautify")) else None)
+    out = {}
+    if xp:
+        out["xcpretty"] = ([xp, "--no-color", "--no-utf", "--report", "junit", "--output",
+                            os.path.join(out_dir, "xcpretty.junit.xml")], "xcpretty.junit.xml")
+    if xb:
+        out["xcbeautify"] = ([xb, "--disable-colored-output", "--disable-logging", "--report", "junit", "--report-path",
+                              out_dir, "--junit-report-filename", "xcbeautify.junit.xml"], "xcbeautify.junit.xml")
+    return out
+
+
+def formatted(stdout):
+    """{"fmt-<tool>": its output, "junit-<tool>": its JUnit report} for one console"""
+    import tempfile
+    res = {}
+    if not stdout:
+        return res
+    with tempfile.TemporaryDirectory(dir=SCR_BASE) as tmp:
+        for name, (cmd, junit) in formatter_cmds(tmp).items():
+            try:
+                r = subprocess.run(cmd, input=stdout.encode(), capture_output=True, timeout=120, cwd=tmp)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            res["fmt-" + name] = r.stdout.decode("utf-8", "replace")
+            jp = os.path.join(tmp, junit)
+            res["junit-" + name] = open(jp, encoding="utf-8", errors="replace").read() if os.path.exists(jp) else ""
+    return res
+
+
 def read_raw(w, scen):
     def rd(n):
         try:
@@ -285,7 +344,10 @@ def read_raw(w, scen):
     ex = (rd("exit") or "").strip()
     raw = {"exit": int(ex) if ex.lstrip("-").isdigit() else ex, "stdout": rd("stdout.txt"), "stderr": rd("stderr.txt"),
            "files": {n: rd(n) for n in scen["files"]}}
-    c = rd("collected.json")
+    if scen.get("action"):
+        for k, v in formatted(raw["stdout"]).items():
+            raw["files"][k] = v
+    c = rd("collected.json") if scen["bundle"] and scen["action"] else None   # (no bundle: nothing collected counts)
     pj = rd("products.json")
     if pj:
         raw["products"] = json.loads(pj)
@@ -509,7 +571,13 @@ def run_apple(args, plat, scens):
 def build_store(plat, scens, home, b1, local1):
     """Apple's own bundles of the goldens' run (lane 1, on the Mac) into the reference store (store.py)"""
     sids = [s["id"] for s in scens if s["bundle"] and s["action"]]
-    for sid in sids:
+    fetched = sids
+    # (the store holds every scenario whose bundle a refresh fetched, not only this refresh's)
+    have = os.path.join(local1, "run", plat)
+    sids = sorted(set(sids) | {d for d in (os.listdir(have) if os.path.isdir(have) else [])
+                               if os.path.isdir(os.path.join(have, d, "R.xcresult"))
+                               and os.path.isdir(os.path.join(GOLDEN, plat, d))})
+    for sid in fetched:
         dst = os.path.join(local1, "run", plat, sid)
         os.makedirs(dst, exist_ok=True)
         subprocess.run(["rsync", "-a", "--delete", "--exclude", "database.sqlite3*",
@@ -573,6 +641,13 @@ def run_linux(args, plat, scens):
         os.makedirs(os.path.join(base, d), exist_ok=True)
     for fx in sorted({s["fixture"] for s in scens}):
         dst = os.path.join(base, "src", "%s-%s" % (fx, fixture_hash(fx)))
+        if not os.path.isdir(dst) and FIXTURES[fx].get("git"):
+            f = FIXTURES[fx]
+            tmp = dst + ".tmp"
+            shutil.rmtree(tmp, ignore_errors=True)
+            subprocess.run(["git", "clone", "-q", "--filter=blob:none", f["git"], tmp], check=True)
+            subprocess.run(["git", "-C", tmp, "checkout", "-q", f["commit"]], check=True)
+            os.rename(tmp, dst)
         if not os.path.isdir(dst):
             tmp = dst + ".tmp"
             shutil.rmtree(tmp, ignore_errors=True)

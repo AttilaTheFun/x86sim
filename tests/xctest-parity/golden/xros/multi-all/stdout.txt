@@ -1,0 +1,982 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme Multi -destination "platform=visionOS Simulator,name=xctp-vision" -derivedDataPath <DD> -resultBundlePath <W>/R.xcresult
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Multi: <SRC>
+
+Writing result bundle at path:
+	<W>/R.xcresult
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (6 targets)
+    Target 'Core-product' in project 'Multi'
+        ➜ Explicit dependency on target 'Core' in project 'Multi'
+    Target 'AlphaTests-product' in project 'Multi'
+        ➜ Explicit dependency on target 'Core' in project 'Multi'
+    Target 'BetaTests-product' in project 'Multi'
+        ➜ Explicit dependency on target 'Core' in project 'Multi'
+    Target 'DeltaTests-product' in project 'Multi'
+        ➜ Explicit dependency on target 'Core' in project 'Multi'
+    Target 'GammaTests-product' in project 'Multi'
+        ➜ Explicit dependency on target 'Core' in project 'Multi'
+    Target 'Core' in project 'Multi' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 4479d35012a167e6c1aad2ac4a8bfd72
+Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/4479d35012a167e6c1aad2ac4a8bfd72.xcbuilddata
+CreateBuildDirectory <DD>/SDKExplicitPrecompiledModules
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/ModuleCache.noindex
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/ModuleCache.noindex
+
+CreateBuildDirectory <DD>/CompilationCache.noindex
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/CompilationCache.noindex
+
+CreateBuildDirectory <DD>/Build/Products
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Products
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache
+    cd <SRC>/.swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -o <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache
+
+CreateBuildDirectory <DD>/Build/Products/Debug-xrsimulator
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Products/Debug-xrsimulator
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator
+
+CreateBuildDirectory <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/empty-GammaTests.plist (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/empty-GammaTests.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/empty-DeltaTests.plist (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/empty-DeltaTests.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftConstValuesFileList (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.LinkFileList (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DeltaTests.DependencyStaticMetadataFileList (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DeltaTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DeltaTests.DependencyMetadataFileList (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DeltaTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.modulemap (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.modulemap
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.DependencyStaticMetadataFileList (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.DependencyMetadataFileList (in target 'Core' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/empty-BetaTests.plist (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/empty-BetaTests.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftConstValuesFileList (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.LinkFileList (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.LinkFileList
+
+Copy <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-xrsimulator/Core.modulemap <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.modulemap (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.modulemap <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-xrsimulator
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/BetaTests.DependencyStaticMetadataFileList (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/BetaTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/BetaTests.DependencyMetadataFileList (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/BetaTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/empty-AlphaTests.plist (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/empty-AlphaTests.plist
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftConstValuesFileList (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.LinkFileList (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.LinkFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/AlphaTests.DependencyStaticMetadataFileList (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/AlphaTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/AlphaTests.DependencyMetadataFileList (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/AlphaTests.DependencyMetadataFileList
+
+MkDir <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest
+
+MkDir <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest
+
+MkDir <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest
+
+MkDir <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest
+
+SwiftDriver Core normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Core' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Core -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-68BI79J9VCM1BSHZWO5N6JJ3S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/SwiftShims-4PRSNX8H20YMD0F0ATIXH5T2G.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Core (in target 'Core' from project 'Multi')
+
+SwiftCompile normal arm64 (in target 'Core' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    
+
+SwiftCompile normal arm64 Compiling\ Core.swift <SRC>/Sources/Core/Core.swift (in target 'Core' from project 'Multi')
+
+SwiftCompile normal arm64 <SRC>/Sources/Core/Core.swift (in target 'Core' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftPerFileCompile Core.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Core (in target 'Core' from project 'Multi')
+
+SwiftDriver\ Compilation\ Requirements Core normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Core' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Core -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-xrsimulator/Core-Swift.h <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-swiftHeaderTool -arch arm64 <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -o <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-xrsimulator/Core-Swift.h
+
+Copy <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/arm64-apple-xros-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/arm64-apple-xros-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/arm64-apple-xros-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftdoc (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftdoc <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/arm64-apple-xros-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/arm64-apple-xros-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.abi.json (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.abi.json <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/arm64-apple-xros-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftsourceinfo (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftsourceinfo <DD>/Build/Products/Debug-xrsimulator/Core.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo
+
+SwiftDriver GammaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name GammaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver DeltaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name DeltaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver BetaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name BetaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver AlphaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AlphaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Core.swift (in target 'Core' from project 'Multi')
+
+SwiftDriver\ Compilation Core normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Core' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Core -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Ld <DD>/Build/Products/Debug-xrsimulator/Core.o normal (in target 'Core' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-xros1.0-simulator -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -F<DD>/Build/Products/Debug-xrsimulator -iframework /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -filelist <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList -nostdlib -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_lto.o -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/xrsimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -o <DD>/Build/Products/Debug-xrsimulator/Core.o
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_float-9MNZBFXBX164TQX3NR60MFD8K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stddef-720ROBDY5V6XCDQ0V2OIB9HTN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdarg-6THR01OTTC330WU1TDAKCU5E8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdbool-AT5U5IPXCVF59SDCMOKWTR6R4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_AvailabilityInternal-AXJG6SFX6246ILX2ZIWPLV5SL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrcheck-20ZEER662Y28BT0OMH7ZZCQP2.pcm
+
+ExtractAppIntentsMetadata (in target 'Core' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name Core --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk --xcode-version 27B52 --platform-family xrOS --deployment-target 1.0 --bundle-identifier multi-34d2a14055ef.Core --output <DD>/Build/Products/Debug-xrsimulator/Core.appintents --target-triple arm64-apple-xros1.0-simulator --binary-file <DD>/Build/Products/Debug-xrsimulator/Core.o --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Core.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation1-2HU3J55C026N6LKKTAXCY59PL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_limits-23R0LFSO2HDQFJRMZ6T84VS85.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation2-E0TEUGGBOQR190YG1WWOK2ELA.pcm
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/empty-GammaTests.plist (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/empty-GammaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform xrsimulator -o <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/Info.plist
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/empty-DeltaTests.plist (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/empty-DeltaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform xrsimulator -o <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/Info.plist
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/empty-BetaTests.plist (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/empty-BetaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform xrsimulator -o <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/Info.plist
+
+ProcessInfoPlistFile <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/empty-AlphaTests.plist (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/empty-AlphaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform xrsimulator -o <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/Info.plist
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdint-2OA3PYKNP98YFQWAX2SR4S4F6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/sys_types-19CJMEXQ2J844UWOGEPV6M2OL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation3-491QGXBIARQ2MK0Y6174ZYNOK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_intrinsics-CEP5E9FL0IM1N69JKI7G6H1XQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrauth-O2EEH7LCZWWB7OLY5TAFHV62.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdatomic-CYHNMDZJRBUNS6V64RTM8HYBQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_tgmath-5ZF240LDTT426M98S0IHMO18X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/string_h-4D9COVU3Q9WEO2ITOCGI6SOWT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/DeveloperToolsSupport-9FQI5Z513ILWR3VVP4AK53CV3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_inttypes-BTPYB6VE94DG3ONINGMNGMYJ0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Darwin-630RTDEM96AUHSSZ2SJ1OZT4G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/simd-6L1TUCQM33FD0JP8VQVYVYZ6R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/MachO-3DA3JRT9UXFTZHJQRSZRFS313.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ObjectiveC-5IJ776SK86PRWRUFXA8PH6J2G.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/Testing-2FRG2BM0BNTDN.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_object-BSZ1Z6T4VFOO353IBYEMTXK32.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_workgroup-BD1IZQVNJYAIO5CKGR663CBOQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Dispatch-UCF2IOE26FY2IPKJUAAXDX8R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreFoundation-7P7J3UST2CIPIQSUDP0XT0H38.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/XPC-BOATWOBMMZHMEXPEL82549M18.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Spatial-47AZNDYDO1TDWKLUNFY0ONBFB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os-C5ZSC83JI1XAMMM3H7DSBZ4ZR.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ GammaTests (in target 'GammaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    
+
+SwiftCompile normal arm64 Compiling\ GammaTests.swift <SRC>/Tests/GammaTests/GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 <SRC>/Tests/GammaTests/GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftPerFileCompile GammaTests.swift
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreGraphics-E4ETXHMOR3RBNOT813FG68HWM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Security-ECQ9060RD2FNXCMEYAFA0JZF8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CFNetwork-4NFWJ2JXWT0AO74ZMSZ3TG69H.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Foundation-AE7P9JS2BNED4UWSH265XYKMD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreText-V8DY8VARP7TJXQYRQ89HGJMM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ImageIO-AQ64W2FW4ATMC3ZDY5BV4AY36.pcm
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for GammaTests (in target 'GammaTests-product' from project 'Multi')
+
+SwiftDriver\ Compilation\ Requirements GammaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name GammaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Copy <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftdoc (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftdoc <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/arm64-apple-xros-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.abi.json (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.abi.json <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/arm64-apple-xros-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftsourceinfo (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftsourceinfo <DD>/Build/Products/Debug-xrsimulator/GammaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreTransferable-EF1P6BHMDYCFGQGV8B3JDXQY5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/IOSurface-E0ZWAME0PS7VGTS85F7N6X3FN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/FileProvider-45F547LMK3D62H5UERXZPW9W7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Accessibility-B1MZH6IZGXNZNZEN9K0RPJS41.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_LocationEssentials-4E42WSF9HPS8VRNA2EQ50YHAP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OSLog-8AZVQ4FVZNEJ3EEY8AY31NVQF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Symbols-88FNFLIHO17C0VMKRVMKMTSCS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-2K0PRC5Z7F2384UFWN4Q3XIBZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreLocation-BD8PJR3ICG4C9XWAARNGGBXXN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UserNotifications-6Y00RD2ZJW34TRTVTUO8A5PEF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OpenGLES-BERHMHWZUYY107ZY7A4Q7GLO0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UIUtilities-CS2CPKEHZVW9INXYCG0ME5NWX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/DataDetection-14U55IDR8XSR30LEKZ82E05S0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Metal-2QH51UPWUUNMCUZVTNCV7W0IO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreMotion-91QPBC8T15SWHQESS73VBBQB5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreVideo-6MKZMX5JSM97E4BBHMM5ZM3YU.pcm
+
+SwiftDriverJobDiscovery normal arm64 Compiling GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
+
+SwiftDriver\ Compilation GammaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name GammaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Ld <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/GammaTests normal (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -Xlinker -reproducible -target arm64-apple-xros1.0-simulator -Xlinker -bundle -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -L<DD>/Build/Products/Debug-xrsimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -F<DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F<DD>/Build/Products/Debug-xrsimulator -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -Xlinker -rpath -Xlinker @loader_path/../.. -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_lto.o -Xclang-linker -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_dependency_info.dat -link-objc-runtime -profile-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/xrsimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/GammaTests -no-stdlib-rpath
+<SRC>/Package.swift: GammaTests-product: clang: warning: using sysroot for 'macOS 27.0' but targeting 'arm64-apple-xros1.0.0-simulator' [-Wincompatible-sysroot]
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/QuartzCore-7IV8DQYNWCGGNW9NXNXAV6TA0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreImage-86FLNEY23U6NJC86H7HRMGBMA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/SwiftUICore-F04W8K7LPL4QWO9HHDXYAH5PL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UIKit-7HLUUL8E9SWSFNSIPPZSVAGZG.pcm
+
+CopySwiftLibs <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/GammaTests --scan-folder <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/Extensions --platform xrsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name GammaTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk --xcode-version 27B52 --platform-family xrOS --deployment-target 1.0 --bundle-identifier multi-34d2a14055ef.GammaTests --output <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest --target-triple arm64-apple-xros1.0-simulator --binary-file <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest/GammaTests --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CodeSign <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest
+
+Touch <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-xrsimulator/GammaTests.xctest
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-PUI849WA4806NS5IBOO5KJZ2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-46RQWGOQO2CAZ0XQPEDYQL0JF.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-STTO5J8KWCD1.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-16FXMPBXFER8P.swiftmodule
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ DeltaTests (in target 'DeltaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ BetaTests (in target 'BetaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ AlphaTests (in target 'AlphaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    
+
+SwiftCompile normal arm64 Compiling\ DeltaTests.swift <SRC>/Tests/DeltaTests/DeltaTests.swift (in target 'DeltaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 <SRC>/Tests/DeltaTests/DeltaTests.swift (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftPerFileCompile DeltaTests.swift
+
+SwiftCompile normal arm64 Compiling\ BetaTests.swift <SRC>/Tests/BetaTests/BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 <SRC>/Tests/BetaTests/BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftPerFileCompile BetaTests.swift
+
+SwiftCompile normal arm64 Compiling\ AlphaTests.swift <SRC>/Tests/AlphaTests/AlphaTests.swift (in target 'AlphaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 <SRC>/Tests/AlphaTests/AlphaTests.swift (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftPerFileCompile AlphaTests.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for BetaTests (in target 'BetaTests-product' from project 'Multi')
+
+SwiftDriver\ Compilation\ Requirements BetaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name BetaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for AlphaTests (in target 'AlphaTests-product' from project 'Multi')
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for DeltaTests (in target 'DeltaTests-product' from project 'Multi')
+
+SwiftDriver\ Compilation\ Requirements AlphaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AlphaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver\ Compilation\ Requirements DeltaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name DeltaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Copy <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftdoc (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftdoc <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/arm64-apple-xros-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.abi.json (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.abi.json <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/arm64-apple-xros-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftsourceinfo (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftsourceinfo <DD>/Build/Products/Debug-xrsimulator/BetaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo
+
+Copy <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/arm64-apple-xros-simulator.swiftmodule
+
+Copy <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftdoc (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftdoc <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/arm64-apple-xros-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.abi.json (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.abi.json <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/arm64-apple-xros-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftsourceinfo (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftsourceinfo <DD>/Build/Products/Debug-xrsimulator/DeltaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo
+
+Copy <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftdoc (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftdoc <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/arm64-apple-xros-simulator.swiftdoc
+
+Copy <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/arm64-apple-xros-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.abi.json (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.abi.json <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/arm64-apple-xros-simulator.abi.json
+
+Copy <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftsourceinfo (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftsourceinfo <DD>/Build/Products/Debug-xrsimulator/AlphaTests.swiftmodule/Project/arm64-apple-xros-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
+
+SwiftDriver\ Compilation BetaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name BetaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Ld <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/BetaTests normal (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -Xlinker -reproducible -target arm64-apple-xros1.0-simulator -Xlinker -bundle -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -L<DD>/Build/Products/Debug-xrsimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -F<DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F<DD>/Build/Products/Debug-xrsimulator -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -Xlinker -rpath -Xlinker @loader_path/../.. -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_lto.o -Xclang-linker -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_dependency_info.dat -link-objc-runtime -profile-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/xrsimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/BetaTests -no-stdlib-rpath
+<SRC>/Package.swift: BetaTests-product: clang: warning: using sysroot for 'macOS 27.0' but targeting 'arm64-apple-xros1.0.0-simulator' [-Wincompatible-sysroot]
+
+SwiftDriverJobDiscovery normal arm64 Compiling DeltaTests.swift (in target 'DeltaTests-product' from project 'Multi')
+
+SwiftDriver\ Compilation DeltaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name DeltaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Ld <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/DeltaTests normal (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -Xlinker -reproducible -target arm64-apple-xros1.0-simulator -Xlinker -bundle -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -L<DD>/Build/Products/Debug-xrsimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -F<DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F<DD>/Build/Products/Debug-xrsimulator -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -Xlinker -rpath -Xlinker @loader_path/../.. -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_lto.o -Xclang-linker -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_dependency_info.dat -link-objc-runtime -profile-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/xrsimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/DeltaTests -no-stdlib-rpath
+<SRC>/Package.swift: DeltaTests-product: clang: warning: using sysroot for 'macOS 27.0' but targeting 'arm64-apple-xros1.0.0-simulator' [-Wincompatible-sysroot]
+
+SwiftDriverJobDiscovery normal arm64 Compiling AlphaTests.swift (in target 'AlphaTests-product' from project 'Multi')
+
+SwiftDriver\ Compilation AlphaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AlphaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -target arm64-apple-xros1.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-xrsimulator -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F <DD>/Build/Products/Debug-xrsimulator -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/xrsimulator27.2-24N120-9aa026f88bf9ed31cff8761912ac5bd105339639a87baee778ebf6c475364dd3.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-xrsimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+Ld <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/AlphaTests normal (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -Xlinker -reproducible -target arm64-apple-xros1.0-simulator -Xlinker -bundle -sdk /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -L<DD>/Build/Products/Debug-xrsimulator -L/Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-xrsimulator -F<DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -F<DD>/Build/Products/Debug-xrsimulator -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks -Fsystem /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk/Developer/Library/Frameworks @<DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker <DD>/Build/Products/Debug-xrsimulator/PackageFrameworks -Xlinker -rpath -Xlinker @loader_path/../.. -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_lto.o -Xclang-linker -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_dependency_info.dat -link-objc-runtime -profile-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/xrsimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/AlphaTests -no-stdlib-rpath
+<SRC>/Package.swift: AlphaTests-product: clang: warning: using sysroot for 'macOS 27.0' but targeting 'arm64-apple-xros1.0.0-simulator' [-Wincompatible-sysroot]
+
+ExtractAppIntentsMetadata (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name AlphaTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk --xcode-version 27B52 --platform-family xrOS --deployment-target 1.0 --bundle-identifier multi-34d2a14055ef.AlphaTests --output <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest --target-triple arm64-apple-xros1.0-simulator --binary-file <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/AlphaTests --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/AlphaTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/AlphaTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/AlphaTests --scan-folder <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/Extensions --platform xrsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/AlphaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+CopySwiftLibs <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/BetaTests --scan-folder <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/Extensions --platform xrsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name BetaTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk --xcode-version 27B52 --platform-family xrOS --deployment-target 1.0 --bundle-identifier multi-34d2a14055ef.BetaTests --output <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest --target-triple arm64-apple-xros1.0-simulator --binary-file <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest/BetaTests --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/BetaTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/BetaTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+ExtractAppIntentsMetadata (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name DeltaTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk --xcode-version 27B52 --platform-family xrOS --deployment-target 1.0 --bundle-identifier multi-34d2a14055ef.DeltaTests --output <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest --target-triple arm64-apple-xros1.0-simulator --binary-file <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/DeltaTests --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DeltaTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/DeltaTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
+<DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/DeltaTests --scan-folder <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/Extensions --platform xrsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-xrsimulator/DeltaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+CodeSign <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest
+
+CodeSign <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest
+
+CodeSign <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest
+
+Touch <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-xrsimulator/BetaTests.xctest
+
+Touch <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-xrsimulator/AlphaTests.xctest
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest
+
+Touch <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-xrsimulator/DeltaTests.xctest
+
+PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules
+
+Test Suite 'All tests' started at <DATE>.
+Test Suite 'All tests' passed at <DATE>.
+	 Executed 0 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-xros1.0-simulator
+◇ Suite First started.
+◇ Suite Second started.
+◇ Suite Values started.
+◇ Test positive(x:) started.
+◇ Test gammaOnly() started.
+◇ Test shared() started.
+◇ Suite Inner started.
+◇ Test case passing 1 argument x → 1 to positive(x:) started.
+​◇ Test case passing 1 argument x → 0 to positive(x:) started.
+◇ Test same() started.
+◇ Test check() started.
+◇ Test check() started.
+​➜ Test off() skipped: "off on purpose"
+​◇ Test same() started.
+◇ Test structure() started.
+◇ Test optional() started.
+◇ Test array() started.
+◇ Test dictionary() started.
+✔ Test gammaOnly() passed after <T> seconds.
+✔ Test shared() passed after <T> seconds.
+◇ Test same() started.
+​➜ Test off() skipped: "inner off"
+​✔ Test same() passed after <T> seconds.
+✔ Test check() passed after <T> seconds.
+✔ Test same() passed after <T> seconds.
+✔ Test same() passed after <T> seconds.
+✔ Suite First passed after <T> seconds.
+✔ Suite Inner passed after <T> seconds.
+✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3
+↳ Core.twice(1) == 3 → false
+↳   Core.twice(1) → 2
+✘ Test optional() recorded an issue at GammaTests.swift:34:58: Expectation failed: v == nil
+↳ v == nil → false
+↳   v → 2
+↳     some → 2
+✘ Test optional() failed after <T> seconds with 1 issue.
+✘ Test check() failed after <T> seconds with 1 issue.
+✘ Suite Second failed after <T> seconds with 1 issue.
+✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]
+↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false
+↳   [Core.twice(1), 2, 4] → [2, 2, 4]
+✘ Test array() failed after <T> seconds with 1 issue.
+✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)
+↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false
+↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)
+↳     x → 1
+↳     y → 2
+↳     x → 1
+↳     y → 3
+✘ Test structure() failed after <T> seconds with 1 issue.
+✘ Test positive(x:) recorded an issue with 1 argument x → 0 at GammaTests.swift:7:50: Expectation failed: x > 0
+↳ x > 0 → false
+↳   x → 0
+​✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.
+✘ Test dictionary() recorded an issue at GammaTests.swift:33:31: Expectation failed: ["b": Core.twice(1)] == ["b": 3]
+↳ ["b": Core.twice(1)] == ["b": 3] → false
+↳   ["b": Core.twice(1)] → ["b": 2]
+✘ Test dictionary() failed after <T> seconds with 1 issue.
+✘ Suite Values failed after <T> seconds with 4 issues.
+✘ Test run with 14 tests in 4 suites failed after <T> seconds with 6 issues.
+Test Suite 'All tests' started at <DATE>.
+Test Suite 'DeltaTests.xctest' started at <DATE>.
+Test Suite 'DeltaXCTests' started at <DATE>.
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailure]' started.
+XCTExpectFailure: matcher accepted Assertion Failure at DeltaTests.swift:45: XCTAssertEqual failed: ("2") is not equal to ("3")
+DeltaTests.swift:45: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailure]: XCTAssertEqual failed: ("2") is not equal to ("3")Reason: (known bug)
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailure]' passed (<T> seconds).
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailureBlock]' started.
+XCTExpectFailure: matcher accepted Assertion Failure at DeltaTests.swift:50: failed - inside the block
+DeltaTests.swift:50: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailureBlock]: failed - inside the blockReason: (block form)
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailureBlock]' passed (<T> seconds).
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailureNone]' started.
+XCTExpectFailure: ignoring unmatched expected failure issue
+XCTExpectFailure: ignoring unmatched expected failure issue
+XCTExpectFailure: ignoring unmatched expected failure issue
+XCTExpectFailure: ignoring unmatched expected failure issue
+XCTExpectFailure: ignoring unmatched expected failure issue
+XCTExpectFailure: ignoring unmatched expected failure issue
+<SRC>/Tests/DeltaTests/DeltaTests.swift:55: error: -[DeltaTests.DeltaXCTests testExpectFailureNone] : Expected failure 'nothing fails' but none recorded
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailureNone]' failed (<T> seconds).
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailureThrown]' started.
+XCTExpectFailure: matcher accepted Thrown Error at DeltaTests.swift:66: failed: caught error: "Oops()"
+DeltaTests.swift:66: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailureThrown]: failed: caught error: "Oops()"Reason: (thrown on purpose)
+Test Case '-[DeltaTests.DeltaXCTests testExpectFailureThrown]' passed (<T> seconds).
+Test Suite 'DeltaXCTests' failed at <DATE>.
+	 Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds
+Test Suite 'DeltaTests.xctest' failed at <DATE>.
+	 Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds
+Test Suite 'All tests' failed at <DATE>.
+	 Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-xros1.0-simulator
+◇ Suite Known started.
+◇ Test knownIssueIntermittent() started.
+◇ Test partly() started.
+◇ Test knownIssueNotRecorded() started.
+◇ Test knownIssue() started.
+✔ Test knownIssueIntermittent() passed after <T> seconds.
+◇ Test thrown() started.
+✘ Test knownIssueNotRecorded() recorded an issue at DeltaTests.swift:14:20: Known issue was not recorded
+✘ Test knownIssueNotRecorded() failed after <T> seconds with 1 issue.
+━ Test thrown() recorded a known issue at DeltaTests.swift:29:24: Caught error: Oops()
+━ Test thrown() passed after <T> seconds with 1 known issue.
+━ Test knownIssue() recorded a known issue at DeltaTests.swift:9:9: Expectation failed: Core.twice(1) == 3
+↳ twice is off by one
+↳ Core.twice(1) == 3 → false
+↳   Core.twice(1) → 2
+━ Test knownIssue() passed after <T> seconds with 1 known issue.
+━ Test partly() recorded a known issue at DeltaTests.swift:36:13: Expectation failed: Core.twice(2) == 5
+↳ Core.twice(2) == 5 → false
+↳   Core.twice(2) → 4
+✘ Test partly() recorded an issue at DeltaTests.swift:38:9: Expectation failed: Core.twice(3) == 7
+↳ Core.twice(3) == 7 → false
+↳   Core.twice(3) → 6
+✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).
+✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).
+✘ Test run with 5 tests in 1 suite failed after <T> seconds with 5 issues (including 3 known issues).
+Test Suite 'All tests' started at <DATE>.
+Test Suite 'BetaTests.xctest' started at <DATE>.
+Test Suite 'BetaXCTests' started at <DATE>.
+Test Case '-[BetaTests.BetaXCTests testB1]' started.
+Test Case '-[BetaTests.BetaXCTests testB1]' passed (<T> seconds).
+Test Suite 'BetaXCTests' passed at <DATE>.
+	 Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'SharedXCTests' started at <DATE>.
+Test Case '-[BetaTests.SharedXCTests testBetaSide]' started.
+Test Case '-[BetaTests.SharedXCTests testBetaSide]' passed (<T> seconds).
+Test Case '-[BetaTests.SharedXCTests testShared]' started.
+Test Case '-[BetaTests.SharedXCTests testShared]' passed (<T> seconds).
+Test Suite 'SharedXCTests' passed at <DATE>.
+	 Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'BetaTests.xctest' passed at <DATE>.
+	 Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'All tests' passed at <DATE>.
+	 Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-xros1.0-simulator
+◇ Suite Common started.
+◇ Test betaExtra() started.
+✔ Test betaExtra() passed after <T> seconds.
+◇ Test betaOnly() started.
+◇ Test t() started.
+◇ Test shared() started.
+✔ Test shared() passed after <T> seconds.
+✔ Test t() passed after <T> seconds.
+✔ Suite Common passed after <T> seconds.
+✔ Test betaOnly() passed after <T> seconds.
+✔ Test run with 4 tests in 1 suite passed after <T> seconds.
+Test Suite 'All tests' started at <DATE>.
+Test Suite 'AlphaTests.xctest' started at <DATE>.
+Test Suite 'AlphaXCTests' started at <DATE>.
+Test Case '-[AlphaTests.AlphaXCTests testA1]' started.
+Test Case '-[AlphaTests.AlphaXCTests testA1]' passed (<T> seconds).
+Test Case '-[AlphaTests.AlphaXCTests testA2]' started.
+Test Case '-[AlphaTests.AlphaXCTests testA2]' passed (<T> seconds).
+Test Suite 'AlphaXCTests' passed at <DATE>.
+	 Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'SharedXCTests' started at <DATE>.
+Test Case '-[AlphaTests.SharedXCTests testAlphaSide]' started.
+Test Case '-[AlphaTests.SharedXCTests testAlphaSide]' passed (<T> seconds).
+Test Case '-[AlphaTests.SharedXCTests testShared]' started.
+Test Case '-[AlphaTests.SharedXCTests testShared]' passed (<T> seconds).
+Test Suite 'SharedXCTests' passed at <DATE>.
+	 Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'AlphaTests.xctest' passed at <DATE>.
+	 Executed 4 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+Test Suite 'All tests' passed at <DATE>.
+	 Executed 4 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
+◇ Test run started.
+↳ Testing Library Version: 2403
+↳ Target Platform: arm64-apple-xros1.0-simulator
+◇ Suite Common started.
+◇ Suite AlphaSuite started.
+◇ Test alphaOnly() started.
+◇ Test labelled(x:) started.
+◇ Test shared() started.
+◇ Test case passing 1 argument x → 1 to labelled(x:) started.
+​◇ Test case passing 1 argument x → 2 to labelled(x:) started.
+​◇ Test t() started.
+◇ Test other() started.
+◇ Test inSuite() started.
+✔ Test alphaOnly() passed after <T> seconds.
+✔ Test labelled(x:) with 2 test cases passed after <T> seconds.
+✔ Test shared() passed after <T> seconds.
+✔ Test t() passed after <T> seconds.
+✔ Test other() passed after <T> seconds.
+✔ Test inSuite() passed after <T> seconds.
+✔ Suite Common passed after <T> seconds.
+✔ Suite AlphaSuite passed after <T> seconds.
+✔ Test run with 6 tests in 2 suites passed after <T> seconds.
+
+Test session results, code coverage, and logs:
+	<W>/R.xcresult
+
+Testing started

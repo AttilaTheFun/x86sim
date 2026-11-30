@@ -11,79 +11,79 @@ Writing result bundle at path:
 <DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 <DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 <DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
-◇ Test run started.
-↳ Testing Library Version: 2403
 ↳ Target Platform: arm64-apple-ios17.0-simulator
+↳ Testing Library Version: 2403
 ◇ Suite "Basics" started.
 ◇ Test "A display name" started.
-​◇ Test currentTest() started.
-➜ Test disabled() skipped: "not today"
-​◇ Test passes() started.
-◇ Test issueRecord() started.
-◇ Test withTimeLimit() started.
-◇ Test expectThrows() started.
-◇ Test requireBool() started.
-◇ Test tagged() started.
-◇ Test conditionallyOn() started.
-◇ Test requireFails() started.
-◇ Test expectFails() started.
-◇ Test throwsError() started.
 ◇ Test asyncPasses() started.
+◇ Test conditionallyOn() started.
+◇ Test currentTest() started.
+◇ Test expectFails() started.
+◇ Test expectThrows() started.
+◇ Test issueRecord() started.
+◇ Test passes() started.
+◇ Test requireBool() started.
+◇ Test requireFails() started.
+◇ Test run started.
+◇ Test tagged() started.
+◇ Test throwsError() started.
 ◇ Test withBug() started.
-​➜ Test conditionallyOff() skipped: "condition false"
+◇ Test withTimeLimit() started.
+➜ Test conditionallyOff() skipped: "condition false"
+➜ Test disabled() skipped: "not today"
 ​Test.current: currentTest()
-✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
-↳ recorded issue
-✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
-↳ ProbeError.self → <not evaluated>
-↳   ProbeError → <not evaluated>
-↳   self → <not evaluated>
-✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
-↳ required comparison
-↳ 1 > 2 → false
-✔ Test "A display name" passed after <T> seconds.
-✔ Test passes() passed after <T> seconds.
-✔ Test currentTest() passed after <T> seconds.
-✔ Test tagged() passed after <T> seconds.
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
-↳ a + b == 6 → false
-↳   a + b → 5
-✔ Test conditionallyOn() passed after <T> seconds.
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
-↳ words count
-↳ ProbeLogic.words("a b c").count == 2 → false
-↳   ProbeLogic.words("a b c").count → 3
-✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
-↳ o → nil
-✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
-↳ recorded error
-✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
-✔ Test withBug() passed after <T> seconds.
-✘ Test requireBool() failed after <T> seconds with 1 issue.
-✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
-↳ Never.self → <not evaluated>
-↳   Never → <not evaluated>
-↳   self → <not evaluated>
-✘ Test requireFails() failed after <T> seconds with 1 issue.
-✔ Test asyncPasses() passed after <T> seconds.
-✘ Test throwsError() failed after <T> seconds with 1 issue.
-✘ Test expectThrows() failed after <T> seconds with 2 issues.
-✔ Test withTimeLimit() passed after <T> seconds.
-✘ Test issueRecord() failed after <T> seconds with 2 issues.
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
-↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false
+↳     x → 1
 ↳     x → 1
 ↳     y → 2
-↳     x → 1
 ↳     y → 3
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
-↳ [1, 2, 3].contains(4) → false
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
-↳ o != nil → false
+↳   Never → <not evaluated>
+↳   ProbeError → <not evaluated>
+↳   ProbeLogic.words("a b c").count → 3
+↳   a + b → 5
 ↳   o → nil
-✘ Test expectFails() failed after <T> seconds with 5 issues.
+↳   self → <not evaluated>
+↳   self → <not evaluated>
+↳ 1 > 2 → false
+↳ Never.self → <not evaluated>
+↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false
+↳ ProbeError.self → <not evaluated>
+↳ ProbeLogic.words("a b c").count == 2 → false
+↳ [1, 2, 3].contains(4) → false
+↳ a + b == 6 → false
+↳ o != nil → false
+↳ o → nil
+↳ recorded error
+↳ recorded issue
+↳ required comparison
+↳ words count
+✔ Test "A display name" passed after <T> seconds.
+✔ Test asyncPasses() passed after <T> seconds.
+✔ Test conditionallyOn() passed after <T> seconds.
+✔ Test currentTest() passed after <T> seconds.
+✔ Test passes() passed after <T> seconds.
+✔ Test tagged() passed after <T> seconds.
+✔ Test withBug() passed after <T> seconds.
+✔ Test withTimeLimit() passed after <T> seconds.
 ✘ Suite "Basics" failed after <T> seconds with 12 issues.
+✘ Test expectFails() failed after <T> seconds with 5 issues.
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
+✘ Test expectThrows() failed after <T> seconds with 2 issues.
+✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
+✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
+✘ Test issueRecord() failed after <T> seconds with 2 issues.
+✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
+✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
+✘ Test requireBool() failed after <T> seconds with 1 issue.
+✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
+✘ Test requireFails() failed after <T> seconds with 1 issue.
+✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
 ✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.
+✘ Test throwsError() failed after <T> seconds with 1 issue.
+✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'ProbeLogicTests.xctest' started at <DATE>.
 Test Suite 'LogicProbe' started at <DATE>.

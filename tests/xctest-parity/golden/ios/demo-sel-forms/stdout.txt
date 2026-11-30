@@ -27,13 +27,13 @@ Test Suite 'XCTestDemoTests.xctest' failed at <DATE>.
 	 Executed 5 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
 Test Suite 'Selected tests' failed at <DATE>.
 	 Executed 5 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
-◇ Test run started.
-↳ Testing Library Version: 2403
 ↳ Target Platform: arm64-apple-ios17.0-simulator
+↳ Testing Library Version: 2403
 ◇ Suite LateSwiftTests started.
 ◇ Test completesQuickly() started.
-✔ Test completesQuickly() passed after <T> seconds.
+◇ Test run started.
 ✔ Suite LateSwiftTests passed after <T> seconds.
+✔ Test completesQuickly() passed after <T> seconds.
 ✔ Test run with 1 test in 1 suite passed after <T> seconds.
 Test Suite 'Selected tests' started at <DATE>.
 Test Suite 'XCTestDemoLogicTests.xctest' started at <DATE>.

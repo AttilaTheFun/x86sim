@@ -1,6 +1,9 @@
 {
- "file": "apple-ios-b2f221ff1cdb.tar.xz",
+ "file": "apple-ios-ffaef7b4dd9c.tar.xz",
  "scenarios": [
+  "corpus-nimble",
+  "corpus-snapshot",
+  "corpus-swiftyjson",
   "demo-all",
   "demo-build-fail",
   "demo-coverage",
@@ -49,10 +52,32 @@
   "probe-ui-core",
   "probe-unit"
  ],
- "sha256": "b2f221ff1cdb9f2e4d94d65759aa52687e4b952fe45d125638c1823222845917",
- "size": 449869772,
+ "sha256": "ffaef7b4dd9c4a6c033b56dbceb5f16ae402f32982cc5334f9569db30ab69658",
+ "size": 461791068,
  "strip_over": 1048576,
  "stripped": {
+  "corpus-nimble": [
+   {
+    "object": "data.0~DtIG5qvaHByOryr8OUe3RSSS5LvNB2pr6K7ZfbHDCsxvDeFVDjC2CgTrr2-Ij0MPE2iVgKNazY14kBJvUMRGmg==",
+    "sha256": "5159f5705415c04a06c01dee75c3392ac68b4957e3e674b761ff8dab209758f2",
+    "size": 1070963
+   },
+   {
+    "object": "data.0~ECfFOVCAm4Tg2OFmJ-RL5MJ7yfqcAPKy4c24D2umawU-nASUoav-uCgXO9PXuHZaxp_noioyI9kS69L-EIq0Dg==",
+    "sha256": "7654d6e30380ca0c5f2858d0ecf26abebb45d7037f6e9e15717e6085c83f2db6",
+    "size": 1865390
+   },
+   {
+    "object": "data.0~G43qes12aC8Nt27mviK3Ua_JkIi23Wkn83cEx9VBQ5Is2kZK2b18S751TxOKIg_KPTJJE8mEjq2cEZfUeDpl7Q==",
+    "sha256": "28b72d1b9702248dd4a96738ef142400990e05e4efa20ba1f46b55e771e41534",
+    "size": 25545891
+   },
+   {
+    "object": "data.0~KITthsfaHZmNspCLN9RaIZgak6i0KhRCQUrTRZ38dhFkRGM4S4-iZOAUI3Mo9MFKGfSwVlJu4nNVXwCdokzfMg==",
+    "sha256": "087eb22ad3d861961fdecbf4ae12647febff0afc2b65de6934eaf32d0ee8de6f",
+    "size": 10013882
+   }
+  ],
   "demo-all": [
    {
     "object": "data.0~6vHWSJi7R4uwyH43CWXcWrp03rXc_MDGjRpavtdYdD5SfT39YwqvIRX-Gmc-mwIa5awlTSVYmMuDeQR9PqBWKw==",

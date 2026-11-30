@@ -1,0 +1,11 @@
+Resolving Package Graph
+Fetching https://github.com/swiftlang/swift-syntax
+Fetching https://github.com/pointfreeco/swift-custom-dump
+Fetching https://github.com/pointfreeco/xctest-dynamic-overlay
+Checking out ‘swift-syntax’ @ 603.0.0
+Checking out ‘xctest-dynamic-overlay’ @ 1.6.1
+Checking out ‘swift-custom-dump’ @ 1.3.3
+Resolved source packages
+xctest-dynamic-overlay - https://github.com/pointfreeco/xctest-dynamic-overlay @ 1.6.1
+swift-custom-dump - https://github.com/pointfreeco/swift-custom-dump @ 1.3.3
+swift-syntax - https://github.com/swiftlang/swift-syntax @ 603.0.0

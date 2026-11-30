@@ -1,0 +1,17 @@
+{
+ "attachments": [],
+ "domainType": "com.apple.dt.unit.cocoaUnitTest",
+ "duration": "<T>",
+ "messages": [
+  {
+   "annotations": [],
+   "shortTitle": "Unable to start testing",
+   "title": "Unable to start testing",
+   "type": "error"
+  }
+ ],
+ "result": "failed",
+ "startTime": "<T>",
+ "subsections": [],
+ "title": "SnapshotTesting"
+}

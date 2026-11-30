@@ -22,37 +22,37 @@ Test Suite 'ProbeTests.xctest' passed at <DATE>.
 	 Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'Selected tests' passed at <DATE>.
 	 Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
-◇ Test run started.
-↳ Testing Library Version: 2403
 ↳ Target Platform: arm64-apple-ios17.0-simulator
-◇ Suite Parameterized started.
+↳ Testing Library Version: 2403
 ◇ Suite "Basics" started.
+◇ Suite Parameterized started.
 ◇ Suite Serialized started.
-◇ Test freeFunction() started.
-◇ Test even(n:) started.
 ◇ Test "A display name" started.
+◇ Test case passing 1 argument n → 1 to even(n:) started.
 ◇ Test case passing 1 argument n → 2 to even(n:) started.
 ◇ Test case passing 1 argument n → 3 to even(n:) started.
-◇ Test case passing 1 argument n → 1 to even(n:) started.
 ◇ Test case passing 1 argument n → 4 to even(n:) started.
-​​◇ Test first() started.
+◇ Test even(n:) started.
+◇ Test first() started.
+◇ Test freeFunction() started.
+◇ Test run started.
 serialized first
-✔ Test first() passed after <T> seconds.
 ◇ Test second() started.
+✔ Test first() passed after <T> seconds.
 serialized second
-✔ Test second() passed after <T> seconds.
-✔ Suite Serialized passed after <T> seconds.
-✔ Test freeFunction() passed after <T> seconds.
-✔ Test "A display name" passed after <T> seconds.
+↳   n % 2 → 1
+↳   n % 2 → 1
+↳ n % 2 == 0 → false
+↳ n % 2 == 0 → false
 ✔ Suite "Basics" passed after <T> seconds.
-✘ Test even(n:) recorded an issue with 1 argument n → 1 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
-↳ n % 2 == 0 → false
-↳   n % 2 → 1
-✘ Test even(n:) recorded an issue with 1 argument n → 3 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
-↳ n % 2 == 0 → false
-↳   n % 2 → 1
-​​✘ Test even(n:) with 4 test cases failed after <T> seconds with 2 issues.
+✔ Suite Serialized passed after <T> seconds.
+✔ Test "A display name" passed after <T> seconds.
+✔ Test freeFunction() passed after <T> seconds.
+✔ Test second() passed after <T> seconds.
 ✘ Suite Parameterized failed after <T> seconds with 2 issues.
+✘ Test even(n:) recorded an issue with 1 argument n → 1 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
+✘ Test even(n:) recorded an issue with 1 argument n → 3 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
+✘ Test even(n:) with 4 test cases failed after <T> seconds with 2 issues.
 ✘ Test run with 5 tests in 3 suites failed after <T> seconds with 2 issues.
 
 Test session results, code coverage, and logs:
