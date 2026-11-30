@@ -76,3 +76,6 @@ Still x86Sim's own code inside the device (not yet on the Bridge): privacy (simc
 services on the host side), status bar overrides (the Bridge takes CSBStatusBarOverrides' serialized data), pasteboard
 (the Bridge's SimPasteboardInterface is another service), add media, the pairing relay (`host/pairsimhost`), spawn and
 the other x86Sim-only requests.
+
+Open (visionOS): FrontBoard's terminate completion never reaches the Bridge here and the Bridge stays blocked in its
+terminate handler (every later request hangs), so a visionOS terminate goes to RunningBoard directly (bridge.m) for now.
