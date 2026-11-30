@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """x86Sim: Apple's own simulator parts for the phones, out of the user's Xcode.xip, on Linux.
 
-    tools/applesim/extract-applesim.py SOURCE [--out DIR]
+    tools/applesim/extract-applesim.py SOURCE [--out DIR] [--member PATH=FILE]...
     tools/applesim/extract-applesim.py --check [--out DIR]     exit 1 (and why) when they are missing or incomplete
 
 SOURCE is Xcode.xip (developer.apple.com, free Apple ID; the file `x86sim dev setup sdk --xip` and `x86sim account
@@ -12,6 +12,9 @@ LaunchDaemon plist, SimFramebuffer, CoreSimulatorUtilities and the dt* daemons. 
 are (no patch is needed today); x86Sim's own code only talks to them (host/indigohid, ...). They are Apple's: never
 committed or shipped with x86Sim, each user's own Xcode gives them, into DIR (default $XDG_DATA_HOME/x86sim/applesim;
 X86SIM_APPLESIM overrides), as DIR/Platforms/<platform>/... plus DIR/stamp.json (CoreSimulator's version, the source).
+--member also copies another member of the xip (PATH as in Xcode.app, e.g. Contents/Developer/usr/bin/xcresulttool) to
+FILE in the same pass: one read of the archive for every part a setup takes (cli/libexec/xcrt.py's tools too).
+The stamp has CoreSimulator's version and Xcode's version and build (Contents/version.plist), per component.
 The .xip is read as a stream with the standard library (extract-devicetypes.py's xar / pbzx / cpio readers); the
 whole archive may be read before the package turns up, a few minutes. The new tree replaces the old one at once.
 """
@@ -72,7 +75,7 @@ class Tree:
     """members of the package's Payload under CoreSimulator's Resources, written below a temporary root"""
 
     def __init__(self, root):
-        self.root, self.n, self.version = root, 0, None
+        self.root, self.n, self.version, self.xcode = root, 0, None, (None, None)
 
     def member(self, name, mode, data):
         name = name[2:] if name.startswith("./") else name
@@ -126,26 +129,49 @@ def from_pkg(path, tree):
         cpio_members(r, r.member_stream(f, m["Payload"]), tree.member)
 
 
-def from_xip(path, tree, scratch):
+XCODE_VERSION = "Contents/version.plist"   # the Xcode build the parts come from (stamped, as xcrt.py stamps its tools)
+
+
+def from_xip(path, tree, scratch, extra=None):
+    """one pass over the xip: XcodeSystemResources.pkg (CoreSimulator's platform tree) and Contents/version.plist,
+    plus any other members asked for (extra: {member path in the xip: destination file}, e.g. the tools
+    cli/libexec/xcrt.py patches), so a setup reads the multi-GB archive once for every part it takes"""
     r = readers()
     pkg = os.path.join(scratch, "XcodeSystemResources.pkg")
-    state = {"found": False}
+    extra = dict(extra or {})
+    left = {PKG, XCODE_VERSION} | set(extra)
+    got = {}
     with open(path, "rb") as f, open(pkg, "wb") as out:
         m = r.xar_members(f)
         if "Content" not in m:
             die("%s: no Content member (not an Xcode .xip?)" % path)
 
         def want(name):
-            if state["found"]:
+            if not left:
                 return "stop"
-            if name.endswith("/" + PKG) or name == PKG:
-                state["found"] = True
-                return out.write
+            n = name[2:] if name.startswith("./") else name
+            n = n.split("/", 1)[1] if n.startswith("Xcode") and "/" in n else n   # Xcode.app/Contents/... -> Contents/...
+            for k in list(left):
+                if n == k:
+                    left.discard(k)
+                    if k == PKG:
+                        return out.write
+                    buf = got.setdefault(k, bytearray())
+                    return buf.extend
             return None
-        print("reading %s (the archive is streamed until XcodeSystemResources.pkg)" % path, file=sys.stderr)
+        print("reading %s (the archive is streamed until the parts asked for)" % path, file=sys.stderr)
         r.cpio(r.member_stream(f, m["Content"]), want)
-    if not state["found"]:
+    if PKG in left:
         die("%s: no %s in it" % (path, PKG))
+    if extra.keys() & left:
+        die("%s: not in it: %s" % (path, ", ".join(sorted(extra.keys() & left))))
+    for k, dest in extra.items():
+        os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
+        with open(dest, "wb") as o:
+            o.write(got[k])
+    if XCODE_VERSION in got:
+        v = plistlib.loads(bytes(got[XCODE_VERSION]))
+        tree.xcode = (v.get("CFBundleShortVersionString"), v.get("ProductBuildVersion"))
     from_pkg(pkg, tree)
 
 
@@ -155,7 +181,7 @@ def from_app(path, tree):
     die("%s: no %s (give the .xip or Xcode.app)" % (path, PKG))
 
 
-def extract(src, out):
+def extract(src, out, extra=None):
     parent = os.path.dirname(os.path.abspath(out)) or "."
     os.makedirs(parent, exist_ok=True)
     scratch = os.environ.get("X86SIM_SCRATCH") or os.path.expanduser("~/scratch")
@@ -175,13 +201,14 @@ def extract(src, out):
                 names = r.xar_members(f)
             if "Content" in names:
                 with tempfile.TemporaryDirectory(dir=scratch, prefix="applesim.") as s:
-                    from_xip(src, tree, s)
+                    from_xip(src, tree, s, extra)
             else:
                 from_pkg(src, tree)
         if not tree.n:
             die("%s: no CoreSimulator platform files in it" % src)
         st = os.stat(src)
-        stamp = {"format": FORMAT, "coresimulator": (tree.version or {}).get("CFBundleVersion"),
+        stamp = {"component": "simulator-parts", "format": FORMAT, "coresimulator": (tree.version or {}).get("CFBundleVersion"),
+                 "xcode": tree.xcode[0], "build": tree.xcode[1],
                  "source": os.path.abspath(src), "source_size": st.st_size, "source_mtime": int(st.st_mtime),
                  "files": tree.n, "patched": []}
         with open(os.path.join(tmp, "stamp.json"), "w") as f:
@@ -202,11 +229,14 @@ def extract(src, out):
 
 
 def main():
-    a, src, out, do_check = sys.argv[1:], None, None, False
+    a, src, out, do_check, extra = sys.argv[1:], None, None, False, {}
     while a:
         o = a.pop(0)
         if o == "--out" and a:
             out = a.pop(0)
+        elif o == "--member" and a and "=" in a[0]:
+            k, v = a.pop(0).split("=", 1)
+            extra[k] = v
         elif o == "--check":
             do_check = True
         elif o.startswith("-") or src:
@@ -225,7 +255,7 @@ def main():
         return
     if not src:
         sys.exit(__doc__)
-    st = extract(src, out)
+    st = extract(src, out, extra)
     print("Apple's simulator parts: CoreSimulator %s, %d files in %s" % (st["coresimulator"], st["files"], out))
 
 
