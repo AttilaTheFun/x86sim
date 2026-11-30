@@ -1,7 +1,7 @@
 // libarm64jit: persistent translation cache for the dyld shared cache's code.
 //
-// Two kinds of file in the cache dir, both keyed <uuid>-<build> (build: kCodegenVersion, code-shaping flags and the
-// placement table's hash):
+// Two kinds of file in the cache dir, both keyed <uuid>-<build> (build: kCodegenVersion, code-shaping flags, the
+// placement table's hash and the host CPU's features):
 //   <key>.<exe>.bin  per process (warm start / AOT training), written on SIGUSR1 (memlog) or at exit with STATS.
 //   <key>.aot        Stage 4 AOT image: the union of every .bin's blocks, translated by one builder process
 //                    (X86SIM_A64_AOT_BUILD=1, at its exit). Every ASLR-off process (Speed 7; otherwise .app/
@@ -98,10 +98,22 @@ constexpr u64 kCacheHi = 0x300000000ull;
 //   0x17 Swift scan steps found per runtime
 //   0x15 Speed 20: lock-free exclusive monitor
 constexpr u64 kCodegenVersion = 0x00000046ull;
-// kCodegenVersion (bits 0-15), code-shaping env flags (16-18), placement table hash (32-63). The load base is not
-// part of it (relocations cover every base; a mapped image is keyed by its layout instead, see LoadPersistentCache).
+// kCodegenVersion (bits 0-15), code-shaping env flags (16-18), placement table hash (32-63) xor the host CPU's
+// features (below). The load base is not part of it (relocations cover every base; a mapped image is keyed by its
+// layout instead, see LoadPersistentCache).
 u64 g_build = kCodegenVersion;
 std::string g_key, g_aot_path;
+// dynarmic's emitter picks instructions by the host CPU's features (AVX-512, AVX2, BMI2, GFNI, ...: Jit::HostFeatures,
+// what every Jit's BlockOfCode reads). Code saved on one CPU and loaded on one without a feature it used dies of
+// SIGILL: a cache built with AVX-512 and reused after the CPU lost it (another host, a VM moved or given a CPU template,
+// a shared home directory) killed launchd_sim at once and the phone never booted. So the key holds them.
+// FNV-1a (32-bit) over the feature mask's 8 bytes, little-endian (core/src/key.rs host_feature_hash mirrors it).
+u32 host_feature_hash() {
+    const u64 m = Dynarmic::A64::Jit::HostFeatures();
+    u32 h = 2166136261u;
+    for (int i = 0; i < 8; i++) h = (h ^ (uint8_t)(m >> (8 * i))) * 16777619u;
+    return h;
+}
 bool g_aot_eligible = false;
 bool g_aot_loaded = false;
 
@@ -259,6 +271,7 @@ void jitcache_prepare(const std::string &cache_path, const std::string &exe) {
         g_build |= (u64)ph << 32;
         if (getenv("X86SIM_A64_STATS")) logf("placement: %zu files, table %08x", g_place.size(), ph);
     }
+    g_build ^= (u64)host_feature_hash() << 32;  // another CPU's code is another key (see host_feature_hash)
     char bh[24];
     snprintf(bh, sizeof bh, "%016llx", (unsigned long long)g_build);
     g_key = std::string(hex) + "-" + bh;

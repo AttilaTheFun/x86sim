@@ -89,7 +89,8 @@ Inside libarm64jit (`linux/arm64jit`):
   ([DEBUGGING.md](DEBUGGING.md)).
 - `jitcache.cpp`: the persistent translation cache in `X86SIM_A64_JITCACHE_DIR` (default `$X86SIM_SCRATCH/jitcache`;
   runtimes other than 27.0 use `$X86SIM_SCRATCH/jc-<build>`), keyed by the dyld cache UUID and a build id that includes
-  the codegen version and the placement table's hash. Per-process `.bin` files record what each program ran; the
+  the codegen version, the placement table's hash and the host CPU's features (the emitter uses AVX-512, BMI2, GFNI
+  and so on when present, so code from one CPU would die of SIGILL on one without them). Per-process `.bin` files record what each program ran; the
   `.aot` image holds pre-translated code and is loaded at process start (`X86SIM_A64_AOT=0` disables it).
   Each process's code cache holds the image plus 384 MB for its own translations (at most 2000 MB, the rel32 reach of
   translated code). Translated code is never freed, so when the cache fills, new code continues in an overflow region
