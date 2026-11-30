@@ -38,7 +38,7 @@ NOT_SWEPT = {
     "runtime_delete", "share_start", "share_stop", "dev_setup", "dev_setup_cancel", "dev_new", "dev_ship",
     "dev_reload", "phone_take", "phone_release", "xctest_run", "features_preset", "feature_set", "sim_privacy",
     "sim_locale", "sim_timezone", "sim_status_bar", "sim_gpu", "sim_fidelity", "net_mock", "batch",
-    "sim_pair", "sim_unpair", "sim_pair_activate", "sim_diagnose",
+    "sim_pair", "sim_unpair", "sim_pair_activate", "sim_pair_set", "sim_diagnose",
 }
 
 

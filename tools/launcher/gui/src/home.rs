@@ -273,6 +273,7 @@ impl App {
                         if x86sim_core::instance::needs_restart(&inst, st.as_ref()) {
                             ui.label(egui::RichText::new(icon::ARROW_CLOCKWISE).family(icons()).size(13.0).color(pal.warn)).on_hover_text("Settings changed: restart to apply");
                         }
+                        self.pair_badge(ui, &inst);
                         ui.add(egui::Label::new(title(&inst.name)).truncate().selectable(false));
                     });
                 });

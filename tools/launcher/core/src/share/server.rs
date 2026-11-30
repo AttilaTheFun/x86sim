@@ -36,6 +36,7 @@ const AX_JS: &str = include_str!("web/axinspect.js");
 const AX_CSS: &str = include_str!("web/axinspect.css");
 const MIC_JS: &str = include_str!("web/mic.js");
 const DUO_JS: &str = include_str!("web/duo3d.js");
+const PAIR_JS: &str = include_str!("web/pairview.js");
 // the device page's panels the launcher has (device.rs)
 const PANELS_JS: &str = include_str!("web/panels.js");
 // the device page's tool icons: the launcher's Phosphor font (MIT), cut to the glyphs the page uses
@@ -50,7 +51,7 @@ fn web_build() -> String {
     static B: OnceLock<String> = OnceLock::new();
     B.get_or_init(|| {
         let mut h: u64 = 1469598103934665603;
-        for part in [INDEX.as_bytes(), APP_JS.as_bytes(), APP_CSS.as_bytes(), AX_JS.as_bytes(), AX_CSS.as_bytes(), MIC_JS.as_bytes(), DUO_JS.as_bytes(), PANELS_JS.as_bytes(), NET_JS.as_bytes(), ICONS_TTF] {
+        for part in [INDEX.as_bytes(), APP_JS.as_bytes(), APP_CSS.as_bytes(), AX_JS.as_bytes(), AX_CSS.as_bytes(), MIC_JS.as_bytes(), DUO_JS.as_bytes(), PAIR_JS.as_bytes(), PANELS_JS.as_bytes(), NET_JS.as_bytes(), ICONS_TTF] {
             for b in part {
                 h = (h ^ *b as u64).wrapping_mul(1099511628211);
             }
@@ -473,12 +474,26 @@ impl Server {
         }
         let insts = instance::list();
         let sums = instance::summaries_unprobed(0);
+        let pairs = crate::pairs::list();
         let v: Vec<Value> = insts
             .iter()
             .map(|i| {
                 let s = sums.iter().find(|s| s.id == i.id);
                 let mut o = 0;
                 let t = video::target(i, &mut o);
+                // its pairs (a phone: any number, one active; a watch: one), the partner shown beside it (the active
+                // pair's), and whether its pairing changed since it booted
+                let side = |u: &str| insts.iter().find(|x| x.udid == u);
+                let mine: Vec<Value> = pairs
+                    .iter()
+                    .filter_map(|p| {
+                        let peer = side(p.peer_of(&i.udid)?);
+                        Some(json!({"id": p.id, "peer": peer.map(|x| x.id.clone()), "peer_name": peer.map(|x| x.name.clone()).unwrap_or_else(|| "(deleted)".into()),
+                                    "role": if p.phone == i.udid { "phone" } else { "watch" }, "active": p.active, "together": p.together}))
+                    })
+                    .collect();
+                let active = mine.iter().find(|p| p["active"] == true).cloned();
+                let on = s.is_some_and(|s| s.state != "off");
                 json!({
                     "id": i.id, "name": i.name, "model": i.model, "os": i.ios, "platform": i.platform,
                     "installed": i.runtime_present,
@@ -490,6 +505,11 @@ impl Server {
                     "screen": [t.size.0, t.size.1], "corner": i.corner, "two_screens": i.inner.is_some(), "inner_active": i.inner_active(),
                     "orientation": i.orientation(), "hinge": i.hinge(),
                     "ipad": i.model.contains("iPad"),
+                    "pairable": crate::pairs::can_pair(i) && !crate::pool::is_template(&i.id),
+                    // its screen in points (a pair is drawn at one scale: pairview.js)
+                    "pt": [(i.screen.0 as f32 / i.scale.max(1.0)).round(), (i.screen.1 as f32 / i.scale.max(1.0)).round()],
+                    "pair": active, "pairs": mine,
+                    "pair_pending": crate::pairs::pending(&pairs, i, on),
                 })
             })
             .collect();
@@ -497,8 +517,16 @@ impl Server {
         c.1.clone()
     }
 
+    /// A link for one device also shows its partner in its phone's active pair (a watch beside its iPhone)
     fn visible(&self, g: &Grant, id: &str) -> bool {
-        g.phone.as_deref().is_none_or(|p| p == id)
+        g.phone.as_deref().is_none_or(|p| p == id || self.partner(p).as_deref() == Some(id))
+    }
+
+    /// The folder of a device's partner in its phone's active pair (from the cached device list)
+    fn partner(&self, id: &str) -> Option<String> {
+        let all = self.phones();
+        let me = all.as_array()?.iter().find(|p| p["id"] == id)?;
+        me["pair"]["peer"].as_str().map(String::from)
     }
 
     fn mint(&self, role: Role, phone: Option<String>, ttl_s: Option<u64>, label: &str) -> TokenRec {
@@ -633,6 +661,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         "/axinspect.css" => return respond(&mut s, 200, "text/css; charset=utf-8", &[], AX_CSS.as_bytes()),
         "/mic.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], MIC_JS.as_bytes()),
         "/duo3d.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], DUO_JS.as_bytes()),
+        "/pairview.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], PAIR_JS.as_bytes()),
         "/favicon.ico" => return respond(&mut s, 204, "image/x-icon", &[], b""),
         _ => {}
     }
@@ -758,6 +787,18 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             srv.phones_cache.lock().unwrap().0 = None;
             answer(&mut s, r)
         }
+        // pairing (crate::pairs, as x86sim pair / MCP sim_pair): links that drive every device. Booted devices whose
+        // pairing changed restart in the background (pairs::apply)
+        ("POST", ["api", "phones", id, act @ ("pair" | "unpair" | "pair_activate" | "pair_set" | "pair_apply")]) if control && g.phone.is_none() => {
+            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
+            let r = pair_action(&inst, act, &b);
+            srv.phones_cache.lock().unwrap().0 = None;
+            match r {
+                Ok(v) => json_resp(&mut s, 200, &v),
+                Err(e) => json_resp(&mut s, 400, &json!({"error": format!("{e:#}")})),
+            }
+        }
         ("POST", ["api", "phones", id, act]) if control && srv.visible(&g, id) => {
             let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
             let r = match *act {
@@ -877,6 +918,77 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         }
         _ => json_resp(&mut s, if owner { 404 } else { 403 }, &json!({"error": "not found or not allowed"})),
     }
+}
+
+/// A pairing action from the page on device `inst`: pair {watch: folder | "new", together?}, unpair {pair?},
+/// pair_activate {pair?}, pair_set {pair?, together}, pair_apply. `pair` defaults to the device's own (a watch's, a
+/// phone's active one). Then the booted devices whose pairing changed restart, in the background.
+fn pair_action(inst: &Instance, act: &str, b: &Value) -> anyhow::Result<Value> {
+    use crate::pairs;
+    let pick = || -> anyhow::Result<pairs::Pair> {
+        match b["pair"].as_str().filter(|p| !p.is_empty()) {
+            Some(p) => pairs::find(p).ok_or_else(|| anyhow::anyhow!("no pair {p}")),
+            None => pairs::resolve(&inst.id),
+        }
+    };
+    let mut touched: Vec<String> = vec![inst.udid.clone()];
+    let out = match act {
+        "pair" => {
+            let (phone, watch_key) = if inst.platform == "watchos" {
+                (instance::find(b["phone"].as_str().unwrap_or("")).ok_or_else(|| anyhow::anyhow!("phone: no such device"))?, Some(inst.id.clone()))
+            } else {
+                (inst.clone(), b["watch"].as_str().filter(|w| !w.is_empty() && *w != "new").map(String::from))
+            };
+            let (w, id) = match watch_key {
+                Some(k) => {
+                    let w = instance::find(&k).ok_or_else(|| anyhow::anyhow!("watch: no such device"))?;
+                    let id = pairs::pair(&w, &phone)?;
+                    (w, id)
+                }
+                None => pairs::create_watch_for(&phone, b["name"].as_str())?,
+            };
+            if b["together"].as_bool() == Some(false) {
+                pairs::set_together(&id, false)?;
+            }
+            touched = vec![w.udid.clone(), phone.udid.clone()];
+            json!({"pair": id, "watch": w.id, "phone": phone.id})
+        }
+        "unpair" | "pair_activate" => {
+            let p = pick()?;
+            if act == "unpair" {
+                pairs::unpair(&p.id)?;
+            } else {
+                pairs::activate(&p.id)?;
+            }
+            touched = vec![p.watch.clone(), p.phone.clone()];
+            touched.extend(pairs::list().into_iter().filter(|o| o.phone == p.phone).map(|o| o.watch));
+            json!({"pair": p.id})
+        }
+        "pair_set" => {
+            let p = pick()?;
+            let on = b["together"].as_bool().ok_or_else(|| anyhow::anyhow!("together: boolean required"))?;
+            pairs::set_together(&p.id, on)?;
+            return Ok(json!({"pair": p.id, "together": on}));
+        }
+        _ => {
+            if let Ok(p) = pairs::resolve(&inst.id) {
+                touched.extend([p.watch, p.phone]);
+            }
+            json!({})
+        }
+    };
+    let pending: Vec<String> = pairs::pending_devices(&touched.iter().map(String::as_str).collect::<Vec<_>>()).into_iter().map(|i| i.name).collect();
+    if b["apply"].as_bool() != Some(false) && !pending.is_empty() {
+        std::thread::spawn(move || {
+            let t: Vec<&str> = touched.iter().map(String::as_str).collect();
+            if let Err(e) = pairs::apply(&t) {
+                eprintln!("x86sim serve: restarting for the pairing: {e:#}");
+            }
+        });
+    }
+    let mut out = out;
+    out["restarting"] = json!(if b["apply"].as_bool() != Some(false) { pending } else { vec![] });
+    Ok(out)
 }
 
 /// One viewer's socket: video out (from the shared stream), input in (control role only), phone state changes out

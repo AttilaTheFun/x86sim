@@ -762,11 +762,11 @@ mod pool_mcp {
             }
             let pool = json!({"type": "string", "description": "the pool (default \"pool\"; x86sim pool up N --pool NAME makes one)"});
             let reset = json!({"type": "string", "enum": pool::RESETS, "description": "what happens when it is given back: none, apps (default: uninstall the apps installed during the lease, with their data, then Home), restart (fresh boot), erase (re-cloned from the pool's template, then booted)"});
-            arr.push(json!({"name": "pool_status", "description": "The device pool (devices kept booted for agents; made with `x86sim pool up N`): each device's state (free / leased / resetting), whether it is at its home screen, who holds it and for how long, memory per device, how many more fit in memory, KSM sharing and reflink cloning.",
+            arr.push(json!({"name": "pool_status", "description": "The device pool (devices kept booted for agents; made with `x86sim pool up N`): each device's state (free / leased / resetting), whether it is at its home screen, its paired watch (watch: name, ready, phase), who holds it and for how long, memory per device, free pairs, how many more fit in memory, KSM sharing and reflink cloning.",
                 "inputSchema": {"type": "object", "properties": {"pool": pool}}}));
             arr.push(json!({"name": "phone_take", "description": "Take a booted device from the pool (atomic: no other caller gets it). Returns its name: pass it as `phone` to the other tools. The lease ends when this MCP session ends (the server's process is the holder) or after ttl_s (default 1800; renew by taking again is not needed: call phone_take with renew=<device>); then the device is reset and free again. Give it back with phone_release.",
-                "inputSchema": {"type": "object", "properties": {"pool": pool, "ttl_s": {"type": "integer"}, "reset": reset, "wait_s": {"type": "integer", "description": "wait up to this long for a device to be free (default 0)"}, "renew": {"type": "string", "description": "extend the lease of this device you hold instead of taking another"}}}}));
-            arr.push(json!({"name": "phone_release", "description": "Give a pool device back. It is reset in the background (reset, default: the mode given at phone_take) and free again when done.",
+                "inputSchema": {"type": "object", "properties": {"pool": pool, "ttl_s": {"type": "integer"}, "reset": reset, "wait_s": {"type": "integer", "description": "wait up to this long for a device to be free (default 0)"}, "renew": {"type": "string", "description": "extend the lease of this device you hold instead of taking another"}, "paired_watch": {"type": "boolean", "description": "an iPhone with its paired Apple Watch, both booted (answers watch: its name; released and reset with the phone). A pool phone without a watch gets one made (the phone's watchOS version) and both are booted: the first time takes minutes"}}}}));
+            arr.push(json!({"name": "phone_release", "description": "Give a pool device back (its paired watch, if taken with paired_watch, goes with it; naming the watch gives back both). It is reset in the background (reset, default: the mode given at phone_take; the watch too) and free again when done.",
                 "inputSchema": {"type": "object", "properties": {"pool": pool, "phone": {"type": "string"}, "reset": reset}, "required": ["phone"]}}));
         }
         tools
@@ -786,6 +786,7 @@ mod pool_mcp {
                     ttl_s: a["ttl_s"].as_u64().unwrap_or(0),
                     reset: a["reset"].as_str().unwrap_or("").into(),
                     wait_s: a["wait_s"].as_u64().unwrap_or(0),
+                    paired_watch: a["paired_watch"].as_bool().unwrap_or(false),
                 };
                 pool::take(&p, &o).and_then(|t| Ok(serde_json::to_value(t)?))
             }

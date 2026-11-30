@@ -38,6 +38,8 @@ pub mod documents;
 pub mod key;
 pub mod keymap;
 pub mod logs;
+/// Watch / iPhone pairs (simctl pair): together boots, pending changes, a new watch for a phone
+pub mod pairs;
 pub mod pool;
 pub mod procs;
 pub mod profile;

@@ -26,8 +26,6 @@ pub const FOLD_KEYS: [(&str, egui::Key, &str, &str); 9] = [
     ("adv", egui::Key::A, "a", "Advanced"),
 ];
 
-/// Room right of a watch's case for its crown, which stands off the case's edge
-const WATCH_EDGE: f32 = 22.0;
 /// Width of the tool bar right of the screen (Platforms 1: an Apple TV's holds the remote)
 fn toolbar_w(platform: &str) -> f32 {
     if platform == "tvos" { 116.0 } else { 46.0 }
@@ -36,7 +34,7 @@ const GESTURES: &str ="Click the screen to tap, drag to swipe.\nDrag in from an 
 /// Models 2: a two-screen phone's 3D view adds its own controls
 const GESTURES_DUO: &str = "Click the screen to tap, drag to swipe.\nDrag in from an edge for system gestures (Home, Control Center, back).\nCtrl + drag to pinch, Shift + drag to scroll with two fingers.\nRight-drag (or Alt + drag) turns the device; scroll with the right button held (or Alt) zooms; double right-click resets the view.\nF1 Home · F2 Lock · F3/F4 volume\nCtrl+K software keyboard · Ctrl+Shift+K hardware keyboard";
 const GESTURES_TV: &str = "The keyboard is the remote: arrow keys move, Return selects, Esc goes back.\nClick the screen or the clickpad's centre to select; the wheel over either moves the focus.\nF1 TV (home) · F2 play / pause · F3/F4 volume";
-const GESTURES_WATCH: &str = "Click the screen to tap, drag to swipe.\nThe mouse wheel (over the screen or the crown) or a drag on the crown turns it; a click on the crown presses it.\nF1 presses the crown (watch face / apps) · F2 sleeps / wakes the screen; the side button opens Control Center";
+const GESTURES_WATCH: &str = "Click the screen to tap, drag to swipe.\nThe mouse wheel over the screen turns the Digital Crown.\nF1 presses the crown (watch face / apps) · F2 sleeps / wakes the screen; the side button opens Control Center";
 
 impl App {
     pub fn phone_view(&mut self, ui: &mut egui::Ui, id: &str) {
@@ -74,7 +72,17 @@ impl App {
                             if ui.add(Btn::tinted("Stop", pal().crit_ink).icon(icon::STOP).key("s").min_w(84.0)).on_hover_text("Shut this device down. Its apps and data are kept.").clicked() {
                                 self.stop(id);
                             }
-                            if instance::needs_restart(&inst, st.as_ref()) {
+                            let pend = x86sim_core::pairs::pending(&x86sim_core::pairs::list(), &inst, true);
+                            if pend {
+                                if ui.add(Btn::primary("Restart to apply").icon(icon::ARROW_CLOCKWISE).key("r")).on_hover_text("Pairing changed since this device started").clicked() {
+                                    self.restart(id);
+                                    if let Some((_, p)) = self.partner(&inst) {
+                                        if x86sim_core::pairs::pending(&x86sim_core::pairs::list(), &p, self.phase(&p.id) != Phase::Off) {
+                                            self.restart(&p.id);
+                                        }
+                                    }
+                                }
+                            } else if instance::needs_restart(&inst, st.as_ref()) {
                                 if ui.add(Btn::primary("Restart to apply").icon(icon::ARROW_CLOCKWISE).key("r")).on_hover_text("Feature or start settings changed since this device started").clicked() {
                                     self.restart(id);
                                 }
@@ -200,20 +208,50 @@ impl App {
             // the state is the header's badge; the screen only says what the badge can't
             let placeholder = if phase == Phase::Running { "Waiting for the screen…" } else { "" };
             // the screen and, to its right, the tools (as Simulator's side buttons): centred together
-            let watch = inst.platform == "watchos";
-            let edge = if watch { WATCH_EDGE } else { 0.0 };
-            let avail = ui.available_size() - egui::vec2(toolbar_w(&inst.platform) + S3 + edge, 0.0);
+            // the partner in its phone's active pair (pairs_ui.rs): its own live screen and tools beside this one's
+            let partner = self.partner(&inst).map(|p| p.1);
+            let full = ui.available_size();
+            let room = full - egui::vec2(toolbar_w(&inst.platform) + S3, 0.0);
+            // a pair is drawn at one scale (points of the device per point here), as the two devices are side by side:
+            // the watch watch-sized next to its iPhone, whichever page it is
+            let (avail, pw, ph) = match &partner {
+                None => (room, 0.0, 0.0),
+                Some(p) => {
+                    let pt = |i: &instance::Instance| egui::vec2(i.screen.0 as f32, i.screen.1 as f32) / i.scale.max(1.0);
+                    let (me, other) = (pt(&inst), pt(p));
+                    // bezels (10 a side) of both, the partner's tools and name row, the gap between the two
+                    let (ox, oy) = crate::pairs_ui::partner_extra();
+                    let rw = room.x - S4 - 20.0 - ox;
+                    let k = (rw / (me.x + other.x)).min((room.y - 20.0) / me.y).min((room.y - oy) / other.y).max(0.05);
+                    let o = other * k + egui::vec2(ox, oy);
+                    (me * k + egui::vec2(20.0, 20.0), o.x, o.y)
+                }
+            };
             let rid = egui::Id::unique(("screen-row", id));
             let w: f32 = ui.data(|d| d.get_temp(rid)).unwrap_or(avail.x);
+            // the row's height: the taller of the two (each centred in it)
+            let hh = avail.y.max(ph);
+            // a watch at the phone's left, a phone at the watch's right
+            let partner_left = partner.as_ref().is_some_and(|p| p.platform == "watchos");
             let r = ui.horizontal_top(|ui| {
                 ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
                 let start = ui.cursor().min.x;
+                if let (true, Some(p)) = (partner_left, &partner) {
+                    ui.allocate_ui_with_layout(egui::vec2(pw, hh), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.add_space(((hh - ph) / 2.0).max(0.0));
+                        self.partner_screen(ui, p, egui::vec2(pw, ph));
+                    });
+                    ui.add_space(S4);
+                }
                 // Models 2: a two-screen phone is shown as its 3D model while it runs (when this machine has Apple's
                 // model, else flat), its screens live on it and touchable through it (duo3d::DuoMap); the right (or
                 // middle) button, or Alt, turns and zooms it
                 let ctx = ui.ctx().clone();
                 let three_d = live && self.duo(id, &ctx).is_some();
-                let case = if three_d {
+                let dm = ((hh - avail.y) / 2.0).max(0.0);
+                ui.vertical(|ui| {
+                    ui.add_space(dm);
+                    if three_d {
                     if let Some(v) = self.viewer(id) {
                         v.shared.mode.store(viewer::OFF, std::sync::atomic::Ordering::Relaxed);
                     }
@@ -248,14 +286,17 @@ impl App {
                         crate::axinspect_ui::overlay(ui, &inst, r.shrink(10.0));
                     }
                     r
-                };
-                // Platforms 1: a watch's crown and side button stand off its case's right edge, as on the watch
-                if let (true, Some(case)) = (watch, case) {
-                    ui.add_space(edge);
-                    self.watch_controls(ui, id, live, case);
-                }
+                    }
+                });
                 ui.add_space(S3);
                 self.screen_toolbar(ui, id, live);
+                if let (false, Some(p)) = (partner_left, &partner) {
+                    ui.add_space(S4);
+                    ui.allocate_ui_with_layout(egui::vec2(pw, hh), egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.add_space(((hh - ph) / 2.0).max(0.0));
+                        self.partner_screen(ui, p, egui::vec2(pw, ph));
+                    });
+                }
                 ui.min_rect().right() - start
             });
             ui.data_mut(|d| d.insert_temp(rid, r.inner));
@@ -290,6 +331,7 @@ impl App {
             self.dialog = Some(crate::Dialog::Rename { id: inst.id.clone(), text: inst.name.clone() });
             ui.close();
         }
+        self.pair_menu_items(ui, inst);
         let off = phase == Phase::Off;
         let can = off && !inst.is_default;
         let r = menu_row(ui, icon::TRASH, "Remove device…", "Del", can, true);
@@ -416,7 +458,7 @@ impl App {
     /// The tools, a vertical bar right of the screen: the hardware buttons Simulator has (Home, side button, volume,
     /// Siri), Rotate Left / Right and Shake (Inputs 2: host/simhid "rotate" / "shake"), Save Screen, the hinge of a
     /// two-screen phone, gesture help. Platforms 1: an Apple TV gets a Siri Remote
-    /// and an Apple Watch its Digital Crown and side button (remote.rs), above the same Save Screen and help.
+    /// and an Apple Watch its Digital Crown and side button as tools (watch_tools), above the same Save Screen and help.
     fn screen_toolbar(&mut self, ui: &mut egui::Ui, id: &str, live: bool) {
         let name = self.inst(id).map(|i| i.name.clone()).unwrap_or_else(|| id.to_string());
         let hinge = self.inst(id).filter(|i| i.inner.is_some()).map(|i| i.inner_active());
@@ -438,11 +480,15 @@ impl App {
                     let tool = |ui: &mut egui::Ui, ic: &'static str, tip: &str| tool_btn(ui, live, ic, tip);
                     // One order on every device (the web page's tool column, app.js makeTools, follows it too):
                     //   1. hardware buttons: Home, Lock (side), Volume up, Volume down, Siri, Action, App Switcher
-                    //      (an Apple TV's are its remote, above; a watch's crown and side button stand on its case)
+                    //      (an Apple TV's are its remote, above; a watch's: crown press, crown up / down, side button)
                     //   2. device actions: Rotate left, Rotate right, Hinge, Shake, Pointer, Double tap, Wrist flick
                     //   3. the launcher's tools: Share, Accessibility, Record, Screenshot, Info
                     // each device shows only what it has, never in another order; a gap (not a rule) between groups
                     let phone_like = platform != "tvos" && platform != "watchos";
+                    if platform == "watchos" {
+                        self.watch_tools(ui, id, live);
+                        ui.add_space(S3);
+                    }
                     if phone_like {
                         let mut press = None;
                         if tool(ui, icon::HOUSE, "Home (F1)") {
@@ -715,30 +761,26 @@ impl App {
         }
     }
 
-    /// Platforms 1: the watch's right edge, placed as on an Apple Watch: the Digital Crown in the upper part of the case
-    /// (drag / scroll to turn, click to press: the watch face or the app grid), the long side button below it (Inputs 2:
-    /// Apple's watch side button, consumer 0x95: Control Center; was 0x30, sleep / wake). Sized from the case's height.
-    /// No volume buttons on a watch.
-    fn watch_controls(&mut self, ui: &mut egui::Ui, id: &str, live: bool, case: egui::Rect) {
-        let h = case.height();
-        let x = case.right();
-        let crown_h = (h * 0.15).clamp(24.0, 72.0);
-        let crown_w = (h * 0.045).clamp(9.0, 22.0).min(WATCH_EDGE);
-        let crown_c = case.top() + h * 0.30;
-        let crown = egui::Rect::from_min_size(egui::pos2(x, crown_c - crown_h / 2.0), egui::vec2(crown_w, crown_h));
-        let side_h = (h * 0.27).clamp(36.0, 130.0);
-        let side_c = case.top() + h * 0.62;
-        let side = egui::Rect::from_min_size(egui::pos2(x - 1.0, side_c - side_h / 2.0), egui::vec2((crown_w * 0.45).max(5.0), side_h));
-        let bid = egui::Id::unique(("watch-edge", id));
-        let ev = remote::crown(ui, crown, bid.with("crown"), live);
-        let pressed = remote::side_button(ui, side, bid.with("side"), live);
+    /// Platforms 1: the watch's hardware as tools (the web page's, app.js makeTools / pairview.js): the Digital Crown
+    /// pressed (the watch face / the app grid), turned up and down a notch, the side button (Inputs 2: Apple's watch
+    /// side button, consumer 0x95: Control Center). The wheel over the screen turns the crown too.
+    pub(crate) fn watch_tools(&mut self, ui: &mut egui::Ui, id: &str, live: bool) {
+        let tool = |ui: &mut egui::Ui, ic: &'static str, tip: &str| ui.add_enabled(live, Btn::tool(ic)).on_hover_text(tip).on_disabled_hover_text("Not running").clicked();
+        let press = tool(ui, icon::CIRCLE, "Digital Crown: press (F1)");
+        let up = tool(ui, icon::CARET_UP, "Digital Crown: turn up");
+        let down = tool(ui, icon::CARET_DOWN, "Digital Crown: turn down");
+        let side = tool(ui, icon::LOCK, "Side button");
         if let Some(v) = self.viewer(id) {
-            match ev {
-                Some(remote::CrownEvent::Turn(d)) => v.crown(d),
-                Some(remote::CrownEvent::Press) => v.press("home"),
-                None => {}
+            if press {
+                v.press("home");
             }
-            if pressed {
+            if up {
+                v.crown(-120.0);
+            }
+            if down {
+                v.crown(120.0);
+            }
+            if side {
                 v.press("side");
             }
         }
