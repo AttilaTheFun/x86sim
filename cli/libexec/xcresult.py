@@ -1619,7 +1619,7 @@ SUITE_START = re.compile(r"^Test Suite '(.+)' started at (\d{4}-\d\d-\d\d \d\d:\
 SUITE_END = re.compile(r"^Test Suite '(.+)' (passed|failed) at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\.?$")
 EXECUTED = re.compile(r"^\s+Executed (\d+) tests?, with (?:(\d+) tests? skipped and )?(\d+) failures? \((\d+) unexpected\)")
 ISSUE_LINE = re.compile(r"^.*:\d+: (?:(?:error|warning): )?-\[")   # an issue or a skip, as XCTest prints them
-CASE_START = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' started\.$")
+CASE_START = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' started(?: \(Iteration (\d+) of \d+\))?\.$")
 CASE_END = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' (passed|failed|skipped) \((\d+\.\d+) seconds\)\.$")
 
 
@@ -1782,6 +1782,9 @@ def log_tree(text, tests, start, skips=None):
         if m:
             cls = m.group(1).split(".")[-1]
             t = by_name.get((cls, m.group(2)))
+            if t and m.group(3) and t.get("iterations"):   # a repetition: that run's own results (Xcode: a node each)
+                k = int(m.group(3)) - 1
+                t = t["iterations"][k] if k < len(t["iterations"]) else t
             at = float(t["started"]) if t and t.get("started") else clock
             node = {"kind": "case", "title": "Run test case %s()" % m.group(2), "suite": cls, "test": m.group(2) + "()",
                     "start": at, "duration": 0.0, "output": ln, "summary": "", "messages": [], "children": [],
