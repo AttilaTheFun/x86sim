@@ -833,6 +833,7 @@ def main():
     ap.add_argument("--no-self-check", action="store_true", help="skip re-reading Apple's stored bundles here")
     ap.add_argument("--self-check-only", action="store_true", help="only re-read Apple's stored bundles (the reader's check)")
     ap.add_argument("--max-lines", type=int, default=12, help="differences shown per scenario in the report")
+    ap.add_argument("--inventory", action="store_true", help="INVENTORY.md's status column from the last reports")
     args = ap.parse_args()
     if args.quick:
         args_quick_limit[0] = 4   # (the self-check reads a few of Apple's bundles then)
@@ -842,6 +843,11 @@ def main():
             print("%-28s %-6s %-6s %s" % (s["id"], s["tier"], s["fixture"], ",".join(s["plats"])))
         return 0
     AL.check_docs(os.path.join(ROOT, "docs/TESTING.md"))
+    if args.inventory:
+        import inventory
+        inventory.update(os.path.join(HERE, "INVENTORY.md"), os.path.join(SCR, "report"), [s["id"] for s in SCENARIOS])
+        print("INVENTORY.md: statuses from %s" % os.path.join(SCR, "report"))
+        return 0
     if args.refresh_apple or args.renormalize or args.build_store:
         for plat in plats:
             scens = select(args, plat)
@@ -860,6 +866,7 @@ def main():
     os.makedirs(report)
     t0 = time.time()
     lines, nfail, ntol = [], 0, 0
+    results = {}
     for plat in plats:
         scens = select(args, plat)
         if not scens:
@@ -875,6 +882,8 @@ def main():
                 mac_sync_tools_and_sources({s["fixture"] for s in scens})
             base = run_linux(args, plat, scens)
         for sid, st, real, tol in compare(args, plat, scens, base, report):
+            results.setdefault(plat, {})[sid] = {"status": st, "differences": len(real), "tolerated": len(tol),
+                                                 "artifacts": sorted({r[0] for r in real})}
             nfail += st != "PASS"
             ntol += len(tol)
             lines.append("%-4s %-8s %-28s %s%s" % (st, plat, sid, "%d differences" % len(real) if real else "",
@@ -908,6 +917,8 @@ def main():
         lines.append("allowlist entries that matched nothing (stale?): " + ", ".join(unused))
     text = "\n".join(lines)
     open(os.path.join(report, "report.txt"), "w", encoding="utf-8").write(text + "\n")
+    with open(os.path.join(report, "results.json"), "w") as f:
+        json.dump(results, f, indent=1, sort_keys=True)
     print(text)
     return 1 if nfail else 0
 

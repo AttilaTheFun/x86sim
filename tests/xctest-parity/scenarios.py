@@ -87,6 +87,11 @@ SCENARIOS = [
       args=["-only-testing:XCTestDemoLogicTests"], covers=["test-action", "build-log"]),
     S("demo-build-fail", "demo", "full", action="test", build="fresh", mutate="break-build",
       args=["-only-testing:XCTestDemoLogicTests"], covers=["build-failure"]),
+    # two actions on one command line, as CI scripts write them (Nimble's): the build, then its tests
+    S("demo-bft-twb", "demo", "full", action="build-for-testing test-without-building", actions_last=True,
+      build="fresh", args=["-only-testing:XCTestDemoLogicTests"], covers=["two-actions"]),
+    S("demo-bft-twb-fail", "demo", "full", action="build-for-testing test-without-building", actions_last=True,
+      build="fresh", mutate="break-build", args=["-only-testing:XCTestDemoLogicTests"], covers=["two-actions"]),
     S("demo-showdest", "demo", "quick", action=None, args=["-showdestinations"], bundle=False, dest=False,
       filters=["env-destinations"], covers=["showdestinations"]),
     S("demo-dest-nomatch", "demo", "full", args=["-destination", "platform=iOS Simulator,name=No Such Phone"],
@@ -162,10 +167,10 @@ SCENARIOS = [
     # ---- the real-world corpus: projects' own CI command lines (destination: the suite's device) ------------------
     # Nimble's ./test ios: build-for-testing test-without-building, piped to xcpretty (formatter artifacts compare it)
     S("corpus-nimble", "nimble", "full", action="build-for-testing test-without-building", actions_last=True,
-      build="none", args=["-configuration", "Debug", "-sdk", "iphonesimulator", "OTHER_SWIFT_FLAGS=$(inherited) -suppress-warnings"],
+      build="fresh", args=["-configuration", "Debug", "-sdk", "iphonesimulator", "OTHER_SWIFT_FLAGS=$(inherited) -suppress-warnings"],
       timeout=3600, covers=["corpus", "third-party-matchers"]),
     # swift-snapshot-testing's make test-ios: xcodebuild test in the package; its tests compare against committed images
-    S("corpus-snapshot", "snapshot", "full", action="test", build="none", timeout=3600,
+    S("corpus-snapshot", "snapshot", "full", action="test", build="fresh", timeout=3600,
       covers=["corpus", "snapshot-testing"]),
-    S("corpus-swiftyjson", "swiftyjson", "full", action="test", build="none", timeout=3600, covers=["corpus"]),
+    S("corpus-swiftyjson", "swiftyjson", "full", action="test", build="fresh", timeout=3600, covers=["corpus"]),
 ]

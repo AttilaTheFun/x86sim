@@ -38,6 +38,7 @@ The `id` column is the scenarios' `covers` tag (`parity.py --list`).
 | coverage | `-enableCodeCoverage YES` | demo-coverage | |
 | build-log | the test action's build log in the bundle | demo-test-build | |
 | build-failure | a failing test build: console, exit 65, bundle | demo-build-fail | |
+| two-actions | `build-for-testing test-without-building` on one command line (CI scripts: Nimble's), passing and with a failing build | demo-bft-twb, demo-bft-twb-fail | |
 | showdestinations | `-showdestinations` | demo-showdest | |
 | showtestplans | `-showTestPlans` | probe-showtestplans | |
 | destination-nomatch | a destination no device matches: exit 70 | demo-dest-nomatch | |
