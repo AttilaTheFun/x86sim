@@ -3,7 +3,8 @@
 # call stacks of XCTest issues without a location, simswt_issues.c) for a simulator platform, on
 # Linux with the swift.org toolchain (build/linux-swiftc.sh) against the SDK in sdks/ and the platform's own
 # Testing.framework (from Xcode.xip: x86sim dev setup sdk --xip). cli/libexec/xctest.py runs it once per platform and
-# Testing version and keeps the result in the scratch dir.
+# Testing version and keeps the result in the scratch dir, unless the prebuilt one (host/simswt/arm64*/, made by
+# build/mac-build-arm64-shims.sh simswt and shipped in the release) is current and fits the platform's Testing.
 #   host/simswt/build.sh <Xcode's ...Simulator.platform> <ios|tvos|watchos|xros> <out.dylib>
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -37,7 +38,7 @@ clang -target "$tgt" -isysroot "$sdk" -O1 -Wall -c -o "$w/issues.o" "$here/simsw
 	-Xlinker -weak_framework -Xlinker Testing -Xlinker -install_name -Xlinker @rpath/libsimswt.dylib >&2
 # every Testing symbol it imports must be one Testing exports (the SPI declarations match the framework)
 nm=$(command -v llvm-nm || echo "$X/sdks/swift-6.4.2/usr/bin/llvm-nm")
-missing=$(comm -23 <("$nm" -u "$w/libsimswt.dylib" | awk '{print $NF}' | grep '^_$s7Testing' | sort -u) \
+missing=$(comm -23 <("$nm" -u "$w/libsimswt.dylib" | awk '{print $NF}' | grep '^_\$s7Testing' | sort -u) \
 	<("$nm" --defined-only --extern-only --arch=arm64 "$fw/Testing.framework/Testing" | awk '{print $NF}' | sort -u))
 [ -z "$missing" ] || { echo "simswt: Testing does not export: $missing" >&2; exit 1; }
 mv "$w/libsimswt.dylib" "$out"

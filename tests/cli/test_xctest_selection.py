@@ -854,5 +854,31 @@ class HostedSwiftTesting(unittest.TestCase):
         self.assertLess(took, 4)
 
 
+class PrebuiltSimswt(unittest.TestCase):
+    """issue #114: a release ships libsimswt prebuilt (host/simswt/arm64*/), used when built from these sources"""
+    HERE = os.path.join(ROOT, "host", "simswt")
+
+    def test_prebuilt_is_current(self):
+        import hashlib
+        h = hashlib.sha256()
+        for p in sorted(os.path.join(self.HERE, f) for f in os.listdir(self.HERE)):
+            if os.path.isfile(p):
+                h.update(open(p, "rb").read())
+        for sub in ("arm64", "arm64-tvos", "arm64-watchos", "arm64-xros"):
+            d = os.path.join(self.HERE, sub)
+            self.assertEqual(open(os.path.join(d, "libsimswt.src")).read().strip(), h.hexdigest()[:16],
+                             "%s: host/simswt changed: build/mac-build-arm64-shims.sh simswt (each platform)" % sub)
+            self.assertTrue(os.path.isfile(os.path.join(d, "libsimswt.dylib")))
+            self.assertTrue(open(os.path.join(d, "libsimswt.imports")).read().split())
+
+    def test_testing_without_a_symbol_is_refused(self):
+        # the prebuilt one's own exports stand in for a Testing.framework: none of its Testing imports -> refused
+        lib = os.path.join(self.HERE, "arm64", "libsimswt.dylib")
+        src = open(os.path.join(self.HERE, "arm64", "libsimswt.src")).read().strip()
+        self.assertIsNotNone(X.macho_exports(lib))
+        self.assertIsNone(X.simswt_prebuilt(self.HERE, "ios", lib, src))
+        self.assertIsNone(X.simswt_prebuilt(self.HERE, "ios", lib, "stale"))
+
+
 if __name__ == "__main__":
     unittest.main()
