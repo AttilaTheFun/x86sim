@@ -398,6 +398,7 @@ function phoneView(id) {
   let fw = 0, fh = 0;
   function fit() {
     if (duo) {
+      wrap.style.removeProperty("--sr");
       // the stage's content box less the tool column and its gap
       const r = stage.getBoundingClientRect(), cs = getComputedStyle(stage), tw = tools.offsetWidth ? tools.offsetWidth + 14 : 0;
       const px = (k) => parseFloat(cs[k]) || 0;
@@ -415,8 +416,9 @@ function phoneView(id) {
     const cw = Math.max(50, Math.floor(w * s)), ch = Math.max(50, Math.floor(hh * s));
     canvas.style.width = cw + "px";
     canvas.style.height = ch + "px";
-    // the device type's corners (app.css's by platform without one)
-    canvas.style.borderRadius = typeof info?.corner === "number" ? Math.max(2, info.corner * cornerSide(info.platform, cw, ch)) + "px" : "";
+    // the device type's corners (app.css's by platform without one), for the screen and the layers over it
+    if (typeof info?.corner === "number") wrap.style.setProperty("--sr", Math.max(2, info.corner * cornerSide(info.platform, cw, ch)) + "px");
+    else wrap.style.removeProperty("--sr");
   }
   const ro = new ResizeObserver(fit);
   ro.observe(stage);
@@ -660,8 +662,8 @@ function phoneView(id) {
       info = { ...info, ...m };
       head();
       document.title = m.name + " · x86Sim";
-      canvas.classList.toggle("watch", m.platform === "watchos");
-      canvas.classList.toggle("tv", m.platform === "tvos" || m.platform === "xros");
+      wrap.classList.toggle("watch", m.platform === "watchos");
+      wrap.classList.toggle("tv", m.platform === "tvos" || m.platform === "xros");
       if (m.two_screens && duoOK && !duo) startDuo();
       buildSide();
     } else if (m.t === "state") {
