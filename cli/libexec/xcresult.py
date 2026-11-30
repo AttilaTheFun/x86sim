@@ -1523,16 +1523,35 @@ class Writer:
         build = O("ActionResult", resultName=S("build"), status=S(s.get("build") or "notRequested"),
                   metrics=metrics(False, len(b_err), len(b_warn)), issues=issues([], b_err, b_warn), coverage=nocov,
                   logRef=Ref(blog, "ActivityLogSection") if blog else None)
-        dest = O("ActionRunDestinationRecord", displayName=S(di["name"]), targetArchitecture=S(di["arch"]),
-                 targetDeviceRecord=device_record(di), localComputerRecord=host_record(),
-                 targetSDKRecord=O("ActionSDKRecord", name=S(di["sdkname"]), identifier=S(di["sdk"]),
-                                   operatingSystemVersion=S(di["version"]), isInternal=B(False)))
-        rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("Action"),
-                # test-without-building's action has no title (Xcode 27.2), xcodebuild test's names the project
-                title=S("Testing %s %s with scheme %s" % (s.get("container") or "project", self.project, self.scheme))
-                if s.get("build") else None,   # (a package: Xcode's "workspace")
-                startedTime=T(self.t0),
-                endedTime=T(end), runDestination=dest, buildResult=build, actionResult=action, testPlanName=S(self.plan))
+
+        def dest():
+            return O("ActionRunDestinationRecord", displayName=S(di["name"]), targetArchitecture=S(di["arch"]),
+                     targetDeviceRecord=device_record(di), localComputerRecord=host_record(),
+                     targetSDKRecord=O("ActionSDKRecord", name=S(di["sdkname"]), identifier=S(di["sdk"]),
+                                       operatingSystemVersion=S(di["version"]), isInternal=B(False)))
+        records = []
+        separate = s.get("build_action") == "separate" and s.get("build")
+        if separate:
+            # build-for-testing test-without-building (one command line): Xcode 27.2 records the build as its own
+            # action ("Build", titled Build for Testing "<scheme>", the run's destination, no test action), then the
+            # run as test-without-building's (its build not requested)
+            records.append(O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("Build"),
+                             title=S('Build for Testing "%s"' % self.scheme), startedTime=T(self.t0), endedTime=T(self.t0),
+                             runDestination=dest(), buildResult=build,
+                             actionResult=O("ActionResult", resultName=S("action"), status=S("notRequested"),
+                                            metrics=metrics(False), issues=issues([]), coverage=nocov)))
+            build = O("ActionResult", resultName=S("build"), status=S("notRequested"), metrics=metrics(False),
+                      issues=issues([]), coverage=nocov)
+        built_here = s.get("build") and not separate
+        # test-without-building: "Action", no title; xcodebuild test: "BuildAndAction", titled with the project (a
+        # package: Xcode's "workspace") (Xcode 27.2)
+        records.append(O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction" if built_here else "Action"),
+                         title=S("Testing %s %s with scheme %s" % (s.get("container") or "project", self.project, self.scheme))
+                         if built_here else None,
+                         startedTime=T(self.t0),
+                         endedTime=T(end), runDestination=dest(), buildResult=build, actionResult=action,
+                         testPlanName=S(self.plan)))
+        rec = records[-1]
         ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
         meta = self.st.obj(O("ActionsInvocationMetadata", creatingWorkspaceFilePath=S(ws),
                              uniqueIdentifier=S(uid("run", s.get("out"), s.get("started"))),
@@ -1544,7 +1563,7 @@ class Writer:
         iss = issues(self.issues, b_err + a_err, b_warn)
         self.parts = {"action": rec, "metrics": top, "issues": iss, "meta": meta}   # for merge()
         root = self.st.obj(O("ActionsInvocationRecord", metadataRef=Ref(meta, "ActionsInvocationMetadata"),
-                             metrics=top, issues=iss, actions=[rec]))
+                             metrics=top, issues=iss, actions=records))
         return root
 
 

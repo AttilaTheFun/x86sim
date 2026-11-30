@@ -3519,6 +3519,9 @@ def xcodebuild_report(s, action, p):
               for r in s["targets"] if r.get("system_failure")]
     def failed_once(t):   # (Xcode 27.2 lists a test that failed in any run, a retried flaky one too)
         return t["result"] == "failed" or any(i.get("result") == "failed" for i in t.get("iterations") or [])
+    # a build that failed before the run (build-for-testing test-without-building): its errors first (Xcode 27.2)
+    build_errors = [i.get("message") for i in s.get("build_issues") or [] if i.get("severity") == "error"] \
+        if s.get("build_action") == "separate" and s.get("build") == "failed" else []
     for r, t in ((r, t) for r in s["targets"] for t in r["tests"] if failed_once(t) and not t.get("system")):
         if t.get("swift_testing"):
             n = ".".join((t.get("suite") or [])[-1:] + [t["name"]])
@@ -3535,8 +3538,13 @@ def xcodebuild_report(s, action, p):
     e = (lambda *x: print(*x, file=sys.stderr, flush=True)) if p is print else p
     sys.stdout.flush()
     ide_debug_lines(e)
-    failed = s["result"] != "passed"
+    failed = s["result"] != "passed" or bool(build_errors)
     out = e if failed else p
+    if build_errors:
+        out("Testing failed:")
+        for n in build_errors:
+            out("\t%s" % n)
+        out("")
     if names:
         out("Failing tests:")
         for n in names:
@@ -3822,7 +3830,10 @@ def main(argv):
         except (OSError, ValueError) as e:
             die("--build-log %s: %s" % (a["build_log"], e))
         if blog.get("status") == "failed":
-            return build_failed(a, blog)
+            if os.environ.get("X86SIM_XCODEBUILD_BUILD_ACTION") != "separate":
+                return build_failed(a, blog)
+            # build-for-testing test-without-building: Xcode runs what was built anyway (its errors in the closing block)
+            a["_build_failed"] = True
     if not (a["xctestrun"] or a["app"] or a["bundles"] or a["runner"] or a["spm"]):
         die("nothing to run\n" + USAGE)
     phones = [None] + list(a["more_phones"])   # None: the device x86sim picked (X86SIM_DEVICE)
@@ -4043,9 +4054,13 @@ def run_on_device(a, blog):
         info = xcresult.xctestrun_info({"xctestrun": a["xctestrun"]}, root) if a["xctestrun"] else {}
         s["project_name"], s["scheme_name"] = info.get("project"), info.get("scheme")
     if a["built"] or blog:
-        s["build"] = "succeeded"   # the result bundle's build action (xcodebuild test built the products)
+        s["build"] = "failed" if a.get("_build_failed") else "succeeded"   # the result bundle's build action
     if blog:
         s["build_log"], s["build_issues"] = blog.get("log"), blog.get("issues") or []
+    if s.get("build") and os.environ.get("X86SIM_XCODEBUILD_BUILD_ACTION") == "separate":
+        # xcodebuild build-for-testing test-without-building on one command line: the build is its own action in the
+        # result bundle (Xcode 27.2: a "Build" record, then the run's "Action" record with the build not requested)
+        s["build_action"] = "separate"
     s["collect_diagnostics"] = a["collect_diagnostics"]
     if a.get("spm_project"):   # the package: the .xcresult's project and scheme, as Xcode names them
         s.setdefault("container", "workspace")   # (Xcode tests a package as a workspace)
