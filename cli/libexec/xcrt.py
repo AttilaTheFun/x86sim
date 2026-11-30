@@ -6,18 +6,22 @@ Xcode 27.2's xcresulttool (Contents/Developer/usr/bin) is a standalone arm64 Swi
 libraries every simulator runtime also has (Foundation, CoreFoundation, CoreServices, UniformTypeIdentifiers,
 TabularData, OSAnalytics, sqlite, the Swift runtime). So it runs inside an x86Sim device, under the same translator as
 the simulator's own programs, once a local copy of it is told it is a simulator program:
-  - taken from the user's Xcode.xip ($XCODE_XIP, else the newest ~/Downloads/Xcode*.xip), streamed with the xar /
-    pbzx / cpio reader of tools/devicetypes/extract-devicetypes.py (no Mac, nothing committed)
+  - taken from the user's own Xcode.xip at setup (`x86sim dev setup sdk --xip`, `x86sim account download-xcode`: the
+    step after the SDK, mandatory), streamed with the xar / pbzx / cpio reader of
+    tools/devicetypes/extract-devicetypes.py (no Mac, never committed), patched there for every simulator platform
   - LC_BUILD_VERSION: macOS -> the device's simulator platform; system framework install names in the simulator's flat
     layout (Foundation.framework/Versions/C/Foundation -> Foundation.framework/Foundation)
   - the one macOS-only Swift runtime entry point it imports (_stdlib_isOSVersionAtLeastOrVariantVersion, zippered
     availability) looked up flat, from a small shim built here (it answers "yes": the OS is new enough)
   - a batch runner built here (one spawn into the device runs many calls, several at once)
 Its output equals the Mac's byte for byte (tests/xctest-parity checks it against Apple's own outputs).
-The prepared tools are cached in ~/.cache/x86sim/xcrt/<xip key>/ (built once, minutes: the xip is streamed). It runs
-in a booted device: $X86SIM_XCRT_PHONE, the one x86sim --phone names, else the first one running.
+The tools live in $XDG_DATA_HOME/x86sim/xcrt (stamp.json: the Xcode build they came from; `check` says stale when the
+Darwin SDK's Xcode differs). They run in a booted device: $X86SIM_XCRT_PHONE, the one x86sim --phone names, else the
+first one running.
 
     x86sim [--phone P] xcresulttool ARGS...      as xcrun xcresulttool ARGS (Linux paths, relative ones too)
+    xcrt.py setup --xip Xcode.xip                extract and patch (the dev setup's step)
+    xcrt.py check [--json]                       there and from the SDK's Xcode? (exit 1 when not)
 """
 import hashlib
 import importlib.util
@@ -51,13 +55,18 @@ bool x_is_at_least_or_variant(long a, long b, long c, long d, long e, long f) { 
 BATCH_C = r'''/* x86Sim xcrt: run a list of commands in the simulator, JOBS at a time: each line of LIST is a command (fields
    separated by TABs, the first the program); its stdout / stderr / status go to OUT/<n>.out, .err, .rc (n from 0) */
 #include <fcntl.h>
-#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 extern char **environ;
+/* (spawn.h marks these unavailable on tvOS / watchOS; the simulator runtimes have them) */
+typedef void *posix_spawn_file_actions_t;
+int posix_spawn(pid_t *, const char *, const posix_spawn_file_actions_t *, const void *, char *const[], char *const[]);
+int posix_spawn_file_actions_init(posix_spawn_file_actions_t *);
+int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t *);
+int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *, int, const char *, int, mode_t);
 static pid_t pids[4096];
 static void reap(const char *out, int n_total, int block) {
     int st; pid_t p = waitpid(-1, &st, block ? 0 : WNOHANG);
@@ -106,22 +115,26 @@ def say(msg):
     print("xcrt: " + msg, file=sys.stderr, flush=True)
 
 
-def find_xip():
-    x = os.environ.get("XCODE_XIP")
-    if x and os.path.isfile(x):
-        return x
+def tools_dir():
+    return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "x86sim", "xcrt")
+
+
+def sdk_xcode_build():
+    """the Xcode build the Darwin SDK was made from (its version.plist), or None"""
     import glob
-    c = sorted(glob.glob(os.path.expanduser("~/Downloads/Xcode*.xip")), key=os.path.getmtime)
-    return c[-1] if c else None
-
-
-def cache_dir(xip):
-    st = os.stat(xip)
-    key = hashlib.sha256(("%s:%d:%d" % (os.path.basename(xip), st.st_size, int(st.st_mtime))).encode()).hexdigest()[:12]
-    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "x86sim", "xcrt", key)
+    import plistlib
+    for base in (os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), os.path.expanduser("~")):
+        for v in glob.glob(os.path.join(base, "*swiftpm/swift-sdks/darwin.artifactbundle/version.plist")):
+            try:
+                return plistlib.load(open(v, "rb")).get("ProductBuildVersion")
+            except (OSError, ValueError, plistlib.InvalidFileException):
+                pass
+    return None
 
 
 def extract(xip, out, members):
+    """members (paths in the xip) into out/<basename>.orig; Xcode's version.plist too"""
+    members = list(members) + ["Xcode.app/Contents/version.plist"]
     spec = importlib.util.spec_from_file_location("edt", os.path.join(ROOT, "tools/devicetypes/extract-devicetypes.py"))
     edt = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(edt)
@@ -216,28 +229,57 @@ def compile_c(src_text, out, platform, dylib=False):
         raise SystemExit("xcrt: building %s failed:\n%s" % (out, r.stderr[-2000:]))
 
 
+def setup(xip):
+    """extract and patch every tool for every simulator platform into tools_dir(); stamp.json"""
+    import plistlib
+    d = tools_dir()
+    tmp = d + ".new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    extract(xip, tmp, list(TOOLS.values()))
+    ver = plistlib.load(open(os.path.join(tmp, "version.plist.orig"), "rb"))
+    for platform in PLATFORM_ID:
+        for t in TOOLS:
+            retarget(os.path.join(tmp, t + ".orig"), os.path.join(tmp, "%s-%s" % (t, platform)), platform, FLAT)
+        compile_c(SHIM_C, os.path.join(tmp, "libxcrtshim-%s.dylib" % platform), platform, dylib=True)
+        compile_c(BATCH_C, os.path.join(tmp, "batch-%s" % platform), platform)
+    for n in os.listdir(tmp):
+        if n.endswith(".orig") or n.endswith(".c"):
+            os.unlink(os.path.join(tmp, n))
+    with open(os.path.join(tmp, "stamp.json"), "w") as f:
+        json.dump({"xcode": ver.get("CFBundleShortVersionString"), "build": ver.get("ProductBuildVersion"),
+                   "xip": os.path.basename(xip), "tools": sorted(TOOLS), "platforms": sorted(PLATFORM_ID)}, f, indent=1)
+    shutil.rmtree(d, ignore_errors=True)
+    os.rename(tmp, d)
+    say("Apple's %s (Xcode %s %s) ready in %s" % (", ".join(TOOLS), ver.get("CFBundleShortVersionString"),
+                                                   ver.get("ProductBuildVersion"), d))
+
+
+def check():
+    """(ok, detail): the tools are there, for every platform, from the SDK's Xcode"""
+    d = tools_dir()
+    try:
+        st = json.load(open(os.path.join(d, "stamp.json")))
+    except (OSError, ValueError):
+        return False, "missing: x86sim dev setup sdk --xip Xcode.xip (Apple's xcresulttool comes from it)"
+    missing = [n for p in PLATFORM_ID for n in ("%s-%s" % (t, p) for t in TOOLS) if not os.path.exists(os.path.join(d, n))]
+    if missing:
+        return False, "incomplete (%s): x86sim dev setup sdk --xip Xcode.xip" % ", ".join(missing[:3])
+    sdk = sdk_xcode_build()
+    if sdk and st.get("build") != sdk:
+        return False, "stale: from Xcode %s, the SDK is from %s: x86sim dev setup sdk --xip Xcode.xip" % (st.get("build"), sdk)
+    return True, "Xcode %s (%s): %s" % (st.get("xcode"), st.get("build"), ", ".join(st.get("tools") or []))
+
+
 def prepare(platform="ios"):
-    """the cache dir with xcresulttool-<platform>, libxcrtshim-<platform>.dylib, batch-<platform>"""
-    xip = find_xip()
-    if not xip:
-        raise SystemExit("xcrt: no Xcode.xip (set XCODE_XIP; developer.apple.com, a free Apple ID)")
-    d = cache_dir(xip)
-    os.makedirs(d, exist_ok=True)
-    origs = {t: os.path.join(d, os.path.basename(m) + ".orig") for t, m in TOOLS.items()}
-    if not all(os.path.exists(p) for p in origs.values()):
-        extract(xip, d, list(TOOLS.values()))
-    out = {}
-    for t, p in origs.items():
-        dst = os.path.join(d, "%s-%s" % (t, platform))
-        if not os.path.exists(dst):
-            retarget(p, dst, platform, FLAT)
-        out[t] = dst
+    """the setup's files for a platform: {xcresulttool, shim, batch}"""
+    ok, detail = check()
+    if not ok:
+        raise SystemExit("xcrt: Apple's xcresulttool is " + detail)
+    d = tools_dir()
+    out = {t: os.path.join(d, "%s-%s" % (t, platform)) for t in TOOLS}
     out["shim"] = os.path.join(d, "libxcrtshim-%s.dylib" % platform)
-    if not os.path.exists(out["shim"]):
-        compile_c(SHIM_C, out["shim"], platform, dylib=True)
     out["batch"] = os.path.join(d, "batch-%s" % platform)
-    if not os.path.exists(out["batch"]):
-        compile_c(BATCH_C, out["batch"], platform)
     return out
 
 
@@ -340,6 +382,15 @@ def running_device():
 
 def main():
     a = sys.argv[1:]
+    if a[:1] == ["setup"]:
+        if a[1:2] != ["--xip"] or len(a) < 3:
+            raise SystemExit("usage: xcrt.py setup --xip Xcode.xip")
+        setup(a[2])
+        return
+    if a[:1] == ["check"]:
+        ok, detail = check()
+        print(json.dumps({"state": "ok" if ok else "missing", "detail": detail}) if "--json" in a else detail)
+        sys.exit(0 if ok else 1)
     dev, plat = running_device()
     if not dev:
         sys.stderr.write("x86sim xcresulttool: Apple's xcresulttool runs in a booted device: start one (x86sim boot, "
