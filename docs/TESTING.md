@@ -157,6 +157,15 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   environment, the runtime's Main Thread Checker, which `x86sim test` inserts as Xcode does), and the derived data's
   `info.plist`; `test-without-building -scheme` picks the plan's (`tests/xctest-parity`: equal to Xcode's but for the
   machine's paths). `TEST_RUNNER_<NAME>` variables in xcodebuild's environment reach the test process as `<NAME>`.
+- **Xcode's own refusals and actions**, from the `xcodebuild` stand-in as Xcode 27.2 has them:
+  `build-for-testing test-without-building` on one command line is the build as its own action (its bundle line,
+  its verdict), then the run into the same bundle, which goes ahead after a failed build; a destination no device
+  matches and a `-testPlan` the scheme does not have are refused with Xcode's errors (exit 70 / 64) and the bundle
+  of a run that failed to start; test actions fail on a deployment target below the SDK's minimum as Xcode does
+  (`XCODEBUILD_STRICT=0` retries with the minimum instead); a test plan that does not set `codeCoverage` collects
+  coverage; `Build settings from command line:` lists the build settings given.
+- **The app a UI test drives** gets the environment Xcode launches it with (its products for dyld, the runtime's
+  Main Thread Checker and RPAC, Xcode's logging and diagnostics settings), and the action log shows it.
 - **Where the bundles come from**, built on Linux:
   - a Swift package: `x86sim dev test --xctest` / `x86sim test --spm`, which build its tests (`swift build
     --build-tests` for the device's simulator) with the `x86sim dev` toolchain and run them;
