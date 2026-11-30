@@ -220,11 +220,48 @@ def runtime_climb_depth():
     return len(darling(os.path.realpath(RUNTIME)).strip("/").split("/"))
 
 
+# dyld_sim (every platform's) finds the simulator root by this part of its path, the shape of every runtime on a Mac,
+# and strips only that root from the paths it looks up in the shared cache.
+SIMRUNTIME_ROOT = "simruntime/Contents/Resources/RuntimeRoot"
+
+
+def runtime_root_shape():
+    """A RuntimeRoot that is a plain directory (runtimes/<rt>/RuntimeRoot copied, or unpacked without its bundle path)
+    has no ".simruntime/Contents/Resources/RuntimeRoot" in its real path. dyld_sim then strips no root: every
+    root-prefixed _dyld_shared_cache_contains_path was false, so CFBundle found no executable for bundles that only the
+    cache holds (UIKit.axbundle, AccessibilitySettingsLoader.bundle: apps never loaded accessibility and XCUITest timed
+    out "waiting for AX loaded notification", #94; WebKit the same). Moves such a directory to runtime-fetch.py's place
+    (extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/<rt>.simruntime/Contents/Resources/RuntimeRoot, a
+    rename on the same file system) and links RuntimeRoot to it, as a download leaves it. Paths through RuntimeRoot keep
+    working for phones already running on it."""
+    real = os.path.realpath(RUNTIME)
+    if real.endswith(SIMRUNTIME_ROOT):
+        return
+    rt = os.path.dirname(real)
+    dst = os.path.join(rt, "extracted/Library/Developer/CoreSimulator/Profiles/Runtimes",
+                       os.path.basename(rt) + ".simruntime", "Contents/Resources/RuntimeRoot")
+    if os.path.basename(real) != "RuntimeRoot" or os.path.lexists(dst):
+        print("  warning: %s is not in a .simruntime bundle: apps will not find the cache's accessibility bundles or WebKit "
+              "(dyld_sim looks for %s)" % (real, SIMRUNTIME_ROOT), file=sys.stderr, flush=True)
+        return
+    try:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        os.rename(real, dst)
+        os.symlink(os.path.relpath(dst, rt), real)
+    except OSError as e:
+        print("  warning: could not move %s into a .simruntime bundle (%s): apps will not find the cache's accessibility "
+              "bundles or WebKit" % (real, e), file=sys.stderr, flush=True)
+        return
+    print("  runtime root moved into %s (dyld_sim needs a .simruntime bundle path)" % os.path.relpath(dst, rt),
+          file=sys.stderr, flush=True)
+
+
 def main():
     # resolved, as boot-a64.sh resolves A64_DEVICE: the UDID comes from this path, and a device made through a symlinked
     # var/ (a pool clone, a worktree's root) got another UDID at its first boot (a pair made before it named the old one)
     device = os.path.realpath(sys.argv[1])
     jobs = sys.argv[2:]
+    runtime_root_shape()
     udid = str(uuid.uuid5(uuid.NAMESPACE_URL, device)).upper()
     data = device + "/data"
 
