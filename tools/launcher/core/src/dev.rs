@@ -310,8 +310,9 @@ pub fn status() -> Status {
 
     // device installs and publishing (optional for x86Sim)
     let venv = home().join("pymobile3-venv/bin/python").exists();
-    // xtool keeps its sign-in in ~/.config/xtool/data (XTLAuthToken); older builds used ~/.local/share/xtool
-    let auth = xdg("XDG_CONFIG_HOME", ".config").join("xtool/data/XTLAuthToken").exists() || std::fs::read_dir(home().join(".local/share/xtool")).is_ok_and(|mut d| d.next().is_some());
+    // xtool reads its sign-in only from ~/.config/xtool/data/XTLAuthToken (it does not consult XDG_CONFIG_HOME);
+    // an older build's ~/.local/share/xtool is never read, so it does not count as signed in
+    let auth = home().join(".config/xtool/data/XTLAuthToken").exists();
     v.push(piece(
         "device",
         "Real devices",
