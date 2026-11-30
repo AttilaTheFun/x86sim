@@ -10,6 +10,7 @@
 // strings (0x800 bytes each, zero filled), then the ints and the OOL's count. A reply: a plain error (0x24: RetCode at
 // 0x20) or complex with N OOL descriptors (archives), NDR, ints, and the descriptors' counts. Reply id = request + 100.
 #include <mach/mach.h>
+#include <TargetConditionals.h>
 
 extern kern_return_t bootstrap_look_up(mach_port_t, const char*, mach_port_t*);
 // marked unavailable in the tvOS / watchOS SDKs' headers; libSystem has it
@@ -266,7 +267,34 @@ static BOOL bridgeRunning(NSString* bid) {
 
 // simctl terminate: terminate_app. The answer waits until RunningBoard no longer has the process (up to 15 s), so a
 // launch right after it starts a new one
+// OPEN (visionOS): FrontBoard's terminate completion never reaches the Bridge here, and the Bridge stays blocked in its
+// terminate handler: every request after it went unanswered. Until that is fixed, a visionOS terminate goes to
+// RunningBoard directly (what the Bridge's FrontBoard call ends in), as x86Sim did before, and the Bridge is not asked.
+#if TARGET_OS_VISION
+static NSDictionary* rbsTerminateApp(NSString* bid) {
+	if (!bridgeRunning(bid)) return @{ @"ok": @NO, @"error": @"found nothing to terminate",
+		@"nserror": @{ @"error_domain": NSPOSIXErrorDomain, @"error_code": @3,
+			@"description": [NSString stringWithFormat:@"The request to terminate \"%@\" failed. found nothing to terminate", bid],
+			@"userInfo": @{ @"NSLocalizedFailureReason": @"found nothing to terminate" } } };
+	id pred = MSG(id, id, SEL, id)(NSClassFromString(@"RBSProcessPredicate"), sel_getUid("predicateMatchingBundleIdentifier:"), bid);
+	id ctx = MSG(id, id, SEL, id)(MSG(id, id, SEL)(NSClassFromString(@"RBSTerminateContext"), sel_getUid("alloc")),
+		sel_getUid("initWithExplanation:"), @"Termination requested by simulator host");
+	MSG(void, id, SEL, long)(ctx, sel_getUid("setReportType:"), 0);
+	MSG(void, id, SEL, long)(ctx, sel_getUid("setMaximumTerminationResistance:"), 40);
+	id req = MSG(id, id, SEL, id, id)(MSG(id, id, SEL)(NSClassFromString(@"RBSTerminateRequest"), sel_getUid("alloc")),
+		sel_getUid("initWithPredicate:context:"), pred, ctx);
+	NSError* err = nil;
+	BOOL ok = req && MSG(BOOL, id, SEL, NSError* __autoreleasing*)(req, sel_getUid("execute:"), &err);
+	return ok ? @{ @"ok": @YES } : @{ @"ok": @NO, @"error": err.description ?: @"RBSTerminateRequest failed" };
+}
+#endif
 static NSDictionary* bridgeTerminate(NSString* bid) {
+#if TARGET_OS_VISION
+	NSDictionary* v = rbsTerminateApp(bid);
+	if (![v[@"ok"] boolValue]) return v;
+	for (int i = 0; i < 750 && bridgeRunning(bid); i++) usleep(20000);
+	return v;
+#endif
 	NSDictionary* r = bridgeCall(@{ @"routine": @"terminate_app", @"strings": @[ bid ?: @"" ] });
 	if (bridgeError(r)) return bridgeFail(r);
 	for (int i = 0; i < 750 && bridgeRunning(bid); i++) usleep(20000);
