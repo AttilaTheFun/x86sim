@@ -2248,6 +2248,22 @@ class Runner:
                 return "timeout"
             time.sleep(0.2)
 
+    def keep_partial(self, parser, res, read, events, issues, stem):
+        """A target's run stopped on an error before its end (issue #110: the device did not answer while the test
+        process ran): what it already finished is kept. Swift Testing's outcomes come from its event file (libsimswt),
+        which the normal path reads only after the wait; read here when it was not, so the report has them and not
+        only the console's rows. The run is marked incomplete; a test still running (with no testEnded, e.g. no
+        runEnded yet) fails with the error. res["error"] stays: the target fails."""
+        if not read:
+            try:
+                parser.swift_testing(events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
+                parser.issue_stacks(issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
+            except (OSError, ValueError, subprocess.SubprocessError) as e:   # the report keeps the console's rows
+                print("x86sim test: Swift Testing's events not read: %s" % e, file=sys.stderr)
+        if parser.tests:
+            res["incomplete"] = True
+        parser.finish("the run did not complete: %s" % res["error"])
+
     def run_parallel(self, t):
         """Parallel testing (xcodebuild -parallel-testing-enabled YES, the .xctestrun's ParallelizationEnabled): the
         target's XCTest classes split over workers, each a test process of its own running its classes, as Xcode's
@@ -2669,6 +2685,7 @@ class Runner:
         interop = INTEROP_MODES.get(str(t.get("TestInteropMode", "complete")).lower(), 2)
         products = self.root
         self.say("\n=== %s (%s tests%s)" % (name, kind, ", %s" % t["_config"] if t.get("_multi") else ""))
+        swt_read = False   # Swift Testing's events read into the parser (issue #110: also when the run stops on an error)
         try:
             if kind == "logic":
                 bundle = self.subst(t["TestBundlePath"])
@@ -2767,6 +2784,7 @@ class Runner:
                                 kill=(lambda: (self.spindump(pid, spin), self.simctl.request("kill", pid=pid)))
                                 if pid and pid > 0 else None,
                                 locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
+            swt_read = True
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
@@ -2826,8 +2844,10 @@ class Runner:
             res["pid"] = pid
         except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
             res["error"] = str(e)
+            self.keep_partial(parser, res, swt_read, swt_events, swt_issues, stem)
         except SystemExit as e:   # simctl's die(): no answer from the phone
             res["error"] = "the device did not answer (%s)" % e
+            self.keep_partial(parser, res, swt_read, swt_events, swt_issues, stem)
         parser.close(repetition_mode(self.a, t))
         res["tests"] = parser.tests
         # XCTest's debug log (libsimshim: Xcode's session log, which XCTest otherwise prints among the output)
@@ -2897,7 +2917,8 @@ class Runner:
         failed = any(x["result"] == "failed" for x in parser.tests) or "error" in res
         res["result"] = "failed" if failed else "passed"
         if "error" in res and not (extra_env or {}).get("X86SIM_XCTEST_ENUMERATE"):   # (the listing run runs no test)
-            print("x86sim test: %s: %s" % (name, res["error"]), file=sys.stderr)
+            print("x86sim test: %s: %s%s" % (name, res["error"], "; incomplete run: the %d test results it had are kept"
+                                             % len(parser.tests) if res.get("incomplete") else ""), file=sys.stderr)
         return res
 
     def attachments(self, raw, tests):
