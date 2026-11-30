@@ -264,7 +264,7 @@ def setup(xip):
                    "agents": sorted(agents.values())}, f, indent=1)
     shutil.rmtree(d, ignore_errors=True)
     os.rename(tmp, d)
-    say("Apple's %s (Xcode %s %s) ready in %s" % (", ".join(TOOLS), ver.get("CFBundleShortVersionString"),
+    say("Apple's %s and xctest agents (Xcode %s %s) ready in %s" % (", ".join(TOOLS), ver.get("CFBundleShortVersionString"),
                                                    ver.get("ProductBuildVersion"), d))
 
 
