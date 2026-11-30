@@ -75,6 +75,7 @@ x86sim locale --language fr-CA --locale fr_CA # also: timezone Europe/Paris, key
 x86sim fidelity fast                          # 3x iPhone at 2x + reduced effects (high: native)
 x86sim erase work                             # back to new; clone work work2 copies it (device off)
 x86sim pair my-watch work                     # as simctl pair (prints the pair); unpair, pair_activate, list pairs
+x86sim pair_set PAIR --together off           # start / stop the pair's devices apart (default: together)
 
 x86sim tap 200 400                            # also: swipe, pinch, type, key, home, lock, crown
 x86sim --phone work snapshot                  # the screen as text (see "Agents" below); --phone on any command
@@ -131,12 +132,30 @@ without an arm64 slice (armv7, arm64e only, x86_64) are refused too. `x86sim-dev
 bundle holds; `tests/apps/build-ipa.sh` builds a small device `.ipa` (an embedded fat framework, entitlements) on
 Linux as a fixture.
 
+## Paired watch
+
+A watch paired with an iPhone (`x86sim pair`, MCP `sim_pair`) shows beside it: in the launcher and on the
+`x86sim serve` page, the iPhone's page has the watch's live screen at its left (touches, the wheel turns the Digital
+Crown, crown and side buttons; its name opens its own page), and the watch's page has the iPhone at its right. Both
+cards in the device list carry a pair badge.
+
+- **Pairing from the UI**: the device menu (launcher: ⋯ or a card's right click) has Pair with watch (a free watch, or
+  New watch: made for the iPhone) / Pair with iPhone, Make active, Together and Unpair; the web page has the same in
+  its Pair section. They run the same code as `x86sim pair` (cli/libexec/pairs.py).
+- **Together** (per pair, default on): starting either device of the iPhone's active pair starts the other (the watch
+  shares the iPhone's GPU helper), stopping one stops the other. Everywhere: launcher, web page, MCP, `x86sim-aot sim`.
+- **Applying a change**: the pairing is set when a device boots. The launcher, the web page and MCP restart the booted
+  devices a pair / unpair / make active changes; one changed another way shows Restart to apply (`restart_pending` in
+  MCP `sim_pairs`).
+- **Sharing**: a link made for one device of an active pair also shows its partner (the watch beside the phone).
+
 ## Device pool
 
 For agents and CI, a pool keeps devices booted at their home screen; a caller takes one, uses it and gives it back.
 
 ```sh
 x86sim pool up 3 --model "iPhone 17 Pro"      # pool-1..pool-3, booted one at a time while memory allows
+x86sim pool up 1 --pool wc --watch           # wc-1 with a paired watch wc-1-watch (--watch-model M)
 phone=$(x86sim pool take --ttl 900 --hold-parent)   # a free booted device, held by this shell, at most 15 min
 x86sim install "$phone" MyApp.ipa && x86sim launch "$phone" com.example.myapp
 x86sim pool release "$phone"                  # reset in the background, then free again
@@ -159,6 +178,10 @@ x86sim pool down --delete
 - **KSM**: pool devices opt in to kernel same-page merging (`PR_SET_MEMORY_MERGE`, no root). KSM itself is off
   until root turns it on: `x86sim pool ksm` shows the two commands, `x86sim pool ksm on` runs them with sudo on a
   terminal, in the open.
+- **Paired watches**: `pool up --watch` gives each member a paired watch (`<pool>-<n>-watch`, cloned from
+  `<pool>-watch-template`: the phone's watchOS version, the newest model). `pool take --paired-watch` (MCP
+  `phone_take paired_watch=true`) hands out a phone whose watch is booted too, and prints the watch on a second line;
+  a pool without watches makes one for the phone taken. Release, reset and `down` act on both.
 - `--pool NAME` keeps several pools (one model each). The launcher's Devices page shows each pool and can release a
   device; the MCP tools are `pool_status`, `phone_take` and `phone_release`.
 

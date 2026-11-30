@@ -4,7 +4,7 @@
 //! Phone commands run cli/x86sim (cli/libexec/devctl.py, simctl.py) with the phone's dir, as apps.rs does.
 use serde_json::{json, Value};
 use std::process::Command;
-use x86sim_core::{aot::repo_root, instance, rtdelete};
+use x86sim_core::{aot::repo_root, instance, pairs, rtdelete};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     vec![
@@ -35,13 +35,15 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"phone": phone, "preset": {"type": "string", "enum": ["fast", "high"]}}}}),
         json!({"name": "sim_record_video", "description": "Record the running device's screen to an MP4 (simctl io recordVideo). action=start begins recording into path and returns at once (it ends by itself after max_secs, default 300); action=stop finishes the file and answers its path, length (secs) and size; action=status says whether it is recording and for how long. Without action: records for secs seconds (default 5, max 300) and answers when done.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["start", "stop", "status"]}, "path": {"type": "string"}, "secs": {"type": "number"}, "max_secs": {"type": "number"}, "codec": {"type": "string", "enum": ["h264", "hevc"]}}}}),
-        json!({"name": "sim_pair", "description": "Pair an Apple Watch device with an iPhone device (simctl pair): answers the pair's UUID; it becomes the iPhone's active pair. They pair at their next boot; with both booted, WatchConnectivity / IDS work between them (WCSession paired, the watch app installed). A watch is in one pair at most.",
-               "inputSchema": {"type": "object", "properties": {"watch": {"type": "string"}, "phone": {"type": "string"}}, "required": ["watch", "phone"]}}),
-        json!({"name": "sim_unpair", "description": "Remove a pair (simctl unpair); the devices drop the pairing at their next boot.",
-               "inputSchema": {"type": "object", "properties": {"pair": {"type": "string"}}, "required": ["pair"]}}),
-        json!({"name": "sim_pair_activate", "description": "Make a pair its iPhone's active one (simctl pair_activate); the iPhone's other pairs become inactive. Applies at the next boot.",
-               "inputSchema": {"type": "object", "properties": {"pair": {"type": "string"}}, "required": ["pair"]}}),
-        json!({"name": "sim_pairs", "description": "The watch/iPhone pairs (simctl list pairs): each pair's UUID, active, connected (both booted and linked), its watch and iPhone.",
+        json!({"name": "sim_pair", "description": "Pair an Apple Watch device with an iPhone device (simctl pair): answers the pair's UUID; it becomes the iPhone's active pair. Without watch: a new watch is made for the iPhone (its iOS version's watchOS, the newest model) and paired. Booted devices restart to pair (apply=false: they pair at their next boot). With both booted, WatchConnectivity / IDS work between them (WCSession paired, the watch app installed). A watch is in one pair at most. together (default true): starting or stopping either device of the phone's active pair starts / stops the other.",
+               "inputSchema": {"type": "object", "properties": {"watch": {"type": "string"}, "phone": {"type": "string"}, "together": {"type": "boolean"}, "apply": {"type": "boolean"}}, "required": ["phone"]}}),
+        json!({"name": "sim_unpair", "description": "Remove a pair (simctl unpair): pair = its UUID, or a device of it. Its booted devices restart to drop the pairing (apply=false: at their next boot).",
+               "inputSchema": {"type": "object", "properties": {"pair": {"type": "string"}, "apply": {"type": "boolean"}}, "required": ["pair"]}}),
+        json!({"name": "sim_pair_activate", "description": "Make a pair its iPhone's active one (simctl pair_activate; pair = its UUID or its watch); the iPhone's other pairs become inactive. Booted devices restart for it (apply=false: at their next boot).",
+               "inputSchema": {"type": "object", "properties": {"pair": {"type": "string"}, "apply": {"type": "boolean"}}, "required": ["pair"]}}),
+        json!({"name": "sim_pair_set", "description": "A pair's settings: together (start / stop its watch and iPhone together; default true).",
+               "inputSchema": {"type": "object", "properties": {"pair": {"type": "string"}, "together": {"type": "boolean"}}, "required": ["pair", "together"]}}),
+        json!({"name": "sim_pairs", "description": "The watch/iPhone pairs (simctl list pairs): each pair's UUID, active, together, connected (both booted and linked), its watch and iPhone, and restart_pending (booted devices whose pairing changed since they started).",
                "inputSchema": {"type": "object", "properties": {}}}),
         json!({"name": "sim_screenshot", "description": "The running device's newest frame as a PNG (simctl io screenshot); returns the path.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "path": {"type": "string"}}, "required": ["path"]}}),
@@ -126,7 +128,6 @@ pub fn wait_bounded(mut c: std::process::Child, limit: std::time::Duration) -> a
     Ok(std::process::Output { status, stdout: join(t1), stderr: join(t2) })
 }
 
-/// cli/x86sim CMD ARGS for the commands that name no single device (pair, unpair, pair_activate, list pairs)
 fn x86sim_nodev(cmd: &str, args: &[String]) -> anyhow::Result<String> {
     let out = Command::new(repo_root().join("cli/x86sim")).arg(cmd).args(args).current_dir(repo_root()).stdin(std::process::Stdio::null()).output()?;
     let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
@@ -168,16 +169,45 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             Ok(json!({"deleted": plan.dir, "label": plan.label, "all": all, "freed_bytes": freed, "phones_on_it": plan.devices}))
         })(),
         "sim_pair" => (|| {
-            let w = positional("watch", s(a, "watch").unwrap_or_default())?;
-            let p = positional("phone", s(a, "phone").unwrap_or_default())?;
-            x86sim_nodev("pair", &[w, p]).map(|t| json!({"pair": t}))
+            let p = instance::find(&s(a, "phone").unwrap_or_default()).ok_or_else(|| anyhow::anyhow!("phone: no such device (phones_list)"))?;
+            let (w, id, made) = match s(a, "watch").filter(|w| !w.is_empty()) {
+                Some(w) => {
+                    let w = instance::find(&w).ok_or_else(|| anyhow::anyhow!("watch: no such device (phones_list)"))?;
+                    let id = pairs::pair(&w, &p)?;
+                    (w, id, false)
+                }
+                None => {
+                    let (w, id) = pairs::create_watch_for(&p, None)?;
+                    (w, id, true)
+                }
+            };
+            if a["together"].as_bool() == Some(false) {
+                pairs::set_together(&id, false)?;
+            }
+            let restarted = if a["apply"].as_bool() != Some(false) { pairs::apply(&[&w.udid, &p.udid])? } else { vec![] };
+            Ok(json!({"pair": id, "watch": w.name, "phone": p.name, "watch_created": made, "restarted": restarted}))
         })(),
         "sim_unpair" | "sim_pair_activate" => (|| {
-            let id = positional("pair", s(a, "pair").unwrap_or_default())?;
-            let cmd = if name == "sim_unpair" { "unpair" } else { "pair_activate" };
-            x86sim_nodev(cmd, &[id.clone()]).map(|_| json!({"pair": id, "done": cmd}))
+            let pr = pairs::resolve(&s(a, "pair").unwrap_or_default())?;
+            if name == "sim_unpair" {
+                pairs::unpair(&pr.id)?;
+            } else {
+                pairs::activate(&pr.id)?;
+            }
+            // pair_activate changes the phone's other pairs too: their watches
+            let mut who: Vec<String> = vec![pr.watch.clone(), pr.phone.clone()];
+            who.extend(pairs::list().into_iter().filter(|o| o.phone == pr.phone).map(|o| o.watch));
+            let who: Vec<&str> = who.iter().map(String::as_str).collect();
+            let restarted = if a["apply"].as_bool() != Some(false) { pairs::apply(&who)? } else { vec![] };
+            Ok(json!({"pair": pr.id, "done": if name == "sim_unpair" { "unpair" } else { "pair_activate" }, "restarted": restarted}))
         })(),
-        "sim_pairs" => x86sim_nodev("list", &["pairs".into(), "--json".into()]).and_then(|t| Ok(serde_json::from_str::<Value>(&t)?)),
+        "sim_pair_set" => (|| {
+            let pr = pairs::resolve(&s(a, "pair").unwrap_or_default())?;
+            let on = a["together"].as_bool().ok_or_else(|| anyhow::anyhow!("together: boolean required"))?;
+            pairs::set_together(&pr.id, on)?;
+            Ok(json!({"pair": pr.id, "together": on}))
+        })(),
+        "sim_pairs" => Ok(json!({"pairs": pairs::info()})),
         "sim_diagnose" => (|| {
             let mut v = vec!["-b".to_string()];
             if a["phone"].as_str().or(a["device"].as_str()).is_some_and(|s| !s.is_empty()) {

@@ -24,6 +24,12 @@
 //!   whole phone (Darling, launchd_sim, every app): when /sys/kernel/mm/ksm/run is 1 their identical pages (the same
 //!   runtime, the same translated code) are merged. Turning KSM on needs root: `x86sim pool ksm on` runs the two sudo
 //!   commands in the open (on a terminal only); nothing is ever run with sudo behind the user's back.
+//! - Paired watches (`up N --watch [MODEL]`, a take with `paired_watch`): member "<P>-<n>" gets the watch
+//!   "<P>-<n>-watch", cloned from "<P>-watch-template" (the iPhone's watchOS version, the newest model unless one is
+//!   given) and paired with it (crate::pairs, set to start and stop together). A paired take is a member whose phone and
+//!   watch are both at their home screen; a pool without watches gets one for the member taken (it is leased while its
+//!   watch is made and booted). A reset acts on both: apps uninstalls those installed on either during the lease,
+//!   restart boots both again, erase re-clones both (same folders, same UDIDs: the pair stays).
 use crate::aot::repo_root;
 use crate::instance::{self, Instance};
 use anyhow::{bail, Context, Result};
@@ -35,6 +41,8 @@ use std::process::{Command, Stdio};
 pub const RESETS: [&str; 4] = ["none", "apps", "restart", "erase"];
 pub const DEFAULT_TTL_S: u64 = 1800;
 const DEFAULT_COST_MB: f64 = 1500.0;
+/// a paired watch's share, until measured
+const DEFAULT_WATCH_MB: f64 = 900.0;
 pub const DEFAULT_RESERVE_MB: f64 = 3072.0;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -49,6 +57,9 @@ pub struct Lease {
     pub reset: String,
     /// bundle ids installed when it was taken (reset "apps" removes the others)
     pub apps_at_take: Vec<String>,
+    /// the same for its paired watch
+    #[serde(default)]
+    pub watch_apps_at_take: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -65,14 +76,20 @@ pub struct Member {
     pub worker_start: Option<u64>,
     /// last event (reaped: holder gone, reset failed: ...)
     pub note: String,
+    /// its paired watch's folder (device-a64-pool-1-watch)
+    #[serde(default)]
+    pub watch: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct State {
     pub pool: String,
     pub model: String,
-    /// measured memory of one booted phone (MB), 0 = not yet
+    /// measured memory of one booted phone (MB), 0 = not yet (a member with a watch: both)
     pub cost_mb: f64,
+    /// the model of the members' paired watches ("" = members have none)
+    #[serde(default)]
+    pub watch_model: String,
     pub members: BTreeMap<String, Member>,
 }
 
@@ -158,6 +175,105 @@ fn member_dir(name: &str) -> PathBuf {
     repo_root().join("var").join(format!("device-a64-{name}"))
 }
 
+/// A pool's template (phone or watch): kept for cloning, never offered for pairing
+pub fn is_template(id: &str) -> bool {
+    pools().iter().any(|p| id == format!("device-a64-{}", template_name(p)) || id == format!("device-a64-{}", watch_template_name(p)))
+}
+
+pub fn watch_template_name(pool: &str) -> String {
+    format!("{pool}-watch-template")
+}
+
+/// The paired watch's name for member folder device-a64-<P>-<n>: <P>-<n>-watch
+fn watch_name_of(member_id: &str) -> String {
+    format!("{}-watch", member_id.strip_prefix("device-a64-").unwrap_or(member_id))
+}
+
+/// Gives member `id` (a phone, off or running) its paired watch: the pool's watch template (made and booted once if
+/// needed: the phone's watchOS version, the pool's watch model), a clone of it, and a pair set to go together. Does not
+/// boot it. Returns the watch's folder.
+pub fn ensure_watch(pool: &str, id: &str, log: &mut dyn FnMut(&str)) -> Result<String> {
+    let phone = instance::find(id).with_context(|| format!("{id} vanished"))?;
+    let want = with_state(pool, |st| Ok(st.watch_model.clone()))?;
+    let tname = watch_template_name(pool);
+    let tpl = match instance::find(&format!("device-a64-{tname}")) {
+        Some(t) => t,
+        None => {
+            let rt = crate::pairs::watch_runtime_for(&phone)?;
+            let model = if want.is_empty() || want == "auto" { crate::pairs::watch_model_for(&rt)? } else { want.clone() };
+            log(&format!("creating {tname} ({model})"));
+            let d = crate::sim::create_device(&model, &tname, &rt)?;
+            anyhow::ensure!(d == member_dir(&tname), "device create made {} (expected {})", d.display(), member_dir(&tname).display());
+            instance::load(&d)
+        }
+    };
+    with_state(pool, |st| {
+        if st.watch_model.is_empty() || st.watch_model == "auto" {
+            st.watch_model = tpl.model.clone();
+        }
+        Ok(())
+    })?;
+    anyhow::ensure!(!running(&tpl.id), "{} is running: stop it first (watches are copied from it)", tpl.name);
+    prepare_template(&tpl, log)?;
+    wait_gone(&tpl.dir, 30)?;
+    let wname = watch_name_of(id);
+    if !member_dir(&wname).exists() {
+        let t0 = std::time::Instant::now();
+        clone_phone(&tpl, &wname)?;
+        log(&format!("{wname}: cloned from {} in {:.1} s", tpl.name, t0.elapsed().as_secs_f64()));
+    }
+    let w = instance::find(&format!("device-a64-{wname}")).context("the new watch vanished")?;
+    let pairs = crate::pairs::list();
+    match pairs.iter().find(|p| p.watch == w.udid) {
+        Some(p) if p.phone == phone.udid => {
+            if !p.active {
+                crate::pairs::activate(&p.id)?;
+            }
+            if !p.together {
+                crate::pairs::set_together(&p.id, true)?;
+            }
+        }
+        other => {
+            if let Some(p) = other {
+                crate::pairs::unpair(&p.id)?;
+            }
+            let pid = crate::pairs::pair(&w, &phone)?;
+            log(&format!("{wname} paired with {} (pair {pid})", phone.name));
+        }
+    }
+    with_state(pool, |st| {
+        if let Some(m) = st.members.get_mut(id) {
+            m.watch = Some(w.id.clone());
+        }
+        Ok(())
+    })?;
+    Ok(w.id)
+}
+
+/// Boots member `id` and its watch (if any) and waits for both home screens. A running phone whose pairing changed
+/// since its boot is restarted for it (crate::pairs::apply).
+fn bring_up(id: &str, watch: Option<&str>) -> Result<()> {
+    let dev = repo_root().join("var").join(id);
+    if !running(id) {
+        crate::sim::start(&dev)?;
+    } else {
+        let udids: Vec<String> = std::iter::once(id).chain(watch).filter_map(instance::find).map(|i| i.udid).collect();
+        let u: Vec<&str> = udids.iter().map(String::as_str).collect();
+        if !crate::pairs::apply(&u)?.is_empty() {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+        }
+    }
+    wait_home(id, 900)?;
+    if let Some(w) = watch {
+        // the phone's start started it (pairs: together); one that is still off is started here
+        if !running(w) {
+            crate::sim::start(&repo_root().join("var").join(w))?;
+        }
+        wait_home(w, 900)?;
+    }
+    Ok(())
+}
+
 /// Live state of the pool's phones (state, home) by folder
 fn live() -> BTreeMap<String, instance::Summary> {
     instance::summaries(0).into_iter().map(|s| (s.id.clone(), s)).collect()
@@ -214,9 +330,10 @@ fn pool_bin() -> PathBuf {
 fn spawn_reset(st: &mut State, id: &str, mode: &str, why: &str) -> Result<()> {
     let m = st.members.get_mut(id).context("not a member")?;
     let apps = m.lease.as_ref().map(|l| l.apps_at_take.join(",")).unwrap_or_default();
+    let watch_apps = m.lease.as_ref().map(|l| l.watch_apps_at_take.join(",")).unwrap_or_default();
     let log = std::fs::File::create(dir().join(format!("{}.{id}.reset.log", st.pool)))?;
     let mut cmd = Command::new(pool_bin());
-    cmd.args(["_reset", &st.pool, id, mode, &apps]).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
+    cmd.args(["_reset", &st.pool, id, mode, &apps, &watch_apps]).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
     use std::os::unix::process::CommandExt;
     // SAFETY: setsid in the child before exec: the worker outlives the caller (an MCP server, a CLI)
     unsafe {
@@ -287,7 +404,11 @@ fn measure(st: &State, lv: &BTreeMap<String, instance::Summary>) -> f64 {
         .keys()
         .filter_map(|id| lv.get(id))
         .filter(|s| s.state == "running" && s.home)
-        .map(|s| s.memory_mb + s.gpu_memory_mb.unwrap_or(0.0) / s.gpu_shared_by.unwrap_or(1).max(1) as f64)
+        .map(|s| {
+            let one = |s: &instance::Summary| s.memory_mb + s.gpu_memory_mb.unwrap_or(0.0) / s.gpu_shared_by.unwrap_or(1).max(1) as f64;
+            let w = st.members.get(&s.id).and_then(|m| m.watch.as_ref()).and_then(|w| lv.get(w)).filter(|w| w.state == "running").map(one).unwrap_or(0.0);
+            one(s) + w
+        })
         .collect();
     if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
 }
@@ -485,6 +606,8 @@ pub struct UpOpts {
     pub preset: Option<String>,
     pub reserve_mb: f64,
     pub force: bool,
+    /// give each member a paired watch: Some("") / Some("auto") the newest model for the phone's watchOS, else a model
+    pub watch: Option<String>,
 }
 
 /// Makes the pool N phones big and boots those that are off, one at a time, while memory allows. Returns the
@@ -497,8 +620,14 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
         } else if !o.model.is_empty() && o.model != st.model {
             bail!("pool {pool} is of {} devices (down --delete to change the model)", st.model);
         }
+        if let Some(w) = &o.watch {
+            if st.watch_model.is_empty() || (w != "auto" && !w.is_empty() && *w != st.watch_model && instance::find(&format!("device-a64-{}", watch_template_name(pool))).is_none()) {
+                st.watch_model = if w.is_empty() { "auto".into() } else { w.clone() };
+            }
+        }
         Ok(st.model.clone())
     })?;
+    let with_watches = with_state(pool, |st| Ok(!st.watch_model.is_empty()))?;
     // the template
     let tname = template_name(pool);
     let tpl = match instance::find(&format!("device-a64-{tname}")) {
@@ -532,6 +661,9 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
             st.members.entry(id.clone()).or_insert_with(|| Member { id: id.clone(), state: "free".into(), ..Default::default() });
             Ok(())
         })?;
+        if with_watches {
+            ensure_watch(pool, &id, log)?;
+        }
     }
     // boot those that are off, one at a time, within memory
     opt_in_ksm();
@@ -540,7 +672,8 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
         let id = format!("device-a64-{pool}-{i}");
         let lv = live();
         if lv.get(&id).is_some_and(|s| s.state != "off") {
-            wait_home(&id, 900)?;
+            let watch = with_state(pool, |st| Ok(st.members.get(&id).and_then(|m| m.watch.clone())))?;
+            bring_up(&id, watch.as_deref())?;
             up.push(id);
             continue;
         }
@@ -549,7 +682,7 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
             if m > 0.0 {
                 st.cost_mb = m;
             }
-            Ok(if st.cost_mb > 0.0 { st.cost_mb } else { DEFAULT_COST_MB })
+            Ok(if st.cost_mb > 0.0 { st.cost_mb } else if !st.watch_model.is_empty() { DEFAULT_COST_MB + DEFAULT_WATCH_MB } else { DEFAULT_COST_MB })
         })?;
         let avail = mem_available_mb();
         let reserve = if o.reserve_mb > 0.0 { o.reserve_mb } else { DEFAULT_RESERVE_MB };
@@ -561,9 +694,9 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
             ));
             break;
         }
-        log(&format!("booting {pool}-{i} ({avail:.0} MB available, ~{cost:.0} MB per device)"));
-        crate::sim::start(&member_dir(&format!("{pool}-{i}")))?;
-        wait_home(&id, 900)?;
+        let watch = with_state(pool, |st| Ok(st.members.get(&id).and_then(|m| m.watch.clone())))?;
+        log(&format!("booting {pool}-{i}{} ({avail:.0} MB available, ~{cost:.0} MB per device)", if watch.is_some() { " and its watch" } else { "" }));
+        bring_up(&id, watch.as_deref())?;
         log(&format!("{pool}-{i}: at its home screen"));
         up.push(id);
     }
@@ -600,6 +733,8 @@ pub struct TakeOpts {
     pub reset: String,
     /// wait up to this long for a free phone
     pub wait_s: u64,
+    /// a phone with its paired watch, both booted (a member without one gets one: ensure_watch)
+    pub paired_watch: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -611,9 +746,17 @@ pub struct Taken {
     pub expires: u64,
     pub ttl_s: u64,
     pub reset: String,
+    /// its paired watch's name (paired_watch), released and reset with it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub watch: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub watch_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub watch_path: Option<PathBuf>,
 }
 
-/// Takes a booted, free phone of the pool (atomic across processes)
+/// Takes a booted, free phone of the pool (atomic across processes); with `paired_watch`, one whose paired watch is
+/// booted too (a free phone without one gets one, made and booted while it is held)
 pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
     let reset = if o.reset.is_empty() { "apps".to_string() } else { o.reset.clone() };
     anyhow::ensure!(RESETS.contains(&reset.as_str()), "reset: one of {}", RESETS.join(", "));
@@ -621,14 +764,33 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
     let t0 = std::time::Instant::now();
     loop {
         let lv = live();
+        // a phone whose watch is (re)made here: (member, watch folder known)
+        let mut provision: Option<String> = None;
         let got = with_state(pool, |st| {
             reap(st);
             recycle_hung(st, &lv);
-            let id = st.members.values().find(|m| m.state == "free" && ready(lv.get(&m.id))).map(|m| m.id.clone());
-            let Some(id) = id else {
-                return Ok(None);
+            let free = |m: &&Member| m.state == "free" && ready(lv.get(&m.id));
+            let watch_ready = |m: &Member| m.watch.as_ref().is_some_and(|w| ready(lv.get(w)));
+            let id = if o.paired_watch {
+                st.members.values().filter(free).find(|m| watch_ready(m)).map(|m| m.id.clone())
+            } else {
+                // without a watch asked for: a phone that has none first (its watch stays for paired takes)
+                st.members.values().filter(free).find(|m| m.watch.is_none()).or_else(|| st.members.values().find(|m| free(m))).map(|m| m.id.clone())
+            };
+            let (id, prov) = match id {
+                Some(id) => (id, false),
+                // no free pair: a free phone gets its watch (one that has an off or missing one, else any)
+                None if o.paired_watch => {
+                    let pick = st.members.values().filter(free).find(|m| m.watch.is_some()).or_else(|| st.members.values().find(|m| free(m))).map(|m| m.id.clone());
+                    match pick {
+                        Some(id) => (id, true),
+                        None => return Ok(None),
+                    }
+                }
+                None => return Ok(None),
             };
             let dev = lv[&id].path.clone();
+            let w = st.members[&id].watch.clone();
             let l = Lease {
                 holder: if o.holder.is_empty() { "?".into() } else { o.holder.clone() },
                 holder_pid: o.holder_pid,
@@ -637,15 +799,66 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
                 expires: now() + ttl,
                 reset: reset.clone(),
                 apps_at_take: installed_apps(&dev),
+                watch_apps_at_take: w.as_ref().map(|w| installed_apps(&repo_root().join("var").join(w))).unwrap_or_default(),
             };
             anyhow::ensure!(o.holder_pid.is_none() || l.holder_start.is_some(), "holder pid {} is not running", o.holder_pid.unwrap_or(0));
             let m = st.members.get_mut(&id).unwrap();
             m.state = "leased".into();
-            m.note.clear();
+            m.note = if prov { "leased; its paired watch is being made / booted".into() } else { String::new() };
             let expires = l.expires;
             m.lease = Some(l);
-            Ok(Some(Taken { phone: lv[&id].name.clone(), id: id.clone(), path: dev, expires, ttl_s: ttl, reset: reset.clone() }))
+            if prov {
+                provision = Some(id.clone());
+            }
+            let wi = w.as_ref().and_then(|w| lv.get(w));
+            Ok(Some(Taken {
+                phone: lv[&id].name.clone(),
+                id: id.clone(),
+                path: dev,
+                expires,
+                ttl_s: ttl,
+                reset: reset.clone(),
+                watch: if o.paired_watch { wi.map(|s| s.name.clone()) } else { None },
+                watch_id: if o.paired_watch { w.clone() } else { None },
+                watch_path: if o.paired_watch { wi.map(|s| s.path.clone()) } else { None },
+            }))
         })?;
+        if let (Some(mut t), Some(id)) = (got.clone(), provision) {
+            let r = (|| -> Result<String> {
+                let w = ensure_watch(pool, &id, &mut |s| eprintln!("pool: {s}"))?;
+                bring_up(&id, Some(&w))?;
+                Ok(w)
+            })();
+            match r {
+                Ok(w) => {
+                    let wi = instance::find(&w).context("the watch vanished")?;
+                    with_state(pool, |st| {
+                        if let Some(l) = st.members.get_mut(&id).and_then(|m| m.lease.as_mut()) {
+                            l.watch_apps_at_take = installed_apps(&wi.dir);
+                        }
+                        if let Some(m) = st.members.get_mut(&id) {
+                            m.note.clear();
+                        }
+                        Ok(())
+                    })?;
+                    t.watch = Some(wi.name);
+                    t.watch_id = Some(wi.id);
+                    t.watch_path = Some(wi.dir);
+                    return Ok(t);
+                }
+                Err(e) => {
+                    with_state(pool, |st| {
+                        if let Some(m) = st.members.get_mut(&id) {
+                            m.state = "free".into();
+                            m.lease = None;
+                            m.note = format!("adding its paired watch failed: {e:#}");
+                        }
+                        Ok(())
+                    })?;
+                    return Err(e.context(format!("giving {} its paired watch", t.phone)));
+                }
+            }
+        }
         if let Some(t) = got {
             return Ok(t);
         }
@@ -666,6 +879,10 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
 
 fn member_of(st: &State, phone: &str) -> Result<String> {
     let inst = instance::find(phone).with_context(|| format!("no device {phone:?}"))?;
+    // a member's paired watch names its member (released, renewed together)
+    if let Some(m) = st.members.values().find(|m| m.watch.as_deref() == Some(inst.id.as_str())) {
+        return Ok(m.id.clone());
+    }
     anyhow::ensure!(st.members.contains_key(&inst.id), "{phone} is not in pool {}", st.pool);
     Ok(inst.id)
 }
@@ -702,10 +919,12 @@ pub fn renew(pool: &str, phone: &str, ttl_s: u64) -> Result<u64> {
     })
 }
 
-/// The reset worker (`x86sim-pool _reset`): runs detached, then the member is free again (reap sees the worker gone)
-pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String]) -> Result<()> {
+/// The reset worker (`x86sim-pool _reset`): runs detached, then the member is free again (reap sees the worker gone).
+/// A member with a paired watch: the watch is reset the same way.
+pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String], watch_apps_at_take: &[String]) -> Result<()> {
     opt_in_ksm();
     let inst = instance::find(id).context("device vanished")?;
+    let watch = with_state(pool, |st| Ok(st.members.get(id).and_then(|m| m.watch.clone())))?.and_then(|w| instance::find(&w));
     let say = |s: &str| println!("[{}] {id}: {s}", now());
     // a phone whose SpringBoard stopped answering is restarted whatever the mode: uninstalling and Home need it
     let hung = instance::summaries(0).into_iter().any(|s| s.id == id && s.hung);
@@ -713,57 +932,74 @@ pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String]) -
         say("SpringBoard does not answer: restarting");
     }
     let mode = if hung && mode == "apps" { "restart" } else { mode };
+    // the apps installed on a device during the lease go (it is running)
+    let uninstall_new = |d: &Instance, before: &[String]| {
+        let now_apps = installed_apps(&d.dir);
+        for a in now_apps.iter().filter(|a| !before.contains(a)) {
+            match crate::apps::uninstall(d, a) {
+                Ok(_) => say(&format!("{}: uninstalled {a}", d.name)),
+                Err(e) => say(&format!("{}: uninstall {a}: {e:#}", d.name)),
+            }
+        }
+        crate::hid::Hid::new(&d.sock).press_for("home", 100);
+    };
     match mode {
         "apps" => {
-            let now_apps = installed_apps(&inst.dir);
-            let new: Vec<&String> = now_apps.iter().filter(|a| !apps_at_take.contains(a)).collect();
-            if running(id) {
-                for a in &new {
-                    match crate::apps::uninstall(&inst, a) {
-                        Ok(_) => say(&format!("uninstalled {a}")),
-                        Err(e) => say(&format!("uninstall {a}: {e:#}")),
-                    }
-                }
-                crate::hid::Hid::new(&inst.sock).press_for("home", 100);
-                say("home");
-            } else if !new.is_empty() {
-                say("off: apps left; restarting instead");
-                crate::sim::start(&inst.dir)?;
-                wait_home(id, 900)?;
-                for a in &new {
-                    let _ = crate::apps::uninstall(&inst, a);
-                }
+            let new_on = |d: &Instance, before: &[String]| installed_apps(&d.dir).iter().any(|a| !before.contains(a));
+            let off = !running(id) || watch.as_ref().is_some_and(|w| !running(&w.id));
+            if off && (new_on(&inst, apps_at_take) || watch.as_ref().is_some_and(|w| new_on(w, watch_apps_at_take))) {
+                say("off: apps left; booting instead");
+                bring_up(id, watch.as_ref().map(|w| w.id.as_str()))?;
             }
+            if running(id) {
+                uninstall_new(&inst, apps_at_take);
+            }
+            if let Some(w) = watch.as_ref().filter(|w| running(&w.id)) {
+                uninstall_new(w, watch_apps_at_take);
+            }
+            say("home");
         }
         "restart" => {
             crate::sim::restart(&inst.dir)?;
+            if let Some(w) = &watch {
+                crate::sim::restart(&w.dir)?;
+            }
             std::thread::sleep(std::time::Duration::from_secs(5));
-            wait_home(id, 900)?;
+            bring_up(id, watch.as_ref().map(|w| w.id.as_str()))?;
             say("restarted");
         }
         "erase" => {
             let tpl = instance::find(&format!("device-a64-{}", template_name(pool))).context("the pool's template is gone")?;
-            if running(id) {
-                crate::sim::stop(&inst.dir)?;
-            }
-            for _ in 0..60 {
-                if !running(id) {
-                    break;
+            let wtpl = match &watch {
+                Some(_) => Some(instance::find(&format!("device-a64-{}", watch_template_name(pool))).context("the pool's watch template is gone")?),
+                None => None,
+            };
+            let devs: Vec<&Instance> = std::iter::once(&inst).chain(watch.as_ref()).collect();
+            // the phone's stop also stops its watch (pairs: together); one still up is stopped after it
+            for d in &devs {
+                if running(&d.id) {
+                    crate::sim::stop(&d.dir)?;
                 }
-                std::thread::sleep(std::time::Duration::from_secs(1));
+                for _ in 0..60 {
+                    if !running(&d.id) {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(1));
+                }
+                anyhow::ensure!(!running(&d.id), "{} did not stop", d.id);
+                wait_gone(&d.dir, 90)?;
             }
-            anyhow::ensure!(!running(id), "{id} did not stop");
-            wait_gone(&inst.dir, 90)?;
-            let name = inst.id.strip_prefix("device-a64-").unwrap_or(&inst.id).to_string();
-            std::fs::remove_dir_all(&inst.dir)?;
-            clone_phone(&tpl, &name)?;
-            crate::sim::start(&member_dir(&name))?;
-            wait_home(id, 900)?;
+            // the same folders again: the same UDIDs (mksimdevice), so the pair still names them
+            for (d, t) in std::iter::once((&inst, &tpl)).chain(watch.as_ref().zip(wtpl.as_ref())) {
+                let name = d.id.strip_prefix("device-a64-").unwrap_or(&d.id).to_string();
+                std::fs::remove_dir_all(&d.dir)?;
+                clone_phone(t, &name)?;
+            }
+            bring_up(id, watch.as_ref().map(|w| w.id.as_str()))?;
             say("erased (fresh clone of the template) and booted");
         }
         _ => {}
     }
-    let _ = pool;
     Ok(())
 }
 
@@ -787,6 +1023,18 @@ pub struct MemberStatus {
     pub expires_in_s: Option<i64>,
     pub reset: Option<String>,
     pub note: String,
+    /// its paired watch, if it has one
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub watch: Option<WatchStatus>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct WatchStatus {
+    pub phone: String,
+    pub id: String,
+    pub ready: bool,
+    pub phase: String,
+    pub memory_mb: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -794,7 +1042,11 @@ pub struct PoolStatus {
     pub pool: String,
     pub model: String,
     pub template: Option<String>,
+    /// the members' paired watch model ("" = no watches)
+    pub watch_model: String,
     pub members: Vec<MemberStatus>,
+    /// members whose phone and paired watch are both free and ready (phone_take paired_watch)
+    pub free_pairs: usize,
     pub free: usize,
     pub cost_mb: f64,
     pub mem_available_mb: f64,
@@ -834,6 +1086,16 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
                 expires_in_s: m.lease.as_ref().map(|l| l.expires as i64 - t),
                 reset: m.lease.as_ref().map(|l| l.reset.clone()),
                 note: m.note.clone(),
+                watch: m.watch.as_ref().map(|w| {
+                    let s = lv.get(w);
+                    WatchStatus {
+                        phone: s.map(|s| s.name.clone()).unwrap_or_else(|| w.clone()),
+                        id: w.clone(),
+                        ready: ready(s),
+                        phase: s.map(|s| s.state.clone()).unwrap_or_else(|| "missing".into()),
+                        memory_mb: s.map(|s| s.memory_mb).unwrap_or(0.0),
+                    }
+                }),
             }
         })
         .collect();
@@ -843,7 +1105,9 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
         pool: pool.into(),
         model: st.model.clone(),
         template: instance::find(&format!("device-a64-{}", template_name(pool))).map(|t| t.name),
+        watch_model: st.watch_model.clone(),
         free: members.iter().filter(|m| m.state == "free" && m.ready).count(),
+        free_pairs: members.iter().filter(|m| m.state == "free" && m.ready && m.watch.as_ref().is_some_and(|w| w.ready)).count(),
         members,
         cost_mb: (cost * 10.0).round() / 10.0,
         mem_available_mb: avail.round(),
@@ -885,10 +1149,21 @@ pub fn down(pool: &str, delete: bool, force: bool, log: &mut dyn FnMut(&str)) ->
             log(&format!("stopping {id}"));
             crate::sim::stop(&repo_root().join("var").join(id))?;
         }
+        if let Some(w) = st.members[id].watch.as_ref().filter(|w| running(w)) {
+            log(&format!("stopping {w}"));
+            crate::sim::stop(&repo_root().join("var").join(w))?;
+        }
     }
     if delete {
         let mut ids: Vec<String> = st.members.keys().cloned().collect();
+        ids.extend(st.members.values().filter_map(|m| m.watch.clone()));
         ids.push(format!("device-a64-{}", template_name(pool)));
+        ids.push(format!("device-a64-{}", watch_template_name(pool)));
+        // the members' pairs go with them
+        let udids: Vec<String> = ids.iter().filter_map(|i| instance::find(i)).map(|i| i.udid).collect();
+        for p in crate::pairs::list().into_iter().filter(|p| udids.contains(&p.watch) || udids.contains(&p.phone)) {
+            crate::pairs::unpair(&p.id)?;
+        }
         let mut mon = instance::Monitor::default();
         for id in ids {
             let Some(inst) = instance::find(&id) else { continue };

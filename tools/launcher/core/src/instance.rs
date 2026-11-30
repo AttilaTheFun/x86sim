@@ -763,7 +763,26 @@ fn shared_mtlvk(inst: &Instance, others: &[Status], gpu: &str) -> Option<PathBuf
 }
 
 /// Boots a phone in its own prefix / state dir / ring. `others`: the current statuses (to share a running mtlvk).
+/// A device of a pair set to go together (crate::pairs) also boots its partner when that one is off, sharing this
+/// boot's GPU helper.
 pub fn start(inst: &Instance, others: &[Status]) -> Result<u32> {
+    let pid = start_one(inst, others, None)?;
+    if let Some(p) = crate::pairs::together_partner(inst) {
+        let st = Monitor::default().poll(std::slice::from_ref(&p));
+        if st.first().is_none_or(|s| s.phase == Phase::Off) && p.runtime_present && p.unavailable.is_none() {
+            let (a, b) = (load_settings(&inst.dir), load_settings(&p.dir));
+            // the same GPU wanted: the partner's boot waits for this one's helper and shares it (boot-a64.sh
+            // A64_MTLVK_WAIT), unless this boot itself shares a running one (then the partner finds that one too)
+            let wait = (a.gpu == b.gpu && a.share_mtlvk && b.share_mtlvk && a.metal != "0").then(|| inst.state_dir.clone());
+            if let Err(e) = start_one(&p, others, wait.as_deref()) {
+                eprintln!("x86sim: starting {} with {}: {e:#}", p.name, inst.name);
+            }
+        }
+    }
+    Ok(pid)
+}
+
+fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>) -> Result<u32> {
     anyhow::ensure!(inst.runtime_present, "{} is not downloaded", inst.ios);
     if let Some(why) = &inst.unavailable {
         anyhow::bail!("{} is unavailable: {why}", inst.name);
@@ -798,6 +817,8 @@ pub fn start(inst: &Instance, others: &[Status]) -> Result<u32> {
     if s.share_mtlvk && s.metal != "0" {
         if let Some(sock) = shared_mtlvk(inst, others, &s.gpu) {
             cmd.env("A64_MTLVK_SOCKET", sock);
+        } else if let Some(w) = mtlvk_wait {
+            cmd.env("A64_MTLVK_WAIT", w);
         }
     }
     Ok(cmd.spawn().context("starting boot-a64.sh")?.id())
@@ -807,12 +828,30 @@ pub fn start(inst: &Instance, others: &[Status]) -> Result<u32> {
 /// phone shares it, and the one it shared if it was that one's last client (an mtlvk lives as long as its clients,
 /// whichever phone started it). boot-a64.sh's A64_STOP_ONLY stops the container only, so every Stop left a ~370 MB
 /// mtlvk behind. A restart keeps it (`restart`).
+/// A device of a pair set to go together (crate::pairs) stops its running partner too, side by side.
 pub fn stop(inst: &Instance, st: Option<&Status>) -> Result<()> {
+    let partner = crate::pairs::together_partner(inst).and_then(|p| {
+        let s = Monitor::default().poll(std::slice::from_ref(&p)).into_iter().next();
+        s.filter(|s| s.phase != Phase::Off).map(|s| (p, s))
+    });
+    let other = partner.map(|(p, s)| {
+        std::thread::spawn(move || {
+            let r = stop_container(&p, Some(&s));
+            stop_gpu_helper(&s.state_dir);
+            r
+        })
+    });
     let state_dir = st.map(|s| s.state_dir.clone()).unwrap_or_else(|| inst.state_dir.clone());
-    stop_container(inst, st)?;
+    let r = stop_container(inst, st);
+    // after the partner's stop: its darlingserver, while still up, counts as a user of the helper it shares
+    if let Some(t) = other {
+        if let Ok(Err(e)) = t.join() {
+            eprintln!("x86sim: stopping {}'s paired device: {e:#}", inst.name);
+        }
+    }
     stop_gpu_helper(&state_dir);
     stop_gpu_helpers();
-    Ok(())
+    r
 }
 
 /// Ends the mtlvks of all phones' state dirs that no running container uses, sparing one started in the last 2 min (a
@@ -1024,6 +1063,12 @@ pub fn delete(inst: &Instance, st: Option<&Status>) -> Result<()> {
     for p in &plan {
         let r = if p.symlink_metadata().is_ok_and(|m| m.is_dir()) { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) };
         r.with_context(|| format!("removing {}", p.display()))?;
+    }
+    // its watch / iPhone pairs go with it (as Xcode drops a deleted simulator's pairs)
+    for p in crate::pairs::list().into_iter().filter(|p| !inst.udid.is_empty() && p.peer_of(&inst.udid).is_some()) {
+        if let Err(e) = crate::pairs::unpair(&p.id) {
+            eprintln!("x86sim: removing {}'s pair {}: {e:#}", inst.name, p.id);
+        }
     }
     Ok(())
 }

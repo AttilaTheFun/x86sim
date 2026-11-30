@@ -221,7 +221,9 @@ def runtime_climb_depth():
 
 
 def main():
-    device = os.path.abspath(sys.argv[1])
+    # resolved, as boot-a64.sh resolves A64_DEVICE: the UDID comes from this path, and a device made through a symlinked
+    # var/ (a pool clone, a worktree's root) got another UDID at its first boot (a pair made before it named the old one)
+    device = os.path.realpath(sys.argv[1])
     jobs = sys.argv[2:]
     udid = str(uuid.uuid5(uuid.NAMESPACE_URL, device)).upper()
     data = device + "/data"

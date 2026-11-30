@@ -357,9 +357,13 @@ impl Viewer {
                 p.rect_filled(screen, radius, pal().well);
                 if !placeholder.is_empty() {
                     let fs = if mode == FULL { T_LG } else { T_SMALL };
-                    let ic = if placeholder == "Off" { icon::POWER } else { icon::CIRCLE_NOTCH };
-                    p.text(screen.center() - egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, ic, ifont(fs * 1.6), pal().ink_3);
-                    p.text(screen.center() + egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, placeholder, font_m(fs), pal().ink_3);
+                    // "Off" is the word alone, as on the web page; a wait gets its spinner glyph above it
+                    if placeholder == "Off" {
+                        p.text(screen.center(), egui::Align2::CENTER_CENTER, placeholder, font_m(fs), pal().ink_3);
+                    } else {
+                        p.text(screen.center() - egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, icon::CIRCLE_NOTCH, ifont(fs * 1.6), pal().ink_3);
+                        p.text(screen.center() + egui::vec2(0.0, fs * 0.9), egui::Align2::CENTER_CENTER, placeholder, font_m(fs), pal().ink_3);
+                    }
                 }
             }
         }
@@ -371,6 +375,27 @@ impl Viewer {
             }
         }
         rect
+    }
+
+    /// A small picture of the screen `h` points high (the hub's pool rows): the texture the device's card already
+    /// streams, never a stream of its own (its size would change the card's); the well while there is none
+    pub fn peek(&self, ui: &mut egui::Ui, h: f32, live: bool) -> egui::Response {
+        let (sw, sh) = (self.screen.0.max(1) as f32, self.screen.1.max(1) as f32);
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2((h * sw / sh).round(), h), egui::Sense::click());
+        let screen = rect.shrink(2.0);
+        let radius = (screen.size().min_elem() * self.corner).max(2.0);
+        let p = ui.painter();
+        p.rect_filled(rect, radius + 2.0, pal().bezel);
+        p.rect_stroke(rect, radius + 2.0, egui::Stroke::new(1.0_f32, pal().border_strong), egui::StrokeKind::Inside);
+        match (&self.tex, live) {
+            (Some(t), true) => {
+                egui::Image::new(egui::load::SizedTexture::new(t.id(), screen.size())).corner_radius(radius).paint_at(ui, screen);
+            }
+            _ => {
+                p.rect_filled(screen, radius, pal().well);
+            }
+        }
+        resp
     }
 
     /// Inputs 2: pointer capture on or off (off takes the iPad's mouse away again, as Apple's simulator does)
