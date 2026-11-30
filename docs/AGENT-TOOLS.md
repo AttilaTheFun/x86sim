@@ -163,12 +163,28 @@ else the configured one. Erase, clone and keychain reset need it.
 | Accessibility Inspector | `ax_inspect`, `ax_audit`, `ax_action` |
 | Hardware | `sim_button`, `sim_crown`, `sim_fold`, `sim_shake`, `sim_orientation`, `sim_biometric`, `sim_gamepad`, `sim_pointer`, `sim_system`, `sim_keyboard`, `sim_memory_warning` |
 | Device services (as simctl) | `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia` |
-| Watch pairing (as simctl) | `sim_pair` (watch, phone: the pair's UUID), `sim_unpair`, `sim_pair_activate`, `sim_pairs` (simctl list pairs) |
+| Watch pairing (as simctl) | `sim_pair` (phone, watch: the pair's UUID; no watch: a new one made for the phone; booted devices restart to pair unless `apply=false`; `together`), `sim_unpair`, `sim_pair_activate` (pair: its UUID or a device of it), `sim_pair_set` (together: start / stop both, default on), `sim_pairs` (simctl list pairs, plus together and restart_pending) |
 | Settings (as simctl) | `sim_ui`, `sim_status_bar`, `sim_pasteboard`, `sim_keychain_reset`, `sim_locale`, `sim_timezone`, `sim_fidelity`, `sim_gpu`, `sim_translator`, `sim_erase`, `sim_clone` |
 | Capture | `sim_screenshot` (a PNG file), `sim_record_video` |
-| Pool | `pool_status`, `phone_take`, `phone_release` |
+| Pool | `pool_status`, `phone_take` (`paired_watch: true`: an iPhone and its paired watch, both booted; answers `watch`), `phone_release` (the watch goes back with its phone) |
 | Sharing | `share_start`, `share_stop`, `share_status`, `share_link` (they return the URLs) |
 | Web content | `web_targets`, `web_eval`, `web_console`, `web_dom`, `web_network` (Safari's pages and inspectable WKWebViews, see [Web Inspector](DEBUGGING.md#web-inspector)) |
 | Develop | `dev_status`, `dev_setup`, `dev_setup_cancel`, `dev_new`, `dev_projects`, `dev_build`, `dev_run`, `dev_test`, `dev_reload`, `dev_device`, `dev_ship`, `dev_convert` |
 
-111 tools in all (`tools/list` of `x86sim-mcp`, with the watch pairing tools).
+112 tools in all (`tools/list` of `x86sim-mcp`, with the watch pairing tools).
+
+### A WatchConnectivity app end to end
+
+```
+phone_take {paired_watch: true}            -> {phone: "pool-1", watch: "pool-1-watch", ...}
+app_install {phone: "pool-1", path: "MyApp.app"}   # the iPhone app with its watch app in Watch/
+app_launch {phone: "pool-1", bundle_id: "com.example.myapp"}
+app_launch {phone: "pool-1-watch", bundle_id: "com.example.myapp.watchkitapp"}
+app_logs {phone: "pool-1", bundle_id: ...}  and  app_logs {phone: "pool-1-watch", bundle_id: ...}
+phone_release {phone: "pool-1"}            # both are reset and free again
+```
+
+The watch app reaches the watch from the iPhone app (appconduitd), as on a paired Apple simulator. A pool without
+watches gets one made for the phone taken (its iOS version's watchOS, the newest model; the first time boots the
+pool's watch template once: minutes). Outside a pool: `sim_pair {phone}` makes and pairs a watch; starting either
+device of a pair starts the other (`sim_pair_set together=false` to keep them apart).

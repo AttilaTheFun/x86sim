@@ -236,12 +236,13 @@ function dashboard() {
     const st = h("div", { class: "meta state" });
     const stats = h("div", { class: "meta dstats" });
     const row = h("div", { class: "row" });
+    const pairEl = h("span", { class: "pairtag", hidden: true });
     const list = pref.view === "list";
     // the GUI's card: the screen, then a dot, the name and the one action, then model and load
     const el = list
-      ? h("div", { class: "drow" }, thumb, h("div", { class: "dinfo" }, h("div", { class: "cname" }, dot, title), meta), st, stats, row)
-      : h("div", { class: "card" }, thumb, h("div", { class: "cfoot" }, h("div", { class: "cname" }, dot, title, row), meta, stats));
-    return { el, scr, thumb, title, meta, dot, st, stats, row, img: h("img", { alt: "" }), loading: false, open };
+      ? h("div", { class: "drow" }, thumb, h("div", { class: "dinfo" }, h("div", { class: "cname" }, dot, title, pairEl), meta), st, stats, row)
+      : h("div", { class: "card" }, thumb, h("div", { class: "cfoot" }, h("div", { class: "cname" }, dot, title, pairEl, row), meta, stats));
+    return { el, scr, thumb, title, meta, dot, st, stats, row, pairEl, img: h("img", { alt: "" }), loading: false, open };
   }
 
   function update(c, p) {
@@ -249,6 +250,16 @@ function dashboard() {
     c.title.title = p.name;
     c.meta.textContent = `${p.model} · ${p.os}`;
     c.meta.title = c.meta.textContent;
+    // paired: the partner's name as a badge (the active pair's; a phone's inactive pairs counted in the tooltip)
+    const pk = JSON.stringify([p.pair, (p.pairs || []).length, p.pair_pending]);
+    if (c.pairEl.dataset.k !== pk) {
+      c.pairEl.dataset.k = pk;
+      const n = (p.pairs || []).length;
+      c.pairEl.hidden = !n;
+      c.pairEl.className = "pairtag" + (p.pair_pending ? " pend" : "");
+      c.pairEl.textContent = p.pair ? "⇄ " + p.pair.peer_name : n ? "⇄ Inactive" : "";
+      c.pairEl.title = (p.pair ? `Paired with ${p.pair.peer_name}` : "Paired, not active") + (n > 1 ? ` · ${n} pairs` : "") + (p.pair_pending ? " · restart pending" : "");
+    }
     if (Array.isArray(p.screen) && p.screen[0] > 0 && p.screen[1] > 0) {
       c.scr.style.setProperty("--arn", String(p.screen[0] / p.screen[1]));
       // the device type's corner radius (a fraction of the upright width) as a fraction of the drawn width
@@ -409,9 +420,20 @@ function phoneView(id) {
     if (!w) return;
     // the stage's padding and the bezel drawn around the canvas (app.css) on both sides
     const r = stage.getBoundingClientRect(), m = innerWidth <= 760 ? 28 : 64;
-    // the tool column beside the screen takes its width and the gap
-    const tw = tools.offsetWidth ? tools.offsetWidth + 14 : 0;
-    const s = Math.min((r.width - m - tw) / w, (r.height - m) / hh);
+    // the tool column beside the screen takes its width and the gap, the paired device beside it too
+    const tw = (tools.offsetWidth ? tools.offsetWidth + 14 : 0) + (pv && pv.el.offsetWidth ? pv.el.offsetWidth + 14 : 0);
+    let s = Math.min((r.width - m - tw) / w, (r.height - m) / hh);
+    // a pair at one scale (points of the device per CSS pixel), as the two devices side by side: the watch
+    // watch-sized beside its iPhone, whichever page it is
+    if (pv && Array.isArray(info?.pt) && Array.isArray(pv.pt())) {
+      let me = info.pt;
+      if ((w > hh) !== (me[0] > me[1])) me = [me[1], me[0]];
+      const ot = pv.pt(), extra = pv.extra();
+      const rw = r.width - m - (tools.offsetWidth ? tools.offsetWidth + 14 : 0) - 14 - extra[0];
+      const k = Math.max(0.05, Math.min(rw / (me[0] + ot[0]), (r.height - m) / me[1], (r.height - m - extra[1]) / ot[1]));
+      pv.setCanvas(ot[0] * k, ot[1] * k);
+      s = k * me[0] / w;
+    }
     const cw = Math.max(50, Math.floor(w * s)), ch = Math.max(50, Math.floor(hh * s));
     canvas.style.width = cw + "px";
     canvas.style.height = ch + "px";
@@ -429,7 +451,8 @@ function phoneView(id) {
     // the picture's shape as it arrives (a turned device is wide), else the screen's
     const scr = info?.screen || [1206, 2622];
     const aspect = fw && fh ? fw / fh : scr[0] / scr[1];
-    const css = Math.min(r.width - 24, (r.height - 24) * aspect) * (window.devicePixelRatio || 1);
+    const pw = pv && pv.el.offsetWidth ? pv.el.offsetWidth + 14 : 0;
+    const css = Math.min(r.width - 24 - pw, (r.height - 24) * aspect) * (window.devicePixelRatio || 1);
     const cap = [540, 900, 1400][quality];
     // the 3D phone: the inner screen spans about the area's width
     if (duo) return Math.max(240, Math.min(cap, Math.round(r.width * (window.devicePixelRatio || 1) / 16) * 16));
@@ -811,6 +834,9 @@ function phoneView(id) {
       keyHold(0x50, "◀", "Left"), keyHold(0x28, "●", "Select"), keyHold(0x4f, "▶", "Right"),
       h("span"), keyHold(0x51, "▼", "Down"), h("span")), true));
     if (control && p === "ios" && info.two_screens) parts.push(fold("hinge", "Hinge", hingePanel(), true));
+    // the watch / iPhone pairing (core pairs.rs), for links that drive every device
+    pairBox = null;
+    if (control && !ME.phone && info.pairable) { pairBox = h("div", { class: "pairbox" }); pairFold = fold("pair", "Pair", pairBox, true); parts.push(pairFold); lastPairKey = ""; }
     if (pan) parts.push(pan.features, pan.gpu, pan.logs);
     // the Network section (netpanel.js): an app's requests, control links only
     if (control && p === "ios" && window.NETPANEL) { if (!netp) netp = NETPANEL.attach({ id, api, h, toast, copy, name: info.name || id }); parts.push(netp.panel); }
@@ -895,7 +921,8 @@ function phoneView(id) {
   function head() {
     const d = info || {};
     const state = d.state || (lastState.running === false ? "off" : lastState.running ? "running" : "");
-    const k = [d.name, d.model, d.os, state, control, needsRestart].join("|");
+    const pairPend = !!d.pair_pending;
+    const k = [d.name, d.model, d.os, state, control, needsRestart, pairPend].join("|");
     if (k === lastHead) return;
     lastHead = k;
     $("#crumb").replaceChildren(h("a", { class: "back", href: "#/", title: "All devices" }, "‹ ", h("span", { class: "lbl", text: "Devices" })), h("span", { class: "sep", text: "/" }),
@@ -903,7 +930,9 @@ function phoneView(id) {
     const running = state === "running" || state === "starting";
     const acts = [];
     if (control && state === "off" && d.installed !== false) acts.push(h("button", { class: "btn small good", type: "button", text: "Start", onclick: (e) => power(e, "start") }));
-    if (control && state === "running") acts.push(h("button", { class: "btn small" + (needsRestart ? " primary" : ""), type: "button", text: needsRestart ? "Restart to apply" : "Restart",
+    if (control && state === "running" && pairPend && !ME.phone) acts.push(h("button", { class: "btn small primary", type: "button", text: "Restart to apply",
+      title: "Pairing changed since this device started", onclick: (e) => pairAct(e, "pair_apply", {}) }));
+    else if (control && state === "running") acts.push(h("button", { class: "btn small" + (needsRestart ? " primary" : ""), type: "button", text: needsRestart ? "Restart to apply" : "Restart",
       title: needsRestart ? "Feature or start settings changed since this device started" : "Stop and start again", onclick: restart }));
     if (control && running) acts.push(h("button", { class: "btn small danger", type: "button", text: "Stop", onclick: (e) => power(e, "stop") }));
     $("#acts").replaceChildren(...acts);
@@ -1006,10 +1035,71 @@ function phoneView(id) {
   }
   function updateSide() {
     head();
+    syncPair();
+  }
+  // --- the paired device (pairview.js) beside the screen, and the Pair fold
+  let pv = null, pairBox = null, pairFold = null, lastPairKey = "", allPhones = [];
+  function syncPair() {
+    // the Pair fold needs the device list's facts (pairable): the side panel is built again once they are in
+    if (!pairBox && control && !ME.phone && info?.pairable && side.childElementCount) { buildSide(); return; }
+    const peerId = info?.pair?.peer;
+    const peer = peerId && allPhones.find((x) => x.id === peerId);
+    if (peer && window.PAIRVIEW) {
+      if (!pv) {
+        pv = PAIRVIEW.attach({ partner: peer, h, withToken, control, token: TOKEN, maxHeight: () => stage.getBoundingClientRect().height * (peer.platform === "watchos" ? 0.42 : 0.7) });
+        // a watch at the phone's left, a phone at the watch's right
+        if (peer.platform === "watchos") stage.prepend(pv.el); else stage.append(pv.el);
+        fit();
+      } else pv.set(peer);
+    } else if (pv) { pv.close(); pv.el.remove(); pv = null; fit(); }
+    fillPair();
+  }
+  async function pairAct(e, act, body) {
+    if (e && e.target) e.target.disabled = true;
+    try {
+      const r = await api(`/api/phones/${encodeURIComponent(id)}/${act}`, body);
+      toast(r.restarting && r.restarting.length ? "Restarting " + r.restarting.join(", ") + "…" : act === "pair" ? "Paired" : act === "unpair" ? "Unpaired" : "Done");
+    } catch (err) { toast(err.message); }
+    if (e && e.target) e.target.disabled = false;
+    lastPairKey = "";
+    poll();
+  }
+  function fillPair() {
+    if (!pairBox) return;
+    const d = info || {}, mine = d.pairs || [];
+    const isWatch = d.platform === "watchos";
+    const free = isWatch ? allPhones.filter((x) => x.platform === "ios" && x.pairable) : allPhones.filter((x) => x.platform === "watchos" && !(x.pairs || []).length);
+    const key = JSON.stringify([mine, d.pair_pending, d.state, free.map((x) => x.id + x.name)]);
+    if (key === lastPairKey) return;
+    lastPairKey = key;
+    if (pairFold) pairFold.sum.textContent = d.pair ? d.pair.peer_name : mine.length ? "Inactive" : "";
+    const rows = mine.map((pr) => h("div", { class: "pairrow" },
+      pr.peer ? h("a", { class: "pairpeer", href: "#/phone/" + encodeURIComponent(pr.peer), text: pr.peer_name, title: pr.id }) : h("span", { class: "pairpeer muted", text: pr.peer_name, title: pr.id }),
+      h("span", { class: "badge" + (pr.active ? " running" : ""), title: pr.active ? "The iPhone's active pair" : "Not the iPhone's active pair" }, pr.active ? "Active" : "Inactive"),
+      h("span", { class: "grow" }),
+      !pr.active ? h("button", { class: "btn small", type: "button", text: "Make active", onclick: (e) => pairAct(e, "pair_activate", { pair: pr.id }) }) : null,
+      h("label", { class: "pairtog", title: "Start and stop both devices together" },
+        h("input", { type: "checkbox", checked: pr.together, onchange: (e) => pairAct(e, "pair_set", { pair: pr.id, together: e.target.checked }) }), "Together"),
+      h("button", { class: "btn small danger", type: "button", text: "Unpair", onclick: (e) => pairAct(e, "unpair", { pair: pr.id }) })));
+    const out = [...rows];
+    if (d.pair_pending && d.state === "running") out.push(h("div", { class: "btns" }, h("span", { class: "badge starting", title: "Pairing changed since this device started" }, "Restart pending"),
+      h("button", { class: "btn small primary", type: "button", text: "Restart to apply", onclick: (e) => pairAct(e, "pair_apply", {}) })));
+    // a watch is in one pair at most; a phone takes more (one active)
+    if (!(isWatch && mine.length)) {
+      const sel = h("select", { "aria-label": isWatch ? "iPhone" : "Watch" },
+        ...(isWatch ? [] : [h("option", { value: "new", text: "New watch" })]),
+        ...free.map((x) => h("option", { value: x.id, text: x.name, title: `${x.model} · ${x.os}` })));
+      const go = h("button", { class: "btn small primary", type: "button", text: "Pair", disabled: isWatch && !free.length,
+        title: isWatch ? "Pair with this iPhone" : "Pair a watch (New watch: one made for this iPhone)",
+        onclick: (e) => pairAct(e, "pair", isWatch ? { phone: sel.value } : { watch: sel.value }) });
+      out.push(h("div", { class: "btns pairnew" }, sel, go));
+    }
+    pairBox.replaceChildren(...out);
   }
   async function poll() {
     try {
       const ps = await api("/api/phones");
+      allPhones = ps;
       const p = ps.find((x) => x.id === id || x.name === id);
       if (p && alive) { info = { ...info, ...p }; updateSide(); }
     } catch {}
@@ -1260,7 +1350,7 @@ function phoneView(id) {
   let lastW = 0;
   // against the width the socket asked for too: the first connect, before the phone's shape (or its 3D view) was known
   const sizeIv = setInterval(() => { const w = wantWidth(); if ((lastW && Math.abs(w - lastW) / lastW > 0.33) || (connW && Math.abs(w - connW) / connW > 0.33)) connect(); lastW = w; }, 2000);
-  api("/api/phones").then((ps) => { const p = ps.find((x) => x.id === id || x.name === id); if (p) { info = { ...p, ...info }; lastW = wantWidth(); fit(); updateSide(); } }).catch(() => {});
+  api("/api/phones").then((ps) => { allPhones = ps; const p = ps.find((x) => x.id === id || x.name === id); if (p) { info = { ...p, ...info, pair: p.pair, pairs: p.pairs, pair_pending: p.pair_pending }; lastW = wantWidth(); fit(); updateSide(); } }).catch(() => {});
   const pollIv = setInterval(poll, 3000);
   return () => {
     alive = false;
@@ -1275,6 +1365,7 @@ function phoneView(id) {
     if (ws) { ws.onclose = null; ws.close(); }
     if (dec && dec.state !== "closed") try { dec.close(); } catch {}
     if (duo) duo.close();
+    if (pv) pv.close();
     clearInterval(statIv); clearInterval(sizeIv); clearInterval(pollIv); ro.disconnect();
     $("#acts").replaceChildren();
     document.removeEventListener("paste", onPaste);
@@ -1296,7 +1387,8 @@ async function openShare(phone) {
   const sel = $("#linkPhone");
   try {
     sharePhones = await api("/api/phones");
-    sel.replaceChildren(h("option", { value: "", text: "Every device" }), ...sharePhones.map((p) => h("option", { value: p.id, text: p.name, selected: p.id === phone })));
+    sel.replaceChildren(h("option", { value: "", text: "Every device" }), ...sharePhones.map((p) => h("option", { value: p.id, text: p.pair ? `${p.name} + ${p.pair.peer_name}` : p.name, selected: p.id === phone,
+      title: p.pair ? "The link shows both paired devices" : "" })));
   } catch {}
   const out = $("#linkOut");
   out.hidden = true;

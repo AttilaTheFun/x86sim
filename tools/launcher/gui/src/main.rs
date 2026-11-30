@@ -13,6 +13,7 @@ mod global;
 mod home;
 mod net_ui;
 mod omarchy;
+mod pairs_ui;
 mod phone;
 mod pool;
 mod remote;
@@ -158,6 +159,8 @@ pub struct App {
     pub quit_confirm: bool,
     /// the device under the keyboard cursor on the Devices page (set while it is drawn)
     pub cursor_device: Option<String>,
+    /// a finished pairing action's message (pairs_ui.rs, set from its thread)
+    pub pair_msg: Arc<Mutex<Option<String>>>,
 }
 
 impl App {
@@ -294,6 +297,7 @@ impl App {
             help: false,
             quit_confirm: false,
             cursor_device: None,
+            pair_msg: Default::default(),
         };
         if add_on_start {
             app.open_add_dialog();
@@ -707,6 +711,7 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // Share: a finished share operation's message (share.rs)
         self.share_note();
+        self.pair_note();
         // self-update: at start and every 6 hours (cheap when not due)
         if self.hub.check_updates {
             self.updater.check(ctx, false, &self.hub.channel);

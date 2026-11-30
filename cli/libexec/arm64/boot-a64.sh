@@ -146,6 +146,14 @@ stop_a64_mtlvks() {
 # shared another phone's, or on another GPU), which then idled until MTLVK_IDLE_EXIT; it also wrote over the stopped phone's
 # mtlvk.log / mtlvk.pid, and with A64_KEEP_MTLVK=1 (the launcher's restart) ended the helper it was to keep
 if [ "${A64_STOP_ONLY:-0}" = 1 ]; then A64_NO_MTLVK_START=1; fi
+# A paired device booted with its partner (launcher core pairs.rs, "boot together"): A64_MTLVK_WAIT=<the partner's state
+# dir> waits up to 30 s for the partner's boot to bring up its mtlvk for this GPU and shares it, so the pair renders
+# through one helper (started side by side, each started its own: ~370 MB more)
+if [ -n "${A64_MTLVK_WAIT:-}" ] && [ -z "${A64_MTLVK_SOCKET:-}" ] && [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ -z "${A64_NO_MTLVK_START:-}" ]; then
+	_w=$A64_MTLVK_WAIT/mtlvk$(a64_gpu_key)
+	for _ in $(seq 60); do a64_mtlvk_live "$_w" && break; sleep 0.5; done
+	if a64_mtlvk_live "$_w"; then export A64_MTLVK_SOCKET=$_w.sock; else echo "boot-a64: no mtlvk at $_w after 30 s: starting this boot's own" >&2; fi
+fi
 if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ -z "${A64_NO_MTLVK_START:-}" ]; then
 	# On-disk Metal binary so xpc_bundle can find MTLCompilerService.xpc (see ensure-metal-framework.sh).
 	"$X/cli/libexec/arm64/ensure-metal-framework.sh" || {
@@ -657,6 +665,9 @@ PAIR_PEER= PAIR_ACTIVE=0 PAIR_SOCKDIR=
 if [ "$A64_PLATFORM" = ios ] || [ "$A64_PLATFORM" = watchos ]; then
 	PAIR_UDID=$(sed -n 's/^SIMULATOR_UDID=//p' "$D/sim.env" 2>/dev/null)
 	[ -n "$PAIR_UDID" ] && eval "$(python3 -I "$X/cli/libexec/pairs.py" boot-env "$PAIR_UDID")"
+	# the pairing this boot runs with (launcher core pairs.rs: a pair / unpair / pair_activate since then is pending
+	# until the device restarts)
+	[ -n "${A64_STOP_ONLY:-}" ] || printf '%s %s\n' "$PAIR_PEER" "$PAIR_ACTIVE" >"$D/pair-boot"
 	if [ -n "$PAIR_PEER" ] || [ -f "$D/pair-cleanup" ]; then
 		mkdir -p "$PAIR_SOCKDIR"
 		PJ="com.x86sim.pairsimhost=host/pairsimhost/$A64_HOSTDIR/pairsimhost|load|env:PAIRSIM_CLEANUP=/Volumes/SystemRoot$D/pair-cleanup"

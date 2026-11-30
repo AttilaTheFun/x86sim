@@ -2,10 +2,12 @@
 use x86sim_core::pool;
 
 const USAGE: &str = "usage: x86sim pool <command> [--pool NAME] [--json]
-  up N [--model M] [--os 27.2] [--preset lean|minimal|full] [--reserve-mb MB] [--force]
-                    make the pool N phones (clones of <pool>-template) and boot them one at a time while memory allows
-  take [--ttl S] [--reset none|apps|restart|erase] [--pid PID | --hold-parent] [--holder TEXT] [--wait S]
-                    a booted free phone (prints its name). The lease ends at --ttl (default 1800 s) or when the --pid
+  up N [--model M] [--os 27.2] [--preset lean|minimal|full] [--reserve-mb MB] [--force] [--watch | --watch-model M]
+                    make the pool N phones (clones of <pool>-template) and boot them one at a time while memory allows;
+                    --watch: each with a paired Apple Watch (<pool>-<n>-watch, clones of <pool>-watch-template)
+  take [--ttl S] [--reset none|apps|restart|erase] [--pid PID | --hold-parent] [--holder TEXT] [--wait S] [--paired-watch]
+                    a booted free phone (prints its name; --paired-watch: and its booted paired watch, made if needed,
+                    on the next line). The lease ends at --ttl (default 1800 s) or when the --pid
                     process (--hold-parent: the calling shell) exits; then the phone is reset and free again
   release PHONE [--reset MODE]   give it back (reset in the background; default: the mode given at take, else apps)
   renew PHONE [--ttl S]          extend a lease
@@ -52,6 +54,7 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
                 preset: opt(a, "--preset"),
                 reserve_mb: num(opt(a, "--reserve-mb"), "--reserve-mb")?.unwrap_or(0.0),
                 force: flag(a, "--force"),
+                watch: if flag(a, "--watch") { Some(String::new()) } else { opt(a, "--watch-model") },
             };
             let n: usize = a.first().and_then(|s| s.parse().ok()).ok_or_else(|| anyhow::anyhow!("up N: how many devices"))?;
             let up = pool::up(&name, n, &o, &mut say)?;
@@ -74,12 +77,16 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
                 ttl_s: num(opt(a, "--ttl"), "--ttl")?.unwrap_or(0),
                 reset: opt(a, "--reset").unwrap_or_default(),
                 wait_s: num(opt(a, "--wait"), "--wait")?.unwrap_or(0),
+                paired_watch: flag(a, "--paired-watch"),
             };
             let t = pool::take(&name, &o)?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&t)?);
             } else {
                 println!("{}", t.phone);
+                if let Some(w) = &t.watch {
+                    println!("{w}");
+                }
             }
         }
         "release" => {
@@ -106,6 +113,9 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
                     _ => String::new(),
                 };
                 println!("  {:<14} {:<9} {:<8} {:>6.0} MB{}{}", m.phone, m.state, if m.ready { "home" } else if m.hung { "hung" } else { &m.phase }, m.memory_mb, lease, if m.note.is_empty() { String::new() } else { format!("  [{}]", m.note) });
+                if let Some(w) = &m.watch {
+                    println!("    + {:<12} {:<9} {:<8} {:>6.0} MB", w.phone, "paired", if w.ready { "home" } else { &w.phase }, w.memory_mb);
+                }
             }
             println!(
                 "memory: {:.0} MB available, ~{:.0} MB per device: room for {} more; KSM {}{}; clones: {}",
@@ -154,10 +164,10 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
             }
         }
         "_reset" => {
-            // the background worker spawn_reset starts: _reset POOL ID MODE APPS
+            // the background worker spawn_reset starts: _reset POOL ID MODE APPS [WATCH_APPS]
             let (p, id, mode) = (a.first().cloned().unwrap_or_default(), a.get(1).cloned().unwrap_or_default(), a.get(2).cloned().unwrap_or_default());
-            let apps: Vec<String> = a.get(3).map(|s| s.split(',').filter(|x| !x.is_empty()).map(String::from).collect()).unwrap_or_default();
-            pool::reset_worker(&p, &id, &mode, &apps)?;
+            let list = |i: usize| -> Vec<String> { a.get(i).map(|s| s.split(',').filter(|x| !x.is_empty()).map(String::from).collect()).unwrap_or_default() };
+            pool::reset_worker(&p, &id, &mode, &list(3), &list(4))?;
         }
         "list" => {
             for p in pool::pools() {
