@@ -164,7 +164,10 @@ def canonical_races(ls):
 # Lines Apple's simulator prints in some runs and not others: UIKit's launch-measurement CoreAnalytics notes (Xcode
 # 27.2: demo-enum-text-hier's goldens have two, demo-enum-text-flat / -json-flat / -json-hier, which launch the same
 # app the same way, none; probe-crash's yes, probe-fatal's no). Dropped on both sides, in consoles and output files.
-NOISE = re.compile(r"^<DATE> \S+\[<PID>:<TID>\] \[General\] Failed to send CA Event for app launch measurements for ")
+# A framework's "[API] cannot add handler to 0 from 0 - dropping" (four lines at a hosted test app's start in some
+# Apple runs: probe-unit's goldens have them, probe-result-stream's and probe-sel-response's, the same app, none).
+NOISE = re.compile(r"^<DATE> \S+\[<PID>:<TID>\] (\[General\] Failed to send CA Event for app launch measurements for "
+                   r"|\[API\] cannot add handler to 0 from 0 - dropping$)")
 
 
 def sort_environment(text):
@@ -276,7 +279,7 @@ def diagnostics_view(d, ctx):
             out[head + "simctl_diagnostics/" + "/".join(parts[:2]) + ("/..." if len(parts) > 2 else "")] = "file"
             continue
         if DIAG_TEXT.search(path) and "text" in ent:
-            out[p] = {"text": drop_noise(mask_text(ent["text"], ctx))}
+            out[p] = {"text": "\n".join(canonical_races(drop_noise(mask_text(ent["text"], ctx)).split("\n")))}
         else:
             out[p] = "file"
     return out
@@ -311,6 +314,10 @@ def normalize(raw, ctx):
               "attachments_files", "coverage", "info_plist", "bundle_files"):
         if k in c:
             out[k] = mask_json(c[k], ctx)
+    if isinstance(out.get("bundle_files"), dict):
+        # (how many Data/ objects the bundle's store has: how its writer split and shared the objects, which no tool
+        # shows; the files outside Data/ and every view of the bundle are compared)
+        out["bundle_files"].pop("data_objects", None)
     if "diagnostics" in c:
         out["diagnostics"] = diagnostics_view(c["diagnostics"], ctx)
     if "legacy" in c:

@@ -1484,7 +1484,7 @@ class Writer:
                   issues=issues([]), coverage=nocov)
         rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction"), title=S(title),
                 startedTime=T(self.t0), endedTime=T(self.t0), runDestination=dest, buildResult=build, actionResult=action,
-                testPlanName=S(self.plan))
+                testPlanName=S(self.plan) if self.plan_used else None)   # (a scheme without plans: none)
         ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
         meta = self.st.obj(O("ActionsInvocationMetadata", creatingWorkspaceFilePath=S(ws),
                              uniqueIdentifier=S(uid("run", self.s.get("out"), self.s.get("started"))),

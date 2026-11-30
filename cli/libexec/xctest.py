@@ -3461,6 +3461,11 @@ def failed_start(a):
                                                          "total": 0},
          "out": out, "targets": [], "start_error": a["start_error"], "error": a["start_error"],
          "start_title": a["start_title"], "xctestrun": os.path.abspath(a["xctestrun"]) if a["xctestrun"] else None}
+    # what the xcodebuild stand-in knows of the run Xcode refused (no .xctestrun may say it: an unknown test plan)
+    for k, e in (("project", "X86SIM_XCODEBUILD_PROJECT"), ("scheme", "X86SIM_XCODEBUILD_SCHEME"),
+                 ("test_plan", "X86SIM_XCODEBUILD_PLAN"), ("source_root", "X86SIM_XCODEBUILD_SOURCE")):
+        if os.environ.get(e):
+            s[k] = os.environ[e]
     with open(os.path.join(out, "results.json"), "w") as f:
         json.dump(s, f, indent=1)
     if a["result_bundle"]:
@@ -3666,6 +3671,15 @@ def report(s, quiet, action=None):
     if s.get("enumeration"):   # xcodebuild -enumerate-tests: its closing lines, then the list (or the file)
         e = s["enumeration"]
         text = enumeration_text(e, e.get("style"), e.get("format"))
+        listing = (text + "\n").encode() if e.get("output") in (None, "-") and action and p is print else None
+        if listing is not None:
+            # xcodebuild writes the list into its buffered standard output (4096-byte blocks go out as they fill)
+            # and its closing lines straight to it, then the rest of the list at its exit: a list past 4096 bytes is
+            # cut there by the closing lines (Xcode 27.2, byte for byte)
+            n = len(listing) // 4096 * 4096
+            sys.stdout.flush()
+            sys.stdout.buffer.write(listing[:n])
+            sys.stdout.buffer.flush()
         if action:
             p("")
             p("Test session results, code coverage, and logs:")
@@ -3673,7 +3687,11 @@ def report(s, quiet, action=None):
             p("")
             p("** TEST %sSUCCEEDED **" % ("EXECUTE " if action == "test-without-building" else ""))
             p("")
-        if e.get("output") in (None, "-"):
+        if listing is not None:
+            sys.stdout.flush()
+            sys.stdout.buffer.write(listing[n:])
+            sys.stdout.buffer.flush()
+        elif e.get("output") in (None, "-"):
             p(text)   # (--json -: on stderr, the JSON answer has the tree)
         else:
             with open(e["output"], "w") as f:
