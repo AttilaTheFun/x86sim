@@ -66,11 +66,22 @@ VAR_KEYS = {
 }
 
 
+# masks applied before each side's path tokens (they name a path inside a root that has its own token, <HOME>)
+PRE_MASKS = [
+    # Xcode's simulator platforms (Apple: inside Xcode.app; x86Sim: x86sim test's arm64 copy of the SDK's, and the
+    # Darwin SDK bundle's), where the xctest agent, XCTRunner.app and the test frameworks are taken from
+    ("platforms", re.compile(r"/Applications/Xcode[^/\s\"']*\.app/Contents/Developer/Platforms(?=/)"), "<PLATFORMS>"),
+    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"']*?/(?:xctest/platforms|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
+]
+
+
 def mask_text(s, ctx):
     if not isinstance(s, str):
         return s
     for old, new in (ctx.get("renames") or {}).items():   # (Apple's second simulator: named as the first)
         s = s.replace(old, new)
+    for _, rx, rep in PRE_MASKS:
+        s = rx.sub(rep, s)
     for tok, path in ctx.get("_paths_sorted", []):
         if path and path in s:
             s = s.replace(path, tok)

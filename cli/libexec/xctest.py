@@ -528,7 +528,14 @@ def thin_platform(src, name):
     so the xctest agent and, for consistency, every library are thinned. Remade when the source changes."""
     dst_root = os.path.join(x86config.get("X86SIM_SCRATCH"), "xctest", "platforms")
     dst = os.path.join(dst_root, name + ".platform")
-    stamp = "%s %s\n" % (src, os.stat(os.path.join(src, "Developer/Library/Frameworks/XCTest.framework")).st_mtime)
+    # Xcode's xctest agent: the platform's own, else the one `x86sim dev setup sdk --xip` took from Xcode.xip (xcrt.py:
+    # the Darwin SDK bundle leaves it out); without either, logic tests run in the runtime's /Developer/usr/bin/xctest
+    agent = os.path.join(src, "Developer/Library/Xcode/Agents/xctest")
+    if not os.path.isfile(agent):
+        import xcrt
+        agent = next((xcrt.agent(k) for k, v in xcrt.SIM_PLATFORMS.items() if v == name), None) or agent
+    stamp = "%s %s %s\n" % (src, os.stat(os.path.join(src, "Developer/Library/Frameworks/XCTest.framework")).st_mtime,
+                             os.stat(agent).st_mtime if os.path.isfile(agent) else "-")
     os.makedirs(dst_root, exist_ok=True)
     # Issue #49: runs on several phones at once share this copy. One builds it under a lock, in a sibling directory
     # renamed into place; the others wait for the lock and use the finished copy (they used to find a half-made one:
@@ -545,6 +552,8 @@ def thin_platform(src, name):
         lipo = shutil.which("llvm-lipo") or shutil.which("lipo")
         for part in PLATFORM_PARTS:
             s, d = os.path.join(src, "Developer", part), os.path.join(tmp, "Developer", part)
+            if part == "Library/Xcode/Agents/xctest":
+                s = agent
             if not os.path.exists(s):
                 continue
             os.makedirs(os.path.dirname(d), exist_ok=True)

@@ -34,6 +34,12 @@ ENTRIES = [
     dict(id="model-uti", artifact="legacy", field=r"targetDeviceRecord\.modelUTI$",
          reason="macOS's type declarations map model codes to UTIs; neither the runtime nor Xcode.xip has them",
          doc="neither the runtime (it declares the iPhone Duo's only) nor Xcode.xip has them"),
+    dict(id="launch-running", artifact="log_action",
+         field=r"\.subsections\[title=Launching [^\]]+\]\.messages(\[title=(Launching suspended and the launcher is responsible for resuming\.|Resumed target process\.)\]\.\w+|#order)$",
+         apple=r"Launching suspended and the launcher is responsible for resuming\.|Resumed target process\.|^\[\]$|^notice$",
+         reason="Xcode starts a test process suspended and resumes it (a debugger can attach first); x86sim test launches it "
+                "running, so its launch log has neither note",
+         doc="x86sim test launches the test processes running"),
     dict(id="no-mac-destination", scenarios="demo-showdest", artifact="stdout", apple=r"Destinations incompatible with",
          reason="Xcode lists the Mac itself as an incompatible destination of an iOS scheme; x86Sim runs on Linux: no Mac",
          doc="x86Sim has no Mac destination"),

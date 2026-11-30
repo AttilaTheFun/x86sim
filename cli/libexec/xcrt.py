@@ -41,6 +41,10 @@ sys.path.insert(0, os.path.join(ROOT, "cli", "lib"))
 import x86config  # noqa: E402
 
 TOOLS = {"xcresulttool": "Xcode.app/Contents/Developer/usr/bin/xcresulttool"}
+# Xcode's logic-test agents, one per simulator platform: simulator programs already, used as they are (x86sim test's
+# logic tests run in them, as Xcode's do; the Darwin SDK bundle's platforms leave them out)
+SIM_PLATFORMS = {"ios": "iPhoneSimulator", "tvos": "AppleTVSimulator", "watchos": "WatchSimulator", "xros": "XRSimulator"}
+AGENT = "Developer/Library/Xcode/Agents/xctest"
 FLAT = ["_$ss042_stdlib_isOSVersionAtLeastOrVariantVersiondE0yBi1_Bw_BwBwBwBwBwtF"]
 PLATFORM_ID = {"ios": 7, "tvos": 8, "watchos": 9, "xros": 12}   # LC_BUILD_VERSION platforms of the simulators
 
@@ -132,13 +136,17 @@ def sdk_xcode_build():
     return None
 
 
-def extract(xip, out, members):
-    """members (paths in the xip) into out/<basename>.orig; Xcode's version.plist too"""
+def extract(xip, out, members, named=None):
+    """members (paths in the xip) into out/<basename>.orig, named ({path in the xip: file name}) into out/<name>;
+    Xcode's version.plist too"""
+    named = dict(named or {})
     members = list(members) + ["Xcode.app/Contents/version.plist"]
     spec = importlib.util.spec_from_file_location("edt", os.path.join(ROOT, "tools/devicetypes/extract-devicetypes.py"))
     edt = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(edt)
     want_paths = {m: os.path.join(out, os.path.basename(m) + ".orig") for m in members}
+    want_paths.update({m: os.path.join(out, n) for m, n in named.items()})
+    members += list(named)
     got = {}
     say("reading %s for %s (the archive is streamed; a few minutes)" % (xip, ", ".join(os.path.basename(m) for m in members)))
     with open(xip, "rb") as f:
@@ -236,7 +244,11 @@ def setup(xip):
     tmp = d + ".new"
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
-    extract(xip, tmp, list(TOOLS.values()))
+    agents = {"Xcode.app/Contents/Developer/Platforms/%s.platform/%s" % (n, AGENT): "agent-xctest-%s" % p
+              for p, n in SIM_PLATFORMS.items()}
+    extract(xip, tmp, list(TOOLS.values()), agents)
+    for n in agents.values():
+        os.chmod(os.path.join(tmp, n), 0o755)
     ver = plistlib.load(open(os.path.join(tmp, "version.plist.orig"), "rb"))
     for platform in PLATFORM_ID:
         for t in TOOLS:
@@ -248,7 +260,8 @@ def setup(xip):
             os.unlink(os.path.join(tmp, n))
     with open(os.path.join(tmp, "stamp.json"), "w") as f:
         json.dump({"xcode": ver.get("CFBundleShortVersionString"), "build": ver.get("ProductBuildVersion"),
-                   "xip": os.path.basename(xip), "tools": sorted(TOOLS), "platforms": sorted(PLATFORM_ID)}, f, indent=1)
+                   "xip": os.path.basename(xip), "tools": sorted(TOOLS), "platforms": sorted(PLATFORM_ID),
+                   "agents": sorted(agents.values())}, f, indent=1)
     shutil.rmtree(d, ignore_errors=True)
     os.rename(tmp, d)
     say("Apple's %s (Xcode %s %s) ready in %s" % (", ".join(TOOLS), ver.get("CFBundleShortVersionString"),
@@ -262,13 +275,20 @@ def check():
         st = json.load(open(os.path.join(d, "stamp.json")))
     except (OSError, ValueError):
         return False, "missing: x86sim dev setup sdk --xip Xcode.xip (Apple's xcresulttool comes from it)"
-    missing = [n for p in PLATFORM_ID for n in ("%s-%s" % (t, p) for t in TOOLS) if not os.path.exists(os.path.join(d, n))]
+    missing = [n for p in PLATFORM_ID for n in ["%s-%s" % (t, p) for t in TOOLS] + ["agent-xctest-%s" % p]
+               if not os.path.exists(os.path.join(d, n))]
     if missing:
         return False, "incomplete (%s): x86sim dev setup sdk --xip Xcode.xip" % ", ".join(missing[:3])
     sdk = sdk_xcode_build()
     if sdk and st.get("build") != sdk:
         return False, "stale: from Xcode %s, the SDK is from %s: x86sim dev setup sdk --xip Xcode.xip" % (st.get("build"), sdk)
     return True, "Xcode %s (%s): %s" % (st.get("xcode"), st.get("build"), ", ".join(st.get("tools") or []))
+
+
+def agent(platform):
+    """Xcode's xctest agent for a simulator platform (from the setup), or None"""
+    p = os.path.join(tools_dir(), "agent-xctest-%s" % platform)
+    return p if os.path.isfile(p) else None
 
 
 def prepare(platform="ios"):
