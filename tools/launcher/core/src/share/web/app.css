@@ -222,19 +222,20 @@ input[type="range"] { accent-color: var(--accent); }
 .phone { display: flex; flex-direction: column; min-height: 100%; }
 .stage { flex: none; height: calc(100dvh - 44px - 52px - env(safe-area-inset-top)); display: flex; align-items: center; justify-content: center;
   min-width: 0; min-height: 0; padding: 6px; position: relative; background: var(--canvas); }
-.screenwrap { position: relative; max-width: 100%; max-height: 100%; display: flex; }
-canvas.screen { display: block; background: var(--screen); border-radius: 18px; touch-action: none; outline: none; max-width: 100%; max-height: 100%;
+.screenwrap { position: relative; max-width: 100%; max-height: 100%; display: flex; --sr: 18px; }
+/* the screen's corners (app.js fit() sets the device type's): the screen and every layer over it follow them */
+.screenwrap.watch { --sr: 36px; }
+.screenwrap.tv { --sr: 4px; }
+canvas.screen { display: block; background: var(--screen); border-radius: var(--sr); touch-action: none; outline: none; max-width: 100%; max-height: 100%;
   cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 0 0 6px var(--bezel), 0 0 0 7px var(--line); }
 canvas.screen:focus-visible { box-shadow: 0 0 0 6px var(--bezel), 0 0 0 7px var(--active); }
-canvas.screen.watch { border-radius: 36px; }
-canvas.screen.tv { border-radius: 4px; }
 canvas.screen.readonly { cursor: default; }
 /* a two-screen phone drawn in 3D (duo3d.js) */
 .duo3dwrap { position: relative; }
 canvas.duo3d { display: block; touch-action: none; outline: none; cursor: pointer; }
 .duoshadow { position: absolute; pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.42), rgba(0,0,0,.18) 55%, transparent); }
 .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff;
-  background: rgba(0, 0, 0, .55); border-radius: 18px; padding: 20px; pointer-events: none; }
+  background: rgba(0, 0, 0, .55); border-radius: var(--sr, 18px); padding: 20px; pointer-events: none; }
 .dots { position: absolute; inset: 0; pointer-events: none; }
 .dots i { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.8); }
 /* a narrow screen: the most used controls right under the screen, the inspector scrolls below */

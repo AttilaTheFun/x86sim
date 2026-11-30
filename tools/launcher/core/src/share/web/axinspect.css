@@ -1,6 +1,6 @@
 /* the Accessibility Inspector (axinspect.js) */
 .side.ax-wide { width: 360px; }
-.axlayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 18px; }
+.axlayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: var(--sr, 18px); }
 .axlayer[hidden] { display: none; }
 .axlayer.live { pointer-events: auto; cursor: crosshair; }
 .axbox { position: absolute; box-sizing: border-box; border: 2px solid; border-radius: 3px; pointer-events: none; }
