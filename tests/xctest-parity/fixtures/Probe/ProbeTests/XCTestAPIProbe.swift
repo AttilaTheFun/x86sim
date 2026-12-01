@@ -394,6 +394,10 @@ final class EnvironmentTests: XCTestCase {
             print("env \(k)=\(env[k].map { _ in "set" } ?? "unset")")
         }
         print("env names with TEST_RUNNER: \(env.keys.filter { $0.contains("TEST_RUNNER") }.sorted())")
+        for k in ["LLVM_PROFILE_FILE", "__XPC_LLVM_PROFILE_FILE", "XCInjectBundleInto", "OS_ACTIVITY_DT_MODE",
+                  "NSUnbufferedIO", "TERM", "SWIFT_BACKTRACE", "NSApplicationQuitWithoutSuddenTermination"] {
+            print("value \(k)=\(env[k] ?? "-")")
+        }
         print("locale \(Locale.current.identifier) languages \(Locale.preferredLanguages.prefix(1))")
         print("bundle \(Bundle.main.bundleIdentifier ?? "nil") test bundle \(Bundle(for: EnvironmentTests.self).bundleIdentifier ?? "nil")")
     }

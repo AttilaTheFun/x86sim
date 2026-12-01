@@ -95,6 +95,8 @@ final class UIQueryTests: ProbeUITestCase {
     #if !os(tvOS)
     func testNoMatchFails() {
         let a = launched()
+        // (the app's elements complete first: right after launch, Apple's own list races SwiftUI's lazily made ones)
+        XCTAssertTrue(a.buttons["addButton"].waitForExistence(timeout: 30))
         a.buttons["noSuchButton"].tap()
     }
     #endif
