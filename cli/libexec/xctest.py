@@ -4061,6 +4061,9 @@ def main(argv):
     if argv and argv[0] == "fetch-platform":
         return fetch_platform(argv[1:])
     a = parse(argv)
+    if os.environ.get("X86SIM_XCODEBUILD_PACKAGE") and not a.get("spm_project"):
+        # (the stand-in's package built by Swift Build, its test bundles run: the package names the bundle's project)
+        a["spm_project"] = os.environ["X86SIM_XCODEBUILD_PACKAGE"]
     blog = None
     if a["start_error"]:
         return failed_start(a)
