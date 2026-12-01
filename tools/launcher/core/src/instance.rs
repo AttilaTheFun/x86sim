@@ -412,8 +412,16 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
 pub struct BootSettings {
     /// X86SIM_METAL: all | backboardd | 0
     pub metal: String,
-    /// X86SIM_MEM_MAX
+    /// X86SIM_MEM_MAX (systemd MemoryMax of its scope, e.g. 6G; "" = the host-wide default, limits.rs)
     pub mem_max: String,
+    /// X86SIM_CPU_QUOTA (CPUQuota, e.g. 400% = four cores; "" = the host-wide default)
+    pub cpu_quota: String,
+    /// X86SIM_CPU_WEIGHT (CPUWeight; "" = the host-wide default, 40)
+    pub cpu_weight: String,
+    /// X86SIM_IO_MAX (disk read/write bytes/s, e.g. 40M; "" = the host-wide default)
+    pub io_max: String,
+    /// X86SIM_IO_IOPS (disk reads/s; "" = the host-wide default)
+    pub io_iops: String,
     /// A64_JOBS: std | full | slim | min
     pub jobs: String,
     /// A64_ENV extra K=V for launchd_sim
@@ -429,7 +437,7 @@ pub struct BootSettings {
 
 impl Default for BootSettings {
     fn default() -> Self {
-        BootSettings { metal: "all".into(), mem_max: "12G".into(), jobs: "std".into(), extra_env: String::new(), share_mtlvk: true, gpu: "auto".into(), scaling: "smooth".into() }
+        BootSettings { metal: "all".into(), mem_max: String::new(), cpu_quota: String::new(), cpu_weight: String::new(), io_max: String::new(), io_iops: String::new(), jobs: "std".into(), extra_env: String::new(), share_mtlvk: true, gpu: "auto".into(), scaling: "smooth".into() }
     }
 }
 
@@ -778,7 +786,13 @@ const SOCKADDR_PATH_MAX: usize = 104;
 /// A device of a pair set to go together (crate::pairs) also boots its partner when that one is off, sharing this
 /// boot's GPU helper.
 pub fn start(inst: &Instance, others: &[Status]) -> Result<u32> {
-    let pid = start_one(inst, others, None)?;
+    start_wait(inst, others, 0)
+}
+
+/// `start`, waiting up to `wait_s` for room when a host limit (crate::limits) is reached; at a limit it fails with
+/// the reason (after the wait)
+pub fn start_wait(inst: &Instance, others: &[Status], wait_s: u64) -> Result<u32> {
+    let pid = start_one(inst, others, None, wait_s)?;
     if let Some(p) = crate::pairs::together_partner(inst) {
         let st = Monitor::default().poll(std::slice::from_ref(&p));
         if st.first().is_none_or(|s| s.phase == Phase::Off) && p.runtime_present && p.unavailable.is_none() {
@@ -786,7 +800,7 @@ pub fn start(inst: &Instance, others: &[Status]) -> Result<u32> {
             // the same GPU wanted: the partner's boot waits for this one's helper and shares it (boot-a64.sh
             // A64_MTLVK_WAIT), unless this boot itself shares a running one (then the partner finds that one too)
             let wait = (a.gpu == b.gpu && a.share_mtlvk && b.share_mtlvk && a.metal != "0").then(|| inst.state_dir.clone());
-            if let Err(e) = start_one(&p, others, wait.as_deref()) {
+            if let Err(e) = start_one(&p, others, wait.as_deref(), wait_s) {
                 eprintln!("x86sim: starting {} with {}: {e:#}", p.name, inst.name);
             }
         }
@@ -794,11 +808,13 @@ pub fn start(inst: &Instance, others: &[Status]) -> Result<u32> {
     Ok(pid)
 }
 
-fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>) -> Result<u32> {
+fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait_s: u64) -> Result<u32> {
     anyhow::ensure!(inst.runtime_present, "{} is not downloaded", inst.ios);
     if let Some(why) = &inst.unavailable {
         anyhow::bail!("{} is unavailable: {why}", inst.name);
     }
+    // the host limits: refused here with the reason (boot-a64.sh checks again and takes this claim over)
+    crate::limits::gate(&inst.dir, wait_s).with_context(|| format!("not starting {}", inst.name))?;
     let s = load_settings(&inst.dir);
     let log = std::fs::File::create(boot_log(inst))?;
     let mut cmd = Command::new("setsid");
@@ -806,7 +822,6 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>) -> R
         .current_dir(repo_root())
         .env("A64_KEEP", "1")
         .env("X86SIM_METAL", &s.metal)
-        .env("X86SIM_MEM_MAX", &s.mem_max)
         .env("A64_JOBS", &s.jobs)
         .env("MTLVK_DEVICE_ID", if s.gpu.is_empty() { "auto" } else { &s.gpu })
         .env("SECS", "20")
@@ -820,6 +835,12 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>) -> R
         .stderr(log);
     if !s.extra_env.trim().is_empty() {
         cmd.env("A64_ENV", s.extra_env.trim());
+    }
+    // the device's own caps; unset ones: the host-wide defaults (x86sim.env / limits.env, limited.sh)
+    for (k, v) in [("X86SIM_MEM_MAX", &s.mem_max), ("X86SIM_CPU_QUOTA", &s.cpu_quota), ("X86SIM_CPU_WEIGHT", &s.cpu_weight), ("X86SIM_IO_MAX", &s.io_max), ("X86SIM_IO_IOPS", &s.io_iops)] {
+        if !v.trim().is_empty() && crate::limits::valid_value(v.trim()) {
+            cmd.env(k, v.trim());
+        }
     }
     if !inst.is_default {
         let ring = ring_for(&inst.id);
@@ -890,6 +911,8 @@ fn proc_age_s(pid: u32) -> Option<f64> {
 
 /// Stop, then start with the same GPU helper (it stays up across the restart).
 pub fn restart(inst: &Instance, st: Option<&Status>, others: &[Status]) -> Result<u32> {
+    // its slot under the host limits is claimed before the stop, so no other boot takes it in between
+    crate::limits::gate(&inst.dir, 0).with_context(|| format!("not restarting {}", inst.name))?;
     stop_container(inst, st)?;
     start(inst, others)
 }

@@ -218,7 +218,9 @@ function dashboard() {
   const secRun = h("section", { class: "dsec" }, h("h2", {}, "running", h("span", { class: "count" })), h("div"));
   const secOff = h("section", { class: "dsec" }, h("h2", {}, "off", h("span", { class: "count" })), h("div"));
   const empty = h("div", { class: "empty" });
-  main.append(h("div", { class: "page" }, h("div", { class: "phead" }, h("h1", { text: "Devices" }), total), bar, secRun, secOff, empty));
+  // the host limits (limits.js): devices running / the limit, free memory, load; the owner edits them from it
+  const lim = control && window.LIMITS ? LIMITS.badge({ api, h, toast }) : null;
+  main.append(h("div", { class: "page" }, h("div", { class: "phead" }, h("h1", { text: "Devices" }), total, lim && lim.el), bar, secRun, secOff, empty));
 
   const cards = new Map();  // id -> the element of the current view + its parts
   let phones = [], n = 0, alive = true;
@@ -338,6 +340,7 @@ function dashboard() {
     if (!alive) return;
     n++;
     render();
+    if (lim && n % 5 === 0) lim.refresh();
   }
   async function act(e, id, what) {
     e.target.disabled = true;
@@ -885,6 +888,7 @@ function phoneView(id) {
       parts.push(pan.perf);
     }
     if (pan) parts.push(pan.simulate);
+    if (pan && control && window.LIMITS) parts.push(LIMITS.devicePanel({ id, api, h, toast, fold: pan.fold }));
     const volIn = h("input", { type: "range", min: 0, max: 1, step: 0.05, value: volume, title: "Volume (this browser only)", class: "vol", oninput: (e) => setVolume(Number(e.target.value)) });
     micBtn = control ? btn("", canMic ? "Your microphone into the device" : "Needs HTTPS or localhost", () => (mic ? micStop() : micStart())) : null;
     if (micBtn && !canMic) micBtn.disabled = true;
