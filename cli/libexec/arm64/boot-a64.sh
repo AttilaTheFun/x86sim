@@ -1267,7 +1267,7 @@ if [ -x "$AOTBIN" ]; then
 	 # X86SIM_AOT_AUTOUPDATE=1 also updates a partly stale image (as before), =0 never.
 	 au=${X86SIM_AOT_AUTOUPDATE:-translator}
 	 if { [ "$au" = 1 ] && grep -q "need rebuilding" "$ST/aot-status.txt"; } ||
-	    { [ "$au" = translator ] && grep -qE '^image .* \(missing\)$|\[translator update \(codegen' "$ST/aot-status.txt"; }; then
+	    { [ "$au" = translator ] && grep -qE '^image .* \(missing\)$|\[translator update' "$ST/aot-status.txt"; }; then
 		nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" update --workers 2 > "$ST/aot-update.log" 2>&1
 	 fi) < /dev/null > /dev/null 2>&1 &
 fi
