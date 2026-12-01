@@ -399,9 +399,19 @@ static void xct_measure(id self, SEL sel, id test, id values, id mid, id name, i
 	pthread_mutex_unlock(&xct_mu);
 }
 
-static void xct_act_add(id self, SEL sel, id att) { xct_write(att, "activity", self); ((void (*)(id, SEL, id)) xct_act_orig)(self, sel, att); }
+// -[XCTestCase addAttachment:] puts the attachment in an "Added attachment named ..." activity of its own
+// (-[XCActivityRecord addAttachment:] inside it on tvOS / watchOS / visionOS): written there, it names that activity
+// (still "test": XCTestCase.add's); one that never reaches an activity is written after it, without one
+static __thread int xct_in_case_add;
+static void xct_act_add(id self, SEL sel, id att) { xct_write(att, xct_in_case_add ? "test" : "activity", self); ((void (*)(id, SEL, id)) xct_act_orig)(self, sel, att); }
 static void xct_issue_add(id self, SEL sel, id att) { xct_write(att, "issue", NULL); ((void (*)(id, SEL, id)) xct_issue_orig)(self, sel, att); }
-static void xct_case_add(id self, SEL sel, id att) { xct_write(att, "test", NULL); ((void (*)(id, SEL, id)) xct_case_orig)(self, sel, att); }
+static void xct_case_add(id self, SEL sel, id att)
+{
+	xct_in_case_add++;
+	((void (*)(id, SEL, id)) xct_case_orig)(self, sel, att);
+	xct_in_case_add--;
+	xct_write(att, "test", NULL);   // (nothing when the activity's hook wrote it)
+}
 
 static IMP xct_hook(const char* cls, const char* sel, IMP imp)
 {
