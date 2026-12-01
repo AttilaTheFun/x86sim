@@ -28,13 +28,27 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-// The page (tools/launcher/web, React + coss ui, built by build/web.sh into dist/): its files embedded, no Node at run
-// time, nothing from a CDN. The index carries a nonce for the page's CSP (Base UI's one <style> element).
-const INDEX: &str = include_str!("dist/index.html");
-const APP_JS: &[u8] = include_bytes!("dist/app.js");
-const APP_CSS: &[u8] = include_bytes!("dist/app.css");
-const MIC_JS: &[u8] = include_bytes!("dist/mic.js");
-const ICON_PNG: &[u8] = include_bytes!("dist/icon.png");
+// The page (tools/launcher/web: Rust, Dioxus, compiled to WebAssembly; built by build/web.sh into dist/): every file of
+// it embedded (build.rs makes the table), no Node at build or run time, nothing from a CDN.
+mod web_files {
+    include!(concat!(env!("OUT_DIR"), "/web_files.rs"));
+}
+use web_files::WEB_FILES;
+
+fn web_file(path: &str) -> Option<&'static [u8]> {
+    WEB_FILES.iter().find(|(p, _)| *p == path).map(|(_, b)| *b)
+}
+
+fn content_type(path: &str) -> &'static str {
+    match path.rsplit('.').next().unwrap_or("") {
+        "js" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "wasm" => "application/wasm",
+        "html" => "text/html; charset=utf-8",
+        "png" => "image/png",
+        _ => "application/octet-stream",
+    }
+}
 
 /// A static file gzip-compressed once (a tunnel's visitors get the 0.8 MB script as 0.25 MB)
 fn gz(data: &'static [u8]) -> &'static [u8] {
@@ -44,14 +58,6 @@ fn gz(data: &'static [u8]) -> &'static [u8] {
     Box::leak(e.finish().unwrap_or_default().into_boxed_slice())
 }
 
-fn static_file(s: &mut TcpStream, req: &Req, ctype: &str, data: &'static [u8], packed: &'static std::sync::OnceLock<&'static [u8]>) {
-    let accepts = req.headers.get("accept-encoding").is_some_and(|a| a.split(',').any(|e| e.trim().starts_with("gzip")));
-    if accepts && data.len() > 1024 {
-        let z = packed.get_or_init(|| gz(data));
-        return respond(s, 200, ctype, &[("Content-Encoding", "gzip".to_string()), ("Vary", "Accept-Encoding".to_string())], z);
-    }
-    respond(s, 200, ctype, &[], data)
-}
 
 /// The page's build: a hash of every embedded page file. A page loaded from another build reloads itself when its
 /// socket reconnects to this one (a server restarted on new code; an open tab otherwise keeps running the old scripts)
@@ -60,8 +66,8 @@ fn web_build() -> String {
     static B: OnceLock<String> = OnceLock::new();
     B.get_or_init(|| {
         let mut h: u64 = 1469598103934665603;
-        for part in [INDEX.as_bytes(), APP_JS, APP_CSS, MIC_JS] {
-            for b in part {
+        for (_, part) in WEB_FILES.iter() {
+            for b in part.iter() {
                 h = (h ^ *b as u64).wrapping_mul(1099511628211);
             }
         }
@@ -554,30 +560,32 @@ impl Server {
                                     "role": if p.phone == i.udid { "phone" } else { "watch" }, "active": p.active, "together": p.together}))
                     })
                     .collect();
-                let active = mine.iter().find(|p| p["active"] == true).cloned();
+                let mine: Vec<x86sim_hubapi::Pair> = mine.into_iter().filter_map(|p| serde_json::from_value(p).ok()).collect();
+                let active = mine.iter().find(|p| p.active).cloned();
                 let on = s.is_some_and(|s| s.state != "off");
-                json!({
-                    "id": i.id, "name": i.name, "model": i.model, "os": i.ios, "platform": i.platform,
-                    "installed": i.runtime_present,
-                    "state": s.map(|s| s.state.clone()).unwrap_or_else(|| "off".into()),
-                    "home": s.is_some_and(|s| s.home),
-                    "memory_mb": s.map(|s| s.memory_mb), "cpu_pct": s.map(|s| s.cpu_pct), "uptime_s": s.and_then(|s| s.uptime_s),
+                let p = x86sim_hubapi::Phone {
+                    id: i.id.clone(), name: i.name.clone(), model: i.model.clone(), os: i.ios.clone(), platform: i.platform.clone(),
+                    installed: i.runtime_present,
+                    state: s.map(|s| s.state.clone()).unwrap_or_else(|| "off".into()),
+                    home: s.is_some_and(|s| s.home),
+                    memory_mb: s.map(|s| s.memory_mb), cpu_pct: s.map(|s| s.cpu_pct), uptime_s: s.and_then(|s| s.uptime_s),
                     // the GPU it renders on (its GPU helper's)
-                    "gpu": s.and_then(|s| s.gpu_name.as_ref().map(|n| json!({"name": n, "short": s.gpu_short.clone().unwrap_or_default()}))),
-                    "screen": [t.size.0, t.size.1], "corner": i.corner, "two_screens": i.inner.is_some(), "inner_active": i.inner_active(),
-                    "orientation": i.orientation(), "hinge": i.hinge(),
-                    "ipad": i.model.contains("iPad"),
-                    "pairable": crate::pairs::can_pair(i) && !crate::pool::is_template(&i.id),
-                    // its screen in points (a pair is drawn at one scale: pairview.js)
-                    "pt": [(i.screen.0 as f32 / i.scale.max(1.0)).round(), (i.screen.1 as f32 / i.scale.max(1.0)).round()],
-                    "pair": active, "pairs": mine,
-                    "pair_pending": crate::pairs::pending(&pairs, i, on),
+                    gpu: s.and_then(|s| s.gpu_name.as_ref().map(|n| x86sim_hubapi::Gpu { name: n.clone(), short: s.gpu_short.clone().unwrap_or_default() })),
+                    screen: vec![t.size.0 as f64, t.size.1 as f64], corner: Some(i.corner as f64), two_screens: i.inner.is_some(), inner_active: i.inner_active(),
+                    orientation: i.orientation(), hinge: i.hinge(),
+                    ipad: i.model.contains("iPad"),
+                    pairable: crate::pairs::can_pair(i) && !crate::pool::is_template(&i.id),
+                    // its screen in points (a pair is drawn at one scale: the page's pairview.js)
+                    pt: vec![(i.screen.0 as f32 / i.scale.max(1.0)).round() as f64, (i.screen.1 as f32 / i.scale.max(1.0)).round() as f64],
+                    pair: active, pairs: mine,
+                    pair_pending: crate::pairs::pending(&pairs, i, on),
                     // the hub's card: the main device can't be removed; settings changed since the boot; a version
                     // still downloading
-                    "default": i.is_default, "build": i.build, "created": i.created,
-                    "needs_restart": on && instance::needs_restart(i, sts.iter().find(|s| s.id == i.id)),
-                    "fetch": fetches.iter().find(|f| f.build == i.build).map(|f| json!({"phase": f.phase, "pct": f.pct})),
-                })
+                    default: i.is_default, build: i.build.clone(), created: i.created,
+                    needs_restart: on && instance::needs_restart(i, sts.iter().find(|s| s.id == i.id)),
+                    fetch: fetches.iter().find(|f| f.build == i.build).map(|f| x86sim_hubapi::Fetch { build: f.build.clone(), phase: f.phase.clone(), pct: f.pct.map(|p| p as f64), ..Default::default() }),
+                };
+                serde_json::to_value(p).unwrap_or_default()
             })
             .collect();
         *c = (Some(Instant::now()), Value::Array(v));
@@ -680,28 +688,39 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
     // static files: the page itself carries no data, the token check comes with the API / socket
     match p.as_str() {
         "/" | "/index.html" => {
-            // a fresh nonce each load: Base UI's <style> element carries it (the page passes it on, main.tsx)
-            let nonce = random_token()[..22].to_string();
-            let mut extra = vec![("Content-Security-Policy", format!("default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ws: wss:; style-src 'self' 'nonce-{nonce}'; script-src 'self' 'nonce-{nonce}'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))];
+            // no inline script or style at all; 'wasm-unsafe-eval' lets the page compile its WebAssembly (and nothing else)
+            let mut extra = vec![("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ws: wss:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'".to_string())];
             // the token moves into a cookie (SameSite=Strict, HttpOnly) so the page's later requests carry it
             if let (Some(t), Some(_)) = (req.query.get("t"), srv.grant(&req)) {
                 let secure = req.headers.contains_key("x-forwarded-proto") || req.headers.contains_key("cf-ray") || req.headers.contains_key("tailscale-user-login");
                 extra.push(("Set-Cookie", format!("x86sim_t={t}; Path=/; HttpOnly; SameSite=Strict{}", if secure { "; Secure" } else { "" })));
             }
-            let page = INDEX.replacen("<head>", &format!("<head>\n<meta name=\"csp-nonce\" content=\"{nonce}\">"), 1);
-            return respond(&mut s, 200, "text/html; charset=utf-8", &extra, page.as_bytes());
+            return respond(&mut s, 200, "text/html; charset=utf-8", &extra, web_file("/index.html").unwrap_or_default());
         }
-        "/app.js" => {
-            static P: std::sync::OnceLock<&'static [u8]> = std::sync::OnceLock::new();
-            return static_file(&mut s, &req, "text/javascript; charset=utf-8", APP_JS, &P);
-        }
-        "/app.css" => {
-            static P: std::sync::OnceLock<&'static [u8]> = std::sync::OnceLock::new();
-            return static_file(&mut s, &req, "text/css; charset=utf-8", APP_CSS, &P);
-        }
-        "/mic.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], MIC_JS),
-        "/icon.png" => return respond(&mut s, 200, "image/png", &[], ICON_PNG),
         "/favicon.ico" => return respond(&mut s, 204, "image/x-icon", &[], b""),
+        // the page's other files (no data in them: the token check comes with the API / socket); the big ones gzip-
+        // compressed once for browsers that take it
+        p if p != "/index.html" && web_file(p).is_some() => {
+            let data = web_file(p).unwrap_or_default();
+            static PACKED: std::sync::Mutex<Vec<(&'static str, &'static [u8])>> = std::sync::Mutex::new(Vec::new());
+            let accepts = req.headers.get("accept-encoding").is_some_and(|a| a.split(',').any(|e| e.trim().starts_with("gzip")));
+            if accepts && data.len() > 4096 {
+                let key = WEB_FILES.iter().find(|(q, _)| *q == p).map(|(q, _)| *q).unwrap_or("");
+                let z = {
+                    let mut g = PACKED.lock().unwrap();
+                    match g.iter().find(|(k, _)| *k == key) {
+                        Some((_, z)) => *z,
+                        None => {
+                            let z = gz(data);
+                            g.push((key, z));
+                            z
+                        }
+                    }
+                };
+                return respond(&mut s, 200, content_type(p), &[("Content-Encoding", "gzip".to_string()), ("Vary", "Accept-Encoding".to_string())], z);
+            }
+            return respond(&mut s, 200, content_type(p), &[], data);
+        }
         _ => {}
     }
     let Some(g) = srv.grant(&req) else {
@@ -741,7 +760,11 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             Some(b) => respond(&mut s, 200, "application/octet-stream", &[], &b),
             None => respond(&mut s, 404, "text/plain", &[], b"no device model: x86sim account download-xcode"),
         },
-        ("GET", ["api", "me"]) => json_resp(&mut s, 200, &json!({"role": g.role, "phone": g.phone, "expires": g.expires, "local": g.token.is_none(), "owner": owner, "server": {"started": srv.started, "version": env!("CARGO_PKG_VERSION")}})),
+        ("GET", ["api", "me"]) => {
+            let mut v = serde_json::to_value(x86sim_hubapi::Me { role: if control { "control".into() } else { "view".into() }, phone: g.phone.clone(), expires: g.expires, local: g.token.is_none(), owner }).unwrap_or_default();
+            v["server"] = json!({"started": srv.started, "version": env!("CARGO_PKG_VERSION")});
+            json_resp(&mut s, 200, &v)
+        }
         ("GET", ["api", "phones"]) => {
             let all = srv.phones();
             let v: Vec<Value> = all.as_array().into_iter().flatten().filter(|p| srv.visible(&g, p["id"].as_str().unwrap_or(""))).cloned().collect();

@@ -1164,7 +1164,16 @@ dependencies = [
  "sha1_smol",
  "sha2",
  "unicode-normalization",
+ "x86sim-hubapi",
  "zip",
+]
+
+[[package]]
+name = "x86sim-hubapi"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

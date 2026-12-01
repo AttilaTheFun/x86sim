@@ -1,5 +1,5 @@
 [workspace]
-members = ["core"]
+members = ["core", "hubapi"]
 resolver = "2"
 
 [workspace.package]

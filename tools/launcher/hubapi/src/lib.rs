@@ -1,0 +1,157 @@
+//! The hub's JSON API, typed on both ends: the server (core share/server.rs, share/hub) builds these, the page (web/)
+//! reads them. `#[serde(default)]` everywhere, so a page and a server a version apart still understand each other.
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Me {
+    pub role: String,
+    pub phone: Option<String>,
+    pub expires: Option<u64>,
+    pub local: bool,
+    pub owner: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Pair {
+    pub id: String,
+    pub peer: Option<String>,
+    pub peer_name: String,
+    pub role: String,
+    pub active: bool,
+    pub together: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Gpu {
+    pub name: String,
+    pub short: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Fetch {
+    pub build: String,
+    pub phase: String,
+    pub pct: Option<f64>,
+    pub done_bytes: Option<u64>,
+    pub total_bytes: Option<u64>,
+    pub speed: Option<u64>,
+    pub eta_s: Option<u64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Phone {
+    pub id: String,
+    pub name: String,
+    pub model: String,
+    pub os: String,
+    pub platform: String,
+    pub installed: bool,
+    pub state: String,
+    pub home: bool,
+    pub memory_mb: Option<f64>,
+    pub cpu_pct: Option<f64>,
+    pub uptime_s: Option<f64>,
+    pub gpu: Option<Gpu>,
+    pub screen: Vec<f64>,
+    pub corner: Option<f64>,
+    pub two_screens: bool,
+    pub inner_active: bool,
+    pub orientation: Option<String>,
+    pub hinge: Option<f64>,
+    pub ipad: bool,
+    pub pairable: bool,
+    pub pt: Vec<f64>,
+    pub pair: Option<Pair>,
+    pub pairs: Vec<Pair>,
+    pub pair_pending: bool,
+    pub default: bool,
+    pub build: String,
+    pub created: u64,
+    pub needs_restart: bool,
+    pub fetch: Option<Fetch>,
+}
+
+impl Phone {
+    pub fn kind(&self) -> &'static str {
+        match self.platform.as_str() {
+            "tvos" => "tv",
+            "watchos" => "watch",
+            "xros" => "vision",
+            _ if self.ipad => "ipad",
+            _ => "iphone",
+        }
+    }
+    pub fn live(&self) -> bool {
+        self.state == "running" || self.state == "starting"
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct HubSettings {
+    pub thumbnails: bool,
+    pub open_on_start: bool,
+    pub card_w: f64,
+    pub sort: String,
+    pub check_updates: bool,
+    pub channel: String,
+    pub appearance: String,
+    pub aot_auto: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Release {
+    pub tag: String,
+    pub url: String,
+    pub size: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Update {
+    pub supported: bool,
+    pub version: String,
+    pub check: bool,
+    pub channel: String,
+    pub phase: String,
+    pub release: Option<Release>,
+    pub progress: Option<f64>,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct Message {
+    pub n: u64,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct AotBrief {
+    pub building: bool,
+    pub progress: Option<Value>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[serde(default)]
+pub struct HubState {
+    pub running: usize,
+    pub memory_mb: f64,
+    pub n: u64,
+    pub messages: Vec<Message>,
+    pub aot: AotBrief,
+    pub update: Update,
+    pub setup_needed: bool,
+    pub hub: HubSettings,
+    pub local: bool,
+    pub pools: bool,
+}

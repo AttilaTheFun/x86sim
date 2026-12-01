@@ -2,7 +2,7 @@
 // The hub's page in a real browser (headless Chrome over the DevTools protocol; Node's own WebSocket, no packages),
 // against a private x86sim-serve with an empty X86SIM_ROOT: every page renders, the keys work, settings persist, the
 // add-device dialog opens, and the server's access rules hold (owner-only hub API, the Apple Account and Darling
-// install for this machine's browser only, the CSP nonce, gzip). It never touches a real device.
+// install for this machine's browser only, the CSP, gzip). It never touches a real device.
 //
 //   node tests/hub-web/run.mjs [--shots DIR]
 // X86SIM_SERVE: the x86sim-serve binary (default: tools/launcher/target/release, then $CARGO_TARGET_DIR/release);
@@ -41,14 +41,11 @@ console.log("server rules");
 const h = { "X-X86sim": "1" };
 const page = await fetch(base + "/");
 const csp = page.headers.get("content-security-policy") || "";
-const html = await page.text();
-const nonce = (html.match(/csp-nonce" content="([^"]+)"/) || [])[1];
-ok(nonce && csp.includes(`'nonce-${nonce}'`), "the page's CSP carries the nonce the page names");
-ok(csp.includes("frame-ancestors 'none'") && !csp.includes("unsafe-inline"), "CSP: no inline code, no framing");
-const nonce2 = ((await (await fetch(base + "/")).text()).match(/csp-nonce" content="([^"]+)"/) || [])[1];
-ok(nonce2 && nonce2 !== nonce, "a fresh nonce each load");
-const js = await fetch(base + "/app.js", { headers: { "Accept-Encoding": "gzip" } });
-ok(js.headers.get("content-encoding") === "gzip" || js.ok, "app.js served (gzip when asked)");
+ok(csp.includes("script-src 'self' 'wasm-unsafe-eval'") && !csp.includes("unsafe-inline") && !/'unsafe-eval'/.test(csp), "CSP: own scripts and WebAssembly only, no inline code, no eval");
+ok(csp.includes("frame-ancestors 'none'"), "CSP: no framing");
+const wasm = await fetch(base + "/hub_bg.wasm", { headers: { "Accept-Encoding": "gzip" } });
+ok(wasm.ok && (wasm.headers.get("content-type") || "").startsWith("application/wasm"), "the page's WebAssembly is served as application/wasm");
+ok(wasm.headers.get("content-encoding") === "gzip", "…gzip-compressed when the browser takes it");
 ok((await fetch(base + "/api/hub/state", { headers: h })).ok, "the local browser is the owner: hub state");
 // a request through a proxy (as a tunnel's arrive) is not the local browser: no token, no entry
 ok((await fetch(base + "/api/hub/state", { headers: { ...h, "X-Forwarded-For": "1.2.3.4" } })).status === 401, "a forwarded request without a token is refused");
@@ -106,11 +103,11 @@ for (const [n, word, title] of [["2", "Versions", "No version yet"], ["3", "Pre-
   await shot(word.toLowerCase().replace(/[^a-z]/g, ""));
 }
 await key("?", "Slash");
-ok(await waitFor("[...document.querySelectorAll('[role=dialog]')].some(d => d.innerText.includes('Keys'))"), "?: the keys dialog");
+ok(await waitFor("[...document.querySelectorAll('dialog[open]')].some(d => d.innerText.includes('Keys'))"), "?: the keys dialog");
 await key("Escape", "Escape");
-await waitFor("!document.querySelector('[role=dialog]')");
+await waitFor("!document.querySelector('dialog[open]')");
 await key("n", "KeyN");
-ok(await waitFor("[...document.querySelectorAll('[role=dialog]')].some(d => d.innerText.includes('Add a device') && d.innerText.includes('Model'))"), "n: the add-device dialog");
+ok(await waitFor("[...document.querySelectorAll('dialog[open]')].some(d => d.innerText.includes('Add a device') && d.innerText.includes('Model'))"), "n: the add-device dialog");
 await shot("add-device");
 await key("Escape", "Escape");
 await cdp("Page.navigate", { url: base + "/#/settings" });

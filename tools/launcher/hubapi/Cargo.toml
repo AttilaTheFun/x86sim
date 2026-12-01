@@ -1,0 +1,14 @@
+# The hub's JSON API types, shared by the server (core/src/share) and the page (web/): serde only, so it builds for the
+# host and for wasm32 alike.
+[package]
+name = "x86sim-hubapi"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

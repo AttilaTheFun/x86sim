@@ -1,0 +1,264 @@
+//! Settings: the hub (appearance, live previews, open on start, card size), the Apple Account, updates, this computer
+//! (GPU helpers, disk use). The Apple ID and password go to this machine's own server only (core share/hub/account.rs):
+//! the section shows only in this machine's browser.
+use crate::api;
+use crate::fmt;
+use crate::hub;
+use crate::poll::use_poll;
+use crate::ui::*;
+use dioxus::prelude::*;
+use serde_json::{json, Value};
+
+fn acct_icon(expired: bool) -> &'static str {
+    if expired { "user-round" } else { "user-round-check" }
+}
+
+pub async fn save_hub(b: Value) {
+    if let Err(e) = api::post("/api/hub/settings", b).await {
+        toast_err(e);
+    }
+}
+
+#[component]
+pub fn Settings() -> Element {
+    let h = hub();
+    let data = use_poll::<Value>(|| Some("/api/hub/settings".into()), 2000);
+    let mut card_w = use_signal(|| None::<f64>);
+    let save = move |b: Value| { spawn(async move { save_hub(b).await; data.reload(); }); };
+    let upd = move |what: &'static str| { spawn(async move {
+        if let Err(e) = api::post(&format!("/api/hub/update/{what}"), json!({})).await { toast_err(e) }
+        data.reload();
+    }); };
+    let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "Settings" } Busy { text: "Reading…" } } } };
+    let hs = &v["hub"];
+    let u = &v["update"];
+    let local = h.hub.read().as_ref().is_some_and(|s| s.local);
+    let sizes = v["sizes"].as_array().cloned().unwrap_or_default();
+    let max = sizes.iter().filter_map(|s| s["bytes"].as_f64()).fold(1.0, f64::max);
+    let free_gb = v["disk"]["free_gb"].as_f64().unwrap_or(0.0);
+    let free = if free_gb >= 1000.0 { format!("{:.1} TB", free_gb / 1000.0) } else { format!("{} GB", free_gb.round()) };
+    let gpu = v["gpu_helpers"].as_u64().unwrap_or(0);
+    let phase = u["phase"].as_str().unwrap_or("").to_string();
+    let tag = u["release"]["tag"].as_str().unwrap_or("").to_string();
+    let version = u["version"].as_str().unwrap_or("").to_string();
+    let supported = u["supported"] == true;
+    let vline = match phase.as_str() {
+        "checking" => "Checking…".to_string(),
+        "up-to-date" => format!("{version} · Up to date"),
+        "available" => format!("{tag} available"),
+        "downloading" => format!("Downloading {tag}…"),
+        "ready" => format!("{tag} ready · Restart to use"),
+        _ => version.clone(),
+    };
+    let measuring = v["measuring"] == true;
+    let cw = card_w().unwrap_or(hs["card_w"].as_f64().unwrap_or(250.0));
+    rsx! {
+        Page {
+            PageHeader { title: "Settings" }
+            Section { title: "Hub",
+                FormRow { label: "Appearance", tip: "System follows the desktop's light or dark setting",
+                    Seg { items: seg_items(&[("system", "System"), ("dark", "Dark"), ("light", "Light")]), value: hs["appearance"].as_str().unwrap_or("system").to_string(), label: "Appearance", onchange: move |a: String| save(json!({"appearance": a})) }
+                }
+                FormRow { label: "Live previews", tip: "Running screens on the Devices page", Switch { checked: hs["thumbnails"] == true, label: "Live previews", onchange: move |b: bool| save(json!({"thumbnails": b})) } }
+                FormRow { label: "Open a device when it starts", Switch { checked: hs["open_on_start"] == true, label: "Open a device when it starts", onchange: move |b: bool| save(json!({"open_on_start": b})) } }
+                FormRow { label: "Card size",
+                    Range { class: "w-48", min: 200.0, max: 360.0, value: cw, label: "Card size", oninput: move |x| card_w.set(Some(x)), onchange: move |x: f64| { card_w.set(None); save(json!({"card_w": x})); } }
+                }
+            }
+            if local { AccountSection {} } else {
+                Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-muted-foreground", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on", "This machine's browser only" } } }
+            }
+            Section { title: "Updates",
+                FormRow { label: "Check for updates", tip: if supported { "At start and every 6 hours" } else { "AppImage only" },
+                    Switch { checked: hs["check_updates"] == true, disabled: !supported, label: "Check for updates", onchange: move |b: bool| save(json!({"check_updates": b})) }
+                }
+                if supported {
+                    FormRow { label: "Channel", tip: "Pre-release adds test builds, which may break things",
+                        Seg { items: seg_items(&[("stable", "Stable"), ("pre", "Pre-release")]), value: u["channel"].as_str().unwrap_or("stable").to_string(), label: "Channel", onchange: move |c: String| save(json!({"channel": c})) }
+                    }
+                }
+                FormRow { label: "Version",
+                    span { class: "text-sm text-muted-foreground", "{vline}" }
+                    if supported {
+                        if phase == "available" { Tip { text: "Replaces this AppImage; devices and data stay", button { class: "btn sm", onclick: move |_| upd("download"), Icon { name: "download" } "Update to {tag}" } } }
+                        else if phase == "ready" { Tip { text: "Restarts x86Sim; running devices keep running", button { class: "btn sm", onclick: move |_| upd("restart"), Icon { name: "refresh-cw" } "Restart for {tag}" } } }
+                        else { Tip { text: "Look for a newer release now", button { class: "btn outline sm", disabled: phase == "checking" || phase == "downloading", onclick: move |_| upd("check"), "Check now" } } }
+                    }
+                }
+                if phase == "downloading" { div { class: "px-4 pb-3", Bar { value: u["progress"].as_f64() } } }
+                if let Some(e) = u["error"].as_str() { div { class: "px-4 pb-3", ErrorLine { text: e.to_string() } } }
+            }
+            Section { title: "This computer",
+                FormRow { label: "GPU helpers", tip: "Metal on Vulkan (mtlvk); one may serve several devices",
+                    span { class: "text-sm text-muted-foreground", if gpu > 0 { "{gpu} running" } else { "None running" } }
+                }
+                FormRow { label: "Disk use", tip: v["disk"]["path"].as_str().unwrap_or("").to_string(),
+                    span { class: "text-sm text-muted-foreground", "{free} free" }
+                    Tip { text: "Size of each cache and device",
+                        button { class: "btn outline sm", disabled: measuring, onclick: move |_| { spawn(async move { let _ = api::post("/api/hub/measure", json!({})).await; data.reload(); }); }, Icon { name: "hard-drive" } if measuring { "Measuring…" } else { "Measure" } }
+                    }
+                }
+                if !sizes.is_empty() {
+                    div { class: "flex flex-col gap-1.5 px-4 pt-1 pb-4",
+                        for s in sizes {
+                            {
+                                let b = s["bytes"].as_f64().unwrap_or(0.0);
+                                let w = format!("{:.1}%", (b / max * 100.0).max(1.0));
+                                rsx! {
+                                    Tip { key: "{s[\"path\"].as_str().unwrap_or(\"\")}", text: s["path"].as_str().unwrap_or("").to_string(), class: "block",
+                                        div { class: "grid grid-cols-[minmax(0,10rem)_7rem_1fr_4.5rem] items-center gap-3 text-xs",
+                                            span { class: "truncate font-medium", "{s[\"name\"].as_str().unwrap_or(\"\")}" }
+                                            span { class: "text-muted-foreground", "{s[\"what\"].as_str().unwrap_or(\"\")}" }
+                                            span { class: "h-1 rounded bg-muted", span { class: "block h-1 rounded bg-primary", width: "{w}" } }
+                                            span { class: "text-right tabular-nums text-muted-foreground", "{fmt::gb(b)}" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Settings › Apple Account: sign in (Apple ID, password, the two-factor code), the session's state, sign out
+#[component]
+pub fn AccountSection() -> Element {
+    let data = use_poll::<Value>(|| Some("/api/hub/account".into()), 1500);
+    let mut id = use_signal(|| None::<String>);
+    let mut pw = use_signal(String::new);
+    let mut signing = use_signal(|| false);
+    let mut code = use_signal(String::new);
+    let post = move |what: &'static str, body: Value| { spawn(async move {
+        match api::post(&format!("/api/hub/account/{what}"), body).await {
+            Ok(v) => data.set(v),
+            Err(e) => toast_err(e),
+        }
+    }); };
+    // a sign-in that ends well closes itself on the server: say so here
+    let mut was_running = use_signal(|| false);
+    let v = data.get();
+    use_effect(move || {
+        let v = data.data.read();
+        let running = v.as_ref().is_some_and(|v| v["run"].is_object() && v["run"]["done"].is_null());
+        if *was_running.peek() && v.as_ref().is_some_and(|v| v["run"].is_null()) {
+            toast_kind("Signed in to the Apple Account", "success");
+        }
+        if *was_running.peek() != running {
+            was_running.set(running);
+        }
+    });
+    let Some(v) = v else { return rsx! { Section { title: "Apple Account", div { class: "p-4", Busy { text: "Checking the Apple Account…" } } } } };
+    let st = &v["status"];
+    let s = if st.is_object() && st["error"].is_null() { Some(st.clone()) } else { None };
+    let signed_in = s.as_ref().is_some_and(|s| s["signed_in"] == true);
+    let expired = s.as_ref().is_some_and(|s| s["session_ok"] == false);
+    let signing_ok = s.as_ref().is_some_and(|s| s["signing_ok"] == true);
+    let run = v["run"].clone();
+    let busy_run = run.is_object() && run["done"].is_null();
+    let show_form = (!signed_in || expired || (s.is_some() && !signing_ok)) && !busy_run;
+    let apple_id = id().unwrap_or_else(|| v["apple_id"].as_str().unwrap_or("").to_string());
+    let a2 = apple_id.clone();
+    let mut login = move |only: bool| {
+        let a = a2.trim().to_string();
+        if a.is_empty() || pw().is_empty() { return; }
+        let p = pw();
+        pw.set(String::new());
+        post("login", json!({"apple_id": a, "password": p, "signing": signing(), "signing_only": only}));
+    };
+    let mut l2 = login.clone();
+    let prompt = run["waiting"]["code"].clone();
+    let choice = run["waiting"]["choice"].clone();
+    let len = prompt["length"].as_u64().filter(|n| *n > 0).unwrap_or(6);
+    let sent = prompt["sent"].as_str().unwrap_or("").to_string();
+    let what = match sent.as_str() { "sms" => format!("Code texted to {}", prompt["sms_to"].as_str().unwrap_or("")), "xtool" => "Code for xtool's sign-in".into(), _ => "Code from your Apple devices".into() };
+    let phones = prompt["phones"].as_array().cloned().unwrap_or_default();
+    let mut verify = move || {
+        let c = code().trim().to_string();
+        if !c.is_empty() {
+            code.set(String::new());
+            post("code", json!({"code": c}));
+        }
+    };
+    let mut v2 = verify.clone();
+    rsx! {
+        Section { title: "Apple Account",
+            actions: rsx! { Tip { text: "Ask Apple whether the session still works", button { class: "btn ghost xs", disabled: v["checking"] == true, onclick: move |_| post("check", json!({})), Icon { name: "refresh-cw" } "Check" } } },
+            if run.is_object() {
+                Row { icon: "log-in", title: "Signing in", detail: run["last"].as_str().unwrap_or("Contacting Apple…").to_string(),
+                    trailing: (if !run["done"].is_null() { rsx! { button { class: "btn ghost xs", onclick: move |_| post("dismiss", json!({})), "Close" } } } else { rsx! {} }),
+                    below: (if prompt.is_object() {
+                        rsx! {
+                            div { class: "flex flex-col gap-2",
+                                if prompt["retry"] == true { span { class: "text-xs text-destructive-foreground", "Wrong code" } }
+                                span { class: "text-xs text-muted-foreground", "{what}" }
+                                div { class: "flex flex-wrap items-center gap-2",
+                                    input { class: "input w-40 text-center font-mono tracking-[0.4em]", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "{len}", placeholder: "{\"0\".repeat(len as usize)}", autofocus: true, "aria-label": "Code",
+                                        value: "{code}",
+                                        oninput: move |e| { let c: String = e.value().chars().filter(|c| c.is_ascii_digit()).collect(); let full = c.len() as u64 == len; code.set(c); if full { v2() } },
+                                        onkeydown: move |e| if e.key() == Key::Enter { verify() } }
+                                    button { class: "btn sm", disabled: code().trim().is_empty(), onclick: move |_| { let c = code().trim().to_string(); code.set(String::new()); post("code", json!({"code": c})); }, "Verify" }
+                                }
+                                if sent != "xtool" && !phones.is_empty() {
+                                    div { class: "flex flex-wrap items-center gap-2 text-xs text-muted-foreground", "Text it to"
+                                        for ph in phones { { let pid = ph["id"].as_u64().unwrap_or(0); rsx! { button { key: "{pid}", class: "btn ghost xs", onclick: move |_| post("code", json!({"sms": pid})), "{ph[\"number\"].as_str().unwrap_or(\"\")}" } } } }
+                                    }
+                                }
+                            }
+                        }
+                    } else if choice.is_object() {
+                        rsx! {
+                            div { class: "flex flex-col gap-2",
+                                span { class: "text-xs text-muted-foreground", "{choice[\"title\"].as_str().unwrap_or(\"\")}" }
+                                div { class: "flex flex-wrap gap-2",
+                                    for (i, o) in choice["options"].as_array().cloned().unwrap_or_default().into_iter().enumerate() { button { key: "{i}", class: "btn outline sm", onclick: move |_| post("choice", json!({"i": i})), "{o.as_str().unwrap_or(\"\")}" } }
+                                }
+                            }
+                        }
+                    } else if run["done"].is_null() { rsx! { Bar { value: None } } }
+                    else if let Some(e) = run["error"].as_str() { rsx! { ErrorLine { text: e.to_string() } } }
+                    else { rsx! {} })
+                }
+            }
+            if let Some(e) = st["error"].as_str() { div { class: "px-4 py-3", ErrorLine { text: e.to_string() } } }
+            if let Some(s) = s.clone().filter(|_| signed_in) {
+                Row { icon: acct_icon(s["expired"] == true), title: s["apple_id"].as_str().unwrap_or("").to_string(),
+                    detail: format!("Signed in {}{}", s["signed_in_on"].as_str().unwrap_or(""), if expired && s["expired"] != true { " · Not working" } else { "" }),
+                    tip: if s["store"] == "keyring" { "Kept in the Secret Service keyring" } else { "Kept in a 0600 file in ~/.config/x86sim" },
+                    trailing: rsx! {
+                        if s["expired"] == true { Badge { tone: "warning", "Expired" } }
+                        Tip { text: "Forgets the session; xtool's sign-in stays", button { class: "btn outline sm", onclick: move |_| post("logout", json!({})), "Sign out" } }
+                    }
+                }
+                Row { icon: "download", title: "Developer downloads",
+                    trailing: rsx! { Badge { tone: if s["downloads"] == "ok" { "success" } else { "warning" }, tip: if s["downloads"] == "ok" { String::new() } else { s["downloads"].as_str().unwrap_or("").to_string() }, if s["downloads"] == "ok" { "Ready" } else if s["expired"] == true { "Expired" } else { "Check" } } }
+                }
+                Row { icon: "hammer", title: "Signing (xtool)", detail: s["signing_line"].as_str().unwrap_or("").to_string(), tip: s["signing"].as_str().unwrap_or("").to_string(),
+                    trailing: rsx! { Badge { tone: if signing_ok { "success" } else { "warning" }, if signing_ok { "Ready" } else { "Off" } } }
+                }
+                Row { icon: "clock", title: "Renewal", tip: "Apple ends sign-ins after a while, often a day",
+                    detail: match s["trusted_until"].as_str().filter(|t| !t.is_empty()) { Some(t) => format!("No code until {t}"), None => "Password and code".into() }
+                }
+            } else if st.is_null() { div { class: "px-4 py-3", Busy { text: "Checking the Apple Account…" } } }
+            if show_form {
+                form { autocomplete: "on", onsubmit: move |e| { e.prevent_default(); login(false) },
+                    FormRow { label: "Apple ID", tip: "Any free Apple ID",
+                        input { class: "input w-64", r#type: "email", name: "username", autocomplete: "username", placeholder: "you@example.com", value: "{apple_id}", oninput: move |e| id.set(Some(e.value())) }
+                    }
+                    FormRow { label: "Password", tip: "Sent only to this machine's x86Sim, which turns it into Apple's SRP proof; never stored or logged",
+                        input { class: "input w-64", r#type: "password", name: "password", autocomplete: "current-password", value: "{pw}", oninput: move |e| pw.set(e.value()) }
+                    }
+                    FormRow { label: "Also sign in for signing", tip: "xtool's own sign-in for device builds; uses a third-party anisette service",
+                        Switch { checked: signing(), label: "Also sign in for signing", onchange: move |b| signing.set(b) }
+                    }
+                    FormRow { label: "",
+                        if signed_in && !expired { button { class: "btn outline", r#type: "button", disabled: pw().is_empty() || apple_id.trim().is_empty(), onclick: move |_| l2(true), "Sign in xtool only" } }
+                        button { class: "btn", r#type: "submit", disabled: pw().is_empty() || apple_id.trim().is_empty(), Icon { name: "log-in" } if expired { "Sign in again" } else { "Sign in" } }
+                    }
+                }
+            }
+        }
+    }
+}

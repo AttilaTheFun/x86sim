@@ -42,6 +42,8 @@ name = "x86sim-devapp"
 path = "src/bin/devapp.rs"
 
 [dependencies]
+# the hub's JSON API types, shared with the page (web/)
+x86sim-hubapi = { path = "../hubapi" }
 anyhow = "1"
 memmap2 = "0.9"
 serde = { version = "1", features = ["derive"] }
