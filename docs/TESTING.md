@@ -219,7 +219,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
   "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches
   the test processes running, so there is no "Launching suspended …" / "Resumed target process." (and llvm-profdata
-  shows its own version, not Apple's), and a Swift Testing test's summary is its own last line
+  shows its own version, not Apple's; Xcode's note that it could not load the coverage tools of the Metal toolchain
+  installed beside it, which has no libLTO.dylib, is a Mac's own), and a Swift Testing test's summary is its own last line
   (Xcode's, as Swift Testing runs tests in parallel, is often another test's). How often a UI test's "Waiting …" activity re-checks before it times out
   depends on timing, so a slow host can record a different count than Apple's.
 - **Call stacks** of issues in a result bundle: the test's own frames (function, `file:line`) are Xcode's; below them

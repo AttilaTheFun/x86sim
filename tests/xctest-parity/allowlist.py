@@ -44,6 +44,11 @@ ENTRIES = [
          reason="Xcode's own build activity log, index store, SDK stat cache and test results database: Swift Build "
                 "on Linux and x86sim test write none of them",
          doc="not four of Xcode's own files"),
+    dict(id="coverage-metal-toolchain", artifact="log_action",
+         field=r"subsections\[title=Generating coverage report\]\.messages(\[title=Unable to load coverage tools for toolchain 'com\.apple\.dt\.toolchain\.Metal[^\]]*\]\.\w+|#order)$",
+         reason="the Mac's separately installed Metal toolchain has no libLTO.dylib: Xcode notes it in every coverage "
+                "report; x86sim test merges with the toolchain's llvm-profdata only",
+         doc="is a Mac's own"),
     dict(id="launch-env-x86sim", artifact="log_action",
          field=r"\.commandInvocationDetails\.commandDetails\.env\.(DYLD_INSERT_LIBRARIES|DYLD_FRAMEWORK_PATH|DYLD_LIBRARY_PATH|"
                r"__XPC_DYLD_FRAMEWORK_PATH|__XPC_DYLD_LIBRARY_PATH|XCTestBundlePath|XCTestConfigurationFilePath|"
