@@ -4,11 +4,7 @@ Command line invocation:
 Writing result bundle at path:
 	<W>/R.xcresult
 
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 Test Suite 'Selected tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'GatedTests' started at <DATE>.
@@ -19,11 +15,7 @@ Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFatalError]' started.
 ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error
 <DATE> Probe[<PID>:<TID>] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 
 Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
 

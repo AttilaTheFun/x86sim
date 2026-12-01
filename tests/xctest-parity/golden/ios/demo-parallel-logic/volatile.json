@@ -1,15 +1,8 @@
 {
- "bundle_files": [
-  "data_objects"
- ],
  "diagnostics": [
   "0_Test_xctp-iphone_Diagnostics/XCTestDemoLogicTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoLogicTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString"
- ],
- "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemoLogicTests#1].subsections[title=Launching XCTestDemoLogicTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemoLogicTests].subsections[title=Launching XCTestDemoLogicTests].commandInvocationDetails.commandDetails"
  ]
 }

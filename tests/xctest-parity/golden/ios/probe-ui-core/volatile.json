@@ -20,9 +20,6 @@
   "<UUID>.txt.size",
   "<UUID>.txt.text"
  ],
- "bundle_files": [
-  "data_objects"
- ],
  "coverage": [
   "targets[name=ProbeTests.xctest].files#order"
  ],
@@ -75,15 +72,24 @@
  ],
  "log_action": [
   "subsections[title=Generating coverage report].subsections[title=Downloading profiles from xctp-iphone].messages#order",
-  "subsections[title=Launch actions].subsections[title=Launch Probe#1].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch Probe#2].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch Probe#3].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch Probe#4].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch Probe#5].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch Probe#6].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch Probe#7].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch ProbeUITests].subsections[title=Launching ProbeUITests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch Probe].subsections[title=Launching Probe].commandInvocationDetails.commandDetails",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#1].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#1].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#2].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#2].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#3].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#3].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#4].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#4].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#5].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#5].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#6].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#6].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#7].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe#7].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeUITests].subsections[title=Launching ProbeUITests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeUITests].subsections[title=Launching ProbeUITests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch Probe].subsections[title=Launching Probe].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeUITests].subsections[title=ProbeUITests-Runner (<PID>)].subsections[title=Run test suite Selected tests].subsections[title=Run test suite ProbeUITests.xctest].subsections[title=Run test suite UIQueryTests].subsections[title=Run test case testDebugDescription()].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeUITests].subsections[title=ProbeUITests-Runner (<PID>)].subsections[title=Run test suite Selected tests].subsections[title=Run test suite ProbeUITests.xctest].subsections[title=Run test suite UIQueryTests].subsections[title=Run test case testDebugDescription()].testDetails.summary",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeUITests].subsections[title=ProbeUITests-Runner (<PID>)].subsections[title=Run test suite Selected tests].subsections[title=Run test suite ProbeUITests.xctest].subsections[title=Run test suite UIQueryTests].subsections[title=Run test case testWaits()].testDetails.emittedOutput",

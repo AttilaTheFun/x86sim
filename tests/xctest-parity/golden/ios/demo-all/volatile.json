@@ -10,12 +10,8 @@
   "<UUID>.txt.size",
   "<UUID>.txt.text"
  ],
- "bundle_files": [
-  "data_objects"
- ],
  "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/XCTestDemoTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/XCTestDemoUITests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoUITests-<UUID>/StandardOutputAndStandardError.txt.text"
+  "0_Test_xctp-iphone_Diagnostics/XCTestDemoTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
@@ -31,12 +27,6 @@
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[3].addressString"
  ],
  "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemo#1].subsections[title=Launching XCTestDemo].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemo#2].subsections[title=Launching XCTestDemo].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemoLogicTests].subsections[title=Launching XCTestDemoLogicTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemoTests].subsections[title=Launching XCTestDemoTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemoUITests].subsections[title=Launching XCTestDemoUITests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemo].subsections[title=Launching XCTestDemo].commandInvocationDetails.commandDetails",
   "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].subsections[title=Run test suite LateSwiftTests].subsections#order",
   "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].subsections[title=Run test suite LateSwiftTests].testDetails.emittedOutput",
   "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].testDetails.emittedOutput",

@@ -82,28 +82,28 @@
         <testcase classname="-[InlineSnapshotTestingTests" name="InlineSnapshotTestingTests testRecordFailed_MissingExpectation]" time="<T>" />
     </testsuite>
     <testsuite name="SwiftTesting" tests="23" failures="0">
+        <testcase classname="SwiftTesting" name="config()" time="<T>" />
+        <testcase classname="SwiftTesting" name="config()" time="<T>" />
         <testcase classname="SwiftTesting" name="testDiffTool()" time="<T>" />
         <testcase classname="SwiftTesting" name="testDiffToolOverride()" time="<T>" />
-        <testcase classname="SwiftTesting" name="config()" time="<T>" />
-        <testcase classname="SwiftTesting" name="config()" time="<T>" />
         <testcase classname="SwiftTesting" name="dump()" time="<T>" />
         <testcase classname="SwiftTesting" name="dump()" time="<T>" />
-        <testcase classname="SwiftTesting" name="carriageReturnRawInlineSnapshot()" time="<T>" />
-        <testcase classname="SwiftTesting" name="multipleInlineSnapshots()" time="<T>" />
-        <testcase classname="SwiftTesting" name="customInlineSnapshot_NoTrailingClosure()" time="<T>" />
-        <testcase classname="SwiftTesting" name="customInlineSnapshot_MultilineSingleTrailingClosure()" time="<T>" />
-        <testcase classname="SwiftTesting" name="conditionalInlineSnapshot_Hello()" time="<T>" />
-        <testcase classname="SwiftTesting" name="customInlineSnapshot_Multiline()" time="<T>" />
-        <testcase classname="SwiftTesting" name="inlineSnapshot_NamedTrailingClosure()" time="<T>" />
-        <testcase classname="SwiftTesting" name="customInlineSnapshot()" time="<T>" />
-        <testcase classname="SwiftTesting" name="inlineSnapshot_Escaping()" time="<T>" />
-        <testcase classname="SwiftTesting" name="carriageReturnInlineSnapshot()" time="<T>" />
-        <testcase classname="SwiftTesting" name="inlineSnapshot()" time="<T>" />
         <testcase classname="SwiftTesting" name="argumentlessInlineSnapshot()" time="<T>" />
-        <testcase classname="SwiftTesting" name="empty()" time="<T>" />
-        <testcase classname="SwiftTesting" name="nestedInClosureFunction()" time="<T>" />
         <testcase classname="SwiftTesting" name="asyncThrowing()" time="<T>" />
-        <testcase classname="SwiftTesting" name="customInlineSnapshot_SingleTrailingClosure()" time="<T>" />
+        <testcase classname="SwiftTesting" name="carriageReturnInlineSnapshot()" time="<T>" />
+        <testcase classname="SwiftTesting" name="carriageReturnRawInlineSnapshot()" time="<T>" />
+        <testcase classname="SwiftTesting" name="conditionalInlineSnapshot_Hello()" time="<T>" />
+        <testcase classname="SwiftTesting" name="customInlineSnapshot()" time="<T>" />
+        <testcase classname="SwiftTesting" name="customInlineSnapshot_Multiline()" time="<T>" />
+        <testcase classname="SwiftTesting" name="customInlineSnapshot_MultilineSingleTrailingClosure()" time="<T>" />
+        <testcase classname="SwiftTesting" name="customInlineSnapshot_NoTrailingClosure()" time="<T>" />
+        <testcase classname="SwiftTesting" name="empty()" time="<T>" />
+        <testcase classname="SwiftTesting" name="inlineSnapshot()" time="<T>" />
+        <testcase classname="SwiftTesting" name="inlineSnapshot_Escaping()" time="<T>" />
+        <testcase classname="SwiftTesting" name="inlineSnapshot_NamedTrailingClosure()" time="<T>" />
+        <testcase classname="SwiftTesting" name="multipleInlineSnapshots()" time="<T>" />
+        <testcase classname="SwiftTesting" name="nestedInClosureFunction()" time="<T>" />
         <testcase classname="SwiftTesting" name="basics()" time="<T>" />
+        <testcase classname="SwiftTesting" name="customInlineSnapshot_SingleTrailingClosure()" time="<T>" />
     </testsuite>
 </testsuites>

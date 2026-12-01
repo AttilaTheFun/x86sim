@@ -3,15 +3,15 @@
   "targets[name=GammaTests].files#order"
  ],
  "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch AlphaTests].subsections[title=Launching AlphaTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch BetaTests].subsections[title=Launching BetaTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch GammaTests].subsections[title=Launching GammaTests].commandInvocationDetails.commandDetails"
+  "subsections[title=Launch actions].subsections[title=Launch AlphaTests].subsections[title=Launching AlphaTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch AlphaTests].subsections[title=Launching AlphaTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch BetaTests].subsections[title=Launching BetaTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch BetaTests].subsections[title=Launching BetaTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch GammaTests].subsections[title=Launching GammaTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch GammaTests].subsections[title=Launching GammaTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE"
  ],
  "log_build": [
   "subsections#order",
   "subsections[title=Build stat cache for <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk].attachments[0].data"
- ],
- "stdout": [
-  "PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules"
  ]
 }

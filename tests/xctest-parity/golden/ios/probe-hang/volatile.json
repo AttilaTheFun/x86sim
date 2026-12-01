@@ -1,13 +1,12 @@
 {
- "bundle_files": [
-  "data_objects"
- ],
  "diagnostics": [
   "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#1].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#1].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#1].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Selected tests].subsections[title=Run test suite ProbeTests.xctest].subsections[title=Run test suite GatedTests].subsections[title=Run test case testHang()].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Selected tests].subsections[title=Run test suite ProbeTests.xctest].subsections[title=Run test suite GatedTests].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Selected tests].subsections[title=Run test suite ProbeTests.xctest].testDetails.emittedOutput",
@@ -15,8 +14,6 @@
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].testDetails.emittedOutput"
  ],
  "stdout": [
-  "<DATE> Probe[<PID>:<TID>] [Client] XPC connection invalidated",
-  "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric",
-  "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics"
+  "<DATE> Probe[<PID>:<TID>] [Client] XPC connection invalidated"
  ]
 }

@@ -5,11 +5,7 @@ Writing result bundle at path:
 	<W>/R.xcresult
 
 Probe app environment PROBE_PRINT=hello arguments=
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'ActivityAttachmentTests' started at <DATE>.

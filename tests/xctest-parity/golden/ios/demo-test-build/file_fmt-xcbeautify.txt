@@ -95,9 +95,9 @@ note: Using stub executor library with Swift entry point. (in target 'XCTestDemo
 Signing XCTestDemoTests.xctest (in target 'XCTestDemoTests' from project 'XCTestDemo')
 [XCTestDemoTests] RegisterExecutionPolicyException XCTestDemoTests.xctest
 [XCTestDemoTests] Touching XCTestDemoTests.xctest
+Signing XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
 Signing XCTestDemo.debug.dylib (in target 'XCTestDemo' from project 'XCTestDemo')
 Signing __preview.dylib (in target 'XCTestDemo' from project 'XCTestDemo')
-Signing XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
 [XCTestDemo] RegisterExecutionPolicyException XCTestDemo.app
 [XCTestDemo] Validate XCTestDemo.app
 [XCTestDemo] Touching XCTestDemo.app
@@ -105,8 +105,8 @@ Signing XCTestDemo.app (in target 'XCTestDemo' from project 'XCTestDemo')
 [XCTestDemoUITests] Extract App Intents Metadata
 [XCTestDemoUITests] Copying Info.plist
 [XCTestDemoUITests] Copy PkgInfo -> PkgInfo
-Signing XCTestDemoUITests.xctest (in target 'XCTestDemoUITests' from project 'XCTestDemo')
 Signing XCTestDemoUITests-Runner.app (in target 'XCTestDemoUITests' from project 'XCTestDemo')
+Signing XCTestDemoUITests.xctest (in target 'XCTestDemoUITests' from project 'XCTestDemo')
 [XCTestDemoUITests] RegisterExecutionPolicyException XCTestDemoUITests.xctest
 [XCTestDemoUITests] Touching XCTestDemoUITests.xctest
 Test Suite 'All tests' started at <DATE>.

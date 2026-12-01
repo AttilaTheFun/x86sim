@@ -1,7 +1,4 @@
 {
- "bundle_files": [
-  "data_objects"
- ],
  "coverage": [
   "targets[name=ProbeTests.xctest].files#order"
  ],
@@ -11,34 +8,18 @@
  "file:fmt-xcbeautify": [
   "    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6",
   "    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2",
-  "    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)",
+  "    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown",
+  "    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded",
+  "    [!]  Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2",
   "    [!]  Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o",
   "    ⊘ conditionallyOff() skipped (condition false)",
-  "    ⊘ disabled() skipped (not today)",
-  "    ✔ asyncPasses() (<T> seconds)",
-  "    ✔ conditionallyOn() (<T> seconds)",
-  "    ✔ tagged() (<T> seconds)",
-  "    ✔ withBug() (<T> seconds)",
-  "    ✔ withTimeLimit() (<T> seconds)",
-  "    ✖ expectThrows() (<T> seconds) 2 issue(s)",
-  "    ✖ issueRecord() (<T> seconds) 2 issue(s)",
-  "    ✖ requireBool() (<T> seconds) 1 issue(s)",
-  "    ✖ requireFails() (<T> seconds) 1 issue(s)"
+  "    ⊘ disabled() skipped (not today)"
  ],
  "file:junit-xcbeautify": [
-  "            <failure message=\"Swift testing test failed\" />",
   "            <skipped message=\"condition false\" />",
   "            <skipped message=\"not today\" />",
-  "        </testcase>",
   "        <testcase classname=\"SwiftTesting\" name=\"conditionallyOff()\">",
-  "        <testcase classname=\"SwiftTesting\" name=\"conditionallyOn()\" time=\"<T>\" />",
-  "        <testcase classname=\"SwiftTesting\" name=\"currentTest()\" time=\"<T>\" />",
-  "        <testcase classname=\"SwiftTesting\" name=\"disabled()\">",
-  "        <testcase classname=\"SwiftTesting\" name=\"issueRecord()\" time=\"<T>\">",
-  "        <testcase classname=\"SwiftTesting\" name=\"passes()\" time=\"<T>\" />",
-  "        <testcase classname=\"SwiftTesting\" name=\"requireFails()\" time=\"<T>\">",
-  "        <testcase classname=\"SwiftTesting\" name=\"throwsError()\" time=\"<T>\">",
-  "        <testcase classname=\"SwiftTesting\" name=\"withTimeLimit()\" time=\"<T>\" />"
+  "        <testcase classname=\"SwiftTesting\" name=\"disabled()\">"
  ],
  "insights": [
   "failureDistributionInsights[title=6 out of 16 tests tagged with fast failed].associatedTestIdentifiers[4]",
@@ -91,8 +72,10 @@
  ],
  "log_action": [
   "subsections[title=Generating coverage report].subsections[title=Downloading profiles from xctp-iphone].messages#order",
-  "subsections[title=Launch actions].subsections[title=Launch ProbeLogicTests].subsections[title=Launching ProbeLogicTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeLogicTests].subsections[title=Launching ProbeLogicTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeLogicTests].subsections[title=Launching ProbeLogicTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite BasicsSuite].subsections#order",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite BasicsSuite].subsections[title=Run test case asyncPasses()].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite BasicsSuite].subsections[title=Run test case asyncPasses()].testDetails.summary",

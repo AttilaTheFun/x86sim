@@ -1,33 +1,33 @@
-Test run started.
 Suite "Basics" started
+Test run started.
     ⊘ disabled() skipped (not today)
-    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
-    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
-    [!]  Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
     ✔ "A display name" (<T> seconds)
-    ✔ passes() (<T> seconds)
-    ✔ currentTest() (<T> seconds)
-    ✔ tagged() (<T> seconds)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
-    ✔ conditionallyOn() (<T> seconds)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
-    [!]  Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
-    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
-    [!]  Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
-    ✔ withBug() (<T> seconds)
-    ✖ requireBool() (<T> seconds) 1 issue(s)
-    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
-    ✖ requireFails() (<T> seconds) 1 issue(s)
     ✔ asyncPasses() (<T> seconds)
-    ✖ throwsError() (<T> seconds) 1 issue(s)
-    ✖ expectThrows() (<T> seconds) 2 issue(s)
+    ✔ conditionallyOn() (<T> seconds)
+    ✔ currentTest() (<T> seconds)
+    ✔ passes() (<T> seconds)
+    ✔ tagged() (<T> seconds)
+    ✔ withBug() (<T> seconds)
     ✔ withTimeLimit() (<T> seconds)
-    ✖ issueRecord() (<T> seconds) 2 issue(s)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
-    ✖ expectFails() (<T> seconds) 5 issue(s)
 Suite "Basics" failed after <T> seconds with 12 issue(s)
+    ✖ expectFails() (<T> seconds) 5 issue(s)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
+    ✖ expectThrows() (<T> seconds) 2 issue(s)
+    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
+    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
+    ✖ issueRecord() (<T> seconds) 2 issue(s)
+    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
+    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
+    ✖ requireBool() (<T> seconds) 1 issue(s)
+    [!]  Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
+    ✖ requireFails() (<T> seconds) 1 issue(s)
+    [!]  Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
+    ✖ throwsError() (<T> seconds) 1 issue(s)
+    [!]  Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'ProbeLogicTests.xctest' started at <DATE>.
 Test Suite 'LogicProbe' started at <DATE>.

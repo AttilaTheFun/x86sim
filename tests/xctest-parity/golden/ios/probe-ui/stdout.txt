@@ -232,12 +232,12 @@ slider value: Optional(94%)
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
 <SRC>/ProbeUITests/UIProbe.swift:162: error: -[ProbeUITests.UIInteractionTests testControls] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'label BEGINSWITH "Steps"'`, given input App element pid <PID>
-Possibly caused by runtime issues:
 Automation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 48;
     "XC_kAXXCAttributeElementBaseType" = UILabel;
     "XC_kAXXCAttributeElementType" = UILabel;
     "XC_kAXXCAttributeTraits" = 8590000128;
+Possibly caused by runtime issues:
 }
 See test report attachments for more detail.
     t = <T> Tear Down

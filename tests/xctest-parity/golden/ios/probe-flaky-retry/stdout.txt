@@ -6,11 +6,7 @@ Retrying tests on failure. Running tests repeatedly up to 3 times. Pass -test-it
 Writing result bundle at path:
 	<W>/R.xcresult
 
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 Test Suite 'Selected tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'GatedTests' started at <DATE>.

@@ -4,24 +4,14 @@ Command line invocation:
 Writing result bundle at path:
 	<W>/R.xcresult
 
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
 Test Suite 'Selected tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'GatedTests' started at <DATE>.
 Test Case '-[ProbeTests.GatedTests testAfterGated]' started.
 Test Case '-[ProbeTests.GatedTests testAfterGated]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testCrash]' started.
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 
 Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
 

@@ -1,13 +1,6 @@
 {
- "bundle_files": [
-  "data_objects"
- ],
  "coverage": [
   "targets[name=ProbeTests.xctest].files#order"
- ],
- "diagnostics": [
-  "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-2/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text",
-  "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-3/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "insights": [
   "longestTestRunsInsights[title=1 longest test run with outlier durations exceeding <T>s (three standard deviations)].durationOfSlowTests",
@@ -19,35 +12,12 @@
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=3].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString"
  ],
  "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#1].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#2].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails",
-  "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests#1].subsections[title=Probe (<PID>)].subsections[title=Run test suite Selected tests].testDetails.emittedOutput",
-  "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests#1].subsections[title=Probe (<PID>)].testDetails.emittedOutput",
-  "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests#2].subsections[title=Probe (<PID>)].subsections[title=Run test suite Selected tests].testDetails.emittedOutput",
-  "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests#2].subsections[title=Probe (<PID>)].testDetails.emittedOutput"
- ],
- "stdout": [
-  "\t Executed 5 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds",
-  "<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping",
-  "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"",
-  "<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only",
-  "Test Case '-[ProbeTests.GatedTests testAfterGated]' passed (<T> seconds).",
-  "Test Case '-[ProbeTests.GatedTests testAfterGated]' started.",
-  "Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).",
-  "Test Case '-[ProbeTests.GatedTests testCrash]' started.",
-  "Test Case '-[ProbeTests.GatedTests testFatalError]' passed (<T> seconds).",
-  "Test Case '-[ProbeTests.GatedTests testFatalError]' started.",
-  "Test Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).",
-  "Test Case '-[ProbeTests.GatedTests testFlaky]' started.",
-  "Test Case '-[ProbeTests.GatedTests testHang]' passed (<T> seconds).",
-  "Test Case '-[ProbeTests.GatedTests testHang]' started.",
-  "Test Suite 'GatedTests' failed at <DATE>.",
-  "Test Suite 'GatedTests' started at <DATE>.",
-  "Test Suite 'ProbeTests.xctest' failed at <DATE>.",
-  "Test Suite 'ProbeTests.xctest' started at <DATE>.",
-  "Test Suite 'Selected tests' failed at <DATE>.",
-  "Test Suite 'Selected tests' started at <DATE>."
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#1].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#1].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#2].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests#2].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE"
  ],
  "summary": [
   "topInsights[1].impact"

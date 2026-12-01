@@ -20,9 +20,6 @@
   "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).testRuns[3].activities[title=Expectation failed: n % 2 == 0\nn % 2 → 1].title",
   "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).testRuns[3].arguments[0].value"
  ],
- "bundle_files": [
-  "data_objects"
- ],
  "coverage": [
   "targets[name=ProbeTests.xctest].files[name=SwiftTestingProbe.swift].functions[name=Parameterized.even(n:)].executionCount"
  ],
@@ -30,7 +27,6 @@
   "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/ProbeTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "file:fmt-xcbeautify": [
-  "    ✔ \"A display name\" (<T> seconds)",
   "    ✔ freeFunction() (<T> seconds)",
   "Suite \"Basics\" passed after <T> seconds"
  ],
@@ -43,7 +39,8 @@
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Parameterized].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString"
  ],
  "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test case freeFunction()].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test case freeFunction()].testDetails.summary",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite BasicsSuite].subsections[title=Run test case named()].testDetails.emittedOutput",
@@ -74,7 +71,6 @@
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Parameterized].subsections[title=Run test case even(n:)].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Parameterized].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Parameterized].testDetails.summary",
-  "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Selected tests].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Serialized].subsections[title=Run test case first()].testDetails.emittedOutput",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Serialized].subsections[title=Run test case first()].testDetails.summary",
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].subsections[title=Run test suite Serialized].subsections[title=Run test case second()].testDetails.emittedOutput",
@@ -84,8 +80,6 @@
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeTests].subsections[title=Probe (<PID>)].testDetails.emittedOutput"
  ],
  "stdout": [
-  "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric",
-  "<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics",
   "◇ Test case passing 1 argument n → 1 to even(n:) started.",
   "◇ Test case passing 1 argument n → 2 to even(n:) started.",
   "◇ Test case passing 1 argument n → 3 to even(n:) started.",

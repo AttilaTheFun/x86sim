@@ -5,7 +5,7 @@
  },
  "0_Test_xctp-iphone_Diagnostics/XCTestDemoTests-<UUID>/Session-XCTestDemoTests-<DATE>-<RAND>.log": "file",
  "0_Test_xctp-iphone_Diagnostics/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt": {
-  "text": "<DATE> XCTestDemo[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric\n<DATE> XCTestDemo[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics\n"
+  "text": ""
  },
  "0_Test_xctp-iphone_Diagnostics/XCTestDemoUITests-<UUID>/Session-XCTestDemoUITests-<DATE>-<RAND>.log": "file",
  "0_Test_xctp-iphone_Diagnostics/XCTestDemoUITests-<UUID>/StandardOutputAndStandardError.txt": {

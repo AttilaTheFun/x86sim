@@ -1,7 +1,4 @@
 {
- "bundle_files": [
-  "data_objects"
- ],
  "file:stream.json": [
   "{\"_type\":{\"_name\":\"StreamedEvent\"},\"name\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"advisoryMessage\"},\"structuredPayload\":{\"_type\":{\"_name\":\"AdvisoryMessageEventPayload\",\"_supertype\":{\"_name\":\"AnyStreamedEventPayload\"}},\"message\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"Testing…\"},\"progress\":{\"_type\":{\"_name\":\"Double\"},\"_value\":\"1.0\"}}}",
   "{\"_type\":{\"_name\":\"StreamedEvent\"},\"name\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"advisoryMessage\"},\"structuredPayload\":{\"_type\":{\"_name\":\"AdvisoryMessageEventPayload\",\"_supertype\":{\"_name\":\"AnyStreamedEventPayload\"}},\"message\":{\"_type\":{\"_name\":\"String\"},\"_value\":\"Testing…\"}}}",
@@ -80,6 +77,7 @@
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/ProbeLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testFails].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString"
  ],
  "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch ProbeLogicTests].subsections[title=Launching ProbeLogicTests].commandInvocationDetails.commandDetails"
+  "subsections[title=Launch actions].subsections[title=Launch ProbeLogicTests].subsections[title=Launching ProbeLogicTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
+  "subsections[title=Launch actions].subsections[title=Launch ProbeLogicTests].subsections[title=Launching ProbeLogicTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE"
  ]
 }

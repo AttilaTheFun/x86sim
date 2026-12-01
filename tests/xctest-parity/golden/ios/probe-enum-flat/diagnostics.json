@@ -5,7 +5,7 @@
  },
  "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>/Session-ProbeTests-<DATE>-<RAND>.log": "file",
  "0_Test_xctp-iphone_Diagnostics/ProbeTests-<UUID>/StandardOutputAndStandardError.txt": {
-  "text": "<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric\n<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\n<DATE> Probe[<PID>:<TID>] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics\n"
+  "text": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n"
  },
  "0_Test_xctp-iphone_Diagnostics/xctp-iphone_<UUID>/testmanagerd.log": "file"
 }

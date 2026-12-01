@@ -8,18 +8,18 @@ Test Suite 'ProbeTests.xctest' passed at <DATE>.
 Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'Selected tests' passed at <DATE>.
 Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
-Test run started.
-Suite Parameterized started
 Suite "Basics" started
+Suite Parameterized started
 Suite Serialized started
+Test run started.
     ✔ first() (<T> seconds)
-    ✔ second() (<T> seconds)
-Suite Serialized passed after <T> seconds
-    ✔ freeFunction() (<T> seconds)
-    ✔ "A display name" (<T> seconds)
 Suite "Basics" passed after <T> seconds
-    [!]  Test even(n:) recorded an issue with 1 argument(s)
-    [!]  Test even(n:) recorded an issue with 1 argument(s)
 Suite Parameterized failed after <T> seconds with 2 issue(s)
+    [!]  Test even(n:) recorded an issue with 1 argument(s)
+    [!]  Test even(n:) recorded an issue with 1 argument(s)
+Suite Serialized passed after <T> seconds
+    ✔ "A display name" (<T> seconds)
+    ✔ freeFunction() (<T> seconds)
+    ✔ second() (<T> seconds)
 Test session results: <W>/R.xcresult
 Testing started

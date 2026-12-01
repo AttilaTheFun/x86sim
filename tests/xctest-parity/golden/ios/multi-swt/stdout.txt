@@ -47,6 +47,50 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeD
 
 Build description signature: 1eabd70b28470874e3e71f6d94c3bb67
 Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/1eabd70b28470874e3e71f6d94c3bb67.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+    cd <SRC>/.swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+
+Copy <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/Core.modulemap <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory <DD>/Build/Products
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Products
+
+CreateBuildDirectory <DD>/Build/Products/Debug-iphonesimulator
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks
+
+CreateBuildDirectory <DD>/CompilationCache.noindex
+    cd <SRC>/.swiftpm/xcode
+    builtin-create-build-directory <DD>/CompilationCache.noindex
+
 CreateBuildDirectory <DD>/ModuleCache.noindex
     cd <SRC>/.swiftpm/xcode
     builtin-create-build-directory <DD>/ModuleCache.noindex
@@ -55,149 +99,91 @@ CreateBuildDirectory <DD>/SDKExplicitPrecompiledModules
     cd <SRC>/.swiftpm/xcode
     builtin-create-build-directory <DD>/SDKExplicitPrecompiledModules
 
-CreateBuildDirectory <DD>/CompilationCache.noindex
+MkDir <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest
+
+MkDir <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest
+
+SwiftCompile normal arm64 (in target 'Core' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/CompilationCache.noindex
+    
 
-CreateBuildDirectory <DD>/Build/Intermediates.noindex
+SwiftCompile normal arm64 <SRC>/Sources/Core/Core.swift (in target 'Core' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Intermediates.noindex
+    builtin-SwiftPerFileCompile Core.swift
 
-CreateBuildDirectory <DD>/Build/Products
+SwiftCompile normal arm64 Compiling\ Core.swift <SRC>/Sources/Core/Core.swift (in target 'Core' from project 'Multi')
+
+SwiftDriver Core normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Core' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Products
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Core -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
-ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
-    cd <SRC>/.swiftpm/xcode
-    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+SwiftDriverJobDiscovery normal arm64 Emitting module for Core (in target 'Core' from project 'Multi')
 
-CreateBuildDirectory <DD>/Build/Products/Debug-iphonesimulator
-    cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Products/Debug-iphonesimulator
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Core (in target 'Core' from project 'Multi')
 
-CreateBuildDirectory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
-    cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/SwiftShims-D6HAZYTMYY18G9YN57NHONJLJ.pcm
 
-CreateBuildDirectory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
-    cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Intermediates.noindex/PrecompiledHeaders
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-EBLFYKYE642ELUSHML83GU57Y.pcm
 
-CreateBuildDirectory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
-    cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
-
-CreateBuildDirectory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
-    cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
-
-CreateBuildDirectory <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks
-    cd <SRC>/.swiftpm/xcode
-    builtin-create-build-directory <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyMetadataFileList (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyStaticMetadataFileList (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyStaticMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.LinkFileList (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.LinkFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftConstValuesFileList (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftConstValuesFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/empty-AlphaTests.plist (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/empty-AlphaTests.plist
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist (in target 'DeltaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyMetadataFileList (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftConstValuesFileList (in target 'DeltaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyStaticMetadataFileList (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftConstValuesFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyStaticMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.LinkFileList (in target 'DeltaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.LinkFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json (in target 'DeltaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.LinkFileList (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyStaticMetadataFileList (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyStaticMetadataFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyMetadataFileList (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyMetadataFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyStaticMetadataFileList (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyStaticMetadataFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyMetadataFileList (in target 'Core' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyMetadataFileList
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist
-
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.LinkFileList
 
 WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftConstValuesFileList (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
@@ -207,119 +193,137 @@ WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimu
     cd <SRC>
     write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.LinkFileList (in target 'BetaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.LinkFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json
 
-Copy <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/Core.modulemap <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap (in target 'Core' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json (in target 'BetaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyMetadataFileList (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyStaticMetadataFileList (in target 'BetaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyStaticMetadataFileList (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyStaticMetadataFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyStaticMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyMetadataFileList (in target 'BetaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/BetaTests.DependencyMetadataFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.modulemap
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/empty-AlphaTests.plist (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/empty-AlphaTests.plist
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftConstValuesFileList (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftConstValuesFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.LinkFileList (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json (in target 'Core' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.LinkFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyMetadataFileList (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyStaticMetadataFileList (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyStaticMetadataFileList (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyStaticMetadataFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DeltaTests.DependencyStaticMetadataFileList
 
-WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyMetadataFileList (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/AlphaTests.DependencyMetadataFileList
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json
 
-MkDir <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.LinkFileList (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.LinkFileList
 
-MkDir <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftConstValuesFileList (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftConstValuesFileList
 
-MkDir <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList
 
-MkDir <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    /bin/mkdir -p <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json
 
-SwiftDriver Core normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Core' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Core -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/SwiftShims-D6HAZYTMYY18G9YN57NHONJLJ.pcm
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-EBLFYKYE642ELUSHML83GU57Y.pcm
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList
 
-SwiftEmitModule normal arm64 Emitting\ module\ for\ Core (in target 'Core' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json
 
-SwiftCompile normal arm64 (in target 'Core' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList
 
-SwiftCompile normal arm64 Compiling\ Core.swift <SRC>/Sources/Core/Core.swift (in target 'Core' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList
 
-SwiftCompile normal arm64 <SRC>/Sources/Core/Core.swift (in target 'Core' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    builtin-SwiftPerFileCompile Core.swift
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList
 
-SwiftDriverJobDiscovery normal arm64 Emitting module for Core (in target 'Core' from project 'Multi')
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json
+
+WriteAuxiliaryFile <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    write-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist
 
 SwiftDriver\ Compilation\ Requirements Core normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Core' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Core -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
-SwiftMergeGeneratedHeaders <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/Core-Swift.h <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h (in target 'Core' from project 'Multi')
+Copy <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftsourceinfo (in target 'Core' from project 'Multi')
     cd <SRC>
-    builtin-swiftHeaderTool -arch arm64 <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -o <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/Core-Swift.h
-
-Copy <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftdoc (in target 'Core' from project 'Multi')
-    cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
 Copy <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.abi.json (in target 'Core' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.abi.json <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.abi.json
 
+Copy <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftdoc (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
 Copy <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule (in target 'Core' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/arm64-apple-ios-simulator.swiftmodule
 
-Copy <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftsourceinfo (in target 'Core' from project 'Multi')
-    cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/Core.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+SwiftDriver AlphaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AlphaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver BetaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name BetaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
 SwiftDriver DeltaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
@@ -329,185 +333,181 @@ SwiftDriver GammaTests normal arm64 com.apple.xcode.tools.swift.compiler (in tar
     cd <SRC>/.swiftpm/xcode
     builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name GammaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
-SwiftDriver BetaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name BetaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
-
-SwiftDriver AlphaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AlphaTests-product' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AlphaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stddef-D51NYE0SMKCQEFOV1YJ1BI7TO.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdarg-DPMWG653TFNC4XPAICR49ZIW3.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrcheck-AJD56RD6OTYMIMILWGFTOY2Q7.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_float-9WPX3KK11JLQ7YK5HPN23GOZ0.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdbool-6T4TYQH6BN72YCPQ0TGL10EM6.pcm
+SwiftDriverJobDiscovery normal arm64 Compiling Core.swift (in target 'Core' from project 'Multi')
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_AvailabilityInternal-9ZD1E3YUZF21VEKARRI63D75M.pcm
 
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_float-9WPX3KK11JLQ7YK5HPN23GOZ0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdarg-DPMWG653TFNC4XPAICR49ZIW3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdbool-6T4TYQH6BN72YCPQ0TGL10EM6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stddef-D51NYE0SMKCQEFOV1YJ1BI7TO.pcm
+
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation1-2J02ZNPUJXNPBROCBNQFEPC2H.pcm
 
-SwiftDriverJobDiscovery normal arm64 Compiling Core.swift (in target 'Core' from project 'Multi')
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrcheck-AJD56RD6OTYMIMILWGFTOY2Q7.pcm
+
+SwiftMergeGeneratedHeaders <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/Core-Swift.h <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h (in target 'Core' from project 'Multi')
+    cd <SRC>
+    builtin-swiftHeaderTool -arch arm64 <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -o <DD>/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/Core-Swift.h
 
 SwiftDriver\ Compilation Core normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Core' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Core -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core-Swift.h -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
+ExtractAppIntentsMetadata (in target 'Core' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name Core --sdk-root <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier multi-34d2a14055ef.Core --output <DD>/Build/Products/Debug-iphonesimulator/Core.appintents --target-triple arm64-apple-ios17.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/Core.o --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
 Ld <DD>/Build/Products/Debug-iphonesimulator/Core.o normal (in target 'Core' from project 'Multi')
     cd <SRC>
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -r -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator -iframework <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.LinkFileList -nostdlib -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_lto.o -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.swiftmodule -o <DD>/Build/Products/Debug-iphonesimulator/Core.o
 
-ExtractAppIntentsMetadata (in target 'Core' from project 'Multi')
-    cd <SRC>
-    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name Core --sdk-root <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier multi-34d2a14055ef.Core --output <DD>/Build/Products/Debug-iphonesimulator/Core.appintents --target-triple arm64-apple-ios17.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/Core.o --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Core.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/Core-t.build/Objects-normal/arm64/Core.SwiftConstValuesFileList --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
 <DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
 <DATE> appintentsmetadataprocessor[<PID>:<TID>] Extracted no relevant App Intents symbols, skipping writing output
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_limits-4DQ3Q3FQCM0NQXCZNAQC45EBA.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation2-9XWRBKG886T7FNN6HSCVOMO90.pcm
-
-ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist (in target 'GammaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Info.plist
-
-ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest/Info.plist
-
-ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Info.plist
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdint-6FTRUA3SS2C45AK8DLLRXD59.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/sys_types-1NJOACEVGFEFV9JR0KUPWEOAI.pcm
 
 ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/empty-AlphaTests.plist (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
     builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/empty-AlphaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/Info.plist
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation3-4APFSGMN739MG2NN8MXA22N2W.pcm
+ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/empty-BetaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Info.plist
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/string_h-9INOIJFV8QGUS1SYSIKREMF0Y.pcm
+ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/empty-DeltaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest/Info.plist
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_tgmath-A2KWSY5P47NSIEOAFQ64R9QHH.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_intrinsics-3EF3TUQDF01COJLOOZCHUSYEX.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdatomic-BV4U0LARWCE0MRBH10O6VK4ZG.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/DeveloperToolsSupport-SL70CTIFNG2EHSOILIEVD53X.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrauth-5W145MR6U1PC1P7WT5Y5262H0.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_inttypes-5HBX3JJMCJOXJMLLHCQ0G59XX.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Darwin-396NVNTCQL7E1P8H70E6P6T8E.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/simd-6CR3DCY7FTHHS1H859QFLQYS2.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ObjectiveC-5ZQYIIPRHTECF4OLNXLNEJ0A4.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/MachO-DJ6NOBKJJ0VMVLRUCZ302LF19.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_object-38PGCMXWRKX8171DWN0V0U2YM.pcm
-
-SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/Testing-34Z8X5MJ8S9GK.swiftmodule
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_workgroup-8L7ZXNKRQEQYZ5ACN1054M8LK.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Dispatch-1O0WQT472RILX2SIDIYYGPDSV.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Spatial-AO3EEVOMGQOJ1411G9Y0V45F7.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreFoundation-8E33FVT3XK8X9ATG398F1QAXK.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/XPC-D0PL4QTV6701782HM3AYMSKUV.pcm
-
-SwiftEmitModule normal arm64 Emitting\ module\ for\ GammaTests (in target 'GammaTests-product' from project 'Multi')
+ProcessInfoPlistFile <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/empty-GammaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform iphonesimulator -o <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Info.plist
 
 SwiftCompile normal arm64 (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     
 
-SwiftCompile normal arm64 Compiling\ GammaTests.swift <SRC>/Tests/GammaTests/GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
-
 SwiftCompile normal arm64 <SRC>/Tests/GammaTests/GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     builtin-SwiftPerFileCompile GammaTests.swift
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os-YMJ1X2LXA5PBYTVQTSV43C2R.pcm
+SwiftCompile normal arm64 Compiling\ GammaTests.swift <SRC>/Tests/GammaTests/GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreGraphics-3DC0OKIK7IA3EXTD5O9M6F4ZC.pcm
+SwiftDriverJobDiscovery normal arm64 Emitting module for GammaTests (in target 'GammaTests-product' from project 'Multi')
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ GammaTests (in target 'GammaTests-product' from project 'Multi')
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/Testing-34Z8X5MJ8S9GK.swiftmodule
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CFNetwork-EFEQJSBW6SOW3FEVHAB8ZZ1UD.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Security-80GVLEHM93RLV7W0VR29V1LOE.pcm
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreFoundation-8E33FVT3XK8X9ATG398F1QAXK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreGraphics-3DC0OKIK7IA3EXTD5O9M6F4ZC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreText-AMLTOTKRY48TLATRQHBKCVWQM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Darwin-396NVNTCQL7E1P8H70E6P6T8E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/DeveloperToolsSupport-SL70CTIFNG2EHSOILIEVD53X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Dispatch-1O0WQT472RILX2SIDIYYGPDSV.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Foundation-EQ3JY3587FJX6EBWD7RH5SZ2.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ImageIO-4CXBOL612P55GJT8UAA2OKY7Z.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreText-AMLTOTKRY48TLATRQHBKCVWQM.pcm
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/MachO-DJ6NOBKJJ0VMVLRUCZ302LF19.pcm
 
-SwiftDriverJobDiscovery normal arm64 Emitting module for GammaTests (in target 'GammaTests-product' from project 'Multi')
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ObjectiveC-5ZQYIIPRHTECF4OLNXLNEJ0A4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Security-80GVLEHM93RLV7W0VR29V1LOE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Spatial-AO3EEVOMGQOJ1411G9Y0V45F7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/XPC-D0PL4QTV6701782HM3AYMSKUV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_intrinsics-3EF3TUQDF01COJLOOZCHUSYEX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_inttypes-5HBX3JJMCJOXJMLLHCQ0G59XX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_limits-4DQ3Q3FQCM0NQXCZNAQC45EBA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdatomic-BV4U0LARWCE0MRBH10O6VK4ZG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_stdint-6FTRUA3SS2C45AK8DLLRXD59.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_Builtin_tgmath-A2KWSY5P47NSIEOAFQ64R9QHH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation2-9XWRBKG886T7FNN6HSCVOMO90.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_DarwinFoundation3-4APFSGMN739MG2NN8MXA22N2W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os-YMJ1X2LXA5PBYTVQTSV43C2R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_object-38PGCMXWRKX8171DWN0V0U2YM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/os_workgroup-8L7ZXNKRQEQYZ5ACN1054M8LK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/ptrauth-5W145MR6U1PC1P7WT5Y5262H0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/simd-6CR3DCY7FTHHS1H859QFLQYS2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/string_h-9INOIJFV8QGUS1SYSIKREMF0Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/sys_types-1NJOACEVGFEFV9JR0KUPWEOAI.pcm
 
 SwiftDriver\ Compilation\ Requirements GammaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name GammaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
+Copy <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftsourceinfo (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
 Copy <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.abi.json (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.abi.json <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.abi.json
-
-Copy <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule (in target 'GammaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
 
 Copy <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftdoc (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
 
-Copy <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftsourceinfo (in target 'GammaTests-product' from project 'Multi')
+Copy <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/GammaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/IOSurface-ETQKUFZQ74JT4TEUGBTAUI7BV.pcm
+SwiftDriverJobDiscovery normal arm64 Compiling GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Accessibility-6S68DA9BN23K1V84Z2W8YEGAE.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-3WWQNY1VGEBWCZYIXVQEN0UQS.pcm
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreLocation-9SYFPLCNX03W2WQJ8JG419X4K.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OpenGLES-EJ29LF9DTBZ3QCJB8YWR3OC2T.pcm
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreMotion-EZ80Z8QISDF01VFBPCXBG5LFX.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Symbols-3WY4Q6KJH2GBKIS9J5LIH6KEE.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_LocationEssentials-E6UYWR11KS7K9JDI21NBG3BLD.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OSLog-AUIJBAW2VY8YABZ405KS0L5YB.pcm
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreTransferable-25T1I6Y4HPSPNK5S5I113GTF.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/DataDetection-R1SIZWMYDY1VJWOWAZWOB4Y.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/FileProvider-CUZUD142M4TXFO7X86S9T44K0.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreLocation-9SYFPLCNX03W2WQJ8JG419X4K.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UserNotifications-1R3QCEPU7BJD92UGHIJ3OJYCR.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UIUtilities-ETNNV3NQRTYOYVJ636UC6P6KW.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreTransferable-25T1I6Y4HPSPNK5S5I113GTF.pcm
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/IOSurface-ETQKUFZQ74JT4TEUGBTAUI7BV.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Metal-BKVOKP035K86DT79AONLTTSCO.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreMotion-EZ80Z8QISDF01VFBPCXBG5LFX.pcm
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OSLog-AUIJBAW2VY8YABZ405KS0L5YB.pcm
 
-SwiftDriverJobDiscovery normal arm64 Compiling GammaTests.swift (in target 'GammaTests-product' from project 'Multi')
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/OpenGLES-EJ29LF9DTBZ3QCJB8YWR3OC2T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Symbols-3WY4Q6KJH2GBKIS9J5LIH6KEE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UIUtilities-ETNNV3NQRTYOYVJ636UC6P6KW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-3WWQNY1VGEBWCZYIXVQEN0UQS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UserNotifications-1R3QCEPU7BJD92UGHIJ3OJYCR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/_LocationEssentials-E6UYWR11KS7K9JDI21NBG3BLD.pcm
 
 SwiftDriver\ Compilation GammaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
@@ -518,9 +518,12 @@ Ld <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/GammaTests normal
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -Xlinker -bundle -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -Xlinker -no_warn_duplicate_libraries -L<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L<DD>/Build/Products/Debug-iphonesimulator -L<PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F<DD>/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F<DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F<DD>/Build/Products/Debug-iphonesimulator -Fsystem <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -Fsystem <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path -Xlinker -rpath -Xlinker <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -Xlinker -rpath -Xlinker @loader_path/../.. -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_lto.o -Xclang-linker -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_dependency_info.dat -link-objc-runtime -profile-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/GammaTests -no-stdlib-rpath
 <SRC>/Package.swift: GammaTests-product: clang: warning: using sysroot for 'macOS 27.0' but targeting 'arm64-apple-ios17.0.0-simulator' [-Wincompatible-sysroot]
 
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreVideo-TDMBS33XF2KDCEUQ3WAZUTWD.pcm
-
+ExtractAppIntentsMetadata (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name GammaTests --sdk-root <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier multi-34d2a14055ef.GammaTests --output <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest --target-triple arm64-apple-ios17.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/GammaTests --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreImage-1S8B6DK9W8YFJ8CZH9FKDHPEH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/CoreVideo-TDMBS33XF2KDCEUQ3WAZUTWD.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/QuartzCore-D8F3C2RUMPRGATT5ZRYHIZ54H.pcm
 
@@ -528,19 +531,16 @@ SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/Swif
 
 SwiftExplicitDependencyGeneratePcm arm64 <DD>/SDKExplicitPrecompiledModules/UIKit-EKC55KXNYP2F8RBJYDU1WG3J3.pcm
 
-ExtractAppIntentsMetadata (in target 'GammaTests-product' from project 'Multi')
-    cd <SRC>
-    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --module-name GammaTests --sdk-root <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier multi-34d2a14055ef.GammaTests --output <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest --target-triple arm64-apple-ios17.0-simulator --binary-file <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/GammaTests --dependency-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests_dependency_info.dat --stringsdata-file <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftFileList --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList --static-metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyStaticMetadataFileList --swift-const-vals-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/Objects-normal/arm64/GammaTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
 <DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
 <DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
-
-CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/GammaTests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
 
 AppIntentsSSUTraining (in target 'GammaTests-product' from project 'Multi')
     cd <SRC>
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Info.plist --temp-dir-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/ssu --bundle-id multi-34d2a14055ef.GammaTests --product-path <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest --extracted-metadata-path <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Metadata.appintents --metadata-file-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/GammaTests.DependencyMetadataFileList --source-file <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Info.plist --archive-ssu-assets
+CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/GammaTests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/GammaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
 <DATE> appintentsnltrainingprocessor[<PID>:<TID>] Parsing options for appintentsnltrainingprocessor
 <DATE> appintentsnltrainingprocessor[<PID>:<TID>] Starting AppIntents SSU YAML Generation
 <DATE> appintentsnltrainingprocessor[<PID>:<TID>] No AppShortcuts found - Skipping.
@@ -556,75 +556,75 @@ RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/Gamma
     cd <SRC>
     builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest
 
-Touch <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
-    cd <SRC>
-    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-F8BE7AYAHSKBARWMHYSIQC7Z.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-3IFR4JZKNYC1YX104UUN8S4B8.pcm
-
-SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-14UKD8I8MUJAF.swiftmodule
-
-SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-29CPU9D47JSUA.swiftmodule
-
-SwiftEmitModule normal arm64 Emitting\ module\ for\ DeltaTests (in target 'DeltaTests-product' from project 'Multi')
-
-SwiftCompile normal arm64 (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    
-
-SwiftCompile normal arm64 Compiling\ DeltaTests.swift <SRC>/Tests/DeltaTests/DeltaTests.swift (in target 'DeltaTests-product' from project 'Multi')
-
-SwiftCompile normal arm64 <SRC>/Tests/DeltaTests/DeltaTests.swift (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    builtin-SwiftPerFileCompile DeltaTests.swift
-
-SwiftCompile normal arm64 Compiling\ BetaTests.swift <SRC>/Tests/BetaTests/BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
-
-SwiftCompile normal arm64 <SRC>/Tests/BetaTests/BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>/.swiftpm/xcode
-    builtin-SwiftPerFileCompile BetaTests.swift
-
-SwiftEmitModule normal arm64 Emitting\ module\ for\ AlphaTests (in target 'AlphaTests-product' from project 'Multi')
-
 SwiftCompile normal arm64 (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     
-
-SwiftEmitModule normal arm64 Emitting\ module\ for\ BetaTests (in target 'BetaTests-product' from project 'Multi')
 
 SwiftCompile normal arm64 (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     
 
-SwiftCompile normal arm64 Compiling\ AlphaTests.swift <SRC>/Tests/AlphaTests/AlphaTests.swift (in target 'AlphaTests-product' from project 'Multi')
+SwiftCompile normal arm64 (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    
 
 SwiftCompile normal arm64 <SRC>/Tests/AlphaTests/AlphaTests.swift (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     builtin-SwiftPerFileCompile AlphaTests.swift
 
+SwiftCompile normal arm64 <SRC>/Tests/BetaTests/BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftPerFileCompile BetaTests.swift
+
+SwiftCompile normal arm64 <SRC>/Tests/DeltaTests/DeltaTests.swift (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>/.swiftpm/xcode
+    builtin-SwiftPerFileCompile DeltaTests.swift
+
+SwiftCompile normal arm64 Compiling\ AlphaTests.swift <SRC>/Tests/AlphaTests/AlphaTests.swift (in target 'AlphaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 Compiling\ BetaTests.swift <SRC>/Tests/BetaTests/BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
+
+SwiftCompile normal arm64 Compiling\ DeltaTests.swift <SRC>/Tests/DeltaTests/DeltaTests.swift (in target 'DeltaTests-product' from project 'Multi')
+
 SwiftDriverJobDiscovery normal arm64 Emitting module for BetaTests (in target 'BetaTests-product' from project 'Multi')
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ AlphaTests (in target 'AlphaTests-product' from project 'Multi')
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ BetaTests (in target 'BetaTests-product' from project 'Multi')
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ DeltaTests (in target 'DeltaTests-product' from project 'Multi')
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-29CPU9D47JSUA.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-14UKD8I8MUJAF.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-3IFR4JZKNYC1YX104UUN8S4B8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-F8BE7AYAHSKBARWMHYSIQC7Z.pcm
+
+Touch <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/GammaTests.xctest
 
 SwiftDriver\ Compilation\ Requirements BetaTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>/.swiftpm/xcode
     builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name BetaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
-Copy <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftdoc (in target 'BetaTests-product' from project 'Multi')
+Copy <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftsourceinfo (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
 Copy <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.abi.json (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.abi.json <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.abi.json
 
+Copy <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftdoc (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
 Copy <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
-
-Copy <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftsourceinfo (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/Objects-normal/arm64/BetaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/BetaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
 SwiftDriverJobDiscovery normal arm64 Emitting module for DeltaTests (in target 'DeltaTests-product' from project 'Multi')
 
@@ -632,21 +632,21 @@ SwiftDriver\ Compilation\ Requirements DeltaTests normal arm64 com.apple.xcode.t
     cd <SRC>/.swiftpm/xcode
     builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name DeltaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
-Copy <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftdoc (in target 'DeltaTests-product' from project 'Multi')
+Copy <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftsourceinfo (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
 Copy <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.abi.json (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.abi.json <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.abi.json
 
+Copy <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftdoc (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
 Copy <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
-
-Copy <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftsourceinfo (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/DeltaTests-p.build/Objects-normal/arm64/DeltaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
 SwiftDriverJobDiscovery normal arm64 Emitting module for AlphaTests (in target 'AlphaTests-product' from project 'Multi')
 
@@ -654,21 +654,21 @@ SwiftDriver\ Compilation\ Requirements AlphaTests normal arm64 com.apple.xcode.t
     cd <SRC>/.swiftpm/xcode
     builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AlphaTests -Onone @<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path <DD>/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path <DD>/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I <DD>/Build/Products/Debug-iphonesimulator -Isystem <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib -F <DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks -F <DD>/Build/Products/Debug-iphonesimulator -F <PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Frameworks -F <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc <DD>/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path <DD>/ModuleCache.noindex -sdk-module-cache-path <DD>/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file <DD>/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name multi_34d2a14055ef -emit-const-values -const-gather-protocols-list <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests_const_extract_protocols.json -Xcc -I<DD>/Build/Products/Debug-iphonesimulator/include -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources-normal/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources/arm64 -Xcc -I<DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -working-directory <SRC>/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
 
-Copy <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftdoc (in target 'AlphaTests-product' from project 'Multi')
+Copy <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftsourceinfo (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
 Copy <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.abi.json <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.abi.json (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.abi.json <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.abi.json
 
+Copy <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftdoc (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftdoc <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
 Copy <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftmodule <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
-
-Copy <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftsourceinfo (in target 'AlphaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/Objects-normal/arm64/AlphaTests.swiftsourceinfo <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
 SwiftDriverJobDiscovery normal arm64 Compiling BetaTests.swift (in target 'BetaTests-product' from project 'Multi')
 
@@ -709,13 +709,13 @@ ExtractAppIntentsMetadata (in target 'BetaTests-product' from project 'Multi')
 <DATE> appintentsmetadataprocessor[<PID>:<TID>] Starting App Intents metadata extraction
 <DATE> appintentsmetadataprocessor[<PID>:<TID>] warning: Metadata extraction skipped, no AppIntents.framework dependency found
 
-CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/BetaTests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
-
 CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
     builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/AlphaTests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/AlphaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+CopySwiftLibs <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/BetaTests --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-iphonesimulator/BetaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
 
 ExtractAppIntentsMetadata (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
@@ -754,16 +754,19 @@ AppIntentsSSUTraining (in target 'AlphaTests-product' from project 'Multi')
 <DATE> appintentsnltrainingprocessor[<PID>:<TID>] Starting AppIntents SSU YAML Generation
 <DATE> appintentsnltrainingprocessor[<PID>:<TID>] No AppShortcuts found - Skipping.
 
+CodeSign <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+    cd <SRC>
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest
+
 CodeSign <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
     
     Signing Identity:     "Sign to Run Locally"
     
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest
-
-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest
 
 CodeSign <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
     cd <SRC>
@@ -772,38 +775,35 @@ CodeSign <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 
     
     /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest
 
-CodeSign <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
-    cd <SRC>
-    
-    Signing Identity:     "Sign to Run Locally"
-    
-    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest
+PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
 
-Touch <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
-    cd <SRC>
-    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest
+PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
 
-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
-    cd <SRC>
-    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest
+PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules
 
 RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
     builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest
 
-Touch <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
     cd <SRC>
-    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest
+
+RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    builtin-RegisterExecutionPolicyException <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest
 
 Touch <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
     cd <SRC>
     /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/AlphaTests.xctest
 
-PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules
+Touch <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/BetaTests.xctest
 
-PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
-
-PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules
+Touch <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+    cd <SRC>
+    /usr/bin/touch -c <DD>/Build/Products/Debug-iphonesimulator/DeltaTests.xctest
 
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'All tests' passed at <DATE>.

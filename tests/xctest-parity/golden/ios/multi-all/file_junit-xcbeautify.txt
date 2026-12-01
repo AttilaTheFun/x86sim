@@ -19,28 +19,28 @@
         <testcase classname="-[AlphaTests" name="SharedXCTests testShared]" time="<T>" />
     </testsuite>
     <testsuite name="SwiftTesting" tests="24" failures="7">
+        <testcase classname="SwiftTesting" name="check()" time="<T>" />
         <testcase classname="SwiftTesting" name="gammaOnly()" time="<T>" />
-        <testcase classname="SwiftTesting" name="positive(x:) with 2 test cases" time="<T>">
+        <testcase classname="SwiftTesting" name="same()" time="<T>" />
+        <testcase classname="SwiftTesting" name="same()" time="<T>" />
+        <testcase classname="SwiftTesting" name="same()" time="<T>" />
+        <testcase classname="SwiftTesting" name="shared()" time="<T>" />
+        <testcase classname="SwiftTesting" name="array()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
         <testcase classname="SwiftTesting" name="check()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="shared()" time="<T>" />
-        <testcase classname="SwiftTesting" name="check()" time="<T>" />
-        <testcase classname="SwiftTesting" name="same()" time="<T>" />
-        <testcase classname="SwiftTesting" name="same()" time="<T>" />
-        <testcase classname="SwiftTesting" name="same()" time="<T>" />
-        <testcase classname="SwiftTesting" name="optional()" time="<T>">
-            <failure message="Swift testing test failed" />
-        </testcase>
         <testcase classname="SwiftTesting" name="dictionary()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="structure()" time="<T>">
+        <testcase classname="SwiftTesting" name="optional()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="array()" time="<T>">
+        <testcase classname="SwiftTesting" name="positive(x:) with 2 test cases" time="<T>">
+            <failure message="Swift testing test failed" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="structure()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
         <testcase classname="SwiftTesting" name="knownIssueIntermittent()" time="<T>" />
@@ -49,13 +49,13 @@
         </testcase>
         <testcase classname="SwiftTesting" name="betaExtra()" time="<T>" />
         <testcase classname="SwiftTesting" name="betaOnly()" time="<T>" />
-        <testcase classname="SwiftTesting" name="t()" time="<T>" />
         <testcase classname="SwiftTesting" name="shared()" time="<T>" />
+        <testcase classname="SwiftTesting" name="t()" time="<T>" />
         <testcase classname="SwiftTesting" name="alphaOnly()" time="<T>" />
+        <testcase classname="SwiftTesting" name="inSuite()" time="<T>" />
         <testcase classname="SwiftTesting" name="labelled(x:) with 2 test cases" time="<T>" />
+        <testcase classname="SwiftTesting" name="other()" time="<T>" />
         <testcase classname="SwiftTesting" name="shared()" time="<T>" />
         <testcase classname="SwiftTesting" name="t()" time="<T>" />
-        <testcase classname="SwiftTesting" name="inSuite()" time="<T>" />
-        <testcase classname="SwiftTesting" name="other()" time="<T>" />
     </testsuite>
 </testsuites>

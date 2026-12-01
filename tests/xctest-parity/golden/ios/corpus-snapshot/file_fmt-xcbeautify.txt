@@ -679,27 +679,27 @@ Test Suite 'SnapshotTestingTests.xctest' failed at <DATE>.
 Executed 52 tests, with 4 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'All tests' failed at <DATE>.
 Executed 52 tests, with 4 failures (0 unexpected) in <T> (<T>) seconds
-Test run started.
-Suite BaseSuite started
 Suite AssertSnapshotTests started
-Suite SnapshotsTraitTests started
+Suite BaseSuite started
 Suite MainActorTests started
 Suite OverrideDiffTool started
-Suite OverrideRecord started
-Suite SwiftTestingTests started
-    ✔ testDiffTool() (<T> seconds)
 Suite OverrideDiffToolAndRecord started
-    ✔ testDiffToolOverride() (<T> seconds)
-    ✔ config() (<T> seconds)
-Suite OverrideDiffToolAndRecord passed after <T> seconds
-    ✔ config() (<T> seconds)
-Suite OverrideRecord passed after <T> seconds
-Suite OverrideDiffTool passed after <T> seconds
-Suite SnapshotsTraitTests passed after <T> seconds
-    ✔ dump() (<T> seconds)
+Suite OverrideRecord started
+Suite SnapshotsTraitTests started
+Suite SwiftTestingTests started
+Test run started.
 Suite AssertSnapshotTests passed after <T> seconds
-    ✔ dump() (<T> seconds)
 Suite MainActorTests passed after <T> seconds
+    ✔ dump() (<T> seconds)
+    ✔ dump() (<T> seconds)
+Suite OverrideDiffTool passed after <T> seconds
+Suite OverrideDiffToolAndRecord passed after <T> seconds
+Suite OverrideRecord passed after <T> seconds
+Suite SnapshotsTraitTests passed after <T> seconds
+    ✔ config() (<T> seconds)
+    ✔ config() (<T> seconds)
+    ✔ testDiffTool() (<T> seconds)
+    ✔ testDiffToolOverride() (<T> seconds)
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'InlineSnapshotTestingTests.xctest' started at <DATE>.
 Test Suite 'InlineSnapshotTestingTests' started at <DATE>.
@@ -725,27 +725,27 @@ Test Suite 'InlineSnapshotTestingTests.xctest' passed at <DATE>.
 Executed 16 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'All tests' passed at <DATE>.
 Executed 16 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
-Test run started.
+Suite AssertInlineSnapshotTests started
 Suite BaseSuite started
 Suite CustomDumpSnapshotTests started
-Suite AssertInlineSnapshotTests started
-    ✔ carriageReturnRawInlineSnapshot() (<T> seconds)
-    ✔ multipleInlineSnapshots() (<T> seconds)
-    ✔ customInlineSnapshot_NoTrailingClosure() (<T> seconds)
-    ✔ customInlineSnapshot_MultilineSingleTrailingClosure() (<T> seconds)
-    ✔ conditionalInlineSnapshot_Hello() (<T> seconds)
-    ✔ customInlineSnapshot_Multiline() (<T> seconds)
-    ✔ inlineSnapshot_NamedTrailingClosure() (<T> seconds)
-    ✔ customInlineSnapshot() (<T> seconds)
-    ✔ inlineSnapshot_Escaping() (<T> seconds)
-    ✔ carriageReturnInlineSnapshot() (<T> seconds)
-    ✔ inlineSnapshot() (<T> seconds)
+Test run started.
     ✔ argumentlessInlineSnapshot() (<T> seconds)
-    ✔ empty() (<T> seconds)
-    ✔ nestedInClosureFunction() (<T> seconds)
     ✔ asyncThrowing() (<T> seconds)
-    ✔ customInlineSnapshot_SingleTrailingClosure() (<T> seconds)
-    ✔ basics() (<T> seconds)
+    ✔ carriageReturnInlineSnapshot() (<T> seconds)
+    ✔ carriageReturnRawInlineSnapshot() (<T> seconds)
+    ✔ conditionalInlineSnapshot_Hello() (<T> seconds)
+    ✔ customInlineSnapshot() (<T> seconds)
+    ✔ customInlineSnapshot_Multiline() (<T> seconds)
+    ✔ customInlineSnapshot_MultilineSingleTrailingClosure() (<T> seconds)
+    ✔ customInlineSnapshot_NoTrailingClosure() (<T> seconds)
+    ✔ empty() (<T> seconds)
+    ✔ inlineSnapshot() (<T> seconds)
+    ✔ inlineSnapshot_Escaping() (<T> seconds)
+    ✔ inlineSnapshot_NamedTrailingClosure() (<T> seconds)
+    ✔ multipleInlineSnapshots() (<T> seconds)
+    ✔ nestedInClosureFunction() (<T> seconds)
 Suite CustomDumpSnapshotTests passed after <T> seconds
+    ✔ basics() (<T> seconds)
+    ✔ customInlineSnapshot_SingleTrailingClosure() (<T> seconds)
 Test session results: <W>/R.xcresult
 Testing started

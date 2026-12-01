@@ -8,12 +8,9 @@
         <testcase classname="-[DeltaTests" name="DeltaXCTests testExpectFailureThrown]" time="<T>" />
     </testsuite>
     <testsuite name="SwiftTesting" tests="15" failures="7">
-        <testcase classname="SwiftTesting" name="off()">
-            <skipped message="off on purpose" />
-        </testcase>
-        <testcase classname="SwiftTesting" name="off()">
-            <skipped message="inner off" />
-        </testcase>
+        <testcase classname="SwiftTesting" name="check()" time="<T>" />
+        <testcase classname="SwiftTesting" name="gammaOnly()" time="<T>" />
+        <testcase classname="SwiftTesting" name="same()" time="<T>" />
         <testcase classname="SwiftTesting" name="same()" time="<T>" />
         <testcase classname="SwiftTesting" name="same()" time="<T>" />
         <testcase classname="SwiftTesting" name="array()" time="<T>">
@@ -22,20 +19,23 @@
         <testcase classname="SwiftTesting" name="check()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="same()" time="<T>" />
-        <testcase classname="SwiftTesting" name="check()" time="<T>" />
-        <testcase classname="SwiftTesting" name="gammaOnly()" time="<T>" />
-        <testcase classname="SwiftTesting" name="optional()" time="<T>">
+        <testcase classname="SwiftTesting" name="dictionary()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="structure()" time="<T>">
+        <testcase classname="SwiftTesting" name="optional()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
         <testcase classname="SwiftTesting" name="positive(x:) with 2 test cases" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="dictionary()" time="<T>">
+        <testcase classname="SwiftTesting" name="structure()" time="<T>">
             <failure message="Swift testing test failed" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="off()">
+            <skipped message="inner off" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="off()">
+            <skipped message="off on purpose" />
         </testcase>
         <testcase classname="SwiftTesting" name="knownIssueIntermittent()" time="<T>" />
         <testcase classname="SwiftTesting" name="knownIssueNotRecorded()" time="<T>">
