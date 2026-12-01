@@ -195,7 +195,9 @@ def budgets(plat, s, builds, boots):
 
 
 def record_durations(plat, works):
-    """each finished scenario's time (its run dir's `time`, the build's from its build log) into durations.json"""
+    """each finished scenario's time (its run dir's `time`, the build's from its build log) into durations.json: only
+    a run that ended as Apple's did (its exit code) with no target stopped at x86sim test's limit, so that a run cut
+    short (a build that failed early, a limit) does not shrink the next limits"""
     data = durations()
     mine = data.setdefault(plat, {})
     for sid, w in works:
@@ -204,8 +206,18 @@ def record_durations(plat, works):
             t = float(open(os.path.join(w, "time")).read())
         except (OSError, ValueError):
             continue
-        if ex == "timeout":
+        try:
+            apple = str(json.load(open(os.path.join(HERE, "golden", plat, sid, "exit.json"))))
+        except (OSError, ValueError):
+            apple = None
+        if ex == "timeout" or (apple is not None and apple != ex):
             continue
+        try:
+            res = json.load(open(os.path.join(w, "R.xcresult.x86sim", "results.json")))
+            if any(tg.get("timed_out") for tg in res.get("targets") or []):
+                continue
+        except (OSError, ValueError):
+            pass
         e = mine.setdefault(sid, {})
         e["recent"] = (e.get("recent") or [])[-2:] + [int(round(t))]
         try:

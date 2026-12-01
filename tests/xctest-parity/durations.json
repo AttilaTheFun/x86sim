@@ -1,28 +1,5 @@
 {
  "ios": {
-  "corpus-nimble": {
-   "build": 2,
-   "recent": [
-    2,
-    2,
-    3
-   ]
-  },
-  "corpus-snapshot": {
-   "recent": [
-    18,
-    19,
-    25
-   ]
-  },
-  "corpus-swiftyjson": {
-   "build": 1,
-   "recent": [
-    1,
-    1,
-    2
-   ]
-  },
   "demo-all": {
    "recent": [
     142,
@@ -98,9 +75,9 @@
   },
   "demo-enum-text-hier": {
    "recent": [
-    94,
     45,
-    102
+    102,
+    103
    ]
   },
   "demo-lang": {
@@ -197,9 +174,9 @@
   },
   "demo-unit": {
    "recent": [
-    44,
     110,
-    86
+    86,
+    69
    ]
   },
   "multi-all": {

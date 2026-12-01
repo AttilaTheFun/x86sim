@@ -2997,6 +2997,7 @@ class Runner:
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
                 parser.finish("timed out after %d s" % self.a["timeout"])
+                res["timed_out"] = self.a["timeout"]
             elif how == "silent":
                 parser.finish("no output from the test process in %d s" % START_SILENCE)
             elif how == "exited":
