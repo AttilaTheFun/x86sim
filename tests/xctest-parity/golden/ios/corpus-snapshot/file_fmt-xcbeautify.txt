@@ -1,17 +1,17 @@
 Resolving Package Graph
-Fetching https://github.com/swiftlang/swift-syntax (cached)
 Fetching https://github.com/pointfreeco/xctest-dynamic-overlay (cached)
 Fetching https://github.com/pointfreeco/swift-custom-dump (cached)
+Fetching https://github.com/swiftlang/swift-syntax (cached)
 Checking out ‘swift-custom-dump’ @ 1.3.3
 Checking out ‘xctest-dynamic-overlay’ @ 1.6.1
 Checking out ‘swift-syntax’ @ 603.0.0
 Resolved source packages
-swift-custom-dump - https://github.com/pointfreeco/swift-custom-dump @ 1.3.3
 xctest-dynamic-overlay - https://github.com/pointfreeco/xctest-dynamic-overlay @ 1.6.1
+swift-custom-dump - https://github.com/pointfreeco/swift-custom-dump @ 1.3.3
 swift-syntax - https://github.com/swiftlang/swift-syntax @ 603.0.0
 note: Building targets in dependency order
 note: Target dependency graph (31 targets)
-[!]  <SRC>/Sources/SnapshotTesting/AssertSnapshot.swift:581:27: 'UTTypeCreatePreferredIdentifierForTag' was deprecated in iOS 15.0: Use the UTType class instead. [#DeprecatedDeclaration]
+[!]  <SRC>/Sources/SnapshotTesting/Common/View.swift:1080:51: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead [#DeprecatedDeclaration]
 [CustomDump] Copy CustomDump.modulemap -> CustomDump.modulemap
 [CustomDump] Write Auxiliary File CustomDump-OutputFileMap.json
 [CustomDump] Write Auxiliary File CustomDump.DependencyMetadataFileList
@@ -70,12 +70,15 @@ note: Target dependency graph (31 targets)
 [IssueReporting] Compiling UncheckedSendable.swift
 [IssueReporting] Compiling Unimplemented.swift
 [IssueReporting] Compiling Warn.swift
+[IssueReporting] Compiling WithExpectedIssue.swift
+[IssueReporting] Compiling WithIssueContext.swift
 [IssueReporting] Compiling XCTest.swift
 [IssueReporting] Copy IssueReporting.modulemap -> IssueReporting.modulemap
 [IssueReporting] Copy arm64-apple-ios-simulator.abi.json -> IssueReporting.abi.json
 [IssueReporting] Copy arm64-apple-ios-simulator.swiftdoc -> IssueReporting.swiftdoc
 [IssueReporting] Copy arm64-apple-ios-simulator.swiftmodule -> IssueReporting.swiftmodule
 [IssueReporting] Copy arm64-apple-ios-simulator.swiftsourceinfo -> IssueReporting.swiftsourceinfo
+[IssueReporting] Extract App Intents Metadata
 [IssueReporting] Write Auxiliary File IssueReporting-OutputFileMap.json
 [IssueReporting] Write Auxiliary File IssueReporting.DependencyMetadataFileList
 [IssueReporting] Write Auxiliary File IssueReporting.DependencyStaticMetadataFileList
@@ -101,7 +104,27 @@ note: Target dependency graph (31 targets)
 [SnapshotTestingTests-product] Write Auxiliary File SnapshotTestingTests.SwiftFileList
 [SnapshotTestingTests-product] Write Auxiliary File SnapshotTestingTests_const_extract_protocols.json
 [SnapshotTestingTests-product] Write Auxiliary File empty-SnapshotTestingTests.plist
+[SnapshotTesting] Compiling Any.swift
+[SnapshotTesting] Compiling CALayer.swift
+[SnapshotTesting] Compiling CGPath.swift
+[SnapshotTesting] Compiling CaseIterable.swift
+[SnapshotTesting] Compiling Data.swift
+[SnapshotTesting] Compiling Encodable.swift
+[SnapshotTesting] Compiling NSBezierPath.swift
+[SnapshotTesting] Compiling NSImage.swift
+[SnapshotTesting] Compiling NSView.swift
+[SnapshotTesting] Compiling NSViewController.swift
+[SnapshotTesting] Compiling SceneKit.swift
+[SnapshotTesting] Compiling Snapshotting.swift
+[SnapshotTesting] Compiling UIImage.swift
+[SnapshotTesting] Compiling UIView.swift
+[SnapshotTesting] Compiling UIViewController.swift
+[SnapshotTesting] Compiling URLRequest.swift
 [SnapshotTesting] Copy SnapshotTesting.modulemap -> SnapshotTesting.modulemap
+[SnapshotTesting] Copy arm64-apple-ios-simulator.abi.json -> SnapshotTesting.abi.json
+[SnapshotTesting] Copy arm64-apple-ios-simulator.swiftdoc -> SnapshotTesting.swiftdoc
+[SnapshotTesting] Copy arm64-apple-ios-simulator.swiftmodule -> SnapshotTesting.swiftmodule
+[SnapshotTesting] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SnapshotTesting.swiftsourceinfo
 [SnapshotTesting] Write Auxiliary File SnapshotTesting-OutputFileMap.json
 [SnapshotTesting] Write Auxiliary File SnapshotTesting.DependencyMetadataFileList
 [SnapshotTesting] Write Auxiliary File SnapshotTesting.DependencyStaticMetadataFileList
@@ -119,7 +142,21 @@ note: Target dependency graph (31 targets)
 [SwiftBasicFormat] Write Auxiliary File SwiftBasicFormat.SwiftFileList
 [SwiftBasicFormat] Write Auxiliary File SwiftBasicFormat.modulemap
 [SwiftBasicFormat] Write Auxiliary File SwiftBasicFormat_const_extract_protocols.json
+[SwiftDiagnostics] Compiling ANSIDiagnosticDecorator.swift
+[SwiftDiagnostics] Compiling BasicDiagnosticDecorator.swift
+[SwiftDiagnostics] Compiling Convenience.swift
+[SwiftDiagnostics] Compiling Diagnostic.swift
+[SwiftDiagnostics] Compiling DiagnosticDecorator.swift
+[SwiftDiagnostics] Compiling DiagnosticsFormatter.swift
+[SwiftDiagnostics] Compiling FixIt.swift
+[SwiftDiagnostics] Compiling GroupedDiagnostics.swift
+[SwiftDiagnostics] Compiling Message.swift
+[SwiftDiagnostics] Compiling Note.swift
 [SwiftDiagnostics] Copy SwiftDiagnostics.modulemap -> SwiftDiagnostics.modulemap
+[SwiftDiagnostics] Copy arm64-apple-ios-simulator.abi.json -> SwiftDiagnostics.abi.json
+[SwiftDiagnostics] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftDiagnostics.swiftdoc
+[SwiftDiagnostics] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftDiagnostics.swiftmodule
+[SwiftDiagnostics] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftDiagnostics.swiftsourceinfo
 [SwiftDiagnostics] Write Auxiliary File SwiftDiagnostics-OutputFileMap.json
 [SwiftDiagnostics] Write Auxiliary File SwiftDiagnostics.DependencyMetadataFileList
 [SwiftDiagnostics] Write Auxiliary File SwiftDiagnostics.DependencyStaticMetadataFileList
@@ -137,7 +174,57 @@ note: Target dependency graph (31 targets)
 [SwiftParserDiagnostics] Write Auxiliary File SwiftParserDiagnostics.SwiftFileList
 [SwiftParserDiagnostics] Write Auxiliary File SwiftParserDiagnostics.modulemap
 [SwiftParserDiagnostics] Write Auxiliary File SwiftParserDiagnostics_const_extract_protocols.json
+[SwiftParser] Compiling Attributes.swift
+[SwiftParser] Compiling Availability.swift
+[SwiftParser] Compiling CharacterInfo.swift
+[SwiftParser] Compiling CollectionNodes+Parsable.swift
+[SwiftParser] Compiling CompilerFiles.swift
+[SwiftParser] Compiling Cursor.swift
+[SwiftParser] Compiling Declarations.swift
+[SwiftParser] Compiling Directives.swift
+[SwiftParser] Compiling ExperimentalFeatures.swift
+[SwiftParser] Compiling ExpressionInterpretedAsVersionTuple.swift
+[SwiftParser] Compiling Expressions.swift
+[SwiftParser] Compiling IncrementalParseTransition.swift
+[SwiftParser] Compiling IsLexerClassified.swift
+[SwiftParser] Compiling IsValidIdentifier.swift
+[SwiftParser] Compiling LayoutNodes+Parsable.swift
+[SwiftParser] Compiling Lexeme.swift
+[SwiftParser] Compiling LexemeSequence.swift
+[SwiftParser] Compiling Lexer.swift
+[SwiftParser] Compiling Lookahead.swift
+[SwiftParser] Compiling LoopProgressCondition.swift
+[SwiftParser] Compiling Modifiers.swift
+[SwiftParser] Compiling Names.swift
+[SwiftParser] Compiling Nominals.swift
+[SwiftParser] Compiling Parameters.swift
+[SwiftParser] Compiling ParseSourceFile.swift
+[SwiftParser] Compiling Parser+TokenSpecSet.swift
+[SwiftParser] Compiling Parser.swift
+[SwiftParser] Compiling Patterns.swift
+[SwiftParser] Compiling Recovery.swift
+[SwiftParser] Compiling RegexLiteralLexer.swift
+[SwiftParser] Compiling Specifiers.swift
+[SwiftParser] Compiling Statements.swift
+[SwiftParser] Compiling StringLiteralRepresentedLiteralValue.swift
+[SwiftParser] Compiling StringLiterals.swift
+[SwiftParser] Compiling SwiftParserCompatibility.swift
+[SwiftParser] Compiling SwiftVersion.swift
+[SwiftParser] Compiling SyntaxUtils.swift
+[SwiftParser] Compiling TokenConsumer.swift
+[SwiftParser] Compiling TokenPrecedence.swift
+[SwiftParser] Compiling TokenSpec.swift
+[SwiftParser] Compiling TokenSpecSet.swift
+[SwiftParser] Compiling TokenSpecStaticMembers.swift
+[SwiftParser] Compiling TopLevel.swift
+[SwiftParser] Compiling TriviaParser.swift
+[SwiftParser] Compiling Types.swift
+[SwiftParser] Compiling UnicodeScalarExtensions.swift
 [SwiftParser] Copy SwiftParser.modulemap -> SwiftParser.modulemap
+[SwiftParser] Copy arm64-apple-ios-simulator.abi.json -> SwiftParser.abi.json
+[SwiftParser] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftParser.swiftdoc
+[SwiftParser] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftParser.swiftmodule
+[SwiftParser] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftParser.swiftsourceinfo
 [SwiftParser] Write Auxiliary File SwiftParser-OutputFileMap.json
 [SwiftParser] Write Auxiliary File SwiftParser.DependencyMetadataFileList
 [SwiftParser] Write Auxiliary File SwiftParser.DependencyStaticMetadataFileList
@@ -316,6 +403,10 @@ note: Target dependency graph (31 targets)
 [SwiftSyntax] Compiling TriviaPieces.swift
 [SwiftSyntax] Compiling Utils.swift
 [SwiftSyntax] Copy SwiftSyntax.modulemap -> SwiftSyntax.modulemap
+[SwiftSyntax] Copy arm64-apple-ios-simulator.abi.json -> SwiftSyntax.abi.json
+[SwiftSyntax] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftSyntax.swiftdoc
+[SwiftSyntax] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftSyntax.swiftmodule
+[SwiftSyntax] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftSyntax.swiftsourceinfo
 [SwiftSyntax] Write Auxiliary File SwiftSyntax-OutputFileMap.json
 [SwiftSyntax] Write Auxiliary File SwiftSyntax.DependencyMetadataFileList
 [SwiftSyntax] Write Auxiliary File SwiftSyntax.DependencyStaticMetadataFileList
@@ -324,7 +415,13 @@ note: Target dependency graph (31 targets)
 [SwiftSyntax] Write Auxiliary File SwiftSyntax.SwiftFileList
 [SwiftSyntax] Write Auxiliary File SwiftSyntax.modulemap
 [SwiftSyntax] Write Auxiliary File SwiftSyntax_const_extract_protocols.json
+[XCTestDynamicOverlay] Compiling Deprecations.swift
+[XCTestDynamicOverlay] Compiling Exports.swift
 [XCTestDynamicOverlay] Copy XCTestDynamicOverlay.modulemap -> XCTestDynamicOverlay.modulemap
+[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.abi.json -> XCTestDynamicOverlay.abi.json
+[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.swiftdoc -> XCTestDynamicOverlay.swiftdoc
+[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.swiftmodule -> XCTestDynamicOverlay.swiftmodule
+[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.swiftsourceinfo -> XCTestDynamicOverlay.swiftsourceinfo
 [XCTestDynamicOverlay] Write Auxiliary File XCTestDynamicOverlay-OutputFileMap.json
 [XCTestDynamicOverlay] Write Auxiliary File XCTestDynamicOverlay.DependencyMetadataFileList
 [XCTestDynamicOverlay] Write Auxiliary File XCTestDynamicOverlay.DependencyStaticMetadataFileList
@@ -337,65 +434,39 @@ note: Target dependency graph (31 targets)
 [_SwiftSyntaxCShims] Write Auxiliary File _SwiftSyntaxCShims.DependencyMetadataFileList
 [_SwiftSyntaxCShims] Write Auxiliary File _SwiftSyntaxCShims.DependencyStaticMetadataFileList
 [_SwiftSyntaxCShims] Write Auxiliary File _SwiftSyntaxCShims.LinkFileList
+1078 |       var window: UIWindow?
+1079 |       if #available(iOS 13.0, *) {
+[!]  <SRC>/Sources/SnapshotTesting/AssertSnapshot.swift:581:27: 'UTTypeCreatePreferredIdentifierForTag' was deprecated in iOS 15.0: Use the UTType class instead. [#DeprecatedDeclaration]
+[SnapshotTesting] Compiling Diff.swift
+[SnapshotTesting] Compiling Diffing.swift
+[SnapshotTesting] Compiling View.swift
+[SnapshotTesting] Compiling Wait.swift
+[SnapshotTesting] Compiling XCTAttachment.swift
 579 |   func uniformTypeIdentifier(fromExtension pathExtension: String) -> String? {
 580 |     // This can be much cleaner in macOS 11+ using UTType
 [!]  <SRC>/Sources/SnapshotTesting/AssertSnapshot.swift:582:7: 'kUTTagClassFilenameExtension' was deprecated in iOS 15.0: Use UTTagClassFilenameExtension instead. [#DeprecatedDeclaration]
 580 |     // This can be much cleaner in macOS 11+ using UTType
 581 |     let unmanagedString = UTTypeCreatePreferredIdentifierForTag(
-[!]  <SRC>/Sources/SnapshotTesting/Common/View.swift:1080:51: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead [#DeprecatedDeclaration]
-[SnapshotTesting] Compiling Any.swift
+[!]  <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:439:19: 'traitCollectionDidChange' was deprecated in iOS 17.0: Use the trait change registration APIs declared in the UITraitChangeObservable protocol [#DeprecatedDeclaration]
+[SnapshotTestingTests-product] Compiling SnapshotsTraitTests.swift
+[SnapshotTestingTests-product] Compiling WaitTests.swift
+[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.abi.json -> SnapshotTestingTests.abi.json
+[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> SnapshotTestingTests.swiftdoc
+[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> SnapshotTestingTests.swiftmodule
+[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SnapshotTestingTests.swiftsourceinfo
 [SnapshotTesting] Compiling AssertSnapshot.swift
 [SnapshotTesting] Compiling Async.swift
-[SnapshotTesting] Compiling CALayer.swift
-[SnapshotTesting] Compiling CGPath.swift
-[SnapshotTesting] Compiling CaseIterable.swift
-[SnapshotTesting] Compiling Data.swift
 [SnapshotTesting] Compiling Deprecations.swift
-[SnapshotTesting] Compiling Encodable.swift
 [SnapshotTesting] Compiling Internal.swift
-[SnapshotTesting] Compiling NSBezierPath.swift
 [SnapshotTesting] Compiling PlistEncoder.swift
 [SnapshotTesting] Compiling RecordIssue.swift
 [SnapshotTesting] Compiling SnapshotTestingConfiguration.swift
 [SnapshotTesting] Compiling SnapshotsTestTrait.swift
-[SnapshotTesting] Compiling Snapshotting.swift
 [SnapshotTesting] Compiling SpriteKit.swift
 [SnapshotTesting] Compiling String+SpecialCharacters.swift
 [SnapshotTesting] Compiling String.swift
 [SnapshotTesting] Compiling SwiftUIView.swift
 [SnapshotTesting] Compiling UIBezierPath.swift
-[SnapshotTesting] Copy arm64-apple-ios-simulator.abi.json -> SnapshotTesting.abi.json
-[SnapshotTesting] Copy arm64-apple-ios-simulator.swiftdoc -> SnapshotTesting.swiftdoc
-[SnapshotTesting] Copy arm64-apple-ios-simulator.swiftmodule -> SnapshotTesting.swiftmodule
-[SnapshotTesting] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SnapshotTesting.swiftsourceinfo
-[SwiftSyntax] Copy arm64-apple-ios-simulator.abi.json -> SwiftSyntax.abi.json
-[SwiftSyntax] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftSyntax.swiftdoc
-[SwiftSyntax] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftSyntax.swiftmodule
-[SwiftSyntax] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftSyntax.swiftsourceinfo
-1078 |       var window: UIWindow?
-1079 |       if #available(iOS 13.0, *) {
-[!]  <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:439:19: 'traitCollectionDidChange' was deprecated in iOS 17.0: Use the trait change registration APIs declared in the UITraitChangeObservable protocol [#DeprecatedDeclaration]
-[IssueReporting] Compiling WithExpectedIssue.swift
-[IssueReporting] Compiling WithIssueContext.swift
-[IssueReporting] Extract App Intents Metadata
-[SnapshotTestingTests-product] Compiling AssertSnapshotSwiftTests.swift
-[SnapshotTestingTests-product] Compiling DeprecationTests.swift
-[SnapshotTestingTests-product] Compiling SnapshotsTraitTests.swift
-[SnapshotTestingTests-product] Compiling WithSnapshotTestingTests.swift
-[SnapshotTesting] Compiling Diff.swift
-[SnapshotTesting] Compiling Diffing.swift
-[SnapshotTesting] Compiling NSImage.swift
-[SnapshotTesting] Compiling NSView.swift
-[SnapshotTesting] Compiling NSViewController.swift
-[SnapshotTesting] Compiling SceneKit.swift
-[SnapshotTesting] Compiling UIImage.swift
-[SnapshotTesting] Compiling UIView.swift
-[SnapshotTesting] Compiling UIViewController.swift
-[SnapshotTesting] Compiling URLRequest.swift
-[SnapshotTesting] Compiling View.swift
-[SnapshotTesting] Compiling Wait.swift
-[SnapshotTesting] Compiling XCTAttachment.swift
-[SnapshotTesting] Extract App Intents Metadata
 [SwiftBasicFormat] Compiling BasicFormat.swift
 [SwiftBasicFormat] Compiling Indenter.swift
 [SwiftBasicFormat] Compiling InferIndentation.swift
@@ -406,20 +477,6 @@ note: Target dependency graph (31 targets)
 [SwiftBasicFormat] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftBasicFormat.swiftdoc
 [SwiftBasicFormat] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftBasicFormat.swiftmodule
 [SwiftBasicFormat] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftBasicFormat.swiftsourceinfo
-[SwiftDiagnostics] Compiling ANSIDiagnosticDecorator.swift
-[SwiftDiagnostics] Compiling BasicDiagnosticDecorator.swift
-[SwiftDiagnostics] Compiling Convenience.swift
-[SwiftDiagnostics] Compiling Diagnostic.swift
-[SwiftDiagnostics] Compiling DiagnosticDecorator.swift
-[SwiftDiagnostics] Compiling DiagnosticsFormatter.swift
-[SwiftDiagnostics] Compiling FixIt.swift
-[SwiftDiagnostics] Compiling GroupedDiagnostics.swift
-[SwiftDiagnostics] Compiling Message.swift
-[SwiftDiagnostics] Compiling Note.swift
-[SwiftDiagnostics] Copy arm64-apple-ios-simulator.abi.json -> SwiftDiagnostics.abi.json
-[SwiftDiagnostics] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftDiagnostics.swiftdoc
-[SwiftDiagnostics] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftDiagnostics.swiftmodule
-[SwiftDiagnostics] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftDiagnostics.swiftsourceinfo
 [SwiftParserDiagnostics] Compiling ChildNameForDiagnostics.swift
 [SwiftParserDiagnostics] Compiling DiagnosticExtensions.swift
 [SwiftParserDiagnostics] Compiling LexerDiagnosticMessages.swift
@@ -437,62 +494,6 @@ note: Target dependency graph (31 targets)
 [SwiftParserDiagnostics] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftParserDiagnostics.swiftdoc
 [SwiftParserDiagnostics] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftParserDiagnostics.swiftmodule
 [SwiftParserDiagnostics] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftParserDiagnostics.swiftsourceinfo
-[SwiftParser] Compiling Attributes.swift
-[SwiftParser] Compiling Availability.swift
-[SwiftParser] Compiling CharacterInfo.swift
-[SwiftParser] Compiling CollectionNodes+Parsable.swift
-[SwiftParser] Compiling CompilerFiles.swift
-[SwiftParser] Compiling Cursor.swift
-[SwiftParser] Compiling Declarations.swift
-[SwiftParser] Compiling Directives.swift
-[SwiftParser] Compiling ExperimentalFeatures.swift
-[SwiftParser] Compiling ExpressionInterpretedAsVersionTuple.swift
-[SwiftParser] Compiling Expressions.swift
-[SwiftParser] Compiling IncrementalParseTransition.swift
-[SwiftParser] Compiling IsLexerClassified.swift
-[SwiftParser] Compiling IsValidIdentifier.swift
-[SwiftParser] Compiling LayoutNodes+Parsable.swift
-[SwiftParser] Compiling Lexeme.swift
-[SwiftParser] Compiling LexemeSequence.swift
-[SwiftParser] Compiling Lexer.swift
-[SwiftParser] Compiling Lookahead.swift
-[SwiftParser] Compiling LoopProgressCondition.swift
-[SwiftParser] Compiling Modifiers.swift
-[SwiftParser] Compiling Names.swift
-[SwiftParser] Compiling Nominals.swift
-[SwiftParser] Compiling Parameters.swift
-[SwiftParser] Compiling ParseSourceFile.swift
-[SwiftParser] Compiling Parser+TokenSpecSet.swift
-[SwiftParser] Compiling Parser.swift
-[SwiftParser] Compiling Patterns.swift
-[SwiftParser] Compiling Recovery.swift
-[SwiftParser] Compiling RegexLiteralLexer.swift
-[SwiftParser] Compiling Specifiers.swift
-[SwiftParser] Compiling Statements.swift
-[SwiftParser] Compiling StringLiteralRepresentedLiteralValue.swift
-[SwiftParser] Compiling StringLiterals.swift
-[SwiftParser] Compiling SwiftParserCompatibility.swift
-[SwiftParser] Compiling SwiftVersion.swift
-[SwiftParser] Compiling SyntaxUtils.swift
-[SwiftParser] Compiling TokenConsumer.swift
-[SwiftParser] Compiling TokenPrecedence.swift
-[SwiftParser] Compiling TokenSpec.swift
-[SwiftParser] Compiling TokenSpecSet.swift
-[SwiftParser] Compiling TokenSpecStaticMembers.swift
-[SwiftParser] Compiling TopLevel.swift
-[SwiftParser] Compiling TriviaParser.swift
-[SwiftParser] Compiling Types.swift
-[SwiftParser] Compiling UnicodeScalarExtensions.swift
-[SwiftParser] Copy arm64-apple-ios-simulator.abi.json -> SwiftParser.abi.json
-[SwiftParser] Copy arm64-apple-ios-simulator.swiftdoc -> SwiftParser.swiftdoc
-[SwiftParser] Copy arm64-apple-ios-simulator.swiftmodule -> SwiftParser.swiftmodule
-[SwiftParser] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SwiftParser.swiftsourceinfo
-[XCTestDynamicOverlay] Compiling Deprecations.swift
-[XCTestDynamicOverlay] Compiling Exports.swift
-[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.abi.json -> XCTestDynamicOverlay.abi.json
-[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.swiftdoc -> XCTestDynamicOverlay.swiftdoc
-[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.swiftmodule -> XCTestDynamicOverlay.swiftmodule
-[XCTestDynamicOverlay] Copy arm64-apple-ios-simulator.swiftsourceinfo -> XCTestDynamicOverlay.swiftsourceinfo
  437 | 
  438 |           override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
 [!]  <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:721:19: 'traitCollectionDidChange' was deprecated in iOS 17.0: Use the trait change registration APIs declared in the UITraitChangeObservable protocol [#DeprecatedDeclaration]
@@ -563,21 +564,20 @@ Signing SnapshotTestingTests.xctest (in target 'SnapshotTestingTests-product' fr
 [SnapshotTestingCustomDump] Copy arm64-apple-ios-simulator.swiftmodule -> SnapshotTestingCustomDump.swiftmodule
 [SnapshotTestingCustomDump] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SnapshotTestingCustomDump.swiftsourceinfo
 [SnapshotTestingCustomDump] Extract App Intents Metadata
+[SnapshotTestingTests-product] Compiling AssertSnapshotSwiftTests.swift
 [SnapshotTestingTests-product] Compiling BaseSuite.swift
 [SnapshotTestingTests-product] Compiling BaseTestCase.swift
+[SnapshotTestingTests-product] Compiling DeprecationTests.swift
 [SnapshotTestingTests-product] Compiling RecordTests.swift
 [SnapshotTestingTests-product] Compiling SnapshotTestingTests.swift
 [SnapshotTestingTests-product] Compiling SwiftTestingTests.swift
 [SnapshotTestingTests-product] Compiling TestHelpers.swift
-[SnapshotTestingTests-product] Compiling WaitTests.swift
-[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.abi.json -> SnapshotTestingTests.abi.json
-[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> SnapshotTestingTests.swiftdoc
-[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> SnapshotTestingTests.swiftmodule
-[SnapshotTestingTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> SnapshotTestingTests.swiftsourceinfo
+[SnapshotTestingTests-product] Compiling WithSnapshotTestingTests.swift
 [SnapshotTestingTests-product] Extract App Intents Metadata
 [SnapshotTestingTests-product] Processing empty-SnapshotTestingTests.plist
 [SnapshotTestingTests-product] RegisterExecutionPolicyException SnapshotTestingTests.xctest
 [SnapshotTestingTests-product] Touching SnapshotTestingTests.xctest
+[SnapshotTesting] Extract App Intents Metadata
 [SwiftBasicFormat] Extract App Intents Metadata
 [SwiftDiagnostics] Extract App Intents Metadata
 [SwiftParserDiagnostics] Extract App Intents Metadata
@@ -625,16 +625,19 @@ Test Suite 'SnapshotTestingTests' started at <DATE>.
     ✔ SnapshotTestingTests testAny] (<T> seconds)
     ✔ SnapshotTestingTests testAnyAsJson] (<T> seconds)
     ✔ SnapshotTestingTests testAnySnapshotStringConvertible] (<T> seconds)
-    ✔ SnapshotTestingTests testAssertMultipleSnapshot] (<T> seconds)
-    ✔ SnapshotTestingTests testAutolayout] (<T> seconds)
+    ✖ SnapshotTestingTests testAssertMultipleSnapshot], failed - Snapshot "iPhoneSE-image" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testAssertMultipleSnapshot], failed - Snapshot "iPad-image" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testAssertMultipleSnapshot], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testAssertMultipleSnapshot], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testAutolayout], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
     ✔ SnapshotTestingTests testCALayer] (<T> seconds)
-    ✔ SnapshotTestingTests testCALayerWithGradient] (<T> seconds)
+    ✖ SnapshotTestingTests testCALayerWithGradient], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
     ✔ SnapshotTestingTests testCaseIterable] (<T> seconds)
     ✔ SnapshotTestingTests testCGPath] (<T> seconds)
     ✔ SnapshotTestingTests testCollectionViewsWithMultipleScreenSizes] (<T> seconds)
     ✔ SnapshotTestingTests testData] (<T> seconds)
     ✔ SnapshotTestingTests testDeterministicDictionaryAndSetSnapshots] (<T> seconds)
-    ✔ SnapshotTestingTests testEmbeddedWebView] (<T> seconds)
+    ✖ SnapshotTestingTests testEmbeddedWebView], failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
     ✔ SnapshotTestingTests testEncodable] (<T> seconds)
     ✔ SnapshotTestingTests testImagePrecision] (<T> seconds)
     ✔ SnapshotTestingTests testMixedViews] (<T> seconds)
@@ -647,14 +650,142 @@ Test Suite 'SnapshotTestingTests' started at <DATE>.
     ✔ SnapshotTestingTests testRecursion] (<T> seconds)
     ✔ SnapshotTestingTests testSCNView] (<T> seconds)
     ✔ SnapshotTestingTests testSKView] (<T> seconds)
-    ✔ SnapshotTestingTests testSwiftUIView_iOS] (<T> seconds)
-    ✔ SnapshotTestingTests testTableViewController] (<T> seconds)
-    ✔ SnapshotTestingTests testTraits] (<T> seconds)
-    ✔ SnapshotTestingTests testTraitsEmbeddedInTabNavigation] (<T> seconds)
-    ✔ SnapshotTestingTests testTraitsWithView] (<T> seconds)
-    ✔ SnapshotTestingTests testTraitsWithViewController] (<T> seconds)
+    ✖ SnapshotTestingTests testSwiftUIView_iOS], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testSwiftUIView_iOS], failed - Snapshot "size-that-fits" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testSwiftUIView_iOS], failed - Snapshot "fixed" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testSwiftUIView_iOS], failed - Snapshot "device" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTableViewController], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-8" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-8-plus" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-x" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-xr" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-xs-max" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10-5" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12-9" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-8" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-8-plus" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-x" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-xr" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-xs-max" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10-5" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12-9" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10inch-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10inch-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10inch-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10inch-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10inch-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11inch-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11inch-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11inch-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11inch-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11inch-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12inch-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12inch-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12inch-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12inch-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12inch-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-8-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-8-plus-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-x-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-xr-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-xs-max-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-mini-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-9-7-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-10-2-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-10-5-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-11-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "ipad-pro-12-9-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-accessibility-medium" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-extra-small" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-accessibility-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-accessibility-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-accessibility-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-accessibility-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-small" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraits], failed - Snapshot "iphone-se-medium" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-se" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-8" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-8-plus" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-x" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-xr" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-xs-max" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-mini" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-9-7" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-10-2" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-pro-10-5" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-pro-11" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-pro-12-9" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-se-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-8-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-8-plus-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-x-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-xr-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "iphone-xs-max-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-mini-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-9-7-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-10-2-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-pro-10-5-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-pro-11-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsEmbeddedInTabNavigation], failed - Snapshot "ipad-pro-12-9-alternative" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-accessibility-medium" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-extra-small" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-accessibility-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-accessibility-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-accessibility-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-accessibility-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-small" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithView], failed - Snapshot "label-medium" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-accessibility-medium" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-extra-small" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-accessibility-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-accessibility-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-accessibility-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-accessibility-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-small" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testTraitsWithViewController], failed - Snapshot "label-medium" does not match reference. A new snapshot was automatically recorded.
     ✔ SnapshotTestingTests testUIBezierPath] (<T> seconds)
-    ✔ SnapshotTestingTests testUIView] (<T> seconds)
+    ✖ SnapshotTestingTests testUIView], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testUIView], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testUIViewControllerLifeCycle], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testUIViewControllerLifeCycle], failed - Snapshot does not match reference. A new snapshot was automatically recorded.
     ✖ SnapshotTestingTests testUIViewControllerLifeCycle], Asynchronous wait failed: Exceeded timeout of 1 seconds, with unfulfilled expectations: "viewWillDisappear", "viewDidDisappear".
     ✔ SnapshotTestingTests testURLRequest] (<T> seconds)
     ✔ SnapshotTestingTests testViewAgainstEmptyImage] (<T> seconds)
@@ -662,11 +793,11 @@ Test Suite 'SnapshotTestingTests' started at <DATE>.
     ✖ SnapshotTestingTests testViewWithZeroHeightOrWidth], failed - Snapshot "noHeight" does not match reference. A new snapshot was automatically recorded.
     ✖ SnapshotTestingTests testViewWithZeroHeightOrWidth], failed - Snapshot "noWidth" does not match reference. A new snapshot was automatically recorded.
     ✖ SnapshotTestingTests testViewWithZeroHeightOrWidth], failed - Snapshot "noWidth.noHeight" does not match reference. A new snapshot was automatically recorded.
-    ✔ SnapshotTestingTests testWebView] (<T> seconds)
-    ✔ SnapshotTestingTests testWebViewWithCancellingNavigationDelegate] (<T> seconds)
-    ✔ SnapshotTestingTests testWebViewWithManipulatingNavigationDelegate] (<T> seconds)
+    ✖ SnapshotTestingTests testWebView], failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testWebViewWithCancellingNavigationDelegate], failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
+    ✖ SnapshotTestingTests testWebViewWithManipulatingNavigationDelegate], failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
 Test Suite 'SnapshotTestingTests' failed at <DATE>.
-Executed 41 tests, with 4 failures (0 unexpected) in <T> (<T>) seconds
+Executed 41 tests, with 149 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'WaitTests' started at <DATE>.
     ✔ WaitTests testWait] (<T> seconds)
 Test Suite 'WaitTests' passed at <DATE>.
@@ -676,9 +807,9 @@ Test Suite 'WithSnapshotTestingTests' started at <DATE>.
 Test Suite 'WithSnapshotTestingTests' passed at <DATE>.
 Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'SnapshotTestingTests.xctest' failed at <DATE>.
-Executed 52 tests, with 4 failures (0 unexpected) in <T> (<T>) seconds
+Executed 52 tests, with 149 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'All tests' failed at <DATE>.
-Executed 52 tests, with 4 failures (0 unexpected) in <T> (<T>) seconds
+Executed 52 tests, with 149 failures (0 unexpected) in <T> (<T>) seconds
 Suite AssertSnapshotTests started
 Suite BaseSuite started
 Suite MainActorTests started
@@ -729,8 +860,10 @@ Suite AssertInlineSnapshotTests started
 Suite BaseSuite started
 Suite CustomDumpSnapshotTests started
 Test run started.
+Suite CustomDumpSnapshotTests passed after <T> seconds
     ✔ argumentlessInlineSnapshot() (<T> seconds)
     ✔ asyncThrowing() (<T> seconds)
+    ✔ basics() (<T> seconds)
     ✔ carriageReturnInlineSnapshot() (<T> seconds)
     ✔ carriageReturnRawInlineSnapshot() (<T> seconds)
     ✔ conditionalInlineSnapshot_Hello() (<T> seconds)
@@ -738,14 +871,12 @@ Test run started.
     ✔ customInlineSnapshot_Multiline() (<T> seconds)
     ✔ customInlineSnapshot_MultilineSingleTrailingClosure() (<T> seconds)
     ✔ customInlineSnapshot_NoTrailingClosure() (<T> seconds)
+    ✔ customInlineSnapshot_SingleTrailingClosure() (<T> seconds)
     ✔ empty() (<T> seconds)
     ✔ inlineSnapshot() (<T> seconds)
     ✔ inlineSnapshot_Escaping() (<T> seconds)
     ✔ inlineSnapshot_NamedTrailingClosure() (<T> seconds)
     ✔ multipleInlineSnapshots() (<T> seconds)
     ✔ nestedInClosureFunction() (<T> seconds)
-Suite CustomDumpSnapshotTests passed after <T> seconds
-    ✔ basics() (<T> seconds)
-    ✔ customInlineSnapshot_SingleTrailingClosure() (<T> seconds)
 Test session results: <W>/R.xcresult
 Testing started

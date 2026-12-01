@@ -1,5 +1,5 @@
 {
- "file": "apple-ios-79a4ee44cedb.tar.xz",
+ "file": "apple-ios-15c9bdd47b4e.tar.xz",
  "scenarios": [
   "corpus-nimble",
   "corpus-snapshot",
@@ -55,8 +55,8 @@
   "probe-ui-core",
   "probe-unit"
  ],
- "sha256": "79a4ee44cedb1061bc32469470ef9f2e554e5242fa66912b8bc549f9ab1b3c92",
- "size": 514999008,
+ "sha256": "15c9bdd47b4ed2b631f80bf8c3ec4c5d7e0806a289694f8ed934aabd8bc5415e",
+ "size": 520685120,
  "strip_over": 1048576,
  "stripped": {
   "corpus-nimble": [
@@ -83,24 +83,24 @@
   ],
   "corpus-snapshot": [
    {
+    "object": "data.0~2LyB7oBzyK8VL1X5qErcyVtwiVl9-PSWQD1CXGMAZfyuTCZ1txq4S8NvOjGIozSWYo_QD_e5fK90EZXPtHVVRQ==",
+    "sha256": "69c014710ccda02940b2dd59d2e271411bd7d98c4b335974180cc47464778563",
+    "size": 2489038
+   },
+   {
+    "object": "data.0~8knHvQ1Gg2_3N10T5dGhMPEz88f7ewffdS19aMvAOtUh-PprBcIpGYI2gvbnFCf6G6WeQDxR5AacDN7tO68S9g==",
+    "sha256": "fffbce4ea69a1a555bb65b7fb50fca08b063f77416b3f749626eebda61dcb062",
+    "size": 10092581
+   },
+   {
     "object": "data.0~G43qes12aC8Nt27mviK3Ua_JkIi23Wkn83cEx9VBQ5Is2kZK2b18S751TxOKIg_KPTJJE8mEjq2cEZfUeDpl7Q==",
     "sha256": "28b72d1b9702248dd4a96738ef142400990e05e4efa20ba1f46b55e771e41534",
     "size": 25545891
    },
    {
-    "object": "data.0~jJmRvoq6KQSQUvVyLTIfL_v5e6IO1w_hRCVGdux0_hQ0utc_PuSWl4nx8odm-lXzzpOl1EIcfxZCy3TwIpNuaw==",
-    "sha256": "d8218c85fb06694bc7c834071fc9e8035d36b1896b1d1a6bffa0870fb18427ff",
-    "size": 9962047
-   },
-   {
-    "object": "data.0~tfukOwJwrp7LmCkHUMEXX5W9NhJ6Q__Tv9cxWnmlD8-PX8s5lTDeGoqQsoFmyIv3C3y3xXzblgWoSNJnPFjtAg==",
-    "sha256": "50d9e9b873429070d426f47d282e85aa5768c7b0bd751a5fd380e69a19fe5371",
-    "size": 1204667
-   },
-   {
-    "object": "data.0~uqv4nZGybSoQto-CdbD1HvL0tFqyOXGmDqOi8womq26Vpt5l7Vkp6hNaKNlK19qbm4pGkZ-cfx1iS2yOuOnq3A==",
-    "sha256": "4fc82dbd8828263f8cf2bac6d69de4f5a76c772912bbade5f58ed589406f062b",
-    "size": 2145153
+    "object": "data.0~lkXzvKcMeWEiVIVlrdsYGYuYBY8b0pPIDui2V8GtCwU0LNw5kg-8Hv332U4EWYxx4CPYh7sxuNKWZiWlwde4cA==",
+    "sha256": "d2097fce7d03fed15aae8b976220186ef20b80f4c141fc3db99e8dc5dfdee497",
+    "size": 1537802
    }
   ],
   "demo-all": [
