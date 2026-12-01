@@ -312,7 +312,17 @@ static NSDictionary* bridgeLaunch(NSDictionary* q) {
 	if (q[@"stderr"]) o[@"stderr"] = devPath(q[@"stderr"]);
 	BOOL waits = [q[@"waitForDebugger"] boolValue];
 	if (waits) o[@"wait_for_debugger"] = @YES;
+#if TARGET_OS_VISION
+	// (visionOS: the Bridge's own terminate of the running copy blocks it as its terminate_app does, above: every
+	// request after it went unanswered, first of all the launch, x86sim test's hosted test apps among them; the
+	// running copy is ended through RunningBoard first, then the Bridge launches)
+	if ([q[@"terminate"] boolValue] && bridgeRunning(bid)) {
+		rbsTerminateApp(bid);
+		for (int i = 0; i < 750 && bridgeRunning(bid); i++) usleep(20000);
+	}
+#else
 	if ([q[@"terminate"] boolValue]) o[@"terminate_running_process"] = @YES;
+#endif
 	NSDictionary* r = bridgeCall(@{ @"routine": @"launch_app", @"strings": @[ bid ?: @"" ], @"object": o, @"timeout": @(waits ? 5 : 60) });
 	if (waits && ![r[@"ok"] boolValue]) return @{ @"ok": @YES, @"pid": @(-1), @"waiting": @YES };
 	if (bridgeError(r)) return bridgeFail(r);
