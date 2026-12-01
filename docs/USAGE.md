@@ -43,11 +43,12 @@ Its pages:
 - **Develop**: the app toolchain (see [Building and shipping apps](BUILDING-APPS.md)): what is installed, and
   install / repair for each piece.
 
-The Devices page also shows device pools (see [Device pool](#device-pool)).
+The Devices page starts with Pools: each device pool (see [Device pool](#device-pool)) and the running devices in
+none, each with its state, Open and Stop.
 
-The number keys switch pages, `n` adds a device, arrow keys or `hjkl` move between devices, Enter opens one, `s`
-starts or stops it, `?` lists every shortcut. Closing the window leaves running devices (and the hub) running;
-`x86sim serve stop` stops the hub.
+The hub has no keyboard shortcuts of its own: the keyboard goes to the device's screen once you click it, and
+otherwise to the browser (Tab, Enter, Esc in dialogs). Closing the window leaves running devices (and the hub)
+running; `x86sim serve stop` stops the hub.
 
 ## Command line
 

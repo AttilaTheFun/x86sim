@@ -62,7 +62,7 @@ pub fn Pools() -> Element {
                 let busy = s["busy"] == true;
                 let room = s["room_for"].as_u64().unwrap_or(0);
                 let watch = !s["watch_model"].as_str().unwrap_or("").is_empty();
-                let info = format!("{} · {n} devices · {} free · {} each", s["model"].as_str().unwrap_or(""), s["free"].as_u64().unwrap_or(0), fmt::mem(s["cost_mb"].as_f64().unwrap_or(0.0)));
+                let info = [s["model"].as_str().unwrap_or("").to_string(), format!("{n} devices"), format!("{} free", s["free"].as_u64().unwrap_or(0)), format!("{} each", fmt::mem(s["cost_mb"].as_f64().unwrap_or(0.0)))].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
                 let (a, b, c, d) = (name.clone(), name.clone(), name.clone(), name.clone());
                 rsx! {
                     Group { key: "{name}", title: name.clone(),

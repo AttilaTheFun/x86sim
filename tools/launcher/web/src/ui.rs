@@ -478,9 +478,22 @@ fn folds_set(id: &str, open: bool) {
 }
 
 /// A fold of the device page's side panel (DioxusLabs' collapsible): open or closed as it was left (this browser); its
-/// body is only there while it is open. Its summary shows beside the title, open or closed.
+/// body is only there while it is open. Its summary shows beside the title while closed (`always`: open too).
 #[component]
-pub fn Fold(id: &'static str, #[props(into)] title: String, #[props(default, into)] summary: String, #[props(default)] default_open: bool, onopen: Option<EventHandler<bool>>, children: Element) -> Element {
+pub fn Fold(
+    id: &'static str,
+    #[props(into)] title: String,
+    #[props(default, into)] summary: String,
+    /// the summary's tooltip
+    #[props(default, into)]
+    summary_tip: String,
+    /// the summary shows while open too (the log's line count)
+    #[props(default)]
+    always: bool,
+    #[props(default)] default_open: bool,
+    onopen: Option<EventHandler<bool>>,
+    children: Element,
+) -> Element {
     use dioxus_primitives::collapsible::{Collapsible, CollapsibleContent, CollapsibleTrigger};
     let mut open = use_signal(|| folds_get(id).unwrap_or(default_open));
     use_effect(move || {
@@ -495,7 +508,9 @@ pub fn Fold(id: &'static str, #[props(into)] title: String, #[props(default, int
             CollapsibleTrigger { class: "flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:bg-zinc-100 dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800",
                 Icon { name: "chevron-right", class: "size-4 text-zinc-500 transition-transform dark:text-zinc-400 {chev}" }
                 span { class: "shrink-0", "{title}" }
-                span { class: "min-w-0 flex-1 truncate text-right text-xs font-normal text-zinc-500 dark:text-zinc-400", "data-fold-sum": "1", "{summary}" }
+                span { class: "min-w-0 flex-1 text-right text-xs font-normal text-zinc-500 dark:text-zinc-400", "data-fold-sum": "1",
+                    if always || !open() { Tip { text: summary_tip.clone(), class: "block truncate", "{summary}" } }
+                }
             }
             if open() { CollapsibleContent { class: "flex flex-col gap-3 px-4 pt-1 pb-4", {children} } }
         }

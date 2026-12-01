@@ -251,7 +251,7 @@ fn Features() -> Element {
     let summary = if fv.is_null() { String::new() } else if off.is_empty() { name.to_string() } else { format!("{name} · {} off", off.len()) };
     let saving: f64 = list.iter().filter(|x| x["enabled"] != true && x["default"] == true).filter_map(|x| x["cost_mb"].as_f64()).sum();
     rsx! {
-        Fold { id: "features", title: "Features", summary,
+        Fold { id: "features", title: "Features", summary, summary_tip: if off.is_empty() { String::new() } else { format!("Off: {}", off.join(", ")) },
             if fv.is_null() { Busy { text: "Reading…" } } else {
                 Seg { items: seg_items(&[("full", "Full"), ("lean", "Lean"), ("minimal", "Minimal")]), value: fv["preset"].as_str().unwrap_or("").to_string(), label: "Feature set", onchange: move |p: String| set(json!({"preset": p})) }
                 div { class: "flex flex-col gap-1",
@@ -312,7 +312,7 @@ fn Logs() -> Element {
     let mut open = use_signal(|| false);
     let count = use_signal(|| 0usize);
     let sum = if open() && count() > 0 { format!("{} lines", count()) } else { String::new() };
-    rsx! { Fold { id: "logs", title: "Logs", summary: sum, onopen: move |o| open.set(o), if open() { LogsBody { count } } } }
+    rsx! { Fold { id: "logs", title: "Logs", summary: sum, always: true, onopen: move |o| open.set(o), if open() { LogsBody { count } } } }
 }
 
 /// A log line as copied or saved: its process, then the line
@@ -400,6 +400,9 @@ fn LogsBody(count: Signal<usize>) -> Element {
     let mut items = vec![PickItem::new("", "All logs")];
     items.extend(GROUPS.iter().map(|g| PickItem { value: g.to_string(), label: g.to_string(), disabled: !groups.read().iter().any(|x| x == g) && group() != *g, ..Default::default() }));
     let n_shown = lines.read().len();
+    // the time column only when a line shown has a time (most services' lines carry none)
+    let timed = lines.read().iter().any(|l| l["time"].as_str().is_some_and(|t| !t.is_empty()));
+    let cols = if timed { "grid-cols-[58px_96px_minmax(0,1fr)] max-[760px]:grid-cols-[72px_minmax(0,1fr)]" } else { "grid-cols-[96px_minmax(0,1fr)]" };
     let sel = picked().map(|(a, b)| (a.min(b), a.max(b)));
     let menu_line = menu_for().and_then(|n| lines.read().iter().find(|l| l["n"].as_u64() == Some(n)).cloned());
     rsx! {
@@ -427,7 +430,7 @@ fn LogsBody(count: Signal<usize>) -> Element {
                     let on = sel.is_some_and(|(a, b)| n >= a && n <= b);
                     let bg = if on { "bg-blue-100 dark:bg-blue-950" } else { "hover:bg-zinc-200/60 dark:hover:bg-zinc-800" };
                     rsx! {
-                        div { key: "{n}", class: "ll grid grid-cols-[58px_96px_minmax(0,1fr)] gap-x-2 px-2.5 whitespace-nowrap max-[760px]:grid-cols-[72px_minmax(0,1fr)] {bg}",
+                        div { key: "{n}", class: "ll grid {cols} gap-x-2 px-2.5 whitespace-nowrap {bg}",
                             "data-n": "{n}", "data-picked": "{on}",
                             // Shift+click picks a range of lines rather than stretching a text selection
                             onmousedown: move |e: MouseEvent| if e.modifiers().shift() { e.prevent_default(); },
@@ -447,7 +450,7 @@ fn LogsBody(count: Signal<usize>) -> Element {
                                 let p = e.client_coordinates();
                                 spawn(async move { gloo_timers::future::TimeoutFuture::new(0).await; show_menu_at("dv-logmenu", p.x, p.y); });
                             },
-                            span { class: "lt overflow-hidden text-zinc-500 max-[760px]:hidden dark:text-zinc-400", "{l[\"time\"].as_str().unwrap_or(\"\")}" }
+                            if timed { span { class: "lt overflow-hidden text-zinc-500 max-[760px]:hidden dark:text-zinc-400", "{l[\"time\"].as_str().unwrap_or(\"\")}" } }
                             span { class: "ls overflow-hidden text-ellipsis text-cyan-700 dark:text-cyan-400", "{l[\"source\"].as_str().unwrap_or(\"\")}" }
                             span { class: "lm min-w-0 overflow-hidden text-ellipsis [overflow-wrap:anywhere] {c}", "{t}" }
                         }
