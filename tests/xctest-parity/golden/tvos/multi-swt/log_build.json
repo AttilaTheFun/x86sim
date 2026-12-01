@@ -1,0 +1,477 @@
+{
+ "attachments": [],
+ "domainType": "Xcode.IDEActivityLogDomainType.BuildLog",
+ "duration": "<T>",
+ "messages": [],
+ "result": "succeeded",
+ "startTime": "<T>",
+ "subsections": [
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "ComputePackagePrebuildTargetDependencyGraph",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Compute target dependency graph for package preparation"
+  },
+  {
+   "attachments": [],
+   "domainType": "com.apple.dt.IDE.LogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Prepare packages"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "CreateBuildRequest",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Create build request"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "SendProjectDescription",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Send project description to build service"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "CreateBuildOperation",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Create build operation"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "ComputeTargetDependencyGraph",
+    "commandLines": "",
+    "emittedOutput": "note: Building targets in dependency order\nnote: Target dependency graph (6 targets)\n    Target 'Core-product' in project 'Multi'\n        ➜ Explicit dependency on target 'Core' in project 'Multi'\n    Target 'AlphaTests-product' in project 'Multi'\n        ➜ Explicit dependency on target 'Core' in project 'Multi'\n    Target 'BetaTests-product' in project 'Multi'\n        ➜ Explicit dependency on target 'Core' in project 'Multi'\n    Target 'DeltaTests-product' in project 'Multi'\n        ➜ Explicit dependency on target 'Core' in project 'Multi'\n    Target 'GammaTests-product' in project 'Multi'\n        ➜ Explicit dependency on target 'Core' in project 'Multi'\n    Target 'Core' in project 'Multi' (no dependencies)\n",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [
+    {
+     "annotations": [],
+     "category": "Notice",
+     "shortTitle": "Building targets in dependency order",
+     "title": "Building targets in dependency order",
+     "type": "notice"
+    },
+    {
+     "annotations": [
+      {
+       "location": null,
+       "title": "Target 'Core-product' in project 'Multi'"
+      },
+      {
+       "location": null,
+       "title": "Target 'AlphaTests-product' in project 'Multi'"
+      },
+      {
+       "location": null,
+       "title": "Target 'BetaTests-product' in project 'Multi'"
+      },
+      {
+       "location": null,
+       "title": "Target 'DeltaTests-product' in project 'Multi'"
+      },
+      {
+       "location": null,
+       "title": "Target 'GammaTests-product' in project 'Multi'"
+      },
+      {
+       "location": null,
+       "title": "Target 'Core' in project 'Multi' (no dependencies)"
+      }
+     ],
+     "category": "Notice",
+     "shortTitle": "Target dependency graph (6 targets)",
+     "title": "Target dependency graph (6 targets)",
+     "type": "notice"
+    }
+   ],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Compute target dependency graph"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "GatherProvisioningInputs",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Gather provisioning inputs"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "CreateBuildDescription",
+    "commandLines": "",
+    "emittedOutput": "Build description signature: <HASH>\nBuild description path: <DD>/Build/Intermediates.noindex/XCBuildData/<HASH>.xcbuilddata\n",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [
+    {
+     "attachments": [],
+     "commandInvocationDetails": {
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version",
+      "commandLines": "",
+      "emittedOutput": "",
+      "exitCode": 0
+     },
+     "domainType": "com.apple.dt.IDE.BuildLogSection",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Discovering version info for swiftc"
+    },
+    {
+     "attachments": [],
+     "commandInvocationDetails": {
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot <PLATFORMS>/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator27.2.sdk -x c -c /dev/null",
+      "commandLines": "",
+      "emittedOutput": "",
+      "exitCode": 0
+     },
+     "domainType": "com.apple.dt.IDE.BuildLogSection",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Discovering version info for clang"
+    },
+    {
+     "attachments": [],
+     "commandInvocationDetails": {
+      "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details",
+      "commandLines": "",
+      "emittedOutput": "",
+      "exitCode": 0
+     },
+     "domainType": "com.apple.dt.IDE.BuildLogSection",
+     "duration": "<T>",
+     "messages": [],
+     "result": "succeeded",
+     "startTime": "<T>",
+     "subsections": [],
+     "title": "Discovering version info for ld"
+    }
+   ],
+   "title": "Create build description"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785874223470,\"utime\":4498,\"maxRSS\":3194880,\"wcDuration\":4438827,\"stime\":3534}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache <PLATFORMS>/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator27.2.sdk <DD>/SDKStatCaches.noindex/appletvsimulator27.2-24K122-9aa026f88bf9ed31cff8761912ac5bd10cdc4ca7971700332b9320f7d9edda74.sdkstatcache",
+    "commandLines": "    cd <SRC>/.swiftpm/xcode\n    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache <PLATFORMS>/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator27.2.sdk -o <DD>/SDKStatCaches.noindex/appletvsimulator27.2-24K122-9aa026f88bf9ed31cff8761912ac5bd10cdc4ca7971700332b9320f7d9edda74.sdkstatcache\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Build stat cache for <PLATFORMS>/AppleTVSimulator.platform/Developer/SDKs/AppleTVSimulator27.2.sdk"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878693919,\"utime\":9423,\"maxRSS\":0,\"wcDuration\":9423,\"stime\":9423}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "ProcessInfoPlistFile <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/AlphaTests-p.build/empty-AlphaTests.plist (in target 'AlphaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/AlphaTests-p.build/empty-AlphaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform appletvsimulator -o <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/Info.plist\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Process empty-AlphaTests.plist"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878704869,\"utime\":14904,\"maxRSS\":0,\"wcDuration\":14904,\"stime\":14904}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "CopySwiftLibs <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/AlphaTests --scan-folder <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/Extensions --platform appletvsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-appletvsimulator/AlphaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/AppleTVSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/AlphaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Copy Swift standard libraries into AlphaTests.xctest"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878721530,\"utime\":9046,\"maxRSS\":0,\"wcDuration\":9046,\"stime\":9046}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "ProcessInfoPlistFile <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/BetaTests-p.build/empty-BetaTests.plist (in target 'BetaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/BetaTests-p.build/empty-BetaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform appletvsimulator -o <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/Info.plist\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Process empty-BetaTests.plist"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878731940,\"utime\":7304,\"maxRSS\":0,\"wcDuration\":7304,\"stime\":7304}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "CopySwiftLibs <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/BetaTests --scan-folder <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/Extensions --platform appletvsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-appletvsimulator/BetaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/AppleTVSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/BetaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Copy Swift standard libraries into BetaTests.xctest"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878741715,\"utime\":5269,\"maxRSS\":0,\"wcDuration\":5269,\"stime\":5269}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "ProcessInfoPlistFile <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/DeltaTests-p.build/empty-DeltaTests.plist (in target 'DeltaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/DeltaTests-p.build/empty-DeltaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform appletvsimulator -o <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/Info.plist\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Process empty-DeltaTests.plist"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878747775,\"utime\":13247,\"maxRSS\":0,\"wcDuration\":13247,\"stime\":13247}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "CopySwiftLibs <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/DeltaTests --scan-folder <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/Extensions --platform appletvsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-appletvsimulator/DeltaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/AppleTVSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/DeltaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Copy Swift standard libraries into DeltaTests.xctest"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878762582,\"utime\":5424,\"maxRSS\":0,\"wcDuration\":5424,\"stime\":5424}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "ProcessInfoPlistFile <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/Info.plist <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/GammaTests-p.build/empty-GammaTests.plist (in target 'GammaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-infoPlistUtility <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/GammaTests-p.build/empty-GammaTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -format binary -platform appletvsimulator -o <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/Info.plist\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Process empty-GammaTests.plist"
+  },
+  {
+   "attachments": [
+    {
+     "data": "{\"wcStartTime\":817785878769295,\"utime\":15152,\"maxRSS\":0,\"wcDuration\":15152,\"stime\":15152}",
+     "typeMajorVersion": 1,
+     "typeMinorVersion": 0,
+     "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+    }
+   ],
+   "commandInvocationDetails": {
+    "commandDetails": "CopySwiftLibs <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')",
+    "commandLines": "    cd <SRC>\n    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/GammaTests --scan-folder <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/Frameworks --scan-folder <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/PlugIns --scan-folder <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/SystemExtensions --scan-folder <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/Extensions --platform appletvsimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.xd9Vr6/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination <DD>/Build/Products/Debug-appletvsimulator/GammaTests.xctest/Frameworks --strip-bitcode --scan-executable <PLATFORMS>/AppleTVSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info <DD>/Build/Intermediates.noindex/Multi.build/Debug-appletvsimulator/GammaTests-p.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os\n",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Copy Swift standard libraries into GammaTests.xctest"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Prune stale explicit modules at <DD>/Build/Intermediates.noindex/ExplicitPrecompiledModules"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Prune stale explicit modules at <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules"
+  },
+  {
+   "attachments": [],
+   "commandInvocationDetails": {
+    "commandDetails": "PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules",
+    "commandLines": "",
+    "emittedOutput": "",
+    "exitCode": 0
+   },
+   "domainType": "com.apple.dt.IDE.BuildLogSection",
+   "duration": "<T>",
+   "messages": [],
+   "result": "succeeded",
+   "startTime": "<T>",
+   "subsections": [],
+   "title": "Prune stale explicit modules at <DD>/SDKExplicitPrecompiledModules"
+  }
+ ],
+ "title": "Testing workspace Multi with scheme Multi"
+}

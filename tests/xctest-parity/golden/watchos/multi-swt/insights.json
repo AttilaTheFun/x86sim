@@ -1,0 +1,19 @@
+{
+ "commonFailureInsights": [],
+ "failureDistributionInsights": [],
+ "longestTestRunsInsights": [
+  {
+   "associatedTestIdentifiers": [
+    "test://com.apple.xcode/Multi/GammaTests/Values/dictionary()"
+   ],
+   "deviceName": "xctp-watch",
+   "durationOfSlowTests": 0.14370083808898926,
+   "impact": "(56%)",
+   "meanTime": "<T>s across 15 test runs",
+   "osNameAndVersion": "watchOS Simulator 27.2",
+   "targetName": "GammaTests",
+   "testPlanConfigurationName": "Test Scheme Action",
+   "title": "1 longest test run with outlier durations exceeding <T>s (three standard deviations)"
+  }
+ ]
+}

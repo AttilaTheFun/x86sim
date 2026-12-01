@@ -1,0 +1,16 @@
+{
+ "dateCreated": "<VAR>",
+ "directoryImportMode": "concurrent",
+ "externalLocations": [],
+ "rootId": {
+  "hash": "<ID>"
+ },
+ "storage": {
+  "backend": "fileBacked2",
+  "compression": "standard"
+ },
+ "version": {
+  "major": 3,
+  "minor": 60
+ }
+}
