@@ -45,11 +45,6 @@
   "​serialized first",
   "◇ Test case passing 1 argument n → 1 to even(n:) started."
  ],
- "test_details": [
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).arguments[0].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).arguments[1].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).arguments[3].value"
- ],
  "tests": [
   "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children#order"
  ]

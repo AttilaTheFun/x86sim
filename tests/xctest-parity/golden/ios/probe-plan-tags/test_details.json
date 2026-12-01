@@ -1442,9 +1442,9 @@
   "hasMediaAttachments": false,
   "hasPerformanceMetrics": false,
   "tags": [
+   "fast",
    "network",
-   "slow",
-   "fast"
+   "slow"
   ],
   "testDescription": "Test case with 1 run",
   "testIdentifier": "BasicsSuite/tagged()",

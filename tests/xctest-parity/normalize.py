@@ -389,6 +389,19 @@ def sort_formatted_tasks(ls):
     return ls[:first] + tasks + other + ls[last + 1:]
 
 
+def sort_unordered(o):
+    """xcresulttool's lists of a test's arguments and tags come from Swift dictionaries (per-process random order: the
+    same bundle read twice, on the Mac and here, lists them differently): sorted on both sides"""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in ("arguments", "tags") and isinstance(v, list):
+                v.sort(key=lambda x: json.dumps(x, sort_keys=True))
+            sort_unordered(v)
+    elif isinstance(o, list):
+        for x in o:
+            sort_unordered(x)
+
+
 def split_commands(sec):
     """a build log section's command as two fields, as the console's tasks (split_build_tasks): its first line
     (commandDetails: the task, its target) and its command lines (commandLines: cd, exports, the tool's arguments)"""
@@ -436,6 +449,9 @@ def normalize(raw, ctx):
             out[k] = mask_json(c[k], ctx)
     if isinstance(out.get("log_build"), dict):
         split_commands(out["log_build"])
+    for k in ("test_details", "tests"):
+        if k in out:
+            sort_unordered(out[k])
     if isinstance(out.get("bundle_files"), dict):
         # (how many Data/ objects the bundle's store has: how its writer split and shared the objects, which no tool
         # shows; the files outside Data/ and every view of the bundle are compared)

@@ -175,8 +175,6 @@
   "testFailures[testName=structure()].testIdentifier"
  ],
  "test_details": [
-  "test://com.apple.xcode/Multi/GammaTests/positive(x:).arguments[0].value",
-  "test://com.apple.xcode/Multi/GammaTests/positive(x:).arguments[1].value",
   "test://com.apple.xcode/Multi/GammaTests/positive(x:).testRuns#order"
  ],
  "tests": [

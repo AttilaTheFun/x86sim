@@ -188,10 +188,6 @@
   "testFailures[testName=partly()].testIdentifier",
   "testFailures[testName=structure()].testIdentifier"
  ],
- "test_details": [
-  "test://com.apple.xcode/Multi/AlphaTests/labelled(x:).arguments[0].value",
-  "test://com.apple.xcode/Multi/AlphaTests/labelled(x:).arguments[1].value"
- ],
  "tests": [
   "testNodes[name=Multi].children[nodeIdentifierURL=test://com.apple.xcode/Multi/AlphaTests].children#order",
   "testNodes[name=Multi].children[nodeIdentifierURL=test://com.apple.xcode/Multi/BetaTests].children#order",

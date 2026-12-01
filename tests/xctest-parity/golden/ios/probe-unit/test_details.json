@@ -2362,9 +2362,9 @@
   "hasMediaAttachments": false,
   "hasPerformanceMetrics": false,
   "tags": [
-   "slow",
+   "fast",
    "network",
-   "fast"
+   "slow"
   ],
   "testDescription": "Test case with 1 run",
   "testIdentifier": "BasicsSuite/tagged()",
@@ -5496,10 +5496,10 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)": {
   "arguments": [
    {
-    "value": "2"
+    "value": "1"
    },
    {
-    "value": "1"
+    "value": "2"
    },
    {
     "value": "\"a\""
@@ -5684,10 +5684,10 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)": {
   "arguments": [
    {
-    "value": "2"
+    "value": "1"
    },
    {
-    "value": "1"
+    "value": "2"
    },
    {
     "value": "3"
@@ -5882,10 +5882,10 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:)": {
   "arguments": [
    {
-    "value": "flavor mint"
+    "value": "flavor chocolate"
    },
    {
-    "value": "flavor chocolate"
+    "value": "flavor mint"
    },
    {
     "value": "flavor vanilla"
@@ -6021,10 +6021,10 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)": {
   "arguments": [
    {
-    "value": "20"
+    "value": "10"
    },
    {
-    "value": "10"
+    "value": "20"
    },
    {
     "value": "\"x\""

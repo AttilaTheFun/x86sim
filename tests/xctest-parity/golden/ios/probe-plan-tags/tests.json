@@ -192,8 +192,8 @@
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
-          "network",
           "fast",
+          "network",
           "slow"
          ]
         },

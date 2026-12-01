@@ -863,27 +863,14 @@
   "topInsights[2].impact"
  ],
  "test_details": [
-  "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged().tags[0]",
-  "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged().tags[2]",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:).arguments[2].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:).arguments[3].value",
   "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:).testRuns#order",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).arguments[1].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).arguments[2].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).arguments[3].value",
   "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:).testRuns#order",
   "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:).testRuns#order",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:).arguments[0].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:).arguments[1].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:).arguments[2].value",
-  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:).arguments[3].value",
   "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:).testRuns#order"
  ],
  "tests": [
   "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children#order",
   "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite].children#order",
-  "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()].tags[0]",
-  "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()].tags[2]",
   "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/Confirmations].children#order",
   "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/KnownIssues].children#order",
   "testNodes[name=Probe].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/Parameterized].children#order"

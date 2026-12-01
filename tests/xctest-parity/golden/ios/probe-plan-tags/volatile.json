@@ -209,14 +209,7 @@
   "testFailures[testName=requireFails()].testIdentifier",
   "testFailures[testName=throwsError()].testIdentifier"
  ],
- "test_details": [
-  "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged().tags[0]",
-  "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged().tags[1]",
-  "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged().tags[2]"
- ],
  "tests": [
-  "testNodes[name=Tags].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite].children#order",
-  "testNodes[name=Tags].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()].tags[0]",
-  "testNodes[name=Tags].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()].tags[1]"
+  "testNodes[name=Tags].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests].children[nodeIdentifierURL=test://com.apple.xcode/Probe/ProbeTests/BasicsSuite].children#order"
  ]
 }
