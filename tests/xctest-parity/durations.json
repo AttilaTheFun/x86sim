@@ -1,68 +1,70 @@
 {
  "ios": {
   "corpus-nimble": {
-   "build": 2,
+   "build": 3,
    "recent": [
-    4,
-    2
+    2,
+    2,
+    3
    ]
   },
   "corpus-snapshot": {
    "build": 30,
    "recent": [
-    550,
-    458,
-    408
+    408,
+    441,
+    516
    ]
   },
   "corpus-swiftyjson": {
    "build": 1,
    "recent": [
-    3,
+    2,
+    2,
     2
    ]
   },
   "demo-all": {
    "recent": [
-    89,
-    95,
-    96
+    96,
+    159,
+    102
    ]
   },
   "demo-bft-twb": {
-   "build": 5,
+   "build": 6,
    "recent": [
-    36,
-    29,
-    31
+    31,
+    34,
+    38
    ]
   },
   "demo-bft-twb-fail": {
-   "build": 4,
+   "build": 5,
    "recent": [
-    33,
     29,
-    29
+    32,
+    35
    ]
   },
   "demo-build-fail": {
-   "build": 4,
+   "build": 5,
    "recent": [
     6,
     5,
-    6
+    7
    ]
   },
   "demo-coverage": {
    "recent": [
-    133,
-    24,
-    27
+    27,
+    34,
+    37
    ]
   },
   "demo-dest-nomatch": {
    "recent": [
-    2,
+    1,
     1,
     1
    ]
@@ -76,42 +78,42 @@
   },
   "demo-enum-json-flat": {
    "recent": [
-    5,
+    6,
     6,
     6
    ]
   },
   "demo-enum-json-hier": {
    "recent": [
-    103,
     22,
-    22
+    60,
+    32
    ]
   },
   "demo-enum-text-flat": {
    "recent": [
-    168,
-    41,
-    38
+    38,
+    119,
+    54
    ]
   },
   "demo-enum-text-hier": {
    "recent": [
-    42,
-    46,
-    40
+    40,
+    80,
+    53
    ]
   },
   "demo-lang": {
    "recent": [
     7,
-    7,
-    7
+    8,
+    8
    ]
   },
   "demo-parallel-logic": {
    "recent": [
-    11,
+    12,
     12,
     12
    ]
@@ -119,56 +121,56 @@
   "demo-pass": {
    "recent": [
     6,
-    6,
+    7,
     6
    ]
   },
   "demo-relaunch": {
    "recent": [
-    11,
-    11,
+    12,
+    13,
     12
    ]
   },
   "demo-rep-fixed": {
    "recent": [
-    8,
     7,
-    7
+    11,
+    10
    ]
   },
   "demo-rep-retry": {
    "recent": [
     7,
-    7,
-    7
+    9,
+    9
    ]
   },
   "demo-rep-until": {
    "recent": [
     7,
-    7,
-    7
+    11,
+    8
    ]
   },
   "demo-sel-forms": {
    "recent": [
-    136,
-    23,
-    22
+    22,
+    48,
+    29
    ]
   },
   "demo-sel-notarget": {
    "recent": [
     1,
-    1,
+    2,
     1
    ]
   },
   "demo-sel-skip-target": {
    "recent": [
     7,
-    7,
+    11,
     7
    ]
   },
@@ -180,126 +182,126 @@
    ]
   },
   "demo-test-build": {
-   "build": 5,
+   "build": 6,
    "recent": [
-    38,
-    29,
-    30
+    30,
+    32,
+    38
    ]
   },
   "demo-ui": {
    "recent": [
     55,
-    59,
-    55
+    68,
+    73
    ]
   },
   "demo-unit": {
    "recent": [
-    26,
     30,
-    30
+    42,
+    44
    ]
   },
   "multi-all": {
    "build": 2,
    "recent": [
-    38,
-    39,
-    34
+    34,
+    35,
+    39
    ]
   },
   "multi-sel-swt": {
    "build": 2,
    "recent": [
-    21,
-    33,
-    22
+    22,
+    32,
+    35
    ]
   },
   "multi-swt": {
    "build": 7,
    "recent": [
-    15,
-    18,
-    28
+    28,
+    29,
+    34
    ]
   },
   "probe-crash": {
    "recent": [
-    123,
     30,
-    30
+    36,
+    45
    ]
   },
   "probe-early-exit": {
    "recent": [
-    20,
-    143,
-    17
+    17,
+    26,
+    27
    ]
   },
   "probe-enum-flat": {
    "recent": [
-    67,
     25,
-    25
+    30,
+    35
    ]
   },
   "probe-enum-json": {
    "recent": [
-    21,
-    155,
-    20
+    20,
+    26,
+    31
    ]
   },
   "probe-fatal": {
    "recent": [
-    32,
-    123,
-    30
+    30,
+    36,
+    46
    ]
   },
   "probe-flaky-relaunch": {
    "recent": [
-    99,
-    145,
-    38
+    38,
+    51,
+    49
    ]
   },
   "probe-flaky-retry": {
    "recent": [
-    92,
-    156,
-    26
+    26,
+    102,
+    35
    ]
   },
   "probe-hang": {
    "recent": [
-    85,
-    214,
-    82
+    82,
+    164,
+    92
    ]
   },
   "probe-logic": {
    "recent": [
-    7,
+    9,
     8,
-    9
+    8
    ]
   },
   "probe-parallel-max": {
    "recent": [
-    11,
     12,
-    12
+    12,
+    13
    ]
   },
   "probe-perf-diag": {
    "recent": [
-    144,
-    23,
-    22
+    22,
+    28,
+    35
    ]
   },
   "probe-plan-configs": {
@@ -312,29 +314,29 @@
   "probe-plan-configs-only": {
    "recent": [
     7,
-    8,
-    7
+    7,
+    8
    ]
   },
   "probe-plan-configs-skip": {
    "recent": [
     7,
-    7,
-    7
+    8,
+    8
    ]
   },
   "probe-plan-options": {
    "recent": [
-    114,
-    106,
-    26
+    26,
+    34,
+    36
    ]
   },
   "probe-plan-tags": {
    "recent": [
-    28,
-    100,
-    26
+    26,
+    35,
+    38
    ]
   },
   "probe-plan-unknown": {
@@ -347,8 +349,8 @@
   "probe-result-stream": {
    "recent": [
     7,
-    8,
-    7
+    7,
+    9
    ]
   },
   "probe-sel-response": {
@@ -360,9 +362,9 @@
   },
   "probe-sel-swt": {
    "recent": [
-    22,
-    175,
-    20
+    20,
+    27,
+    29
    ]
   },
   "probe-showtestplans": {
@@ -374,62 +376,68 @@
   },
   "probe-ui": {
    "recent": [
-    331,
-    335,
-    333
+    333,
+    359,
+    377
    ]
   },
   "probe-ui-core": {
    "recent": [
-    114,
-    105,
-    108
+    108,
+    120,
+    133
    ]
   },
   "probe-unit": {
    "recent": [
-    27,
-    31,
-    30
+    30,
+    36,
+    48
    ]
   }
  },
  "tvos": {
   "demo-all": {
    "recent": [
-    79
+    79,
+    98
    ]
   },
   "demo-build-fail": {
    "build": 4,
    "recent": [
+    5,
     5
    ]
   },
   "demo-coverage": {
    "recent": [
-    20
+    20,
+    25
    ]
   },
   "demo-enum-json-flat": {
    "recent": [
+    6,
     6
    ]
   },
   "demo-enum-text-hier": {
    "recent": [
-    7,
     35,
-    29
+    29,
+    41
    ]
   },
   "demo-lang": {
    "recent": [
+    6,
     6
    ]
   },
   "demo-parallel-logic": {
    "recent": [
+    11,
     11
    ]
   },
@@ -442,168 +450,7 @@
   },
   "demo-rep-retry": {
    "recent": [
-    7
-   ]
-  },
-  "demo-sel-notarget": {
-   "recent": [
-    1,
-    1,
-    1
-   ]
-  },
-  "demo-showdest": {
-   "recent": [
-    1,
-    1,
-    1
-   ]
-  },
-  "demo-test-build": {
-   "build": 5,
-   "recent": [
-    25
-   ]
-  },
-  "demo-ui": {
-   "recent": [
-    2,
-    43,
-    46
-   ]
-  },
-  "demo-unit": {
-   "recent": [
-    10,
-    23,
-    24
-   ]
-  },
-  "multi-all": {
-   "recent": [
-    20
-   ]
-  },
-  "multi-sel-swt": {
-   "recent": [
-    18
-   ]
-  },
-  "multi-swt": {
-   "recent": [
-    26,
-    15,
-    15
-   ]
-  },
-  "probe-crash": {
-   "recent": [
-    22
-   ]
-  },
-  "probe-early-exit": {
-   "recent": [
-    14
-   ]
-  },
-  "probe-enum-json": {
-   "recent": [
-    16
-   ]
-  },
-  "probe-logic": {
-   "recent": [
-    6,
     7,
-    7
-   ]
-  },
-  "probe-parallel-max": {
-   "recent": [
-    11
-   ]
-  },
-  "probe-plan-configs": {
-   "recent": [
-    11,
-    11,
-    11
-   ]
-  },
-  "probe-plan-unknown": {
-   "recent": [
-    0
-   ]
-  },
-  "probe-result-stream": {
-   "recent": [
-    6
-   ]
-  },
-  "probe-showtestplans": {
-   "recent": [
-    0
-   ]
-  },
-  "probe-ui": {
-   "recent": [
-    118
-   ]
-  },
-  "probe-unit-tv": {
-   "recent": [
-    25
-   ]
-  }
- },
- "watchos": {
-  "demo-all": {
-   "recent": [
-    85
-   ]
-  },
-  "demo-build-fail": {
-   "build": 4,
-   "recent": [
-    5
-   ]
-  },
-  "demo-coverage": {
-   "recent": [
-    19
-   ]
-  },
-  "demo-enum-json-flat": {
-   "recent": [
-    6
-   ]
-  },
-  "demo-enum-text-hier": {
-   "recent": [
-    7,
-    38,
-    31
-   ]
-  },
-  "demo-lang": {
-   "recent": [
-    7
-   ]
-  },
-  "demo-parallel-logic": {
-   "recent": [
-    11
-   ]
-  },
-  "demo-pass": {
-   "recent": [
-    6,
-    6,
-    6
-   ]
-  },
-  "demo-rep-retry": {
-   "recent": [
     7
    ]
   },
@@ -624,64 +471,71 @@
   "demo-test-build": {
    "build": 6,
    "recent": [
-    33
+    25,
+    28
    ]
   },
   "demo-ui": {
    "recent": [
-    2,
-    53,
-    52
+    43,
+    46,
+    53
    ]
   },
   "demo-unit": {
    "recent": [
-    10,
-    29,
+    23,
+    24,
     28
    ]
   },
   "multi-all": {
    "recent": [
-    35
+    20,
+    22
    ]
   },
   "multi-sel-swt": {
    "recent": [
-    17
+    18,
+    19
    ]
   },
   "multi-swt": {
    "recent": [
-    35,
-    14,
-    14
+    15,
+    15,
+    16
    ]
   },
   "probe-crash": {
    "recent": [
+    22,
     26
    ]
   },
   "probe-early-exit": {
    "recent": [
-    15
+    14,
+    14
    ]
   },
   "probe-enum-json": {
    "recent": [
-    16
+    16,
+    15
    ]
   },
   "probe-logic": {
    "recent": [
     7,
     7,
-    6
+    7
    ]
   },
   "probe-parallel-max": {
    "recent": [
+    11,
     11
    ]
   },
@@ -694,27 +548,213 @@
   },
   "probe-plan-unknown": {
    "recent": [
+    0,
     0
    ]
   },
   "probe-result-stream": {
    "recent": [
-    6
+    6,
+    7
    ]
   },
   "probe-showtestplans": {
    "recent": [
+    0,
     0
    ]
   },
   "probe-ui": {
    "recent": [
-    148
+    118,
+    125
    ]
   },
   "probe-unit-tv": {
    "recent": [
-    24
+    25,
+    29
+   ]
+  }
+ },
+ "watchos": {
+  "demo-all": {
+   "recent": [
+    85,
+    85
+   ]
+  },
+  "demo-build-fail": {
+   "build": 5,
+   "recent": [
+    5,
+    6
+   ]
+  },
+  "demo-coverage": {
+   "recent": [
+    19,
+    21
+   ]
+  },
+  "demo-enum-json-flat": {
+   "recent": [
+    6,
+    6
+   ]
+  },
+  "demo-enum-text-hier": {
+   "recent": [
+    38,
+    31,
+    33
+   ]
+  },
+  "demo-lang": {
+   "recent": [
+    7,
+    7
+   ]
+  },
+  "demo-parallel-logic": {
+   "recent": [
+    11,
+    11
+   ]
+  },
+  "demo-pass": {
+   "recent": [
+    6,
+    6,
+    6
+   ]
+  },
+  "demo-rep-retry": {
+   "recent": [
+    7,
+    7
+   ]
+  },
+  "demo-sel-notarget": {
+   "recent": [
+    1,
+    1,
+    1
+   ]
+  },
+  "demo-showdest": {
+   "recent": [
+    1,
+    1,
+    1
+   ]
+  },
+  "demo-test-build": {
+   "build": 6,
+   "recent": [
+    33,
+    36
+   ]
+  },
+  "demo-ui": {
+   "recent": [
+    53,
+    52,
+    53
+   ]
+  },
+  "demo-unit": {
+   "recent": [
+    29,
+    28,
+    36
+   ]
+  },
+  "multi-all": {
+   "recent": [
+    35,
+    36
+   ]
+  },
+  "multi-sel-swt": {
+   "recent": [
+    17,
+    35
+   ]
+  },
+  "multi-swt": {
+   "recent": [
+    14,
+    14,
+    15
+   ]
+  },
+  "probe-crash": {
+   "recent": [
+    26,
+    28
+   ]
+  },
+  "probe-early-exit": {
+   "recent": [
+    15,
+    17
+   ]
+  },
+  "probe-enum-json": {
+   "recent": [
+    16,
+    18
+   ]
+  },
+  "probe-logic": {
+   "recent": [
+    7,
+    6,
+    7
+   ]
+  },
+  "probe-parallel-max": {
+   "recent": [
+    11,
+    12
+   ]
+  },
+  "probe-plan-configs": {
+   "recent": [
+    11,
+    11,
+    11
+   ]
+  },
+  "probe-plan-unknown": {
+   "recent": [
+    0,
+    0
+   ]
+  },
+  "probe-result-stream": {
+   "recent": [
+    6,
+    7
+   ]
+  },
+  "probe-showtestplans": {
+   "recent": [
+    0,
+    0
+   ]
+  },
+  "probe-ui": {
+   "recent": [
+    148,
+    150
+   ]
+  },
+  "probe-unit-tv": {
+   "recent": [
+    24,
+    28
    ]
   }
  },
@@ -722,44 +762,50 @@
   "demo-all": {
    "recent": [
     105,
-    108
+    108,
+    120
    ]
   },
   "demo-build-fail": {
-   "build": 4,
+   "build": 6,
    "recent": [
     6,
-    6
+    6,
+    7
    ]
   },
   "demo-coverage": {
    "recent": [
     28,
-    27
+    27,
+    36
    ]
   },
   "demo-enum-json-flat": {
    "recent": [
     5,
+    6,
     6
    ]
   },
   "demo-enum-text-hier": {
    "recent": [
-    50,
     49,
-    49
+    49,
+    59
    ]
   },
   "demo-lang": {
    "recent": [
     6,
-    7
+    7,
+    8
    ]
   },
   "demo-parallel-logic": {
    "recent": [
     10,
+    12,
     12
    ]
   },
@@ -773,6 +819,7 @@
   "demo-rep-retry": {
    "recent": [
     6,
+    7,
     7
    ]
   },
@@ -794,33 +841,36 @@
    "build": 6,
    "recent": [
     20,
-    22
+    22,
+    39
    ]
   },
   "demo-ui": {
    "recent": [
-    68,
     67,
-    70
+    70,
+    85
    ]
   },
   "demo-unit": {
    "recent": [
-    31,
     33,
-    34
+    34,
+    41
    ]
   },
   "multi-all": {
    "recent": [
     20,
-    24
+    24,
+    39
    ]
   },
   "multi-sel-swt": {
    "recent": [
     17,
-    21
+    21,
+    27
    ]
   },
   "multi-swt": {
@@ -833,19 +883,22 @@
   "probe-crash": {
    "recent": [
     36,
-    38
+    38,
+    43
    ]
   },
   "probe-early-exit": {
    "recent": [
     18,
-    21
+    21,
+    26
    ]
   },
   "probe-enum-json": {
    "recent": [
     20,
-    23
+    23,
+    28
    ]
   },
   "probe-logic": {
@@ -858,6 +911,7 @@
   "probe-parallel-max": {
    "recent": [
     10,
+    12,
     12
    ]
   },
@@ -865,11 +919,12 @@
    "recent": [
     12,
     12,
-    12
+    13
    ]
   },
   "probe-plan-unknown": {
    "recent": [
+    0,
     0,
     0
    ]
@@ -877,11 +932,13 @@
   "probe-result-stream": {
    "recent": [
     6,
-    7
+    7,
+    8
    ]
   },
   "probe-showtestplans": {
    "recent": [
+    0,
     0,
     0
    ]
@@ -889,13 +946,15 @@
   "probe-ui": {
    "recent": [
     364,
-    370
+    370,
+    384
    ]
   },
   "probe-unit-tv": {
    "recent": [
     43,
-    37
+    37,
+    49
    ]
   }
  }
