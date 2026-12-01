@@ -61,7 +61,10 @@ export A64_PLATFORM
 # device-a64's, so a script booting another device by A64_DEVICE alone wrote into the user's phone (2026-11-19).
 A64_SFX=$(basename "$A64_DEVICE" | sed -n 's/^device-a64//p')
 [ "$(basename "$A64_DEVICE")" = device-a64 ] || [ -n "$A64_SFX" ] || A64_SFX=-$(basename "$A64_DEVICE")
-export X86SIM_STATE=${A64_STATE:-$X86SIM_ROOT/var/run-a64$A64_SFX}
+# (resolved: a worktree reaches var/ through a link, and the GPU helper's socket in it ($ST/mtlvk.sock) then got longer
+# than a Darwin socket path (104 bytes with /Volumes/SystemRoot in front): metalhostd's connect was cut short, every
+# process had no Metal device, Core Image returned no images and testmanagerd's accessibility audit crashed)
+export X86SIM_STATE=$(realpath -m "${A64_STATE:-$X86SIM_ROOT/var/run-a64$A64_SFX}")
 . "$X86SIM_ROOT/cli/lib/config.sh"
 if [ -z "${X86SIM_A64_JITCACHE_DIR:-}" ] && [ -n "$A64_BUILD" ] && [ "$A64_BUILD" != 24A434 ]; then
 	export X86SIM_A64_JITCACHE_DIR=$X86SIM_SCRATCH/jc-$A64_BUILD
@@ -125,6 +128,12 @@ a64_gpu_key() {
 	w=${w%%,*}; w=$(printf %s "$w" | tr -cd '0-9a-fA-F:' | tr 'A-F:' 'a-f-'); echo "-${w:0:8}"
 }
 M=$ST/mtlvk$(a64_gpu_key)
+# the socket as processes in the phone reach it: past sockaddr_un's 104 bytes no process gets a Metal device. Said
+# loudly, as it otherwise degrades silently (no Metal, no Core Image)
+_ms="$X86SIM_DVIEW$M.sock"
+if [ "${#_ms}" -gt 103 ]; then
+	echo "boot-a64: WARNING: Metal will be off in this phone: its GPU helper's socket path is ${#_ms} bytes in the phone (more than 103): $_ms" >&2
+fi
 # $1: an mtlvk's base path ($ST/mtlvk<key>)
 a64_mtlvk_live() {
 	local pid b=${1:-$M}
@@ -201,7 +210,13 @@ if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ -z "${A64_MTLVK_SOCKE
 	if [ -S "$M.sock" ] && [ -n "$mpid" ] && [ -d "/proc/$mpid" ]; then
 		echo "boot-a64: mtlvk up (pid $mpid, GPU ${MTLVK_DEVICE_ID:-auto}), Metal for: $X86SIM_METAL" >&2
 	else
-		echo "boot-a64: mtlvk did not start ($MTLVK_BIN, see $M.log): software rendering" >&2
+		# (said loudly: without Metal, Core Image has no images either, and UI tests' accessibility audits crash
+		# testmanagerd; a worktree without its own build: cd linux/mtlvk && cargo build --release, or X86SIM_MTLVK)
+		if [ -x "$MTLVK_BIN" ]; then
+			echo "boot-a64: WARNING: Metal off in this phone: mtlvk did not start ($MTLVK_BIN, see $M.log): software rendering" >&2
+		else
+			echo "boot-a64: WARNING: Metal off in this phone: no mtlvk at $MTLVK_BIN (build it: cd linux/mtlvk && cargo build --release; or set X86SIM_MTLVK): software rendering" >&2
+		fi
 		export X86SIM_METAL=0
 		stop_a64_mtlvk
 	fi
