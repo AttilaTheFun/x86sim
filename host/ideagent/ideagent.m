@@ -53,6 +53,87 @@ static struct objc_method_description find_method(Protocol *p, SEL sel) {
 	return (struct objc_method_description){0};
 }
 
+// ---- each message as one JSON line in $IDEAGENT_EVENTS: {"t", "from", "sel", "args": [...]}
+static id kv(id o, NSString *k) {
+	@try { return [o valueForKey:k]; } @catch (id e) { return nil; }
+}
+
+static id jsonable(id o, int depth) {
+	if (!o || o == [NSNull null] || depth > 8)
+		return [NSNull null];
+	if ([o isKindOfClass:[NSString class]] || [o isKindOfClass:[NSNumber class]])
+		return o;
+	if ([o isKindOfClass:[NSDate class]])
+		return @{@"date": @([(NSDate *)o timeIntervalSince1970])};
+	if ([o isKindOfClass:[NSUUID class]])
+		return [(NSUUID *)o UUIDString];
+	if ([o isKindOfClass:[NSURL class]])
+		return @{@"url": [(NSURL *)o absoluteString]};
+	if ([o isKindOfClass:[NSData class]]) {
+		NSString *t = [[NSString alloc] initWithData:o encoding:NSUTF8StringEncoding];
+		return t ? @{@"text": t} : @{@"base64": [(NSData *)o base64EncodedStringWithOptions:0]};
+	}
+	if ([o isKindOfClass:[NSArray class]] || [o isKindOfClass:[NSSet class]] || [o isKindOfClass:[NSOrderedSet class]]) {
+		NSMutableArray *a = [NSMutableArray array];
+		for (id x in o)
+			[a addObject:jsonable(x, depth + 1)];
+		return a;
+	}
+	if ([o isKindOfClass:[NSDictionary class]]) {
+		NSMutableDictionary *d = [NSMutableDictionary dictionary];
+		for (id k in o)
+			d[[k description]] = jsonable(o[k], depth + 1);
+		return d;
+	}
+	NSString *cls = NSStringFromClass([o class]);
+	NSMutableDictionary *d = [NSMutableDictionary dictionaryWithObject:cls forKey:@"class"];
+	if ([cls containsString:@"TestIdentifier"]) {
+		d[@"components"] = jsonable(kv(o, @"components"), depth + 1);
+		d[@"string"] = jsonable(kv(o, @"stringRepresentation"), depth + 1);
+	} else if ([cls containsString:@"XCTIssue"]) {
+		for (NSString *k in @[@"type", @"compactDescription", @"detailedDescription", @"isDecided"])
+			d[k] = jsonable(kv(o, k), depth + 1);
+		id loc = kv(kv(o, @"sourceCodeContext"), @"location");
+		if (loc)
+			d[@"location"] = @{@"file": jsonable(kv(kv(loc, @"fileURL"), @"path"), depth + 1),
+			                   @"line": jsonable(kv(loc, @"lineNumber"), depth + 1)};
+		NSError *err = kv(o, @"associatedError");
+		if (err)
+			d[@"error"] = @{@"domain": err.domain ?: @"", @"code": @(err.code)};
+		d[@"attachments"] = jsonable(kv(o, @"attachments"), depth + 1);
+	} else if ([cls containsString:@"ActivityRecord"]) {
+		for (NSString *k in @[@"title", @"activityType", @"uuid", @"start", @"finish", @"attachments"])
+			d[k] = jsonable(kv(o, k), depth + 1);
+	} else if ([cls containsString:@"Attachment"]) {
+		for (NSString *k in @[@"name", @"uniformTypeIdentifier", @"lifetime", @"timestamp", @"userInfo", @"payload"])
+			d[k] = jsonable(kv(o, k), depth + 1);
+	} else {
+		d[@"description"] = [o description] ?: @"";
+	}
+	return d;
+}
+
+static void event(NSString *from, SEL sel, NSArray *args) {
+	static FILE *f;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		const char *p = getenv("IDEAGENT_EVENTS");
+		f = p ? fopen(p, "a") : NULL;
+	});
+	if (!f)
+		return;
+	NSDictionary *e = @{@"t": @([[NSDate date] timeIntervalSince1970]), @"from": from, @"sel": NSStringFromSelector(sel),
+	                    @"args": args};
+	NSData *j = [NSJSONSerialization dataWithJSONObject:e options:0 error:NULL];
+	if (!j)
+		return;
+	@synchronized ([NSNull null]) {
+		fwrite(j.bytes, 1, j.length, f);
+		fputc('\n', f);
+		fflush(f);
+	}
+}
+
 // every message of a protocol, logged; the answers the session needs
 @interface Recorder : NSProxy
 @property(strong) Protocol *proto;
@@ -79,22 +160,26 @@ static struct objc_method_description find_method(Protocol *p, SEL sel) {
 }
 - (void)forwardInvocation:(NSInvocation *)inv {
 	NSMethodSignature *sig = inv.methodSignature;
-	NSMutableArray *args = [NSMutableArray array];
+	NSMutableArray *args = [NSMutableArray array], *jargs = [NSMutableArray array];
 	for (NSUInteger i = 2; i < sig.numberOfArguments; i++) {
 		const char *t = [sig getArgumentTypeAtIndex:i];
 		if (t[0] == '@') {
 			__unsafe_unretained id o = nil;
 			[inv getArgument:&o atIndex:i];
+			[jargs addObject:jsonable(o, 0)];
 			[args addObject:[NSString stringWithFormat:@"%@: %@", o ? NSStringFromClass([o class]) : @"nil", o]];
 		} else if (t[0] == 'q' || t[0] == 'Q' || t[0] == 'i' || t[0] == 'I') {
 			long long v = 0;
 			[inv getArgument:&v atIndex:i];
+			[jargs addObject:@(v)];
 			[args addObject:@(v).stringValue];
 		} else {
+			[jargs addObject:[NSNull null]];
 			[args addObject:[NSString stringWithFormat:@"<%s>", t]];
 		}
 	}
 	SEL sel = inv.selector;
+	event(self.label, sel, jargs);
 	say(@"%@ %@ %@", self.label, NSStringFromSelector(sel), [args componentsJoinedByString:@" | "]);
 	__unsafe_unretained id ret = nil;
 	if (sel == NSSelectorFromString(@"_XCT_testRunnerReadyWithCapabilities:"))

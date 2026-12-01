@@ -2353,6 +2353,56 @@ class Runner:
     DONE_GRACE = 20      # s after XCTest's top suite ended with no Swift Testing run: an app that stays up
     RUN_END_GRACE = 2    # s after Swift Testing's runs ended: their last lines
 
+    def ide_session(self, stem, config):
+        """X86SIM_XCTEST_IDE=1: Xcode's IDE session with the device's testmanagerd (host/ideagent: Apple's DTX and
+        XCTest classes in the phone, over testmanagerd's TESTMANAGERD_SIM_SOCK socket): the agent is started and its
+        session opened; {"uuid", "events" (its JSON lines: every message XCTest sends the IDE), "pidfile" (the runner's
+        pid goes there)}, or None"""
+        if os.environ.get("X86SIM_XCTEST_IDE") != "1":
+            return None
+        agent = os.environ.get("X86SIM_IDEAGENT") or os.path.join(ROOT, "host", "ideagent", "arm64" if self.plat == "ios"
+                                                                  else "arm64-" + self.plat, "ideagent")
+        if not os.path.isfile(agent):
+            self.say("x86sim test: no IDE agent at %s: no IDE session" % agent)
+            return None
+        if not getattr(self, "_tm_sock", None):
+            lc = os.path.join(self.rtroot, "bin", "launchctl")
+            r = self.simctl.request("spawn", timeout=60, path=dv(lc), args=["getenv", "TESTMANAGERD_SIM_SOCK"], env={},
+                                    stdout=os.path.relpath(os.path.join(self.work, "tmsock.txt"), self.data))
+            for _ in range(100):
+                if os.path.exists(os.path.join(self.work, "tmsock.txt.exit")):
+                    break
+                time.sleep(0.1)
+            try:
+                self._tm_sock = [ln for ln in open(os.path.join(self.work, "tmsock.txt"), errors="replace").read().splitlines()
+                                 if ln.startswith("/")][-1]
+            except (OSError, IndexError):
+                self.say("x86sim test: testmanagerd has no socket (TESTMANAGERD_SIM_SOCK): no IDE session")
+                return None
+        sid = str(uuid.uuid4()).upper()
+        events = os.path.join(self.work, stem + ".ide.jsonl")
+        pidfile = os.path.join(self.work, stem + ".ide.pid")
+        alog = os.path.join(self.work, stem + ".ide.log")
+        for f in (events, pidfile):
+            try:
+                os.unlink(f)
+            except OSError:
+                pass
+        open(alog, "w").close()
+        core = os.path.join(self.pdev, "Library/PrivateFrameworks/XCTestCore.framework/XCTestCore")
+        fw = ":".join(dv(os.path.join(self.pdev, x)) for x in ("Library/Frameworks", "Library/PrivateFrameworks"))
+        self.simctl.check(self.simctl.request(
+            "spawn", path=dv(agent), args=[self._tm_sock, sid, dv(core), dv(config), "--pidfile", dv(pidfile)],
+            env={"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events)}, stdout=os.path.relpath(alog, self.data)),
+            "spawn IDE agent")
+        end = time.monotonic() + 30
+        while time.monotonic() < end:
+            if "ready " in open(alog, errors="replace").read():
+                return {"uuid": sid, "events": events, "pidfile": pidfile}
+            time.sleep(0.1)
+        self.say("x86sim test: the IDE session did not open (%s)" % alog)
+        return None
+
     def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):  # noqa: C901
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
@@ -2379,7 +2429,8 @@ class Runner:
                 buf += b
                 *lines, buf = buf.split(b"\n")
                 for l in lines:
-                    s = l.decode(errors="replace").rstrip("\r")
+                    # (XCTest in an IDE session marks its output for the IDE; Xcode's console has none of the marks)
+                    s = l.decode(errors="replace").rstrip("\r").replace("XCTestOutputBarrier", "")
                     swt.line(s)
                     if R_ALLOWANCE_LOG.match(s):
                         continue   # XCTest's os_log copy of the line below (Xcode's console has it once)
@@ -2914,6 +2965,11 @@ class Runner:
                                     opts=self.a, baseline=self.baseline(bundle))
                 env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
                 env["XCTestBundlePath"] = bundle
+                ide = self.ide_session(stem, env["XCTestConfigurationFilePath"])
+                if ide:   # (Xcode's IDE session: the configuration comes from the IDE, the runner names the session)
+                    env["XCTestSessionIdentifier"] = ide["uuid"]
+                    env["XCTestConfigurationFilePath"] = ""
+                    res["ide_events"] = ide["events"]
                 # the test process, as Xcode's action log names it (runnable: what Xcode launched)
                 res["process"], res["runnable"] = "xctest", undv(agent)
                 main_exe = undv(agent)   # (crash_site(): the process's main executable)
@@ -2923,6 +2979,9 @@ class Runner:
                 r = self.simctl.check(self.simctl.request("spawn", path=agent, args=largs, env=env, stdout=rel), "spawn")
                 res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": undv(agent),
                                  "env": env, "pid": r.get("pid"), "args": largs}
+                if ide:   # (the agent authorizes the runner's pid, as Xcode does once it launched it)
+                    with open(ide["pidfile"], "w") as f:
+                        f.write(str(r.get("pid") or 0))
                 exitf = outf + ".exit"
                 alive = lambda: not os.path.exists(exitf)   # noqa: E731
                 bid = None
