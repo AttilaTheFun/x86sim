@@ -1315,50 +1315,7 @@
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
-      "attachments": [
-       {
-        "lifetime": "deleteOnSuccess",
-        "name": "Debug description for `\"neverThere\" StaticText`_0_<UUID>.txt",
-        "payloadId": "<ID>",
-        "timestamp": "<T>",
-        "uuid": "<UUID>"
-       }
-      ],
       "childActivities": [
-       {
-        "activityType": "com.apple.dt.xctest.activity-type.internal",
-        "attachments": [
-         {
-          "lifetime": "deleteOnSuccess",
-          "name": "Debug description for `\"neverThere\" StaticText`_0_<UUID>.txt",
-          "payloadId": "<ID>",
-          "timestamp": "<T>",
-          "uuid": "<UUID>"
-         }
-        ],
-        "childActivities": [
-         {
-          "activityType": "com.apple.dt.xctest.activity-type.internal",
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Checking existence of `\"neverThere\" StaticText`"
-         },
-         {
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Debug description for `\"neverThere\" StaticText`"
-         },
-         {
-          "activityType": "com.apple.dt.xctest.activity-type.internal",
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Capturing element debug description"
-         }
-        ],
-        "isAssociatedWithFailure": false,
-        "startTime": "<T>",
-        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"neverThere\" StaticText`"
-       },
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
         "isAssociatedWithFailure": false,
@@ -1411,6 +1368,12 @@
       "title": "Collecting debug information to assist test failure triage"
      },
      {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Tear Down"
+     },
+     {
       "childActivities": [
        {
         "isAssociatedWithFailure": false,
@@ -1420,12 +1383,6 @@
       "isAssociatedWithFailure": true,
       "startTime": "<T>",
       "title": "XCTAssertTrue failed - element never shows"
-     },
-     {
-      "activityType": "com.apple.dt.xctest.activity-type.internal",
-      "isAssociatedWithFailure": false,
-      "startTime": "<T>",
-      "title": "Tear Down"
      }
     ],
     "device": {

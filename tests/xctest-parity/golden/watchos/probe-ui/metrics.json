@@ -19,8 +19,8 @@
       "maxRegression": 0,
       "maxStandardDeviation": 10,
       "measurements": [
-       1.52754575,
-       1.43341975
+       1.381226292,
+       1.458811
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "s"

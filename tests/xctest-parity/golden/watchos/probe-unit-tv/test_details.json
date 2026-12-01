@@ -2362,9 +2362,9 @@
   "hasMediaAttachments": false,
   "hasPerformanceMetrics": false,
   "tags": [
-   "fast",
+   "slow",
    "network",
-   "slow"
+   "fast"
   ],
   "testDescription": "Test case with 1 run",
   "testIdentifier": "BasicsSuite/tagged()",
@@ -5546,7 +5546,7 @@
        },
        {
         "details": "Swift.Int",
-        "name": "n : 1",
+        "name": "n : 2",
         "nodeType": "Test Value"
        }
       ],
@@ -5556,8 +5556,8 @@
     ],
     "duration": "<T>",
     "durationInSeconds": "<T>",
-    "name": "\"a\", 1",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=43d7a745b21edc074120e44ce3f9b2953e8aac6b882777f711570e601fe30510",
+    "name": "\"a\", 2",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=2ccbda58439fcdb26a6c4d13197f93fea425519881ef2f89c458d4edaf5fde83",
     "nodeType": "Arguments",
     "result": "Passed"
    },
@@ -5567,7 +5567,7 @@
       "children": [
        {
         "details": "Swift.String",
-        "name": "s : \"b\"",
+        "name": "s : \"a\"",
         "nodeType": "Test Value"
        },
        {
@@ -5582,8 +5582,8 @@
     ],
     "duration": "<T>",
     "durationInSeconds": "<T>",
-    "name": "\"b\", 1",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=825c2b5046019c3a606cedc993897d6b5a1801ebfe462b943b42e4ce5912c543",
+    "name": "\"a\", 1",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=43d7a745b21edc074120e44ce3f9b2953e8aac6b882777f711570e601fe30510",
     "nodeType": "Arguments",
     "result": "Passed"
    },
@@ -5659,12 +5659,12 @@
       "children": [
        {
         "details": "Swift.String",
-        "name": "s : \"a\"",
+        "name": "s : \"b\"",
         "nodeType": "Test Value"
        },
        {
         "details": "Swift.Int",
-        "name": "n : 2",
+        "name": "n : 1",
         "nodeType": "Test Value"
        }
       ],
@@ -5674,8 +5674,8 @@
     ],
     "duration": "<T>",
     "durationInSeconds": "<T>",
-    "name": "\"a\", 2",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=2ccbda58439fcdb26a6c4d13197f93fea425519881ef2f89c458d4edaf5fde83",
+    "name": "\"b\", 1",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=825c2b5046019c3a606cedc993897d6b5a1801ebfe462b943b42e4ce5912c543",
     "nodeType": "Arguments",
     "result": "Passed"
    }
@@ -5687,13 +5687,13 @@
     "value": "3"
    },
    {
-    "value": "1"
-   },
-   {
     "value": "4"
    },
    {
     "value": "2"
+   },
+   {
+    "value": "1"
    }
   ],
   "devices": [
@@ -5785,6 +5785,27 @@
       "children": [
        {
         "details": "Swift.Int",
+        "name": "n : 4",
+        "nodeType": "Test Value"
+       }
+      ],
+      "name": "Arguments",
+      "nodeType": "Arguments"
+     }
+    ],
+    "duration": "<T>",
+    "durationInSeconds": "<T>",
+    "name": "4",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "nodeType": "Arguments",
+    "result": "Passed"
+   },
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "details": "Swift.Int",
         "name": "n : 3",
         "nodeType": "Test Value"
        }
@@ -5841,27 +5862,6 @@
       "children": [
        {
         "details": "Swift.Int",
-        "name": "n : 4",
-        "nodeType": "Test Value"
-       }
-      ],
-      "name": "Arguments",
-      "nodeType": "Arguments"
-     }
-    ],
-    "duration": "<T>",
-    "durationInSeconds": "<T>",
-    "name": "4",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
-    "nodeType": "Arguments",
-    "result": "Passed"
-   },
-   {
-    "children": [
-     {
-      "children": [
-       {
-        "details": "Swift.Int",
         "name": "n : 2",
         "nodeType": "Test Value"
        }
@@ -5882,13 +5882,13 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:)": {
   "arguments": [
    {
-    "value": "flavor chocolate"
+    "value": "flavor mint"
    },
    {
     "value": "flavor vanilla"
    },
    {
-    "value": "flavor mint"
+    "value": "flavor chocolate"
    }
   ],
   "devices": [
@@ -5918,27 +5918,6 @@
   ],
   "testResult": "Failed",
   "testRuns": [
-   {
-    "children": [
-     {
-      "children": [
-       {
-        "details": "ProbeTests.Flavor",
-        "name": "f : flavor chocolate",
-        "nodeType": "Test Value"
-       }
-      ],
-      "name": "Arguments",
-      "nodeType": "Arguments"
-     }
-    ],
-    "duration": "<T>",
-    "durationInSeconds": "<T>",
-    "name": "flavor chocolate",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:)?args=9fc381def3dc447bfbf12ba33219594e26e4299732c74bb49ed5a5c7c7f5a385",
-    "nodeType": "Arguments",
-    "result": "Passed"
-   },
    {
     "children": [
      {
@@ -6015,16 +5994,37 @@
     "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:)?args=2913daf3f517e6ca83d9f8a38fbf9603d5ad212981c489ac7ef7001a165c5525",
     "nodeType": "Arguments",
     "result": "Failed"
+   },
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "details": "ProbeTests.Flavor",
+        "name": "f : flavor chocolate",
+        "nodeType": "Test Value"
+       }
+      ],
+      "name": "Arguments",
+      "nodeType": "Arguments"
+     }
+    ],
+    "duration": "<T>",
+    "durationInSeconds": "<T>",
+    "name": "flavor chocolate",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:)?args=9fc381def3dc447bfbf12ba33219594e26e4299732c74bb49ed5a5c7c7f5a385",
+    "nodeType": "Arguments",
+    "result": "Passed"
    }
   ]
  },
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)": {
   "arguments": [
    {
-    "value": "\"y\""
+    "value": "\"x\""
    },
    {
-    "value": "\"x\""
+    "value": "\"y\""
    },
    {
     "value": "20"

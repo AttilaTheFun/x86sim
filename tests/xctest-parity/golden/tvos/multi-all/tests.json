@@ -18,15 +18,6 @@
       {
        "duration": "<T>",
        "durationInSeconds": "<T>",
-       "name": "shared()",
-       "nodeIdentifier": "shared()",
-       "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/shared()",
-       "nodeType": "Test Case",
-       "result": "Passed"
-      },
-      {
-       "duration": "<T>",
-       "durationInSeconds": "<T>",
        "name": "gammaOnly()",
        "nodeIdentifier": "gammaOnly()",
        "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/gammaOnly()",
@@ -71,29 +62,12 @@
        "result": "Failed"
       },
       {
-       "children": [
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "check()",
-         "nodeIdentifier": "First/check()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/First/check()",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "same()",
-         "nodeIdentifier": "First/same()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/First/same()",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        }
-       ],
-       "name": "First",
-       "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/First",
-       "nodeType": "Test Suite",
+       "duration": "<T>",
+       "durationInSeconds": "<T>",
+       "name": "shared()",
+       "nodeIdentifier": "shared()",
+       "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/shared()",
+       "nodeType": "Test Case",
        "result": "Passed"
       },
       {
@@ -142,15 +116,6 @@
          "result": "Skipped"
         },
         {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "same()",
-         "nodeIdentifier": "Second/same()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/same()",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        },
-        {
          "children": [
           {
            "name": "Expectation failed: Core.twice(1) == 3\nCore.twice(1) → 2",
@@ -168,6 +133,15 @@
          "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/check()",
          "nodeType": "Test Case",
          "result": "Failed"
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "same()",
+         "nodeIdentifier": "Second/same()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/same()",
+         "nodeType": "Test Case",
+         "result": "Passed"
         }
        ],
        "name": "Second",
@@ -180,38 +154,19 @@
         {
          "children": [
           {
-           "name": "Expectation failed: [\"b\": Core.twice(1)] == [\"b\": 3]\n[\"b\": Core.twice(1)] → [\"b\": 2]",
+           "name": "Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\nPoint(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)",
            "nodeType": "Failure Message",
            "sourceLocation": {
             "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
-            "lineNumber": 33
+            "lineNumber": 35
            }
           }
          ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "dictionary()",
-         "nodeIdentifier": "Values/dictionary()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Values/dictionary()",
-         "nodeType": "Test Case",
-         "result": "Failed"
-        },
-        {
-         "children": [
-          {
-           "name": "Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n[Core.twice(1), 2, 4] → [2, 2, 4]",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
-            "lineNumber": 32
-           }
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "array()",
-         "nodeIdentifier": "Values/array()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Values/array()",
+         "name": "structure()",
+         "nodeIdentifier": "Values/structure()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Values/structure()",
          "nodeType": "Test Case",
          "result": "Failed"
         },
@@ -237,19 +192,38 @@
         {
          "children": [
           {
-           "name": "Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\nPoint(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)",
+           "name": "Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n[Core.twice(1), 2, 4] → [2, 2, 4]",
            "nodeType": "Failure Message",
            "sourceLocation": {
             "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
-            "lineNumber": 35
+            "lineNumber": 32
            }
           }
          ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "structure()",
-         "nodeIdentifier": "Values/structure()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Values/structure()",
+         "name": "array()",
+         "nodeIdentifier": "Values/array()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Values/array()",
+         "nodeType": "Test Case",
+         "result": "Failed"
+        },
+        {
+         "children": [
+          {
+           "name": "Expectation failed: [\"b\": Core.twice(1)] == [\"b\": 3]\n[\"b\": Core.twice(1)] → [\"b\": 2]",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
+            "lineNumber": 33
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "dictionary()",
+         "nodeIdentifier": "Values/dictionary()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Values/dictionary()",
          "nodeType": "Test Case",
          "result": "Failed"
         }
@@ -258,6 +232,32 @@
        "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/Values",
        "nodeType": "Test Suite",
        "result": "Failed"
+      },
+      {
+       "children": [
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "check()",
+         "nodeIdentifier": "First/check()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/First/check()",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "same()",
+         "nodeIdentifier": "First/same()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/First/same()",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        }
+       ],
+       "name": "First",
+       "nodeIdentifierURL": "test://com.apple.xcode/Multi/GammaTests/First",
+       "nodeType": "Test Suite",
+       "result": "Passed"
       }
      ],
      "name": "GammaTests",
@@ -267,6 +267,25 @@
     },
     {
      "children": [
+      {
+       "children": [
+        {
+         "name": "Known issue was not recorded",
+         "nodeType": "Failure Message",
+         "sourceLocation": {
+          "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
+          "lineNumber": 14
+         }
+        }
+       ],
+       "duration": "<T>",
+       "durationInSeconds": "<T>",
+       "name": "knownIssueNotRecorded()",
+       "nodeIdentifier": "knownIssueNotRecorded()",
+       "nodeIdentifierURL": "test://com.apple.xcode/Multi/DeltaTests/knownIssueNotRecorded()",
+       "nodeType": "Test Case",
+       "result": "Failed"
+      },
       {
        "duration": "<T>",
        "durationInSeconds": "<T>",
@@ -290,25 +309,6 @@
        "nodeIdentifierURL": "test://com.apple.xcode/Multi/DeltaTests/knownIssue()",
        "nodeType": "Test Case",
        "result": "Expected Failure"
-      },
-      {
-       "children": [
-        {
-         "name": "Known issue was not recorded",
-         "nodeType": "Failure Message",
-         "sourceLocation": {
-          "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
-          "lineNumber": 14
-         }
-        }
-       ],
-       "duration": "<T>",
-       "durationInSeconds": "<T>",
-       "name": "knownIssueNotRecorded()",
-       "nodeIdentifier": "knownIssueNotRecorded()",
-       "nodeIdentifierURL": "test://com.apple.xcode/Multi/DeltaTests/knownIssueNotRecorded()",
-       "nodeType": "Test Case",
-       "result": "Failed"
       },
       {
        "children": [
@@ -387,6 +387,21 @@
         {
          "children": [
           {
+           "name": "DeltaTests.swift:29: Caught error: Oops()",
+           "nodeType": "Expected Failure"
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "thrown()",
+         "nodeIdentifier": "Known/thrown()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/thrown()",
+         "nodeType": "Test Case",
+         "result": "Expected Failure"
+        },
+        {
+         "children": [
+          {
            "name": "Expectation failed: Core.twice(3) == 7\nCore.twice(3) → 6",
            "nodeType": "Failure Message",
            "sourceLocation": {
@@ -406,21 +421,6 @@
          "nodeIdentifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/partly()",
          "nodeType": "Test Case",
          "result": "Failed"
-        },
-        {
-         "children": [
-          {
-           "name": "DeltaTests.swift:29: Caught error: Oops()",
-           "nodeType": "Expected Failure"
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "thrown()",
-         "nodeIdentifier": "Known/thrown()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/thrown()",
-         "nodeType": "Test Case",
-         "result": "Expected Failure"
         }
        ],
        "name": "Known",
@@ -439,18 +439,18 @@
       {
        "duration": "<T>",
        "durationInSeconds": "<T>",
-       "name": "betaOnly()",
-       "nodeIdentifier": "betaOnly()",
-       "nodeIdentifierURL": "test://com.apple.xcode/Multi/BetaTests/betaOnly()",
+       "name": "shared()",
+       "nodeIdentifier": "shared()",
+       "nodeIdentifierURL": "test://com.apple.xcode/Multi/BetaTests/shared()",
        "nodeType": "Test Case",
        "result": "Passed"
       },
       {
        "duration": "<T>",
        "durationInSeconds": "<T>",
-       "name": "shared()",
-       "nodeIdentifier": "shared()",
-       "nodeIdentifierURL": "test://com.apple.xcode/Multi/BetaTests/shared()",
+       "name": "betaOnly()",
+       "nodeIdentifier": "betaOnly()",
+       "nodeIdentifierURL": "test://com.apple.xcode/Multi/BetaTests/betaOnly()",
        "nodeType": "Test Case",
        "result": "Passed"
       },

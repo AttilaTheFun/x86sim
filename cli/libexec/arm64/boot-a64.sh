@@ -366,6 +366,9 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # tvOS, watchOS and visionOS too (their runtimes have the same job and service): without it the line was in every
 # app's, UI test runner's and hosted test's output there, where Apple's 27.2 simulators print nothing
 # (tests/xctest-parity, 2026-11-30).
+# systemsoundserver-simd (tvOS, on demand, pressured exit): AudioToolbox's system sound server, which tvOS's UIKit asks
+# for in every app. Without it each app and test runner printed "[ssc] SSClientIPC.cpp:50 Couldn't connect to system
+# sound server", where Apple's tvOS 27.2 simulator prints nothing (tests/xctest-parity, 2026-11-30).
 # akd (iOS, on demand: AuthKit's com.apple.ak.* Mach services): Sign in with Apple. ASAuthorizationAppleIDProvider's
 # request asks it (com.apple.ak.authorizationservices.xpc); without it the request failed at once with
 # ASAuthorizationError 1000 ("Connection init failed at lookup with error 3"), where Apple's 27.2 simulator shows its
@@ -470,7 +473,7 @@ TV_UI="com.apple.installcoordinationd com.apple.backboardd com.apple.Pineboard c
 	com.apple.GameController.gamecontrollerd com.apple.assetsd
 	com.apple.ctkd com.apple.syncdefaultsd com.apple.accountsd com.apple.amsaccountsd com.apple.devicecheckd com.apple.gamed
 	com.apple.linkd com.apple.backgroundassets.user com.apple.videosubscriptionsd com.apple.managedconfiguration.profiled com.apple.akd
-	com.apple.intelligencecontextd"
+	com.apple.intelligencecontextd com.apple.audio.systemsoundserver-simd"
 TV_UI_SLIM="com.apple.backboardd com.apple.Pineboard com.apple.TextInput.kbd com.apple.FileCoordination"
 # corespotlightd (watchOS, on demand, sdkcov P7): the watch's Spotlight index (com.apple.spotlight.IndexAgent; no
 # searchd on watchOS). Intents keeps donated interactions there: without it INInteraction.delete(with:) /

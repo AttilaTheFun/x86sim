@@ -1241,6 +1241,23 @@
          "attachments": [],
          "domainType": "com.apple.dt.IDE.UnitTestLogSection",
          "duration": "<T>",
+         "messages": [],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [],
+         "testDetails": {
+          "emittedOutput": "◇ Test failsAfterTwentyFiveSeconds() started.\n✔ Test completesQuickly() passed after <T> seconds.\n",
+          "suiteName": "LateSwiftTests",
+          "summary": "✔ Test completesQuickly() passed after <T> seconds.\n",
+          "testName": "completesQuickly()",
+          "wasSkipped": false
+         },
+         "title": "Run test case completesQuickly()"
+        },
+        {
+         "attachments": [],
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
          "messages": [
           {
            "annotations": [],
@@ -1257,30 +1274,13 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "◇ Test failsAfterTwentyFiveSeconds() started.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n",
+          "emittedOutput": "◇ Test completesQuickly() started.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n",
           "suiteName": "LateSwiftTests",
           "summary": "✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n",
           "testName": "failsAfterTwentyFiveSeconds()",
           "wasSkipped": false
          },
          "title": "Run test case failsAfterTwentyFiveSeconds()"
-        },
-        {
-         "attachments": [],
-         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-         "duration": "<T>",
-         "messages": [],
-         "result": "succeeded",
-         "startTime": "<T>",
-         "subsections": [],
-         "testDetails": {
-          "emittedOutput": "◇ Test completesQuickly() started.\n✔ Test completesQuickly() passed after <T> seconds.\n",
-          "suiteName": "LateSwiftTests",
-          "summary": "✔ Test completesQuickly() passed after <T> seconds.\n",
-          "testName": "completesQuickly()",
-          "wasSkipped": false
-         },
-         "title": "Run test case completesQuickly()"
         }
        ],
        "testDetails": {

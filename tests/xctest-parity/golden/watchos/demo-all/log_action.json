@@ -1241,23 +1241,6 @@
          "attachments": [],
          "domainType": "com.apple.dt.IDE.UnitTestLogSection",
          "duration": "<T>",
-         "messages": [],
-         "result": "succeeded",
-         "startTime": "<T>",
-         "subsections": [],
-         "testDetails": {
-          "emittedOutput": "◇ Test completesQuickly() started.\n✔ Test completesQuickly() passed after <T> seconds.\n",
-          "suiteName": "LateSwiftTests",
-          "summary": "✔ Test completesQuickly() passed after <T> seconds.\n",
-          "testName": "completesQuickly()",
-          "wasSkipped": false
-         },
-         "title": "Run test case completesQuickly()"
-        },
-        {
-         "attachments": [],
-         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-         "duration": "<T>",
          "messages": [
           {
            "annotations": [],
@@ -1281,10 +1264,27 @@
           "wasSkipped": false
          },
          "title": "Run test case failsAfterTwentyFiveSeconds()"
+        },
+        {
+         "attachments": [],
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
+         "messages": [],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [],
+         "testDetails": {
+          "emittedOutput": "◇ Test completesQuickly() started.\n✔ Test completesQuickly() passed after <T> seconds.\n",
+          "suiteName": "LateSwiftTests",
+          "summary": "✔ Test completesQuickly() passed after <T> seconds.\n",
+          "testName": "completesQuickly()",
+          "wasSkipped": false
+         },
+         "title": "Run test case completesQuickly()"
         }
        ],
        "testDetails": {
-        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-watchos10.0-simulator\n◇ Suite LateSwiftTests started.\n◇ Test completesQuickly() started.\n◇ Test failsAfterTwentyFiveSeconds() started.\n✔ Test completesQuickly() passed after <T> seconds.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.\n",
+        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-watchos10.0-simulator\n◇ Suite LateSwiftTests started.\n◇ Test failsAfterTwentyFiveSeconds() started.\n◇ Test completesQuickly() started.\n✔ Test completesQuickly() passed after <T> seconds.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.\n",
         "suiteName": "LateSwiftTests",
         "summary": "✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.\n",
         "testsPassedString": "2 tests total, 1 passed",
@@ -1294,7 +1294,7 @@
       }
      ],
      "testDetails": {
-      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'XCTestDemoTests.xctest' started at <DATE>.\nTest Suite 'CalcTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:15: error: -[XCTestDemoTests.CalcTests testDeliberateFailure] : XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' started.\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:16: -[XCTestDemoTests.CalcTests testSkipped] : Test skipped - deliberately skipped\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' skipped (<T> seconds).\nTest Suite 'CalcTests' failed at <DATE>.\n\t Executed 5 tests, with 1 test skipped and 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'HostTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:35: error: -[XCTestDemoTests.HostTests testDeliberateThrow] : failed: caught error: \"Oops()\"\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' started.\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' passed (<T> seconds).\nTest Suite 'HostTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'XCTestDemoTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-watchos10.0-simulator\n◇ Suite LateSwiftTests started.\n◇ Test completesQuickly() started.\n◇ Test failsAfterTwentyFiveSeconds() started.\n✔ Test completesQuickly() passed after <T> seconds.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.\n",
+      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'XCTestDemoTests.xctest' started at <DATE>.\nTest Suite 'CalcTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:15: error: -[XCTestDemoTests.CalcTests testDeliberateFailure] : XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' started.\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:16: -[XCTestDemoTests.CalcTests testSkipped] : Test skipped - deliberately skipped\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' skipped (<T> seconds).\nTest Suite 'CalcTests' failed at <DATE>.\n\t Executed 5 tests, with 1 test skipped and 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'HostTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:35: error: -[XCTestDemoTests.HostTests testDeliberateThrow] : failed: caught error: \"Oops()\"\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' started.\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' passed (<T> seconds).\nTest Suite 'HostTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'XCTestDemoTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-watchos10.0-simulator\n◇ Suite LateSwiftTests started.\n◇ Test failsAfterTwentyFiveSeconds() started.\n◇ Test completesQuickly() started.\n✔ Test completesQuickly() passed after <T> seconds.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.\n",
       "runnablePath": "<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app",
       "runnableUTI": "com.apple.application-bundle",
       "testsPassedString": "9 tests total, 4 passed, 1 skipped, 1 uncaught exception",

@@ -635,7 +635,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4319814591",
+                         "addressString": "4390921151",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests",
@@ -649,7 +649,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4305231347",
+                         "addressString": "4370341363",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -658,7 +658,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4305230975",
+                         "addressString": "4370340991",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -667,7 +667,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4305232151",
+                         "addressString": "4370342167",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",

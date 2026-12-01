@@ -1,7 +1,7 @@
 {
- "coveredLines": 700,
- "executableLines": 952,
- "lineCoverage": 0.7352941176470589,
+ "coveredLines": 704,
+ "executableLines": 960,
+ "lineCoverage": 0.7333333333333333,
  "targets": [
   {
    "buildProductPath": "<DD>/Build/Products/Debug-watchsimulator/Probe.app/Probe",
@@ -521,12 +521,12 @@
   },
   {
    "buildProductPath": "<DD>/Build/Products/Debug-watchsimulator/Probe.app/PlugIns/ProbeTests.xctest/ProbeTests",
-   "coveredLines": 593,
-   "executableLines": 613,
+   "coveredLines": 597,
+   "executableLines": 618,
    "files": [
     {
-     "coveredLines": 492,
-     "executableLines": 506,
+     "coveredLines": 496,
+     "executableLines": 511,
      "functions": [
       {
        "coveredLines": 1,
@@ -2049,8 +2049,8 @@
        "name": "implicit closure #1 in AsyncTests.testMainActor()"
       },
       {
-       "coveredLines": 14,
-       "executableLines": 14,
+       "coveredLines": 18,
+       "executableLines": 18,
        "executionCount": 1,
        "lineCoverage": 1,
        "lineNumber": 386,
@@ -2085,7 +2085,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 398,
+       "lineNumber": 399,
        "name": "implicit closure #2 in EnvironmentTests.testEnvironment()"
       },
       {
@@ -2093,15 +2093,23 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 398,
+       "lineNumber": 402,
        "name": "implicit closure #3 in EnvironmentTests.testEnvironment()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 402,
+       "name": "implicit closure #4 in EnvironmentTests.testEnvironment()"
       },
       {
        "coveredLines": 1,
        "executableLines": 1,
        "executionCount": 4,
        "lineCoverage": 1,
-       "lineNumber": 404,
+       "lineNumber": 408,
        "name": "GatedTests.mode.getter"
       },
       {
@@ -2109,7 +2117,7 @@
        "executableLines": 1,
        "executionCount": 4,
        "lineCoverage": 1,
-       "lineNumber": 404,
+       "lineNumber": 408,
        "name": "implicit closure #1 in GatedTests.mode.getter"
       },
       {
@@ -2117,7 +2125,7 @@
        "executableLines": 6,
        "executionCount": 1,
        "lineCoverage": 0.5,
-       "lineNumber": 405,
+       "lineNumber": 409,
        "name": "GatedTests.testCrash()"
       },
       {
@@ -2125,7 +2133,7 @@
        "executableLines": 3,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 411,
+       "lineNumber": 415,
        "name": "GatedTests.testFatalError()"
       },
       {
@@ -2133,7 +2141,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 412,
+       "lineNumber": 416,
        "name": "implicit closure #1 in GatedTests.testFatalError()"
       },
       {
@@ -2141,7 +2149,7 @@
        "executableLines": 3,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 414,
+       "lineNumber": 418,
        "name": "GatedTests.testHang()"
       },
       {
@@ -2149,7 +2157,7 @@
        "executableLines": 4,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 418,
+       "lineNumber": 422,
        "name": "GatedTests.testFlaky()"
       },
       {
@@ -2157,7 +2165,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 420,
+       "lineNumber": 424,
        "name": "implicit closure #1 in GatedTests.testFlaky()"
       },
       {
@@ -2165,11 +2173,11 @@
        "executableLines": 1,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 422,
+       "lineNumber": 426,
        "name": "GatedTests.testAfterGated()"
       }
      ],
-     "lineCoverage": 0.9723320158102767,
+     "lineCoverage": 0.9706457925636007,
      "name": "XCTestAPIProbe.swift",
      "path": "<SRC>/ProbeTests/XCTestAPIProbe.swift"
     },
@@ -2583,17 +2591,17 @@
      "path": "<SRC>/ProbeTests/SwiftTestingProbe.swift"
     }
    ],
-   "lineCoverage": 0.967373572593801,
+   "lineCoverage": 0.9660194174757282,
    "name": "ProbeTests.xctest"
   },
   {
    "buildProductPath": "<DD>/Build/Products/Debug-watchsimulator/ProbeUITests-Runner.app/PlugIns/ProbeUITests.xctest/ProbeUITests",
    "coveredLines": 0,
-   "executableLines": 139,
+   "executableLines": 142,
    "files": [
     {
      "coveredLines": 0,
-     "executableLines": 139,
+     "executableLines": 142,
      "functions": [
       {
        "coveredLines": 0,
@@ -2829,7 +2837,7 @@
       },
       {
        "coveredLines": 0,
-       "executableLines": 4,
+       "executableLines": 6,
        "executionCount": 0,
        "lineCoverage": 0,
        "lineNumber": 96,
@@ -2837,10 +2845,18 @@
       },
       {
        "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 99,
+       "name": "implicit closure #1 in UIQueryTests.testNoMatchFails()"
+      },
+      {
+       "coveredLines": 0,
        "executableLines": 4,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 102,
+       "lineNumber": 104,
        "name": "UIQueryTests.testMultipleMatchesFails()"
       },
       {
@@ -2848,7 +2864,7 @@
        "executableLines": 10,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 107,
+       "lineNumber": 109,
        "name": "UIQueryTests.testWaits()"
       },
       {
@@ -2856,7 +2872,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 109,
+       "lineNumber": 111,
        "name": "implicit closure #1 in UIQueryTests.testWaits()"
       },
       {
@@ -2864,7 +2880,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 113,
+       "lineNumber": 115,
        "name": "implicit closure #2 in UIQueryTests.testWaits()"
       },
       {
@@ -2872,7 +2888,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 117,
+       "lineNumber": 119,
        "name": "implicit closure #3 in UIQueryTests.testWaits()"
       },
       {
@@ -2880,7 +2896,7 @@
        "executableLines": 4,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 120,
+       "lineNumber": 122,
        "name": "UIQueryTests.testWaitFails()"
       },
       {
@@ -2888,7 +2904,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 122,
+       "lineNumber": 124,
        "name": "implicit closure #1 in UIQueryTests.testWaitFails()"
       },
       {
@@ -2896,7 +2912,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 122,
+       "lineNumber": 124,
        "name": "implicit closure #2 in UIQueryTests.testWaitFails()"
       },
       {
@@ -2904,7 +2920,7 @@
        "executableLines": 13,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 271,
+       "lineNumber": 273,
        "name": "UIDeviceTests.testScreenshots()"
       },
       {
@@ -2912,7 +2928,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 273,
+       "lineNumber": 275,
        "name": "implicit closure #1 in UIDeviceTests.testScreenshots()"
       },
       {
@@ -2920,7 +2936,7 @@
        "executableLines": 5,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 308,
+       "lineNumber": 310,
        "name": "UIDeviceTests.testAccessibilityAudit()"
       },
       {
@@ -2928,7 +2944,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 310,
+       "lineNumber": 312,
        "name": "implicit closure #1 in UIDeviceTests.testAccessibilityAudit()"
       },
       {
@@ -2936,7 +2952,7 @@
        "executableLines": 5,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 330,
+       "lineNumber": 332,
        "name": "UIWatchTests.testCrown()"
       },
       {
@@ -2944,7 +2960,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 333,
+       "lineNumber": 335,
        "name": "implicit closure #1 in UIWatchTests.testCrown()"
       }
      ],

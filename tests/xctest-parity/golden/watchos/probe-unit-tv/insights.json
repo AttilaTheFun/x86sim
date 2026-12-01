@@ -12,12 +12,12 @@
  "failureDistributionInsights": [
   {
    "associatedTestIdentifiers": [
-    "BasicsSuite/expectFails()",
-    "BasicsSuite/throwsError()",
-    "BasicsSuite/expectThrows()",
-    "BasicsSuite/requireBool()",
     "BasicsSuite/issueRecord()",
-    "BasicsSuite/requireFails()"
+    "BasicsSuite/expectThrows()",
+    "BasicsSuite/throwsError()",
+    "BasicsSuite/requireBool()",
+    "BasicsSuite/requireFails()",
+    "BasicsSuite/expectFails()"
    ],
    "distributionPercent": 0.375,
    "impact": 13,
@@ -32,8 +32,8 @@
     "test://com.apple.xcode/Probe/ProbeTests/ExpectationTests/testPredicate"
    ],
    "deviceName": "xctp-watch",
-   "durationOfSlowTests": 4.03829288482666,
-   "impact": "(61%)",
+   "durationOfSlowTests": 4.172247052192688,
+   "impact": "(62%)",
    "meanTime": "<T>s across 105 test runs",
    "osNameAndVersion": "watchOS Simulator 27.2",
    "targetName": "ProbeTests",

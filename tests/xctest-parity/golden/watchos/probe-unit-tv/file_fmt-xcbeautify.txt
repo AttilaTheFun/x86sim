@@ -104,19 +104,19 @@ Test Suite 'ObserverTests' started at <DATE>.
 Test Suite 'ObserverTests' failed at <DATE>.
 Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
 Test Suite 'PerformanceTests' started at <DATE>.
-    ◷ PerformanceTests testMeasureDefault] measured (<T> seconds ±6.315% -- Time)
+    ◷ PerformanceTests testMeasureDefault] measured (<T> seconds ±23.081% -- Time)
     ✔ PerformanceTests testMeasureDefault] (<T> seconds)
-    ◷ PerformanceTests testMeasureManual] measured (0.000 s ±0.308% -- Clock Monotonic Time)
+    ◷ PerformanceTests testMeasureManual] measured (0.000 s ±0.572% -- Clock Monotonic Time)
     ✔ PerformanceTests testMeasureManual] (<T> seconds)
     ◷ PerformanceTests testMeasureMetrics] measured (0.000 kB ±0.000% -- Disk Logical Writes)
-    ◷ PerformanceTests testMeasureMetrics] measured (0.000 s ±0.894% -- Clock Monotonic Time)
-    ◷ PerformanceTests testMeasureMetrics] measured (0.001 s ±6.168% -- CPU Time)
+    ◷ PerformanceTests testMeasureMetrics] measured (0.000 s ±3.950% -- Clock Monotonic Time)
+    ◷ PerformanceTests testMeasureMetrics] measured (0.001 s ±4.278% -- CPU Time)
     ◷ PerformanceTests testMeasureMetrics] measured (0.000 kB ±0.000% -- Memory Physical)
-    ◷ PerformanceTests testMeasureMetrics] measured (9721.874 kI ±6.736% -- CPU Instructions Retired)
-    ◷ PerformanceTests testMeasureMetrics] measured (35872.197 kB ±0.022% -- Memory Peak Physical)
-    ◷ PerformanceTests testMeasureMetrics] measured (2540.710 kC ±6.371% -- CPU Cycles)
+    ◷ PerformanceTests testMeasureMetrics] measured (10746.467 kI ±7.572% -- CPU Instructions Retired)
+    ◷ PerformanceTests testMeasureMetrics] measured (36107.011 kB ±0.021% -- Memory Peak Physical)
+    ◷ PerformanceTests testMeasureMetrics] measured (3053.834 kC ±5.631% -- CPU Cycles)
     ✔ PerformanceTests testMeasureMetrics] (<T> seconds)
-    ◷ PerformanceTests testMeasureMetricsLegacy] measured (<T> seconds ±8.238% -- Time)
+    ◷ PerformanceTests testMeasureMetricsLegacy] measured (<T> seconds ±55.406% -- Time)
     ✔ PerformanceTests testMeasureMetricsLegacy] (<T> seconds)
     ✔ PerformanceTests testSignpostMetric] (<T> seconds)
 Test Suite 'PerformanceTests' passed at <DATE>.
@@ -139,68 +139,71 @@ Test Suite 'ProbeTests.xctest' failed at <DATE>.
 Executed 60 tests, with 7 tests skipped and 53 failures (9 unexpected) in <T> (<T>) seconds
 Test Suite 'All tests' failed at <DATE>.
 Executed 60 tests, with 7 tests skipped and 53 failures (9 unexpected) in <T> (<T>) seconds
-Suite "Basics" started
-Suite Confirmations started
-Suite KnownIssues started
 Test run started.
 Suite "Basics" failed after <T> seconds with 12 issue(s)
+    ✖ expectFails() (<T> seconds) 5 issue(s)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
 Suite Attachments failed after <T> seconds with 1 issue(s)
 Suite Attachments started
 Suite Confirmations failed after <T> seconds with 2 issue(s)
-    ✖ cartesian(s:n:) with 4 test cases (<T> seconds) 1 issue(s)
-    ✖ even(n:) with 4 test cases (<T> seconds) 2 issue(s)
-    ✖ expectFails() (<T> seconds) 5 issue(s)
-    ✖ flavors(f:) with 3 test cases (<T> seconds) 1 issue(s)
-    ✖ issueRecord() (<T> seconds) 2 issue(s)
-    ✖ requireBool() (<T> seconds) 1 issue(s)
-    ✖ requireFails() (<T> seconds) 1 issue(s)
-    ✖ zipped(s:n:) with 2 test cases (<T> seconds) 1 issue(s)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
+    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
+Suite Confirmations started
+Suite KnownIssues started
 Suite Nested passed after <T> seconds
 Suite Nested started
 Suite Parameterized failed after <T> seconds with 5 issue(s)
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
+    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
+    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
+    ✖ issueRecord() (<T> seconds) 2 issue(s)
+    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
+    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
+    ✖ neverConfirmed() (<T> seconds) 1 issue(s)
+    ✖ requireBool() (<T> seconds) 1 issue(s)
+    ✖ requireFails() (<T> seconds) 1 issue(s)
+    [!]  Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
+    ✖ throwsError() (<T> seconds) 1 issue(s)
+    [!]  Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
+    ✖ underConfirmed() (<T> seconds) 1 issue(s)
+    ⊘ conditionallyOff() skipped (condition false)
+    ✔ withTimeLimit() (<T> seconds)
 Suite Parameterized started
 Suite Scoped passed after <T> seconds
     ✔ "A display name" (<T> seconds)
     ✔ asyncPasses() (<T> seconds)
+    ✔ conditionallyOn() (<T> seconds)
+    ✔ confirmed() (<T> seconds)
+    ✔ currentTest() (<T> seconds)
     ✔ first() (<T> seconds)
     ✔ insideScope() (<T> seconds)
-    ✔ withTimeLimit() (<T> seconds)
+    ✔ passes() (<T> seconds)
+    ✔ tagged() (<T> seconds)
+    ✔ withBug() (<T> seconds)
 Suite Scoped started
 Suite Serialized passed after <T> seconds
     ✔ inner() (<T> seconds)
     ✔ second() (<T> seconds)
 Suite Serialized started
-    ✔ freeFunction() (<T> seconds)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
+    [!]  Test cartesian(s:n:) recorded an issue with 2 argument(s)
     [!]  Test freeFunctionFails() recorded an issue at SwiftTestingProbe.swift:155:34: Expectation failed: ProbeLogic.ratio(1, 0) == 0
     [!]  Test knownMatching() recorded an issue at SwiftTestingProbe.swift:104:25: Issue recorded
-    [!]  Test knownNotRecorded() recorded an issue at SwiftTestingProbe.swift:99:23: Known issue was not recorded
-    [!]  Test neverConfirmed() recorded an issue at SwiftTestingProbe.swift:119:27: Confirmation was confirmed 1 time, but expected to be confirmed 0 times
-    [!]  Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
-    [!]  Test underConfirmed() recorded an issue at SwiftTestingProbe.swift:116:27: Confirmation was confirmed 1 time, but expected to be confirmed 3 times
-    ⊘ disabled() skipped (not today)
-    [!]  Test attachAndFail() recorded an issue at SwiftTestingProbe.swift:149:21: Issue recorded
-    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
-    [!]  Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
-    ✔ attachText() (<T> seconds)
-    ✔ confirmed() (<T> seconds)
-    ✔ currentTest() (<T> seconds)
-    ✔ knownIntermittent() (<T> seconds)
-    ✔ passes() (<T> seconds)
-    ✔ tagged() (<T> seconds)
-    ✖ attachAndFail() (<T> seconds) 1 issue(s)
-    [!]  Test cartesian(s:n:) recorded an issue with 2 argument(s)
-    [!]  Test even(n:) recorded an issue with 1 argument(s)
-    [!]  Test even(n:) recorded an issue with 1 argument(s)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
-    [!]  Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
-    [!]  Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
+    [!]  Test zipped(s:n:) recorded an issue with 2 argument(s)
     [!]  Test flavors(f:) recorded an issue with 1 argument(s)
+    ✔ attachText() (<T> seconds)
+    ✔ freeFunction() (<T> seconds)
+    ✔ knownIntermittent() (<T> seconds)
+    ✖ attachAndFail() (<T> seconds) 1 issue(s)
+    [!]  Test attachAndFail() recorded an issue at SwiftTestingProbe.swift:149:21: Issue recorded
+    ✖ cartesian(s:n:) with 4 test cases (<T> seconds) 1 issue(s)
+    ✖ even(n:) with 4 test cases (<T> seconds) 2 issue(s)
+    ✖ flavors(f:) with 3 test cases (<T> seconds) 1 issue(s)
     ✖ freeFunctionFails() (<T> seconds) 1 issue(s)
-    [!]  Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
     ✖ knownNotRecorded() (<T> seconds) 1 issue(s)
-    ✖ neverConfirmed() (<T> seconds) 1 issue(s)
-    ✖ throwsError() (<T> seconds) 1 issue(s)
+    [!]  Test neverConfirmed() recorded an issue at SwiftTestingProbe.swift:119:27: Confirmation was confirmed 1 time, but expected to be confirmed 0 times
+    [!]  Test underConfirmed() recorded an issue at SwiftTestingProbe.swift:116:27: Confirmation was confirmed 1 time, but expected to be confirmed 3 times
+    ✖ zipped(s:n:) with 2 test cases (<T> seconds) 1 issue(s)
+    ⊘ disabled() skipped (not today)
 Test session results: <W>/R.xcresult
 Testing started

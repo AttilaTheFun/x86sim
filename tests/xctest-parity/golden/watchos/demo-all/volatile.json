@@ -1,6 +1,5 @@
 {
  "activities": [
-  "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure.testRuns[0].activities[title=Waiting <T>s for \"noSuchButton\" Button to exist].childActivities[title=Checking `Expect predicate `existsNoRetry == 1` for object \"noSuchButton\" Button`#1].childActivities#order",
   "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure.testRuns[0].activities[title=Waiting <T>s for \"noSuchButton\" Button to exist].childActivities[title=Checking `Expect predicate `existsNoRetry == 1` for object \"noSuchButton\" Button`].childActivities#order"
  ],
  "attachments_files": [
@@ -10,9 +9,6 @@
   "<UUID>.size",
   "<UUID>.txt.size",
   "<UUID>.txt.text"
- ],
- "diagnostics": [
-  "0_Test_xctp-watch_Diagnostics/XCTestDemoTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt.text"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
@@ -32,8 +28,8 @@
  ],
  "log_action": [
   "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].subsections[title=Run test suite LateSwiftTests].subsections#order",
-  "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].subsections[title=Run test suite LateSwiftTests].testDetails.emittedOutput",
-  "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].testDetails.emittedOutput"
+  "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].subsections[title=Run test suite LateSwiftTests].subsections[title=Run test case completesQuickly()].testDetails.emittedOutput",
+  "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].subsections[title=Run test suite LateSwiftTests].subsections[title=Run test case failsAfterTwentyFiveSeconds()].testDetails.emittedOutput"
  ],
  "summary": [
   "testFailures[testName=failsAfterTwentyFiveSeconds()].testIdentifier"

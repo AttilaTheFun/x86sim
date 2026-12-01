@@ -6,7 +6,7 @@ Test Suite 'UIDeviceTests' started at <DATE>.
 Test Suite 'UIDeviceTests' passed at <DATE>.
 Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'UILaunchTests' started at <DATE>.
-    ◷ UILaunchTests testLaunchPerformance] measured (1.480 s ±3.179% -- Duration (AppLaunch))
+    ◷ UILaunchTests testLaunchPerformance] measured (1.420 s ±2.732% -- Duration (AppLaunch))
     ✔ UILaunchTests testLaunchPerformance] (<T> seconds)
     ✖ UILaunchTests testLaunchStateTerminate], XCTAssertEqual failed: ("XCUIApplicationState(rawValue: 4)") is not equal to ("XCUIApplicationState(rawValue: 1)")
     ✔ UILaunchTests testOtherApps] (<T> seconds)

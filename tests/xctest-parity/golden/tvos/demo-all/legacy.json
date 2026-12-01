@@ -317,7 +317,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4393811939",
+                         "addressString": "4358160355",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoTests",
@@ -528,7 +528,7 @@
                       "associatedError": {
                        "_t": "TestAssociatedError",
                        "code": "1",
-                       "domain": "XCTestDemoTests.HostTests.(unknown context at $105e4631c).(unknown context at $105e46328).Oops",
+                       "domain": "XCTestDemoTests.HostTests.(unknown context at $103c4631c).(unknown context at $103c46328).Oops",
                        "userInfo": {
                         "_t": "SortedKeyValueArray",
                         "storage": {
@@ -550,7 +550,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4393816267",
+                         "addressString": "4358164683",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoTests",
@@ -700,93 +700,6 @@
               "_t": "ActionTestMetadata",
               "activitySummariesCount": "0",
               "duration": "<T>",
-              "failureSummariesCount": "1",
-              "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
-              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
-              "name": "failsAfterTwentyFiveSeconds()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": [
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "fileName": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Assertion Failure",
-                  "lineNumber": "13",
-                  "message": "Issue recorded: intentional late failure",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4393806903",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "XCTestDemoTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
-                       "lineNumber": "13"
-                      },
-                      "symbolName": "LateSwiftTests.failsAfterTwentyFiveSeconds()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "22",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
-                    "lineNumber": "13"
-                   }
-                  },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 }
-                ],
-                "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
-                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
-                "name": "failsAfterTwentyFiveSeconds()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": {
-                 "_t": "Array"
-                },
-                "testStatus": "Failure",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Failure"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
               "failureSummariesCount": "0",
               "identifier": "LateSwiftTests/completesQuickly()",
               "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/completesQuickly()",
@@ -831,6 +744,93 @@
                "_ref": "ActionTestSummary"
               },
               "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "1",
+              "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
+              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
+              "name": "failsAfterTwentyFiveSeconds()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": [
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "fileName": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Assertion Failure",
+                  "lineNumber": "13",
+                  "message": "Issue recorded: intentional late failure",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4358155319",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "XCTestDemoTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                       "lineNumber": "13"
+                      },
+                      "symbolName": "LateSwiftTests.failsAfterTwentyFiveSeconds()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "22",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                    "lineNumber": "13"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
+                "name": "failsAfterTwentyFiveSeconds()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Failure"
              }
             ],
             "tags": {
@@ -958,7 +958,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4310571451",
+                         "addressString": "4352858555",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoLogicTests",
@@ -1758,7 +1758,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4319421375",
+                         "addressString": "4323959743",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests",
@@ -1772,7 +1772,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4304788979",
+                         "addressString": "4309392883",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -1781,7 +1781,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4304788607",
+                         "addressString": "4309392511",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -1790,7 +1790,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4304789783",
+                         "addressString": "4309393687",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",

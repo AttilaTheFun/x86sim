@@ -578,9 +578,9 @@
         "title": "Known.partly()"
        }
       ],
-      "isAssociatedWithFailure": true,
+      "isAssociatedWithFailure": false,
       "startTime": "<T>",
-      "title": "Expectation failed: Core.twice(3) == 7\nCore.twice(3) → 6"
+      "title": "Expected failure"
      },
      {
       "childActivities": [
@@ -589,9 +589,9 @@
         "title": "Known.partly()"
        }
       ],
-      "isAssociatedWithFailure": false,
+      "isAssociatedWithFailure": true,
       "startTime": "<T>",
-      "title": "Expected failure"
+      "title": "Expectation failed: Core.twice(3) == 7\nCore.twice(3) → 6"
      }
     ],
     "device": {

@@ -1,4 +1,4 @@
-<testsuites name="All tests" tests="114" failures="66">
+<testsuites name="All tests" tests="118" failures="67">
     <testsuite name="-[ProbeTests" tests="86" failures="53">
         <testcase classname="-[ProbeTests" name="ActivityAttachmentTests testActivitiesAndAttachments]" time="<T>" />
         <testcase classname="-[ProbeTests" name="ActivityAttachmentTests testAttachmentsOnFailure]">
@@ -205,18 +205,20 @@
             <skipped />
         </testcase>
     </testsuite>
-    <testsuite name="SwiftTesting" tests="28" failures="13">
-        <testcase classname="SwiftTesting" name="freeFunction()" time="<T>" />
-        <testcase classname="SwiftTesting" name="disabled()">
-            <skipped message="not today" />
-        </testcase>
+    <testsuite name="SwiftTesting" tests="32" failures="14">
         <testcase classname="SwiftTesting" name="attachText()" time="<T>" />
-        <testcase classname="SwiftTesting" name="confirmed()" time="<T>" />
-        <testcase classname="SwiftTesting" name="currentTest()" time="<T>" />
+        <testcase classname="SwiftTesting" name="freeFunction()" time="<T>" />
         <testcase classname="SwiftTesting" name="knownIntermittent()" time="<T>" />
-        <testcase classname="SwiftTesting" name="passes()" time="<T>" />
-        <testcase classname="SwiftTesting" name="tagged()" time="<T>" />
         <testcase classname="SwiftTesting" name="attachAndFail()" time="<T>">
+            <failure message="Swift testing test failed" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="cartesian(s:n:) with 4 test cases" time="<T>">
+            <failure message="Swift testing test failed" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="even(n:) with 4 test cases" time="<T>">
+            <failure message="Swift testing test failed" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="flavors(f:) with 3 test cases" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
         <testcase classname="SwiftTesting" name="freeFunctionFails()" time="<T>">
@@ -225,30 +227,26 @@
         <testcase classname="SwiftTesting" name="knownNotRecorded()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="neverConfirmed()" time="<T>">
+        <testcase classname="SwiftTesting" name="zipped(s:n:) with 2 test cases" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="throwsError()" time="<T>">
-            <failure message="Swift testing test failed" />
+        <testcase classname="SwiftTesting" name="disabled()">
+            <skipped message="not today" />
         </testcase>
         <testcase classname="SwiftTesting" name="&quot;A display name&quot;" time="<T>" />
         <testcase classname="SwiftTesting" name="asyncPasses()" time="<T>" />
+        <testcase classname="SwiftTesting" name="conditionallyOn()" time="<T>" />
+        <testcase classname="SwiftTesting" name="confirmed()" time="<T>" />
+        <testcase classname="SwiftTesting" name="currentTest()" time="<T>" />
         <testcase classname="SwiftTesting" name="first()" time="<T>" />
         <testcase classname="SwiftTesting" name="insideScope()" time="<T>" />
-        <testcase classname="SwiftTesting" name="withTimeLimit()" time="<T>" />
-        <testcase classname="SwiftTesting" name="cartesian(s:n:) with 4 test cases" time="<T>">
-            <failure message="Swift testing test failed" />
-        </testcase>
-        <testcase classname="SwiftTesting" name="even(n:) with 4 test cases" time="<T>">
-            <failure message="Swift testing test failed" />
-        </testcase>
-        <testcase classname="SwiftTesting" name="expectFails()" time="<T>">
-            <failure message="Swift testing test failed" />
-        </testcase>
-        <testcase classname="SwiftTesting" name="flavors(f:) with 3 test cases" time="<T>">
-            <failure message="Swift testing test failed" />
-        </testcase>
+        <testcase classname="SwiftTesting" name="passes()" time="<T>" />
+        <testcase classname="SwiftTesting" name="tagged()" time="<T>" />
+        <testcase classname="SwiftTesting" name="withBug()" time="<T>" />
         <testcase classname="SwiftTesting" name="issueRecord()" time="<T>">
+            <failure message="Swift testing test failed" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="neverConfirmed()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
         <testcase classname="SwiftTesting" name="requireBool()" time="<T>">
@@ -257,10 +255,20 @@
         <testcase classname="SwiftTesting" name="requireFails()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
-        <testcase classname="SwiftTesting" name="zipped(s:n:) with 2 test cases" time="<T>">
+        <testcase classname="SwiftTesting" name="throwsError()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>
+        <testcase classname="SwiftTesting" name="underConfirmed()" time="<T>">
+            <failure message="Swift testing test failed" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="conditionallyOff()">
+            <skipped message="condition false" />
+        </testcase>
+        <testcase classname="SwiftTesting" name="withTimeLimit()" time="<T>" />
         <testcase classname="SwiftTesting" name="inner()" time="<T>" />
         <testcase classname="SwiftTesting" name="second()" time="<T>" />
+        <testcase classname="SwiftTesting" name="expectFails()" time="<T>">
+            <failure message="Swift testing test failed" />
+        </testcase>
     </testsuite>
 </testsuites>

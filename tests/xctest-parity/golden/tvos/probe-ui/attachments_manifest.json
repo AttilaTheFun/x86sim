@@ -121,15 +121,6 @@
     "configurationName": "Test Scheme Action",
     "deviceId": "<VAR>",
     "deviceName": "xctp-tv",
-    "exportedFileName": "<UUID>.txt",
-    "isAssociatedWithFailure": false,
-    "suggestedHumanReadableName": "Debug description for `\"neverThere\" StaticText`_0_<UUID>.txt",
-    "timestamp": "<T>"
-   },
-   {
-    "configurationName": "Test Scheme Action",
-    "deviceId": "<VAR>",
-    "deviceName": "xctp-tv",
     "exportedFileName": "<UUID>.mp4",
     "isAssociatedWithFailure": false,
     "suggestedHumanReadableName": "Screen Recording <DATE>.mp4",

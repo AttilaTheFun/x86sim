@@ -5,6 +5,7 @@ Writing result bundle at path:
 	<W>/R.xcresult
 
 <DATE> XCTestDemoUITests-Runner[<PID>:<TID>] [Default] Running tests...
+<DATE> XCTestDemoUITests-Runner[<PID>:<TID>] [assertions] failed to observe with mask <BLSXPCBacklightProxyObserverMask: <ADDR>; didUpdateToState: YES; eventsArray: YES> error:<XPC error received on message reply handler (3:BSServiceConnectionErrorDomain) "The operation couldn’t be completed. XPC error received on message reply handler">
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'XCTestDemoUITests.xctest' started at <DATE>.
 Test Suite 'XCTestDemoUITests' started at <DATE>.

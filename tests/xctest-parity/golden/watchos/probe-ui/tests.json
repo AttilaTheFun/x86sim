@@ -113,7 +113,7 @@
            "nodeType": "Failure Message",
            "sourceLocation": {
             "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-            "lineNumber": 104
+            "lineNumber": 106
            }
           }
          ],
@@ -132,7 +132,7 @@
            "nodeType": "Failure Message",
            "sourceLocation": {
             "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-            "lineNumber": 98
+            "lineNumber": 100
            }
           }
          ],
@@ -160,7 +160,7 @@
            "nodeType": "Failure Message",
            "sourceLocation": {
             "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-            "lineNumber": 122
+            "lineNumber": 124
            }
           }
          ],

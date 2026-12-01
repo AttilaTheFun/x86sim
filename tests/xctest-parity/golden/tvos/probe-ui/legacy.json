@@ -43,7 +43,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=103&StartingLineNumber=103"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=105&StartingLineNumber=105"
        },
        "issueType": "Uncategorized",
        "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳TabBar\n              ⋅   ↳Other\n              ⋅     ↳ScrollView\n              ⋅       ↳Button, identifier: 'slider.horizontal.3'\n              ⋅       ↳Button, identifier: 'list.bullet'\n              ⋅       ↳Button, identifier: 'exclamationmark.bubble'\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳SegmentedControl, identifier: 'flavorPicker'\n                                        ↳Other\n                                          ↳Button, Selected\n                                          ↳Button\n                                          ↳Button\n                                          ↳Button",
@@ -54,7 +54,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=121&StartingLineNumber=121"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=123&StartingLineNumber=123"
        },
        "issueType": "Uncategorized",
        "message": "XCTAssertTrue failed - element never shows",
@@ -65,7 +65,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=321&StartingLineNumber=321"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=323&StartingLineNumber=323"
        },
        "issueType": "Uncategorized",
        "message": "Failed to get matching snapshot: No matches found for Elements matching predicate 'hasFocus == 1' from input {(\n    Button, identifier: 'slider.horizontal.3',\n    Button, identifier: 'list.bullet',\n    Button, identifier: 'exclamationmark.bubble',\n    Button, identifier: 'addButton',\n    Button, identifier: 'resetButton',\n    Button, identifier: 'disabledButton', Disabled,\n    Button, identifier: 'detailsLink',\n    Button, Selected,\n    Button,\n    Button,\n    Button\n)}",
@@ -1793,7 +1793,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4445185927",
+                         "addressString": "4359989127",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
@@ -1807,7 +1807,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053107",
+                         "addressString": "4332674547",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1816,7 +1816,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330052735",
+                         "addressString": "4332674175",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1825,7 +1825,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053911",
+                         "addressString": "4332675351",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3126,28 +3126,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "false",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "104",
+                      "lineNumber": "106",
                       "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳TabBar\n              ⋅   ↳Other\n              ⋅     ↳ScrollView\n              ⋅       ↳Button, identifier: 'slider.horizontal.3'\n              ⋅       ↳Button, identifier: 'list.bullet'\n              ⋅       ↳Button, identifier: 'exclamationmark.bubble'\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳SegmentedControl, identifier: 'flavorPicker'\n                                        ↳Other\n                                          ↳Button, Selected\n                                          ↳Button\n                                          ↳Button\n                                          ↳Button",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4445201655",
+                         "addressString": "4360004855",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "104"
+                           "lineNumber": "106"
                           },
                           "symbolName": "UIQueryTests.testMultipleMatchesFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053107",
+                         "addressString": "4332674547",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3156,7 +3156,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330052735",
+                         "addressString": "4332674175",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3165,7 +3165,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053911",
+                         "addressString": "4332675351",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3177,7 +3177,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "104"
+                        "lineNumber": "106"
                        }
                       },
                       "timestamp": "<T>",
@@ -4106,87 +4106,6 @@
                        {
                         "_t": "ActionTestActivitySummary",
                         "activityType": "com.apple.dt.xctest.activity-type.internal",
-                        "attachments": [
-                         {
-                          "_t": "ActionTestAttachment",
-                          "filename": "Debug description for `\"neverThere\" StaticText`_0_<UUID>.txt",
-                          "inActivityIdentifier": "0",
-                          "lifetime": "deleteOnSuccess",
-                          "name": "Debug description for `\"neverThere\" StaticText`",
-                          "payloadRef": {
-                           "_ref": "raw"
-                          },
-                          "payloadSize": "<VAR>",
-                          "timestamp": "<T>",
-                          "uniformTypeIdentifier": "public.plain-text",
-                          "uuid": "<UUID>"
-                         }
-                        ],
-                        "expectedFailureIDs": {
-                         "_t": "Array"
-                        },
-                        "failureSummaryIDs": {
-                         "_t": "Array"
-                        },
-                        "finish": "<DATE>",
-                        "start": "<DATE>",
-                        "subactivities": [
-                         {
-                          "_t": "ActionTestActivitySummary",
-                          "activityType": "com.apple.dt.xctest.activity-type.internal",
-                          "attachments": {
-                           "_t": "Array"
-                          },
-                          "expectedFailureIDs": {
-                           "_t": "Array"
-                          },
-                          "failureSummaryIDs": {
-                           "_t": "Array"
-                          },
-                          "finish": "<DATE>",
-                          "start": "<DATE>",
-                          "subactivities": {
-                           "_t": "Array"
-                          },
-                          "title": "Checking existence of `\"neverThere\" StaticText`",
-                          "uuid": "<UUID>",
-                          "warningSummaryIDs": {
-                           "_t": "Array"
-                          }
-                         },
-                         {
-                          "_t": "ActionTestActivitySummary",
-                          "activityType": "com.apple.dt.xctest.activity-type.internal",
-                          "attachments": {
-                           "_t": "Array"
-                          },
-                          "expectedFailureIDs": {
-                           "_t": "Array"
-                          },
-                          "failureSummaryIDs": {
-                           "_t": "Array"
-                          },
-                          "finish": "<DATE>",
-                          "start": "<DATE>",
-                          "subactivities": {
-                           "_t": "Array"
-                          },
-                          "title": "Capturing element debug description",
-                          "uuid": "<UUID>",
-                          "warningSummaryIDs": {
-                           "_t": "Array"
-                          }
-                         }
-                        ],
-                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"neverThere\" StaticText`",
-                        "uuid": "<UUID>",
-                        "warningSummaryIDs": {
-                         "_t": "Array"
-                        }
-                       },
-                       {
-                        "_t": "ActionTestActivitySummary",
-                        "activityType": "com.apple.dt.xctest.activity-type.internal",
                         "attachments": {
                          "_t": "Array"
                         },
@@ -4330,28 +4249,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "Assertion Failure",
-                      "lineNumber": "122",
+                      "lineNumber": "124",
                       "message": "XCTAssertTrue failed - element never shows",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4445204031",
+                         "addressString": "4360007231",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "122"
+                           "lineNumber": "124"
                           },
                           "symbolName": "UIQueryTests.testWaitFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053107",
+                         "addressString": "4332674547",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -4360,7 +4279,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330052735",
+                         "addressString": "4332674175",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -4369,7 +4288,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053911",
+                         "addressString": "4332675351",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -4381,7 +4300,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "122"
+                        "lineNumber": "124"
                        }
                       },
                       "timestamp": "<T>",
@@ -5528,28 +5447,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "false",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "322",
+                      "lineNumber": "324",
                       "message": "Failed to get matching snapshot: No matches found for Elements matching predicate 'hasFocus == 1' from input {(\n    Button, identifier: 'slider.horizontal.3',\n    Button, identifier: 'list.bullet',\n    Button, identifier: 'exclamationmark.bubble',\n    Button, identifier: 'addButton',\n    Button, identifier: 'resetButton',\n    Button, identifier: 'disabledButton', Disabled,\n    Button, identifier: 'detailsLink',\n    Button, Selected,\n    Button,\n    Button,\n    Button\n)}",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4445209699",
+                         "addressString": "4360012899",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "322"
+                           "lineNumber": "324"
                           },
                           "symbolName": "UITVTests.testRemote()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053107",
+                         "addressString": "4332674547",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -5558,7 +5477,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330052735",
+                         "addressString": "4332674175",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -5567,7 +5486,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330053911",
+                         "addressString": "4332675351",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -5579,7 +5498,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "322"
+                        "lineNumber": "324"
                        }
                       },
                       "timestamp": "<T>",
@@ -5779,7 +5698,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=103&StartingLineNumber=103"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=105&StartingLineNumber=105"
     },
     "issueType": "Uncategorized",
     "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳TabBar\n              ⋅   ↳Other\n              ⋅     ↳ScrollView\n              ⋅       ↳Button, identifier: 'slider.horizontal.3'\n              ⋅       ↳Button, identifier: 'list.bullet'\n              ⋅       ↳Button, identifier: 'exclamationmark.bubble'\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳SegmentedControl, identifier: 'flavorPicker'\n                                        ↳Other\n                                          ↳Button, Selected\n                                          ↳Button\n                                          ↳Button\n                                          ↳Button",
@@ -5790,7 +5709,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=121&StartingLineNumber=121"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=123&StartingLineNumber=123"
     },
     "issueType": "Uncategorized",
     "message": "XCTAssertTrue failed - element never shows",
@@ -5801,7 +5720,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=321&StartingLineNumber=321"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=323&StartingLineNumber=323"
     },
     "issueType": "Uncategorized",
     "message": "Failed to get matching snapshot: No matches found for Elements matching predicate 'hasFocus == 1' from input {(\n    Button, identifier: 'slider.horizontal.3',\n    Button, identifier: 'list.bullet',\n    Button, identifier: 'exclamationmark.bubble',\n    Button, identifier: 'addButton',\n    Button, identifier: 'resetButton',\n    Button, identifier: 'disabledButton', Disabled,\n    Button, identifier: 'detailsLink',\n    Button, Selected,\n    Button,\n    Button,\n    Button\n)}",
@@ -5837,7 +5756,7 @@
   "testsCount": "11",
   "testsFailedCount": "4",
   "testsSkippedCount": "0",
-  "totalCoveragePercentage": "0.24335812964930925",
+  "totalCoveragePercentage": "0.24207188160676532",
   "warningCount": "0"
  }
 }

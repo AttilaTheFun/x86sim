@@ -383,7 +383,7 @@
           "nodeType": "Source Code Reference",
           "sourceLocation": {
            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-           "lineNumber": 104
+           "lineNumber": 106
           }
          }
         ],
@@ -392,7 +392,7 @@
         "result": "Failed",
         "sourceLocation": {
          "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-         "lineNumber": 104
+         "lineNumber": 106
         }
        }
       ],
@@ -506,7 +506,7 @@
           "nodeType": "Source Code Reference",
           "sourceLocation": {
            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-           "lineNumber": 122
+           "lineNumber": 124
           }
          }
         ],
@@ -515,7 +515,7 @@
         "result": "Failed",
         "sourceLocation": {
          "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-         "lineNumber": 122
+         "lineNumber": 124
         }
        }
       ],
@@ -646,7 +646,7 @@
           "nodeType": "Source Code Reference",
           "sourceLocation": {
            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-           "lineNumber": 322
+           "lineNumber": 324
           }
          }
         ],
@@ -655,7 +655,7 @@
         "result": "Failed",
         "sourceLocation": {
          "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-         "lineNumber": 322
+         "lineNumber": 324
         }
        }
       ],

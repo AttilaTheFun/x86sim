@@ -12,7 +12,7 @@
   "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>k</key>\n\t<string>v</string>\n\t<key>n</key>\n\t<integer>1</integer>\n</dict>\n</plist>\n"
  },
  "<UUID>.txt": {
-  "size": 13,
-  "text": "attached text"
+  "size": 27,
+  "text": "kept because the test fails"
  }
 }

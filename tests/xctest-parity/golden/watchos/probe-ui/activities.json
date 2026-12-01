@@ -1284,6 +1284,28 @@
       "childActivities": [
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
+        "childActivities": [
+         {
+          "activityType": "com.apple.dt.xctest.activity-type.internal",
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Checking existence of `\"addButton\" Button`"
+         }
+        ],
+        "isAssociatedWithFailure": false,
+        "startTime": "<T>",
+        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"addButton\" Button`"
+       }
+      ],
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Waiting <T>s for \"addButton\" Button to exist"
+     },
+     {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "childActivities": [
+       {
+        "activityType": "com.apple.dt.xctest.activity-type.internal",
         "isAssociatedWithFailure": false,
         "startTime": "<T>",
         "title": "Wait for com.x86sim.test.Probe to idle"
@@ -1761,6 +1783,12 @@
       "title": "Collecting debug information to assist test failure triage"
      },
      {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Tear Down"
+     },
+     {
       "childActivities": [
        {
         "isAssociatedWithFailure": false,
@@ -1770,12 +1798,6 @@
       "isAssociatedWithFailure": true,
       "startTime": "<T>",
       "title": "XCTAssertTrue failed - element never shows"
-     },
-     {
-      "activityType": "com.apple.dt.xctest.activity-type.internal",
-      "isAssociatedWithFailure": false,
-      "startTime": "<T>",
-      "title": "Tear Down"
      }
     ],
     "device": {

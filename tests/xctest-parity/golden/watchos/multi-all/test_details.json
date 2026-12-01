@@ -402,10 +402,10 @@
  "test://com.apple.xcode/Multi/AlphaTests/labelled(x:)": {
   "arguments": [
    {
-    "value": "1"
+    "value": "2"
    },
    {
-    "value": "2"
+    "value": "1"
    }
   ],
   "devices": [

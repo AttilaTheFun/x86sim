@@ -7,20 +7,10 @@
   "<UUID>.mp4.size",
   "<UUID>.sha256"
  ],
- "diagnostics": [
-  "0_Test_xctp-tv_Diagnostics/XCTestDemoUITests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoUITests-<UUID>/StandardOutputAndStandardError.txt.text"
- ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[1].addressString",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[2].addressString",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[3].addressString"
- ],
- "log_action": [
-  "subsections[title=Test target XCTestDemoUITests].subsections[title=XCTestDemoUITests-Runner (<PID>)].subsections[title=Run test suite All tests].testDetails.emittedOutput",
-  "subsections[title=Test target XCTestDemoUITests].subsections[title=XCTestDemoUITests-Runner (<PID>)].testDetails.emittedOutput"
- ],
- "stdout": [
-  "<DATE> XCTestDemoUITests-Runner[<PID>:<TID>] [assertions] failed to observe with mask <BLSXPCBacklightProxyObserverMask: <ADDR>; didUpdateToState: YES; eventsArray: YES> error:<XPC error received on message reply handler (3:BSServiceConnectionErrorDomain) \"The operation couldn’t be completed. XPC error received on message reply handler\">"
  ]
 }

@@ -2860,7 +2860,7 @@
       "value": "\"a\""
      },
      {
-      "value": "1"
+      "value": "2"
      }
     ],
     "device": {
@@ -2881,7 +2881,7 @@
     "activities": [],
     "arguments": [
      {
-      "value": "\"b\""
+      "value": "\"a\""
      },
      {
       "value": "1"
@@ -2941,10 +2941,10 @@
     "activities": [],
     "arguments": [
      {
-      "value": "\"a\""
+      "value": "\"b\""
      },
      {
-      "value": "2"
+      "value": "1"
      }
     ],
     "device": {
@@ -3002,22 +3002,10 @@
     }
    },
    {
-    "activities": [
-     {
-      "childActivities": [
-       {
-        "isAssociatedWithFailure": false,
-        "title": "Parameterized.even(n:)"
-       }
-      ],
-      "isAssociatedWithFailure": true,
-      "startTime": "<T>",
-      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
-     }
-    ],
+    "activities": [],
     "arguments": [
      {
-      "value": "3"
+      "value": "4"
      }
     ],
     "device": {
@@ -3035,10 +3023,22 @@
     }
    },
    {
-    "activities": [],
+    "activities": [
+     {
+      "childActivities": [
+       {
+        "isAssociatedWithFailure": false,
+        "title": "Parameterized.even(n:)"
+       }
+      ],
+      "isAssociatedWithFailure": true,
+      "startTime": "<T>",
+      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
+     }
+    ],
     "arguments": [
      {
-      "value": "4"
+      "value": "3"
      }
     ],
     "device": {
@@ -3087,27 +3087,6 @@
     "activities": [],
     "arguments": [
      {
-      "value": "flavor chocolate"
-     }
-    ],
-    "device": {
-     "architecture": "arm64",
-     "deviceId": "<VAR>",
-     "deviceName": "xctp-watch",
-     "modelName": "Apple Watch Series 11",
-     "osBuildNumber": "24S118",
-     "osVersion": "27.2",
-     "platform": "watchOS Simulator"
-    },
-    "testPlanConfiguration": {
-     "configurationId": "1",
-     "configurationName": "Test Scheme Action"
-    }
-   },
-   {
-    "activities": [],
-    "arguments": [
-     {
       "value": "flavor vanilla"
      }
     ],
@@ -3142,6 +3121,27 @@
     "arguments": [
      {
       "value": "flavor mint"
+     }
+    ],
+    "device": {
+     "architecture": "arm64",
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-watch",
+     "modelName": "Apple Watch Series 11",
+     "osBuildNumber": "24S118",
+     "osVersion": "27.2",
+     "platform": "watchOS Simulator"
+    },
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   },
+   {
+    "activities": [],
+    "arguments": [
+     {
+      "value": "flavor chocolate"
      }
     ],
     "device": {

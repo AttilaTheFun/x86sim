@@ -85,21 +85,6 @@
     "configurationName": "Test Scheme Action",
     "deviceId": "<VAR>",
     "deviceName": "xctp-watch",
-    "exportedFileName": "<UUID>.bin",
-    "isAssociatedWithFailure": false,
-    "suggestedHumanReadableName": "bytes_0_<UUID>.bin",
-    "timestamp": "<T>"
-   }
-  ],
-  "testIdentifier": "Attachments/attachAndFail()",
-  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachAndFail()"
- },
- {
-  "attachments": [
-   {
-    "configurationName": "Test Scheme Action",
-    "deviceId": "<VAR>",
-    "deviceName": "xctp-watch",
     "exportedFileName": "<UUID>.txt",
     "isAssociatedWithFailure": false,
     "suggestedHumanReadableName": "note_0_<UUID>.txt",
@@ -108,6 +93,21 @@
   ],
   "testIdentifier": "Attachments/attachText()",
   "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachText()"
+ },
+ {
+  "attachments": [
+   {
+    "configurationName": "Test Scheme Action",
+    "deviceId": "<VAR>",
+    "deviceName": "xctp-watch",
+    "exportedFileName": "<UUID>.bin",
+    "isAssociatedWithFailure": false,
+    "suggestedHumanReadableName": "bytes_0_<UUID>.bin",
+    "timestamp": "<T>"
+   }
+  ],
+  "testIdentifier": "Attachments/attachAndFail()",
+  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachAndFail()"
  },
  {
   "attachments": [

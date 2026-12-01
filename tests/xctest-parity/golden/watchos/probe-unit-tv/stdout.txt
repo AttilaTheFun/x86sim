@@ -4,7 +4,6 @@ Command line invocation:
 Writing result bundle at path:
 	<W>/R.xcresult
 
-<DATE> Probe[<PID>:<TID>] [SceneConfiguration] Info.plist defined no configurations for UIWindowSceneSessionRoleApplication (looking for configuration named "Default Configuration")
 <DATE> Probe[<PID>:<TID>] [Invalid Configuration] ScrollView contentOffset binding has been read; this will cause grossly inefficient view performance as the ScrollView's content will be updated whenever its contentOffset changes. Read the contentOffset binding in a view that is not parented between the creator of the binding and the ScrollView to avoid this.
 <DATE> Probe[<PID>:<TID>] [CrownIndicator] Crown Sequencer was set up without a view property. This will inevitably lead to incorrect crown indicator states
 <DATE> Probe[<PID>:<TID>] [CrownIndicator] Crown Sequencer was set up without a view property. This will inevitably lead to incorrect crown indicator states
@@ -99,6 +98,14 @@ env __XPC_DYLD_LIBRARY_PATH=set
 env LLVM_PROFILE_FILE=set
 env XCTestConfigurationFilePath=set
 env names with TEST_RUNNER: []
+value LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-3568-00002D8AAEF27FB3/<UUID>-%p%c.profraw
+value __XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-3568-00002D8AAEF27FB3/<UUID>-%p%c.profraw
+value XCInjectBundleInto=unused
+value OS_ACTIVITY_DT_MODE=YES
+value NSUnbufferedIO=YES
+value TERM=dumb
+value SWIFT_BACKTRACE=enable=no
+value NSApplicationQuitWithoutSuddenTermination=YES
 locale en_US languages ["en-US"]
 bundle com.x86sim.test.Probe test bundle com.x86sim.test.ProbeTests
 Test Case '-[ProbeTests.EnvironmentTests testEnvironment]' passed (<T> seconds).
@@ -192,7 +199,7 @@ Test Case '-[ProbeTests.ExpectationTests testTwoTimeOut]' started.
 <SRC>/ProbeTests/XCTestAPIProbe.swift:152: error: -[ProbeTests.ExpectationTests testTwoTimeOut] : Asynchronous wait failed: Exceeded timeout of <T> seconds, with unfulfilled expectations: "first never", "second never".
 Test Case '-[ProbeTests.ExpectationTests testTwoTimeOut]' failed (<T> seconds).
 Test Case '-[ProbeTests.ExpectationTests testWaiterResults]' started.
-XCTWaiter result: 2
+<build tasks>
 Test Case '-[ProbeTests.ExpectationTests testWaiterResults]' passed (<T> seconds).
 Test Suite 'ExpectationTests' failed at <DATE>.
 	 Executed 15 tests, with 13 failures (2 unexpected) in <T> (<T>) seconds
@@ -222,7 +229,7 @@ Test Case '-[ProbeTests.IssueTests testRecordThrownErrorIssue]' failed (<T> seco
 Test Suite 'IssueTests' failed at <DATE>.
 	 Executed 3 tests, with 3 failures (2 unexpected) in <T> (<T>) seconds
 Test Suite 'LifecycleTests' started at <DATE>.
-LifecycleTests class setUp
+<build tasks>
 Test Case '-[ProbeTests.LifecycleTests testA]' started.
 async setUp -[LifecycleTests testA]
 setUpWithError -[LifecycleTests testA]
@@ -246,7 +253,7 @@ setUpWithError -[LifecycleTests testTeardownBlockFails]
 tearDownWithError -[LifecycleTests testTeardownBlockFails]
 async tearDown -[LifecycleTests testTeardownBlockFails]
 Test Case '-[ProbeTests.LifecycleTests testTeardownBlockFails]' failed (<T> seconds).
-LifecycleTests class tearDown
+<build tasks>
 Test Suite 'LifecycleTests' failed at <DATE>.
 	 Executed 3 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
 Test Suite 'ObserverTests' started at <DATE>.
@@ -264,22 +271,22 @@ Test Suite 'ObserverTests' failed at <DATE>.
 	 Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
 Test Suite 'PerformanceTests' started at <DATE>.
 Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' started.
-<SRC>/ProbeTests/XCTestAPIProbe.swift:331: Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' measured [Time, seconds] average: 0.000, relative standard deviation: 6.315%, values: [0.000389, 0.000336, 0.000332, 0.000322, 0.000324, 0.000320, 0.000318, 0.000319, 0.000320, 0.000315], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+<SRC>/ProbeTests/XCTestAPIProbe.swift:331: Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' measured [Time, seconds] average: 0.001, relative standard deviation: 23.081%, values: [0.000661, 0.000487, 0.000727, 0.000867, 0.000510, 0.000509, 0.000943, 0.000611, 0.000516, 0.000711], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
 Test Case '-[ProbeTests.PerformanceTests testMeasureDefault]' passed (<T> seconds).
 Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' started.
-<SRC>/ProbeTests/XCTestAPIProbe.swift:344: Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.308%, values: [0.000094, 0.000093], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+<SRC>/ProbeTests/XCTestAPIProbe.swift:344: Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.572%, values: [0.000277, 0.000274], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
 Test Case '-[ProbeTests.PerformanceTests testMeasureManual]' passed (<T> seconds).
 Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' started.
 <SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Disk Logical Writes, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Disk.logical_writes, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
-<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 0.894%, values: [0.000256, 0.000253, 0.000250], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
-<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Time, s] average: 0.001, relative standard deviation: 6.168%, values: [0.000772, 0.000898, 0.000851], performanceMetricID:com.apple.dt.XCTMetric_CPU.time, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Clock Monotonic Time, s] average: 0.000, relative standard deviation: 3.950%, values: [0.000271, 0.000249, 0.000251], performanceMetricID:com.apple.dt.XCTMetric_Clock.time.monotonic, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Time, s] average: 0.001, relative standard deviation: 4.278%, values: [0.001014, 0.001088, 0.000983], performanceMetricID:com.apple.dt.XCTMetric_CPU.time, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
 <SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Physical, kB] average: 0.000, relative standard deviation: 0.000%, values: [0.000000, 0.000000, 0.000000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
-<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Instructions Retired, kI] average: 9721.874, relative standard deviation: 6.736%, values: [8795.907000, 10199.295000, 10170.420000], performanceMetricID:com.apple.dt.XCTMetric_CPU.instructions_retired, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
-<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Peak Physical, kB] average: 35872.197, relative standard deviation: 0.022%, values: [35866.736000, 35866.736000, 35883.120000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical_peak, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
-<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Cycles, kC] average: 2540.710, relative standard deviation: 6.371%, values: [2324.235000, 2713.395000, 2584.501000], performanceMetricID:com.apple.dt.XCTMetric_CPU.cycles, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Instructions Retired, kI] average: 10746.467, relative standard deviation: 7.572%, values: [10188.609000, 11897.029000, 10153.762000], performanceMetricID:com.apple.dt.XCTMetric_CPU.instructions_retired, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [Memory Peak Physical, kB] average: 36107.011, relative standard deviation: 0.021%, values: [36112.472000, 36096.088000, 36112.472000], performanceMetricID:com.apple.dt.XCTMetric_Memory.physical_peak, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+<SRC>/ProbeTests/XCTestAPIProbe.swift:336: Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' measured [CPU Cycles, kC] average: 3053.834, relative standard deviation: 5.631%, values: [3003.186000, 3285.164000, 2873.152000], performanceMetricID:com.apple.dt.XCTMetric_CPU.cycles, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
 Test Case '-[ProbeTests.PerformanceTests testMeasureMetrics]' passed (<T> seconds).
 Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' started.
-<SRC>/ProbeTests/XCTestAPIProbe.swift:351: Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' measured [Time, seconds] average: 0.000, relative standard deviation: 8.238%, values: [0.000123, 0.000097, 0.000096, 0.000095, 0.000096, 0.000096, 0.000095, 0.000095, 0.000095, 0.000096], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+<SRC>/ProbeTests/XCTestAPIProbe.swift:351: Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' measured [Time, seconds] average: 0.000, relative standard deviation: 55.406%, values: [0.000154, 0.000098, 0.000101, 0.000096, 0.000094, 0.000094, 0.000094, 0.000322, 0.000301, 0.000253], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
 Test Case '-[ProbeTests.PerformanceTests testMeasureMetricsLegacy]' passed (<T> seconds).
 Test Case '-[ProbeTests.PerformanceTests testSignpostMetric]' started.
 Test Case '-[ProbeTests.PerformanceTests testSignpostMetric]' passed (<T> seconds).
@@ -321,115 +328,38 @@ Test Suite 'All tests' failed at <DATE>.
 	 Executed 60 tests, with 7 tests skipped and 53 failures (9 unexpected) in <T> (<T>) seconds
 ↳ Target Platform: arm64-apple-watchos10.0-simulator
 ↳ Testing Library Version: 2403
-◇ Suite "Basics" started.
-◇ Suite Confirmations started.
-◇ Suite KnownIssues started.
 ◇ Test run started.
 scope begins: Scoped
-↳   0 → 0.0
-↳   ProbeLogic.ratio(1, 0) → inf
-↳   ProbeLogic.words("a b c").count → 3
-↳   a + b → 5
-↳ 1 == 2 → false
-↳ ProbeLogic.ratio(1, 0) == 0 → false
-↳ ProbeLogic.words("a b c").count == 2 → false
-↳ a + b == 6 → false
-↳ broken for now
-↳ called once, wanted three
-↳ do not match
-↳ expected but missing
-↳ match me
-↳ must not happen
-↳ words count
-━ Test known() recorded a known issue at SwiftTestingProbe.swift:90:44: Expectation failed: 1 == 2
-━ Test knownMatching() recorded a known issue at SwiftTestingProbe.swift:103:25: Issue recorded
-━ Test knownThrown() recorded a known issue at SwiftTestingProbe.swift:93:24: Caught error: ProbeError(code: 31)
-◇ Suite Attachments started.
-◇ Suite Parameterized started.
-◇ Suite Scoped started.
-◇ Suite Serialized started.
-◇ Test "A display name" started.
-◇ Test asyncPasses() started.
-◇ Test attachAndFail() started.
-◇ Test attachText() started.
-◇ Test cartesian(s:n:) started.
-◇ Test conditionallyOn() started.
-◇ Test confirmed() started.
-◇ Test currentTest() started.
-◇ Test even(n:) started.
-◇ Test expectFails() started.
-◇ Test expectThrows() started.
-◇ Test flavors(f:) started.
-◇ Test freeFunction() started.
-◇ Test freeFunctionFails() started.
-◇ Test insideScope() started.
-◇ Test issueRecord() started.
-◇ Test known() started.
-◇ Test knownIntermittent() started.
-◇ Test knownMatching() started.
-◇ Test knownNotRecorded() started.
-◇ Test knownThrown() started.
-◇ Test neverConfirmed() started.
-◇ Test passes() started.
-◇ Test requireBool() started.
-◇ Test requireFails() started.
-◇ Test tagged() started.
-◇ Test throwsError() started.
-◇ Test underConfirmed() started.
-◇ Test withBug() started.
-◇ Test withTimeLimit() started.
-◇ Test zipped(s:n:) started.
-✔ Test freeFunction() passed after <T> seconds.
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
-✘ Test freeFunctionFails() recorded an issue at SwiftTestingProbe.swift:155:34: Expectation failed: ProbeLogic.ratio(1, 0) == 0
-✘ Test knownMatching() recorded an issue at SwiftTestingProbe.swift:104:25: Issue recorded
-✘ Test knownNotRecorded() recorded an issue at SwiftTestingProbe.swift:99:23: Known issue was not recorded
-✘ Test neverConfirmed() recorded an issue at SwiftTestingProbe.swift:119:27: Confirmation was confirmed 1 time, but expected to be confirmed 0 times
-✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
-✘ Test underConfirmed() recorded an issue at SwiftTestingProbe.swift:116:27: Confirmation was confirmed 1 time, but expected to be confirmed 3 times
-➜ Test conditionallyOff() skipped: "condition false"
-➜ Test disabled() skipped: "not today"
-Test.current: currentTest()⎙ Attached 'bytes.bin' to attachAndFail().
-
-↳ 1 > 2 → false
-↳ fails with an attachment
-↳ recorded issue
-↳ required comparison
-◇ Test first() started.
-✘ Test attachAndFail() recorded an issue at SwiftTestingProbe.swift:149:21: Issue recorded
-✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
-✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
-⎙ Attached 'note.txt' to attachText().
 ↳     n == 2 → true
 ↳     s == "b" → true
-↳     x → 1
-↳     x → 1
-↳     y → 2
-↳     y → 3
-↳   .mint → flavor mint
-↳   Never → <not evaluated>
-↳   ProbeError → <not evaluated>
-↳   f → flavor mint
+↳   0 → 0.0
+↳   ProbeLogic.ratio(1, 0) → inf
 ↳   n % 2 → 1
 ↳   n % 2 → 1
 ↳   n → 20
 ↳   s == "b" && n == 2 → false
-↳   self → <not evaluated>
-↳   self → <not evaluated>
 ↳ !(s == "b" && n == 2) → true
-↳ Never.self → <not evaluated>
-↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false
-↳ ProbeError.self → <not evaluated>
-↳ [1, 2, 3].contains(4) → false
-↳ f != .mint → false
+↳ 1 == 2 → false
+↳ ProbeLogic.ratio(1, 0) == 0 → false
+↳ broken for now
+↳ do not match
+↳ expected but missing
+↳ match me
 ↳ n % 2 == 0 → false
 ↳ n % 2 == 0 → false
 ↳ n == 10 → false
-↳ o → nil
-↳ recorded error
-━ Test known() passed after <T> seconds with 1 known issue.
-━ Test knownThrown() passed after <T> seconds with 1 known issue.
+━ Test known() recorded a known issue at SwiftTestingProbe.swift:90:44: Expectation failed: 1 == 2
+━ Test knownMatching() recorded a known issue at SwiftTestingProbe.swift:103:25: Issue recorded
+◇ Suite "Basics" started.
+◇ Suite Attachments started.
+◇ Suite Confirmations started.
+◇ Suite KnownIssues started.
+◇ Suite Parameterized started.
+◇ Suite Scoped started.
+◇ Suite Serialized started.
+◇ Test attachAndFail() started.
+◇ Test attachText() started.
+◇ Test cartesian(s:n:) started.
 ◇ Test case passing 1 argument f → flavor chocolate to flavors(f:) started.
 ◇ Test case passing 1 argument f → flavor mint to flavors(f:) started.
 ◇ Test case passing 1 argument f → flavor vanilla to flavors(f:) started.
@@ -443,65 +373,142 @@ Test.current: currentTest()⎙ Attached 'bytes.bin' to attachAndFail().
 ◇ Test case passing 2 arguments s → "b", n → 2 to cartesian(s:n:) started.
 ◇ Test case passing 2 arguments s → "x", n → 10 to zipped(s:n:) started.
 ◇ Test case passing 2 arguments s → "y", n → 20 to zipped(s:n:) started.
-✔ Test attachText() passed after <T> seconds.
-✔ Test conditionallyOn() passed after <T> seconds.
-✔ Test confirmed() passed after <T> seconds.
-✔ Test currentTest() passed after <T> seconds.
-✔ Test knownIntermittent() passed after <T> seconds.
-✔ Test passes() passed after <T> seconds.
-✔ Test tagged() passed after <T> seconds.
-✘ Test attachAndFail() failed after <T> seconds with 1 issue.
+◇ Test even(n:) started.
+◇ Test flavors(f:) started.
+◇ Test freeFunction() started.
+◇ Test freeFunctionFails() started.
+◇ Test known() started.
+◇ Test knownIntermittent() started.
+◇ Test knownMatching() started.
+◇ Test knownNotRecorded() started.
+◇ Test knownThrown() started.
+◇ Test zipped(s:n:) started.
 ✘ Test cartesian(s:n:) recorded an issue with 2 arguments s → "b", n → 2 at SwiftTestingProbe.swift:83:78: Expectation failed: !(s == "b" && n == 2)
 ✘ Test even(n:) recorded an issue with 1 argument n → 1 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
 ✘ Test even(n:) recorded an issue with 1 argument n → 3 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
-✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
-✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
+✘ Test freeFunctionFails() recorded an issue at SwiftTestingProbe.swift:155:34: Expectation failed: ProbeLogic.ratio(1, 0) == 0
+✘ Test knownMatching() recorded an issue at SwiftTestingProbe.swift:104:25: Issue recorded
+✘ Test knownNotRecorded() recorded an issue at SwiftTestingProbe.swift:99:23: Known issue was not recorded
+✘ Test zipped(s:n:) recorded an issue with 2 arguments s → "y", n → 20 at SwiftTestingProbe.swift:85:82: Expectation failed: n == 10
+⎙ Attached 'note.txt' to attachText().
+↳   .mint → flavor mint
+↳   f → flavor mint
+↳ f != .mint → false
+━ Test knownThrown() recorded a known issue at SwiftTestingProbe.swift:93:24: Caught error: ProbeError(code: 31)
+◇ Test neverConfirmed() started.
 ✘ Test flavors(f:) recorded an issue with 1 argument f → flavor mint at SwiftTestingProbe.swift:81:65: Expectation failed: f != .mint
+⎙ Attached 'bytes.bin' to attachAndFail().
+↳ called once, wanted three
+↳ fails with an attachment
+↳ must not happen
+━ Test known() passed after <T> seconds with 1 known issue.
+━ Test knownThrown() passed after <T> seconds with 1 known issue.
+◇ Test "A display name" started.
+◇ Test asyncPasses() started.
+◇ Test conditionallyOn() started.
+◇ Test confirmed() started.
+◇ Test currentTest() started.
+◇ Test expectThrows() started.
+◇ Test first() started.
+◇ Test insideScope() started.
+◇ Test issueRecord() started.
+◇ Test passes() started.
+◇ Test requireBool() started.
+◇ Test requireFails() started.
+◇ Test throwsError() started.
+◇ Test underConfirmed() started.
+◇ Test withBug() started.
+◇ Test withTimeLimit() started.
+✔ Test attachText() passed after <T> seconds.
+✔ Test freeFunction() passed after <T> seconds.
+✔ Test knownIntermittent() passed after <T> seconds.
+✘ Test attachAndFail() failed after <T> seconds with 1 issue.
+✘ Test attachAndFail() recorded an issue at SwiftTestingProbe.swift:149:21: Issue recorded
+✘ Test cartesian(s:n:) with 4 test cases failed after <T> seconds with 1 issue.
+✘ Test even(n:) with 4 test cases failed after <T> seconds with 2 issues.
+✘ Test flavors(f:) with 3 test cases failed after <T> seconds with 1 issue.
 ✘ Test freeFunctionFails() failed after <T> seconds with 1 issue.
-✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
 ✘ Test knownMatching() failed after <T> seconds with 2 issues (including 1 known issue).
 ✘ Test knownNotRecorded() failed after <T> seconds with 1 issue.
-✘ Test neverConfirmed() failed after <T> seconds with 1 issue.
-✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
-✘ Test throwsError() failed after <T> seconds with 1 issue.
-✘ Test underConfirmed() failed after <T> seconds with 1 issue.
-✘ Test zipped(s:n:) recorded an issue with 2 arguments s → "y", n → 20 at SwiftTestingProbe.swift:85:82: Expectation failed: n == 10
-serialized first✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
-↳   o → nil
-↳ o != nil → false
-
+✘ Test neverConfirmed() recorded an issue at SwiftTestingProbe.swift:119:27: Confirmation was confirmed 1 time, but expected to be confirmed 0 times
+✘ Test underConfirmed() recorded an issue at SwiftTestingProbe.swift:116:27: Confirmation was confirmed 1 time, but expected to be confirmed 3 times
+✘ Test zipped(s:n:) with 2 test cases failed after <T> seconds with 1 issue.
+➜ Test disabled() skipped: "not today"
+​serialized first
+◇ Test expectFails() started.
+Test.current: currentTest()
+↳   ProbeError → <not evaluated>
+↳   ProbeLogic.words("a b c").count → 3
+↳   a + b → 5
+↳   self → <not evaluated>
+↳ 1 > 2 → false
+↳ ProbeError.self → <not evaluated>
+↳ ProbeLogic.words("a b c").count == 2 → false
+↳ a + b == 6 → false
+↳ o → nil
+↳ recorded error
+↳ recorded issue
+↳ required comparison
+↳ words count
+◇ Test tagged() started.
 ✔ Suite Scoped passed after <T> seconds.
 ✔ Test "A display name" passed after <T> seconds.
 ✔ Test asyncPasses() passed after <T> seconds.
+✔ Test conditionallyOn() passed after <T> seconds.
+✔ Test confirmed() passed after <T> seconds.
+✔ Test currentTest() passed after <T> seconds.
 ✔ Test first() passed after <T> seconds.
 ✔ Test insideScope() passed after <T> seconds.
+✔ Test passes() passed after <T> seconds.
+✔ Test tagged() passed after <T> seconds.
 ✔ Test withBug() passed after <T> seconds.
-✔ Test withTimeLimit() passed after <T> seconds.
 ✘ Suite Attachments failed after <T> seconds with 1 issue.
-✘ Suite Confirmations failed after <T> seconds with 2 issues.
 ✘ Suite KnownIssues failed after <T> seconds with 5 issues (including 3 known issues).
-✘ Test cartesian(s:n:) with 4 test cases failed after <T> seconds with 1 issue.
-✘ Test even(n:) with 4 test cases failed after <T> seconds with 2 issues.
-✘ Test expectFails() failed after <T> seconds with 5 issues.
-✘ Test expectThrows() failed after <T> seconds with 2 issues.
-✘ Test flavors(f:) with 3 test cases failed after <T> seconds with 1 issue.
-✘ Test issueRecord() failed after <T> seconds with 2 issues.
-✘ Test requireBool() failed after <T> seconds with 1 issue.
-✘ Test requireFails() failed after <T> seconds with 1 issue.
-✘ Test zipped(s:n:) with 2 test cases failed after <T> seconds with 1 issue.
-scope ends: Scoped
-◇ Test second() started.
-✘ Suite "Basics" failed after <T> seconds with 12 issues.
 ✘ Suite Parameterized failed after <T> seconds with 5 issues.
-serialized second
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
+✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
+✘ Test issueRecord() failed after <T> seconds with 2 issues.
+✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
+✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
+✘ Test neverConfirmed() failed after <T> seconds with 1 issue.
+✘ Test requireBool() failed after <T> seconds with 1 issue.
+✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
+✘ Test requireFails() failed after <T> seconds with 1 issue.
+✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
+✘ Test throwsError() failed after <T> seconds with 1 issue.
+✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
+✘ Test underConfirmed() failed after <T> seconds with 1 issue.
+➜ Test conditionallyOff() skipped: "condition false"
+scope ends: Scoped
+↳     x → 1
+↳     x → 1
+↳     y → 2
+↳     y → 3
+↳   Never → <not evaluated>
+↳   self → <not evaluated>
+↳ Never.self → <not evaluated>
+↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false
+◇ Test second() started.
+✔ Test withTimeLimit() passed after <T> seconds.
+✘ Suite Confirmations failed after <T> seconds with 2 issues.
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
+✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
+serialized second✘ Test expectThrows() failed after <T> seconds with 2 issues.
+
+↳   o → nil
+↳ [1, 2, 3].contains(4) → false
+↳ o != nil → false
 ◇ Suite Nested started.
 ◇ Test inner() started.
 ✔ Suite Nested passed after <T> seconds.
 ✔ Suite Serialized passed after <T> seconds.
 ✔ Test inner() passed after <T> seconds.
 ✔ Test second() passed after <T> seconds.
+✘ Suite "Basics" failed after <T> seconds with 12 issues.
+✘ Test expectFails() failed after <T> seconds with 5 issues.
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
 ✘ Test run with 36 tests in 8 suites failed after <T> seconds with 26 issues (including 3 known issues).
 
 Test session results, code coverage, and logs:

@@ -1,7 +1,7 @@
 {
  "coveredLines": 229,
- "executableLines": 941,
- "lineCoverage": 0.24335812964930925,
+ "executableLines": 946,
+ "lineCoverage": 0.24207188160676532,
  "targets": [
   {
    "buildProductPath": "<DD>/Build/Products/Debug-appletvsimulator/Probe.app/Probe",
@@ -530,420 +530,11 @@
   {
    "buildProductPath": "<DD>/Build/Products/Debug-appletvsimulator/Probe.app/PlugIns/ProbeTests.xctest/ProbeTests",
    "coveredLines": 0,
-   "executableLines": 623,
+   "executableLines": 628,
    "files": [
     {
      "coveredLines": 0,
-     "executableLines": 107,
-     "functions": [
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 16,
-       "name": "Flavor.testDescription.getter"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 23,
-       "name": "BasicsSuite.passes()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 25,
-       "name": "BasicsSuite.named()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 9,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 27,
-       "name": "BasicsSuite.expectFails()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 5,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 37,
-       "name": "BasicsSuite.requireFails()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 43,
-       "name": "BasicsSuite.requireBool()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 6,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 47,
-       "name": "BasicsSuite.expectThrows()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 54,
-       "name": "BasicsSuite.throwsError()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 4,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 56,
-       "name": "BasicsSuite.issueRecord()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 61,
-       "name": "BasicsSuite.disabled()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 63,
-       "name": "BasicsSuite.conditionallyOff()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 65,
-       "name": "BasicsSuite.conditionallyOn()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 67,
-       "name": "BasicsSuite.withBug()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 69,
-       "name": "BasicsSuite.withTimeLimit()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 71,
-       "name": "BasicsSuite.tagged()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 73,
-       "name": "BasicsSuite.asyncPasses()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 73,
-       "name": "closure #1 in BasicsSuite.asyncPasses()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 75,
-       "name": "BasicsSuite.currentTest()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 75,
-       "name": "implicit closure #1 in BasicsSuite.currentTest()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 79,
-       "name": "Parameterized.even(n:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 81,
-       "name": "Parameterized.flavors(f:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 83,
-       "name": "Parameterized.cartesian(s:n:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 85,
-       "name": "Parameterized.zipped(s:n:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 89,
-       "name": "KnownIssues.known()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 90,
-       "name": "closure #1 in KnownIssues.known()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 92,
-       "name": "KnownIssues.knownThrown()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 93,
-       "name": "closure #1 in KnownIssues.knownThrown()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 95,
-       "name": "KnownIssues.knownIntermittent()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 96,
-       "name": "closure #1 in KnownIssues.knownIntermittent()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 98,
-       "name": "KnownIssues.knownNotRecorded()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 99,
-       "name": "closure #1 in KnownIssues.knownNotRecorded()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 8,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 101,
-       "name": "KnownIssues.knownMatching()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 4,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 102,
-       "name": "closure #1 in KnownIssues.knownMatching()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 105,
-       "name": "closure #2 in KnownIssues.knownMatching()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 106,
-       "name": "closure #1 in closure #2 in KnownIssues.knownMatching()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 112,
-       "name": "Confirmations.confirmed()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 113,
-       "name": "closure #1 in Confirmations.confirmed()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 115,
-       "name": "Confirmations.underConfirmed()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 116,
-       "name": "closure #1 in Confirmations.underConfirmed()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 118,
-       "name": "Confirmations.neverConfirmed()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 119,
-       "name": "closure #1 in Confirmations.neverConfirmed()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 124,
-       "name": "Serialized.first()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 125,
-       "name": "Serialized.second()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 127,
-       "name": "Serialized.Nested.inner()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 5,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 132,
-       "name": "LogScope.provideScope(for:testCase:performing:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 140,
-       "name": "Scoped.insideScope()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 144,
-       "name": "Attachments.attachText()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 4,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 147,
-       "name": "Attachments.attachAndFail()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 153,
-       "name": "freeFunction()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 155,
-       "name": "freeFunctionFails()"
-      }
-     ],
-     "lineCoverage": 0,
-     "name": "SwiftTestingProbe.swift",
-     "path": "<SRC>/ProbeTests/SwiftTestingProbe.swift"
-    },
-    {
-     "coveredLines": 0,
-     "executableLines": 516,
+     "executableLines": 521,
      "functions": [
       {
        "coveredLines": 0,
@@ -2475,7 +2066,7 @@
       },
       {
        "coveredLines": 0,
-       "executableLines": 14,
+       "executableLines": 18,
        "executionCount": 0,
        "lineCoverage": 0,
        "lineNumber": 386,
@@ -2510,7 +2101,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 398,
+       "lineNumber": 399,
        "name": "implicit closure #2 in EnvironmentTests.testEnvironment()"
       },
       {
@@ -2518,7 +2109,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 398,
+       "lineNumber": 402,
        "name": "implicit closure #3 in EnvironmentTests.testEnvironment()"
       },
       {
@@ -2526,7 +2117,15 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 404,
+       "lineNumber": 402,
+       "name": "implicit closure #4 in EnvironmentTests.testEnvironment()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 408,
        "name": "GatedTests.mode.getter"
       },
       {
@@ -2534,7 +2133,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 404,
+       "lineNumber": 408,
        "name": "implicit closure #1 in GatedTests.mode.getter"
       },
       {
@@ -2542,7 +2141,7 @@
        "executableLines": 6,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 405,
+       "lineNumber": 409,
        "name": "GatedTests.testCrash()"
       },
       {
@@ -2550,7 +2149,7 @@
        "executableLines": 3,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 411,
+       "lineNumber": 415,
        "name": "GatedTests.testFatalError()"
       },
       {
@@ -2558,7 +2157,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 412,
+       "lineNumber": 416,
        "name": "implicit closure #1 in GatedTests.testFatalError()"
       },
       {
@@ -2566,7 +2165,7 @@
        "executableLines": 3,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 414,
+       "lineNumber": 418,
        "name": "GatedTests.testHang()"
       },
       {
@@ -2574,7 +2173,7 @@
        "executableLines": 4,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 418,
+       "lineNumber": 422,
        "name": "GatedTests.testFlaky()"
       },
       {
@@ -2582,7 +2181,7 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 420,
+       "lineNumber": 424,
        "name": "implicit closure #1 in GatedTests.testFlaky()"
       },
       {
@@ -2590,13 +2189,422 @@
        "executableLines": 1,
        "executionCount": 0,
        "lineCoverage": 0,
-       "lineNumber": 422,
+       "lineNumber": 426,
        "name": "GatedTests.testAfterGated()"
       }
      ],
      "lineCoverage": 0,
      "name": "XCTestAPIProbe.swift",
      "path": "<SRC>/ProbeTests/XCTestAPIProbe.swift"
+    },
+    {
+     "coveredLines": 0,
+     "executableLines": 107,
+     "functions": [
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 16,
+       "name": "Flavor.testDescription.getter"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 23,
+       "name": "BasicsSuite.passes()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 25,
+       "name": "BasicsSuite.named()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 9,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 27,
+       "name": "BasicsSuite.expectFails()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 5,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 37,
+       "name": "BasicsSuite.requireFails()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 43,
+       "name": "BasicsSuite.requireBool()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 6,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 47,
+       "name": "BasicsSuite.expectThrows()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 54,
+       "name": "BasicsSuite.throwsError()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 4,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 56,
+       "name": "BasicsSuite.issueRecord()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 61,
+       "name": "BasicsSuite.disabled()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 63,
+       "name": "BasicsSuite.conditionallyOff()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 65,
+       "name": "BasicsSuite.conditionallyOn()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 67,
+       "name": "BasicsSuite.withBug()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 69,
+       "name": "BasicsSuite.withTimeLimit()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 71,
+       "name": "BasicsSuite.tagged()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 73,
+       "name": "BasicsSuite.asyncPasses()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 73,
+       "name": "closure #1 in BasicsSuite.asyncPasses()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 75,
+       "name": "BasicsSuite.currentTest()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 75,
+       "name": "implicit closure #1 in BasicsSuite.currentTest()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 79,
+       "name": "Parameterized.even(n:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 81,
+       "name": "Parameterized.flavors(f:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 83,
+       "name": "Parameterized.cartesian(s:n:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 85,
+       "name": "Parameterized.zipped(s:n:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 89,
+       "name": "KnownIssues.known()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 90,
+       "name": "closure #1 in KnownIssues.known()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 92,
+       "name": "KnownIssues.knownThrown()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 93,
+       "name": "closure #1 in KnownIssues.knownThrown()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 95,
+       "name": "KnownIssues.knownIntermittent()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 96,
+       "name": "closure #1 in KnownIssues.knownIntermittent()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 98,
+       "name": "KnownIssues.knownNotRecorded()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 99,
+       "name": "closure #1 in KnownIssues.knownNotRecorded()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 8,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 101,
+       "name": "KnownIssues.knownMatching()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 4,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 102,
+       "name": "closure #1 in KnownIssues.knownMatching()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 105,
+       "name": "closure #2 in KnownIssues.knownMatching()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 106,
+       "name": "closure #1 in closure #2 in KnownIssues.knownMatching()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 112,
+       "name": "Confirmations.confirmed()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 113,
+       "name": "closure #1 in Confirmations.confirmed()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 115,
+       "name": "Confirmations.underConfirmed()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 116,
+       "name": "closure #1 in Confirmations.underConfirmed()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 118,
+       "name": "Confirmations.neverConfirmed()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 119,
+       "name": "closure #1 in Confirmations.neverConfirmed()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 124,
+       "name": "Serialized.first()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 125,
+       "name": "Serialized.second()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 127,
+       "name": "Serialized.Nested.inner()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 5,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 132,
+       "name": "LogScope.provideScope(for:testCase:performing:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 140,
+       "name": "Scoped.insideScope()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 144,
+       "name": "Attachments.attachText()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 4,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 147,
+       "name": "Attachments.attachAndFail()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 153,
+       "name": "freeFunction()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 155,
+       "name": "freeFunctionFails()"
+      }
+     ],
+     "lineCoverage": 0,
+     "name": "SwiftTestingProbe.swift",
+     "path": "<SRC>/ProbeTests/SwiftTestingProbe.swift"
     }
    ],
    "lineCoverage": 0,
@@ -2808,7 +2816,7 @@
        "executableLines": 4,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 102,
+       "lineNumber": 104,
        "name": "UIQueryTests.testMultipleMatchesFails()"
       },
       {
@@ -2816,7 +2824,7 @@
        "executableLines": 8,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 107,
+       "lineNumber": 109,
        "name": "UIQueryTests.testWaits()"
       },
       {
@@ -2824,7 +2832,7 @@
        "executableLines": 1,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 109,
+       "lineNumber": 111,
        "name": "implicit closure #1 in UIQueryTests.testWaits()"
       },
       {
@@ -2832,7 +2840,7 @@
        "executableLines": 1,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 117,
+       "lineNumber": 119,
        "name": "implicit closure #2 in UIQueryTests.testWaits()"
       },
       {
@@ -2840,7 +2848,7 @@
        "executableLines": 4,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 120,
+       "lineNumber": 122,
        "name": "UIQueryTests.testWaitFails()"
       },
       {
@@ -2848,7 +2856,7 @@
        "executableLines": 1,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 122,
+       "lineNumber": 124,
        "name": "implicit closure #1 in UIQueryTests.testWaitFails()"
       },
       {
@@ -2856,7 +2864,7 @@
        "executableLines": 1,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 122,
+       "lineNumber": 124,
        "name": "implicit closure #2 in UIQueryTests.testWaitFails()"
       },
       {
@@ -2864,7 +2872,7 @@
        "executableLines": 13,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 271,
+       "lineNumber": 273,
        "name": "UIDeviceTests.testScreenshots()"
       },
       {
@@ -2872,7 +2880,7 @@
        "executableLines": 1,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 273,
+       "lineNumber": 275,
        "name": "implicit closure #1 in UIDeviceTests.testScreenshots()"
       },
       {
@@ -2880,7 +2888,7 @@
        "executableLines": 5,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 308,
+       "lineNumber": 310,
        "name": "UIDeviceTests.testAccessibilityAudit()"
       },
       {
@@ -2888,7 +2896,7 @@
        "executableLines": 1,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 310,
+       "lineNumber": 312,
        "name": "implicit closure #1 in UIDeviceTests.testAccessibilityAudit()"
       },
       {
@@ -2896,7 +2904,7 @@
        "executableLines": 8,
        "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 317,
+       "lineNumber": 319,
        "name": "UITVTests.testRemote()"
       }
      ],

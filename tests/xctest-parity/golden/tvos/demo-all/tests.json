@@ -123,6 +123,15 @@
       {
        "children": [
         {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "completesQuickly()",
+         "nodeIdentifier": "LateSwiftTests/completesQuickly()",
+         "nodeIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/completesQuickly()",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        },
+        {
          "children": [
           {
            "name": "Issue recorded: intentional late failure",
@@ -140,15 +149,6 @@
          "nodeIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
          "nodeType": "Test Case",
          "result": "Failed"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "completesQuickly()",
-         "nodeIdentifier": "LateSwiftTests/completesQuickly()",
-         "nodeIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/completesQuickly()",
-         "nodeType": "Test Case",
-         "result": "Passed"
         }
        ],
        "name": "LateSwiftTests",

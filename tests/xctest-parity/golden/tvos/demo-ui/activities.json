@@ -106,15 +106,15 @@
           "title": "Checking existence of `\"noSuchButton\" Button`"
          },
          {
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Debug description for `\"noSuchButton\" Button`"
+         },
+         {
           "activityType": "com.apple.dt.xctest.activity-type.internal",
           "isAssociatedWithFailure": false,
           "startTime": "<T>",
           "title": "Capturing element debug description"
-         },
-         {
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Debug description for `\"noSuchButton\" Button`"
          }
         ],
         "isAssociatedWithFailure": false,
@@ -140,15 +140,15 @@
           "title": "Checking existence of `\"noSuchButton\" Button`"
          },
          {
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Debug description for `\"noSuchButton\" Button`"
-         },
-         {
           "activityType": "com.apple.dt.xctest.activity-type.internal",
           "isAssociatedWithFailure": false,
           "startTime": "<T>",
           "title": "Capturing element debug description"
+         },
+         {
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Debug description for `\"noSuchButton\" Button`"
          }
         ],
         "isAssociatedWithFailure": false,

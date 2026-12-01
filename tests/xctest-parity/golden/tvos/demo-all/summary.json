@@ -42,7 +42,7 @@
   {
    "failureText": "Issue recorded: intentional late failure",
    "targetName": "XCTestDemoTests",
-   "testIdentifier": 8,
+   "testIdentifier": 9,
    "testIdentifierString": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
    "testIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
    "testName": "failsAfterTwentyFiveSeconds()"

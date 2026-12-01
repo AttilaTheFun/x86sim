@@ -4,7 +4,6 @@ Command line invocation:
 Writing result bundle at path:
 	<W>/R.xcresult
 
-<DATE> XCTestDemo[<PID>:<TID>] [SceneConfiguration] Info.plist defined no configurations for UIWindowSceneSessionRoleApplication (looking for configuration named "Default Configuration")
 Test Suite 'Selected tests' started at <DATE>.
 Test Suite 'XCTestDemoTests.xctest' started at <DATE>.
 Test Suite 'CalcTests' started at <DATE>.

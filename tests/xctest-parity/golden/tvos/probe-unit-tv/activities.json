@@ -2909,10 +2909,10 @@
     "activities": [],
     "arguments": [
      {
-      "value": "\"a\""
+      "value": "\"b\""
      },
      {
-      "value": "2"
+      "value": "1"
      }
     ],
     "device": {
@@ -2969,10 +2969,10 @@
     "activities": [],
     "arguments": [
      {
-      "value": "\"b\""
+      "value": "\"a\""
      },
      {
-      "value": "1"
+      "value": "2"
      }
     ],
     "device": {
@@ -2997,6 +2997,39 @@
   "testName": "even(n:)",
   "testRuns": [
    {
+    "activities": [
+     {
+      "childActivities": [
+       {
+        "isAssociatedWithFailure": false,
+        "title": "Parameterized.even(n:)"
+       }
+      ],
+      "isAssociatedWithFailure": true,
+      "startTime": "<T>",
+      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
+     }
+    ],
+    "arguments": [
+     {
+      "value": "1"
+     }
+    ],
+    "device": {
+     "architecture": "arm64",
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-tv",
+     "modelName": "Apple TV 4K (3rd generation)",
+     "osBuildNumber": "24K150",
+     "osVersion": "27.2",
+     "platform": "tvOS Simulator"
+    },
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   },
+   {
     "activities": [],
     "arguments": [
      {
@@ -3018,22 +3051,10 @@
     }
    },
    {
-    "activities": [
-     {
-      "childActivities": [
-       {
-        "isAssociatedWithFailure": false,
-        "title": "Parameterized.even(n:)"
-       }
-      ],
-      "isAssociatedWithFailure": true,
-      "startTime": "<T>",
-      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
-     }
-    ],
+    "activities": [],
     "arguments": [
      {
-      "value": "1"
+      "value": "4"
      }
     ],
     "device": {
@@ -3082,27 +3103,6 @@
      "configurationId": "1",
      "configurationName": "Test Scheme Action"
     }
-   },
-   {
-    "activities": [],
-    "arguments": [
-     {
-      "value": "4"
-     }
-    ],
-    "device": {
-     "architecture": "arm64",
-     "deviceId": "<VAR>",
-     "deviceName": "xctp-tv",
-     "modelName": "Apple TV 4K (3rd generation)",
-     "osBuildNumber": "24K150",
-     "osVersion": "27.2",
-     "platform": "tvOS Simulator"
-    },
-    "testPlanConfiguration": {
-     "configurationId": "1",
-     "configurationName": "Test Scheme Action"
-    }
    }
   ]
  },
@@ -3112,10 +3112,22 @@
   "testName": "flavors(f:)",
   "testRuns": [
    {
-    "activities": [],
+    "activities": [
+     {
+      "childActivities": [
+       {
+        "isAssociatedWithFailure": false,
+        "title": "Parameterized.flavors(f:)"
+       }
+      ],
+      "isAssociatedWithFailure": true,
+      "startTime": "<T>",
+      "title": "Expectation failed: f != .mint\nf → flavor mint\n.mint → flavor mint"
+     }
+    ],
     "arguments": [
      {
-      "value": "flavor chocolate"
+      "value": "flavor mint"
      }
     ],
     "device": {
@@ -3154,22 +3166,10 @@
     }
    },
    {
-    "activities": [
-     {
-      "childActivities": [
-       {
-        "isAssociatedWithFailure": false,
-        "title": "Parameterized.flavors(f:)"
-       }
-      ],
-      "isAssociatedWithFailure": true,
-      "startTime": "<T>",
-      "title": "Expectation failed: f != .mint\nf → flavor mint\n.mint → flavor mint"
-     }
-    ],
+    "activities": [],
     "arguments": [
      {
-      "value": "flavor mint"
+      "value": "flavor chocolate"
      }
     ],
     "device": {

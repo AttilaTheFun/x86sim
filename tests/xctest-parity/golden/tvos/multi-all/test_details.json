@@ -2494,10 +2494,10 @@
  "test://com.apple.xcode/Multi/GammaTests/positive(x:)": {
   "arguments": [
    {
-    "value": "0"
+    "value": "1"
    },
    {
-    "value": "1"
+    "value": "0"
    }
   ],
   "devices": [
