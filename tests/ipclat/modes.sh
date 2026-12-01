@@ -5,6 +5,7 @@ IPCLAT_MODES=(
 	"mach $([ $q = 1 ] && echo 200 || echo 1000) 0 90"
 	"mach $([ $q = 1 ] && echo 50 || echo 200) 20 90"
 	"machx $([ $q = 1 ] && echo 50 || echo 200) 20 90"
+	"machool $([ $q = 1 ] && echo 50 || echo 200) 20 90"
 	"xpc $([ $q = 1 ] && echo 50 || echo 200) 20 90"
 	"nsxpc $([ $q = 1 ] && echo 50 || echo 200) 20 90"
 	"connect $([ $q = 1 ] && echo 20 || echo 50) 20 90"

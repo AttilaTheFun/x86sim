@@ -6,6 +6,7 @@
 // Modes:
 //   mach      raw mach_msg round trip to a thread of this process (send + wait for the send-once reply)
 //   machx     raw mach_msg round trip to the serve process
+//   machool   machx with an out-of-line buffer each way (QS / RS bytes, default 64 / 256)
 //   xpc       xpc_connection_send_message_with_reply_sync to the serve process
 //   nsxpc     NSXPCConnection synchronous proxy call to the serve process
 //   connect   a new xpc connection + its first reply per sample (server running)
@@ -55,7 +56,23 @@ static void report(const char* mode, const char* series, double* v, int n) {
 // ---- raw mach
 typedef struct { mach_msg_header_t h; uint64_t t_send, t_srv_rcv, t_srv_send; uint32_t op; } pmsg_t;
 typedef struct { pmsg_t m; mach_msg_max_trailer_t tr; } prcv_t;
-enum { OP_PING = 0, OP_EXIT = 1 };
+enum { OP_PING = 0, OP_EXIT = 1, OP_OOL = 2 };
+// machool: a request and its reply each carry one out-of-line buffer (deallocated by the sender, as MIG's [dealloc]
+// data does), e.g. SCDynamicStore's configget: the key goes out, the value comes back as serialized XML
+typedef struct { mach_msg_header_t h; mach_msg_body_t b; mach_msg_ool_descriptor_t d;
+	uint64_t t_send, t_srv_rcv, t_srv_send; uint32_t op, rsize; } omsg_t;
+typedef struct { omsg_t m; mach_msg_max_trailer_t tr; } orcv_t;
+static void* ool_buf(size_t n) {
+	vm_address_t a = 0;
+	if (vm_allocate(mach_task_self(), &a, n, VM_FLAGS_ANYWHERE)) return NULL;
+	memset((void*)a, 'x', n);
+	return (void*)a;
+}
+static void ool_fill(omsg_t* m, void* buf, size_t n) {
+	m->h.msgh_bits |= MACH_MSGH_BITS_COMPLEX; m->b.msgh_descriptor_count = 1;
+	m->d.address = buf; m->d.size = (mach_msg_size_t)n; m->d.deallocate = TRUE;
+	m->d.copy = MACH_MSG_VIRTUAL_COPY; m->d.type = MACH_MSG_OOL_DESCRIPTOR;
+}
 
 static mach_port_t mkport(void) {
 	mach_port_t p = MACH_PORT_NULL;
@@ -65,10 +82,24 @@ static mach_port_t mkport(void) {
 }
 static void mach_serve(mach_port_t p) {
 	for (;;) {
+		union { prcv_t p; orcv_t o; } u;
 		prcv_t r;
-		if (mach_msg(&r.m.h, MACH_RCV_MSG, 0, sizeof r, p, 0, 0) != KERN_SUCCESS) continue;
+		if (mach_msg(&u.p.m.h, MACH_RCV_MSG, 0, sizeof u, p, 0, 0) != KERN_SUCCESS) continue;
 		uint64_t t = now();
-		if (!MACH_PORT_VALID(r.m.h.msgh_remote_port)) continue;
+		if (!MACH_PORT_VALID(u.p.m.h.msgh_remote_port)) continue;
+		if (u.p.m.h.msgh_bits & MACH_MSGH_BITS_COMPLEX) {
+			orcv_t* o = &u.o;
+			if (o->m.b.msgh_descriptor_count == 1 && o->m.d.address)
+				vm_deallocate(mach_task_self(), (vm_address_t)o->m.d.address, o->m.d.size);
+			omsg_t m = o->m; uint32_t rs = o->m.rsize;
+			m.h.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_MOVE_SEND_ONCE, 0);
+			m.h.msgh_size = sizeof m; m.h.msgh_local_port = MACH_PORT_NULL; m.h.msgh_id++;
+			ool_fill(&m, ool_buf(rs), rs);
+			m.t_srv_rcv = t; m.t_srv_send = now();
+			mach_msg(&m.h, MACH_SEND_MSG, sizeof m, 0, 0, 0, 0);
+			continue;
+		}
+		r = u.p;
 		pmsg_t m = r.m;
 		m.h.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_MOVE_SEND_ONCE, 0);
 		m.h.msgh_size = sizeof m; m.h.msgh_local_port = MACH_PORT_NULL; m.h.msgh_id++;
@@ -87,6 +118,24 @@ static int mach_rt(mach_port_t dst, mach_port_t reply, double* rt, double* req, 
 	if (mach_msg(&m.h, MACH_SEND_MSG, sizeof m, 0, 0, 0, 0)) return -1;
 	prcv_t r;
 	if (mach_msg(&r.m.h, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof r, reply, 10000, 0)) return -1;
+	uint64_t t1 = now();
+	*rt = us(t1 - t0); *req = us(r.m.t_srv_rcv - t0); *rep = us(t1 - r.m.t_srv_send);
+	return 0;
+}
+
+// one round trip with an out-of-line buffer each way (QS bytes out, RS back; the client frees what it got)
+static int mach_ool_rt(mach_port_t dst, mach_port_t reply, size_t qs, size_t rs, double* rt, double* req, double* rep) {
+	omsg_t m = {0};
+	m.h.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND_ONCE);
+	m.h.msgh_size = sizeof m; m.h.msgh_remote_port = dst; m.h.msgh_local_port = reply; m.h.msgh_id = 0x1000;
+	m.op = OP_OOL; m.rsize = (uint32_t)rs;
+	uint64_t t0 = now(); m.t_send = t0;
+	ool_fill(&m, ool_buf(qs), qs);
+	if (mach_msg(&m.h, MACH_SEND_MSG, sizeof m, 0, 0, 0, 0)) return -1;
+	orcv_t r;
+	if (mach_msg(&r.m.h, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof r, reply, 10000, 0)) return -1;
+	if ((r.m.h.msgh_bits & MACH_MSGH_BITS_COMPLEX) && r.m.d.address)
+		vm_deallocate(mach_task_self(), (vm_address_t)r.m.d.address, r.m.d.size);
 	uint64_t t1 = now();
 	*rt = us(t1 - t0); *req = us(r.m.t_srv_rcv - t0); *rep = us(t1 - r.m.t_srv_send);
 	return 0;
@@ -215,6 +264,8 @@ static void run_series(const char* mode, int n, int ms, sample_fn f, void* ctx, 
 
 typedef struct { mach_port_t dst, reply; } machctx;
 static int s_mach(void* c, double* a, double* b, double* d) { machctx* m = c; return mach_rt(m->dst, m->reply, a, b, d); }
+static size_t ool_qs = 64, ool_rs = 256;
+static int s_mach_ool(void* c, double* a, double* b, double* d) { machctx* m = c; return mach_ool_rt(m->dst, m->reply, ool_qs, ool_rs, a, b, d); }
 
 static int xpc_rt(xpc_connection_t c, uint64_t op, double* rt, double* req, double* rep) {
 	xpc_object_t m = xpc_dictionary_create(NULL, NULL, 0);
@@ -353,6 +404,15 @@ int main(int argc, char** argv) {
 			kern_return_t k = peer.pid ? (m.dst = peer.mach, 0) : bootstrap_look_up(bootstrap_port, SVC ".mach", &m.dst);
 			if (k) { printf("machx: look-up failed %d (job not loaded?)\n", k); return 1; }
 			run_series("machx", n, ms, s_mach, &m, 3);
+		} else if (!strcmp(mode, "machool")) {
+			// machool N MS [QS RS]: request / reply out-of-line sizes (default 64 / 256 bytes, as a configget)
+			if (argc > 4) ool_qs = strtoul(argv[4], NULL, 0);
+			if (argc > 5) ool_rs = strtoul(argv[5], NULL, 0);
+			machctx m = { MACH_PORT_NULL, mkport() };
+			need_peer();
+			kern_return_t k = peer.pid ? (m.dst = peer.mach, 0) : bootstrap_look_up(bootstrap_port, SVC ".mach", &m.dst);
+			if (k) { printf("machool: look-up failed %d (job not loaded?)\n", k); return 1; }
+			run_series("machool", n, ms, s_mach_ool, &m, 3);
 		} else if (!strcmp(mode, "xpc")) {
 			need_peer();
 			xpc_connection_t c = xconn();
@@ -397,7 +457,7 @@ int main(int argc, char** argv) {
 		} else if (!strcmp(mode, "sys")) {
 			return sysprobe(n, ms);
 		} else {
-			fprintf(stderr, "usage: ipclat serve | mach|machx|xpc|nsxpc|connect|spawn|ondemand|send|qlimit|oslog|localtime|notifycheck|sys [N] [MS]\n");
+			fprintf(stderr, "usage: ipclat serve | mach|machx|machool|xpc|nsxpc|connect|spawn|ondemand|send|qlimit|oslog|localtime|notifycheck|sys [N] [MS]\n");
 			return 2;
 		}
 	}
