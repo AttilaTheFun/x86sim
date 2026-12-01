@@ -23,7 +23,6 @@ pub async fn save_hub(b: Value) {
 pub fn Settings() -> Element {
     let h = hub();
     let data = use_poll::<Value>(|| Some("/api/hub/settings".into()), 2000);
-    let mut card_w = use_signal(|| None::<f64>);
     let save = move |b: Value| { spawn(async move { save_hub(b).await; data.reload(); }); };
     let upd = move |what: &'static str| { spawn(async move {
         if let Err(e) = api::post(&format!("/api/hub/update/{what}"), json!({})).await { toast_err(e) }
@@ -51,7 +50,6 @@ pub fn Settings() -> Element {
         _ => version.clone(),
     };
     let measuring = v["measuring"] == true;
-    let cw = card_w().unwrap_or(hs["card_w"].as_f64().unwrap_or(250.0));
     rsx! {
         Page {
             PageHeader { title: "Settings" }
@@ -59,11 +57,7 @@ pub fn Settings() -> Element {
                 FormRow { label: "Appearance", tip: "System follows the desktop's light or dark setting",
                     Seg { items: seg_items(&[("system", "System"), ("dark", "Dark"), ("light", "Light")]), value: hs["appearance"].as_str().unwrap_or("system").to_string(), label: "Appearance", onchange: move |a: String| save(json!({"appearance": a})) }
                 }
-                FormRow { label: "Live previews", tip: "Running screens on the Devices page", Switch { checked: hs["thumbnails"] == true, label: "Live previews", onchange: move |b: bool| save(json!({"thumbnails": b})) } }
                 FormRow { label: "Open a device when it starts", Switch { checked: hs["open_on_start"] == true, label: "Open a device when it starts", onchange: move |b: bool| save(json!({"open_on_start": b})) } }
-                FormRow { label: "Card size",
-                    Range { class: "w-48", min: 200.0, max: 360.0, value: cw, label: "Card size", oninput: move |x| card_w.set(Some(x)), onchange: move |x: f64| { card_w.set(None); save(json!({"card_w": x})); } }
-                }
             }
             if local { AccountSection {} } else {
                 Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on", "This machine's browser only" } } }

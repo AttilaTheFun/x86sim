@@ -15,9 +15,10 @@ there: Ctrl+W, Ctrl+T, F5, F11 and the like reach the device. Without one the pa
 The same page works from any browser (`http://127.0.0.1:7380`), over SSH port forwarding, and through a share link.
 Its pages:
 
-- **Devices**: every device as a card with a live screen (or a row), running devices first; search, device type,
-  sort. Click a card to open it; start, stop, restart, add, rename, clone and remove devices from a card's ⋯ menu,
-  or open one in a window of its own. Drop an .app, .ipa or .xcarchive on a running device to install it. A device's
+- **Devices**: search, device type and sort over every device, then one row per device in groups: each pool, Standalone
+  (running, in no pool) and Offline (off, in no pool). A row has the device's state, model and OS, memory, CPU and GPU
+  while it runs, Open, Start or Stop, and a ⋯ menu to restart, open it in a window of its own, rename, clone, erase or
+  remove it. Drop an .app, .ipa or .xcarchive on a running device's row to install it. A device's
   page has its screen and buttons, its feature toggles, memory, CPU and processes, and its logs (copied or saved).
   Its Simulate section sets appearance, text size, Increase Contrast, fidelity and the hardware keyboard, and erases
   or clones the device. Further folds hold Share, Web Inspector, Network (an app's requests), Accessibility, a CPU
@@ -36,15 +37,15 @@ Its pages:
 - **Pre-translate**: build or update the ahead-of-time image for a runtime (picked from a list grouped by platform),
   and see what it takes on disk. While the hub is in use (a page of it open in the last 10 minutes) it keeps the
   images up to date by itself (Options > Automatic off: only when you press Start or Update).
-- **Settings**: appearance (System, Dark or Light), live previews, card size, the Apple Account sign-in
+- **Settings**: appearance (System, Dark or Light), the Apple Account sign-in
   ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account); in this machine's own browser only), updates (AppImage), GPU
   helpers and disk use.
 - **Setup**: the first-run steps, which stay available afterwards as a check of the computer.
 - **Develop**: the app toolchain (see [Building and shipping apps](BUILDING-APPS.md)): what is installed, and
   install / repair for each piece.
 
-The Devices page starts with Pools: each device pool (see [Device pool](#device-pool)), then Standalone, the running
-devices in no pool, each with its state, memory, CPU, GPU, Open and Stop. The cards below are the devices that are off.
+Each device pool (see [Device pool](#device-pool)) is a group of its own, with its actions; a filter that leaves a
+group empty hides it. A watch-only or drive link shows Running and Offline.
 
 The hub has no keyboard shortcuts of its own: the keyboard goes to the device's screen once you click it, and
 otherwise to the browser (Tab, Enter, Esc in dialogs). Closing the window leaves running devices (and the hub)
@@ -148,7 +149,7 @@ Linux as a fixture.
 
 A watch paired with an iPhone (`x86sim pair`, MCP `sim_pair`) shows beside it: in the hub, the iPhone's page has the watch's live screen at its left (touches, the wheel turns the Digital
 Crown, crown and side buttons; its name opens its own page), and the watch's page has the iPhone at its right. Both
-cards in the device list carry a pair badge.
+rows in the device list carry a pair badge.
 
 - **Pairing from the UI**: the device menu (the device page's Pair fold) has Pair with watch (a free watch, or
   New watch: made for the iPhone) / Pair with iPhone, Make active, Together and Unpair; the web page has the same in
