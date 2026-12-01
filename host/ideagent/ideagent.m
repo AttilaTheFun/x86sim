@@ -1,8 +1,8 @@
 // Prototype: Xcode's side of testmanagerd's IDE link, inside the phone, with Apple's own DTX and XCTest classes.
-//   ideagent <testmanagerd unix socket> <session UUID> <XCTestCore path> [<xctestconfiguration>]
+//   ideagent <testmanagerd unix socket> <session UUID> <XCTestCore path> <xctestconfiguration> --pidfile <file>
 // Opens the session and control connections as Xcode does, logs every message testmanagerd / the runner sends (one
-// line each: selector, arguments' descriptions) on stdout, answers _XCT_testRunnerReadyWithCapabilities: with the
-// configuration file and starts the test plan. Reads "authorize <pid>" lines on stdin.
+// line each on stdout, and as JSON in $IDEAGENT_EVENTS), authorizes the runner whose pid the caller writes to <file>,
+// answers _XCT_testRunnerReadyWithCapabilities: with the configuration, starts the test plan, exits when it ends.
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
@@ -10,8 +10,6 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
-#include <spawn.h>
-#include <sys/wait.h>
 
 static void say(NSString *fmt, ...) {
 	va_list ap;
@@ -305,38 +303,8 @@ int main(int argc, char **argv) {
 			if (pid > 0)
 				await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_authorizeTestSessionWithProcessID:"), @(pid)),
 				              @"authorize");
-		} else if (argc > 5) {
-			NSMutableArray *envs = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"XCTestSessionIdentifier=%@", session.UUIDString]];
-			for (int i = 6; i < argc; i++)
-				[envs addObject:@(argv[i])];
-			char **envp = calloc(envs.count + 1, sizeof(char *));
-			for (NSUInteger i = 0; i < envs.count; i++)
-				envp[i] = strdup([envs[i] UTF8String]);
-			pid_t pid = 0;
-			char *rargv[] = {argv[5], NULL};
-			int rc = posix_spawn(&pid, argv[5], NULL, NULL, rargv, envp);
-			say(@"runner spawn rc=%d pid=%d", rc, pid);
-			if (rc == 0)
-				dispatch_async(dispatch_get_global_queue(0, 0), ^{
-					int st = 0;
-					waitpid(pid, &st, 0);
-					say(@"runner ended: status 0x%x (exit %d, signal %d)", st, WIFEXITED(st) ? WEXITSTATUS(st) : -1,
-					    WIFSIGNALED(st) ? WTERMSIG(st) : 0);
-				});
-			if (rc == 0)
-				await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_authorizeTestSessionWithProcessID:"), @(pid)),
-				              @"authorize");
 		}
 
-		dispatch_async(dispatch_get_global_queue(0, 0), ^{
-			char line[256];
-			while (fgets(line, sizeof line, stdin)) {
-				int pid = 0;
-				if (sscanf(line, "authorize %d", &pid) == 1)
-					await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_authorizeTestSessionWithProcessID:"), @(pid)),
-					              @"authorize");
-			}
-		});
 		dispatch_main();
 	}
 }

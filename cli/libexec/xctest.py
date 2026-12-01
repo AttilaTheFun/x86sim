@@ -2380,8 +2380,9 @@ class Runner:
                 self.say("x86sim test: testmanagerd has no socket (TESTMANAGERD_SIM_SOCK): no IDE session")
                 return None
         sid = str(uuid.uuid4()).upper()
-        events = os.path.join(self.work, stem + ".ide.jsonl")
+        events = os.path.join(self.out, stem + ".ide.jsonl")   # (kept beside the results: the work dir goes)
         pidfile = os.path.join(self.work, stem + ".ide.pid")
+        # (spawn's stdout is a device path relative to the data directory: the log goes beside the results afterwards)
         alog = os.path.join(self.work, stem + ".ide.log")
         for f in (events, pidfile):
             try:
@@ -2392,13 +2393,13 @@ class Runner:
         core = os.path.join(self.pdev, "Library/PrivateFrameworks/XCTestCore.framework/XCTestCore")
         fw = ":".join(dv(os.path.join(self.pdev, x)) for x in ("Library/Frameworks", "Library/PrivateFrameworks"))
         self.simctl.check(self.simctl.request(
-            "spawn", path=dv(agent), args=[self._tm_sock, sid, dv(core), dv(config), "--pidfile", dv(pidfile)],
+            "spawn", path=dv(agent), args=[self._tm_sock, sid, dv(core), config if config.startswith(DV) else dv(config), "--pidfile", dv(pidfile)],
             env={"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events)}, stdout=os.path.relpath(alog, self.data)),
             "spawn IDE agent")
         end = time.monotonic() + 30
         while time.monotonic() < end:
             if "ready " in open(alog, errors="replace").read():
-                return {"uuid": sid, "events": events, "pidfile": pidfile}
+                return {"uuid": sid, "events": events, "pidfile": pidfile, "log": alog}
             time.sleep(0.1)
         self.say("x86sim test: the IDE session did not open (%s)" % alog)
         return None
@@ -2969,7 +2970,7 @@ class Runner:
                 if ide:   # (Xcode's IDE session: the configuration comes from the IDE, the runner names the session)
                     env["XCTestSessionIdentifier"] = ide["uuid"]
                     env["XCTestConfigurationFilePath"] = ""
-                    res["ide_events"] = ide["events"]
+                    res["ide_events"], res["ide_log"] = ide["events"], ide["log"]
                 # the test process, as Xcode's action log names it (runnable: what Xcode launched)
                 res["process"], res["runnable"] = "xctest", undv(agent)
                 main_exe = undv(agent)   # (crash_site(): the process's main executable)
@@ -3140,6 +3141,11 @@ class Runner:
             res["error"] = "the device did not answer (%s)" % e
             self.keep_partial(parser, res, swt_read, swt_events, swt_issues, stem)
         parser.close(repetition_mode(self.a, t))
+        if res.get("ide_log"):
+            try:
+                shutil.copyfile(res["ide_log"], os.path.join(self.out, os.path.basename(res["ide_log"])))
+            except OSError:
+                pass
         res["tests"] = parser.tests
         if parser.rewrites:
             res["rewrites"] = parser.rewrites
