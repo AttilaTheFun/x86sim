@@ -2488,24 +2488,41 @@ class Runner:
         """The test process's configuration file (make(ide) -> its archive) and its IDE session (ide_session()) or
         None. An IDE session gets Xcode's configuration for one (configuration(ide=True)); with one, XCUIApplication
         has the IDE launch its app (IdeLaunches)."""
-        want = os.environ.get("X86SIM_XCTEST_IDE") == "1"
+        want = self.ide_wanted()
         path = self.write_config(stem, make(want))
         ide = self.ide_session(stem, path) if want else None
         if want and not ide:
             path = self.write_config(stem, make(False))
         return path, ide
 
+    def ide_wanted(self):
+        """An IDE session, as Xcode runs tests (default; X86SIM_XCTEST_IDE=0: none, the configuration file and
+        libsimshim's records), unless one already failed to open in this run (then none for the other targets)"""
+        return os.environ.get("X86SIM_XCTEST_IDE", "1") != "0" and not getattr(self, "_ide_failed", False)
+
+    def ide_failed(self, why):
+        """No IDE session in this run: the targets run without one (a configuration file, libsimshim's records). Said
+        once; as xcodebuild, not on its own output (Xcode has no such line): in the stand-in's notes, else stderr."""
+        self._ide_failed = True
+        msg = "x86sim test: no IDE session with testmanagerd (%s): tests run without one" % why
+        notes = os.environ.get("X86SIM_XCODEBUILD_NOTES")
+        if self.a["xcodebuild"] and notes:
+            with open(notes, "a") as f:
+                f.write(msg + "\n")
+        elif not self.a["xcodebuild"] or self.a["verbose"]:
+            print(msg, file=sys.stderr)
+
     def ide_session(self, stem, config):
         """X86SIM_XCTEST_IDE=1: Xcode's IDE session with the device's testmanagerd (host/ideagent: Apple's DTX and
         XCTest classes in the phone, over testmanagerd's TESTMANAGERD_SIM_SOCK socket): the agent is started and its
         session opened; {"uuid", "events" (its JSON lines: every message XCTest sends the IDE), "pidfile" (the runner's
         pid goes there)}, or None"""
-        if os.environ.get("X86SIM_XCTEST_IDE") != "1":
+        if not self.ide_wanted():
             return None
         agent = os.environ.get("X86SIM_IDEAGENT") or os.path.join(ROOT, "host", "ideagent", "arm64" if self.plat == "ios"
                                                                   else "arm64-" + self.plat, "ideagent")
         if not os.path.isfile(agent):
-            self.say("x86sim test: no IDE agent at %s: no IDE session" % agent)
+            self.ide_failed("no agent at %s" % agent)
             return None
         if not getattr(self, "_tm_sock", None):
             lc = os.path.join(self.rtroot, "bin", "launchctl")
@@ -2520,7 +2537,7 @@ class Runner:
                 self._tm_sock = [ln for ln in open(os.path.join(self.work, "tmsock.txt"), errors="replace").read().splitlines()
                                  if ln.startswith("/")][-1]
             except (OSError, IndexError):
-                self.say("x86sim test: testmanagerd has no socket (TESTMANAGERD_SIM_SOCK): no IDE session")
+                self.ide_failed("testmanagerd has no socket: TESTMANAGERD_SIM_SOCK")
                 return None
         sid = str(uuid.uuid4()).upper()
         ldir = os.path.join(self.work, stem + ".ide-launch")   # (the apps the UI tests launch: IdeLaunches)
@@ -2554,8 +2571,7 @@ class Runner:
             shutil.copyfile(alog, os.path.join(self.out, os.path.basename(alog)))
         except OSError:
             pass
-        print("x86sim test: %s: the IDE session did not open (%s)" % (stem, os.path.join(self.out, os.path.basename(alog))),
-              file=sys.stderr)
+        self.ide_failed("the session did not open: %s" % os.path.join(self.out, os.path.basename(alog)))
         return None
 
     def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):  # noqa: C901
