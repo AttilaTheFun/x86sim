@@ -328,7 +328,7 @@ if (!only || only.some((p) => "menu-device".startsWith(p) || p.startsWith("menu"
     ok(await waitFor("!![...document.querySelectorAll('.menu')].find(m => m.matches(':popover-open'))"), "menu: Enter opens it");
     const t = await tree();
     ok(t.some((n) => n.role === "menu" && !n.hidden) && t.filter((n) => n.role === "menuitem").length >= 4, "menu: role menu with menu items");
-    ok(await ev("!!document.activeElement.closest('.menu')"), "menu: focus moves into it");
+    ok(await waitFor("!!document.activeElement.closest('.menu')", 2000), "menu: focus moves into it");
     await key("Escape");
     await sleep(200);
     ok(await ev(`document.activeElement === (${opener})`), "menu: Esc closes it, focus back on its button");

@@ -45,8 +45,11 @@ Semantics first, ARIA only to fill gaps.
   title, initial focus inside, focus back to the opener on close (`MountedData::set_focus`). Menus: popover with
   `role=menu` / `menuitem`, the opener `aria-haspopup="menu"` + `aria-expanded`, arrow keys inside, Esc back to the
   opener. Route change: focus the new page's `h1` (`tabindex=-1`).
-- **Keyboard** (2.1.1, 2.1.2): everything works with Tab / Shift+Tab / Enter / Space / Esc. The device canvas takes
-  keys for the device only while the device runs, and always leaves with the agreed exit key (see engine.js).
+- **Keyboard** (2.1.1, 2.1.2): everything works with Tab / Shift+Tab / Enter / Space / Esc; arrow keys move inside a
+  toolbar, radio group or menu (the ARIA widget patterns, not hub shortcuts). The device screen takes keys only while
+  the device runs; Tab / Shift+Tab always leave it, except while the "Send Tab" tool is on (it turns off when the
+  screen loses focus; F6 is the browser's way out meanwhile). Press-and-hold controls (hardware buttons) are
+  `HoldButton`: Enter / Space hold, an accessibility "click" (no pointer) is a short press.
 - **Contrast** (1.4.3, 1.4.11): body text zinc-950 / zinc-50; secondary text no lighter than zinc-600 on white or
   zinc-100 surfaces (zinc-500 fails at 4.39:1 on zinc-100) and zinc-400 on zinc-900 / zinc-950; placeholders
   zinc-500 / zinc-400; focus outline zinc-950 / zinc-50; switch tracks give the thumb 3:1.
@@ -92,7 +95,10 @@ Semantics first, ARIA only to fill gaps.
 - **Attributes**: an optional attribute is an `Option` (`"aria-label": label_opt`); a boolean ARIA attribute is a
   string (`"aria-expanded": "{open}"`); `inert` / `hidden`-style booleans not in Dioxus's list must be
   `cond.then_some(true)` (Dioxus writes `inert="false"`, which is inert).
-- **Building blocks** (`src/ui.rs`): Page, PageHeader / PageTitle (the h1, focused after a page move), Section
+- **Requests from a dialog or form**: `use_action` (busy while pending, its error shown in the dialog, the dialog
+  closed from its result: pages/dialogs.rs `use_request`); a text-entry dialog is `Modal { onsubmit }` with a
+  `r#type: "submit"` button, so Enter submits.
+- **Building blocks** (`src/ui.rs`): Toolbar + `use_tool_item` (one Tab stop, arrow keys), Page, PageHeader / PageTitle (the h1, focused after a page move), Section
   (`list: true` → `ul`) and Row (`item: true` → `li`), FormRow (`for_id` → a real `label`), Facts + KV (`dl`),
   Modal (named, `alert` for destructive, `onsubmit` makes it a form, focus returns), MenuButton + MenuItem + MenuSep
   (role menu, arrow keys), Tip (its text becomes the control's `aria-describedby`; Esc hides it), Badge,

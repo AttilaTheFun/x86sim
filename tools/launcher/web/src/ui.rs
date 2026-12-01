@@ -1051,18 +1051,6 @@ pub fn MenuSep() -> Element {
     rsx! { hr { role: "separator" } }
 }
 
-/// Places a popover menu under its button (the popover API shows it on the button's click)
-pub fn place_menu(menu_id: &str, x: f64, y: f64) {
-    let Some(doc) = crate::api::window().document() else { return };
-    let Some(m) = doc.get_element_by_id(menu_id) else { return };
-    let m: web_sys::HtmlElement = m.unchecked_into();
-    let vw = crate::api::window().inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1200.0);
-    let s = m.style();
-    let _ = s.set_property("position", "fixed");
-    let _ = s.set_property("top", &format!("{}px", y + 4.0));
-    let _ = s.set_property("left", &format!("{}px", (x - 180.0).clamp(8.0, vw - 200.0)));
-}
-
 /// Shows a popover menu at a point (a right click), kept inside the window
 pub fn show_menu_at(menu_id: &str, x: f64, y: f64) {
     let Some(doc) = crate::api::window().document() else { return };

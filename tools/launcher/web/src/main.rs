@@ -306,7 +306,8 @@ fn Shell() -> Element {
                             button { class: "btn outline sm", r#type: "button", "aria-haspopup": "dialog",
                                 onclick: move |_| { let mut s = h.share; s.set(Some(if let Route::Phone { id } = current() { Some(id) } else { None })); },
                                 Icon { name: "share-2" }
-                                "Share"
+                                // the word from sm up (a phone's width keeps room for the device's name)
+                                span { class: "sr-only sm:not-sr-only", "Share" }
                             }
                         }
                     }
