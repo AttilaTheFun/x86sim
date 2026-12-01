@@ -34,7 +34,7 @@ static unsigned xct_seq;
 // attachments written already (one can pass two of the hooked methods): marked on the attachment itself, as a freed
 // one's address is soon another's (a list of addresses dropped the failure triage's "App UI hierarchy" text)
 static char xct_seen_key;
-static IMP xct_invoke_orig, xct_act_orig, xct_issue_orig, xct_case_orig, xct_perform_orig, xct_finish_orig, xct_debug_orig;
+static IMP xct_invoke_orig, xct_act_orig, xct_issue_orig, xct_case_orig, xct_perform_orig, xct_finish_orig, xct_start_orig, xct_debug_orig;
 static IMP xct_suite_orig;
 static IMP xct_measure_orig;
 
@@ -268,17 +268,34 @@ static double xct_time(id date)
 	return date ? ((double (*)(id, SEL)) objc_msgSend)(date, sel_registerName("timeIntervalSince1970")) : 0;
 }
 
+static void xct_act_line(id self, id date, int finished);
+
 // -[XCActivityRecord setFinish:]: the activity ended (XCTActivityRecordStack's _didFinishActivity:...)
 static void xct_finish(id self, SEL sel, id date)
 {
 	((void (*)(id, SEL, id)) xct_finish_orig)(self, sel, date);
-	if (!date || !xct_dir)
-		return;
+	if (date && xct_dir)
+		xct_act_line(self, date, 1);
+}
+
+// -[XCTestObservationCenter _context:willStartActivity:]: XCTest reports an activity as started (the record has its
+// title, uuid, parent and start). A line for it then too ("finish": null): an activity a failing UI step leaves
+// unfinished (its setFinish: never comes) is still in the tree, and so are the activities under it
+static void xct_start(id self, SEL sel, id context, id activity)
+{
+	((void (*)(id, SEL, id, id)) xct_start_orig)(self, sel, context, activity);
+	if (activity && xct_dir)
+		xct_act_line(activity, ((id (*)(id, SEL)) objc_msgSend)(activity, sel_registerName("start")), 0);
+}
+
+static void xct_act_line(id self, id date, int finished)
+{
 	const char* title = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("title")));
 	const char* type = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("activityType")));
 	const char* uuid = xct_uuid(self, "uuid");
 	const char* parent = xct_uuid(self, "parentID");
-	double start = xct_time(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("start"))), finish = xct_time(date);
+	double start = finished ? xct_time(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("start"))) : xct_time(date);
+	double finish = finished ? xct_time(date) : 0;
 	char p[1200];
 	snprintf(p, sizeof p, "%s/activities.jsonl", xct_dir);
 	pthread_mutex_lock(&xct_mu);
@@ -289,7 +306,10 @@ static void xct_finish(id self, SEL sel, id date)
 		fputs(",\"parent\":", f); if (parent) xct_json_str(f, parent); else fputs("null", f);
 		fputs(",\"title\":", f); xct_json_str(f, title);
 		fputs(",\"type\":", f); xct_json_str(f, type);
-		fprintf(f, ",\"start\":%.6f,\"finish\":%.6f}\n", start, finish);
+		if (finished)
+			fprintf(f, ",\"start\":%.6f,\"finish\":%.6f}\n", start, finish);
+		else
+			fprintf(f, ",\"start\":%.6f,\"finish\":null}\n", start);
 		fclose(f);
 	}
 	pthread_mutex_unlock(&xct_mu);
@@ -437,6 +457,7 @@ static void xct_added(const struct mach_header* mh, intptr_t slide)
 		free(ms);
 	}
 	if (!xct_finish_orig) xct_finish_orig = xct_hook("XCActivityRecord", "setFinish:", (IMP) xct_finish);
+	if (!xct_start_orig) xct_start_orig = xct_hook("XCTestObservationCenter", "_context:willStartActivity:", (IMP) xct_start);
 	if (!xct_debug_orig) xct_debug_orig = xct_hook("XCTDefaultDebugLogHandler", "logDebugMessage:", (IMP) xct_debug);
 	xct_set_as_logger();
 	if (!xct_measure_orig)
