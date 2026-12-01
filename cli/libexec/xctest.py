@@ -570,17 +570,77 @@ def thin_platform(src, name):
     return dst_root
 
 
+def macho_exports(p, cputype=0x0100000C):
+    """External symbols a Mach-O (arm64; the slice of a universal one) defines, from its symbol table. None when it is
+    not one or has none."""
+    try:
+        with open(p, "rb") as f:
+            d = f.read()
+    except OSError:
+        return None
+    off = 0
+    if d[:4] == b"\xca\xfe\xba\xbe":   # universal: its arm64 slice
+        n = struct.unpack_from(">I", d, 4)[0]
+        off = next((struct.unpack_from(">5I", d, 8 + 20 * i)[2] for i in range(n)
+                    if struct.unpack_from(">5I", d, 8 + 20 * i)[0] == cputype), None)
+        if off is None:
+            return None
+    if d[off:off + 4] != b"\xcf\xfa\xed\xfe":
+        return None
+    ncmds = struct.unpack_from("<I", d, off + 16)[0]
+    lc = off + 32
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from("<II", d, lc)
+        if cmd == 2:   # LC_SYMTAB
+            symoff, nsyms, stroff = struct.unpack_from("<III", d, lc + 8)
+            out = set()
+            for i in range(nsyms):
+                strx, typ = struct.unpack_from("<IB", d, off + symoff + 16 * i)
+                if typ & 0x01 and typ & 0x0e == 0x0e:   # N_EXT, N_SECT: defined here
+                    a = off + stroff + strx
+                    out.add(d[a:d.index(b"\0", a)].decode(errors="replace"))
+            return out
+        lc += size
+    return None
+
+
+def simswt_prebuilt(here, plat, testing, srchash):
+    """host/simswt/arm64*/libsimswt.dylib (build/mac-build-arm64-shims.sh simswt; what a release has, issue #114) when it
+    was built from these sources and this platform's Testing exports every Testing symbol it imports, else None."""
+    d = os.path.join(here, "arm64" + ("" if plat == "ios" else "-" + plat))
+    lib = os.path.join(d, "libsimswt.dylib")
+    try:
+        if open(os.path.join(d, "libsimswt.src")).read().strip() != srchash:
+            return None
+        need = set(open(os.path.join(d, "libsimswt.imports")).read().split())
+    except OSError:
+        return None
+    have = macho_exports(testing)
+    if not os.path.isfile(lib) or have is None or not need <= have:
+        return None
+    return lib
+
+
 def simswt(src, plat):
-    """libsimswt.dylib (host/simswt) for this platform and its Testing.framework, built here on first use and kept in
-    the scratch dir: inserted into the test process, it writes Swift Testing's events as JSON lines (each test's
-    suite path, issues with their source locations, skips), which the console lines do not tell. None when it cannot
-    be built (no Swift toolchain): Swift Testing's results then come from the console."""
+    """libsimswt.dylib (host/simswt) for this platform and its Testing.framework: inserted into the test process, it
+    writes Swift Testing's events as JSON lines (each test's suite path, issues with their source locations, skips),
+    which the console lines do not tell. The prebuilt one (simswt_prebuilt()) when it fits, else built here on first use
+    and kept in the scratch dir. None when neither (no Swift toolchain and a Testing the prebuilt one does not fit):
+    Swift Testing's results then come from the console."""
     here = os.path.join(ROOT, "host", "simswt")
     tface = os.path.join(src, "Developer/Library/Frameworks/Testing.framework/Modules/Testing.swiftmodule",
                          TRIPLES[plat] + ".swiftinterface")
+    srcs = sorted(p for p in glob.glob(os.path.join(here, "*")) if os.path.isfile(p))
     try:
+        sh = hashlib.sha256()
+        for p in srcs:
+            sh.update(open(p, "rb").read())
+        pre = simswt_prebuilt(here, plat, os.path.join(src, "Developer/Library/Frameworks/Testing.framework/Testing"),
+                              sh.hexdigest()[:16])
+        if pre:
+            return pre
         h = hashlib.sha256(plat.encode())
-        for p in sorted(glob.glob(os.path.join(here, "*"))) + [tface]:
+        for p in srcs + [tface]:
             h.update(open(p, "rb").read())
     except OSError:
         return None
@@ -594,8 +654,11 @@ def simswt(src, plat):
         if not os.path.exists(out):
             r = subprocess.run([os.path.join(here, "build.sh"), src, plat, out], capture_output=True, text=True)
             if r.returncode:
+                # build.sh's own reason (no SDK / Swift toolchain: its first line) or the compiler's errors
+                err = r.stderr.strip().splitlines() or ["?"]
+                why = next((l for l in err if l.startswith(("simswt:", "linux-swiftc:")) or "error:" in l), err[-1])
                 print("x86sim test: libsimswt not built (Swift Testing's results from its console lines): %s"
-                      % (r.stderr.strip().splitlines() or ["?"])[-1], file=sys.stderr)
+                      % why, file=sys.stderr)
                 return None
     return out
 
@@ -1912,13 +1975,35 @@ class Parser:
 # ---------------------------------------------------------------------------------------------------------------------
 # Running
 
+R_ST_RUN_START = re.compile(r"^\S+ Test run started\.\s*$")
+R_ST_RUN_END = re.compile(r"^\S+ Test run with \d+ tests?\b.* (?:passed|failed)\b")
+
+
 class SwtRuns:
-    """Swift Testing's runs in a test process's event file (libsimswt, X86SIM_SWT_EVENTS), read as it grows: how many
-    started (runStarted) and ended (runEnded)."""
+    """Swift Testing's runs in a test process: how many started (runStarted) and ended (runEnded), from its event file
+    (libsimswt, X86SIM_SWT_EVENTS) read as it grows. Without libsimswt (it could not be built: no Swift toolchain or
+    SDK here, issue #114) or before its first event, from Swift Testing's console lines ("Test run started." ...
+    "Test run with N tests ... passed/failed"), fed by line()."""
 
     def __init__(self, path):
         self.path, self.pos, self.buf = path, 0, b""
-        self.started = self.ended = 0
+        self.ev_started = self.ev_ended = 0
+        self.con_started = self.con_ended = 0
+
+    def line(self, s):
+        if R_ST_RUN_START.match(s):
+            self.con_started += 1
+        elif R_ST_RUN_END.match(s):
+            self.con_ended += 1
+
+    @property
+    def started(self):
+        return self.ev_started or self.con_started
+
+    @property
+    def ended(self):
+        # the event file once it has a run (its runEnded is written before the console's last line); else the console
+        return self.ev_ended if self.ev_started else self.con_ended
 
     def poll(self):
         if not self.path:
@@ -1939,9 +2024,9 @@ class SwtRuns:
             except (ValueError, KeyError, TypeError, AttributeError):
                 continue
             if k == "runStarted":
-                self.started += 1
+                self.ev_started += 1
             elif k == "runEnded":
-                self.ended += 1
+                self.ev_ended += 1
 
     def running(self):
         return self.started > self.ended
@@ -2169,8 +2254,8 @@ class Runner:
     def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
-        after its own (issue #99): once Swift Testing's run started (`events`, libsimswt), the run is done only when
-        every run that started has ended."""
+        after its own (issue #99): once Swift Testing's run started (`events`, libsimswt, or its console lines when
+        libsimswt is not there: issue #114), the run is done only when every run that started has ended."""
         pos, buf = 0, b""
         end = time.monotonic() + timeout
         last_alive, gone_since, done_at = 0.0, None, None
@@ -2192,6 +2277,7 @@ class Runner:
                 *lines, buf = buf.split(b"\n")
                 for l in lines:
                     s = l.decode(errors="replace").rstrip("\r")
+                    swt.line(s)
                     if R_ALLOWANCE_LOG.match(s):
                         continue   # XCTest's os_log copy of the line below (Xcode's console has it once)
                     m = R_UNLOCATED.match(s)
