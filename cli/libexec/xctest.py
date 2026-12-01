@@ -784,6 +784,11 @@ def spm_targets(a, plat):
     a["spm_project"] = desc.get("name") or os.path.basename(d)   # the result bundle's project, as Xcode names it
     cmd = ["nice", "swift", "build", "--build-system", "native", "--build-tests", "--swift-sdk", "darwin",
            "--triple", triple, "--package-path", d, "-j", os.environ.get("X86SIM_BUILD_JOBS", "3")]
+    # SwiftPM on a Mac asks xcrun for the platform and gives every target its Developer/Library/Frameworks (XCTest,
+    # Testing's cross-import overlays such as _Testing_UIKit: the SDK's own Testing.framework names them, only the
+    # platform has them); on Linux it has no xcrun: the same search path here, to the compiler and the linker
+    fw = os.path.join(find_platform(PLATFORMS[plat], a.get("platform")), "Developer/Library/Frameworks")
+    cmd += ["-Xswiftc", "-F", "-Xswiftc", fw, "-Xlinker", "-F", "-Xlinker", fw]
     if a["coverage"]:
         cmd.append("--enable-code-coverage")
     if plat == "xros":
