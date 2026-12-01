@@ -1,1 +1,1 @@
-{"commonFailureInsights":[],"failureDistributionInsights":[],"longestTestRunsInsights":[]}
+{"_error":64,"_stderr":"Error: Failed to create a new result bundle reader, underlying error: Info.plist at <W>/R.xcresult/Info.plist does not exist, the result bundle might be corrupted or the provided path is not a result bundle\nUsage: xcresulttool <subcommand>\n  See 'xcresulttool --help' for more information."}
