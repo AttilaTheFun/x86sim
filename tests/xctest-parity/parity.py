@@ -736,9 +736,12 @@ def stop_phone_argv(plat):
 def start_phone_argv(plat):
     """the phone up and at its home screen (runner.py runs it before the scenarios and after one that stopped it)"""
     dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
-    # (sim start of a phone already up says so and fails: wait home then answers at once)
-    return ["sh", "-c", '"$0" --device "$1" sim start >/dev/null 2>&1; "$2" --phone "$1" wait home %d >/dev/null' % BOOT,
-            os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), dev, os.path.join(ROOT, "cli/x86sim")]
+    # (sim start of a phone already up boots it again: the launcher does not check, boot-a64.sh stops the old boot,
+    # and wait home could answer from the old boot's state while the new one starts: a running phone is left alone)
+    return ["sh", "-c", '"$0" --device "$1" sim status 2>/dev/null | grep -q "^$3 .* running " || '
+            '"$0" --device "$1" sim start >/dev/null 2>&1; "$2" --phone "$1" wait home %d >/dev/null' % BOOT,
+            os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), dev, os.path.join(ROOT, "cli/x86sim"),
+            linux_device(plat)]
 
 
 def start_phone(plat):
