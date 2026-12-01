@@ -174,3 +174,16 @@ SCENARIOS = [
       covers=["corpus", "snapshot-testing"]),
     S("corpus-swiftyjson", "swiftyjson", "full", action="test", build="fresh", timeout=3600, covers=["corpus"]),
 ]
+
+# tvOS, watchOS, visionOS: the scenarios with nothing iOS-specific in them run there too (one list here, so that
+# the entries above stay as they are)
+OTHER_PLATFORMS = {
+    "demo-pass", "demo-sel-notarget", "demo-enum-text-hier", "demo-enum-json-flat", "demo-rep-retry", "demo-lang",
+    "demo-parallel-logic", "demo-coverage", "demo-test-build", "demo-build-fail", "demo-showdest",
+    "multi-swt", "multi-sel-swt",
+    "probe-logic", "probe-crash", "probe-early-exit", "probe-plan-configs", "probe-plan-unknown",
+    "probe-showtestplans", "probe-enum-json", "probe-result-stream", "probe-parallel-max",
+}
+for _s in SCENARIOS:
+    if _s["id"] in OTHER_PLATFORMS:
+        _s["plats"] = ALL
