@@ -53,7 +53,7 @@ pub fn Develop() -> Element {
     let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "Develop" } Busy { text: "Checking the toolchain…" } } } };
     let pieces = v["pieces"].as_array().cloned().unwrap_or_default();
     if pieces.iter().any(|p| p["id"] == "fork" && p["state"] != "ok") {
-        return rsx! { Page { PageHeader { title: "Develop" } Section { Tip { text: v["fork"].as_str().unwrap_or("").to_string(), Empty { text: "omarchy-apple-dev is missing" } } } } };
+        return rsx! { Page { PageHeader { title: "Develop" } Section { Tip { text: v["fork"].as_str().unwrap_or("").to_string(), Empty { text: "omarchy-apple-dev is missing", action: rsx! { button { class: "btn outline sm", r#type: "button", onclick: move |_| data.reload(), Icon { name: "refresh-cw" } "Check again" } } } } } } };
     }
     let job = v["job"].clone();
     let busy = job["running"] == true;
@@ -65,16 +65,16 @@ pub fn Develop() -> Element {
     let log: String = v["log"].as_str().unwrap_or("").lines().rev().take(400).collect::<Vec<_>>().into_iter().rev().map(|l| l.rsplit('\r').find(|s| !s.trim().is_empty()).unwrap_or("")).collect::<Vec<_>>().join("\n");
     rsx! {
         Page {
-            PageHeader { title: "Develop", button { class: "btn outline", onclick: move |_| data.reload(), "Check again" } }
-            Section { title: "Toolchain",
+            PageHeader { title: "Develop", button { class: "btn outline", r#type: "button", onclick: move |_| data.reload(), Icon { name: "refresh-cw" } "Check again" } }
+            Section { title: "Toolchain", list: true,
                 actions: rsx! {
                     div { class: "flex flex-wrap items-center gap-2",
                         Tip { text: if signed_in { format!("Xcode {xcode} from Apple, then its SDK") } else { "Needs a sign-in: Settings › Apple Account".into() },
-                            button { class: "btn ghost xs", disabled: busy || !signed_in, onclick: move |_| start("xcode".into(), json!({"keep_xip": keep()})), Icon { name: "download" } "Download Xcode" }
+                            button { class: "btn outline sm", r#type: "button", disabled: busy || !signed_in, onclick: move |_| start("xcode".into(), json!({"keep_xip": keep()})), Icon { name: "download" } "Download Xcode" }
                         }
-                        label { class: "flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "keep the .xip" }
-                        Tip { text: "Build a new app end to end", button { class: "btn ghost xs", disabled: busy || v["ready_sim"] != true, onclick: move |_| start("verify".into(), json!({})), Icon { name: "circle-check" } "Verify" } }
-                        Tip { text: "Re-register the SDK and its tools (after a Swift update)", button { class: "btn ghost xs", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
+                        label { class: "flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "keep the .xip" }
+                        Tip { text: "Build a new app end to end", button { class: "btn outline sm", r#type: "button", disabled: busy || v["ready_sim"] != true, onclick: move |_| start("verify".into(), json!({})), Icon { name: "circle-check" } "Verify" } }
+                        Tip { text: "Re-register the SDK and its tools (after a Swift update)", button { class: "btn outline sm", r#type: "button", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
                     }
                 },
                 for p in pieces.into_iter().filter(|p| p["id"] != "fork") {
@@ -100,11 +100,11 @@ pub fn Develop() -> Element {
                         };
                         let xp = xip_path.clone();
                         rsx! {
-                            Row { key: "{id}", icon: icon_of(&id), title: p["title"].as_str().unwrap_or("").to_string(), detail: line.clone(), tip: if line == detail { String::new() } else { detail.clone() },
+                            Row { key: "{id}", item: true, icon: icon_of(&id), title: p["title"].as_str().unwrap_or("").to_string(), detail: line.clone(), tip: if line == detail { String::new() } else { detail.clone() },
                                 trailing: rsx! { Badge { tone, "{word}" } {action} },
                                 below: (if id == "sdk" && state != "ok" { rsx! {
                                     form { class: "flex flex-wrap items-center gap-2", onsubmit: move |e| { e.prevent_default(); start("sdk".into(), json!({"xip": xp.trim()})) },
-                                        input { class: "input sm min-w-0 flex-1", placeholder: "/path/to/Xcode_27.xip", value: "{xip_path}", oninput: move |e| xip.set(Some(e.value())) }
+                                        input { class: "input sm min-w-0 flex-1", "aria-label": "Xcode .xip path", autocomplete: "off", spellcheck: "false", placeholder: "/path/to/Xcode_27.xip…", value: "{xip_path}", oninput: move |e| xip.set(Some(e.value())) }
                                         Tip { text: "From Xcode's .xip on this machine · about 3 GB", button { class: "btn sm", r#type: "submit", disabled: xip_path.trim().is_empty() || busy, "Build SDK" } }
                                     }
                                 } } else { rsx! {} })
@@ -126,14 +126,14 @@ pub fn Develop() -> Element {
                         rsx! {
                             Row { icon: jicon, title, detail,
                                 trailing: rsx! {
-                                    if busy { button { class: "btn outline sm", onclick: move |_| { spawn(async move { if let Err(e) = api::post("/api/hub/develop/cancel", json!({})).await { toast_err(e) } data.reload(); }); }, "Cancel" } }
+                                    if busy { button { class: "btn outline sm", r#type: "button", "aria-label": "Cancel the {kind} setup", onclick: move |_| { spawn(async move { if let Err(e) = api::post("/api/hub/develop/cancel", json!({})).await { toast_err(e) } data.reload(); }); }, "Cancel" } }
                                     if v["sign_in_expired"] == true { Tip { text: "Settings › Apple Account", button { class: "btn sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "Sign in again" } } }
-                                    button { class: "btn ghost xs", onclick: move |_| show_log.set(!show_log()), if show_log() { "Hide log" } else { "Show log" } }
+                                    button { class: "btn outline sm", r#type: "button", "aria-expanded": "{show_log()}", "aria-controls": "dev-log", onclick: move |_| show_log.set(!show_log()), if show_log() { "Hide log" } else { "Show log" } }
                                 },
                                 below: rsx! {
                                     div { class: "flex flex-col gap-2",
-                                        if busy { Bar { value: Some(job["progress"].as_f64().unwrap_or(0.0).max(0.03)) } }
-                                        if show_log() { pre { class: "max-h-64 overflow-auto rounded-lg bg-zinc-100 dark:bg-zinc-800 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap", "{log}" } }
+                                        if busy { Bar { value: Some(job["progress"].as_f64().unwrap_or(0.0).max(0.03)), label: "Setting up {kind}" } }
+                                        if show_log() { pre { id: "dev-log", tabindex: "0", role: "log", "aria-label": "Setup log", "aria-live": "off", class: "max-h-64 overflow-auto rounded-lg bg-zinc-100 dark:bg-zinc-800 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap", "{log}" } }
                                     }
                                 }
                             }

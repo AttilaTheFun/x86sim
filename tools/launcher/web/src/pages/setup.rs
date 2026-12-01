@@ -13,10 +13,11 @@ use serde_json::{json, Value};
 #[component]
 fn Step(n: u32, #[props(into)] title: String, done: bool) -> Element {
     rsx! {
-        div { class: "mb-2 flex items-center gap-2 text-sm font-medium",
-            if done { Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } } else { Icon { name: "circle", class: "size-4 text-zinc-500 dark:text-zinc-400" } }
-            span { class: "text-zinc-500 dark:text-zinc-400", "{n}." }
+        h2 { class: "mb-2 flex items-center gap-2 text-sm font-semibold",
+            if done { Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } } else { Icon { name: "circle", class: "size-4 text-zinc-600 dark:text-zinc-400" } }
+            span { class: "tabular-nums text-zinc-600 dark:text-zinc-400", "{n}." }
             "{title}"
+            span { class: "sr-only", if done { ", done" } else { ", to do" } }
         }
     }
 }
@@ -63,18 +64,18 @@ pub fn Setup() -> Element {
     rsx! {
         Page {
             PageHeader { title: "Setup",
-                button { class: "btn outline", onclick: move |_| { spawn(async move { post("recheck", json!({})).await; }); }, Icon { name: "refresh-cw" } "Check again" }
+                button { class: "btn outline", r#type: "button", onclick: move |_| { spawn(async move { post("recheck", json!({})).await; }); }, Icon { name: "refresh-cw" } "Check again" }
             }
             Step { n: 1, title: "This computer", done: host_ok }
-            Section {
+            Section { list: true,
                 match checks {
-                    None => rsx! { div { class: "p-4", Busy { text: "Checking…" } } },
+                    None => rsx! { li { class: "p-4", Busy { text: "Checking…" } } },
                     Some(cs) => rsx! {
                         for c in cs {
                             {
                                 let level = c["level"].as_str().unwrap_or("").to_string();
                                 let (icon, tone, word) = match level.as_str() { "Ok" => ("circle-check", "success", "Ready"), "Warn" => ("triangle-exclamation-point", "warning", "Optional"), _ => ("circle-exclamation-point", "error", "Needed") };
-                                rsx! { Row { key: "{c[\"name\"].as_str().unwrap_or(\"\")}", icon, title: c["name"].as_str().unwrap_or("").to_string(), detail: c["detail"].as_str().unwrap_or("").to_string(),
+                                rsx! { Row { key: "{c[\"name\"].as_str().unwrap_or(\"\")}", item: true, icon, title: c["name"].as_str().unwrap_or("").to_string(), detail: c["detail"].as_str().unwrap_or("").to_string(),
                                     trailing: rsx! { Badge { tone, tip: c["fix"].as_str().unwrap_or("").to_string(), "{word}" } } } }
                             }
                         }
@@ -85,9 +86,11 @@ pub fn Setup() -> Element {
             Section {
                 Row { icon: "shield-check", title: "Darling", detail: d["detail"].as_str().unwrap_or("").to_string(), tip: d["tip"].as_str().unwrap_or("").to_string(),
                     trailing: (if d["installing"] == true { rsx! { Busy { text: "Installing…" } } } else if d["can_install"] == true && !ready { rsx! {
-                        Tip { text: "Asks for your password once (pkexec)", button { class: "btn", disabled: !local, onclick: move |_| { spawn(async move { post("darling", json!({})).await; }); }, Icon { name: "lock-keyhole" } if d["outdated"] == true { "Update" } else { "Install" } } }
+                        Tip { text: if local { "Asks for your password once (pkexec)" } else { "This machine's browser only" }, button { class: "btn", r#type: "button", "aria-disabled": "{!local}", onclick: move |_| if local { spawn(async move { post("darling", json!({})).await; }); }, Icon { name: "lock-keyhole" } if d["outdated"] == true { "Update" } else { "Install" } } }
+                    } } else if !ready { rsx! {
+                        Tip { text: d["tip"].as_str().unwrap_or("").to_string(), button { class: "btn outline sm", r#type: "button", "aria-label": "Check Darling again", onclick: move |_| { spawn(async move { post("recheck", json!({})).await; }); }, Icon { name: "refresh-cw" } "Check again" } }
                     } } else { rsx! {} }),
-                    below: (if d["installing"] == true { rsx! { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{d[\"line\"].as_str().unwrap_or(\"\")}" } } }
+                    below: (if d["installing"] == true { rsx! { span { class: "text-xs text-zinc-600 dark:text-zinc-400", "{d[\"line\"].as_str().unwrap_or(\"\")}" } } }
                         else if let Some(e) = d["error"].as_str() { rsx! { ErrorLine { text: format!("Didn't install: {e}") } } } else { rsx! {} })
                 }
             }
@@ -96,12 +99,12 @@ pub fn Setup() -> Element {
                 Row { icon: "layers", title: format!("iOS {version}"), tip: if present.is_none() { "Straight from Apple; each computer gets its own copy" } else { "" },
                     detail: match &present { Some(b) => format!("Ready · Build {b}"), None => "8 GB download · 30 GB unpacked".into() },
                     trailing: (if present.is_none() && fetch.is_none() { rsx! {
-                        button { class: "btn", onclick: move |_| { let (b, l) = (b1.clone(), format!("iOS {ver1}")); spawn(async move { versions::fetch_build(b, l).await; data.reload(); }); }, Icon { name: "download" } if ios["partial"].is_null() { "Download" } else { "Resume download" } }
+                        button { class: "btn", r#type: "button", onclick: move |_| { let (b, l) = (b1.clone(), format!("iOS {ver1}")); spawn(async move { versions::fetch_build(b, l).await; data.reload(); }); }, Icon { name: "download" } if ios["partial"].is_null() { "Download" } else { "Resume download" } }
                     } } else { rsx! {} }),
-                    below: (if let Some(f) = fetch { rsx! { versions::FetchProgress { f, oncancel: move |_| { let b = b2.clone(); spawn(async move { versions::cancel_fetch(b).await; data.reload(); }); } } } }
+                    below: (if let Some(f) = fetch { rsx! { versions::FetchProgress { f, title: format!("iOS {version}"), oncancel: move |_| { let b = b2.clone(); spawn(async move { versions::cancel_fetch(b).await; data.reload(); }); } } } }
                         else if present.is_none() { rsx! {
                             form { class: "flex flex-wrap items-center gap-2", onsubmit: move |e| { e.prevent_default(); let p = path(); spawn(async move { post("runtime", json!({"path": p})).await; }); },
-                                input { class: "input sm min-w-0 flex-1", placeholder: "/path/to/runtimes/ios-27.2-24B8117-arm64", value: "{path}", oninput: move |e| path.set(e.value()) }
+                                input { class: "input sm min-w-0 flex-1", "aria-label": "Runtime folder", autocomplete: "off", spellcheck: "false", placeholder: "/path/to/runtimes/ios-27.2-24B8117-arm64…", value: "{path}", oninput: move |e| path.set(e.value()) }
                                 Tip { text: "A runtime already on disk, instead of downloading", button { class: "btn outline sm", r#type: "submit", disabled: path().trim().is_empty(), "Use this folder" } }
                             }
                         } } else { rsx! {} })
@@ -111,15 +114,15 @@ pub fn Setup() -> Element {
             Section {
                 Row { icon: "zap", title: "Faster starts", detail: aot_detail, tip: if aot["building"] == true { "Devices already work meanwhile, just slower" } else { "" },
                     trailing: (if aot["building"] == true { rsx! { Busy { text: "Translating…" } } }
-                        else if aot["built"] != true && aot["message"].as_str().is_some_and(|m| !m.is_empty()) { rsx! { button { class: "btn outline", onclick: move |_| { spawn(async move { post("aot", json!({})).await; }); }, Icon { name: "refresh-cw" } "Try again" } } }
+                        else if aot["built"] != true && aot["message"].as_str().is_some_and(|m| !m.is_empty()) { rsx! { button { class: "btn outline sm", r#type: "button", "aria-label": "Pre-translate again", onclick: move |_| { spawn(async move { post("aot", json!({})).await; }); }, Icon { name: "refresh-cw" } "Try again" } } }
                         else { rsx! {} })
                 }
             }
             Step { n: 5, title: "Your first device", done: devices > 0 }
             Section {
                 Row { icon: "smartphone", title: "Device", detail: if devices > 0 { format!("{} made", fmt::plural(devices, "device")) } else { "None yet".into() },
-                    trailing: (if devices > 0 { rsx! { button { class: "btn", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go(crate::Route::Devices {}) } }); }, Icon { name: "check" } "Done" } } }
-                        else { rsx! { button { class: "btn", disabled: present.is_none() || !ready, onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" } } })
+                    trailing: (if devices > 0 { rsx! { button { class: "btn", r#type: "button", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go(crate::Route::Devices {}) } }); }, Icon { name: "layout-grid" } "Go to devices" } } }
+                        else { rsx! { Tip { text: if present.is_none() || !ready { "Steps 2 and 3 first" } else { "" }, button { class: "btn", r#type: "button", "aria-haspopup": "dialog", disabled: present.is_none() || !ready, onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" } } } })
                 }
             }
             if desktop.is_object() {
@@ -128,15 +131,15 @@ pub fn Setup() -> Element {
                     Row { icon: "app-window", title: "App menu", tip: desktop["path"].as_str().unwrap_or("").to_string(),
                         detail: match desktop["state"].as_str() { Some("installed") => "Added", Some("foreign") => "Another entry is there", _ => "Not added" },
                         trailing: (match desktop["state"].as_str() {
-                            Some("installed") => rsx! { button { class: "btn outline", onclick: move |_| { desk_msg.set(String::new()); spawn(async move { if !post("desktop", json!({"on": false})).await { desk_msg.set("Didn't remove it".into()) } }); }, Icon { name: "trash" } "Remove" } },
-                            Some("absent") => rsx! { button { class: "btn", onclick: move |_| { desk_msg.set(String::new()); spawn(async move { if !post("desktop", json!({"on": true})).await { desk_msg.set("Didn't add it".into()) } }); }, Icon { name: "plus" } "Add" } },
+                            Some("installed") => rsx! { button { class: "btn outline sm", r#type: "button", "aria-label": "Remove from the app menu", onclick: move |_| { desk_msg.set(String::new()); spawn(async move { if !post("desktop", json!({"on": false})).await { desk_msg.set("Didn't remove it".into()) } }); }, Icon { name: "trash" } "Remove" } },
+                            Some("absent") => rsx! { button { class: "btn sm", r#type: "button", "aria-label": "Add to the app menu", onclick: move |_| { desk_msg.set(String::new()); spawn(async move { if !post("desktop", json!({"on": true})).await { desk_msg.set("Didn't add it".into()) } }); }, Icon { name: "plus" } "Add" } },
                             _ => rsx! {},
                         }),
                         below: (if desk_msg().is_empty() { rsx! {} } else { rsx! { ErrorLine { text: desk_msg() } } })
                     }
                 }
             }
-            if devices == 0 { button { class: "btn ghost", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go(crate::Route::Devices {}) } }); }, "Skip setup for now" } }
+            if devices == 0 { button { class: "btn ghost", r#type: "button", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go(crate::Route::Devices {}) } }); }, "Skip setup for now" } }
         }
     }
 }

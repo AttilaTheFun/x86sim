@@ -75,6 +75,9 @@ impl std::fmt::Display for ApiError {
     }
 }
 
+/// so a request can be a Dioxus action (use_action) whose error the page shows
+impl std::error::Error for ApiError {}
+
 fn js_err(e: JsValue) -> ApiError {
     ApiError { status: 0, message: e.as_string().or_else(|| js_sys::Reflect::get(&e, &"message".into()).ok().and_then(|m| m.as_string())).unwrap_or_else(|| "network error".into()) }
 }
