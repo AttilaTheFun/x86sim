@@ -3455,6 +3455,10 @@ class Runner:
             except OSError:
                 continue
             item = {"name": e.get("name"), "path": dst, "type": e.get("uti"), "from": e.get("from")}
+            if e.get("userInfo"):
+                item["userInfo"] = e["userInfo"]
+            if isinstance(e.get("issue"), int):
+                item["issue"] = e["issue"]   # (which of the test's failures it belongs to)   # XCTAttachment.userInfo (a synthesized event's Scale, DisplayID)
             if e.get("time"):
                 item["time"] = e["time"]   # XCTAttachment.timestamp (libsimshim's): when the test made it
             if e.get("activity"):
@@ -3496,9 +3500,10 @@ class Runner:
                 return base64.b64decode(p["base64"])
             return None
         acts, mets, idx = [], [], []
+        opened, parents, issues_seen = {}, {}, {}   # test -> its open activities; uuid -> its parent; test -> issues
         seq = 0
 
-        def attach(a, test, activity, frm):
+        def attach(a, test, activity, frm, issue=None):
             nonlocal seq
             seq += 1
             data = payload(a.get("payload"))
@@ -3508,7 +3513,8 @@ class Runner:
                     f.write(data)
             idx.append({"test": test, "name": a.get("name"), "uti": a.get("uniformTypeIdentifier"), "activity": activity,
                         "time": when(a.get("timestamp")), "lifetime": a.get("lifetime"), "from": frm, "seq": seq,
-                        "file": fn if data is not None else None})
+                        "file": fn if data is not None else None, "issue": issue,
+                        "userInfo": a.get("userInfo") if isinstance(a.get("userInfo"), dict) else None})
         for ln in lines:
             try:
                 e = json.loads(ln)
@@ -3523,14 +3529,29 @@ class Runner:
             if sel in ("_XCT_testCaseWithIdentifier:willStartActivity:", "_XCT_testCaseWithIdentifier:didFinishActivity:"):
                 r = args[1] or {}
                 done = sel.endswith("didFinishActivity:")
-                acts.append({"test": test, "uuid": r.get("uuid"), "parent": r.get("parentID"), "title": r.get("title"),
+                # (an activity without a parent, as XCTest sends a failed step's "Failed: ...": the one open when it
+                # started, as Xcode nests it)
+                st = opened.setdefault(test, [])
+                parent = r.get("parentID") or (st[-1] if st and st[-1] != r.get("uuid") else None)
+                if not done:
+                    st.append(r.get("uuid"))
+                elif r.get("uuid") in st:
+                    st.remove(r.get("uuid"))
+                if r.get("uuid") in parents:
+                    parent = parents[r.get("uuid")]   # (its finish: where it started)
+                parents[r.get("uuid")] = parent
+                acts.append({"test": test, "uuid": r.get("uuid"), "parent": parent, "title": r.get("title"),
                              "type": r.get("activityType"), "start": when(r.get("start")),
                              "finish": when(r.get("finish")) if done else None})
                 for a in (r.get("attachments") or []) if done else []:
                     attach(a, test, r.get("uuid"), "activity")
-            elif sel in ("_XCT_testCaseWithIdentifier:didRecordIssue:", "_XCT_testWithIdentifier:didRecordIssue:",
-                         "_XCT_testCaseWithIdentifier:didRecordExpectedFailure:"):
+            elif sel in ("_XCT_testCaseWithIdentifier:didRecordIssue:", "_XCT_testWithIdentifier:didRecordIssue:"):
+                k = issues_seen.get(test, 0)   # (which of the test's issues: its failure, in order)
+                issues_seen[test] = k + 1
                 for a in (args[1] or {}).get("attachments") or []:
+                    attach(a, test, None, "issue", k)
+            elif sel == "_XCT_testCaseWithIdentifier:didRecordExpectedFailure:":
+                for a in ((args[1] or {}).get("issue") or {}).get("attachments") or []:
                     attach(a, test, None, "issue")
             elif sel == "_XCT_testCaseWithIdentifier:didMeasureMetric:file:line:":
                 m = args[1] or {}
@@ -3555,7 +3576,7 @@ class Runner:
             lines = open(events, errors="replace").read().splitlines()
         except OSError:
             return
-        per = {}
+        per, opened = {}, {}
         for ln in lines:
             try:
                 e = json.loads(ln)
@@ -3567,8 +3588,14 @@ class Runner:
             c = args[0].get("components") or [] if isinstance(args[0], dict) else []
             if len(c) < 2:
                 continue
+            st = opened.setdefault((c[-2], c[-1]), [])
+            if sel == "_XCT_testCaseWithIdentifier:willStartActivity:":
+                st.append(args[1].get("uuid"))
+            elif sel == "_XCT_testCaseWithIdentifier:didFinishActivity:" and args[1].get("uuid") in st:
+                st.remove(args[1].get("uuid"))
             if sel in ("_XCT_testCaseWithIdentifier:didRecordIssue:", "_XCT_testWithIdentifier:didRecordIssue:"):
-                per.setdefault((c[-2], c[-1], "failures"), []).append(args[1])
+                # (the activity open when it was recorded: a failed UI step's, where Xcode lists the failure)
+                per.setdefault((c[-2], c[-1], "failures"), []).append(dict(args[1], _activity=st[-1] if st else None))
             elif sel == "_XCT_testCaseWithIdentifier:didRecordExpectedFailure:" and isinstance(args[1].get("issue"), dict):
                 per.setdefault((c[-2], c[-1], "expected_failures"), []).append(args[1]["issue"])
         for (cls, name, kind), issues in per.items():
@@ -3587,10 +3614,16 @@ class Runner:
                         left.remove(i)
                         pairs.append((f, i))
             for f, i in pairs:
-                if i.get("detailedDescription"):
-                    f["detail"] = i["detailedDescription"]
+                # XCTest's own text: the output's line of it loses what ends it (a trailing newline)
+                msg = i.get("compactDescription")
+                if isinstance(msg, str) and f.get("message") and msg.rstrip() == f["message"].rstrip():
+                    f["message"] = msg
+                if isinstance(i.get("detailedDescription"), str):   # (an empty one too: Xcode keeps it, its views show
+                    f["detail"] = i["detailedDescription"]          # the issue's "Complete Issue Description")
                 if isinstance(i.get("error"), dict):
                     f["error"] = i["error"]
+                if i.get("_activity"):
+                    f["activity"] = i["_activity"]
 
     @staticmethod
     def metrics(raw, tests):
