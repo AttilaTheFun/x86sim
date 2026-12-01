@@ -3055,6 +3055,11 @@ class Runner:
                                         scheme=self.scheme, opts=self.a, baseline=self.baseline(bundle))
                 env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
                 env["XCTestBundlePath"] = bundle
+                ide = self.ide_session(stem, env["XCTestConfigurationFilePath"])
+                if ide:   # (as for a logic test: the IDE gives the configuration)
+                    env["XCTestSessionIdentifier"] = ide["uuid"]
+                    env["XCTestConfigurationFilePath"] = ""
+                    res["ide_events"], res["ide_log"] = ide["events"], ide["log"]
                 rel = os.path.relpath(outf, self.data)
                 args = launch_words(t.get("CommandLineArguments", []))
                 if rec:
@@ -3069,6 +3074,9 @@ class Runner:
                                                           args=args, stdout=rel, stderr=rel,
                                                           terminate=True), "launch")
                 pid = r.get("pid")
+                if ide:
+                    with open(ide["pidfile"], "w") as f:
+                        f.write(str(pid or 0))
                 # Xcode's "Launch actions": the install of the test host and its launch, with its environment
                 ins = self.install_times.get(os.path.realpath(host_local))
                 res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": host_local, "bid": bid,
