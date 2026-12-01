@@ -283,7 +283,8 @@ def plan_for(side, plat, scenarios, base, lane=""):
                 # does not take a build and a phone at once)
                 scens[-1]["phone_stop"] = stop_phone_argv(plat)
             limit, per_target = budgets(plat, s, builds_here, builds_here)
-            scens[-1].update(timeout=limit, stall=s["stall"], env=dict(s["env"], X86SIM_TEST_TIMEOUT=str(per_target)))
+            scens[-1].update(timeout=limit, stall=s["stall"], env=dict(s["env"], X86SIM_TEST_TIMEOUT=str(per_target),
+                                                                      X86SIM_XCODEBUILD_NOTES="{W}/notes.txt"))
         else:
             scens[-1]["timeout"] = s["timeout"] or 1800   # (Apple's Mac is shared and loaded: no measured limits)
     out = {"builds": builds, "scenarios": scens}

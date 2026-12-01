@@ -77,7 +77,7 @@ def progress(w):
 
 def last_line(w):
     best = ("", 0.0)
-    for n in ("stdout.txt", "stderr.txt"):
+    for n in ("stdout.txt", "stderr.txt", "notes.txt"):
         path = os.path.join(w, n)
         try:
             with open(path, "rb") as f:
@@ -136,7 +136,7 @@ def run_scenario(s):
             f.write(text)
     say("scenario", s["id"])
     t = time.time()
-    env = dict(os.environ, **s.get("env", {}))
+    env = dict(os.environ, **{k: v.replace("{W}", w) for k, v in s.get("env", {}).items()})
     argv = [a.replace("{W}", w).replace("{SRC}", cwd) for a in s["argv"]]
     with open(os.path.join(w, "stdout.txt"), "wb") as o, open(os.path.join(w, "stderr.txt"), "wb") as e:
         # its own process group: past the scenario's time limit, or when it stalls, the whole run it started is ended

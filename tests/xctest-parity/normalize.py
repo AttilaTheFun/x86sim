@@ -373,17 +373,16 @@ FORMATTED_TASK = re.compile(r"^(\[[^\]]+\] |▸ |Signing \S.* \(in target ')")
 
 def sort_formatted_tasks(ls):
     """a CI formatter's build task lines (one per task, in the order the build finished them: see
-    split_build_tasks) as a sorted run; its other lines (errors, tests, verdicts) keep their place"""
-    out, run = [], []
-    for ln in ls + [None]:
-        if ln is not None and FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test"):
-            run.append(ln)
-            continue
-        out += sorted(run)
-        run = []
-        if ln is not None:
-            out.append(ln)
-    return out
+    split_build_tasks) as one sorted block where the first of them was; its other lines in the build (notes,
+    warnings) after it in their order, and everything from the tests on as it was"""
+    task = [i for i, ln in enumerate(ls) if FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test")]
+    if not task:
+        return ls
+    first, last = task[0], task[-1]
+    region = ls[first:last + 1]
+    tasks = sorted(ln for ln in region if FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test"))
+    other = [ln for ln in region if not (FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test"))]
+    return ls[:first] + tasks + other + ls[last + 1:]
 
 
 def split_commands(sec):
