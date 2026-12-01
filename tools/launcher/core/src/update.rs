@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 pub const REPO: &str = "x86sim/x86sim";
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct Release {
     /// "v0.1.0-pre4"
     pub tag: String,
