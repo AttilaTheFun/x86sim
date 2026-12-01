@@ -31,6 +31,7 @@ CreateBuildDescription
 Build description signature: <HASH>
 Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/<HASH>.xcbuilddata
 <build tasks>
+
 Test session results, code coverage, and logs:
 	<W>/R.xcresult
 

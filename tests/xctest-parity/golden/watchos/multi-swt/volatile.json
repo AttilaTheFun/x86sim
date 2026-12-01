@@ -142,18 +142,6 @@
   "subsections[title=Test target GammaTests].subsections[title=xctest (<PID>)].subsections[title=Run test suite Values].testDetails.emittedOutput",
   "subsections[title=Test target GammaTests].subsections[title=xctest (<PID>)].testDetails.emittedOutput"
  ],
- "log_build": [
-  "subsections#order",
-  "subsections[title=Build stat cache for <PLATFORMS>/WatchSimulator.platform/Developer/SDKs/WatchSimulator27.2.sdk].attachments[0].data",
-  "subsections[title=Copy Swift standard libraries into AlphaTests.xctest].attachments[0].data",
-  "subsections[title=Copy Swift standard libraries into BetaTests.xctest].attachments[0].data",
-  "subsections[title=Copy Swift standard libraries into DeltaTests.xctest].attachments[0].data",
-  "subsections[title=Copy Swift standard libraries into GammaTests.xctest].attachments[0].data",
-  "subsections[title=Process empty-AlphaTests.plist].attachments[0].data",
-  "subsections[title=Process empty-BetaTests.plist].attachments[0].data",
-  "subsections[title=Process empty-DeltaTests.plist].attachments[0].data",
-  "subsections[title=Process empty-GammaTests.plist].attachments[0].data"
- ],
  "stderr": [
   "\tSecond.check()",
   "\tValues.optional()",

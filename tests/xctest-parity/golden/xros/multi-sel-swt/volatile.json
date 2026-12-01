@@ -12,9 +12,5 @@
   "subsections[title=Launch actions].subsections[title=Launch BetaTests].subsections[title=Launching BetaTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE",
   "subsections[title=Launch actions].subsections[title=Launch GammaTests].subsections[title=Launching GammaTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
   "subsections[title=Launch actions].subsections[title=Launch GammaTests].subsections[title=Launching GammaTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE"
- ],
- "log_build": [
-  "subsections#order",
-  "subsections[title=Build stat cache for <PLATFORMS>/XRSimulator.platform/Developer/SDKs/XRSimulator27.2.sdk].attachments[0].data"
  ]
 }

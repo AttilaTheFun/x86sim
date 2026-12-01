@@ -220,7 +220,7 @@
   {
    "attachments": [
     {
-     "data": "{\"utime\":2109,\"wcStartTime\":817791610940440,\"wcDuration\":5617700,\"stime\":1638,\"maxRSS\":3194880}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -243,7 +243,7 @@
   {
    "attachments": [
     {
-     "data": "{\"utime\":8181,\"wcStartTime\":817791616600103,\"wcDuration\":8181,\"stime\":8181,\"maxRSS\":0}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -266,7 +266,7 @@
   {
    "attachments": [
     {
-     "data": "{\"utime\":4550,\"wcStartTime\":817791616608963,\"wcDuration\":4550,\"stime\":4550,\"maxRSS\":0}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -289,7 +289,7 @@
   {
    "attachments": [
     {
-     "data": "{\"utime\":6047,\"wcStartTime\":817791616614911,\"wcDuration\":6047,\"stime\":6047,\"maxRSS\":0}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -312,7 +312,7 @@
   {
    "attachments": [
     {
-     "data": "{\"utime\":2840,\"wcStartTime\":817791616621929,\"wcDuration\":2840,\"stime\":2840,\"maxRSS\":0}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -335,7 +335,7 @@
   {
    "attachments": [
     {
-     "data": "{\"wcStartTime\":817791616626250,\"utime\":9675,\"stime\":9675,\"maxRSS\":0,\"wcDuration\":9675}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -358,7 +358,7 @@
   {
    "attachments": [
     {
-     "data": "{\"wcStartTime\":817791616636538,\"utime\":2425,\"stime\":2425,\"maxRSS\":0,\"wcDuration\":2425}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -381,7 +381,7 @@
   {
    "attachments": [
     {
-     "data": "{\"utime\":5612,\"wcStartTime\":817791616640382,\"wcDuration\":5612,\"stime\":5612,\"maxRSS\":0}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
@@ -404,7 +404,7 @@
   {
    "attachments": [
     {
-     "data": "{\"utime\":2820,\"wcStartTime\":817791616646732,\"wcDuration\":2820,\"stime\":2820,\"maxRSS\":0}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
