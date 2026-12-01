@@ -642,14 +642,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4332543328"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332185655"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4330627643",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -661,84 +653,9 @@
                       },
                       "symbolName": "Second.check()"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332448560"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332454136"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332417388"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332291400"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332416480"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332503640"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332486588"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332418780"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332415508"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332453076"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332414264"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331906724"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332444852"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "9046851792"
                     }
                    ],
+                   "callStackFrames": "22",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
@@ -1037,14 +954,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4332543328"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332185655"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4330654803",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -1056,84 +965,9 @@
                       },
                       "symbolName": "Values.structure()"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332448560"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332454136"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332417388"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332291400"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332416480"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332503640"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332486588"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332418780"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332415508"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332453076"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332414264"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331906724"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332444852"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "9046851792"
                     }
                    ],
+                   "callStackFrames": "22",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
@@ -1277,14 +1111,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4332543328"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332185655"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4330650935",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -1296,84 +1122,9 @@
                       },
                       "symbolName": "Values.optional()"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332448560"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332454136"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332417388"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332291400"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332416480"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332503640"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332486588"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332418780"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332415508"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332453076"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332414264"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331906724"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332444852"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "9046851792"
                     }
                    ],
+                   "callStackFrames": "22",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
@@ -1543,14 +1294,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4332543328"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332228835"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4330642731",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -1562,84 +1305,9 @@
                       },
                       "symbolName": "Values.array()"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332448560"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332454136"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332417388"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332291400"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332416480"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332503640"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332486588"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332418780"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332415508"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332453076"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332414264"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331906724"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332444852"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "9046851792"
                     }
                    ],
+                   "callStackFrames": "22",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
@@ -1817,14 +1485,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4332543328"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332185655"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4330646847",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -1836,84 +1496,9 @@
                       },
                       "symbolName": "Values.dictionary()"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332448560"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332454136"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332417388"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332291400"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332416480"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332503640"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332486588"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332418780"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332415508"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332453076"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332414264"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331906724"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4332444852"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4331879356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "9046851792"
                     }
                    ],
+                   "callStackFrames": "22",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
@@ -2125,14 +1710,6 @@
                  "callStack": [
                   {
                    "_t": "SourceCodeFrame",
-                   "addressString": "4332543328"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332185655"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
                    "addressString": "4330612715",
                    "symbolInfo": {
                     "_t": "SourceCodeSymbolInfo",
@@ -2144,92 +1721,9 @@
                     },
                     "symbolName": "positive(x:)"
                    }
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331879356"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331879356"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332448560"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332454136"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332417388"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331879356"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332291400"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332416480"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331879356"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332503640"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332486588"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332418780"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332415508"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332453076"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332414264"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331879356"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331906724"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331879356"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4332444852"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "4331879356"
-                  },
-                  {
-                   "_t": "SourceCodeFrame",
-                   "addressString": "9046851792"
                   }
                  ],
+                 "callStackFrames": "24",
                  "location": {
                   "_t": "SourceCodeLocation",
                   "filePath": "<SRC>/Tests/GammaTests/GammaTests.swift",
@@ -2478,26 +1972,6 @@
                         "callStack": [
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4315221244"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314747783"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314748975"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314748903"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335092035"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
                           "addressString": "4314474519",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
@@ -2509,272 +1983,9 @@
                            },
                            "symbolName": "DeltaXCTests.testExpectFailure()"
                           }
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "6546322367"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "6546310547"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062683"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062619"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315060795"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755647"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226551"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226635"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315060275"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315061963"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315133327"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315134875"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315156587"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315133883"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315139987"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315156587"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315139679"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315138347"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315137271"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314849231"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314848911"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314810079"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314813695"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314814063"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314809719"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314809175"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314810355"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314801771"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314869355"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314800511"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314808423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4297297835"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4297297951"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4298705307"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4300562047"
                          }
                         ],
+                        "callStackFrames": "72",
                         "location": {
                          "_t": "SourceCodeLocation",
                          "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
@@ -2854,26 +2065,6 @@
                         "callStack": [
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4315221244"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314747783"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314748975"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314748903"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335082971"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
                           "addressString": "4314475107",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
@@ -2888,58 +2079,6 @@
                          },
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4335122287"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335046651"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335119947"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755647"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226551"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226635"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335121255"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335046651"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335119947"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315123199"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315191067"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4335120831"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
                           "addressString": "4314474943",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
@@ -2951,272 +2090,9 @@
                            },
                            "symbolName": "DeltaXCTests.testExpectFailureBlock()"
                           }
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "6546322367"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "6546310547"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062683"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062619"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315060795"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755647"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226551"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226635"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315060275"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315061963"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315133327"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315134875"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315156587"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315133883"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315139987"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315156587"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315139679"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315138347"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315137271"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314849231"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314848911"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314810079"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314813695"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314814063"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314809719"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314809175"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314810355"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314801771"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314869355"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314800511"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314808423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4297297835"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4297297951"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4298705307"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4300562047"
                          }
                         ],
+                        "callStackFrames": "86",
                         "location": {
                          "_t": "SourceCodeLocation",
                          "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
@@ -3296,22 +2172,6 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4315221368"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315193235"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315190603"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4335120003"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
                          "addressString": "4314475363",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
@@ -3323,272 +2183,9 @@
                           },
                           "symbolName": "DeltaXCTests.testExpectFailureNone()"
                          }
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "6546322367"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "6546310547"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315062683"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315062619"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315060795"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314755647"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315226551"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315226635"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314755423"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315060275"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315061963"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315062811"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315133327"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315134875"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315156587"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315133883"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315139987"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315156587"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315139679"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315138347"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314737051"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314736823"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315137271"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315122195"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315181267"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315180811"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315178423"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314737051"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314736823"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315178295"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315179543"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315122195"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315181267"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315180811"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315178423"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314737051"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314736823"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315178295"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315179543"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315122195"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315181267"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315180811"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315178423"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314737051"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314736823"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315178295"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315179543"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4315122195"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314849231"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314737051"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314736823"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314848911"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314810079"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314813695"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314814063"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314809719"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314809175"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314810355"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314801771"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314869355"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314800511"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4314808423"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4297297835"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4297297951"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4298705307"
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4300562047"
                         }
                        ],
+                       "callStackFrames": "71",
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
@@ -3673,26 +2270,6 @@
                         "callStack": [
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4315226168"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226323"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314754407"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4328009359"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "9050387131"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
                           "addressString": "4314476027",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
@@ -3718,272 +2295,9 @@
                            },
                            "symbolName": "DeltaXCTests.testExpectFailureThrown()"
                           }
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "6546322367"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "6546310547"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062187"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062095"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315060795"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755647"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226551"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315226635"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314755423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315060275"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315061699"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315062811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315133327"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315134875"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315156587"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315133883"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315139987"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315156587"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315139679"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315138347"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315137271"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315181267"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315180811"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315178295"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315179543"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4315122195"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314849231"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314737051"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314736823"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314848911"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314810079"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314813695"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314814063"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314809719"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314809175"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314810355"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314801771"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314869355"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314800511"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4314808423"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4297297835"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4297297951"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4298705307"
-                         },
-                         {
-                          "_t": "SourceCodeFrame",
-                          "addressString": "4300562047"
                          }
                         ],
+                        "callStackFrames": "73",
                         "location": {
                          "_t": "SourceCodeLocation",
                          "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
@@ -4158,18 +2472,6 @@
                     "callStack": [
                      {
                       "_t": "SourceCodeFrame",
-                      "addressString": "4328004960"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327647287"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327759303"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
                       "addressString": "4314470251",
                       "symbolInfo": {
                        "_t": "SourceCodeSymbolInfo",
@@ -4181,84 +2483,9 @@
                        },
                        "symbolName": "Known.partly()"
                       }
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327910192"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327915768"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327879020"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327753032"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327878112"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327965272"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327948220"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327880412"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327877140"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327914708"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327875896"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327368356"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327906484"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "9046851792"
                      }
                     ],
+                    "callStackFrames": "23",
                     "location": {
                      "_t": "SourceCodeLocation",
                      "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
@@ -4333,14 +2560,6 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4328004960"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327647287"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
                      "addressString": "4314470723",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
@@ -4352,84 +2571,9 @@
                       },
                       "symbolName": "Known.partly()"
                      }
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327910192"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327915768"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327879020"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327340988"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327753032"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327878112"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327340988"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327965272"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327948220"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327880412"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327877140"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327914708"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327875896"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327340988"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327368356"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327340988"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327906484"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4327340988"
-                    },
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "9046851792"
                     }
                    ],
+                   "callStackFrames": "22",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
@@ -4513,18 +2657,6 @@
                     "callStack": [
                      {
                       "_t": "SourceCodeFrame",
-                      "addressString": "4328004960"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4328009299"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "9050387131"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
                       "addressString": "4314468039",
                       "symbolInfo": {
                        "_t": "SourceCodeSymbolInfo",
@@ -4539,10 +2671,6 @@
                      },
                      {
                       "_t": "SourceCodeFrame",
-                      "addressString": "4327759303"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
                       "addressString": "4314466607",
                       "symbolInfo": {
                        "_t": "SourceCodeSymbolInfo",
@@ -4554,84 +2682,9 @@
                        },
                        "symbolName": "Known.thrown()"
                       }
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327910192"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327915768"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327879020"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327753032"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327878112"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327965272"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327948220"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327880412"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327877140"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327914708"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327875896"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327368356"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327906484"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4327340988"
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "9046851792"
                      }
                     ],
+                    "callStackFrames": "25",
                     "location": {
                      "_t": "SourceCodeLocation",
                      "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
@@ -4897,18 +2950,6 @@
                   "callStack": [
                    {
                     "_t": "SourceCodeFrame",
-                    "addressString": "4328004960"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327647287"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327759303"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
                     "addressString": "4314455211",
                     "symbolInfo": {
                      "_t": "SourceCodeSymbolInfo",
@@ -4920,100 +2961,9 @@
                      },
                      "symbolName": "knownIssue()"
                     }
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327910404"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327915768"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327879020"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327753032"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327878112"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327965272"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327948220"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327880412"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327877140"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327914708"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327875896"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327368356"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327906484"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "4327340988"
-                   },
-                   {
-                    "_t": "SourceCodeFrame",
-                    "addressString": "9046851792"
                    }
                   ],
+                  "callStackFrames": "27",
                   "location": {
                    "_t": "SourceCodeLocation",
                    "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",

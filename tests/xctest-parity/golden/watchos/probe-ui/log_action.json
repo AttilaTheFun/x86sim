@@ -84,7 +84,42 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nRUN_DESTINATION_DEVICE_UDID=<UUID>\nNSApplicationQuitWithoutSuddenTermination=YES\nRUN_DESTINATION_DEVICE_NAME=xctp-watch\nXCTestSessionIdentifier=<UUID>\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-17418-00002CC73A4D50CB/<UUID>-%p%c.profraw\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\nXCTestBundleInjectPath=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Frameworks\nCA_DEBUG_TRANSACTIONS=0\nDYLD_INSERT_LIBRARIES=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nXCTestConfigurationFilePath=\nXCODE_SCHEME_NAME=Probe\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/usr/lib\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nSQLITE_ENABLE_THREAD_ASSERTIONS=1\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nNSUnbufferedIO=YES\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nRUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER=com.apple.platform.watchsimulator\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-17418-00002CC73A4D50CB/<UUID>-%p%c.profraw\nXCTestBundlePath=PlugIns/ProbeUITests.xctest\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/Library/Frameworks",
+          "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/usr/lib",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-17418-00002CC73A4D50CB/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "RUN_DESTINATION_DEVICE_NAME": "xctp-watch",
+          "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": "com.apple.platform.watchsimulator",
+          "RUN_DESTINATION_DEVICE_UDID": "<UUID>",
+          "SQLITE_ENABLE_THREAD_ASSERTIONS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "XCTestBundleInjectPath": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "XCTestBundlePath": "PlugIns/ProbeUITests.xctest",
+          "XCTestConfigurationFilePath": "",
+          "XCTestSessionIdentifier": "<UUID>",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-17418-00002CC73A4D50CB/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -212,7 +247,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7548BA939/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7548BA939/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7548BA939/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7548BA939/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -340,7 +403,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC75E54A243/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC75E54A243/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC75E54A243/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC75E54A243/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -468,7 +559,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7659E8E6E/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7659E8E6E/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7659E8E6E/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7659E8E6E/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -596,7 +715,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC76BBEA08A/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC76BBEA08A/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC76BBEA08A/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC76BBEA08A/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -724,7 +871,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC771DDE2ED/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC771DDE2ED/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC771DDE2ED/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC771DDE2ED/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -852,7 +1027,37 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Launch arguments:\n-ProbeArg\nyes\n\nEnvironment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7784FAF5C/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7784FAF5C/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nPROBE_PRINT=from-ui-test",
+        "commandDetails": {
+         "arguments": "Launch arguments:\n-ProbeArg\nyes",
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7784FAF5C/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "PROBE_PRINT": "from-ui-test",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7784FAF5C/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -980,7 +1185,37 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Launch arguments:\n-ProbeArg\nyes\n\nEnvironment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC77F6028B4/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC77F6028B4/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nPROBE_PRINT=from-ui-test",
+        "commandDetails": {
+         "arguments": "Launch arguments:\n-ProbeArg\nyes",
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC77F6028B4/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "PROBE_PRINT": "from-ui-test",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC77F6028B4/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1108,7 +1343,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC784D4F3C3/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC784D4F3C3/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC784D4F3C3/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC784D4F3C3/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1236,7 +1499,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC78A570F83/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC78A570F83/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC78A570F83/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC78A570F83/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1364,7 +1655,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC790512115/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC790512115/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC790512115/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC790512115/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1492,7 +1811,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC795D20427/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC795D20427/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC795D20427/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC795D20427/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1620,7 +1967,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC79D2D7C5E/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC79D2D7C5E/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC79D2D7C5E/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC79D2D7C5E/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1748,7 +2123,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7A303358E/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7A303358E/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7A303358E/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7A303358E/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1876,7 +2279,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7AB871DE4/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7AB871DE4/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7AB871DE4/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7AB871DE4/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2004,7 +2435,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7B30D33FF/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7B30D33FF/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7B30D33FF/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7B30D33FF/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2132,7 +2591,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7BA1F1125/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7BA1F1125/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7BA1F1125/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7BA1F1125/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2260,7 +2747,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7C63B4E5C/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7C63B4E5C/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7C63B4E5C/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-17418-00002CC7C63B4E5C/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },

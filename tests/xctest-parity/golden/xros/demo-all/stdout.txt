@@ -37,17 +37,17 @@ Test Suite 'XCTestDemoTests.xctest' failed at <DATE>.
 	 Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds
 Test Suite 'All tests' failed at <DATE>.
 	 Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds
-◇ Test run started.
-↳ Testing Library Version: 2403
 ↳ Target Platform: arm64-apple-xros1.0-simulator
+↳ Testing Library Version: 2403
+↳ intentional late failure
 ◇ Suite LateSwiftTests started.
 ◇ Test completesQuickly() started.
 ◇ Test failsAfterTwentyFiveSeconds() started.
+◇ Test run started.
 ✔ Test completesQuickly() passed after <T> seconds.
-✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded
-↳ intentional late failure
-✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.
 ✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.
+✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.
+✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded
 ✘ Test run with 2 tests in 1 suite failed after <T> seconds with 1 issue.
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'XCTestDemoLogicTests.xctest' started at <DATE>.

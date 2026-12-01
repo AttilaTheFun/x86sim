@@ -97,12 +97,12 @@ Test Case '-[ProbeUITests.UIInteractionTests testAlertsAndSheets]' started.
 <SRC>/ProbeUITests/UIProbe.swift:198: error: -[ProbeUITests.UIInteractionTests testAlertsAndSheets] : Failed to tap "Alerts" Button: No matches found for Descendants matching type TabBar from input {(
     Application, pid <PID>, label: 'Probe'
 )}
-Possibly caused by runtime issues:
 Automation type mismatch: computed Button from legacy attributes vs Image from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 43;
     "XC_kAXXCAttributeElementBaseType" = NSObject;
     "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
     "XC_kAXXCAttributeTraits" = 8858370052;
+Possibly caused by runtime issues:
 }
 Automation type mismatch: computed Button from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 48;
@@ -312,12 +312,12 @@ Test Case '-[ProbeUITests.UIInteractionTests testPermissionPrompt]' started.
 <SRC>/ProbeUITests/UIProbe.swift:222: error: -[ProbeUITests.UIInteractionTests testPermissionPrompt] : Failed to tap "Alerts" Button: No matches found for Descendants matching type TabBar from input {(
     Application, pid <PID>, label: 'Probe'
 )}
-Possibly caused by runtime issues:
 Automation type mismatch: computed Button from legacy attributes vs Image from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 43;
     "XC_kAXXCAttributeElementBaseType" = NSObject;
     "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
     "XC_kAXXCAttributeTraits" = 8858370052;
+Possibly caused by runtime issues:
 }
 Automation type mismatch: computed Button from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 48;
@@ -345,12 +345,12 @@ Test Case '-[ProbeUITests.UIInteractionTests testScrollList]' started.
 <SRC>/ProbeUITests/UIProbe.swift:188: error: -[ProbeUITests.UIInteractionTests testScrollList] : Failed to tap "List" Button: No matches found for Descendants matching type TabBar from input {(
     Application, pid <PID>, label: 'Probe'
 )}
-Possibly caused by runtime issues:
 Automation type mismatch: computed Button from legacy attributes vs Image from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 43;
     "XC_kAXXCAttributeElementBaseType" = NSObject;
     "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
     "XC_kAXXCAttributeTraits" = 8858370052;
+Possibly caused by runtime issues:
 }
 Automation type mismatch: computed Button from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 48;
@@ -476,12 +476,12 @@ Test Case '-[ProbeUITests.UIInteractionTests testWebView]' started.
 <SRC>/ProbeUITests/UIProbe.swift:231: error: -[ProbeUITests.UIInteractionTests testWebView] : Failed to tap "Web" Button: No matches found for Descendants matching type TabBar from input {(
     Application, pid <PID>, label: 'Probe'
 )}
-Possibly caused by runtime issues:
 Automation type mismatch: computed Button from legacy attributes vs Image from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 43;
     "XC_kAXXCAttributeElementBaseType" = NSObject;
     "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
     "XC_kAXXCAttributeTraits" = 8858370052;
+Possibly caused by runtime issues:
 }
 Automation type mismatch: computed Button from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 48;
@@ -718,12 +718,12 @@ Sparse tree of matches:
                                         ↳Stepper, identifier: 'stepper'
                                           ↳Button, identifier: 'minus'
                                           ↳Button, identifier: 'plus'
-Possibly caused by runtime issues:
 Automation type mismatch: computed Button from legacy attributes vs Image from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 43;
     "XC_kAXXCAttributeElementBaseType" = NSObject;
     "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
     "XC_kAXXCAttributeTraits" = 8858370052;
+Possibly caused by runtime issues:
 }
 Automation type mismatch: computed Button from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 48;
@@ -769,12 +769,12 @@ Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
     Button, identifier: 'minus', label: 'Remove',
     Button, identifier: 'plus', label: 'Add'
 )}
-Possibly caused by runtime issues:
 Automation type mismatch: computed Button from legacy attributes vs Image from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 43;
     "XC_kAXXCAttributeElementBaseType" = NSObject;
     "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
     "XC_kAXXCAttributeTraits" = 8858370052;
+Possibly caused by runtime issues:
 }
 Automation type mismatch: computed Button from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
     "XC_kAXXCAttributeAutomationType" = 48;

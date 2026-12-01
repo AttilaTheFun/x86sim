@@ -8,10 +8,6 @@ Writing result bundle at path:
 <DATE> Probe[<PID>:<TID>] [Invalid Configuration] ScrollView contentOffset binding has been read; this will cause grossly inefficient view performance as the ScrollView's content will be updated whenever its contentOffset changes. Read the contentOffset binding in a view that is not parented between the creator of the binding and the ScrollView to avoid this.
 <DATE> Probe[<PID>:<TID>] [CrownIndicator] Crown Sequencer was set up without a view property. This will inevitably lead to incorrect crown indicator states
 <DATE> Probe[<PID>:<TID>] [CrownIndicator] Crown Sequencer was set up without a view property. This will inevitably lead to incorrect crown indicator states
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
-<DATE> Probe[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'ActivityAttachmentTests' started at <DATE>.
@@ -323,189 +319,189 @@ Test Suite 'ProbeTests.xctest' failed at <DATE>.
 	 Executed 60 tests, with 7 tests skipped and 53 failures (9 unexpected) in <T> (<T>) seconds
 Test Suite 'All tests' failed at <DATE>.
 	 Executed 60 tests, with 7 tests skipped and 53 failures (9 unexpected) in <T> (<T>) seconds
-◇ Test run started.
-↳ Testing Library Version: 2403
 ↳ Target Platform: arm64-apple-watchos10.0-simulator
-◇ Suite KnownIssues started.
+↳ Testing Library Version: 2403
 ◇ Suite "Basics" started.
 ◇ Suite Confirmations started.
+◇ Suite KnownIssues started.
+◇ Test run started.
 scope begins: Scoped
-◇ Test freeFunction() started.
-◇ Suite Serialized started.
-◇ Suite Attachments started.
-◇ Suite Scoped started.
-◇ Test freeFunctionFails() started.
-◇ Suite Parameterized started.
-◇ Test known() started.
-◇ Test confirmed() started.
-◇ Test neverConfirmed() started.
-◇ Test underConfirmed() started.
-◇ Test knownThrown() started.
-◇ Test knownIntermittent() started.
-◇ Test expectFails() started.
-◇ Test knownNotRecorded() started.
-◇ Test knownMatching() started.
-◇ Test tagged() started.
-◇ Test passes() started.
-◇ Test throwsError() started.
-◇ Test expectThrows() started.
-◇ Test requireBool() started.
-◇ Test conditionallyOn() started.
-◇ Test withTimeLimit() started.
-​◇ Test currentTest() started.
-​➜ Test conditionallyOff() skipped: "condition false"
-​◇ Test attachAndFail() started.
-➜ Test disabled() skipped: "not today"
-​◇ Test issueRecord() started.
-◇ Test attachText() started.
-◇ Test "A display name" started.
-◇ Test requireFails() started.
-◇ Test asyncPasses() started.
-◇ Test withBug() started.
-✔ Test freeFunction() passed after <T> seconds.
-✘ Test knownNotRecorded() recorded an issue at SwiftTestingProbe.swift:99:23: Known issue was not recorded
-↳ expected but missing
-━ Test known() recorded a known issue at SwiftTestingProbe.swift:90:44: Expectation failed: 1 == 2
-↳ broken for now
-↳ 1 == 2 → false
-✘ Test neverConfirmed() recorded an issue at SwiftTestingProbe.swift:119:27: Confirmation was confirmed 1 time, but expected to be confirmed 0 times
-↳ must not happen
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
-↳ a + b == 6 → false
-↳   a + b → 5
-✘ Test freeFunctionFails() recorded an issue at SwiftTestingProbe.swift:155:34: Expectation failed: ProbeLogic.ratio(1, 0) == 0
-↳ ProbeLogic.ratio(1, 0) == 0 → false
-↳   ProbeLogic.ratio(1, 0) → inf
 ↳   0 → 0.0
-✘ Test underConfirmed() recorded an issue at SwiftTestingProbe.swift:116:27: Confirmation was confirmed 1 time, but expected to be confirmed 3 times
-↳ called once, wanted three
-◇ Test zipped(s:n:) started.
-━ Test knownMatching() recorded a known issue at SwiftTestingProbe.swift:103:25: Issue recorded
-↳ match me
-◇ Test flavors(f:) started.
-◇ Test even(n:) started.
-✘ Test knownMatching() recorded an issue at SwiftTestingProbe.swift:104:25: Issue recorded
-↳ do not match
-━ Test knownThrown() recorded a known issue at SwiftTestingProbe.swift:93:24: Caught error: ProbeError(code: 31)
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
-↳ words count
-↳ ProbeLogic.words("a b c").count == 2 → false
+↳   ProbeLogic.ratio(1, 0) → inf
 ↳   ProbeLogic.words("a b c").count → 3
-◇ Test insideScope() started.
+↳   a + b → 5
+↳ 1 == 2 → false
+↳ ProbeLogic.ratio(1, 0) == 0 → false
+↳ ProbeLogic.words("a b c").count == 2 → false
+↳ a + b == 6 → false
+↳ broken for now
+↳ called once, wanted three
+↳ do not match
+↳ expected but missing
+↳ match me
+↳ must not happen
+↳ words count
+━ Test known() recorded a known issue at SwiftTestingProbe.swift:90:44: Expectation failed: 1 == 2
+━ Test knownMatching() recorded a known issue at SwiftTestingProbe.swift:103:25: Issue recorded
+━ Test knownThrown() recorded a known issue at SwiftTestingProbe.swift:93:24: Caught error: ProbeError(code: 31)
+◇ Suite Attachments started.
+◇ Suite Parameterized started.
+◇ Suite Scoped started.
+◇ Suite Serialized started.
+◇ Test "A display name" started.
+◇ Test asyncPasses() started.
+◇ Test attachAndFail() started.
+◇ Test attachText() started.
 ◇ Test cartesian(s:n:) started.
+◇ Test conditionallyOn() started.
+◇ Test confirmed() started.
+◇ Test currentTest() started.
+◇ Test even(n:) started.
+◇ Test expectFails() started.
+◇ Test expectThrows() started.
+◇ Test flavors(f:) started.
+◇ Test freeFunction() started.
+◇ Test freeFunctionFails() started.
+◇ Test insideScope() started.
+◇ Test issueRecord() started.
+◇ Test known() started.
+◇ Test knownIntermittent() started.
+◇ Test knownMatching() started.
+◇ Test knownNotRecorded() started.
+◇ Test knownThrown() started.
+◇ Test neverConfirmed() started.
+◇ Test passes() started.
+◇ Test requireBool() started.
+◇ Test requireFails() started.
+◇ Test tagged() started.
+◇ Test throwsError() started.
+◇ Test underConfirmed() started.
+◇ Test withBug() started.
+◇ Test withTimeLimit() started.
+◇ Test zipped(s:n:) started.
+✔ Test freeFunction() passed after <T> seconds.
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words("a b c").count == 2
+✘ Test freeFunctionFails() recorded an issue at SwiftTestingProbe.swift:155:34: Expectation failed: ProbeLogic.ratio(1, 0) == 0
+✘ Test knownMatching() recorded an issue at SwiftTestingProbe.swift:104:25: Issue recorded
+✘ Test knownNotRecorded() recorded an issue at SwiftTestingProbe.swift:99:23: Known issue was not recorded
+✘ Test neverConfirmed() recorded an issue at SwiftTestingProbe.swift:119:27: Confirmation was confirmed 1 time, but expected to be confirmed 0 times
 ✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)
+✘ Test underConfirmed() recorded an issue at SwiftTestingProbe.swift:116:27: Confirmation was confirmed 1 time, but expected to be confirmed 3 times
+➜ Test conditionallyOff() skipped: "condition false"
+➜ Test disabled() skipped: "not today"
 Test.current: currentTest()⎙ Attached 'bytes.bin' to attachAndFail().
 
-✘ Test attachAndFail() recorded an issue at SwiftTestingProbe.swift:149:21: Issue recorded
-↳ fails with an attachment
-✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
-↳ required comparison
 ↳ 1 > 2 → false
-✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
+↳ fails with an attachment
 ↳ recorded issue
+↳ required comparison
 ◇ Test first() started.
+✘ Test attachAndFail() recorded an issue at SwiftTestingProbe.swift:149:21: Issue recorded
+✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded
+✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2
 ⎙ Attached 'note.txt' to attachText().
-✔ Test knownIntermittent() passed after <T> seconds.
-✔ Test confirmed() passed after <T> seconds.
-✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
-↳ recorded error
-✘ Test knownNotRecorded() failed after <T> seconds with 1 issue.
-✔ Test tagged() passed after <T> seconds.
-━ Test known() passed after <T> seconds with 1 known issue.
-✔ Test passes() passed after <T> seconds.
-✘ Test freeFunctionFails() failed after <T> seconds with 1 issue.
-✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
-↳ ProbeError.self → <not evaluated>
-↳   ProbeError → <not evaluated>
-↳   self → <not evaluated>
-◇ Test case passing 2 arguments s → "x", n → 10 to zipped(s:n:) started.
-◇ Test case passing 1 argument f → flavor chocolate to flavors(f:) started.
-◇ Test case passing 1 argument f → flavor vanilla to flavors(f:) started.
-◇ Test case passing 2 arguments s → "y", n → 20 to zipped(s:n:) started.
-​✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
-↳ o → nil
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
-↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false
+↳     n == 2 → true
+↳     s == "b" → true
+↳     x → 1
 ↳     x → 1
 ↳     y → 2
-↳     x → 1
 ↳     y → 3
-◇ Test case passing 1 argument f → flavor mint to flavors(f:) started.
-​✘ Test zipped(s:n:) recorded an issue with 2 arguments s → "y", n → 20 at SwiftTestingProbe.swift:85:82: Expectation failed: n == 10
-↳ n == 10 → false
-↳   n → 20
-​✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
-↳ Never.self → <not evaluated>
-↳   Never → <not evaluated>
-↳   self → <not evaluated>
-◇ Test case passing 1 argument n → 1 to even(n:) started.
-✘ Test even(n:) recorded an issue with 1 argument n → 1 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
-↳ n % 2 == 0 → false
-↳   n % 2 → 1
-​​✘ Test underConfirmed() failed after <T> seconds with 1 issue.
-◇ Test case passing 1 argument n → 3 to even(n:) started.
-✘ Test flavors(f:) recorded an issue with 1 argument f → flavor mint at SwiftTestingProbe.swift:81:65: Expectation failed: f != .mint
-↳ f != .mint → false
-↳   f → flavor mint
 ↳   .mint → flavor mint
-◇ Test case passing 1 argument n → 4 to even(n:) started.
-◇ Test case passing 1 argument n → 2 to even(n:) started.
-✘ Test neverConfirmed() failed after <T> seconds with 1 issue.
-✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
-↳ [1, 2, 3].contains(4) → false
-✘ Test even(n:) recorded an issue with 1 argument n → 3 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
-↳ n % 2 == 0 → false
+↳   Never → <not evaluated>
+↳   ProbeError → <not evaluated>
+↳   f → flavor mint
 ↳   n % 2 → 1
-​​​✔ Test conditionallyOn() passed after <T> seconds.
-​━ Test knownThrown() passed after <T> seconds with 1 known issue.
-✘ Test knownMatching() failed after <T> seconds with 2 issues (including 1 known issue).
-◇ Test case passing 2 arguments s → "a", n → 1 to cartesian(s:n:) started.
-✔ Test currentTest() passed after <T> seconds.
-​◇ Test case passing 2 arguments s → "b", n → 1 to cartesian(s:n:) started.
-✘ Test throwsError() failed after <T> seconds with 1 issue.
-✘ Test attachAndFail() failed after <T> seconds with 1 issue.
-◇ Test case passing 2 arguments s → "b", n → 2 to cartesian(s:n:) started.
-​◇ Test case passing 2 arguments s → "a", n → 2 to cartesian(s:n:) started.
-✔ Test attachText() passed after <T> seconds.
-✘ Test cartesian(s:n:) recorded an issue with 2 arguments s → "b", n → 2 at SwiftTestingProbe.swift:83:78: Expectation failed: !(s == "b" && n == 2)
-↳ !(s == "b" && n == 2) → true
+↳   n % 2 → 1
+↳   n → 20
 ↳   s == "b" && n == 2 → false
-↳     s == "b" → true
-↳     n == 2 → true
+↳   self → <not evaluated>
+↳   self → <not evaluated>
+↳ !(s == "b" && n == 2) → true
+↳ Never.self → <not evaluated>
+↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false
+↳ ProbeError.self → <not evaluated>
+↳ [1, 2, 3].contains(4) → false
+↳ f != .mint → false
+↳ n % 2 == 0 → false
+↳ n % 2 == 0 → false
+↳ n == 10 → false
+↳ o → nil
+↳ recorded error
+━ Test known() passed after <T> seconds with 1 known issue.
+━ Test knownThrown() passed after <T> seconds with 1 known issue.
+◇ Test case passing 1 argument f → flavor chocolate to flavors(f:) started.
+◇ Test case passing 1 argument f → flavor mint to flavors(f:) started.
+◇ Test case passing 1 argument f → flavor vanilla to flavors(f:) started.
+◇ Test case passing 1 argument n → 1 to even(n:) started.
+◇ Test case passing 1 argument n → 2 to even(n:) started.
+◇ Test case passing 1 argument n → 3 to even(n:) started.
+◇ Test case passing 1 argument n → 4 to even(n:) started.
+◇ Test case passing 2 arguments s → "a", n → 1 to cartesian(s:n:) started.
+◇ Test case passing 2 arguments s → "a", n → 2 to cartesian(s:n:) started.
+◇ Test case passing 2 arguments s → "b", n → 1 to cartesian(s:n:) started.
+◇ Test case passing 2 arguments s → "b", n → 2 to cartesian(s:n:) started.
+◇ Test case passing 2 arguments s → "x", n → 10 to zipped(s:n:) started.
+◇ Test case passing 2 arguments s → "y", n → 20 to zipped(s:n:) started.
+✔ Test attachText() passed after <T> seconds.
+✔ Test conditionallyOn() passed after <T> seconds.
+✔ Test confirmed() passed after <T> seconds.
+✔ Test currentTest() passed after <T> seconds.
+✔ Test knownIntermittent() passed after <T> seconds.
+✔ Test passes() passed after <T> seconds.
+✔ Test tagged() passed after <T> seconds.
+✘ Test attachAndFail() failed after <T> seconds with 1 issue.
+✘ Test cartesian(s:n:) recorded an issue with 2 arguments s → "b", n → 2 at SwiftTestingProbe.swift:83:78: Expectation failed: !(s == "b" && n == 2)
+✘ Test even(n:) recorded an issue with 1 argument n → 1 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
+✘ Test even(n:) recorded an issue with 1 argument n → 3 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)
+✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)
+✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown
+✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: "ProbeError(code: 3)"
+✘ Test flavors(f:) recorded an issue with 1 argument f → flavor mint at SwiftTestingProbe.swift:81:65: Expectation failed: f != .mint
+✘ Test freeFunctionFails() failed after <T> seconds with 1 issue.
+✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)
+✘ Test knownMatching() failed after <T> seconds with 2 issues (including 1 known issue).
+✘ Test knownNotRecorded() failed after <T> seconds with 1 issue.
+✘ Test neverConfirmed() failed after <T> seconds with 1 issue.
+✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o
+✘ Test throwsError() failed after <T> seconds with 1 issue.
+✘ Test underConfirmed() failed after <T> seconds with 1 issue.
+✘ Test zipped(s:n:) recorded an issue with 2 arguments s → "y", n → 20 at SwiftTestingProbe.swift:85:82: Expectation failed: n == 10
 serialized first✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil
-↳ o != nil → false
 ↳   o → nil
+↳ o != nil → false
 
-✘ Test requireBool() failed after <T> seconds with 1 issue.
-​✔ Test withBug() passed after <T> seconds.
-✘ Test issueRecord() failed after <T> seconds with 2 issues.
-✘ Test requireFails() failed after <T> seconds with 1 issue.
-✔ Test "A display name" passed after <T> seconds.
-✘ Test zipped(s:n:) with 2 test cases failed after <T> seconds with 1 issue.
-✘ Test flavors(f:) with 3 test cases failed after <T> seconds with 1 issue.
-​✘ Test expectThrows() failed after <T> seconds with 2 issues.
-✔ Test insideScope() passed after <T> seconds.
-✔ Test first() passed after <T> seconds.
-✘ Test even(n:) with 4 test cases failed after <T> seconds with 2 issues.
-✘ Suite Attachments failed after <T> seconds with 1 issue.
-✘ Test cartesian(s:n:) with 4 test cases failed after <T> seconds with 1 issue.
-✘ Suite Confirmations failed after <T> seconds with 2 issues.
-✔ Test asyncPasses() passed after <T> seconds.
-✘ Test expectFails() failed after <T> seconds with 5 issues.
 ✔ Suite Scoped passed after <T> seconds.
-✘ Suite KnownIssues failed after <T> seconds with 5 issues (including 3 known issues).
+✔ Test "A display name" passed after <T> seconds.
+✔ Test asyncPasses() passed after <T> seconds.
+✔ Test first() passed after <T> seconds.
+✔ Test insideScope() passed after <T> seconds.
+✔ Test withBug() passed after <T> seconds.
 ✔ Test withTimeLimit() passed after <T> seconds.
+✘ Suite Attachments failed after <T> seconds with 1 issue.
+✘ Suite Confirmations failed after <T> seconds with 2 issues.
+✘ Suite KnownIssues failed after <T> seconds with 5 issues (including 3 known issues).
+✘ Test cartesian(s:n:) with 4 test cases failed after <T> seconds with 1 issue.
+✘ Test even(n:) with 4 test cases failed after <T> seconds with 2 issues.
+✘ Test expectFails() failed after <T> seconds with 5 issues.
+✘ Test expectThrows() failed after <T> seconds with 2 issues.
+✘ Test flavors(f:) with 3 test cases failed after <T> seconds with 1 issue.
+✘ Test issueRecord() failed after <T> seconds with 2 issues.
+✘ Test requireBool() failed after <T> seconds with 1 issue.
+✘ Test requireFails() failed after <T> seconds with 1 issue.
+✘ Test zipped(s:n:) with 2 test cases failed after <T> seconds with 1 issue.
 scope ends: Scoped
-✘ Suite Parameterized failed after <T> seconds with 5 issues.
 ◇ Test second() started.
 ✘ Suite "Basics" failed after <T> seconds with 12 issues.
+✘ Suite Parameterized failed after <T> seconds with 5 issues.
 serialized second
-✔ Test second() passed after <T> seconds.
 ◇ Suite Nested started.
 ◇ Test inner() started.
-✔ Test inner() passed after <T> seconds.
 ✔ Suite Nested passed after <T> seconds.
 ✔ Suite Serialized passed after <T> seconds.
+✔ Test inner() passed after <T> seconds.
+✔ Test second() passed after <T> seconds.
 ✘ Test run with 36 tests in 8 suites failed after <T> seconds with 26 issues (including 3 known issues).
 
 Test session results, code coverage, and logs:

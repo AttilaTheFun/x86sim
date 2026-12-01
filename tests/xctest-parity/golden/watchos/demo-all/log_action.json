@@ -84,7 +84,41 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator\nXCTestSessionIdentifier=<UUID>\nRUN_DESTINATION_DEVICE_NAME=xctp-watch\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nRUN_DESTINATION_DEVICE_UDID=<UUID>\nXCTestBundleInjectPath=/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nLLVM_PROFILE_FILE=/dev/null\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Frameworks:<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Frameworks\nXCInjectBundleInto=unused\nDYLD_INSERT_LIBRARIES=/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nXCTestConfigurationFilePath=\nXCODE_SCHEME_NAME=XCTestDemo\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/usr/lib:<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/usr/lib\nRUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER=com.apple.platform.watchsimulator\nNSUnbufferedIO=YES\nSWIFT_BACKTRACE=enable=no\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSQLITE_ENABLE_THREAD_ASSERTIONS=1\nXCTestBundlePath=PlugIns/XCTestDemoTests.xctest\n__XPC_LLVM_PROFILE_FILE=/dev/null\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/Library/Frameworks:<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/Library/Frameworks",
+          "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/usr/lib:<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/usr/lib",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/dev/null",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "RUN_DESTINATION_DEVICE_NAME": "xctp-watch",
+          "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": "com.apple.platform.watchsimulator",
+          "RUN_DESTINATION_DEVICE_UDID": "<UUID>",
+          "SQLITE_ENABLE_THREAD_ASSERTIONS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCInjectBundleInto": "unused",
+          "XCODE_SCHEME_NAME": "XCTestDemo",
+          "XCTestBundleInjectPath": "/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "XCTestBundlePath": "PlugIns/XCTestDemoTests.xctest",
+          "XCTestConfigurationFilePath": "",
+          "XCTestSessionIdentifier": "<UUID>",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/dev/null"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -212,7 +246,40 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator\nXCTestSessionIdentifier=<UUID>\nRUN_DESTINATION_DEVICE_NAME=xctp-watch\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nRUN_DESTINATION_DEVICE_UDID=<UUID>\nXCTestBundleInjectPath=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nLLVM_PROFILE_FILE=/dev/null\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Frameworks:<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Frameworks\nDYLD_INSERT_LIBRARIES=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nXCTestConfigurationFilePath=\nXCODE_SCHEME_NAME=XCTestDemo\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/usr/lib:<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/usr/lib\nRUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER=com.apple.platform.watchsimulator\nNSUnbufferedIO=YES\nSWIFT_BACKTRACE=enable=no\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSQLITE_ENABLE_THREAD_ASSERTIONS=1\nXCTestBundlePath=<DD>/Build/Products/Debug-watchsimulator/XCTestDemoLogicTests.xctest\n__XPC_LLVM_PROFILE_FILE=/dev/null\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/Library/Frameworks:<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/Library/Frameworks",
+          "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/usr/lib:<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/usr/lib",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/dev/null",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "RUN_DESTINATION_DEVICE_NAME": "xctp-watch",
+          "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": "com.apple.platform.watchsimulator",
+          "RUN_DESTINATION_DEVICE_UDID": "<UUID>",
+          "SQLITE_ENABLE_THREAD_ASSERTIONS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "XCTestDemo",
+          "XCTestBundleInjectPath": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "XCTestBundlePath": "<DD>/Build/Products/Debug-watchsimulator/XCTestDemoLogicTests.xctest",
+          "XCTestConfigurationFilePath": "",
+          "XCTestSessionIdentifier": "<UUID>",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/dev/null"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -227,8 +294,8 @@
         },
         {
          "annotations": [],
-         "shortTitle": "Launching from /Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Xcode/Agents/xctest",
-         "title": "Launching from /Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Xcode/Agents/xctest",
+         "shortTitle": "Launching from <PLATFORMS>/WatchSimulator.platform/Developer/Library/Xcode/Agents/xctest",
+         "title": "Launching from <PLATFORMS>/WatchSimulator.platform/Developer/Library/Xcode/Agents/xctest",
          "type": "notice"
         },
         {
@@ -340,7 +407,40 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator\nXCTestSessionIdentifier=<UUID>\nRUN_DESTINATION_DEVICE_NAME=xctp-watch\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nRUN_DESTINATION_DEVICE_UDID=<UUID>\nXCTestBundleInjectPath=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nLLVM_PROFILE_FILE=/dev/null\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Frameworks:<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Frameworks\nDYLD_INSERT_LIBRARIES=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nXCTestConfigurationFilePath=\nXCODE_SCHEME_NAME=XCTestDemo\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/usr/lib:<DD>/Build/Products/Debug-watchsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/usr/lib\nRUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER=com.apple.platform.watchsimulator\nNSUnbufferedIO=YES\nSWIFT_BACKTRACE=enable=no\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSQLITE_ENABLE_THREAD_ASSERTIONS=1\nXCTestBundlePath=PlugIns/XCTestDemoUITests.xctest\n__XPC_LLVM_PROFILE_FILE=/dev/null\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/Library/Frameworks:<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/Library/Frameworks",
+          "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/usr/lib:<DD>/Build/Products/Debug-watchsimulator:<PLATFORMS>/WatchSimulator.platform/Developer/usr/lib",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/dev/null",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "RUN_DESTINATION_DEVICE_NAME": "xctp-watch",
+          "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": "com.apple.platform.watchsimulator",
+          "RUN_DESTINATION_DEVICE_UDID": "<UUID>",
+          "SQLITE_ENABLE_THREAD_ASSERTIONS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "XCTestDemo",
+          "XCTestBundleInjectPath": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "XCTestBundlePath": "PlugIns/XCTestDemoUITests.xctest",
+          "XCTestConfigurationFilePath": "",
+          "XCTestSessionIdentifier": "<UUID>",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator:<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/dev/null"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -468,7 +568,33 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/dev/null\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=XCTestDemo\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nSWIFT_BACKTRACE=enable=no\nOS_ACTIVITY_DT_MODE=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nPERFC_RESET_INSERT_LIBRARIES=1\n__XPC_LLVM_PROFILE_FILE=/dev/null\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nOS_ACTIVITY_MODE=info\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/dev/null",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "XCTestDemo",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/dev/null"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -596,7 +722,33 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/dev/null\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=XCTestDemo\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nSWIFT_BACKTRACE=enable=no\nOS_ACTIVITY_DT_MODE=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nPERFC_RESET_INSERT_LIBRARIES=1\n__XPC_LLVM_PROFILE_FILE=/dev/null\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nOS_ACTIVITY_MODE=info\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/dev/null",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "XCTestDemo",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/dev/null"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -724,7 +876,33 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-watchsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nLLVM_PROFILE_FILE=/dev/null\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-watchsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=XCTestDemo\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-watchsimulator\nNSUnbufferedIO=YES\nSWIFT_BACKTRACE=enable=no\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\n__XPC_LLVM_PROFILE_FILE=/dev/null\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nOS_ACTIVITY_MODE=info\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/dev/null",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "XCTestDemo",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-watchsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/dev/null"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1043,7 +1221,7 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "<DATE> XCTestDemo[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\nTest Suite 'All tests' started at <DATE>.\nTest Suite 'XCTestDemoTests.xctest' started at <DATE>.\nTest Suite 'CalcTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:15: error: -[XCTestDemoTests.CalcTests testDeliberateFailure] : XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' started.\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:16: -[XCTestDemoTests.CalcTests testSkipped] : Test skipped - deliberately skipped\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' skipped (<T> seconds).\nTest Suite 'CalcTests' failed at <DATE>.\n\t Executed 5 tests, with 1 test skipped and 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'HostTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:35: error: -[XCTestDemoTests.HostTests testDeliberateThrow] : failed: caught error: \"Oops()\"\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' started.\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' passed (<T> seconds).\nTest Suite 'HostTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'XCTestDemoTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\n",
+        "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'XCTestDemoTests.xctest' started at <DATE>.\nTest Suite 'CalcTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:15: error: -[XCTestDemoTests.CalcTests testDeliberateFailure] : XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' started.\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:16: -[XCTestDemoTests.CalcTests testSkipped] : Test skipped - deliberately skipped\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' skipped (<T> seconds).\nTest Suite 'CalcTests' failed at <DATE>.\n\t Executed 5 tests, with 1 test skipped and 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'HostTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:35: error: -[XCTestDemoTests.HostTests testDeliberateThrow] : failed: caught error: \"Oops()\"\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' started.\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' passed (<T> seconds).\nTest Suite 'HostTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'XCTestDemoTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\n",
         "suiteName": "All tests",
         "summary": "Test Suite 'All tests' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\n",
         "testsPassedString": "7 tests total, 3 passed, 1 skipped, 1 uncaught exception",
@@ -1116,7 +1294,7 @@
       }
      ],
      "testDetails": {
-      "emittedOutput": "<DATE> XCTestDemo[<PID>:<TID>] [API] cannot add handler to 0 from 0 - dropping\nTest Suite 'All tests' started at <DATE>.\nTest Suite 'XCTestDemoTests.xctest' started at <DATE>.\nTest Suite 'CalcTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:15: error: -[XCTestDemoTests.CalcTests testDeliberateFailure] : XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' started.\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:16: -[XCTestDemoTests.CalcTests testSkipped] : Test skipped - deliberately skipped\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' skipped (<T> seconds).\nTest Suite 'CalcTests' failed at <DATE>.\n\t Executed 5 tests, with 1 test skipped and 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'HostTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:35: error: -[XCTestDemoTests.HostTests testDeliberateThrow] : failed: caught error: \"Oops()\"\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' started.\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' passed (<T> seconds).\nTest Suite 'HostTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'XCTestDemoTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-watchos10.0-simulator\n◇ Suite LateSwiftTests started.\n◇ Test completesQuickly() started.\n◇ Test failsAfterTwentyFiveSeconds() started.\n✔ Test completesQuickly() passed after <T> seconds.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.\n",
+      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'XCTestDemoTests.xctest' started at <DATE>.\nTest Suite 'CalcTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAdd]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' started.\nTest Case '-[XCTestDemoTests.CalcTests testAsyncExpectation]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:15: error: -[XCTestDemoTests.CalcTests testDeliberateFailure] : XCTAssertEqual failed: (\"4\") is not equal to (\"5\") - deliberate failure\nTest Case '-[XCTestDemoTests.CalcTests testDeliberateFailure]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' started.\nTest Case '-[XCTestDemoTests.CalcTests testGreeting]' passed (<T> seconds).\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:16: -[XCTestDemoTests.CalcTests testSkipped] : Test skipped - deliberately skipped\nTest Case '-[XCTestDemoTests.CalcTests testSkipped]' skipped (<T> seconds).\nTest Suite 'CalcTests' failed at <DATE>.\n\t Executed 5 tests, with 1 test skipped and 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'HostTests' started at <DATE>.\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' started.\n<SRC>/XCTestDemoTests/XCTestDemoTests.swift:35: error: -[XCTestDemoTests.HostTests testDeliberateThrow] : failed: caught error: \"Oops()\"\nTest Case '-[XCTestDemoTests.HostTests testDeliberateThrow]' failed (<T> seconds).\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' started.\nTest Case '-[XCTestDemoTests.HostTests testRunsInsideHostApp]' passed (<T> seconds).\nTest Suite 'HostTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'XCTestDemoTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 7 tests, with 1 test skipped and 2 failures (1 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-watchos10.0-simulator\n◇ Suite LateSwiftTests started.\n◇ Test completesQuickly() started.\n◇ Test failsAfterTwentyFiveSeconds() started.\n✔ Test completesQuickly() passed after <T> seconds.\n✘ Test failsAfterTwentyFiveSeconds() recorded an issue at LateSwiftTests.swift:13:21: Issue recorded\n↳ intentional late failure\n✘ Test failsAfterTwentyFiveSeconds() failed after <T> seconds with 1 issue.\n✘ Suite LateSwiftTests failed after <T> seconds with 1 issue.\n",
       "runnablePath": "<DD>/Build/Products/Debug-watchsimulator/XCTestDemo.app",
       "runnableUTI": "com.apple.application-bundle",
       "testsPassedString": "9 tests total, 4 passed, 1 skipped, 1 uncaught exception",
@@ -1308,7 +1486,7 @@
      ],
      "testDetails": {
       "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'XCTestDemoLogicTests.xctest' started at <DATE>.\nTest Suite 'LogicTests' started at <DATE>.\nTest Case '-[XCTestDemoLogicTests.LogicTests testDeliberateFailure]' started.\n<SRC>/XCTestDemoLogicTests/LogicTests.swift:8: error: -[XCTestDemoLogicTests.LogicTests testDeliberateFailure] : XCTAssertTrue failed - deliberate logic failure\nTest Case '-[XCTestDemoLogicTests.LogicTests testDeliberateFailure]' failed (<T> seconds).\nTest Case '-[XCTestDemoLogicTests.LogicTests testNoHostApp]' started.\nTest Case '-[XCTestDemoLogicTests.LogicTests testNoHostApp]' passed (<T> seconds).\nTest Case '-[XCTestDemoLogicTests.LogicTests testSort]' started.\nTest Case '-[XCTestDemoLogicTests.LogicTests testSort]' passed (<T> seconds).\nTest Case '-[XCTestDemoLogicTests.LogicTests testString]' started.\nTest Case '-[XCTestDemoLogicTests.LogicTests testString]' passed (<T> seconds).\nTest Suite 'LogicTests' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'XCTestDemoLogicTests.xctest' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\n",
-      "runnablePath": "/Applications/Xcode.app/Contents/Developer/Platforms/WatchSimulator.platform/Developer/Library/Xcode/Agents/xctest",
+      "runnablePath": "<PLATFORMS>/WatchSimulator.platform/Developer/Library/Xcode/Agents/xctest",
       "runnableUTI": "public.unix-executable",
       "testsPassedString": "4 tests total, 3 passed",
       "wasSkipped": false

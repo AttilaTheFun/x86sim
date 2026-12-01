@@ -84,7 +84,42 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nXCTestSessionIdentifier=<UUID>\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSApplicationQuitWithoutSuddenTermination=YES\nRUN_DESTINATION_DEVICE_NAME=xctp-vision\nRUN_DESTINATION_DEVICE_UDID=<UUID>\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-27414-00002CD21C8C2124/<UUID>-%p%c.profraw\nXCTestBundleInjectPath=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/Library/Frameworks\nDYLD_INSERT_LIBRARIES=/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib\nXCTestConfigurationFilePath=\nXCODE_SCHEME_NAME=Probe\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator:/Applications/Xcode.app/Contents/Developer/Platforms/XRSimulator.platform/Developer/usr/lib\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nSQLITE_ENABLE_THREAD_ASSERTIONS=1\nNSUnbufferedIO=YES\nXCTestBundlePath=PlugIns/ProbeUITests.xctest\nOS_ACTIVITY_DT_MODE=YES\nRUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER=com.apple.platform.xrsimulator\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-27414-00002CD21C8C2124/<UUID>-%p%c.profraw\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nIDE_CHOSEN_LOGGING_METHOD=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator:<PLATFORMS>/XRSimulator.platform/Developer/Library/Frameworks",
+          "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator:<PLATFORMS>/XRSimulator.platform/Developer/usr/lib",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-27414-00002CD21C8C2124/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "RUN_DESTINATION_DEVICE_NAME": "xctp-vision",
+          "RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER": "com.apple.platform.xrsimulator",
+          "RUN_DESTINATION_DEVICE_UDID": "<UUID>",
+          "SQLITE_ENABLE_THREAD_ASSERTIONS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "XCTestBundleInjectPath": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
+          "XCTestBundlePath": "PlugIns/ProbeUITests.xctest",
+          "XCTestConfigurationFilePath": "",
+          "XCTestSessionIdentifier": "<UUID>",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.ProbeUITests.xctrunner/<UUID>-27414-00002CD21C8C2124/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -212,7 +247,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD2DE484F88/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD2DE484F88/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD2DE484F88/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD2DE484F88/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -340,7 +403,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD30BA49BA7/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD30BA49BA7/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD30BA49BA7/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD30BA49BA7/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -468,7 +559,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD32AAF3846/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD32AAF3846/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD32AAF3846/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD32AAF3846/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -596,7 +715,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD3D7A43367/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD3D7A43367/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD3D7A43367/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD3D7A43367/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -724,7 +871,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4111591BC/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4111591BC/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4111591BC/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4111591BC/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -852,7 +1027,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD438FAA2BA/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD438FAA2BA/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD438FAA2BA/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD438FAA2BA/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -980,7 +1183,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD47AB5EAFB/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD47AB5EAFB/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD47AB5EAFB/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD47AB5EAFB/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1108,7 +1339,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4ACC22A75/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4ACC22A75/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4ACC22A75/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4ACC22A75/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1236,7 +1495,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4D3D90625/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4D3D90625/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4D3D90625/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4D3D90625/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1364,7 +1651,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4EDB81626/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4EDB81626/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4EDB81626/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD4EDB81626/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1492,7 +1807,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD50DF47012/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD50DF47012/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD50DF47012/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD50DF47012/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1620,7 +1963,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD54970A359/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD54970A359/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD54970A359/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD54970A359/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1748,7 +2119,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5775C0F42/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5775C0F42/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5775C0F42/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5775C0F42/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -1876,7 +2275,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD59A554C0E/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD59A554C0E/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD59A554C0E/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD59A554C0E/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2004,7 +2431,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5B1D49FB6/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5B1D49FB6/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5B1D49FB6/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5B1D49FB6/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2132,7 +2587,37 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Launch arguments:\n-ProbeArg\nyes\n\nEnvironment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5CE6B315B/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5CE6B315B/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nPROBE_PRINT=from-ui-test",
+        "commandDetails": {
+         "arguments": "Launch arguments:\n-ProbeArg\nyes",
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5CE6B315B/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "PROBE_PRINT": "from-ui-test",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5CE6B315B/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2260,7 +2745,37 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Launch arguments:\n-ProbeArg\nyes\n\nEnvironment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5EC3E2CFC/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5EC3E2CFC/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1\nPROBE_PRINT=from-ui-test",
+        "commandDetails": {
+         "arguments": "Launch arguments:\n-ProbeArg\nyes",
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5EC3E2CFC/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "PROBE_PRINT": "from-ui-test",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD5EC3E2CFC/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2388,7 +2903,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD603E1CBBD/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD603E1CBBD/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD603E1CBBD/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD603E1CBBD/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2516,7 +3059,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD61790F921/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD61790F921/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD61790F921/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD61790F921/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2644,7 +3215,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD62BA63AA5/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD62BA63AA5/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD62BA63AA5/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD62BA63AA5/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2772,7 +3371,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD655618E62/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD655618E62/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD655618E62/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD655618E62/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -2900,7 +3527,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD67475666D/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD67475666D/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD67475666D/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD67475666D/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -3028,7 +3683,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD691B88558/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD691B88558/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD691B88558/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD691B88558/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -3156,7 +3839,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6B251F758/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6B251F758/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6B251F758/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6B251F758/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -3284,7 +3995,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6CD31933A/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6CD31933A/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6CD31933A/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6CD31933A/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
@@ -3412,7 +4151,35 @@
       {
        "attachments": [],
        "commandInvocationDetails": {
-        "commandDetails": "Environment variables:\n__XPC_DYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nCA_ASSERT_MAIN_THREAD_TRANSACTIONS=0\nNSApplicationQuitWithoutSuddenTermination=YES\n__XCODE_BUILT_PRODUCTS_DIR_PATHS=<DD>/Build/Products/Debug-xrsimulator\n__XPC_DYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nLLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6E84A69D4/<UUID>-%p%c.profraw\nCA_DEBUG_TRANSACTIONS=0\nDYLD_FRAMEWORK_PATH=<DD>/Build/Products/Debug-xrsimulator\nDYLD_INSERT_LIBRARIES=<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib\nXCODE_SCHEME_NAME=Probe\nPERFC_SUPPRESS_SYSTEM_REPORTS=1\nDYLD_LIBRARY_PATH=<DD>/Build/Products/Debug-xrsimulator\nNSUnbufferedIO=YES\nAPP_DISTRIBUTOR_ID_OVERRIDE=com.apple.AppStore\nOS_ACTIVITY_DT_MODE=YES\nPERFC_RESET_INSERT_LIBRARIES=1\nSWIFT_BACKTRACE=enable=no\n__XPC_LLVM_PROFILE_FILE=/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6E84A69D4/<UUID>-%p%c.profraw\nTERM=dumb\nPERFC_ENABLE_PROFILE_MODE=1\nXCODE_TEST_PLAN_NAME=Probe\nOS_ACTIVITY_MODE=info\nIDE_CHOSEN_LOGGING_METHOD=1\nPERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT=1",
+        "commandDetails": {
+         "env": {
+          "APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore",
+          "CA_ASSERT_MAIN_THREAD_TRANSACTIONS": "0",
+          "CA_DEBUG_TRANSACTIONS": "0",
+          "DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "DYLD_INSERT_LIBRARIES": "<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib",
+          "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "IDE_CHOSEN_LOGGING_METHOD": "1",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6E84A69D4/<UUID>-%p%c.profraw",
+          "NSApplicationQuitWithoutSuddenTermination": "YES",
+          "NSUnbufferedIO": "YES",
+          "OS_ACTIVITY_DT_MODE": "YES",
+          "OS_ACTIVITY_MODE": "info",
+          "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+          "PERFC_ENABLE_PROFILE_MODE": "1",
+          "PERFC_RESET_INSERT_LIBRARIES": "1",
+          "PERFC_SUPPRESS_SYSTEM_REPORTS": "1",
+          "SWIFT_BACKTRACE": "enable=no",
+          "TERM": "dumb",
+          "XCODE_SCHEME_NAME": "Probe",
+          "XCODE_TEST_PLAN_NAME": "Probe",
+          "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-27414-00002CD6E84A69D4/<UUID>-%p%c.profraw"
+         },
+         "rest": ""
+        },
         "emittedOutput": "",
         "exitCode": 0
        },
