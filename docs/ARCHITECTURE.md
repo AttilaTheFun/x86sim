@@ -421,7 +421,7 @@ each device's frame ring as H.264 (or JPEG) and its audio from simaudio's tap, t
 device page's panels, `hub/` what the page manages on the machine (devices, versions, pre-translation with its
 automatic runs, settings and self-update, setup, the toolchain, pools, the Apple Account sign-in), `app.rs` the app
 window (`x86sim open`). The page is `tools/launcher/web`: Rust (Dioxus 0.7) compiled to WebAssembly, with the API's
-types shared with the server through `tools/launcher/hubapi`, and Tailwind's standalone binary for the CSS (coss ui's
+types shared with the server through `tools/launcher/web/hubapi`, and Tailwind's standalone binary for the CSS (coss ui's
 colour tokens and component styling, MIT, copied as CSS). `build/web.sh` (cargo, wasm-bindgen, Tailwind; both tools
 pinned, Tailwind by checksum) builds it into `core/src/share/dist`, which is committed and embedded by `core/build.rs`,
 so building the server needs no wasm toolchain and nothing needs Node; CI checks the committed build matches its

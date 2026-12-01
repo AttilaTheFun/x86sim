@@ -43,7 +43,7 @@ path = "src/bin/devapp.rs"
 
 [dependencies]
 # the hub's JSON API types, shared with the page (web/)
-x86sim-hubapi = { path = "../hubapi" }
+x86sim-hubapi = { path = "../web/hubapi" }
 anyhow = "1"
 memmap2 = "0.9"
 serde = { version = "1", features = ["derive"] }

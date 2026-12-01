@@ -149,7 +149,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | | |
 |---|---|
 | UI | Rust, [Dioxus](https://dioxuslabs.com) 0.7 (MIT / Apache-2.0) compiled to `wasm32-unknown-unknown`; native `<dialog>`, `<select>` and popovers instead of a component library (its primitives need `dx`'s asset bundling and `eval`, which the CSP forbids) |
-| API types | `tools/launcher/hubapi`, shared by the server and the page (serde only) |
+| API types | `tools/launcher/web/hubapi`, shared by the server and the page (serde only) |
 | CSS | Tailwind 4 standalone binary, pinned by SHA-256 in build/web.sh; coss ui's colour tokens and component styling (MIT), copied as CSS |
 | Icons | Lucide (ISC), 72 SVGs inlined in `web/src/icons.rs` |
 | JS kept | `web/js/`: engine.js (the screen: socket, WebCodecs, canvas, input), pairview.js, mic.js, duo3d.js, constructed from Rust |
