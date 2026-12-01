@@ -542,7 +542,9 @@ def thin_platform(src, name):
     """An arm64-only copy of what a test process loads from the platform, in the scratch dir. A universal binary is
     started as x86_64 by Darling's posix_spawn (dyld_sim then refuses it: "not compatible with the loaded process"),
     so the xctest agent and, for consistency, every library are thinned. Remade when the source changes."""
-    dst_root = os.path.join(x86config.get("X86SIM_SCRATCH"), "xctest", "platforms")
+    # ("platforms2": with Xcode's xctest agent; an x86Sim without it keeps "platforms", shared by runs of either
+    # version on one machine, which kept replacing each other's copy)
+    dst_root = os.path.join(x86config.get("X86SIM_SCRATCH"), "xctest", "platforms2")
     dst = os.path.join(dst_root, name + ".platform")
     # Xcode's xctest agent: the platform's own, else the one `x86sim dev setup sdk --xip` took from Xcode.xip (xcrt.py:
     # the Darwin SDK bundle leaves it out); without either, logic tests run in the runtime's /Developer/usr/bin/xctest

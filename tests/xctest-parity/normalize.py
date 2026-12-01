@@ -82,7 +82,7 @@ PRE_MASKS = [
     # Xcode's simulator platforms (Apple: inside Xcode.app; x86Sim: x86sim test's arm64 copy of the SDK's, and the
     # Darwin SDK bundle's), where the xctest agent, XCTRunner.app and the test frameworks are taken from
     ("platforms", re.compile(r"/Applications/Xcode[^/\s\"']*\.app/Contents/Developer/Platforms(?=/)"), "<PLATFORMS>"),
-    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/(?!/)[^\s\"':]*?/(?:xctest/platforms|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
+    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/(?!/)[^\s\"':]*?/(?:xctest/platforms2?|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
 ]
 
 
