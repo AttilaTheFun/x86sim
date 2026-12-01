@@ -7,9 +7,11 @@
    ]
   },
   "corpus-snapshot": {
+   "build": 30,
    "recent": [
     487,
-    550
+    550,
+    458
    ]
   },
   "corpus-swiftyjson": {
@@ -20,9 +22,9 @@
   },
   "demo-all": {
    "recent": [
-    142,
     173,
-    121
+    121,
+    189
    ]
   },
   "demo-bft-twb": {
@@ -185,9 +187,9 @@
   },
   "demo-ui": {
    "recent": [
-    122,
     215,
-    302
+    302,
+    178
    ]
   },
   "demo-unit": {
@@ -198,24 +200,27 @@
    ]
   },
   "multi-all": {
+   "build": 2,
    "recent": [
-    34,
     41,
-    38
+    38,
+    39
    ]
   },
   "multi-sel-swt": {
+   "build": 2,
    "recent": [
-    32,
     43,
-    21
+    21,
+    33
    ]
   },
   "multi-swt": {
+   "build": 7,
    "recent": [
     43,
-    22,
-    16
+    38,
+    37
    ]
   },
   "probe-crash": {
@@ -374,9 +379,9 @@
   },
   "probe-ui-core": {
    "recent": [
-    164,
-    144,
-    313
+    313,
+    279,
+    330
    ]
   },
   "probe-unit": {
