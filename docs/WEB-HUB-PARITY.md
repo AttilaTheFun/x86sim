@@ -156,7 +156,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | JS kept | `web/js/`: engine.js (the screen: socket, WebCodecs, canvas, input), pairview.js, mic.js, duo3d.js, constructed from Rust |
 | Build | `build/web.sh`: cargo, wasm-bindgen-cli (version from Cargo.lock), Tailwind; output committed in `core/src/share/dist`, embedded by `core/build.rs`; CI `build/web.sh --check` |
 | Node | none, at build or run time (the React page and its npm tree are gone) |
-| Size | hub_bg.wasm 2.3 MB (0.6 MB gzip, as served), hub.js 86 KB, app.css 58 KB |
+| Size | hub_bg.wasm 2.8 MB (0.7 MB gzip, as served), hub.js 97 KB, app.css 52 KB |
 | CSP | `script-src 'self' 'wasm-unsafe-eval'; style-src 'self'`: no inline script or style |
 
 ## Latency: the old desktop viewer and the web viewer
