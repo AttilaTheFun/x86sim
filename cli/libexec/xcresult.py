@@ -1367,6 +1367,13 @@ class Writer:
                 ents.append((outer, ("dir", self.st.directory(
                     [(inner, ("dir", self.st.directory(files)))] +
                     ([("scheduling.log", ("file", self.st.put(sched.encode())))] if sched else [])))))
+        # a test action whose build failed (Xcode 27.2): per target it would have run, <Target>-<UUID>-Configuration-
+        # Test Scheme Action-Iteration-1/scheduling.log saying the run was cancelled; no simctl diagnostics
+        for name in self.s.get("cancelled_targets") or []:
+            outer, _ = self.diag_dirs({"name": name, "started": self.s.get("started")})
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.t0)) + ".%03d" % int((self.t0 % 1) * 1000)
+            sched = "%s: Test operation cancelled\n%s: Finished executing tests (cancelled: Yes)\n" % (stamp, stamp)
+            ents.append((outer, ("dir", self.st.directory([("scheduling.log", ("file", self.st.put(sched.encode())))]))))
         # a test listing (-enumerate-tests): per target its listing process's output and XCTest's debug log, in
         # <Target>-<UUID>/ (no configuration folder: nothing ran)
         for e in self.s.get("enumeration_diagnostics") or []:
@@ -1382,7 +1389,7 @@ class Writer:
         # the device's testmanagerd log, in a folder named for the device (Xcode: <device name>_<UDID>/testmanagerd.log,
         # every test run, listings too): here the log of the phone's own testmanagerd job
         tm = os.path.join(self.s.get("device") or "", "data", "var", "log", "com.apple.testmanagerd.log")
-        if self.s.get("device") and (ents or self.s.get("enumeration")):
+        if self.s.get("device") and (ents or self.s.get("enumeration")) and self.s.get("build") != "failed":
             data = open(tm, "rb").read() if os.path.isfile(tm) else b""
             ents.append(("%s_%s" % (self.di["name"], self.di["udid"]),
                          ("dir", self.st.directory([("testmanagerd.log", ("file", self.st.put(data)))]))))
@@ -1446,7 +1453,8 @@ class Writer:
         """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: simctl diagnose's files of the
         device (simdevice.gather(): Apple's layout, x86Sim's counterpart of each file)"""
         s = self.s
-        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or s.get("result") == "passed":
+        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or s.get("result") == "passed" \
+                or s.get("build") == "failed":   # (no test ran: Xcode gathers nothing)
             return None
         dev = s.get("device")
         if not dev or not os.path.isdir(os.path.join(dev, "data")):
@@ -1568,12 +1576,21 @@ class Writer:
         if launches:
             logs.insert(0, launches)
         end = self.t0 + float(s.get("duration") or (clock - self.t0))
-        tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[
+        cancelled = s.get("build") == "failed"
+        # (a test action whose build failed, Xcode 27.2: no test plan run, its log's error, an empty "Launch actions")
+        tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[] if cancelled else [
             O("ActionTestPlanRunSummary", name=S(n), testableSummaries=ts) for n, ts in (runs.items() or [(RUN_NAME, [])])]))
         failed = s.get("result") != "passed"   # (the action's status; its log says "succeeded", as Xcode's)
+        if cancelled and not logs:
+            logs = [O("ActivityLogSection", domainType=S("Xcode.IDEActivityLogDomainType.LaunchLog"), title=S("Launch actions"),
+                      startTime=T(self.t0), duration=D(0.0), result=S("succeeded"), subsections=[], messages=[],
+                      attachments=[])]
+        msg = "Testing cancelled because the build failed."
         log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
                                 title=S("Test %s" % self.scheme), startTime=T(self.t0), duration=D(end - self.t0),
-                                result=S("succeeded"), subsections=logs, messages=[], attachments=[]))
+                                result=S("succeeded"), subsections=logs, attachments=[],
+                                messages=[O("ActivityLogMessage", type=S("error"), title=S(msg), shortTitle=S(msg),
+                                            annotations=[])] if cancelled else []))
         diag = self.diagnostics()
         all_tests = [x for t in targets for x in t.get("tests") or []]
         c = s.get("counts") or {}

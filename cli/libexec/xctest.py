@@ -3627,7 +3627,9 @@ def build_failed(a, blog):
          "duration": round(time.time() - t0, 3), "result": "failed",
          "counts": {"passed": 0, "failed": 0, "skipped": 0, "expected_failures": 0, "total": 0}, "out": out,
          "targets": [], "build": "failed", "build_log": log, "build_issues": blog.get("issues") or [],
-         "error": "the build failed"}
+         "error": "the build failed", "source_root": os.getcwd(),   # (xcodebuild's directory: the project's)
+         # (the stand-in: the test targets the run would have run; each gets Xcode's cancelled scheduling.log)
+         "cancelled_targets": [t for t in os.environ.get("X86SIM_XCODEBUILD_TESTABLES", "").split(",") if t]}
     for k in ("project", "scheme", "container"):
         if blog.get(k):
             s[k] = blog[k]
