@@ -103,6 +103,7 @@ SUPER = {
     "ActionTestPlanRunSummary": ["ActionAbstractTestSummary"],
     "ActionTestableSummary": ["ActionAbstractTestSummary"],
     "ActivityLogCommandInvocationSection": ["ActivityLogSection"],
+    "ActivityLogMajorSection": ["ActivityLogSection"],
     "ActivityLogUnitTestSection": ["ActivityLogSection"],
     "TestFailureIssueSummary": ["IssueSummary"],
 }
@@ -722,6 +723,21 @@ def expression(x):
              subexpressions=[expression(c) for c in x.get("subexpressions") or []])
 
 
+
+# Swift Testing's closing line ("✔ Test run with 1 test in 1 suite passed after 0.001 seconds."): Xcode 27.2's console
+# has it, the process's output in the bundle (the worker section's emittedOutput) never does (demo-unit, demo-all,
+# demo-sel-forms: Xcode's capture of the run ends with Swift Testing's run-ended event, before the line is printed)
+R_SWT_RUN_END = re.compile(r"^\S+ Test run with \d+ tests?\b.* (passed|failed)\b")
+
+
+def worker_output(out):
+    ls = (out or "").split("\n")
+    for i, ln in enumerate(ls):
+        if R_SWT_RUN_END.match(ln):
+            return "\n".join(ls[:i]) + ("\n" if i else "")
+    return out
+
+
 class Writer:
     def __init__(self, summary, bundle, products_root, final=None):
         self.s = summary
@@ -929,11 +945,18 @@ class Writer:
                 ln = max(0, int(f.get("line") or 1) - 1)
                 doc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
                         url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(f["file"]), ln, ln)))
-            # (Xcode 27.2's has no producingTarget)
-            self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
-                                 documentLocationInCreatingWorkspace=doc, testCaseName=S(symbol)))
+            # (Xcode 27.2's has no producingTarget; one per test, message and place: a failure repeated by
+            # repetitions, retries, relaunches or test plan configurations is listed once)
+            seen = self.__dict__.setdefault("_issue_keys", set())
+            ikey = (symbol, msg, f.get("file"), f.get("line"))
+            if ikey not in seen:
+                seen.add(ikey)
+                self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
+                                     documentLocationInCreatingWorkspace=doc, testCaseName=S(symbol)))
         skip = None
-        if status == "Skipped":
+        # (a skip notice whenever the test skipped: also one that had failed first, XCTSkip after a failure; Xcode
+        # 27.2 keeps both, the test failed)
+        if status == "Skipped" or t.get("skip_message") is not None:
             m = t.get("skip_message")
             fl = skips.get((t.get("class"), t["name"]), ("", 0))
             if swift:   # Swift Testing's skip (.disabled("why")): Apple's text, at the trait
@@ -1071,7 +1094,7 @@ class Writer:
             if (m.get("location") or {}).get("path"):
                 lc = m["location"]
                 loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
-                        url=S(text_location(lc["path"], lc.get("line"), lc.get("column"))))
+                        url=S(text_location(lc["path"], lc.get("line"), lc.get("column"), lc.get("time"))))
             return O("ActivityLogMessage", type=S(m.get("type") or "notice"), title=S(m.get("title")),
                      shortTitle=S(m.get("shortTitle")), category=S(m.get("category")), location=loc,
                      annotations=[O("ActivityLogMessageAnnotation", title=S(a.get("title")))
@@ -1081,7 +1104,13 @@ class Writer:
             f = dict(domainType=S(n.get("domainType")), title=S(n.get("title")), startTime=T(n.get("startTime")),
                      duration=D(n.get("duration") or 0), result=S(n.get("result")),
                      subsections=[section(x) for x in n.get("subsections") or []],
-                     messages=[message(m) for m in n.get("messages") or []], attachments=[])
+                     messages=[message(m) for m in n.get("messages") or []],
+                     # (a task's metrics: Swift Build's, as Xcode keeps them, "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics")
+                     attachments=[O("ActivityLogSectionAttachment", identifier=S(x.get("uniformTypeIdentifier")),
+                                    majorVersion=V("UInt8", str(x.get("typeMajorVersion", 1))),
+                                    minorVersion=V("UInt8", str(x.get("typeMinorVersion", 0))),
+                                    data=V("Data", x.get("data") or ""))
+                                  for x in n.get("attachments") or []])
             c = n.get("commandInvocationDetails")
             if c and not top:
                 f.update(commandDetails=S(c.get("commandDetails")), emittedOutput=S(c.get("emittedOutput") or ""),
@@ -1131,7 +1160,10 @@ class Writer:
         subs = [self.log_node(n, res) for n in suites]
         if target.get("session_log"):
             # Xcode: where it writes the session log (in the bundle's staging area, while it runs)
-            sess = "%s/Staging/1_Test/Diagnostics/%s/%s" % (self.final, "/".join(self.diag_dirs(target)), self.session_name(target))
+            # (the action's number: 2 after build-for-testing's own action on the same command line, Xcode 27.2)
+            n = 2 if self.s.get("build_action") == "separate" and self.s.get("build") else 1
+            sess = "%s/Staging/%d_Test/Diagnostics/%s/%s" % (self.final, n, "/".join(self.diag_dirs(target)),
+                                                               self.session_name(target))
             subs.insert(0, O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.UnitTestLogSection"),
                              title=S("Writing diagnostic log for test runner launch."), startTime=T(start),
                              duration=D(0.0), result=S("succeeded"), subsections=[], attachments=[],
@@ -1143,7 +1175,7 @@ class Writer:
                    title=S("%s (%s)" % (target.get("process") or target["name"], target.get("pid") or 0)),
                    startTime=T(start), duration=D(dur), result=S(res),
                    subsections=subs, messages=[], attachments=[],
-                   emittedOutput=S(out), testsPassedString=S(passed), wasSkipped=B(False),
+                   emittedOutput=S(worker_output(out)), testsPassedString=S(passed), wasSkipped=B(False),
                    runnablePath=S(target.get("runnable")),
                    runnableUTI=S(("com.apple.application-bundle" if (target.get("runnable") or "").endswith(".app")
                                   else "public.unix-executable") if target.get("runnable") else None))
@@ -1153,14 +1185,23 @@ class Writer:
 
     def log_node(self, n, res):
         msgs = []
+        first = None
         for m in n.get("messages") or []:
             loc = None
             if m.get("file"):
                 ln = max(0, int(m.get("line") or 1) - 1)
-                loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
-                        url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(m["file"]), ln, ln)))
+                url = "file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(m["file"]), ln, ln)
+                first = first or url
+                loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(url))
             msgs.append(O("ActivityLogMessage", type=S(m["type"]), title=S(m["title"]), shortTitle=S(m["title"]),
                           location=loc, annotations=[]))
+        # Xcode 27.2: a test case's section has a location once an earlier run of the same test (a repetition, a
+        # retry, a relaunch, another test plan configuration) failed somewhere: that failure's location
+        learned = self.__dict__.setdefault("_learned", {})
+        key = (n.get("suite"), n.get("test")) if n["kind"] != "suite" else None
+        known = learned.get(key) if key else None
+        if key and first and key not in learned:
+            learned[key] = first
         f = dict(domainType=S("com.apple.dt.IDE.UnitTestLogSection"), title=S(n["title"]), startTime=T(n["start"]),
                  duration=D(n["duration"]), result=S(res), subsections=[self.log_node(c, res) for c in n["children"]],
                  messages=msgs, attachments=[], emittedOutput=S(n["output"]), summary=S(n["summary"]),
@@ -1169,6 +1210,8 @@ class Writer:
             f["testsPassedString"] = S(n["passed_string"])
         else:
             f["testName"] = S(n["test"])
+            if known:
+                f["location"] = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(known))
         return O("ActivityLogUnitTestSection", **f)
 
     @staticmethod
@@ -1297,8 +1340,9 @@ class Writer:
             f = dict(domainType=S("com.apple.dt.IDE.UnitTestLogSection.Coverage"), title=S(title), startTime=T(t0),
                      duration=D(max(0.0, t1 - t0)), result=S("succeeded"), subsections=[], attachments=[],
                      messages=notes(msgs))
-            if details:
-                f["wasSkipped"] = B(False)
+            if not details:   # (Xcode 27.2: the merge step is a plain section, no test details)
+                return O("ActivityLogSection", **f)
+            f["wasSkipped"] = B(False)
             return O("ActivityLogUnitTestSection", **f)
         t0, tm, t1 = float(cov["started"]), float(cov.get("merged") or cov["started"]), float(cov.get("finished") or cov["started"])
         files = sorted({f["file"] for p in cov["products"] for f in p.get("files") or []})
@@ -1355,6 +1399,13 @@ class Writer:
                 ents.append((outer, ("dir", self.st.directory(
                     [(inner, ("dir", self.st.directory(files)))] +
                     ([("scheduling.log", ("file", self.st.put(sched.encode())))] if sched else [])))))
+        # a test action whose build failed (Xcode 27.2): per target it would have run, <Target>-<UUID>-Configuration-
+        # Test Scheme Action-Iteration-1/scheduling.log saying the run was cancelled; no simctl diagnostics
+        for name in self.s.get("cancelled_targets") or []:
+            outer, _ = self.diag_dirs({"name": name, "started": self.s.get("started")})
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.t0)) + ".%03d" % int((self.t0 % 1) * 1000)
+            sched = "%s: Test operation cancelled\n%s: Finished executing tests (cancelled: Yes)\n" % (stamp, stamp)
+            ents.append((outer, ("dir", self.st.directory([("scheduling.log", ("file", self.st.put(sched.encode())))]))))
         # a test listing (-enumerate-tests): per target its listing process's output and XCTest's debug log, in
         # <Target>-<UUID>/ (no configuration folder: nothing ran)
         for e in self.s.get("enumeration_diagnostics") or []:
@@ -1370,7 +1421,7 @@ class Writer:
         # the device's testmanagerd log, in a folder named for the device (Xcode: <device name>_<UDID>/testmanagerd.log,
         # every test run, listings too): here the log of the phone's own testmanagerd job
         tm = os.path.join(self.s.get("device") or "", "data", "var", "log", "com.apple.testmanagerd.log")
-        if self.s.get("device") and (ents or self.s.get("enumeration")):
+        if self.s.get("device") and (ents or self.s.get("enumeration")) and self.s.get("build") != "failed":
             data = open(tm, "rb").read() if os.path.isfile(tm) else b""
             ents.append(("%s_%s" % (self.di["name"], self.di["udid"]),
                          ("dir", self.st.directory([("testmanagerd.log", ("file", self.st.put(data)))]))))
@@ -1434,7 +1485,12 @@ class Writer:
         """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: simctl diagnose's files of the
         device (simdevice.gather(): Apple's layout, x86Sim's counterpart of each file)"""
         s = self.s
-        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or s.get("result") == "passed":
+        # (on-failure: a test failed in any run, a flaky one that passed on retry too, as Xcode 27.2 gathers them)
+        failed_once = s.get("result") != "passed" or any(
+            x.get("result") == "failed" or any(i.get("result") == "failed" for i in x.get("iterations") or [])
+            for t in s.get("targets") or [] for x in t.get("tests") or [])
+        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or not failed_once \
+                or s.get("build") == "failed":   # (no test ran: Xcode gathers nothing)
             return None
         dev = s.get("device")
         if not dev or not os.path.isdir(os.path.join(dev, "data")):
@@ -1545,7 +1601,7 @@ class Writer:
             else:
                 logs.append(sec)
             clock = at + float(t.get("duration") or 0)
-        logs = [O("ActivityLogSection", domainType=S("Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"),
+        logs = [O("ActivityLogMajorSection", domainType=S("Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"),
                   title=S("Testing %s" % n), subtitle=S("Test plan %s" % self.plan), startTime=T(g["start"]),
                   duration=D(g["end"] - g["start"]), result=S("succeeded"), subsections=g["logs"], messages=[],
                   attachments=[]) if isinstance(g, dict) else g
@@ -1556,12 +1612,21 @@ class Writer:
         if launches:
             logs.insert(0, launches)
         end = self.t0 + float(s.get("duration") or (clock - self.t0))
-        tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[
+        cancelled = s.get("build") == "failed"
+        # (a test action whose build failed, Xcode 27.2: no test plan run, its log's error, an empty "Launch actions")
+        tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[] if cancelled else [
             O("ActionTestPlanRunSummary", name=S(n), testableSummaries=ts) for n, ts in (runs.items() or [(RUN_NAME, [])])]))
         failed = s.get("result") != "passed"   # (the action's status; its log says "succeeded", as Xcode's)
+        if cancelled and not logs:
+            logs = [O("ActivityLogSection", domainType=S("Xcode.IDEActivityLogDomainType.LaunchLog"), title=S("Launch actions"),
+                      startTime=T(self.t0), duration=D(0.0), result=S("succeeded"), subsections=[], messages=[],
+                      attachments=[])]
+        msg = "Testing cancelled because the build failed."
         log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
                                 title=S("Test %s" % self.scheme), startTime=T(self.t0), duration=D(end - self.t0),
-                                result=S("succeeded"), subsections=logs, messages=[], attachments=[]))
+                                result=S("succeeded"), subsections=logs, attachments=[],
+                                messages=[O("ActivityLogMessage", type=S("error"), title=S(msg), shortTitle=S(msg),
+                                            annotations=[])] if cancelled else []))
         diag = self.diagnostics()
         all_tests = [x for t in targets for x in t.get("tests") or []]
         c = s.get("counts") or {}

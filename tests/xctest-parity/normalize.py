@@ -82,7 +82,7 @@ PRE_MASKS = [
     # Xcode's simulator platforms (Apple: inside Xcode.app; x86Sim: x86sim test's arm64 copy of the SDK's, and the
     # Darwin SDK bundle's), where the xctest agent, XCTRunner.app and the test frameworks are taken from
     ("platforms", re.compile(r"/Applications/Xcode[^/\s\"']*\.app/Contents/Developer/Platforms(?=/)"), "<PLATFORMS>"),
-    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"':]*?/(?:xctest/platforms|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
+    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/(?!/)[^\s\"':]*?/(?:xctest/platforms2?|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
 ]
 
 
@@ -111,12 +111,22 @@ def prepare(ctx):
     return ctx
 
 
+TASK_METRICS = "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+
+
 def mask_json(o, ctx, key=None):
     if key in TIME_KEYS and not isinstance(o, (dict, list)):
         return "<T>"
     if key in VAR_KEYS and not isinstance(o, (dict, list)):
         return "<VAR>"
     if isinstance(o, dict):
+        if o.get("uniformTypeIdentifier") == TASK_METRICS and isinstance(o.get("data"), str):
+            # a build task's metrics (Swift Build's: when it started, how long it took, its CPU times, its memory):
+            # which fields it has is compared, their values are this run's
+            try:
+                o = dict(o, data=json.dumps(sorted(json.loads(o["data"]))))
+            except ValueError:
+                pass
         return {mask_text(k, ctx): mask_json(v, ctx, k) for k, v in o.items()}
     if isinstance(o, list):
         return [mask_json(v, ctx, key) for v in o]
@@ -221,7 +231,7 @@ TASK_HEAD = re.compile(r"^(?!(?:Command|Build|Writing|Result|Test|Testing|Failin
                        r"GatherProvisioningInputs|ExecuteExternalTool|ReadFileContents)\b)[A-Z][A-Za-z]+(?:\\ [A-Za-z]+)* \S")
 EXTERNAL_TOOL = re.compile(r"^ExecuteExternalTool ")
 # what ends a run of task blocks: xcodebuild's own steps and verdicts after the build
-STEP_HEAD = re.compile(r"^(\*\* |Testing failed:|Test session results|Testing started|Writing result bundle|"
+STEP_HEAD = re.compile(r"^(\*\* |Testing failed:|Test session results|Testing started|Writing result bundle|Result bundle written|"
                        r"Test Suite |Test Case |Build description |The following build commands failed:|"
                        r"<DATE> xcodebuild\[|\d{4}-\d\d-\d\d \d)")
 
@@ -270,7 +280,11 @@ def split_build_tasks(ls):
         while i < len(ls) and head(i):
             only_tools = only_tools and bool(EXTERNAL_TOOL.match(ls[i]))
             j = i + 1
-            while j < len(ls) and not (ls[j] == "" and boundary(j + 1)) and not (ls[j] != "" and boundary(j)):
+            def next_text(k):   # (blank lines before a step: the step's, not the task's)
+                while k < len(ls) and ls[k] == "":
+                    k += 1
+                return k
+            while j < len(ls) and not (ls[j] == "" and boundary(next_text(j))) and not (ls[j] != "" and boundary(j)):
                 j += 1
             body = ls[i + 1:j]
             n, k = 1, ls[i]
@@ -363,17 +377,16 @@ FORMATTED_TASK = re.compile(r"^(\[[^\]]+\] |▸ |Signing \S.* \(in target ')")
 
 def sort_formatted_tasks(ls):
     """a CI formatter's build task lines (one per task, in the order the build finished them: see
-    split_build_tasks) as a sorted run; its other lines (errors, tests, verdicts) keep their place"""
-    out, run = [], []
-    for ln in ls + [None]:
-        if ln is not None and FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test"):
-            run.append(ln)
-            continue
-        out += sorted(run)
-        run = []
-        if ln is not None:
-            out.append(ln)
-    return out
+    split_build_tasks) as one sorted block where the first of them was; its other lines in the build (notes,
+    warnings) after it in their order, and everything from the tests on as it was"""
+    task = [i for i, ln in enumerate(ls) if FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test")]
+    if not task:
+        return ls
+    first, last = task[0], task[-1]
+    region = ls[first:last + 1]
+    tasks = sorted(ln for ln in region if FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test"))
+    other = [ln for ln in region if not (FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test"))]
+    return ls[:first] + tasks + other + ls[last + 1:]
 
 
 def split_commands(sec):
@@ -450,6 +463,16 @@ def _key_of(item):
     return None
 
 
+IN_TARGET = re.compile(r" \(in target '([^']*)' from project '[^']*'\)$")
+
+
+def _target_of(item):
+    """a build log section's target (its command's "(in target 'T' from project 'P')")"""
+    c = item.get("commandInvocationDetails") if isinstance(item, dict) else None
+    m = IN_TARGET.search((c.get("commandDetails") or "").split("\n")[0]) if isinstance(c, dict) else None
+    return m.group(1) if m else None
+
+
 def flatten(o, path="", out=None):
     """[(path, value)] in document order; a list of keyed dicts is addressed by key (#n when a key repeats), and its
     order is a field of its own (path#order)"""
@@ -465,6 +488,15 @@ def flatten(o, path="", out=None):
             out.append((path, "[]"))
         keys = [_key_of(x) for x in o]
         if keys and all(keys):
+            # build log sections of one title for several targets ("Process product packaging" of each target): each
+            # addressed by its target, not by when the build's scheduler ran it
+            count = {}
+            for k in keys:
+                count[k] = count.get(k, 0) + 1
+            for k in [k for k, n in count.items() if n > 1]:
+                tgs = [_target_of(x) for x, kk in zip(o, keys) if kk == k]
+                if all(tgs) and len(set(tgs)) == len(tgs):
+                    keys = [kk if kk != k else "%s @%s" % (k, _target_of(x)) for x, kk in zip(o, keys)]
             seen = {}
             order = []
             for x, k in zip(o, keys):
@@ -473,7 +505,10 @@ def flatten(o, path="", out=None):
                 kk = k if n == 0 else "%s#%d" % (k, n)
                 order.append(kk)
                 flatten(x, "%s[%s]" % (path, kk), out)
-            if not all(k.startswith("key=") for k in order):   # ({key, value} lists are dictionaries: no order)
+            # ({key, value} lists are dictionaries: no order; a build log's tasks ran in the order the build's
+            # scheduler ran them, compared as a set as the console's tasks are: split_build_tasks)
+            if not all(k.startswith("key=") for k in order) and \
+                    not any(isinstance(x, dict) and x.get("domainType") == "com.apple.dt.IDE.BuildLogSection" for x in o):
                 out.append((path + "#order", " | ".join(order)))
         else:
             for i, x in enumerate(o):

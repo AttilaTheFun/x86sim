@@ -769,10 +769,6 @@
  },
  "Reload Package ‘src’ #1": {
   "commands": "",
-  "output": "XCTExpectFailure: matcher accepted Assertion Failure at RecordTests.swift:126: failed - Record mode is on. Automatically recorded snapshot: …\n\nopen \"file://<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordAll_Overwrite.1.json\""
- },
- "Reload Package ‘src’ #2": {
-  "commands": "",
   "output": ""
  },
  "ScanDependencies <DD>/Build/Intermediates.noindex/swift-syntax.build/Debug-iphonesimulator/_SwiftSyntaxCShims-t.build/Objects-normal/arm64/PlatformMutex.o <DD>/SourcePackages/checkouts/swift-syntax/Sources/_SwiftSyntaxCShims/PlatformMutex.c normal arm64 c com.apple.compilers.llvm.clang.1_0.compiler (in target '_SwiftSyntaxCShims' from project 'swift-syntax')": {

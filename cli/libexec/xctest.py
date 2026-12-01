@@ -104,7 +104,8 @@ Options:
                           failed build runs nothing and writes the result bundle Xcode writes then (testing cancelled)
   --json FILE, --junit FILE
                           also write the JSON summary / JUnit XML there ("-": JSON to stdout, nothing else printed)
-  --timeout S             per test target (default 1800)
+  --timeout S             per test target (default 1800, or $X86SIM_TEST_TIMEOUT); a test process that prints nothing
+                          for $X86SIM_TEST_START_SILENCE s (300) after its launch is ended at once
   --no-screen-recording   UI tests: no screen recording of each test (by default, as Xcode: a failed test keeps one,
                           attachments/<Class>.<test>/Screen_Recording.mp4)
   --coverage              collect code coverage, as xcodebuild -enableCodeCoverage YES: the test processes (and the
@@ -541,7 +542,9 @@ def thin_platform(src, name):
     """An arm64-only copy of what a test process loads from the platform, in the scratch dir. A universal binary is
     started as x86_64 by Darling's posix_spawn (dyld_sim then refuses it: "not compatible with the loaded process"),
     so the xctest agent and, for consistency, every library are thinned. Remade when the source changes."""
-    dst_root = os.path.join(x86config.get("X86SIM_SCRATCH"), "xctest", "platforms")
+    # ("platforms2": with Xcode's xctest agent; an x86Sim without it keeps "platforms", shared by runs of either
+    # version on one machine, which kept replacing each other's copy)
+    dst_root = os.path.join(x86config.get("X86SIM_SCRATCH"), "xctest", "platforms2")
     dst = os.path.join(dst_root, name + ".platform")
     # Xcode's xctest agent: the platform's own, else the one `x86sim dev setup sdk --xip` took from Xcode.xip (xcrt.py:
     # the Darwin SDK bundle leaves it out); without either, logic tests run in the runtime's /Developer/usr/bin/xctest
@@ -774,6 +777,24 @@ def explicit_targets(a):
     return os.path.dirname(os.path.realpath(a["bundles"][0])), ts
 
 
+def spm_framework_paths(plat, given):
+    """the framework search paths Xcode gives a package's targets: <Platform>.platform/Developer/Library/Frameworks,
+    then <SDK>/Developer/Library/Frameworks of the SDK the darwin Swift SDK builds with (its swift-sdk.json)"""
+    pdir = find_platform(PLATFORMS[plat], given)
+    paths = [os.path.join(pdir, "Developer/Library/Frameworks")]
+    sdk = None
+    bundle = os.path.dirname(os.path.dirname(os.path.dirname(pdir)))   # <bundle>/Developer/Platforms/X.platform
+    try:
+        root = json.load(open(os.path.join(bundle, "swift-sdk.json")))["targetTriples"][TRIPLES[plat]]["sdkRootPath"]
+        sdk = os.path.join(bundle, root)
+    except (OSError, ValueError, KeyError):
+        sdks = sorted(glob.glob(os.path.join(pdir, "Developer/SDKs", PLATFORMS[plat] + "*.sdk")), key=len)
+        sdk = sdks[-1] if sdks else None   # (the versioned name, iPhoneSimulator27.2.sdk, over the plain link)
+    if sdk and os.path.isdir(os.path.join(sdk, "Developer/Library/Frameworks")):
+        paths.append(os.path.join(sdk, "Developer/Library/Frameworks"))
+    return paths
+
+
 def spm_targets(a, plat):
     """--spm DIR: build the package's tests for the simulator with the Swift SDK of `x86sim dev setup` (xtool's
     darwin SDK) and run the resulting logic bundle. SwiftPM writes the macOS bundle layout (Contents/MacOS) without an
@@ -784,11 +805,12 @@ def spm_targets(a, plat):
     a["spm_project"] = desc.get("name") or os.path.basename(d)   # the result bundle's project, as Xcode names it
     cmd = ["nice", "swift", "build", "--build-system", "native", "--build-tests", "--swift-sdk", "darwin",
            "--triple", triple, "--package-path", d, "-j", os.environ.get("X86SIM_BUILD_JOBS", "3")]
-    # SwiftPM on a Mac asks xcrun for the platform and gives every target its Developer/Library/Frameworks (XCTest,
-    # Testing's cross-import overlays such as _Testing_UIKit: the SDK's own Testing.framework names them, only the
-    # platform has them); on Linux it has no xcrun: the same search path here, to the compiler and the linker
-    fw = os.path.join(find_platform(PLATFORMS[plat], a.get("platform")), "Developer/Library/Frameworks")
-    cmd += ["-Xswiftc", "-F", "-Xswiftc", fw, "-Xlinker", "-F", "-Xlinker", fw]
+    # Xcode 27.2 (xcodebuild on a package) gives every target, to the compiler and the linker, the platform's
+    # Developer/Library/Frameworks (XCTest, Testing's cross-import overlays such as _Testing_UIKit: the SDK's own
+    # Testing.framework names them in Testing.swiftcrossimport, only the platform has them) and then the SDK's
+    # Developer/Library/Frameworks (StoreKitTest); SwiftPM on Linux has no xcrun to find them: the same paths here
+    for fw in spm_framework_paths(plat, a.get("platform")):
+        cmd += ["-Xswiftc", "-F", "-Xswiftc", fw, "-Xlinker", "-F", "-Xlinker", fw]
     if a["coverage"]:
         cmd.append("--enable-code-coverage")
     if plat == "xros":
@@ -1046,6 +1068,23 @@ def selection(t, only, skip, names, strict=False):
 # an XCTest failure without a location (a thrown error, when XCTest cannot symbolicate the throw in-process)
 R_UNLOCATED = re.compile(r"^<unknown>:0: error: -\[(\S+) (\S+)\] : (.*)$")
 R_UNLOCATED_XFAIL = re.compile(r"^Expected failure in -\[(\S+) (\S+)\]: (.*)$")
+def launch_words(args):
+    """an .xctestrun's CommandLineArguments as Xcode launches them: each entry split into words as a shell does (a
+    test plan's "-ProbeFrench YES" is two arguments; the .xctestrun keeps the entry whole)"""
+    import shlex
+    out = []
+    for x in args or []:
+        try:
+            out += shlex.split(x)
+        except ValueError:
+            out += x.split()
+    return out
+
+
+# a test process that is alive but has printed nothing this long after its launch is stuck (XCTest prints within
+# seconds; a cold first launch under the translator takes up to ~1 min): x86sim test's own limit, not Xcode's
+START_SILENCE = float(os.environ.get("X86SIM_TEST_START_SILENCE") or 300)
+
 # XCTest's own check of a test's execution time allowance (-test-timeouts-enabled YES), and its os_log copy
 R_ALLOWANCE = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' exceeded execution time allowance of (.+?)\. The test may have hung")
 R_ALLOWANCE_LOG = re.compile(r"^\S+ \S+ \S+\[\d+:\d+\] \[Default\] Test Case '-\[\S+ \S+\]' exceeded execution time allowance")
@@ -2314,13 +2353,14 @@ class Runner:
     DONE_GRACE = 20      # s after XCTest's top suite ended with no Swift Testing run: an app that stays up
     RUN_END_GRACE = 2    # s after Swift Testing's runs ended: their last lines
 
-    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):  # noqa: C901
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
         after its own (issue #99): once Swift Testing's run started (`events`, libsimswt, or its console lines when
         libsimswt is not there: issue #114), the run is done only when every run that started has ended."""
         pos, buf = 0, b""
-        end = time.monotonic() + timeout
+        start = time.monotonic()
+        end = start + timeout
         last_alive, gone_since, done_at = 0.0, None, None
         swt = SwtRuns(events)
         verbose, quiet = self.a["verbose"], self.a["quiet"]
@@ -2406,6 +2446,8 @@ class Runner:
                     return "done"   # finished but still running (an app that stays up): stopped below
             if now > end:
                 return "timeout"
+            if pos == 0 and now - start > START_SILENCE:
+                return "silent"   # alive, but not a line since its launch: XCTest prints within seconds of starting
             time.sleep(0.2)
 
     def keep_partial(self, parser, res, read, events, issues, stem):
@@ -2877,10 +2919,10 @@ class Runner:
                 main_exe = undv(agent)   # (crash_site(): the process's main executable)
                 rel = os.path.relpath(outf, self.data)
                 t_launch = time.time()
-                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=t.get("CommandLineArguments", []),
-                                                          env=env, stdout=rel), "spawn")
+                largs = launch_words(t.get("CommandLineArguments", []))
+                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=largs, env=env, stdout=rel), "spawn")
                 res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": undv(agent),
-                                 "env": env, "pid": r.get("pid"), "args": list(t.get("CommandLineArguments", []))}
+                                 "env": env, "pid": r.get("pid"), "args": largs}
                 exitf = outf + ".exit"
                 alive = lambda: not os.path.exists(exitf)   # noqa: E731
                 bid = None
@@ -2935,7 +2977,7 @@ class Runner:
                 env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
                 env["XCTestBundlePath"] = bundle
                 rel = os.path.relpath(outf, self.data)
-                args = list(t.get("CommandLineArguments", []))
+                args = launch_words(t.get("CommandLineArguments", []))
                 if rec:
                     # XCTest takes no diagnostic screenshots while a screen recording is on (XCUIAutomation's
                     # XCUIDiagnosticScreenCapturePolicy.allowsScreenshot(withScreenRecordingActive:): only with the
@@ -2970,6 +3012,9 @@ class Runner:
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
                 parser.finish("timed out after %d s" % self.a["timeout"])
+                res["timed_out"] = self.a["timeout"]
+            elif how == "silent":
+                parser.finish("no output from the test process in %d s" % START_SILENCE)
             elif how == "exited":
                 # Xcode's failure for the test that was running ("Crash: <process> at <frame>"; Xcode names a frame
                 # of the crash report, here the test itself), and a relaunch of the ones left (run_relaunching)
@@ -2998,6 +3043,11 @@ class Runner:
                     self.simctl.request("terminate", bundle=bid)
                 except SystemExit:
                     pass
+            elif how in ("timeout", "silent") and pid and pid > 0:   # (a logic test's xctest agent, still running)
+                try:
+                    self.simctl.request("kill", pid=pid)
+                except SystemExit:
+                    pass
             if kind == "ui":
                 try:
                     self.simctl.request("terminate", bundle=tbid)
@@ -3021,6 +3071,7 @@ class Runner:
                           file=sys.stderr)
             elif not parser.tests and how != "done":
                 res["error"] = {"timeout": "no test started in %d s" % self.a["timeout"],
+                                "silent": "the test process printed nothing in %d s after its launch" % START_SILENCE,
                                 "exited": "the test process ended before any test ran (see %s)" % log}.get(how, how)
             res["pid"] = pid
         except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
@@ -3591,7 +3642,9 @@ def build_failed(a, blog):
          "duration": round(time.time() - t0, 3), "result": "failed",
          "counts": {"passed": 0, "failed": 0, "skipped": 0, "expected_failures": 0, "total": 0}, "out": out,
          "targets": [], "build": "failed", "build_log": log, "build_issues": blog.get("issues") or [],
-         "error": "the build failed"}
+         "error": "the build failed", "source_root": os.getcwd(),   # (xcodebuild's directory: the project's)
+         # (the stand-in: the test targets the run would have run; each gets Xcode's cancelled scheduling.log)
+         "cancelled_targets": [t for t in os.environ.get("X86SIM_XCODEBUILD_TESTABLES", "").split(",") if t]}
     for k in ("project", "scheme", "container"):
         if blog.get(k):
             s[k] = blog[k]
@@ -3709,7 +3762,7 @@ def xcodebuild_report(s, action, p):
         for n in build_errors:
             out("\t%s" % n)
         out("")
-    if names:
+    if names and failed:   # (Xcode 27.2: a run that passed, a flaky test passing on retry, lists none)
         out("Failing tests:")
         for n in names:
             out("\t%s" % n)
@@ -3858,7 +3911,7 @@ def fetch_platform(args):
 
 def parse(argv):
     a = {"xctestrun": None, "products": None, "app": None, "bundles": [], "runner": None, "spm": None, "only": [],
-         "skip": [], "targets": [], "platform": None, "out": None, "json": None, "junit": None, "timeout": 1800.0,
+         "skip": [], "targets": [], "platform": None, "out": None, "json": None, "junit": None, "timeout": float(os.environ.get("X86SIM_TEST_TIMEOUT") or 1800),
          "verbose": False, "quiet": False, "coverage": False, "no_recording": False, "result_bundle": None,
          "built": False, "build_log": None, "xcodebuild": None, "start_error": None, "start_title": None,
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,

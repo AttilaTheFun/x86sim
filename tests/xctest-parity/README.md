@@ -39,7 +39,15 @@ named as the goldens' when compared).
    themselves (`xcodebuild test`, a broken build).
 3. **x86Sim's side**: the same command lines through the `xcodebuild` stand-in (`external/omarchy-apple-dev`) on one
    x86Sim device per platform (`xctp-iphone`, `xctp-tv`, `xctp-watch`, `xctp-vision`, created when missing, booted by
-   the stand-in when off, stopped at the end unless `--keep-phone`).
+   the stand-in when off, stopped at the end unless `--keep-phone`). The phone is off while anything builds: the
+   shared builds run first, the runner then starts it; a scenario whose action builds stops it first and the stand-in
+   boots it again for the tests.
+   **Limits**: each scenario's limit is 3x the slowest of its last three x86Sim runs (`durations.json`, which every
+   Linux run updates), its build apart from its tests (floors 120 s / 180 s; never measured: 900 s + 1800 s), plus a
+   boot (300 s) when it boots the phone; `x86sim test` gets the tests' part per target (`X86SIM_TEST_TIMEOUT`). A run
+   with no progress for 90 s (its console files and every file of its work dir: a build's derived data, the bundle as
+   it is written; 300 s after the stand-in's "booting" line; `S(stall=)` per scenario) is ended (its process group)
+   and reported as `TIMEOUT <scenario>: stalled N s at: <its last line>`.
 4. **Reading the bundles**: `collect.py` reads each bundle with Apple's xcresulttool (in the device on Linux, xcrun
    on the Mac) into one `collected.json`.
 5. **Normalizing** (`normalize.py`): explicit masks only (dates, UUIDs, process ids, addresses, the machine's paths,
@@ -127,6 +135,7 @@ Linux). Each piece today, measured:
 | CoreSimulator, simctl | glue (x86Sim's device control, `xcrun simctl` stand-in) | off the phone on a Mac too |
 | `simctl diagnose` (and the `simctl_diagnostics` of a failing run's bundle) | glue (`simdevice.gather()`: Apple's layout, the runtime's own `launchctl dumpstate` in the phone, the device's logd stores as `system.logarchive`) | CoreSimulator's gathering is host-side on a Mac too; `SharedWebCredentialsState.txt` / `lsaw.csstoredump` come from CoreSimulator SPI into swcd / lsd that no runtime tool exposes (allowlist `diagnose-no-source`) |
 | the build (Swift Build via sweetpad, SwiftPM) | glue (Linux) | builds the products Apple's test tools run |
+| the build log and the build's console | Swift Build's own build events (`swbuild`'s JSON stream, kept by the fork's `swiftbuild/swbuild-events`) laid out as Xcode lays them out (`swiftbuild/buildlog.py`) | Xcode makes its log from the same build service messages; Swift Package builds (`x86sim test --spm`) are SwiftPM's native build, not yet Swift Build |
 
 What `x86sim test` (xctest.py) assumes of the phone's openurl service (`simctl.request`), to be kept when the
 device control moves (to Apple's CoreSimulatorBridge):
