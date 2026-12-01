@@ -1,0 +1,257 @@
+// Prototype: Xcode's side of testmanagerd's IDE link, inside the phone, with Apple's own DTX and XCTest classes.
+//   ideagent <testmanagerd unix socket> <session UUID> <XCTestCore path> [<xctestconfiguration>]
+// Opens the session and control connections as Xcode does, logs every message testmanagerd / the runner sends (one
+// line each: selector, arguments' descriptions) on stdout, answers _XCT_testRunnerReadyWithCapabilities: with the
+// configuration file and starts the test plan. Reads "authorize <pid>" lines on stdin.
+#import <Foundation/Foundation.h>
+#import <objc/runtime.h>
+#import <objc/message.h>
+#include <dlfcn.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#include <spawn.h>
+#include <sys/wait.h>
+
+static void say(NSString *fmt, ...) {
+	va_list ap;
+	va_start(ap, fmt);
+	NSString *s = [[NSString alloc] initWithFormat:fmt arguments:ap];
+	va_end(ap);
+	printf("%s\n", s.UTF8String);
+	fflush(stdout);
+}
+
+static int connect_unix(const char *path) {
+	int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+	struct sockaddr_un a = {0};
+	a.sun_family = AF_UNIX;
+	strlcpy(a.sun_path, path, sizeof a.sun_path);
+	if (connect(fd, (struct sockaddr *)&a, sizeof a) < 0) {
+		perror("connect");
+		exit(1);
+	}
+	return fd;
+}
+
+static struct objc_method_description find_method(Protocol *p, SEL sel) {
+	for (int req = 1; req >= 0; req--) {
+		struct objc_method_description d = protocol_getMethodDescription(p, sel, req, YES);
+		if (d.name)
+			return d;
+	}
+	unsigned n = 0;
+	Protocol *__unsafe_unretained *sub = protocol_copyProtocolList(p, &n);
+	for (unsigned i = 0; i < n; i++) {
+		struct objc_method_description d = find_method(sub[i], sel);
+		if (d.name) {
+			free(sub);
+			return d;
+		}
+	}
+	free(sub);
+	return (struct objc_method_description){0};
+}
+
+// every message of a protocol, logged; the answers the session needs
+@interface Recorder : NSProxy
+@property(strong) Protocol *proto;
+@property(copy) NSString *label;
+@property(strong) id configuration;
+@property(strong) id runnerProxy;
+@end
+
+@implementation Recorder
+- (instancetype)initWithProtocol:(Protocol *)p label:(NSString *)l {
+	self.proto = p;
+	self.label = l;
+	return self;
+}
+- (BOOL)respondsToSelector:(SEL)s {
+	return find_method(self.proto, s).name != NULL;
+}
+- (BOOL)conformsToProtocol:(Protocol *)p {
+	return protocol_conformsToProtocol(self.proto, p) || protocol_isEqual(self.proto, p);
+}
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)s {
+	struct objc_method_description d = find_method(self.proto, s);
+	return d.types ? [NSMethodSignature signatureWithObjCTypes:d.types] : [NSMethodSignature signatureWithObjCTypes:"v@:"];
+}
+- (void)forwardInvocation:(NSInvocation *)inv {
+	NSMethodSignature *sig = inv.methodSignature;
+	NSMutableArray *args = [NSMutableArray array];
+	for (NSUInteger i = 2; i < sig.numberOfArguments; i++) {
+		const char *t = [sig getArgumentTypeAtIndex:i];
+		if (t[0] == '@') {
+			__unsafe_unretained id o = nil;
+			[inv getArgument:&o atIndex:i];
+			[args addObject:[NSString stringWithFormat:@"%@: %@", o ? NSStringFromClass([o class]) : @"nil", o]];
+		} else if (t[0] == 'q' || t[0] == 'Q' || t[0] == 'i' || t[0] == 'I') {
+			long long v = 0;
+			[inv getArgument:&v atIndex:i];
+			[args addObject:@(v).stringValue];
+		} else {
+			[args addObject:[NSString stringWithFormat:@"<%s>", t]];
+		}
+	}
+	SEL sel = inv.selector;
+	say(@"%@ %@ %@", self.label, NSStringFromSelector(sel), [args componentsJoinedByString:@" | "]);
+	__unsafe_unretained id ret = nil;
+	if (sel == NSSelectorFromString(@"_XCT_testRunnerReadyWithCapabilities:"))
+		ret = self.configuration;
+	if (sig.methodReturnLength)
+		[inv setReturnValue:&ret];
+	if (sel == NSSelectorFromString(@"_XCT_didFinishExecutingTestPlan"))
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ say(@"done"); exit(0); });
+	if (sel == NSSelectorFromString(@"_XCT_testRunnerReadyWithCapabilities:") && self.runnerProxy) {
+		id r = self.runnerProxy;
+		dispatch_async(dispatch_get_global_queue(0, 0), ^{
+			id receipt = ((id(*)(id, SEL, id))objc_msgSend)(r, NSSelectorFromString(@"_IDE_startExecutingTestPlanWithProtocolVersion:"), @36);
+			say(@"start plan sent: %@", receipt);
+		});
+	}
+}
+@end
+
+static void await_receipt(id receipt, NSString *what) {
+	dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+	if ([receipt respondsToSelector:NSSelectorFromString(@"handleCompletion:")]) {
+		void (^done)(id, NSError *) = ^(id value, NSError *err) {
+			say(@"%@ -> %@ %@", what, value, err ?: @"");
+			dispatch_semaphore_signal(sem);
+		};
+		((void (*)(id, SEL, id))objc_msgSend)(receipt, NSSelectorFromString(@"handleCompletion:"), done);
+		dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC));
+	} else {
+		say(@"%@ -> %@", what, receipt);
+	}
+}
+
+static id capabilities(void) {
+	Class B = NSClassFromString(@"XCTCapabilitiesBuilder");
+	id b = [[B alloc] init];
+	// (what the runner may send: the capabilities Xcode 27.2 offers are the open question of this prototype)
+	return ((id(*)(id, SEL))objc_msgSend)(b, NSSelectorFromString(@"capabilities"));
+}
+
+int main(int argc, char **argv) {
+	@autoreleasepool {
+		if (argc < 4) {
+			fprintf(stderr, "usage: ideagent <socket> <session uuid> <XCTestCore> [<xctestconfiguration>]\n");
+			return 2;
+		}
+		if (!dlopen("/System/Library/PrivateFrameworks/DTXConnectionServices.framework/DTXConnectionServices", RTLD_NOW) ||
+		    !dlopen(argv[3], RTLD_NOW)) {
+			fprintf(stderr, "dlopen: %s\n", dlerror());
+			return 1;
+		}
+		NSUUID *session = [[NSUUID alloc] initWithUUIDString:@(argv[2])];
+		id config = nil;
+		if (argc > 4) {
+			NSData *d = [NSData dataWithContentsOfFile:@(argv[4])];
+			config = [NSKeyedUnarchiver unarchiveObjectWithData:d];
+			@try { [config setValue:session forKey:@"sessionIdentifier"]; } @catch (id e) { say(@"no sessionIdentifier: %@", e); }
+			say(@"configuration: %@", config);
+		}
+		Protocol *ideToDaemon = objc_getProtocol("XCTMessagingChannel_IDEToDaemon");
+		Protocol *daemonToIDE = objc_getProtocol("XCTMessagingChannel_DaemonToIDE");
+		Protocol *runnerToIDE = objc_getProtocol("XCTMessagingChannel_RunnerToIDE");
+		Protocol *ideToRunner = objc_getProtocol("XCTMessagingChannel_IDEToRunner");
+		if (!ideToDaemon || !daemonToIDE || !runnerToIDE || !ideToRunner) {
+			fprintf(stderr, "XCTest's messaging protocols not found\n");
+			return 1;
+		}
+		Class T = NSClassFromString(@"DTXSocketTransport"), C = NSClassFromString(@"DTXConnection");
+
+		// the session connection: the runner's messages arrive here (testmanagerd opens the runner's proxy channel)
+		id t1 = ((id(*)(id, SEL, int, id))objc_msgSend)([T alloc], NSSelectorFromString(@"initWithConnectedSocket:disconnectAction:"),
+		                                               connect_unix(argv[1]), ^{ say(@"session connection closed"); exit(0); });
+		id c1 = ((id(*)(id, SEL, id))objc_msgSend)([C alloc], NSSelectorFromString(@"initWithTransport:"), t1);
+		Recorder *runner = [[Recorder alloc] initWithProtocol:runnerToIDE label:@"runner"];
+		runner.configuration = config;
+		void (^onRunner)(id) = ^(id channel) {
+			say(@"runner channel: %@", channel);
+			((void (*)(id, SEL, id, id))objc_msgSend)(channel, NSSelectorFromString(@"setExportedObject:queue:"), runner,
+			                                          dispatch_queue_create("runner", 0));
+			runner.runnerProxy = ((id(*)(id, SEL))objc_msgSend)(channel, NSSelectorFromString(@"remoteObjectProxy"));
+		};
+		((void (*)(id, SEL, id, id, id))objc_msgSend)(c1, NSSelectorFromString(@"xct_handleProxyRequestForInterface:peerInterface:handler:"),
+		                                              runnerToIDE, ideToRunner, onRunner);
+		((void (*)(id, SEL))objc_msgSend)(c1, NSSelectorFromString(@"resume"));
+		id ch1 = ((id(*)(id, SEL, id, id))objc_msgSend)(c1, NSSelectorFromString(@"xct_makeProxyChannelWithRemoteInterface:exportedInterface:"),
+		                                               ideToDaemon, daemonToIDE);
+		Recorder *daemon1 = [[Recorder alloc] initWithProtocol:daemonToIDE label:@"daemon(session)"];
+		((void (*)(id, SEL, id, id))objc_msgSend)(ch1, NSSelectorFromString(@"setExportedObject:queue:"), daemon1, dispatch_queue_create("d1", 0));
+		id d1 = ((id(*)(id, SEL))objc_msgSend)(ch1, NSSelectorFromString(@"remoteObjectProxy"));
+		await_receipt(((id(*)(id, SEL, id, id))objc_msgSend)(d1, NSSelectorFromString(@"_IDE_initiateSessionWithIdentifier:capabilities:"),
+		                                                     session, capabilities()), @"initiateSession");
+
+		// the control connection: authorizes the runner's pid
+		id t2 = ((id(*)(id, SEL, int, id))objc_msgSend)([T alloc], NSSelectorFromString(@"initWithConnectedSocket:disconnectAction:"),
+		                                               connect_unix(argv[1]), ^{ say(@"control connection closed"); });
+		id c2 = ((id(*)(id, SEL, id))objc_msgSend)([C alloc], NSSelectorFromString(@"initWithTransport:"), t2);
+		((void (*)(id, SEL))objc_msgSend)(c2, NSSelectorFromString(@"resume"));
+		id ch2 = ((id(*)(id, SEL, id, id))objc_msgSend)(c2, NSSelectorFromString(@"xct_makeProxyChannelWithRemoteInterface:exportedInterface:"),
+		                                               ideToDaemon, daemonToIDE);
+		Recorder *daemon2 = [[Recorder alloc] initWithProtocol:daemonToIDE label:@"daemon(control)"];
+		((void (*)(id, SEL, id, id))objc_msgSend)(ch2, NSSelectorFromString(@"setExportedObject:queue:"), daemon2, dispatch_queue_create("d2", 0));
+		id d2 = ((id(*)(id, SEL))objc_msgSend)(ch2, NSSelectorFromString(@"remoteObjectProxy"));
+		await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_initiateControlSessionWithCapabilities:"),
+		                                                 capabilities()), @"initiateControlSession");
+		say(@"ready %@", session.UUIDString);
+
+		// the runner, launched here (its pid authorized on the control session, as Xcode does after it launches one):
+		// argv[5] its path, argv[6...] KEY=VALUE environment (XCTestSessionIdentifier added)
+		if (argc > 6 && !strcmp(argv[5], "--pidfile")) {
+			// the runner, launched by the caller: its pid comes in this file
+			const char *pf = argv[6];
+			int pid = 0;
+			for (int i = 0; i < 1200 && pid <= 0; i++) {
+				FILE *f = fopen(pf, "r");
+				if (f) {
+					if (fscanf(f, "%d", &pid) != 1)
+						pid = 0;
+					fclose(f);
+				}
+				if (pid <= 0)
+					usleep(100000);
+			}
+			say(@"runner pid %d", pid);
+			if (pid > 0)
+				await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_authorizeTestSessionWithProcessID:"), @(pid)),
+				              @"authorize");
+		} else if (argc > 5) {
+			NSMutableArray *envs = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"XCTestSessionIdentifier=%@", session.UUIDString]];
+			for (int i = 6; i < argc; i++)
+				[envs addObject:@(argv[i])];
+			char **envp = calloc(envs.count + 1, sizeof(char *));
+			for (NSUInteger i = 0; i < envs.count; i++)
+				envp[i] = strdup([envs[i] UTF8String]);
+			pid_t pid = 0;
+			char *rargv[] = {argv[5], NULL};
+			int rc = posix_spawn(&pid, argv[5], NULL, NULL, rargv, envp);
+			say(@"runner spawn rc=%d pid=%d", rc, pid);
+			if (rc == 0)
+				dispatch_async(dispatch_get_global_queue(0, 0), ^{
+					int st = 0;
+					waitpid(pid, &st, 0);
+					say(@"runner ended: status 0x%x (exit %d, signal %d)", st, WIFEXITED(st) ? WEXITSTATUS(st) : -1,
+					    WIFSIGNALED(st) ? WTERMSIG(st) : 0);
+				});
+			if (rc == 0)
+				await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_authorizeTestSessionWithProcessID:"), @(pid)),
+				              @"authorize");
+		}
+
+		dispatch_async(dispatch_get_global_queue(0, 0), ^{
+			char line[256];
+			while (fgets(line, sizeof line, stdin)) {
+				int pid = 0;
+				if (sscanf(line, "authorize %d", &pid) == 1)
+					await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_authorizeTestSessionWithProcessID:"), @(pid)),
+					              @"authorize");
+			}
+		});
+		dispatch_main();
+	}
+}
