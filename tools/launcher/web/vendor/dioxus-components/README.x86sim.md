@@ -11,3 +11,6 @@ Changes for x86Sim:
   depend on where cargo keeps the sources, and CI's `build/web.sh --check` couldn't match the committed build. The
   hub uses native dialogs and popovers anyway: these components run `document::eval`, which the page's CSP refuses.
 - `[lints.rust]` allows dead code and deprecations: with those components left out, some helpers go unused.
+- `dioxus` without its default features, and `dioxus-sdk-time` optional behind a `time` feature (off here, with the
+  context menu, select, combobox and toast that need it): otherwise they turn dioxus' defaults back on for the whole
+  page (its logger, manganis, devtools), about 115 KB of WebAssembly the hub doesn't use.

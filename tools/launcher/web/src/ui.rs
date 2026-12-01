@@ -572,7 +572,7 @@ fn seg_label(l: &str) -> Element {
     match l.rsplit_once(' ') {
         Some((name, n)) if n.chars().all(|c| c.is_ascii_digit()) && !n.is_empty() => rsx! {
             "{name}"
-            span { class: "ms-1.5 tabular-nums text-zinc-500 dark:text-zinc-500", "aria-hidden": "true", "{n}" }
+            span { class: "ms-1.5 font-normal tabular-nums", "aria-hidden": "true", "{n}" }
             span { class: "sr-only", ", {n}" }
         },
         _ => rsx! { "{l}" },

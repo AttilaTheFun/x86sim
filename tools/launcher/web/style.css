@@ -180,3 +180,7 @@ canvas.pairscreen {
 }
 .tip[hidden] { display: none; }
 .dark .tip { background: var(--color-zinc-50); color: var(--color-zinc-900); }
+
+/* `.btn.outline` and `.badge.outline` share their name with Tailwind's `outline` utility (outline-style: solid),
+   which sits in a later layer: only the focus mark draws an outline on them */
+.btn.outline:not(:focus-visible), .badge.outline:not(:focus-visible) { outline-style: none; }

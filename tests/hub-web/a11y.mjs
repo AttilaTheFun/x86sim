@@ -123,7 +123,7 @@ const PAGE_LIB = `window.__a11y = (() => {
   // text whose contrast is checked: an element's own text nodes
   function contrast() {
     const bad = [];
-    const els = [...document.querySelectorAll('body *')].filter((e) => !['SCRIPT', 'STYLE', 'svg', 'path', 'CANVAS', 'OPTION'].includes(e.tagName) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && visible(e) && !e.closest('.sr-only, [aria-hidden=true], .screenwrap, .axlayer, #x86sim-tip'));
+    const els = [...document.querySelectorAll('body *')].filter((e) => !['SCRIPT', 'STYLE', 'svg', 'path', 'CANVAS', 'OPTION'].includes(e.tagName) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && visible(e) && !e.closest('.sr-only, .screenwrap, .axlayer, #x86sim-tip'));
     for (const e of els) {
       if (disabled(e)) continue;
       const cs = getComputedStyle(e);
