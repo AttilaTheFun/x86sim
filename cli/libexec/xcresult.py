@@ -103,6 +103,7 @@ SUPER = {
     "ActionTestPlanRunSummary": ["ActionAbstractTestSummary"],
     "ActionTestableSummary": ["ActionAbstractTestSummary"],
     "ActivityLogCommandInvocationSection": ["ActivityLogSection"],
+    "ActivityLogMajorSection": ["ActivityLogSection"],
     "ActivityLogUnitTestSection": ["ActivityLogSection"],
     "TestFailureIssueSummary": ["IssueSummary"],
 }
