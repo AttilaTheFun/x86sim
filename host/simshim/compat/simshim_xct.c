@@ -1,16 +1,9 @@
-// x86Sim: XCTest attachments for `x86sim test` (issue #50). On a Mac, Xcode's IDE session receives every attachment a
-// test adds (XCTAttachment(screenshot:), activities' attachments, an issue's failure screenshot) and keeps it in the
-// result bundle. x86sim test runs XCTest without an IDE session, so they went nowhere. With
-// X86SIM_XCTEST_ATTACHMENTS=<dir> (set by cli/libexec/xctest.py for the test process), each attachment's payload is
-// written to <dir>/<n>.<ext> as it is added, and one JSON line to <dir>/index.jsonl: the test it was added in, its
-// name, type, time (XCTAttachment.timestamp) and lifetime (0 keepAlways, 1 deleteOnSuccess), where it came from.
-// xctest.py sorts them per test, drops the deleteOnSuccess ones of passed tests and lists the rest in results.json.
-// An activity's attachment also names its activity ("activity": the XCActivityRecord's uuid), and every activity
-// XCTest finishes is one line of <dir>/activities.jsonl: {"test", "uuid", "parent" (its parent activity's uuid, null
-// at the top), "title", "type", "start", "finish" (Unix times)}: XCTest's activity tree (Xcode's
-// ActionTestActivitySummary), which on a Mac goes to the IDE session. Each test it performs is one line of
-// <dir>/tests.jsonl (when it ran); XCTest's debug log goes to <dir>/session.log, performance metrics to
-// <dir>/metrics.jsonl.
+// x86Sim: what x86sim test needs from XCTest in the test process beyond what XCTest tells the IDE. A test's
+// activities, attachments, issues and metrics come from XCTest's messages to the IDE session (host/ideagent, as Xcode
+// gets them), not from here. With X86SIM_XCTEST_ATTACHMENTS=<dir> (set by cli/libexec/xctest.py for the test process):
+// each test it performs is one line of <dir>/tests.jsonl (when it really ran), the tests it will run are listed in
+// <dir>/planned.txt (relaunching after a crash), XCTest's debug log goes to <dir>/session.log; X86SIM_XCTEST_ENUMERATE
+// lists the bundle's test classes. Also: the output of the app a UI test launches, and the iPhone Duo's button sender.
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <mach-o/dyld.h>
@@ -28,34 +21,12 @@
 
 static const char* xct_dir;
 static pthread_mutex_t xct_mu = PTHREAD_MUTEX_INITIALIZER;
-static char xct_test[512];   // -[Class test] of the test being invoked (main thread), "" between tests
-static char xct_case[512];   // the same while it is performed (XCTest's "Start Test at" activity comes before invokeTest)
-static unsigned xct_seq;
-// attachments written already (one can pass two of the hooked methods): marked on the attachment itself, as a freed
-// one's address is soon another's (a list of addresses dropped the failure triage's "App UI hierarchy" text)
-static char xct_seen_key;
-static IMP xct_invoke_orig, xct_act_orig, xct_issue_orig, xct_case_orig, xct_perform_orig, xct_finish_orig, xct_start_orig, xct_debug_orig;
+static IMP xct_perform_orig, xct_debug_orig;
 static IMP xct_suite_orig;
-static IMP xct_measure_orig;
 
 static const char* xct_cstr(id s)
 {
 	return s ? ((const char* (*)(id, SEL)) objc_msgSend)(s, sel_registerName("UTF8String")) : NULL;
-}
-
-static const char* xct_ext(const char* uti)
-{
-	static const struct { const char *uti, *ext; } m[] = {
-		{ "public.png", "png" }, { "public.jpeg", "jpg" }, { "public.heic", "heic" }, { "public.tiff", "tiff" },
-		{ "public.plain-text", "txt" }, { "public.utf8-plain-text", "txt" }, { "public.json", "json" },
-		{ "com.apple.property-list", "plist" }, { "public.xml", "xml" }, { "public.html", "html" },
-		{ "public.mpeg-4", "mp4" }, { "com.apple.quicktime-movie", "mov" }, { "public.zip-archive", "zip" },
-		{ "com.pkware.zip-archive", "zip" }, { "public.data", "bin" },
-	};
-	for (size_t i = 0; uti && i < sizeof m / sizeof m[0]; i++)
-		if (!strcmp(uti, m[i].uti))
-			return m[i].ext;
-	return "bin";
 }
 
 static void xct_json_str(FILE* f, const char* s)
@@ -70,84 +41,6 @@ static void xct_json_str(FILE* f, const char* s)
 	fputc('"', f);
 }
 
-static const char* xct_uuid(id o, const char* sel)
-{
-	id u = o ? ((id (*)(id, SEL)) objc_msgSend)(o, sel_registerName(sel)) : NULL;
-	return u ? xct_cstr(((id (*)(id, SEL)) objc_msgSend)(u, sel_registerName("UUIDString"))) : NULL;
-}
-
-static double xct_now(void);
-
-static void xct_write(id att, const char* from, id activity)
-{
-	if (getenv("X86SIM_XCTEST_ATT_DEBUG")) { char b[160]; int k = snprintf(b, sizeof b, "simshim: attachment %p from %s\n", (void*) att, from); write(2, b, k); }
-	if (!att || !xct_dir)
-		return;
-	pthread_mutex_lock(&xct_mu);
-	if (objc_getAssociatedObject(att, &xct_seen_key)) { pthread_mutex_unlock(&xct_mu); return; }
-	objc_setAssociatedObject(att, &xct_seen_key, (id) objc_getClass("NSObject"), OBJC_ASSOCIATION_ASSIGN);
-	unsigned n = ++xct_seq;
-	char test[512];
-	snprintf(test, sizeof test, "%s", xct_test[0] ? xct_test : xct_case);
-	pthread_mutex_unlock(&xct_mu);
-
-	id payload = ((id (*)(id, SEL)) objc_msgSend)(att, sel_registerName("payload"));
-	// XCTAttachment(string:), (screenshot:) ... serialize lazily: payload stays nil until it is accessed this way
-	SEL acc = sel_registerName("accessPayloadWithBlock:");
-	if (!payload && class_respondsToSelector(object_getClass(att), acc)) {
-		__block id got = nil;
-		void (^blk)(id) = ^(id data) { got = data ? ((id (*)(id, SEL)) objc_msgSend)(data, sel_registerName("copy")) : nil; };
-		((void (*)(id, SEL, id)) objc_msgSend)(att, acc, (id) blk);
-		payload = got;
-	}
-	const char* uti = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(att, sel_registerName("uniformTypeIdentifier")));
-	const char* name = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(att, sel_registerName("name")));
-	long lifetime = ((long (*)(id, SEL)) objc_msgSend)(att, sel_registerName("lifetime"));
-	// XCTAttachment.timestamp (Xcode's attachment time in the result bundle); XCTest sets it when the attachment is
-	// added (-captureTimestampIfMissing:), after this hook: now, then
-	SEL tsel = sel_registerName("timestamp");
-	id ts = class_respondsToSelector(object_getClass(att), tsel) ? ((id (*)(id, SEL)) objc_msgSend)(att, tsel) : nil;
-	double when = ts ? ((double (*)(id, SEL)) objc_msgSend)(ts, sel_registerName("timeIntervalSince1970")) : xct_now();
-	char file[64], path[1200];
-	snprintf(file, sizeof file, "%u.%s", n, xct_ext(uti));
-	snprintf(path, sizeof path, "%s/%s", xct_dir, file);
-	bool ok = false;
-	if (payload) {
-		Class nss = objc_getClass("NSString");
-		id p = ((id (*)(Class, SEL, const char*)) objc_msgSend)(nss, sel_registerName("stringWithUTF8String:"), path);
-		ok = ((bool (*)(id, SEL, id, bool)) objc_msgSend)(payload, sel_registerName("writeToFile:atomically:"), p, true);
-	}
-	char idx[1200];
-	snprintf(idx, sizeof idx, "%s/index.jsonl", xct_dir);
-	pthread_mutex_lock(&xct_mu);
-	FILE* f = fopen(idx, "a");
-	if (getenv("X86SIM_XCTEST_ATT_DEBUG")) { char b[1400]; int k = snprintf(b, sizeof b, "simshim: attachment %u payload %p written %d index %p (%s)\n", n, (void*) payload, ok, (void*) f, idx); write(2, b, k); }
-	if (f) {
-		fputs("{\"test\":", f); xct_json_str(f, test);
-		fputs(",\"name\":", f); xct_json_str(f, name);
-		fputs(",\"uti\":", f); xct_json_str(f, uti);
-		const char* au = xct_uuid(activity, "uuid");
-		if (au) { fputs(",\"activity\":", f); xct_json_str(f, au); }
-		if (when > 0) fprintf(f, ",\"time\":%.6f", when);
-		fprintf(f, ",\"lifetime\":%ld,\"from\":\"%s\",\"seq\":%u,\"file\":", lifetime, from, n);
-		if (ok) xct_json_str(f, file); else fputs("null", f);
-		fputs("}\n", f);
-		fclose(f);
-	}
-	pthread_mutex_unlock(&xct_mu);
-}
-
-static void xct_invoke(id self, SEL sel)
-{
-	const char* nm = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("name")));
-	pthread_mutex_lock(&xct_mu);
-	snprintf(xct_test, sizeof xct_test, "%s", nm ? nm : "");
-	pthread_mutex_unlock(&xct_mu);
-	((void (*)(id, SEL)) xct_invoke_orig)(self, sel);
-	pthread_mutex_lock(&xct_mu);
-	xct_test[0] = 0;
-	pthread_mutex_unlock(&xct_mu);
-}
 static double xct_now(void)
 {
 	struct timeval tv;
@@ -206,14 +99,10 @@ static void xct_perform(id self, SEL sel, id run)
 	const char* nm = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("name")));
 	char name[512];
 	snprintf(name, sizeof name, "%s", nm ? nm : "");
-	pthread_mutex_lock(&xct_mu);
-	snprintf(xct_case, sizeof xct_case, "%s", name);
-	pthread_mutex_unlock(&xct_mu);
 	double start = xct_now();
 	((void (*)(id, SEL, id)) xct_perform_orig)(self, sel, run);
 	double finish = xct_now();
 	pthread_mutex_lock(&xct_mu);
-	xct_case[0] = 0;
 	if (xct_dir && name[0]) {
 		char p[1200];
 		snprintf(p, sizeof p, "%s/tests.jsonl", xct_dir);
@@ -261,58 +150,6 @@ static void xct_suite_perform(id self, SEL sel, id run)
 		}
 	}
 	((void (*)(id, SEL, id)) xct_suite_orig)(self, sel, run);
-}
-
-static double xct_time(id date)
-{
-	return date ? ((double (*)(id, SEL)) objc_msgSend)(date, sel_registerName("timeIntervalSince1970")) : 0;
-}
-
-static void xct_act_line(id self, id date, int finished);
-
-// -[XCActivityRecord setFinish:]: the activity ended (XCTActivityRecordStack's _didFinishActivity:...)
-static void xct_finish(id self, SEL sel, id date)
-{
-	((void (*)(id, SEL, id)) xct_finish_orig)(self, sel, date);
-	if (date && xct_dir)
-		xct_act_line(self, date, 1);
-}
-
-// -[XCTestObservationCenter _context:willStartActivity:]: XCTest reports an activity as started (the record has its
-// title, uuid, parent and start). A line for it then too ("finish": null): an activity a failing UI step leaves
-// unfinished (its setFinish: never comes) is still in the tree, and so are the activities under it
-static void xct_start(id self, SEL sel, id context, id activity)
-{
-	((void (*)(id, SEL, id, id)) xct_start_orig)(self, sel, context, activity);
-	if (activity && xct_dir)
-		xct_act_line(activity, ((id (*)(id, SEL)) objc_msgSend)(activity, sel_registerName("start")), 0);
-}
-
-static void xct_act_line(id self, id date, int finished)
-{
-	const char* title = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("title")));
-	const char* type = xct_cstr(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("activityType")));
-	const char* uuid = xct_uuid(self, "uuid");
-	const char* parent = xct_uuid(self, "parentID");
-	double start = finished ? xct_time(((id (*)(id, SEL)) objc_msgSend)(self, sel_registerName("start"))) : xct_time(date);
-	double finish = finished ? xct_time(date) : 0;
-	char p[1200];
-	snprintf(p, sizeof p, "%s/activities.jsonl", xct_dir);
-	pthread_mutex_lock(&xct_mu);
-	FILE* f = fopen(p, "a");
-	if (f) {
-		fputs("{\"test\":", f); xct_json_str(f, xct_test[0] ? xct_test : xct_case);
-		fputs(",\"uuid\":", f); if (uuid) xct_json_str(f, uuid); else fputs("null", f);
-		fputs(",\"parent\":", f); if (parent) xct_json_str(f, parent); else fputs("null", f);
-		fputs(",\"title\":", f); xct_json_str(f, title);
-		fputs(",\"type\":", f); xct_json_str(f, type);
-		if (finished)
-			fprintf(f, ",\"start\":%.6f,\"finish\":%.6f}\n", start, finish);
-		else
-			fprintf(f, ",\"start\":%.6f,\"finish\":null}\n", start);
-		fclose(f);
-	}
-	pthread_mutex_unlock(&xct_mu);
 }
 
 // -[XCTDefaultDebugLogHandler logDebugMessage:]: XCTest's debug log ("Evaluating query:", "... faulted in ..."). With
@@ -367,72 +204,6 @@ static void xct_set_as_logger(void)
 	set(o);
 }
 
-static void xct_json_num(FILE* f, id n)
-{
-	if (!n || !class_respondsToSelector(object_getClass(n), sel_registerName("doubleValue")))
-		fputs("null", f);
-	else
-		fprintf(f, "%.17g", ((double (*)(id, SEL)) objc_msgSend)(n, sel_registerName("doubleValue")));
-}
-
-// -[XCTestObservationCenter _testCase:didMeasureValues:forPerformanceMetricID:...:polarity:]: a performance test's
-// metric (measure {}, measure(metrics:)). On a Mac it goes to the IDE session; here one JSON line of
-// <dir>/metrics.jsonl: {"test", "id", "name", "units", "values", "baselineName", "baselineAverage",
-// "maxPercentRegression", "maxPercentRelativeStandardDeviation", "maxRegression", "maxStandardDeviation", "polarity"}.
-typedef void (*xct_measure_fn)(id, SEL, id, id, id, id, id, id, id, id, id, id, id, id, long);
-static void xct_measure(id self, SEL sel, id test, id values, id mid, id name, id units, id bname, id bavg, id mpr,
-                        id mprsd, id mreg, id msd, id ctx, long polarity)
-{
-	((xct_measure_fn) xct_measure_orig)(self, sel, test, values, mid, name, units, bname, bavg, mpr, mprsd, mreg, msd,
-	                                    ctx, polarity);
-	if (!xct_dir)
-		return;
-	char p[1200];
-	snprintf(p, sizeof p, "%s/metrics.jsonl", xct_dir);
-	pthread_mutex_lock(&xct_mu);
-	FILE* f = fopen(p, "a");
-	if (f) {
-		// the test case's run (XCTestCaseRun): its test is the XCTestCase
-		id tc = test && class_respondsToSelector(object_getClass(test), sel_registerName("test"))
-		        ? ((id (*)(id, SEL)) objc_msgSend)(test, sel_registerName("test")) : test;
-		const char* tn = tc && class_respondsToSelector(object_getClass(tc), sel_registerName("name"))
-		                 ? xct_cstr(((id (*)(id, SEL)) objc_msgSend)(tc, sel_registerName("name"))) : NULL;
-		fputs("{\"test\":", f); xct_json_str(f, tn);
-		fputs(",\"id\":", f); xct_json_str(f, xct_cstr(mid));
-		fputs(",\"name\":", f); xct_json_str(f, xct_cstr(name));
-		fputs(",\"units\":", f); xct_json_str(f, xct_cstr(units));
-		fputs(",\"values\":[", f);
-		long n = values ? ((long (*)(id, SEL)) objc_msgSend)(values, sel_registerName("count")) : 0;
-		for (long i = 0; i < n; i++) {
-			if (i) fputc(',', f);
-			xct_json_num(f, ((id (*)(id, SEL, long)) objc_msgSend)(values, sel_registerName("objectAtIndex:"), i));
-		}
-		fputs("],\"baselineName\":", f); if (bname) xct_json_str(f, xct_cstr(bname)); else fputs("null", f);
-		fputs(",\"baselineAverage\":", f); xct_json_num(f, bavg);
-		fputs(",\"maxPercentRegression\":", f); xct_json_num(f, mpr);
-		fputs(",\"maxPercentRelativeStandardDeviation\":", f); xct_json_num(f, mprsd);
-		fputs(",\"maxRegression\":", f); xct_json_num(f, mreg);
-		fputs(",\"maxStandardDeviation\":", f); xct_json_num(f, msd);
-		fprintf(f, ",\"polarity\":%ld}\n", polarity);
-		fclose(f);
-	}
-	pthread_mutex_unlock(&xct_mu);
-}
-
-// -[XCTestCase addAttachment:] puts the attachment in an "Added attachment named ..." activity of its own
-// (-[XCActivityRecord addAttachment:] inside it on tvOS / watchOS / visionOS): written there, it names that activity
-// (still "test": XCTestCase.add's); one that never reaches an activity is written after it, without one
-static __thread int xct_in_case_add;
-static void xct_act_add(id self, SEL sel, id att) { xct_write(att, xct_in_case_add ? "test" : "activity", self); ((void (*)(id, SEL, id)) xct_act_orig)(self, sel, att); }
-static void xct_issue_add(id self, SEL sel, id att) { xct_write(att, "issue", NULL); ((void (*)(id, SEL, id)) xct_issue_orig)(self, sel, att); }
-static void xct_case_add(id self, SEL sel, id att)
-{
-	xct_in_case_add++;
-	((void (*)(id, SEL, id)) xct_case_orig)(self, sel, att);
-	xct_in_case_add--;
-	xct_write(att, "test", NULL);   // (nothing when the activity's hook wrote it)
-}
-
 static IMP xct_hook(const char* cls, const char* sel, IMP imp)
 {
 	Class c = objc_getClass(cls);
@@ -442,10 +213,6 @@ static IMP xct_hook(const char* cls, const char* sel, IMP imp)
 
 static void xct_added(const struct mach_header* mh, intptr_t slide)
 {
-	if (!xct_invoke_orig) xct_invoke_orig = xct_hook("XCTestCase", "invokeTest", (IMP) xct_invoke);
-	if (!xct_act_orig) xct_act_orig = xct_hook("XCActivityRecord", "addAttachment:", (IMP) xct_act_add);
-	if (!xct_issue_orig) xct_issue_orig = xct_hook("XCTMutableIssue", "addAttachment:", (IMP) xct_issue_add);
-	if (!xct_case_orig) xct_case_orig = xct_hook("XCTestCase", "addAttachment:", (IMP) xct_case_add);
 	if (!xct_perform_orig) xct_perform_orig = xct_hook("XCTestCase", "performTest:", (IMP) xct_perform);
 	// (XCTestSuite's own -performTest:, not XCTest's: only when the class defines it)
 	if (!xct_suite_orig && objc_getClass("XCTestSuite")) {
@@ -456,21 +223,13 @@ static void xct_added(const struct mach_header* mh, intptr_t slide)
 				xct_suite_orig = method_setImplementation(ms[i], (IMP) xct_suite_perform);
 		free(ms);
 	}
-	if (!xct_finish_orig) xct_finish_orig = xct_hook("XCActivityRecord", "setFinish:", (IMP) xct_finish);
-	if (!xct_start_orig) xct_start_orig = xct_hook("XCTestObservationCenter", "_context:willStartActivity:", (IMP) xct_start);
 	if (!xct_debug_orig) xct_debug_orig = xct_hook("XCTDefaultDebugLogHandler", "logDebugMessage:", (IMP) xct_debug);
 	xct_set_as_logger();
-	if (!xct_measure_orig)
-		xct_measure_orig = xct_hook("XCTestObservationCenter", "_testCase:didMeasureValues:forPerformanceMetricID:name:"
-		                            "unitsOfMeasurement:baselineName:baselineAverage:maxPercentRegression:"
-		                            "maxPercentRelativeStandardDeviation:maxRegression:maxStandardDeviation:"
-		                            "sourceCodeContext:polarity:", (IMP) xct_measure);
 	static bool said;
-	if (!said && xct_invoke_orig) {
+	if (!said && xct_perform_orig) {
 		said = true;
 		char b[200];
-		int k = snprintf(b, sizeof b, "simshim: XCTest attachments to %s (activity %d issue %d test %d)\n", xct_dir,
-		                 xct_act_orig != NULL, xct_issue_orig != NULL, xct_case_orig != NULL);
+		int k = snprintf(b, sizeof b, "simshim: XCTest records to %s\n", xct_dir);
 		write(2, b, k);
 	}
 }
