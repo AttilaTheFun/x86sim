@@ -1,7 +1,7 @@
 """x86Sim XCTest parity suite: the reference store, Apple's own result bundles of each scenario (what Xcode wrote
 about our fixtures on Apple's simulator: data, not Apple binaries), kept outside git: a content-addressed tarball per
-platform, apple-<platform>-<sha256[:12]>.tar.xz, in ~/scratch/xctparity/store/ or fetched from
-$XCTPARITY_STORE_URL/<name> (a release asset). golden/<platform>/store.json names it (file, sha256, size, what was
+platform, apple-<platform>-<sha256[:12]>.tar.xz, in ~/scratch/xctparity/store/ or fetched (DEFAULT_STORE: the
+private x86sim/xctparity-store release, with gh; $XCTPARITY_STORE_URL overrides). golden/<platform>/store.json names it (file, sha256, size, what was
 stripped). Big attachment payloads (screen recordings, > STRIP_OVER bytes) are cut to nothing, their id, size and
 hash listed: the views of those bundles that export attachment files are not self-checked.
 
@@ -16,7 +16,36 @@ import subprocess
 import tarfile
 import urllib.request
 
+# Where the archives are published: a private repository's release (they hold the reference Mac's paths), fetched with
+# the user's gh login. XCTPARITY_STORE_URL overrides it: gh:<owner>/<repo>@<tag>, or an http(s) base URL.
+DEFAULT_STORE = "gh:x86sim/xctparity-store@store"
 STRIP_OVER = 1 << 20
+
+
+def fetch(name, store_dir, tar):
+    """download one archive into the store; False (said) when it cannot be had"""
+    src = os.environ.get("XCTPARITY_STORE_URL") or DEFAULT_STORE
+    os.makedirs(store_dir, exist_ok=True)
+    part = tar + ".part"
+    try:
+        if src.startswith("gh:"):
+            repo, _, tag = src[3:].partition("@")
+            if os.path.exists(part):
+                os.unlink(part)
+            subprocess.run(["gh", "release", "download", tag or "store", "-R", repo, "-p", name, "-O", part],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=1800)
+        else:
+            with urllib.request.urlopen(src.rstrip("/") + "/" + name, timeout=120) as r, open(part, "wb") as f:
+                shutil.copyfileobj(r, f)
+    except (OSError, subprocess.SubprocessError, ValueError) as e:
+        err = getattr(e, "stderr", None)
+        why = (err.decode(errors="replace").strip().splitlines() or [""])[-1] if err else str(e)
+        print("reference store: %s not fetched from %s (%s)" % (name, src, why))
+        if os.path.exists(part):
+            os.unlink(part)
+        return False
+    os.replace(part, tar)
+    return True
 EXPORT_VIEWS = ("attachments_manifest", "attachments_files", "diagnostics")
 
 
@@ -83,12 +112,8 @@ def ensure(golden_dir, store_dir):
     out = tar[:-len(".tar.xz")]
     if os.path.isdir(out):
         return out, info
-    if not os.path.exists(tar) and os.environ.get("XCTPARITY_STORE_URL"):
-        os.makedirs(store_dir, exist_ok=True)
-        url = os.environ["XCTPARITY_STORE_URL"].rstrip("/") + "/" + info["file"]
-        with urllib.request.urlopen(url, timeout=120) as r, open(tar + ".part", "wb") as f:
-            shutil.copyfileobj(r, f)
-        os.replace(tar + ".part", tar)
+    if not os.path.exists(tar):
+        fetch(info["file"], store_dir, tar)
     if not os.path.exists(tar):
         return None, info
     if sha256(tar) != info["sha256"]:
