@@ -751,11 +751,11 @@ def spm_targets(a, plat):
             q = dict(a, quiet=True)
             build_failed(q, {"log": {}, "issues": issues, "project": a["spm_project"], "scheme": a["spm_project"],
                              "container": "workspace"})
-            print("\nTest session results, code coverage, and logs:\n\t%s\n\nTesting failed:" % (
-                os.path.abspath(a["result_bundle"]) if a.get("result_bundle") else a.get("out") or ""))
-            for i in issues or [{"message": "the build failed"}]:
-                print("\t%s" % i["message"])
-            print("\tTesting cancelled because the build failed.\n\n** TEST FAILED **\n", flush=True)
+            # (Xcode 27.2: the bundle on stdout, the verdict on stderr)
+            print("\nTest session results, code coverage, and logs:\n\t%s\n" % (
+                os.path.abspath(a["result_bundle"]) if a.get("result_bundle") else a.get("out") or ""), flush=True)
+            print("Testing failed:\n" + "".join("\t%s\n" % i["message"] for i in issues or [{"message": "the build failed"}])
+                  + "\tTesting cancelled because the build failed.\n\n** TEST FAILED **\n", file=sys.stderr, flush=True)
             sys.exit(1)
         die("swift build --build-tests failed", 1)
     out = subprocess.run(cmd[1:] + ["--show-bin-path"], capture_output=True, text=True).stdout.strip().splitlines()
