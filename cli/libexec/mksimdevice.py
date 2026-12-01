@@ -482,6 +482,23 @@ def main():
         with open(os.path.join(dst, job + ".plist"), "wb") as f:
             plistlib.dump(plist, f)
 
+    # Apple's CoreSimulatorBridge (from the user's Xcode.xip, cli/lib/applesim.py) as the device's job, with its own
+    # plist as CoreSimulator adds it on a Mac: the host side (simctl's launch, install, openurl, ...) talks to its
+    # com.apple.CoreSimulator.host_support (MIG). Its program path climbs out of the runtime root as ours do, and
+    # CoreSimulatorUtilities, linked by its Mac path (/Library/Developer/PrivateFrameworks/CoreSimulator.framework/...),
+    # is found through DYLD_FRAMEWORK_PATH. X86SIM_BRIDGE=0 leaves it out.
+    bridge_plist = os.path.join(applesim.platform_dir(PLATFORM), "Library/LaunchDaemons/com.apple.CoreSimulator.bridge.plist")
+    if os.environ.get("X86SIM_BRIDGE") != "0" and os.path.isfile(bridge_plist):
+        with open(bridge_plist, "rb") as f:
+            plist = plistlib.load(f)
+        pdir = applesim.platform_dir(PLATFORM)
+        plist["ProgramArguments"][0] = "/.." * runtime_climb_depth() + darling(os.path.join(pdir, "usr/libexec/CoreSimulatorBridge"))
+        plist.setdefault("EnvironmentVariables", {})["DYLD_FRAMEWORK_PATH"] = darling(os.path.join(pdir, "Library/PrivateFrameworks"))
+        log = darling(data + "/var/log/com.apple.CoreSimulator.bridge.log")
+        plist["StandardOutPath"] = plist["StandardErrorPath"] = log
+        with open(os.path.join(daemons, "com.apple.CoreSimulator.bridge.plist"), "wb") as f:
+            plistlib.dump(plist, f)
+
     # x86Sim arm64 (Speed 26): the canonical runtime path (runtimes/<rt>/RuntimeRoot is a symlink into extracted/...), as a
     # Mac's mounted runtime has none. dyld_sim takes its simulator root as the realpath and strips only that prefix, so
     # with the symlinked root _dyld_shared_cache_contains_path("<root>/System/Library/Frameworks/WebKit.framework/WebKit")
