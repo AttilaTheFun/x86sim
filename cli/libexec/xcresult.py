@@ -1565,7 +1565,7 @@ class Writer:
             else:
                 logs.append(sec)
             clock = at + float(t.get("duration") or 0)
-        logs = [O("ActivityLogSection", domainType=S("Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"),
+        logs = [O("ActivityLogMajorSection", domainType=S("Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"),
                   title=S("Testing %s" % n), subtitle=S("Test plan %s" % self.plan), startTime=T(g["start"]),
                   duration=D(g["end"] - g["start"]), result=S("succeeded"), subsections=g["logs"], messages=[],
                   attachments=[]) if isinstance(g, dict) else g

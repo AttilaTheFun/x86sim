@@ -1068,6 +1068,19 @@ def selection(t, only, skip, names, strict=False):
 # an XCTest failure without a location (a thrown error, when XCTest cannot symbolicate the throw in-process)
 R_UNLOCATED = re.compile(r"^<unknown>:0: error: -\[(\S+) (\S+)\] : (.*)$")
 R_UNLOCATED_XFAIL = re.compile(r"^Expected failure in -\[(\S+) (\S+)\]: (.*)$")
+def launch_words(args):
+    """an .xctestrun's CommandLineArguments as Xcode launches them: each entry split into words as a shell does (a
+    test plan's "-ProbeFrench YES" is two arguments; the .xctestrun keeps the entry whole)"""
+    import shlex
+    out = []
+    for x in args or []:
+        try:
+            out += shlex.split(x)
+        except ValueError:
+            out += x.split()
+    return out
+
+
 # a test process that is alive but has printed nothing this long after its launch is stuck (XCTest prints within
 # seconds; a cold first launch under the translator takes up to ~1 min): x86sim test's own limit, not Xcode's
 START_SILENCE = float(os.environ.get("X86SIM_TEST_START_SILENCE") or 300)
@@ -2906,10 +2919,10 @@ class Runner:
                 main_exe = undv(agent)   # (crash_site(): the process's main executable)
                 rel = os.path.relpath(outf, self.data)
                 t_launch = time.time()
-                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=t.get("CommandLineArguments", []),
-                                                          env=env, stdout=rel), "spawn")
+                largs = launch_words(t.get("CommandLineArguments", []))
+                r = self.simctl.check(self.simctl.request("spawn", path=agent, args=largs, env=env, stdout=rel), "spawn")
                 res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": undv(agent),
-                                 "env": env, "pid": r.get("pid"), "args": list(t.get("CommandLineArguments", []))}
+                                 "env": env, "pid": r.get("pid"), "args": largs}
                 exitf = outf + ".exit"
                 alive = lambda: not os.path.exists(exitf)   # noqa: E731
                 bid = None
@@ -2964,7 +2977,7 @@ class Runner:
                 env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
                 env["XCTestBundlePath"] = bundle
                 rel = os.path.relpath(outf, self.data)
-                args = list(t.get("CommandLineArguments", []))
+                args = launch_words(t.get("CommandLineArguments", []))
                 if rec:
                     # XCTest takes no diagnostic screenshots while a screen recording is on (XCUIAutomation's
                     # XCUIDiagnosticScreenCapturePolicy.allowsScreenshot(withScreenRecordingActive:): only with the
