@@ -30,6 +30,27 @@ def say(*a):
     print("runner:", *a, file=sys.stderr, flush=True)
 
 
+def wait_or_stall(p, limit, outputs):
+    """p's exit status; TimeoutExpired past `limit` seconds (capped by $XCTPARITY_MAX_TIMEOUT) or once none of its
+    output files grew for $XCTPARITY_STALL seconds (off when unset): a hung run ends in a minute, not in half an hour"""
+    limit = min(limit, float(os.environ.get("XCTPARITY_MAX_TIMEOUT") or limit))
+    stall = float(os.environ.get("XCTPARITY_STALL") or 0)
+    t0 = last = time.time()
+    sizes = None
+    while True:
+        try:
+            return p.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        now = time.time()
+        cur = [os.path.getsize(f) if os.path.exists(f) else 0 for f in outputs]
+        if cur != sizes:
+            sizes, last = cur, now
+        if now - t0 > limit or (stall and now - last > stall):
+            say("ending the run: %s" % ("no output for %.0f s" % (now - last) if now - t0 <= limit else "past %.0f s" % limit))
+            raise subprocess.TimeoutExpired(p.args, limit)
+
+
 def run_build(b):
     if os.path.exists(b["marker"]):
         return True
@@ -80,7 +101,7 @@ def run_scenario(s):
         # never a name pattern)
         p = subprocess.Popen(argv, cwd=cwd, stdout=o, stderr=e, env=env, start_new_session=True)
         try:
-            rc = p.wait(timeout=s.get("timeout") or 1800)
+            rc = wait_or_stall(p, s.get("timeout") or 1800, [o.name, e.name])
         except subprocess.TimeoutExpired:
             import signal
             try:
