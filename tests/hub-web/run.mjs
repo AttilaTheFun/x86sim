@@ -116,9 +116,18 @@ await cdp("Page.navigate", { url: base + "/" });
 ok(await waitFor("document.body.innerText.includes('logtest')"), "Devices: renders (the fake device)");
 ok(await waitFor("document.body.innerText.includes('Add device')"), "Devices: Add device for the owner");
 ok(await waitFor("!!document.querySelector('a.badge[href=\"#/settings\"]') && /\\d · [\\d.]+ GB · load/.test(document.querySelector('a.badge[href=\"#/settings\"]').innerText)"), "Devices: the limits badge (running · free memory · load)");
-ok(!(await ev("!!document.querySelector('[data-pools]')")), "Pools: none, nothing running: no section");
-ok(await ev("![...document.querySelectorAll('main h2')].some(h => h.innerText.trim().startsWith('Running'))"), "Devices: the grid has no Running group (running devices are at the top, in Pools)");
-ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 1')"), "…and its type tabs count what it shows");
+ok(!(await ev("!!document.querySelector('[data-pool-group]:not([data-pool-group=Offline]):not([data-pool-group=Standalone])')")), "Devices: no pool, no pool group");
+ok(await ev("!document.querySelector('[data-devgrid]') && !document.querySelector('[aria-label=\"View\"]') && !document.querySelector('canvas, img[src*=thumb]')"), "Devices: no cards, no grid / list toggle, no screen pictures");
+ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"Offline\"]'); return !!g && !!g.querySelector('[data-device=\"device-a64-logtest\"]') && g.innerText.includes('logtest'); })()"), "Devices: a device that is off is a row of the Offline group");
+ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 1')"), "…the type tabs count it");
+ok(await ev("(() => { const f = document.querySelector('input[aria-label=\"Search devices\"]'), g = document.querySelector('[data-groups]'); return !!(f.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING); })()"), "…search, types and sort above the groups");
+// the row's menu: everything the card's menu had, and erase
+await ev("document.querySelector('[data-device=\"device-a64-logtest\"] button[aria-label=More]').click()");
+ok(await waitFor("(() => { const m = [...document.querySelectorAll('.menu')].find(m => m.matches(':popover-open')); return m && ['Open', 'Open in own window', 'Rename…', 'Clone…', 'Erase…', 'Remove…'].every(t => [...m.querySelectorAll('button')].some(b => b.innerText.trim() === t)); })()"), "Offline row menu: open, own window, rename, clone, erase, remove");
+await ev("[...[...document.querySelectorAll('.menu')].find(m => m.matches(':popover-open')).querySelectorAll('button')].find(b => b.innerText.trim() === 'Rename…').click()");
+ok(await waitFor("[...document.querySelectorAll('dialog[open]')].some(d => d.innerText.includes('Rename'))"), "…Rename opens its dialog");
+await key("Escape", "Escape");
+await waitFor("!document.querySelector('dialog[open]')");
 await shot("devices");
 
 // ---- no keys of the hub's own: digits, ?, n do nothing; the pages are links
@@ -140,12 +149,21 @@ ok(await waitFor("!document.querySelector('dialog[open]')"), "Esc closes the dia
 // ---- Pools: a pool made now shows at the top, under its own name
 mkdirSync(join(T, "root/var/pool"), { recursive: true });
 writeFileSync(join(T, "root/var/pool/testpool.json"), JSON.stringify({ pool: "testpool", model: "iPhone 17 Pro", cost_mb: 2000, members: {} }));
-ok(await waitFor("!!document.querySelector('[data-pools] [data-pool-group=\"testpool\"]')", 15000), "Pools: a pool shows as a group");
+ok(await waitFor("!!document.querySelector('[data-groups] [data-pool-group=\"testpool\"]')", 15000), "Pools: a pool shows as a group");
 ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"] h3'); return g && g.innerText.trim() === 'testpool'; })()"), "…titled by its name alone");
-ok(await ev("(() => { const s = document.querySelector('[data-pools]'); return s.querySelector('h2').innerText.trim() === 'Pools' && !s.innerText.includes('Pool testpool'); })()"), "…in one section called Pools");
-ok(await ev("(() => { const s = document.querySelector('[data-pools]'), f = document.querySelector('input[aria-label=\"Search devices\"]'); return !!(s.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); })()"), "…at the top, above the device filters and cards");
+ok(await ev("(() => { const gs = [...document.querySelectorAll('[data-groups] [data-pool-group]')].map(g => g.getAttribute('data-pool-group')); return gs.indexOf('testpool') >= 0 && gs.indexOf('testpool') < gs.indexOf('Offline') && !document.body.innerText.includes('Pool testpool'); })()"), "…before Standalone and Offline");
 ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"]'); return /iPhone 17 Pro · 0 devices · \\d+ free · [\\d.]+ (GB|MB) each/.test(g.innerText) && [...g.querySelectorAll('button')].some(b => b.innerText.includes('Add')); })()"), "…with its model, count, free and memory each, and Add");
 await shot("devices-pools");
+// the filters act on every group: a search that matches nothing hides them all (an empty pool too) and says so
+const search = async (t) => ev(`(() => { const i = document.querySelector('input[aria-label="Search devices"]'); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+await search("zzzz");
+ok(await waitFor("!document.querySelector('[data-groups] [data-pool-group]') && !!document.querySelector('[data-empty]')"), "Search: nothing matches, no group, an empty state");
+ok(await ev("!/[a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,}/i.test(document.querySelector('[data-empty]').innerText)"), "…with no sentence");
+ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 0')"), "…and the type counts follow the search");
+await search("logt");
+ok(await waitFor("!!document.querySelector('[data-pool-group=\"Offline\"] [data-device=\"device-a64-logtest\"]') && !document.querySelector('[data-pool-group=\"testpool\"]')"), "Search: a match keeps its group; a pool with no match is hidden");
+await search("");
+ok(await waitFor("!!document.querySelector('[data-pool-group=\"testpool\"]')"), "…cleared, every group again");
 
 // ---- tooltips: inside the window, never over a device screen, wrapping when long
 // a screen's visible box: its rectangle cut by the window and every ancestor that clips (what the eye sees)

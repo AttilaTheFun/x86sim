@@ -1,7 +1,6 @@
-//! Pools, at the top of the Devices page: one group per pool (x86sim pool, core pool.rs: devices kept booted for
-//! agents) with its values and actions (add a device, give each a watch, start, stop) and a row per member (state,
-//! holder, time left, its watch; Release while taken), then the running devices in no pool (Standalone), each with its
-//! state, memory, CPU, GPU, open and stop. Nothing when there is no pool and nothing runs.
+//! The Devices page's pool groups: one per pool (x86sim pool, core pool.rs: devices kept booted for agents) with its
+//! values and actions (add a device, give each a watch, start, stop) and a row per member (state, holder, time left,
+//! its watch; Release while taken). The page reads the pools (it needs to know who is in one) and passes the filter.
 use crate::api;
 use crate::fmt;
 use crate::hub;
@@ -27,35 +26,39 @@ fn look(m: &Value) -> (&'static str, &'static str) {
     }
 }
 
+/// The pools (the hub's state says whether there are any; read on each poll, so a pool made later shows)
+pub fn use_pools() -> crate::poll::Poll<Vec<Value>> {
+    use_poll::<Vec<Value>>(move || hub().hub.peek().as_ref().is_some_and(|s| s.pools).then(|| "/api/hub/pools".to_string()), 3000)
+}
+
+/// Every device in a pool (its members and their watches)
+pub fn pooled(list: &[Value]) -> std::collections::HashSet<String> {
+    list.iter().flat_map(|s| s["members"].as_array().cloned().unwrap_or_default()).flat_map(|m| [m["id"].as_str().map(String::from), m["watch"]["id"].as_str().map(String::from)]).flatten().collect()
+}
+
+/// The pool groups. `visible`: the devices that pass the page's search and type filter (a member passes when it or
+/// its watch does); `filtering`: a pool none of whose members passes is left out; `order`: the page's sort, by id;
+/// `acted`: a pool action finished (read the pools again)
 #[component]
-pub fn Pools() -> Element {
-    let h = hub();
-    let has_pools = h.hub.read().as_ref().is_some_and(|s| s.pools);
-    // the hub's state says whether there are pools (read on each poll: a pool made later shows)
-    let pools = use_poll::<Vec<Value>>(move || hub().hub.peek().as_ref().is_some_and(|s| s.pools).then(|| "/api/hub/pools".to_string()), 3000);
-    let list = if has_pools { pools.get().unwrap_or_default() } else { vec![] };
-    let pooled: std::collections::HashSet<String> = list.iter().flat_map(|s| s["members"].as_array().cloned().unwrap_or_default()).flat_map(|m| [m["id"].as_str().map(String::from), m["watch"]["id"].as_str().map(String::from)]).flatten().collect();
-    let mut loose: Vec<api::Phone> = h.phones.read().iter().filter(|p| p.state != "off" && !pooled.contains(&p.id)).cloned().collect();
-    loose.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
-    if list.is_empty() && loose.is_empty() {
-        return rsx! {};
-    }
+pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, filtering: bool, order: Vec<String>, acted: EventHandler<()>) -> Element {
     let act = move |p: String, what: &'static str, body: Value| {
         spawn(async move {
             if let Err(e) = api::post(&format!("/api/hub/pools/{}/{what}", api::enc(&p)), body).await {
                 toast_err(e);
             }
-            pools.reload();
+            acted.call(());
             hub().reload();
         });
     };
+    let pass = |m: &Value| !filtering || [m["id"].as_str(), m["watch"]["id"].as_str()].into_iter().flatten().any(|id| visible.contains(id));
+    let rank = |m: &Value| m["id"].as_str().and_then(|id| order.iter().position(|o| o == id)).unwrap_or(usize::MAX);
     rsx! {
-        section { class: "mb-6", "data-pools": "1",
-        h2 { class: "mb-2 text-sm font-medium text-zinc-500 dark:text-zinc-400", "Pools" }
         for s in list {
             {
                 let name = s["pool"].as_str().unwrap_or("").to_string();
                 let members = s["members"].as_array().cloned().unwrap_or_default();
+                let mut shown: Vec<Value> = members.iter().filter(|m| pass(m)).cloned().collect();
+                shown.sort_by_key(|m| rank(m));
                 let n = members.len();
                 let on = members.iter().filter(|m| !m["phase"].as_str().unwrap_or("").eq_ignore_ascii_case("off")).count();
                 let leased = members.iter().filter(|m| m["state"] == "leased").count();
@@ -64,6 +67,9 @@ pub fn Pools() -> Element {
                 let watch = !s["watch_model"].as_str().unwrap_or("").is_empty();
                 let info = [s["model"].as_str().unwrap_or("").to_string(), format!("{n} devices"), format!("{} free", s["free"].as_u64().unwrap_or(0)), format!("{} each", fmt::mem(s["cost_mb"].as_f64().unwrap_or(0.0)))].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
                 let (a, b, c, d) = (name.clone(), name.clone(), name.clone(), name.clone());
+                if filtering && shown.is_empty() {
+                    return rsx! {};
+                }
                 rsx! {
                     Group { key: "{name}", title: name.clone(),
                         actions: rsx! {
@@ -85,7 +91,7 @@ pub fn Pools() -> Element {
                             }
                         },
                         if members.is_empty() { div { class: "px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400", "No devices" } }
-                        for m in members {
+                        for m in shown {
                             {
                                 let (l, tone) = look(&m);
                                 let id = m["id"].as_str().unwrap_or("").to_string();
@@ -115,19 +121,12 @@ pub fn Pools() -> Element {
                 }
             }
         }
-            if !loose.is_empty() {
-            Group { title: "Standalone",
-                actions: rsx! { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{loose.len()}" } },
-                for p in loose { LooseRow { key: "{p.id}", p: p.clone() } }
-            }
-        }
-        }
     }
 }
 
-/// A titled group of rows inside Pools
+/// A titled group of rows (a pool, Standalone, Offline)
 #[component]
-fn Group(#[props(into)] title: String, actions: Option<Element>, children: Element) -> Element {
+pub fn Group(#[props(into)] title: String, actions: Option<Element>, children: Element) -> Element {
     rsx! {
         div { class: "mb-4", "data-pool-group": "{title}",
             div { class: "mb-1.5 flex min-h-8 flex-wrap items-center gap-2",
@@ -136,30 +135,6 @@ fn Group(#[props(into)] title: String, actions: Option<Element>, children: Eleme
                 {actions}
             }
             div { class: "card divide-y", {children} }
-        }
-    }
-}
-
-/// A running device in no pool: its state, memory, open and stop
-#[component]
-fn LooseRow(p: api::Phone) -> Element {
-    let control = hub().control();
-    let id = p.id.clone();
-    let mem = p.memory_mb.unwrap_or(0.0);
-    let pp = p.clone();
-    rsx! {
-        div { class: "flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm",
-            Dot { state: p.state.clone() }
-            a { class: "min-w-0 flex-1 truncate font-medium", href: "#/phone/{api::enc(&id)}", "{p.name}" }
-            span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{p.model}" }
-            if mem > 0.0 { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{fmt::mem(mem)}" } }
-            if p.state == "running" { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{p.cpu_pct.unwrap_or(0.0).round()}% CPU" } }
-            if let Some(g) = p.gpu.clone() { Tip { text: g.name.clone(), class: "text-xs text-zinc-500 dark:text-zinc-400", "{g.short}" } }
-            DeviceState { state: p.state.clone() }
-            Tip { text: "Open its screen", a { class: "btn outline xs", href: "#/phone/{api::enc(&id)}", "Open" } }
-            if control {
-                Tip { text: "Stop this device", button { class: "btn outline xs", disabled: p.state == "stopping", onclick: move |_| { let p = pp.clone(); spawn(async move { crate::pages::devices::power(p, "stop").await; }); }, Icon { name: "square" } "Stop" } }
-            }
         }
     }
 }

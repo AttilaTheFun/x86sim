@@ -28,15 +28,15 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 
 | Feature | Before | After |
 |---|---|---|
-| Cards with live screens, state, memory, CPU, GPU | has | has |
-| Grid / list, search, device-type filter, sort | has | has |
+| Cards with live screens, state, memory, CPU, GPU | has | rows instead (user decision): state, model and OS, memory, CPU, GPU, badges; no screen pictures |
+| Grid / list, search, device-type filter, sort | has | search, type (counts across every group) and sort over every group; no grid / list (user decision) |
 | Start / Stop / Open | has | has |
 | Add device: model, version, name; download a missing version from the dialog | missing | has |
-| Live previews off / card size (hub settings) | missing | has |
+| Live previews off / card size (hub settings) | missing | dropped with the cards |
 | Open a device when it starts (hub setting) | missing | has |
-| Keyboard cursor (h/j/k/l, Enter, s, r, o, F2, Delete) | missing | dropped (user decision: no hub keys); the card menu has each action |
+| Keyboard cursor (h/j/k/l, Enter, s, r, o, F2, Delete) | missing | dropped (user decision: no hub keys); the row's ⋯ menu has each action |
 | "Settings changed: restart to apply" badge | partial (phone page) | has |
-| Downloading / waiting-for-download state on a card | missing | has |
+| Downloading / waiting-for-download state on a card | missing | has (a badge on the row) |
 
 ## Device page (phone.rs, viewer.rs, duo3d.rs, remote.rs)
 
@@ -99,7 +99,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 
 | Feature | Before | After |
 |---|---|---|
-| Hub: appearance, live previews, open on start, card size | missing | has |
+| Hub: appearance, live previews, open on start, card size | missing | appearance, open on start; previews and card size dropped with the cards |
 | This computer: GPU helpers running, disk use (measure) | missing | has |
 | Apple Account: sign in (Apple ID, password), 2FA (trusted device code, SMS), sign out, check, xtool signing | missing | has (this machine's browser only; the password is wiped after the SRP proof, never logged) |
 | Updates: version, channel (stable / pre-release), check, download, restart into the new version | missing | has (the new AppImage's server takes over; devices keep running) |
@@ -137,8 +137,8 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 
 | Feature | Before | After |
 |---|---|---|
-| Pools list: devices, held / free, add, start / stop, release, watches | missing | has, at the top of Devices: one Pools section, each pool a group under its name, then Standalone: the running devices in no pool (state, memory, CPU, GPU, Open, Stop); the grid below then holds the devices that are off, so no device shows twice |
-| Drop an .app/.ipa/.xcarchive to install | missing | has: drop a file on a running device's card (streamed upload), or Advanced › Install an app (a file, or a path on this machine for an .app folder) |
+| Pools list: devices, held / free, add, start / stop, release, watches | missing | has, on Devices: each pool a group under its name, then Standalone (running, in no pool) and Offline (off, in no pool); the page's search, type and sort act on every group |
+| Drop an .app/.ipa/.xcarchive to install | missing | has: drop a file on a running device's row (streamed upload), or Advanced › Install an app (a file, or a path on this machine for an .app folder) |
 
 ## Opening the app
 
