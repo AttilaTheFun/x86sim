@@ -200,12 +200,19 @@ and exit status, the products, every view of the result bundle, CI formatters' o
 
 What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (none of it changes a test's result):
 
-- **No IDE session.** Xcode hands the test process its configuration over its IDE session; `x86sim test` writes the
-  `.xctestconfiguration` file `xcodebuild test-without-building` would read, with the fields Xcode 27.2 sets there
-  (UI tests on the main thread, the `.xctestrun`'s attachment lifetimes, the scheme's products for symbolication and
-  crash reports, the apps' bundle infos, the test time allowance). Only what needs the session is left out: its
-  identifier, `reportResultsToIDE`, the IDE's capabilities and `testApplicationDependencies` (with it,
-  `XCUIApplication` asks Xcode to launch the app).
+- **IDE session (opt-in: `X86SIM_XCTEST_IDE=1`).** Xcode hands the test process its configuration over its IDE
+  session with the phone's `testmanagerd`, and builds the result bundle from what XCTest sends it there. With
+  `X86SIM_XCTEST_IDE=1`, `x86sim test` does the same: `host/ideagent` (Apple's DTX and XCTest classes, run in the
+  phone) opens the session with Xcode 27.2's capabilities, hands over Xcode's configuration (`reportResultsToIDE`,
+  the IDE's capabilities, `testApplicationDependencies`), authorizes the runner, and records every message; a
+  test's activities, attachments (Swift Testing's too), metrics and issue details come from those messages, and the
+  apps `XCUIApplication` asks the IDE to launch are launched by `x86sim test`. It needs Darling's long `AF_UNIX`
+  path fix (testmanagerd's socket). Without it, `x86sim test` writes the `.xctestconfiguration` file
+  `xcodebuild test-without-building` would read, with the fields Xcode 27.2 sets there (UI tests on the main thread,
+  the `.xctestrun`'s attachment lifetimes, the scheme's products for symbolication and crash reports, the apps'
+  bundle infos, the test time allowance, Swift Testing's interop mode: `limited` for a test plan's target), less
+  what needs the session (its identifier, `reportResultsToIDE`, the capabilities, `testApplicationDependencies`:
+  with it, `XCUIApplication` asks Xcode to launch the app), and reads activities and attachments from libsimshim.
 - **Screen recordings** are made by x86Sim from the device's frame ring (`x86sim io recordVideo`, 30 fps), not by
   Xcode; the runner is told so (`-DisableDiagnosticScreenshots YES`), and XCTest then records the UI snapshot Xcode's
   run has instead of screenshots.

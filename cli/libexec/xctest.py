@@ -136,6 +136,72 @@ PAYLOAD_EXT = {"public.png": "png", "public.jpeg": "jpg", "public.heic": "heic",
                "public.data": "bin"}
 
 
+class IdeLaunches(threading.Thread):
+    """IDE mode, UI tests: the apps XCUIApplication has the IDE launch and terminate (host/ideagent's requests, as
+    Xcode gets them: _XCT_launchProcessWithPath:bundleID:arguments:environmentVariables:, _XCT_terminateProcess:),
+    launched as the device's own launch request does them (CoreSimulatorBridge, as simctl launch). A request
+    <dir>/<kind>-<n>.json, its answer <dir>/<kind>-<n>.done: the app's pid (the launch's token), 0 if it failed."""
+
+    def __init__(self, simctl, ldir, data, log):
+        super().__init__(daemon=True)
+        self.simctl, self.dir, self.data, self.log = simctl, ldir, data, log
+        self.stop = threading.Event()
+        self.apps = {}   # token (pid) -> bundle id
+        self.launches = []   # {"bid", "pid", "args", "env", "time"} for the result bundle
+
+    def run(self):
+        done = set()
+        while not self.stop.is_set():
+            try:
+                names = sorted(n for n in os.listdir(self.dir) if n.endswith(".json") and n not in done)
+            except OSError:
+                names = []
+            for n in names:
+                done.add(n)
+                base = os.path.join(self.dir, n[:-len(".json")])
+                try:
+                    req = json.load(open(base + ".json"))
+                except (OSError, ValueError):
+                    req = {}
+                try:
+                    ans = self.launch(req, base) if n.startswith("launch-") else self.terminate(req)
+                except (RuntimeError, OSError, SystemExit) as e:
+                    self.note("%s: %s" % (n, e))
+                    ans = 0
+                with open(base + ".done.tmp", "w") as f:
+                    f.write(str(ans))
+                os.replace(base + ".done.tmp", base + ".done")
+            self.stop.wait(0.1)
+
+    def note(self, s):
+        with open(self.log, "a") as f:
+            f.write(s + "\n")
+
+    def launch(self, req, base):
+        bid = req.get("bundleID")
+        args = [str(a) for a in req.get("arguments") or []]
+        env = {str(k): str(v) for k, v in (req.get("environment") or {}).items()}
+        t0 = time.time()
+        out = os.path.relpath(base + ".out", self.data)
+        r = self.simctl.request("launch", timeout=50, bundle=bid, env=env, args=args, stdout=out, stderr=out,
+                                terminate=True)
+        pid = int(r.get("pid") or 0) if r.get("ok") else 0
+        self.note("launch %s: %s" % (bid, r))
+        if pid > 0:
+            self.apps[pid] = bid
+            self.launches.append({"bid": bid, "pid": pid, "args": args, "env": env, "time": t0})
+        return pid
+
+    def terminate(self, req):
+        tok = req.get("token")
+        bid = self.apps.get(int(tok)) if isinstance(tok, (int, float)) else None
+        if not bid:
+            return 0
+        r = self.simctl.request("terminate", timeout=30, bundle=bid)
+        self.note("terminate %s: %s" % (bid, r))
+        return 1 if r.get("ok") else 0
+
+
 class Unmarked:
     """A test process's output without XCTest's IDE marks: in an IDE session XCTest prints XCTestOutputBarrier around
     its lines for the IDE to order output and events; Xcode takes them out, its console and the result bundle have none"""
@@ -2410,9 +2476,9 @@ class Runner:
 
     def session_config(self, stem, kind, make):
         """The test process's configuration file (make(ide) -> its archive) and its IDE session (ide_session()) or
-        None. An IDE session gets Xcode's configuration for one (configuration(ide=True)); UI runners have none yet:
-        with one, XCUIApplication has the IDE launch the app, which host/ideagent does not do yet."""
-        want = os.environ.get("X86SIM_XCTEST_IDE") == "1" and kind != "ui"
+        None. An IDE session gets Xcode's configuration for one (configuration(ide=True)); with one, XCUIApplication
+        has the IDE launch its app (IdeLaunches)."""
+        want = os.environ.get("X86SIM_XCTEST_IDE") == "1"
         path = self.write_config(stem, make(want))
         ide = self.ide_session(stem, path) if want else None
         if want and not ide:
@@ -2447,6 +2513,9 @@ class Runner:
                 self.say("x86sim test: testmanagerd has no socket (TESTMANAGERD_SIM_SOCK): no IDE session")
                 return None
         sid = str(uuid.uuid4()).upper()
+        ldir = os.path.join(self.work, stem + ".ide-launch")   # (the apps the UI tests launch: IdeLaunches)
+        shutil.rmtree(ldir, ignore_errors=True)
+        os.makedirs(ldir)
         events = os.path.join(self.out, stem + ".ide.jsonl")   # (kept beside the results: the work dir goes)
         pidfile = os.path.join(self.work, stem + ".ide.pid")
         # (spawn's stdout is a device path relative to the data directory: the log goes beside the results afterwards)
@@ -2461,12 +2530,13 @@ class Runner:
         fw = ":".join(dv(os.path.join(self.pdev, x)) for x in ("Library/Frameworks", "Library/PrivateFrameworks"))
         self.simctl.check(self.simctl.request(
             "spawn", path=dv(agent), args=[self._tm_sock, sid, dv(core), config if config.startswith(DV) else dv(config), "--pidfile", dv(pidfile)],
-            env={"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events)}, stdout=os.path.relpath(alog, self.data)),
+            env={"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events), "IDEAGENT_LAUNCH": dv(ldir)},
+            stdout=os.path.relpath(alog, self.data)),
             "spawn IDE agent")
         end = time.monotonic() + 30
         while time.monotonic() < end:
             if "ready " in open(alog, errors="replace").read():
-                return {"uuid": sid, "events": events, "pidfile": pidfile, "log": alog}
+                return {"uuid": sid, "events": events, "pidfile": pidfile, "log": alog, "launch_dir": ldir}
             if os.path.exists(alog + ".exit"):   # (the agent ended: no session, e.g. testmanagerd unreachable)
                 break
             time.sleep(0.1)
@@ -3025,6 +3095,7 @@ class Runner:
         products = self.root
         self.say("\n=== %s (%s tests%s)" % (name, kind, ", %s" % t["_config"] if t.get("_multi") else ""))
         swt_read = False   # Swift Testing's events read into the parser (issue #110: also when the run stops on an error)
+        ide_apps = None   # (IDE mode, UI tests: the apps the IDE launches for XCUIApplication)
         try:
             if kind == "logic":
                 bundle = self.subst(t["TestBundlePath"])
@@ -3115,6 +3186,10 @@ class Runner:
                     env["XCTestSessionIdentifier"] = ide["uuid"]
                     env["XCTestConfigurationFilePath"] = ""
                     res["ide_events"], res["ide_log"] = ide["events"], ide["log"]
+                    if kind == "ui":
+                        ide_apps = IdeLaunches(self.simctl, ide["launch_dir"], self.data,
+                                               os.path.join(self.out, stem + ".ide-launches.log"))
+                        ide_apps.start()
                 rel = os.path.relpath(outf, self.data)
                 args = launch_words(t.get("CommandLineArguments", []))
                 if rec:
@@ -3151,6 +3226,9 @@ class Runner:
                                 if pid and pid > 0 else None,
                                 locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
                 raw.finish()
+            if ide_apps:
+                ide_apps.stop.set()
+                res["ide_launches"] = ide_apps.launches
             swt_read = True
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
@@ -3378,8 +3456,8 @@ class Runner:
             return False
         os.makedirs(raw, exist_ok=True)
 
-        def test_of(ident):
-            c = (ident or {}).get("components") or []
+        def test_of(ident):   # (a test identifier; other messages' first argument is not one: a bundle id, ...)
+            c = ident.get("components") or [] if isinstance(ident, dict) else []
             return "-[%s %s]" % (c[-2], c[-1]) if len(c) >= 2 else None
 
         def when(d):
@@ -3460,7 +3538,7 @@ class Runner:
             sel, args = e.get("sel") or "", e.get("args") or []
             if len(args) < 2 or not isinstance(args[1], dict):
                 continue
-            c = (args[0] or {}).get("components") or []
+            c = args[0].get("components") or [] if isinstance(args[0], dict) else []
             if len(c) < 2:
                 continue
             if sel in ("_XCT_testCaseWithIdentifier:didRecordIssue:", "_XCT_testWithIdentifier:didRecordIssue:"):

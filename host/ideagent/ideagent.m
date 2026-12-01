@@ -154,6 +154,38 @@ static void event(NSString *from, SEL sel, NSArray *args) {
 	}
 }
 
+// An app the UI tests launch, as Xcode does it for XCUIApplication (XCUIXcodeApplicationManaging): the caller
+// (x86sim test) launches it. A request <dir>/<kind>-<n>.json ($IDEAGENT_LAUNCH: a device path), its answer in
+// <dir>/<kind>-<n>.done (the app's pid; 0: failed). The pid is the launch's token.
+static long host_request(NSString *kind, NSDictionary *req) {
+	static long n;
+	static NSObject *lock;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{ lock = [NSObject new]; });
+	long k;
+	@synchronized (lock) { k = ++n; }
+	const char *d = getenv("IDEAGENT_LAUNCH");
+	if (!d)
+		return 0;
+	NSString *base = [@(d) stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%ld", kind, k]];
+	NSData *j = [NSJSONSerialization dataWithJSONObject:req options:0 error:NULL];
+	NSString *tmp = [base stringByAppendingString:@".tmp"];
+	if (!j || ![j writeToFile:tmp atomically:NO] ||
+	    rename(tmp.fileSystemRepresentation, [base stringByAppendingString:@".json"].fileSystemRepresentation))
+		return 0;
+	NSString *done = [base stringByAppendingString:@".done"];
+	for (int i = 0; i < 1200; i++) {   // (2 min: a cold launch under load)
+		NSString *s = [NSString stringWithContentsOfFile:done encoding:NSUTF8StringEncoding error:NULL];
+		if (s)
+			return s.integerValue;
+		usleep(100000);
+	}
+	say(@"%@-%ld: no answer", kind, k);
+	return 0;
+}
+
+static NSMutableArray *answers;   // (what the agent answered: kept alive for DTX)
+
 // every message of a protocol, logged; the answers the session needs
 @interface Recorder : NSProxy
 @property(strong) Protocol *proto;
@@ -180,30 +212,49 @@ static void event(NSString *from, SEL sel, NSArray *args) {
 }
 - (void)forwardInvocation:(NSInvocation *)inv {
 	NSMethodSignature *sig = inv.methodSignature;
-	NSMutableArray *args = [NSMutableArray array], *jargs = [NSMutableArray array];
+	NSMutableArray *args = [NSMutableArray array], *jargs = [NSMutableArray array], *objs = [NSMutableArray array];
 	for (NSUInteger i = 2; i < sig.numberOfArguments; i++) {
 		const char *t = [sig getArgumentTypeAtIndex:i];
 		if (t[0] == '@') {
 			__unsafe_unretained id o = nil;
 			[inv getArgument:&o atIndex:i];
 			[jargs addObject:jsonable(o, 0)];
+			[objs addObject:o ?: [NSNull null]];
 			[args addObject:[NSString stringWithFormat:@"%@: %@", o ? NSStringFromClass([o class]) : @"nil", o]];
 		} else if (t[0] == 'q' || t[0] == 'Q' || t[0] == 'i' || t[0] == 'I') {
 			long long v = 0;
 			[inv getArgument:&v atIndex:i];
 			[jargs addObject:@(v)];
+			[objs addObject:@(v)];
 			[args addObject:@(v).stringValue];
 		} else {
 			[jargs addObject:[NSNull null]];
+			[objs addObject:[NSNull null]];
 			[args addObject:[NSString stringWithFormat:@"<%s>", t]];
 		}
 	}
 	SEL sel = inv.selector;
 	event(self.label, sel, jargs);
 	say(@"%@ %@ %@", self.label, NSStringFromSelector(sel), [args componentsJoinedByString:@" | "]);
-	__unsafe_unretained id ret = nil;
+	id answer = nil;
 	if (sel == NSSelectorFromString(@"_XCT_testRunnerReadyWithCapabilities:"))
-		ret = self.configuration;
+		answer = self.configuration;
+	// XCUIApplication's launches and terminations, which Xcode does (XCTMessagingRole_UIAutomation): the launch's
+	// token is its pid; it has finished launching when the caller answers (progress 1)
+	if (sel == NSSelectorFromString(@"_XCT_launchProcessWithPath:bundleID:arguments:environmentVariables:")) {
+		NSDictionary *req = @{@"path": objs[0], @"bundleID": objs[1], @"arguments": jsonable(objs[2], 0),
+		                      @"environment": jsonable(objs[3], 0)};
+		long pid = host_request(@"launch", req);
+		answer = pid > 0 ? @(pid) : nil;
+	}
+	if (sel == NSSelectorFromString(@"_XCT_getProgressForLaunch:"))
+		answer = @1.0f;
+	if (sel == NSSelectorFromString(@"_XCT_terminateProcess:"))
+		answer = @(host_request(@"terminate", @{@"token": objs[0]}) >= 0);
+	if (answer) {
+		@synchronized (answers) { [answers addObject:answer]; }
+	}
+	__unsafe_unretained id ret = answer;
 	if (sig.methodReturnLength)
 		[inv setReturnValue:&ret];
 	if (sel == NSSelectorFromString(@"_XCT_didFinishExecutingTestPlan"))
@@ -254,6 +305,7 @@ int main(int argc, char **argv) {
 			fprintf(stderr, "dlopen: %s\n", dlerror());
 			return 1;
 		}
+		answers = [NSMutableArray array];
 		NSUUID *session = [[NSUUID alloc] initWithUUIDString:@(argv[2])];
 		id config = nil;
 		if (argc > 4) {
