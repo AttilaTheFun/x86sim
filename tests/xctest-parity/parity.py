@@ -271,7 +271,10 @@ def plan_for(side, plat, scenarios, base, lane=""):
         w = os.path.join(base, "run", plat, s["id"])
         scens.append(dict(id=s["id"], cwd=src, argv=argv, env=s["env"], work=w, needs=need, write=s["write"],
                           timeout=s["timeout"], products=s.get("products", False),
-                          copy_src=src if s["mutate"] or bkind == "fresh" and f["kind"] == "package" else None,
+                          # (a copy per run where the run writes into its sources: mutations, package builds, a
+                          # third-party project's tests, which may write files such as recorded snapshots)
+                          copy_src=src if s["mutate"] or bkind == "fresh" and (f["kind"] == "package" or f.get("git"))
+                          else None,
                           mutate=s["mutate"]))
         builds_here = bkind == "fresh" or f["kind"] == "package"
         if side == "linux":
@@ -320,6 +323,8 @@ def mac_sync_tools_and_sources(fixtures):
         for fx in sorted(fixtures):
             name = "%s-%s" % (fx, fixture_hash(fx))
             if name in have:
+                if FIXTURES[fx].get("git"):   # (as committed: a run that wrote into it, a test re-recording its
+                    ssh("cd %s/src/%s && git checkout -q -- . && git clean -fdq" % (MAC_BASE, name))   # references)
                 continue
             if FIXTURES[fx].get("git"):
                 f = FIXTURES[fx]
@@ -753,6 +758,10 @@ def run_linux(args, plat, scens):
         os.makedirs(os.path.join(base, d), exist_ok=True)
     for fx in sorted({s["fixture"] for s in scens}):
         dst = os.path.join(base, "src", "%s-%s" % (fx, fixture_hash(fx)))
+        if os.path.isdir(dst) and FIXTURES[fx].get("git"):
+            # (as committed: a run that wrote into it, a test that re-recorded its references, would change the next)
+            subprocess.run(["git", "-C", dst, "checkout", "-q", "--", "."], check=True)
+            subprocess.run(["git", "-C", dst, "clean", "-fdq"], check=True)
         if not os.path.isdir(dst) and FIXTURES[fx].get("git"):
             f = FIXTURES[fx]
             tmp = dst + ".tmp"
