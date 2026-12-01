@@ -117,6 +117,8 @@ ok(await waitFor("document.body.innerText.includes('logtest')"), "Devices: rende
 ok(await waitFor("document.body.innerText.includes('Add device')"), "Devices: Add device for the owner");
 ok(await waitFor("!!document.querySelector('a.badge[href=\"#/settings\"]') && /\\d · [\\d.]+ GB · load/.test(document.querySelector('a.badge[href=\"#/settings\"]').innerText)"), "Devices: the limits badge (running · free memory · load)");
 ok(!(await ev("!!document.querySelector('[data-pools]')")), "Pools: none, nothing running: no section");
+ok(await ev("![...document.querySelectorAll('main h2')].some(h => h.innerText.trim().startsWith('Running'))"), "Devices: the grid has no Running group (running devices are at the top, in Pools)");
+ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 1')"), "…and its type tabs count what it shows");
 await shot("devices");
 
 // ---- no keys of the hub's own: digits, ?, n do nothing; the pages are links

@@ -1,7 +1,7 @@
 //! Pools, at the top of the Devices page: one group per pool (x86sim pool, core pool.rs: devices kept booted for
 //! agents) with its values and actions (add a device, give each a watch, start, stop) and a row per member (state,
-//! holder, time left, its watch; Release while taken), then the running devices in no pool, each with its state and
-//! open / stop. Nothing when there is no pool and nothing runs.
+//! holder, time left, its watch; Release while taken), then the running devices in no pool (Standalone), each with its
+//! state, memory, CPU, GPU, open and stop. Nothing when there is no pool and nothing runs.
 use crate::api;
 use crate::fmt;
 use crate::hub;
@@ -116,7 +116,7 @@ pub fn Pools() -> Element {
             }
         }
             if !loose.is_empty() {
-            Group { title: "Running",
+            Group { title: "Standalone",
                 actions: rsx! { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{loose.len()}" } },
                 for p in loose { LooseRow { key: "{p.id}", p: p.clone() } }
             }
@@ -153,6 +153,8 @@ fn LooseRow(p: api::Phone) -> Element {
             a { class: "min-w-0 flex-1 truncate font-medium", href: "#/phone/{api::enc(&id)}", "{p.name}" }
             span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{p.model}" }
             if mem > 0.0 { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{fmt::mem(mem)}" } }
+            if p.state == "running" { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{p.cpu_pct.unwrap_or(0.0).round()}% CPU" } }
+            if let Some(g) = p.gpu.clone() { Tip { text: g.name.clone(), class: "text-xs text-zinc-500 dark:text-zinc-400", "{g.short}" } }
             DeviceState { state: p.state.clone() }
             Tip { text: "Open its screen", a { class: "btn outline xs", href: "#/phone/{api::enc(&id)}", "Open" } }
             if control {

@@ -137,7 +137,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 
 | Feature | Before | After |
 |---|---|---|
-| Pools list: devices, held / free, add, start / stop, release, watches | missing | has, at the top of Devices: one Pools section, each pool a group under its name, then the running devices in no pool (state, Open, Stop) |
+| Pools list: devices, held / free, add, start / stop, release, watches | missing | has, at the top of Devices: one Pools section, each pool a group under its name, then Standalone: the running devices in no pool (state, memory, CPU, GPU, Open, Stop); the grid below then holds the devices that are off, so no device shows twice |
 | Drop an .app/.ipa/.xcarchive to install | missing | has: drop a file on a running device's card (streamed upload), or Advanced › Install an app (a file, or a path on this machine for an .app folder) |
 
 ## Opening the app

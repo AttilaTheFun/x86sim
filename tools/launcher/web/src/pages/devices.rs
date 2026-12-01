@@ -1,7 +1,7 @@
 //! Devices: every device as a card (its live screen, state, memory, CPU, GPU) or a row; search, device type, sort,
 //! grid / list. The owner adds devices and has a menu per device (open, restart, own window, rename, clone, remove).
 //! An .app / .ipa / .xcarchive dropped on a running device installs it. At the top, Pools: each pool (x86sim pool)
-//! and the running devices in none.
+//! and the running devices in none (Standalone); for the owner the grid then holds the devices that are off.
 use crate::api::{self, Phone};
 use crate::fmt;
 use crate::pages::dialogs;
@@ -73,10 +73,12 @@ pub fn Devices() -> Element {
     let thumbs = settings.as_ref().is_none_or(|s| s.thumbnails);
     let card_w = settings.as_ref().map(|s| s.card_w).filter(|w| *w > 0.0).unwrap_or(250.0);
     let pr = pref();
-    let count = |k: &str| if k == "all" { phones.len() } else { phones.iter().filter(|p| p.kind() == k).count() };
+    // the owner sees every running device at the top (Pools: its pool, or Standalone): the grid has the rest
+    let base: Vec<Phone> = if owner { phones.iter().filter(|p| p.state == "off").cloned().collect() } else { phones.clone() };
+    let count = |k: &str| if k == "all" { base.len() } else { base.iter().filter(|p| p.kind() == k).count() };
     let kind = if pr.kind != "all" && count(&pr.kind) == 0 { "all".to_string() } else { pr.kind.clone() };
     let q = pr.q.trim().to_lowercase();
-    let shown: Vec<Phone> = phones.iter().filter(|p| (kind == "all" || p.kind() == kind) && (q.is_empty() || p.name.to_lowercase().contains(&q) || p.model.to_lowercase().contains(&q))).cloned().collect();
+    let shown: Vec<Phone> = base.iter().filter(|p| (kind == "all" || p.kind() == kind) && (q.is_empty() || p.name.to_lowercase().contains(&q) || p.model.to_lowercase().contains(&q))).cloned().collect();
     let mut on: Vec<Phone> = shown.iter().filter(|p| p.state != "off").cloned().collect();
     on.sort_by(sorter(&pr.sort));
     let mut off: Vec<Phone> = shown.iter().filter(|p| p.state == "off").cloned().collect();
@@ -107,7 +109,8 @@ pub fn Devices() -> Element {
                 Pick { items: SORTS.iter().map(|(v, l)| PickItem::new(*v, *l)).collect(), value: pr.sort.clone(), label: "Sort", onchange: move |s: String| set(&|p| p.sort = s.clone()) }
                 Seg { items: vec![("grid".into(), "Grid".into(), "Cards".into()), ("list".into(), "List".into(), "Rows".into())], value: pr.view.clone(), label: "View", onchange: move |v: String| set(&|p| p.view = v.clone()) }
             }
-            if shown.is_empty() { div { class: "py-16 text-center text-sm text-zinc-500 dark:text-zinc-400", if phones.is_empty() { "No devices" } else { "Nothing matches" } } }
+            if phones.is_empty() { div { class: "py-16 text-center text-sm text-zinc-500 dark:text-zinc-400", "No devices" } }
+            else if shown.is_empty() && !base.is_empty() { div { class: "py-16 text-center text-sm text-zinc-500 dark:text-zinc-400", "Nothing matches" } }
             for (title, list) in [("Running", on), ("Off", off)] {
                 if !list.is_empty() {
                     section { key: "{title}", class: "mb-6",
