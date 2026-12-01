@@ -383,6 +383,14 @@ def device_info(summary):
         code = (types.get(model) or {}).get("model", "")
     except (OSError, ValueError):
         pass
+    # Xcode names the model by its product description (the device type's ArtworkDeviceProductDescription: "Apple
+    # Watch Series 11" for the "Apple Watch Series 11 (46mm)" device type), not by the device type's name
+    try:
+        with open(os.path.join(LIB, "devicetype-%s.json" % code.lower())) as f:
+            desc = ((json.load(f).get("capabilities") or {}).get("ArtworkTraits") or {}).get("ArtworkDeviceProductDescription")
+        model = desc or model
+    except (OSError, ValueError, AttributeError):
+        pass
     udid = str(uuid.uuid5(uuid.NAMESPACE_URL, os.path.abspath(dev))).upper() if dev else \
         str(uuid.uuid5(uuid.NAMESPACE_URL, "x86sim:" + (summary.get("phone") or ""))).upper()
     name = summary.get("phone") or model or "x86Sim"
