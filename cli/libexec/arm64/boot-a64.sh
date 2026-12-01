@@ -61,7 +61,10 @@ export A64_PLATFORM
 # device-a64's, so a script booting another device by A64_DEVICE alone wrote into the user's phone (2026-11-19).
 A64_SFX=$(basename "$A64_DEVICE" | sed -n 's/^device-a64//p')
 [ "$(basename "$A64_DEVICE")" = device-a64 ] || [ -n "$A64_SFX" ] || A64_SFX=-$(basename "$A64_DEVICE")
-export X86SIM_STATE=${A64_STATE:-$X86SIM_ROOT/var/run-a64$A64_SFX}
+# (resolved: a worktree reaches var/ through a link, and the GPU helper's socket in it ($ST/mtlvk.sock) then got longer
+# than a Darwin socket path (104 bytes with /Volumes/SystemRoot in front): metalhostd's connect was cut short, every
+# process had no Metal device, Core Image returned no images and testmanagerd's accessibility audit crashed)
+export X86SIM_STATE=$(realpath -m "${A64_STATE:-$X86SIM_ROOT/var/run-a64$A64_SFX}")
 . "$X86SIM_ROOT/cli/lib/config.sh"
 if [ -z "${X86SIM_A64_JITCACHE_DIR:-}" ] && [ -n "$A64_BUILD" ] && [ "$A64_BUILD" != 24A434 ]; then
 	export X86SIM_A64_JITCACHE_DIR=$X86SIM_SCRATCH/jc-$A64_BUILD
@@ -125,6 +128,12 @@ a64_gpu_key() {
 	w=${w%%,*}; w=$(printf %s "$w" | tr -cd '0-9a-fA-F:' | tr 'A-F:' 'a-f-'); echo "-${w:0:8}"
 }
 M=$ST/mtlvk$(a64_gpu_key)
+# the socket as processes in the phone reach it: past sockaddr_un's 104 bytes no process gets a Metal device. Said
+# loudly, as it otherwise degrades silently (no Metal, no Core Image)
+_ms="$X86SIM_DVIEW$M.sock"
+if [ "${#_ms}" -gt 103 ]; then
+	echo "boot-a64: WARNING: Metal will be off in this phone: its GPU helper's socket path is ${#_ms} bytes in the phone (more than 103): $_ms" >&2
+fi
 # $1: an mtlvk's base path ($ST/mtlvk<key>)
 a64_mtlvk_live() {
 	local pid b=${1:-$M}
@@ -201,7 +210,13 @@ if [ -n "$X86SIM_METAL" ] && [ "$X86SIM_METAL" != 0 ] && [ -z "${A64_MTLVK_SOCKE
 	if [ -S "$M.sock" ] && [ -n "$mpid" ] && [ -d "/proc/$mpid" ]; then
 		echo "boot-a64: mtlvk up (pid $mpid, GPU ${MTLVK_DEVICE_ID:-auto}), Metal for: $X86SIM_METAL" >&2
 	else
-		echo "boot-a64: mtlvk did not start ($MTLVK_BIN, see $M.log): software rendering" >&2
+		# (said loudly: without Metal, Core Image has no images either, and UI tests' accessibility audits crash
+		# testmanagerd; a worktree without its own build: cd linux/mtlvk && cargo build --release, or X86SIM_MTLVK)
+		if [ -x "$MTLVK_BIN" ]; then
+			echo "boot-a64: WARNING: Metal off in this phone: mtlvk did not start ($MTLVK_BIN, see $M.log): software rendering" >&2
+		else
+			echo "boot-a64: WARNING: Metal off in this phone: no mtlvk at $MTLVK_BIN (build it: cd linux/mtlvk && cargo build --release; or set X86SIM_MTLVK): software rendering" >&2
+		fi
 		export X86SIM_METAL=0
 		stop_a64_mtlvk
 	fi
@@ -376,6 +391,12 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # looks up in every app. Without the job the lookup failed ("unable to create XPCSession for service
 # com.apple.uiintelligencesupport.agent ... No such process" in every app's and hosted test's stderr), where Apple's
 # 27.2 simulator has it loaded and not running (xcodebuild test of XCTestDemo, 2026-11-28). It does not start at boot.
+# tvOS, watchOS and visionOS too (their runtimes have the same job and service): without it the line was in every
+# app's, UI test runner's and hosted test's output there, where Apple's 27.2 simulators print nothing
+# (tests/xctest-parity, 2026-11-30).
+# systemsoundserver-simd (tvOS, on demand, pressured exit): AudioToolbox's system sound server, which tvOS's UIKit asks
+# for in every app. Without it each app and test runner printed "[ssc] SSClientIPC.cpp:50 Couldn't connect to system
+# sound server", where Apple's tvOS 27.2 simulator prints nothing (tests/xctest-parity, 2026-11-30).
 # akd (iOS, on demand: AuthKit's com.apple.ak.* Mach services): Sign in with Apple. ASAuthorizationAppleIDProvider's
 # request asks it (com.apple.ak.authorizationservices.xpc); without it the request failed at once with
 # ASAuthorizationError 1000 ("Connection init failed at lookup with error 3"), where Apple's 27.2 simulator shows its
@@ -403,7 +424,11 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 	com.apple.telephonyutilities.callservicesd com.apple.UsageTrackingAgent com.apple.ScreenTimeAgent com.apple.dmd
 	com.apple.videosubscriptionsd com.apple.managedappdistributiond com.apple.shazamd com.apple.backgroundassets.user
 	com.apple.merchantd com.apple.itunescloudd com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd
-	com.apple.intelligencecontextd com.apple.akd com.apple.appstored"
+	com.apple.intelligencecontextd com.apple.akd com.apple.appstored com.apple.eligibilityd"
+# eligibilityd (iOS since xctest-parity, as visionOS below): runs at boot until it has written
+# /var/db/eligibilityd/eligibility.plist (KeepAlive PathState), then exits, as in Apple's simulators. Without the file
+# every app's (and hosted test's) os_eligibility read logged "[library] load_eligibility_plist: Failed to open
+# .../eligibility.plist" on its console, which Apple's 27.2 simulator never prints (tests/xctest-parity demo-unit).
 # slim: campo too (an on-demand angel: nothing runs until Siri is asked for). Without it the slim profile kept the "siri"
 # feature's assistantd but neither the Siri app nor the Siri button brought up Siri (the feature only drops jobs).
 # corespeechd too (Siri's speech capture, on demand + SpringBoard's finishedstartup): without it assistantd's recording
@@ -411,7 +436,7 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 # often while the button was still held, so presses looked lost until one came up slowly enough to be seen. With it
 # Siri listens (simaudio's input) until its end-of-speech timeout, as on a standard boot. ~30 MB (jetsam keeps it).
 UI_SLIM="com.apple.backboardd com.apple.SpringBoard com.apple.TextInput.kbd com.apple.FileCoordination com.apple.InputUI
-	com.apple.assistantd com.apple.campo com.apple.corespeechd com.apple.sleepd"
+	com.apple.assistantd com.apple.campo com.apple.corespeechd com.apple.sleepd com.apple.eligibilityd"
 FULLUI="com.apple.chronod"
 # FileProvider (Speed 16, on demand: started when Files opens): fileproviderd + the sim2host stand-in (host/fpsim2host) give Files its Browse locations (iCloud Drive, On My iPhone, Recently Deleted). Without them Files only
 # showed Recents. DesktopServicesHelper (Speed 17, on demand): Files lists On My iPhone (the LocalStorage domain, no
@@ -479,7 +504,8 @@ TV_UI="com.apple.installcoordinationd com.apple.backboardd com.apple.Pineboard c
 	com.apple.voiced com.apple.accessibility.axassetsd com.apple.geod com.apple.mediaremoted
 	com.apple.GameController.gamecontrollerd com.apple.assetsd
 	com.apple.ctkd com.apple.syncdefaultsd com.apple.accountsd com.apple.amsaccountsd com.apple.devicecheckd com.apple.gamed
-	com.apple.linkd com.apple.backgroundassets.user com.apple.videosubscriptionsd com.apple.managedconfiguration.profiled com.apple.akd"
+	com.apple.linkd com.apple.backgroundassets.user com.apple.videosubscriptionsd com.apple.managedconfiguration.profiled com.apple.akd
+	com.apple.intelligencecontextd com.apple.audio.systemsoundserver-simd"
 TV_UI_SLIM="com.apple.backboardd com.apple.Pineboard com.apple.TextInput.kbd com.apple.FileCoordination"
 # corespotlightd (watchOS, on demand, sdkcov P7): the watch's Spotlight index (com.apple.spotlight.IndexAgent; no
 # searchd on watchOS). Intents keeps donated interactions there: without it INInteraction.delete(with:) /
@@ -515,7 +541,8 @@ WATCH_UI="com.apple.installcoordinationd com.apple.backboardd com.apple.Carousel
 	com.apple.accessibility.axassetsd com.apple.wcd com.apple.locationd com.apple.healthd
 	com.apple.ctkd com.apple.syncdefaultsd com.apple.accountsd com.apple.amsaccountsd com.apple.watchgesturesd com.apple.devicecheckd
 	com.apple.contactsd com.apple.calaccessd com.apple.remindd com.apple.mediaremoted com.apple.gamed
-	com.apple.linkd com.apple.telephonyutilities.callservicesd com.apple.corespotlightd com.apple.itunescloudd com.apple.shazamd com.apple.akd"
+	com.apple.linkd com.apple.telephonyutilities.callservicesd com.apple.corespotlightd com.apple.itunescloudd com.apple.shazamd com.apple.akd
+	com.apple.intelligencecontextd"
 WATCH_UI_SLIM="com.apple.backboardd com.apple.Carousel com.apple.TextInput.kbd com.apple.FileCoordination
 	com.apple.nanoregistryd com.apple.nanotimekitd"
 # Platforms 2: visionOS. SurfBoard is its SpringBoard; vhmdd (the simulator's virtual head-mounted display,
@@ -562,7 +589,8 @@ XR_UI="com.apple.togetherd com.apple.installcoordinationd com.apple.backboardd c
 	com.apple.gamed com.apple.gamesaved
 	com.apple.linkd com.apple.mediaanalysisd com.apple.mediaanalysisd.service com.apple.siriactionsd
 	com.apple.managedassetsd com.apple.eligibilityd com.apple.telephonyutilities.callservicesd com.apple.videosubscriptionsd com.apple.shazamd
-	com.apple.WebBookmarks.webbookmarksd com.apple.medialibraryd com.apple.backgroundassets.user com.apple.itunescloudd com.apple.biomed com.apple.akd"
+	com.apple.WebBookmarks.webbookmarksd com.apple.medialibraryd com.apple.backgroundassets.user com.apple.itunescloudd com.apple.biomed com.apple.akd
+	com.apple.intelligencecontextd"
 XR_UI_SLIM="com.apple.backboardd com.apple.SurfBoard com.apple.vhmdd com.apple.wakeboardd com.apple.RealityEnvironment com.apple.TextInput.kbd
 	com.apple.FileCoordination"
 # No fpsim2host on tvOS / watchOS: their FileProvider has no FPSimulatorSupportInterface (no Files app), so it exited 1
@@ -1250,7 +1278,7 @@ fi
 AOTBIN=$X/tools/launcher/target/release/x86sim-aot
 if [ -x "$AOTBIN" ]; then
 	# Launch 1: and only once the phone is idle (its scope used under half a core over 5 s; at most 5 min more): the
-	# check reads the image, its index and every training profile (~7 CPU s, ~12 s, GBs of IO, 1.8 GB RSS) and landed in
+	# check reads the image, its index and every training profile (~7 CPU s, ~10 s, GBs of IO, ~0.6 GB RSS) and landed in
 	# the middle of any app opened ~1.5 min after boot.
 	(sleep 90
 	 CGS=/sys/fs/cgroup$(awk -F: '/^0::/{print $NF; exit}' /proc/self/cgroup)/cpu.stat

@@ -132,11 +132,17 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   output, the UI tests' app's output, `StandardOutputAndStandardError-<bundle id>.txt`, and XCTest's debug log as
   the session log, which XCTest would otherwise print among the test output). `tests/xcresult/check.py` compares
   bundles with Apple's on the comparison Mac: test-details, the legacy issue summaries, frames, activities, the
-  action log and the diagnostics' files.
+  action log and the diagnostics' files. **Reading them on Linux**: `x86sim xcresulttool ARGS` (and the dev
+  toolchain's `xcrun xcresulttool`) is Apple's own xcresulttool, taken from the same Xcode.xip by `x86sim dev setup
+  sdk --xip` and run in a booted device: its output is the Mac's, byte for byte (`x86sim dev status` says when it is
+  missing or from another Xcode than the SDK).
   The `xcodebuild` stand-in writes the bundle at `-resultBundlePath` (without it, where Xcode does:
   `<derived data>/Logs/Test/Test-<Scheme>-<time>.xcresult`), prints what `xcodebuild` prints (its "Command line
-  invocation:", the test processes' output, "Test session results, code coverage, and logs:", "Failing tests:" as
-  Xcode names them, `** TEST [EXECUTE ]SUCCEEDED / FAILED **`, which CI log parsers read; `x86sim test
+  invocation:", the repetition options' notes, the test processes' output, "Test session results, code coverage, and
+  logs:", "Failing tests:" as Xcode names them, `** TEST [EXECUTE ]SUCCEEDED / FAILED **`, which CI log parsers read,
+  each on Xcode's stream: a failing run's "Failing tests:" and verdict on stderr after xcodebuild's
+  `IDETestOperationsObserverDebug` lines, a passing run's verdict on stdout, as `xcodebuild ... | xcpretty` sees them;
+  a parallel run's workers' lines after "Testing started", as Xcode prints them; `x86sim test
   --xcodebuild ACTION` does the same; a build, in `build`, `build-for-testing` and `test`, prints Xcode's log of it,
   task by task, with the compiler's diagnostics as Swift prints them, and a failed test build ends with Xcode's
   "Testing failed:" and "The following build commands failed:") and puts `x86sim test`'s own output next to the bundle
@@ -145,6 +151,21 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   build's `XCBuildData`), its errors and warnings (`get build-results`, with the issue types of the compilers'
   serialized diagnostics: Swift's diagnostic groups, clang's categories), and when the build fails, a bundle with the
   errors and "Testing cancelled because the build failed." (`x86sim test --build-log`).
+- **`build-for-testing` writes Xcode's `.xctestrun` files**: `<Scheme>_<sdk><version>-<arch>.xctestrun` (format 1)
+  for a scheme without test plans, one `<Scheme>_<Plan>_...` (format 2) per test plan of the scheme (with `-testPlan`,
+  that plan's), with Xcode's keys (every product, the bundle identifiers and process names for crash reports, Xcode's
+  environment, the runtime's Main Thread Checker, which `x86sim test` inserts as Xcode does), and the derived data's
+  `info.plist`; `test-without-building -scheme` picks the plan's (`tests/xctest-parity`: equal to Xcode's but for the
+  machine's paths). `TEST_RUNNER_<NAME>` variables in xcodebuild's environment reach the test process as `<NAME>`.
+- **Xcode's own refusals and actions**, from the `xcodebuild` stand-in as Xcode 27.2 has them:
+  `build-for-testing test-without-building` on one command line is the build as its own action (its bundle line,
+  its verdict), then the run into the same bundle, which goes ahead after a failed build; a destination no device
+  matches and a `-testPlan` the scheme does not have are refused with Xcode's errors (exit 70 / 64) and the bundle
+  of a run that failed to start; test actions fail on a deployment target below the SDK's minimum as Xcode does
+  (`XCODEBUILD_STRICT=0` retries with the minimum instead); a test plan that does not set `codeCoverage` collects
+  coverage; `Build settings from command line:` lists the build settings given.
+- **The app a UI test drives** gets the environment Xcode launches it with (its products for dyld, the runtime's
+  Main Thread Checker and RPAC, Xcode's logging and diagnostics settings), and the action log shows it.
 - **Where the bundles come from**, built on Linux:
   - a Swift package: `x86sim dev test --xctest` / `x86sim test --spm`, which build its tests (`swift build
     --build-tests` for the device's simulator) with the `x86sim dev` toolchain and run them;
@@ -172,45 +193,95 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
 `tests/apps/XCTestDemo/run.sh <phone>` runs the fixture (hosted unit tests, logic tests, UI tests, each with a
 deliberate failure) and checks every result against Apple's simulator; `tests/apps/XCTestDemo/spm-multi/check.sh
 <phone>` does the same for a Swift package with four test targets (selections, skips, known issues, values).
+`tests/xctest-parity` compares everything at once with Apple's own outputs, field by field: xcodebuild's console
+and exit status, the products, every view of the result bundle, CI formatters' output (README.md, INVENTORY.md).
 
 ### Differences from Xcode
 
 What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (none of it changes a test's result):
 
-- **No IDE session.** Xcode hands the test process its configuration over its IDE session; `x86sim test` writes the
-  `.xctestconfiguration` file `xcodebuild test-without-building` would read, with the fields Xcode 27.2 sets there
-  (UI tests on the main thread, the `.xctestrun`'s attachment lifetimes, the scheme's products for symbolication and
-  crash reports, the apps' bundle infos, the test time allowance). Only what needs the session is left out: its
-  identifier, `reportResultsToIDE`, the IDE's capabilities and `testApplicationDependencies` (with it,
-  `XCUIApplication` asks Xcode to launch the app).
+- **IDE session (default; `X86SIM_XCTEST_IDE=0` turns it off).** Xcode hands the test process its configuration
+  over its IDE session with the phone's `testmanagerd`, and builds the result bundle from what XCTest sends it there.
+  `x86sim test` does the same: `host/ideagent` (Apple's DTX and XCTest classes, run in the
+  phone) opens the session with Xcode 27.2's capabilities, hands over Xcode's configuration (`reportResultsToIDE`,
+  the IDE's capabilities, `testApplicationDependencies`), authorizes the runner, and records every message; a
+  test's activities, attachments (Swift Testing's too), metrics and issue details come from those messages, and the
+  apps `XCUIApplication` asks the IDE to launch are launched by `x86sim test`. It needs Darling's long `AF_UNIX`
+  path fix (testmanagerd's socket); when no session opens, `x86sim test` says so once and runs without one. Then it
+  writes the `.xctestconfiguration` file `xcodebuild test-without-building` would read, with the fields Xcode 27.2 sets there (UI tests on the main thread,
+  the `.xctestrun`'s attachment lifetimes, the scheme's products for symbolication and crash reports, the apps'
+  bundle infos, the test time allowance, Swift Testing's interop mode: `limited` for a test plan's target), less
+  what needs the session (its identifier, `reportResultsToIDE`, the capabilities, `testApplicationDependencies`:
+  with it, `XCUIApplication` asks Xcode to launch the app); its results then have no activities, attachments or
+  metrics (XCTest sends those only to an IDE).
 - **Screen recordings** are made by x86Sim from the device's frame ring (`x86sim io recordVideo`, 30 fps), not by
   Xcode; the runner is told so (`-DisableDiagnosticScreenshots YES`), and XCTest then records the UI snapshot Xcode's
   run has instead of screenshots.
 - **Result bundles**: tests, attachments and targets carry the times they really ran (`started` in `results.json`,
   from `libsimshim` and `libsimswt`). The build action is "not requested" in `test-without-building`; after the
-  `xcodebuild` stand-in's `test` it is the build's, and the build log has Xcode's sections for the same build (XCTestDemo: 256 against
-  Xcode's 251; Swift Build on Linux has no "Build stat cache" step and runs two more each of "Generate DER
-  entitlements", "Process product packaging" and "Write Entitlements-Simulated.plist"); the Swift driver's per-file
-  jobs and explicit modules are timed from the files they wrote, and their compiler output is only the diagnostics
-  (Xcode keeps the whole output, the failed frontend command with it). The run destination's host record describes
+  `xcodebuild` stand-in's `test` it is the build's. Its build log and the build's console are made the way Xcode
+  makes them, from Swift Build's own build events (sweetpad runs Swift Build's `swbuild`, which reports every task,
+  its output, diagnostics and metrics; `swiftbuild/swbuild-events` keeps them): the same tasks with their titles,
+  targets, command lines, output (the compiler's whole output, the failed frontend command with it), notes,
+  diagnostics, locations, TaskMetrics attachments and results, nested as Xcode nests them, and the failed commands in
+  the order they failed. What differs is what Swift Build on Linux does differently, not how it is reported:
+  - each task's command lines are the ones Swift Build on Linux ran (the Linux toolchain's `swiftc` and `clang` with
+    the Darwin SDK's resource directory, `ld64.lld`, sweetpad's `derq` and `codesign`), and the build description's
+    tool queries name those tools; the failed frontend command at the end of a compiler's output is the Linux
+    toolchain's; the linker is LLVM's `ld.lld`, which Swift Build asks for its version with `-v`
+    after `-version_details` (ld64's own JSON answer) fails: "Discovering version info for ld.lld" twice where Xcode
+    has "… for ld" once. Answering as ld64 would make Swift Build plan its links for ld64;
+  - no "Build stat cache" step (`ClangStatCache`): Swift Build plans it only when clang has Apple's `vfsstatcache`
+    feature (`-ivfsstatcache`), which swift.org's clang does not have;
+  - the simulated entitlements (the app's, a UI-test runner's) name no team: Xcode prefixes the identifiers with the
+    team of the Mac's signed-in account ("ABCDE12345.com.example.App") even without a `DEVELOPMENT_TEAM`;
+  - a failed build stops at its first failed task (as Xcode's does, continueBuildingAfterErrors off), so which other
+    tasks finished first is timing: XCTestDemo's broken `App.swift` fails in 0.2 s here and in 2.6–8.6 s on a Mac
+    (four Apple runs: its type checker's error comes last; nothing starts after it), long enough there for the
+    independent logic-test target to compile, link and sign (and for `build-for-testing test-without-building` to run
+    its tests after the failed build); building on past the error (`X86SIM_XCODEBUILD_CONTINUE_AFTER_ERRORS=1`, Xcode's
+    "Continue building after errors") runs more than Xcode did (the UI-test runner's link, the app's own last steps),
+    so neither matches.
+  The run destination's host record describes
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
   "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches
   the test processes running, so there is no "Launching suspended …" / "Resumed target process." (and llvm-profdata
-  shows its own version, not Apple's), and a Swift Testing test's summary is its own last line
+  shows its own version, not Apple's; Xcode's note that it could not load the coverage tools of the Metal toolchain
+  installed beside it, which has no libLTO.dylib, is a Mac's own), and a Swift Testing test's summary is its own last line
   (Xcode's, as Swift Testing runs tests in parallel, is often another test's). How often a UI test's "Waiting …" activity re-checks before it times out
   depends on timing, so a slow host can record a different count than Apple's.
+- **Call stacks** of issues in a result bundle: the test's own frames (function, `file:line`) are Xcode's; below them
+  the stack has more frames here than on a Mac (x86Sim's thread start and libsimshim's XCTest hooks are among them),
+  and every frame's address is this run's.
 - **Test output**: the test processes get Xcode's environment (`NSUnbufferedIO`, `OS_ACTIVITY_DT_MODE`, the
   `RUN_DESTINATION_DEVICE_*` variables, …; not `XCTestSessionIdentifier`, which makes XCTest wait for Xcode), so
   `print` lands among XCTest's lines and NSLog / `os_log` / `Logger` lines (not debug ones) are in the output as with
-  Xcode, logic tests too. Thread ids in those lines are the process id.
+  Xcode, logic tests too. Thread ids in those lines are the process id. Where the environment differs from Xcode's
+  launch: the dyld variables (`DYLD_INSERT_LIBRARIES` starts with x86Sim's own libraries, the framework and library
+  paths add the platform's private frameworks), `XCTestBundlePath` and `XCTestConfigurationFilePath` name the
+  bundle and the configuration file x86sim test wrote (Xcode's are relative / empty: its IDE session has them), and
+  `XCTestSessionIdentifier` / `XCTestBundleInjectPath` are not set.
 - **Diagnostics** (`--collect-test-diagnostics on-failure|never`, the stand-in's `-collect-test-diagnostics`):
-  each target's `scheduling.log` (its test processes, as Xcode's), and on a failure (Xcode's default) a
-  `simctl_diagnostics` folder with what `simctl diagnose` gathers that x86Sim has: the device's logs
-  (`<UDID>/logs`: its `Library/Logs`, `CrashReporter`, `system.log`) and the host's version; `never` leaves it
-  out. `X86SIM_TEST_LOGARCHIVE=1` adds the device's unified log as `<UDID>/system.logarchive` (its logd stores and
-  uuidtext, an `Info.plist` from its timesync boot records; Apple's `log show --archive` reads it), off by default as
-  it is about twice the size of Apple's. Not there: the Mac's own diagnostic reports and xcodebuild's
-  `testmanagerd.log` (its simulator notifications).
+  each target's `scheduling.log` (its test processes, as Xcode's), the device's `testmanagerd.log`, and on a failure
+  (Xcode's default) a `simctl_diagnostics` folder with Apple's `simctl diagnose` layout, each file x86Sim's own
+  counterpart: per device `device.plist`, `system.logarchive` (its logd stores and uuidtext, an `Info.plist` from its
+  timesync boot records; Apple's `log show --archive` reads it), `launchd_state.log` (the runtime's `launchctl
+  dumpstate`), `io_enumerate.log`, `hostLaunchd_state.log` (the Linux process running its `launchd_sim`),
+  `launchd_bootstrap.plist` and `logs`; then the host's and x86Sim's versions, the device set, `simctl list`, the
+  runtimes and which one each SDK's builds run on, x86Sim's device service log as `CoreSimulator.log`, and the devices' crash reports as `DiagnosticReports`
+  (Apple's are every report the Mac kept). `never` leaves it out. x86Sim has nothing to gather for five of Apple's
+  files: `SharedWebCredentialsState.txt` and `lsaw.csstoredump` (CoreSimulator asks the device's `swcd` and `lsd` for
+  them through host-side SPI; the runtime has no tool that writes them), `dyld_cache_logs` (no simulator dyld cache is
+  built), `simdiskimaged.log` (no runtime disk images) and `Simulator.log` (Simulator.app's own log).
+- **Derived data**: the build leaves Xcode's folders (`Build/`, `CompilationCache.noindex`, `ModuleCache.noindex`,
+  `SDKExplicitPrecompiledModules`, `Logs/Build|Launch|Localization|Package|Test`, `info.plist`), not four of
+  Xcode's own files: the build's `Logs/Build/<UUID>.xcactivitylog` with its `LogStoreManifest.plist` (Swift Build on
+  Linux writes no activity log; the result bundle has the build log), `Index.noindex` (no index store while
+  building), `SDKStatCaches.noindex` (no "Build stat cache" step) and `TestResults/metadata.db` (Xcode's own test
+  results database).
+- **The device's model UTI** (`modelUTI` in the run destination's device record): Xcode looks the model code up in
+  macOS's type declarations (`com.apple.iphone-18-pro-1`); neither the runtime (it declares the iPhone Duo's only) nor
+  Xcode.xip has them, so it is empty here.
 - **Listing the tests** (`--enumerate-tests`, the stand-in's `-enumerate-tests` with `-test-enumeration-style`,
   `-format` and `-output-path`): every XCTest test of each selected target, the others "(disabled)", as Xcode 27.2
   lists them (text and JSON, hierarchical and flat: equal to Xcode's for XCTestDemo); nothing runs, and the result
@@ -242,7 +313,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   target is refused ("Tests in the target “X” can’t be run because “X” isn’t a member of the specified test plan or
   scheme.", exit 70, a result bundle equal to Xcode's: the action failed to start), a `-skip-testing` of no target
   skips nothing.
-- **Destinations** (the stand-in): the x86Sim devices are its simulators. `-showdestinations` lists them as Xcode lists
+- **Destinations** (the stand-in): the x86Sim devices are its simulators (x86Sim has no Mac destination: Xcode's
+  "Destinations incompatible with the scheme" section, which lists the Mac itself, is not printed). `-showdestinations` lists them as Xcode lists
   simulators (`{ platform:iOS Simulator, arch:arm64, id:<UDID>, OS:27.2, name:<name> }`, after the placeholders);
   `-destination` matches `platform=`, `OS=` (or latest), `id=` (the UDID result bundles give the device) and `name=` (a
   device's name, else its model: Apple's simulators are named after theirs), a running device first; one that is off

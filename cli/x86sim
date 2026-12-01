@@ -214,6 +214,7 @@ Apps (as xcrun simctl install/uninstall/launch)
   net [PHONE] mock add URL [--status N] [--body B|--body-file F] [--latency MS] [--fail KIND] | mock list|remove ID|clear
                        an app's network traffic (URLSession requests with headers, bodies, timings; other stacks as
                        connections) and mock answers, without a proxy (host/simnet, docs/protocols/NET.md)
+  xcresulttool ARGS...  Apple's xcresulttool (as xcrun xcresulttool; from your Xcode.xip, run in a booted device: no Mac)
   spawn [--env K=V] [--timeout S] PROGRAM [args...]
                        run a simulator binary in the device (as simctl spawn): its output, its exit status
   appinfo DEVICE BUNDLEID
@@ -333,7 +334,7 @@ cmd_logs() {
 while [ $# -ge 2 ] && { [ "$1" = --phone ] || [ "$1" = -p ]; }; do
 	. "$X/cli/lib/pickdevice.sh"
 	pick_device "$2" || { echo "x86sim: no device $2" >&2; exit 2; }
-	export X86SIM_DEVICE
+	export X86SIM_DEVICE X86SIM_PHONE_GIVEN=1
 	export SIMHID_SOCKET=$X86SIM_DEVICE/data/simhid.sock
 	_v=$(basename "$X86SIM_DEVICE"); export SIMFB_RING_LINUX=/dev/shm/x86sim-${_v#device-}-simfb.ring
 	shift 2
@@ -445,6 +446,9 @@ case $c in
 		if [ $# -ge 2 ] && case $1 in -*|*.xctestrun|fetch-platform) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		exec python3 "$L/xctest.py" "$@" ;;
+	xcresulttool)
+		# Apple's xcresulttool (from Xcode.xip) run in a booted device: no Mac (xcrt.py)
+		exec python3 "$L/xcrt.py" "$@" ;;
 	debug)
 		# LLDB on an app in the phone (lldbattach.py, the stub in libarm64jit); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"

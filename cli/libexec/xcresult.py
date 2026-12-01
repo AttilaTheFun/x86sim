@@ -103,6 +103,7 @@ SUPER = {
     "ActionTestPlanRunSummary": ["ActionAbstractTestSummary"],
     "ActionTestableSummary": ["ActionAbstractTestSummary"],
     "ActivityLogCommandInvocationSection": ["ActivityLogSection"],
+    "ActivityLogMajorSection": ["ActivityLogSection"],
     "ActivityLogUnitTestSection": ["ActivityLogSection"],
     "TestFailureIssueSummary": ["IssueSummary"],
 }
@@ -119,6 +120,10 @@ PLATFORMS = {   # x86sim platform -> (platform identifier, description, sdk pref
 }
 KINDS = {"logic": "xctest-tool hosted", "hosted": "app hosted", "ui": "UI"}
 RUN_NAME = "Test Scheme Action"
+# an attachment's file extension by its type, as Xcode 27.2 names the files of attachments
+TYPE_EXT = {"com.apple.xml-property-list": ".plist", "com.apple.property-list": ".plist", "public.plain-text": ".txt",
+            "public.utf8-plain-text": ".txt", "public.png": ".png", "public.jpeg": ".jpeg", "public.json": ".json",
+            "public.patch-file": ".patch", "com.apple.ips": ".ips", "public.mpeg-4": ".mp4", "public.html": ".html"}
 LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib")
 
 
@@ -286,6 +291,47 @@ def parse_time(s):
         return time.time()
 
 
+def root_suite_name(target):
+    """XCTest's top suite of a target's run, from its log: "All tests" or "Selected tests" """
+    for p in [target.get("log")] + list(target.get("logs") or []):
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                for ln in f:
+                    m = re.match(r"Test Suite '(All tests|Selected tests)' started", ln)
+                    if m:
+                        return m.group(1)
+        except (OSError, TypeError):
+            continue
+    return "All tests"
+
+
+def test_tags(tags):
+    """Swift Testing tags as the result bundle keeps them (TestTag: the name, no identifier, no anchors)"""
+    return [O("TestTag", identifier=S(""), name=S(x), anchors=[]) for x in sorted(tags or [])]
+
+
+def xctestrun_source_root(path, d):
+    """The project's directory for an .xctestrun: Swift Build's metadata, else the derived data's info.plist
+    (WorkspacePath, as Xcode writes it next to Build/: <dd>/Build/Products/F.xctestrun), else the common directory
+    of its coverage infos' sources"""
+    md = (d or {}).get("__xctestrun_metadata__") or {}
+    if md.get("SweetPadSourceRoot"):
+        return md["SweetPadSourceRoot"]
+    dd = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(path))))
+    try:
+        with open(os.path.join(dd, "info.plist"), "rb") as f:
+            ws = plistlib.load(f).get("WorkspacePath")
+        if ws:
+            return os.path.dirname(ws)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        pass
+    srcs = []
+    for i in (d or {}).get("CodeCoverageBuildableInfos") or md.get("CodeCoverageBuildableInfos") or []:
+        pre = i.get("SourceFilesCommonPathPrefix") or ""
+        srcs += [pre + f for f in i.get("SourceFiles") or [] if (pre + f).startswith("/")]
+    return os.path.commonpath(srcs) if srcs else None
+
+
 def xctestrun_info(summary, products_root):
     """ContainerInfo (project, scheme) and the source root from the run's .xctestrun, when there is one."""
     cands = []
@@ -302,8 +348,9 @@ def xctestrun_info(summary, products_root):
         ci = d.get("ContainerInfo") or {}
         md = d.get("__xctestrun_metadata__") or {}
         plan = d.get("TestPlan") or {}
+        ci = ci or md.get("ContainerInfo") or {}
         return {"project": ci.get("ContainerName"), "scheme": ci.get("SchemeName"), "plan": plan.get("Name"),
-                "source": md.get("SweetPadSourceRoot")}
+                "source": xctestrun_source_root(p, d)}
     return {}
 
 
@@ -336,6 +383,14 @@ def device_info(summary):
             model = "iPhone 17" if plat == "ios" else ""
         code = (types.get(model) or {}).get("model", "")
     except (OSError, ValueError):
+        pass
+    # Xcode names the model by its product description (the device type's ArtworkDeviceProductDescription: "Apple
+    # Watch Series 11" for the "Apple Watch Series 11 (46mm)" device type), not by the device type's name
+    try:
+        with open(os.path.join(LIB, "devicetype-%s.json" % code.lower())) as f:
+            desc = ((json.load(f).get("capabilities") or {}).get("ArtworkTraits") or {}).get("ArtworkDeviceProductDescription")
+        model = desc or model
+    except (OSError, ValueError, AttributeError):
         pass
     udid = str(uuid.uuid5(uuid.NAMESPACE_URL, os.path.abspath(dev))).upper() if dev else \
         str(uuid.uuid5(uuid.NAMESPACE_URL, "x86sim:" + (summary.get("phone") or ""))).upper()
@@ -404,7 +459,19 @@ def url_part(s):
     return urllib.parse.quote(s, safe="()-._~!$&'*+,;=:@")
 
 
-def issue_type(msg):
+# XCTIssue.type (XCTIssueType) as Xcode 27.2's report names it
+XCT_ISSUE_TYPES = {0: "Assertion Failure", 1: "Thrown Error", 2: "Uncaught Exception", 3: "Performance Regression",
+                   4: "System", 5: "Unmatched Expected Failure", 103: "UI Automation Failure"}   # (103: XCUIAutomation's)
+
+
+def issue_type(msg, f=None, swift=False):
+    """an issue's kind as Xcode names it: XCTIssue.type when libsimswt recorded it; a Swift Testing issue's from its
+    message (Issue.record and #expect: Assertion Failure); else from XCTest's message"""
+    t = (f or {}).get("issue_type")
+    if isinstance(t, int) and t in XCT_ISSUE_TYPES:
+        return XCT_ISSUE_TYPES[t]
+    if swift and not msg.startswith(("Caught error: ", "Known issue was not recorded")):
+        return "Assertion Failure"
     if msg.startswith(("failed: caught error", "Caught error: ")):
         return "Thrown Error"
     if re.match(r"(Expected failure( '.*')? but none recorded|Known issue was not recorded)", msg, re.S):
@@ -656,6 +723,21 @@ def expression(x):
              subexpressions=[expression(c) for c in x.get("subexpressions") or []])
 
 
+
+# Swift Testing's closing line ("✔ Test run with 1 test in 1 suite passed after 0.001 seconds."): Xcode 27.2's console
+# has it, the process's output in the bundle (the worker section's emittedOutput) never does (demo-unit, demo-all,
+# demo-sel-forms: Xcode's capture of the run ends with Swift Testing's run-ended event, before the line is printed)
+R_SWT_RUN_END = re.compile(r"^\S+ Test run with \d+ tests?\b.* (passed|failed)\b")
+
+
+def worker_output(out):
+    ls = (out or "").split("\n")
+    for i, ln in enumerate(ls):
+        if R_SWT_RUN_END.match(ln):
+            return "\n".join(ls[:i]) + ("\n" if i else "")
+    return out
+
+
 class Writer:
     def __init__(self, summary, bundle, products_root, final=None):
         self.s = summary
@@ -666,10 +748,21 @@ class Writer:
         self.project = summary.get("project") or info.get("project") or guess_project(summary.get("targets") or [])
         self.scheme = summary.get("scheme") or info.get("scheme") or self.project
         self.plan = summary.get("test_plan") or info.get("plan") or self.scheme
+        self.plan_used = bool(summary.get("test_plan") or info.get("plan"))   # (a test plan's .xctestrun, FormatVersion 2)
         self.source = summary.get("source_root") or info.get("source")
         self.di = device_info(summary)
         self.t0 = float(summary["started_unix"]) if summary.get("started_unix") else parse_time(summary.get("started"))
         self.issues = []
+
+    def screen_scale(self):
+        """the device's screen scale (its sim.env), 3 when unknown"""
+        try:
+            for ln in open(os.path.join(self.s.get("device") or "", "sim.env")):
+                if ln.startswith("SIMULATOR_MAINSCREEN_SCALE="):
+                    return int(round(float(ln.split("=", 1)[1])))
+        except (OSError, ValueError):
+            pass
+        return 3
 
     def url(self, *parts):
         return "test://com.apple.xcode/" + "/".join(url_part(p) for p in (self.project,) + parts)
@@ -683,7 +776,9 @@ class Writer:
         if not path or not os.path.isfile(path):
             return None
         oid, size = self.st.file(path)
-        name = a.get("name") or os.path.basename(path)
+        # an attachment without a name: Xcode names it by its type ("public.plain-text_0_<uuid>.txt"), an issue's too
+        name = a.get("name") or (a.get("type") if a.get("from") in ("test", "activity", "issue") and a.get("type") else None) \
+            or os.path.basename(path)
         info = None
         lt = a.get("lifetime")
         if lt in (0, 1, "0", "1"):
@@ -693,6 +788,15 @@ class Writer:
         if a.get("from") == "x86sim" and (a.get("type") or "").startswith("public.mpeg-4"):
             name = "kXCTAttachmentScreenRecording"   # xctest.py's recording of the test: XCTest's own name for it
             when = start
+            # XCTest's recording info (Xcode 27.2): the screen's scale, on iOS the interface's orientation at the
+            # start (1: portrait) and the device's (0: unknown, as a simulator reports it before a rotation); visionOS
+            # both 0 (no orientation); tvOS and watchOS the scale alone
+            orient = {"ios": ((("initialDeviceOrientation", 0), ("initialInterfaceOrientation", 1))),
+                      "xros": (("initialDeviceOrientation", 0), ("initialInterfaceOrientation", 0))}.get(
+                self.s.get("platform") or "ios", ())
+            info = O("SortedKeyValueArray", storage=[
+                O("SortedKeyValueArrayPair", key=S(k), value=S(str(v))) for k, v in
+                tuple(orient) + (("scale", self.screen_scale()),)])
         else:
             try:   # XCTAttachment.timestamp (x86sim test's "time"), else when its file was written
                 when = min(max(float(a.get("time") or os.path.getmtime(path)), start), end)
@@ -700,12 +804,15 @@ class Writer:
                 when = end
         u = uid("attachment", path)
         ext = os.path.splitext(path)[1]
+        if ext in ("", ".bin"):   # (a payload saved without a type's extension: the one Xcode names it with)
+            ext = TYPE_EXT.get(a.get("type") or "", ext)
         idx, au = slot or (0, u)
+        au = au or u
         if a.get("original_name"):   # (a crash report: its own file name, as Xcode keeps it)
             fn = os.path.basename(path)
         elif a.get("type") == "com.apple.dt.xctest.element-snapshot":
             fn = "Snapshot_%d_%s" % (idx, au)
-        elif slot and "." in name:
+        elif "." in name and not name.startswith(("public.", "com.")):   # ("probe-file.txt": probe-file_0_<uuid>.txt)
             stem, _, sfx = name.rpartition(".")
             fn = "%s_%d_%s.%s" % (stem, idx, au, sfx)
         else:
@@ -720,6 +827,8 @@ class Writer:
         label = a.get("name") or os.path.basename(a["path"])
         if att.f["name"].v == "kXCTAttachmentScreenRecording":
             title, kind = "Start Test at %s" % local_ms(start), "internal"
+        elif a.get("from") == "test" and not a.get("name"):   # XCTestCase.add(_:) of an unnamed one
+            title, kind = "Added attachment of type '%s'" % (a.get("type") or "public.data"), "attachmentContainer"
         elif a.get("from") == "test":   # XCTestCase.add(_:)
             title, kind = "Added attachment named '%s'" % label, "attachmentContainer"
         else:   # an XCTest activity's (automatic screenshots, debug descriptions): its title is not known here
@@ -795,11 +904,13 @@ class Writer:
             else:
                 rest.append(a)
         for i, a in enumerate(rest):
-            r = self.attachment(a, start, start + dur, lifetime)
+            mine = a.get("from") == "issue" and t.get("failures")
+            # (an issue's attachments numbered in it, as Xcode names them: "public.plain-text_0_...", "..._1_...")
+            r = self.attachment(a, start, start + dur, lifetime, (len(issue_atts), None) if mine else None)
             if not r:
                 continue
             att, when = r
-            if a.get("from") == "issue" and t.get("failures"):
+            if mine:
                 issue_atts.append(att)   # the failure's own (its screenshot), shown with the failure
                 continue
             acts.append((when, self.activity(a, att, when, start, (target["name"], target.get("configuration"), key, i))))
@@ -815,11 +926,21 @@ class Writer:
             else:   # the test method's frame, as Xcode symbolicates it (its "Source Code Reference")
                 stack = [O("SourceCodeFrame", addressString=S("0"), symbolInfo=O(
                     "SourceCodeSymbolInfo", imageName=S(target["name"]), symbolName=S(symbol), location=loc))] if loc else []
+            err = f.get("error")   # (a thrown error: its NSError domain and code, userInfo as Xcode keeps an empty one)
             return O("ActionTestFailureSummary", message=S(msg), fileName=S(f.get("file") or ""),
                      lineNumber=I(f.get("line") or 0), isPerformanceFailure=B(False), uuid=S(u),
-                     issueType=S(issue_type(msg)), attachments=atts,
+                     issueType=S(issue_type(msg, f, bool(t.get("swift_testing")))), attachments=atts,
+                     detailedDescription=S(f.get("detail")),
+                     # (its userInfo as Xcode keeps it: string values by key, sorted)
+                     associatedError=O("TestAssociatedError", domain=S(err.get("domain")), code=I(err.get("code")),
+                                       userInfo=O("SortedKeyValueArray", storage=[
+                                           O("SortedKeyValueArrayPair", key=S(k), value=S(v))
+                                           for k, v in sorted((err.get("userInfo") or {}).items())]))
+                     if isinstance(err, dict) else None,
                      sourceCodeContext=O("SourceCodeContext", location=loc, callStack=stack),
-                     timestamp=T(start + dur), isTopLevelFailure=B(top), expression=expression(f.get("expression")))
+                     # (when XCTest recorded it, libsimswt's time: before the test's tear down, as Xcode's)
+                     timestamp=T(min(max(float(f["time"]), start), start + dur) if f.get("time") else start + dur),
+                     isTopLevelFailure=B(top), expression=expression(f.get("expression")))
         expected = [O("ActionTestExpectedFailure", failureReason=S(f.get("reason") or None),
                       failureSummary=failure(f, uid("expected-issue", target["name"], target.get("configuration"), key, i), [], False),
                       isTopLevelFailure=B(True), uuid=S(uid("expected", target["name"], target.get("configuration"), key, i)))
@@ -832,11 +953,18 @@ class Writer:
                 ln = max(0, int(f.get("line") or 1) - 1)
                 doc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
                         url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(f["file"]), ln, ln)))
-            self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
-                                 producingTarget=S(target["name"]), documentLocationInCreatingWorkspace=doc,
-                                 testCaseName=S(symbol)))
+            # (Xcode 27.2's has no producingTarget; one per test, message and place: a failure repeated by
+            # repetitions, retries, relaunches or test plan configurations is listed once)
+            seen = self.__dict__.setdefault("_issue_keys", set())
+            ikey = (symbol, msg, f.get("file"), f.get("line"))
+            if ikey not in seen:
+                seen.add(ikey)
+                self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
+                                     documentLocationInCreatingWorkspace=doc, testCaseName=S(symbol)))
         skip = None
-        if status == "Skipped":
+        # (a skip notice whenever the test skipped: also one that had failed first, XCTSkip after a failure; Xcode
+        # 27.2 keeps both, the test failed)
+        if status == "Skipped" or t.get("skip_message") is not None:
             m = t.get("skip_message")
             fl = skips.get((t.get("class"), t["name"]), ("", 0))
             if swift:   # Swift Testing's skip (.disabled("why")): Apple's text, at the trait
@@ -853,19 +981,23 @@ class Writer:
         reps = O("ActionTestRepetitionPolicySummary", iteration=I(run["iteration"]), totalIterations=I((rep or {}).get("total")),
                  repetitionMode=S((rep or {}).get("mode"))) if run else None
         perf = [performance_metric(m) for m in (t.get("metrics") or []) if not run] if not swift else []
+        # (a Swift Testing test's display name is the summary Xcode shows; its tags, its suites' too, as TestTags)
         summ = O("ActionTestSummary", name=S(name), identifier=S(ident), identifierURL=S(url),
                  testStatus=S(status), duration=D(dur), performanceMetrics=perf, failureSummaries=fails, expectedFailures=expected,
-                 skipNoticeSummary=skip, activitySummaries=acts, arguments=args, warningSummaries=[], documentation=[],
-                 trackedIssues=[], tags=[], repetitionPolicySummary=reps)
+                 skipNoticeSummary=skip, activitySummaries=acts, arguments=args, warningSummaries=[],
+                 summary=S(t["display_name"]) if swift and t.get("display_name") else None, documentation=[],
+                 trackedIssues=[], tags=test_tags(t.get("tags")) if swift else [], repetitionPolicySummary=reps)
         ref = self.st.obj(summ)
         return O("ActionTestMetadata", name=S(name), identifier=S(ident), identifierURL=S(url),
                  testStatus=S(status), duration=D(dur), summaryRef=Ref(ref, "ActionTestSummary"),
                  performanceMetricsCount=I(len(perf)), failureSummariesCount=I(len(fails)), activitySummariesCount=I(len(acts))), dur
 
-    def group(self, target, ident, name, subtests, dur):
+    def group(self, target, ident, name, subtests, dur, traits=None):
+        traits = traits or {}
         return O("ActionTestSummaryGroup", name=S(name), identifier=S(ident), identifierURL=S(self.url(target, *ident.split("/"))),
                  duration=D(dur), subtests=subtests, failureSummaries=[], warningSummaries=[], expectedFailures=[],
-                 activitySummaries=[], documentation=[], trackedIssues=[], tags=[])
+                 activitySummaries=[], summary=S(traits["display"]) if traits.get("display") else None, documentation=[],
+                 trackedIssues=[], tags=test_tags(traits.get("tags")))
 
     def testable(self, target, start):
         skips = skip_locations(target.get("logs") or target.get("log"))
@@ -879,13 +1011,15 @@ class Writer:
             return max(float(t["started"]), start) if t.get("started") else clock
         # Swift Testing's tests: beside "All tests", in their suites' groups (nested, as Xcode keeps them)
         swift = {"tests": [], "suites": {}, "order": []}
+        i0 = len(self.issues)
         for t in tests:
             if not t.get("swift_testing"):
                 continue
             node = swift
             for i, s in enumerate(t.get("suite") or []):
                 if s not in node["suites"]:
-                    node["suites"][s] = {"tests": [], "suites": {}, "order": [], "ident": "/".join(t["suite"][:i + 1])}
+                    node["suites"][s] = {"tests": [], "suites": {}, "order": [], "ident": "/".join(t["suite"][:i + 1]),
+                                         "traits": (t.get("suite_traits") or [{}] * (i + 1))[i]}
                     node["order"].append(s)
                 node = node["suites"][s]
             for a in t.get("arguments") or [None]:
@@ -893,12 +1027,14 @@ class Writer:
                 md, dur = self.test_summary(target, t, at, skips, a)
                 clock = at + dur
                 node["tests"].append((md, dur))
+        # (the run's issues in the order they happened: XCTest's tests run first, Swift Testing's after)
+        swift_issues, self.issues[i0:] = self.issues[i0:], []
 
         def swift_nodes(node):
             out, total = [], 0.0
             for s in node["order"]:
                 sub, d = swift_nodes(node["suites"][s])
-                out.append(self.group(target["name"], node["suites"][s]["ident"], s, sub, d))
+                out.append(self.group(target["name"], node["suites"][s]["ident"], s, sub, d, node["suites"][s].get("traits")))
                 total += d
             out += [m for m, _ in node["tests"]]
             return out, total + sum(d for _, d in node["tests"])
@@ -919,6 +1055,7 @@ class Writer:
             dur = sum(d for _, d in classes[cls])
             total += dur
             groups.append(self.group(target["name"], cls, cls, [m for m, _ in classes[cls]], dur))
+        self.issues += swift_issues
         bundle = self.group(target["name"], target["name"] + ".xctest", target["name"] + ".xctest", groups, total)
         swift_tests, _ = swift_nodes(swift)
         # attachments added outside a test (class setUp): the bundle's own activities
@@ -944,12 +1081,17 @@ class Writer:
                      projectRelativePath=S(self.project + ".xcodeproj"), targetName=S(target["name"]),
                      testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=[group],
                      diagnosticsDirectoryName=S(""), failureSummaries=[fail], testLanguage=S(""), testRegion=S(""))
-        # Xcode: a target without XCTest tests has an empty "All tests"
-        top = self.group(target["name"], "All tests", "All tests",
+        # Xcode: a target without XCTest tests has an empty "All tests"; the group is named as XCTest named its top
+        # suite ("Selected tests" when the run had a selection of the target's tests)
+        root = root_suite_name(target)
+        top = self.group(target["name"], root, root,
                          [bundle] if groups or bundle.f["activitySummaries"] or not swift_tests else [], total)
+        # tests run in parallel workers: no process ran a whole "All tests" suite, and Xcode keeps the classes'
+        # groups directly under the target (Xcode 27.2)
+        tests = list(groups) + swift_tests if target.get("workers") and groups else [top] + swift_tests
         return O("ActionTestableSummary", name=S(target["name"]), identifierURL=S(self.url(target["name"])),
                  projectRelativePath=S(self.project + ".xcodeproj"), targetName=S(target["name"]),
-                 testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=[top] + swift_tests, diagnosticsDirectoryName=S(""),
+                 testKind=S(KINDS.get(target.get("kind"), "app hosted")), tests=tests, diagnosticsDirectoryName=S(""),
                  failureSummaries=[], testLanguage=S(target.get("language") or ""), testRegion=S(target.get("region") or ""))
 
     def build_log(self, log):
@@ -960,7 +1102,7 @@ class Writer:
             if (m.get("location") or {}).get("path"):
                 lc = m["location"]
                 loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
-                        url=S(text_location(lc["path"], lc.get("line"), lc.get("column"))))
+                        url=S(text_location(lc["path"], lc.get("line"), lc.get("column"), lc.get("time"))))
             return O("ActivityLogMessage", type=S(m.get("type") or "notice"), title=S(m.get("title")),
                      shortTitle=S(m.get("shortTitle")), category=S(m.get("category")), location=loc,
                      annotations=[O("ActivityLogMessageAnnotation", title=S(a.get("title")))
@@ -970,7 +1112,13 @@ class Writer:
             f = dict(domainType=S(n.get("domainType")), title=S(n.get("title")), startTime=T(n.get("startTime")),
                      duration=D(n.get("duration") or 0), result=S(n.get("result")),
                      subsections=[section(x) for x in n.get("subsections") or []],
-                     messages=[message(m) for m in n.get("messages") or []], attachments=[])
+                     messages=[message(m) for m in n.get("messages") or []],
+                     # (a task's metrics: Swift Build's, as Xcode keeps them, "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics")
+                     attachments=[O("ActivityLogSectionAttachment", identifier=S(x.get("uniformTypeIdentifier")),
+                                    majorVersion=V("UInt8", str(x.get("typeMajorVersion", 1))),
+                                    minorVersion=V("UInt8", str(x.get("typeMinorVersion", 0))),
+                                    data=V("Data", x.get("data") or ""))
+                                  for x in n.get("attachments") or []])
             c = n.get("commandInvocationDetails")
             if c and not top:
                 f.update(commandDetails=S(c.get("commandDetails")), emittedOutput=S(c.get("emittedOutput") or ""),
@@ -987,9 +1135,11 @@ class Writer:
     def output(target):
         """A test process's output as Xcode keeps it: without the lines x86Sim's own pieces print (libsimshim,
         the translator, dyld_sim's note on DYLD_SHARED_REGION)"""
+        rw = target.get("rewrites") or {}   # (lines the console showed with a thrown error's file:line)
         try:
             with open(target.get("log") or "", errors="replace") as f:
-                return "".join(ln for ln in f if not X86SIM_LINE.match(ln) and not ALLOWANCE_LOG.match(ln))
+                return "".join(rw[ln.rstrip("\n")] + "\n" if ln.rstrip("\n") in rw else ln
+                               for ln in f if not X86SIM_LINE.match(ln) and not ALLOWANCE_LOG.match(ln))
         except OSError:
             return ""
 
@@ -999,10 +1149,11 @@ class Writer:
         test suite All tests" > ... > "Run test case t()", each with its own lines of the output, its summary line, a
         test case's failures ("test failure") and skip ("test skipped") as messages (log_tree())."""
         out = self.output(target)
-        # Xcode's sections say whether the process ran, not whether its tests passed
-        res = "failed" if target.get("error") else "succeeded"
+        # Xcode's sections say the run happened, not whether its tests passed: "succeeded" even for a target whose
+        # process crashed or ended before its tests (Xcode 27.2; only a run that never started says "failed")
+        res = "succeeded"
         tests = target.get("tests") or []
-        suites = log_tree(out, tests, start)
+        suites = log_tree(out, tests, start, skip_locations(target.get("logs") or target.get("log")))
         top = next((n for n in suites if n["kind"] == "suite"), None)
         swift = swift_log_tree(out, tests, start)
         passed = top["passed_string"] if top else "%d test%s total, %d passed" % (
@@ -1017,7 +1168,10 @@ class Writer:
         subs = [self.log_node(n, res) for n in suites]
         if target.get("session_log"):
             # Xcode: where it writes the session log (in the bundle's staging area, while it runs)
-            sess = "%s/Staging/1_Test/Diagnostics/%s/%s" % (self.final, "/".join(self.diag_dirs(target)), self.session_name(target))
+            # (the action's number: 2 after build-for-testing's own action on the same command line, Xcode 27.2)
+            n = 2 if self.s.get("build_action") == "separate" and self.s.get("build") else 1
+            sess = "%s/Staging/%d_Test/Diagnostics/%s/%s" % (self.final, n, "/".join(self.diag_dirs(target)),
+                                                               self.session_name(target))
             subs.insert(0, O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.UnitTestLogSection"),
                              title=S("Writing diagnostic log for test runner launch."), startTime=T(start),
                              duration=D(0.0), result=S("succeeded"), subsections=[], attachments=[],
@@ -1029,7 +1183,7 @@ class Writer:
                    title=S("%s (%s)" % (target.get("process") or target["name"], target.get("pid") or 0)),
                    startTime=T(start), duration=D(dur), result=S(res),
                    subsections=subs, messages=[], attachments=[],
-                   emittedOutput=S(out), testsPassedString=S(passed), wasSkipped=B(False),
+                   emittedOutput=S(worker_output(out)), testsPassedString=S(passed), wasSkipped=B(False),
                    runnablePath=S(target.get("runnable")),
                    runnableUTI=S(("com.apple.application-bundle" if (target.get("runnable") or "").endswith(".app")
                                   else "public.unix-executable") if target.get("runnable") else None))
@@ -1039,14 +1193,23 @@ class Writer:
 
     def log_node(self, n, res):
         msgs = []
+        first = None
         for m in n.get("messages") or []:
             loc = None
             if m.get("file"):
                 ln = max(0, int(m.get("line") or 1) - 1)
-                loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
-                        url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(m["file"]), ln, ln)))
+                url = "file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(m["file"]), ln, ln)
+                first = first or url
+                loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(url))
             msgs.append(O("ActivityLogMessage", type=S(m["type"]), title=S(m["title"]), shortTitle=S(m["title"]),
                           location=loc, annotations=[]))
+        # Xcode 27.2: a test case's section has a location once an earlier run of the same test (a repetition, a
+        # retry, a relaunch, another test plan configuration) failed somewhere: that failure's location
+        learned = self.__dict__.setdefault("_learned", {})
+        key = (n.get("suite"), n.get("test")) if n["kind"] != "suite" else None
+        known = learned.get(key) if key else None
+        if key and first and key not in learned:
+            learned[key] = first
         f = dict(domainType=S("com.apple.dt.IDE.UnitTestLogSection"), title=S(n["title"]), startTime=T(n["start"]),
                  duration=D(n["duration"]), result=S(res), subsections=[self.log_node(c, res) for c in n["children"]],
                  messages=msgs, attachments=[], emittedOutput=S(n["output"]), summary=S(n["summary"]),
@@ -1055,6 +1218,8 @@ class Writer:
             f["testsPassedString"] = S(n["passed_string"])
         else:
             f["testName"] = S(n["test"])
+            if known:
+                f["location"] = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(known))
         return O("ActivityLogUnitTestSection", **f)
 
     @staticmethod
@@ -1097,11 +1262,14 @@ class Writer:
                               result=S("succeeded"), subsections=[], attachments=[], commandDetails=S(""),
                               emittedOutput=S(""), exitCode=I(0),
                               messages=notes(["Installing on %s" % di["name"], "Successfully installed"])))
-            env = "".join("%s=%s\n" % (k, v) for k, v in (ln.get("env") or {}).items()
-                          if not k.startswith(("X86SIM_",)))
+            env = "\n".join("%s=%s" % (k, v) for k, v in (ln.get("env") or {}).items()
+                           if not k.startswith(("X86SIM_",)))
             details = "Environment variables:\n" + env
-            if ln.get("args"):
-                details += "\nArguments:\n" + "".join("%s\n" % a for a in ln["args"])
+            args = list(ln.get("args") or [])
+            if args[-2:] == ["-DisableDiagnosticScreenshots", "YES"]:   # (x86sim test's own, not Xcode's: see xctest.py)
+                args = args[:-2]
+            if args:   # (Xcode 27.2: its launch arguments first, a blank line, then the environment)
+                details = "Launch arguments:\n" + "".join("%s\n" % x for x in args) + "\n" + details
             what = ln.get("bid") or t["name"]
             kids.append(O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.LogSection"),
                           title=S("Launching %s" % t["name"]), startTime=T(start), duration=D(ln.get("duration") or 0),
@@ -1132,7 +1300,9 @@ class Writer:
                           messages=notes(["Installing on %s" % di["name"], "Successfully installed"])),
                         O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.LogSection"),
                           title=S("Launching %s" % app), startTime=T(x[0]), duration=D(x[1] - x[0]), result=S("succeeded"),
-                          subsections=[], attachments=[], commandDetails=S(""), emittedOutput=S(""), exitCode=I(0),
+                          subsections=[], attachments=[], emittedOutput=S(""), exitCode=I(0),
+                          commandDetails=S("Environment variables:\n" + "\n".join("%s=%s" % kv for kv in (tg.get("env") or {}).items())
+                                           if tg.get("env") else ""),
                           messages=notes(["Launching %s" % tg["bid"], "Launching from %s" % tg["path"],
                                           "Successfully launched %s" % app]
                                          + (["Process with pid %s launched" % pid] if pid else []) + [CONSOLE_POLICY]))]))
@@ -1178,8 +1348,9 @@ class Writer:
             f = dict(domainType=S("com.apple.dt.IDE.UnitTestLogSection.Coverage"), title=S(title), startTime=T(t0),
                      duration=D(max(0.0, t1 - t0)), result=S("succeeded"), subsections=[], attachments=[],
                      messages=notes(msgs))
-            if details:
-                f["wasSkipped"] = B(False)
+            if not details:   # (Xcode 27.2: the merge step is a plain section, no test details)
+                return O("ActivityLogSection", **f)
+            f["wasSkipped"] = B(False)
             return O("ActivityLogUnitTestSection", **f)
         t0, tm, t1 = float(cov["started"]), float(cov.get("merged") or cov["started"]), float(cov.get("finished") or cov["started"])
         files = sorted({f["file"] for p in cov["products"] for f in p.get("files") or []})
@@ -1187,7 +1358,9 @@ class Writer:
         dl = ["Downloading profiles for %s from %d director%s" % (k, n, "y" if n == 1 else "ies")
               for k, n in self.profile_sources(targets)]
         subs = [step("Downloading profiles from %s" % self.di["name"], t0, t0, dl),
-                step("Merging %d profiles using llvm-profdata%s" % (cov.get("profiles") or 0, ver), t0, tm, details=False),
+                step("Merging %d profile%s using llvm-profdata%s" % (cov.get("profiles") or 0,
+                                                                     "" if (cov.get("profiles") or 0) == 1 else "s", ver),
+                     t0, tm, details=False),
                 step("Pre-processing target built products", tm, tm),
                 step("Processing source file data", tm, t1,
                      ["Archived line-level coverage for %d file(s):\n%s" % (len(files), "\n".join(files))]),
@@ -1234,6 +1407,32 @@ class Writer:
                 ents.append((outer, ("dir", self.st.directory(
                     [(inner, ("dir", self.st.directory(files)))] +
                     ([("scheduling.log", ("file", self.st.put(sched.encode())))] if sched else [])))))
+        # a test action whose build failed (Xcode 27.2): per target it would have run, <Target>-<UUID>-Configuration-
+        # Test Scheme Action-Iteration-1/scheduling.log saying the run was cancelled; no simctl diagnostics
+        for name in self.s.get("cancelled_targets") or []:
+            outer, _ = self.diag_dirs({"name": name, "started": self.s.get("started")})
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.t0)) + ".%03d" % int((self.t0 % 1) * 1000)
+            sched = "%s: Test operation cancelled\n%s: Finished executing tests (cancelled: Yes)\n" % (stamp, stamp)
+            ents.append((outer, ("dir", self.st.directory([("scheduling.log", ("file", self.st.put(sched.encode())))]))))
+        # a test listing (-enumerate-tests): per target its listing process's output and XCTest's debug log, in
+        # <Target>-<UUID>/ (no configuration folder: nothing ran)
+        for e in self.s.get("enumeration_diagnostics") or []:
+            files = []
+            if e.get("session_log") and os.path.isfile(e["session_log"]):
+                oid, _ = self.st.file(e["session_log"])
+                files.append((self.session_name({"name": e["name"], "started": e.get("started")}), ("file", oid)))
+            if e.get("log") and os.path.isfile(e["log"]):
+                files.append(("StandardOutputAndStandardError.txt", ("file", self.st.put(self.output({"log": e["log"]}).encode()))))
+            if files:
+                ents.append(("%s-%s" % (e["name"], uid("diag-run", self.s.get("out"), e["name"], None)),
+                             ("dir", self.st.directory(files))))
+        # the device's testmanagerd log, in a folder named for the device (Xcode: <device name>_<UDID>/testmanagerd.log,
+        # every test run, listings too): here the log of the phone's own testmanagerd job
+        tm = os.path.join(self.s.get("device") or "", "data", "var", "log", "com.apple.testmanagerd.log")
+        if self.s.get("device") and (ents or self.s.get("enumeration")) and self.s.get("build") != "failed":
+            data = open(tm, "rb").read() if os.path.isfile(tm) else b""
+            ents.append(("%s_%s" % (self.di["name"], self.di["udid"]),
+                         ("dir", self.st.directory([("testmanagerd.log", ("file", self.st.put(data)))]))))
         extra = self.failure_diagnostics()
         if extra:
             ents.append(("simctl_diagnostics", ("dir", extra)))
@@ -1291,92 +1490,63 @@ class Writer:
         return "\n".join(out) + "\n"
 
     def failure_diagnostics(self):
-        """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: what simctl diagnose gathers
-        that x86Sim has: the device's logs (<UDID>/logs: its Library/Logs, CrashReporter and system.log as on Apple's
-        simulator), the host's version, what was gathered (diagnose.log). Not the system log archive (Apple's
-        <UDID>/system.logarchive) nor the Mac's own diagnostic reports."""
+        """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: simctl diagnose's files of the
+        device (simdevice.gather(): Apple's layout, x86Sim's counterpart of each file)"""
         s = self.s
-        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or s.get("result") == "passed":
+        # (on-failure: a test failed in any run, a flaky one that passed on retry too, as Xcode 27.2 gathers them)
+        failed_once = s.get("result") != "passed" or any(
+            x.get("result") == "failed" or any(i.get("result") == "failed" for i in x.get("iterations") or [])
+            for t in s.get("targets") or [] for x in t.get("tests") or [])
+        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or not failed_once \
+                or s.get("build") == "failed":   # (no test ran: Xcode gathers nothing)
             return None
         dev = s.get("device")
-        logs = os.path.join(dev, "data", "Library", "Logs") if dev else None
-        if not logs or not os.path.isdir(logs):
+        if not dev or not os.path.isdir(os.path.join(dev, "data")):
             return None
-        budget = [64 * 1024 * 1024]   # (a device's logs can grow: at most 64 MB of them)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import simdevice
+        root = {}
 
-        def tree(d):
-            ents = []
-            for n in sorted(os.listdir(d)):
-                p = os.path.join(d, n)
-                if os.path.islink(p):
-                    continue
-                if os.path.isdir(p):
-                    sub = tree(p)
-                    if sub:
-                        ents.append((n, ("dir", sub)))
-                elif os.path.isfile(p) and os.path.getsize(p) <= budget[0]:
-                    budget[0] -= os.path.getsize(p)
-                    oid, _ = self.st.file(p)
-                    ents.append((n, ("file", oid)))
-            return self.st.directory(ents) if ents else None
-        logs_dir = tree(logs)
-        archive = self.logarchive(os.path.join(dev, "data", "var", "db")) if os.environ.get("X86SIM_TEST_LOGARCHIVE") else None
-        u = platform.uname()
-        host = "Software:\n\n    System Software Overview:\n\n      System Version: %s %s\n      Kernel Version: %s %s\n" % (
-            u.system, u.version, u.system, u.release)
-        what = "%s %s (%s) - %s (%s)" % (PLATFORMS.get(s.get("platform") or "ios", PLATFORMS["ios"])[3],
-                                          self.di["version"], self.di["build"], self.di["name"], self.di["udid"])
-        diag = "Gathering device info for %s\nGathering logs for %s\n" % (what, what)
-        ents = [("diagnose.log", ("file", self.st.put(diag.encode()))), ("host_version.log", ("file", self.st.put(host.encode())))]
-        if logs_dir or archive:
-            sub = ([("logs", ("dir", logs_dir))] if logs_dir else []) + \
-                ([("system.logarchive", ("dir", archive))] if archive else [])
-            ents.insert(0, (self.di["udid"], ("dir", self.st.directory(sub))))
-        return self.st.directory(ents)
+        def node(rel):
+            d = root
+            parts = rel.split("/")
+            for x in parts[:-1]:
+                d = d.setdefault(x, {})
+            return d, parts[-1]
 
-    def logarchive(self, db):
-        """X86SIM_TEST_LOGARCHIVE=1: the device's unified log as the system.logarchive simctl diagnose gathers (its
-        logd's tracev3 stores and uuidtext, an Info.plist from its timesync boot records), which Apple's
-        `log show --archive` reads. Off by default: it is about twice the size of Apple's (all boots kept)."""
-        diag, uuidtext = os.path.join(db, "diagnostics"), os.path.join(db, "uuidtext")
-        if not os.path.isdir(diag):
-            return None
+        class Sink:
+            def put(_, rel, data):
+                d, n = node(rel)
+                d[n] = ("file", self.st.put(data))
 
-        def tree(d):
-            ents = []
-            for n in sorted(os.listdir(d)):
-                p = os.path.join(d, n)
-                if os.path.isdir(p) and not os.path.islink(p):
-                    sub = tree(p)
-                    if sub:
-                        ents.append((n, ("dir", sub)))
-                elif os.path.isfile(p) and not n.endswith((".log", ".jsonl", ".txt")):
-                    oid, _ = self.st.file(p)
-                    ents.append((n, ("file", oid)))
-            return self.st.directory(ents) if ents else None
-        ents = []
-        for n in ("Persist", "Special", "Signpost", "HighVolume", "timesync"):
-            if os.path.isdir(os.path.join(diag, n)):
-                t = tree(os.path.join(diag, n))
-                if t:
-                    ents.append((n, ("dir", t)))
-        for n in sorted(os.listdir(uuidtext)) if os.path.isdir(uuidtext) else []:
-            if os.path.isdir(os.path.join(uuidtext, n)):
-                t = tree(os.path.join(uuidtext, n))
-                if t:
-                    ents.append((n, ("dir", t)))
-        info = logarchive_info(os.path.join(diag, "timesync"))
-        if info:
-            ents.append(("Info.plist", ("file", self.st.put(plistlib.dumps(info)))))
-        return self.st.directory(sorted(ents)) if ents else None
+            def file(_, rel, src):
+                try:
+                    d, n = node(rel)
+                    d[n] = ("file", self.st.file(src)[0])
+                except OSError:
+                    pass
+        deadline = time.monotonic() + 120   # (Xcode waits for simctl diagnose; a stuck step does not hold the run)
+        notes = []
+        sink = Sink()
+        simdevice.gather(sink, [dev], note=notes.append, left=lambda: max(1.0, deadline - time.monotonic()))
+        sink.put("diagnose.log", "".join(n + "\n" for n in notes if not n.endswith("crash reports...")).encode())
+
+        def build(d):
+            ents = [(k, ("dir", build(v)) if isinstance(v, dict) else v) for k, v in sorted(d.items())]
+            return self.st.directory(ents)
+        return build(root) if root else None
 
     def write_failed_start(self):
         """Xcode's bundle of a test run refused before it started (x86sim test --xcodebuild's start_error: an
         -only-testing of no test target): the action "failedToStart" with the error, the build "succeeded" without a
         log, an empty run destination, an action log of the error alone (Xcode 27.2's)"""
         err = self.s["start_error"]
+        # its title: the scheme's first test bundle (Xcode 27.2: "XCTestDemoTests.xctest"), or what the refusal names
+        # (an unknown test plan: the scheme)
+        title = self.s.get("start_title") or os.environ.get("X86SIM_XCODEBUILD_FIRST_TESTABLE") or \
+            first_test_bundle(self.s.get("xctestrun")) or self.scheme
         issue = O("IssueSummary", issueType=S("Uncategorized"), message=S(err))
-        log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"), title=S(self.scheme),
+        log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"), title=S(title),
                                 startTime=T(self.t0), duration=D(0.0), result=S("failed"), subsections=[], attachments=[],
                                 messages=[O("ActivityLogMessage", type=S("error"), title=S(err), shortTitle=S(err),
                                             annotations=[])]))
@@ -1403,9 +1573,9 @@ class Writer:
                    issues=issues([issue]), coverage=nocov, logRef=Ref(log_ref, "ActivityLogSection"))
         build = O("ActionResult", resultName=S("Build Succeeded"), status=S("succeeded"), metrics=metrics(0),
                   issues=issues([]), coverage=nocov)
-        rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction"), title=S(self.scheme),
+        rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction"), title=S(title),
                 startedTime=T(self.t0), endedTime=T(self.t0), runDestination=dest, buildResult=build, actionResult=action,
-                testPlanName=S(self.plan))
+                testPlanName=S(self.plan) if self.plan_used else None)   # (a scheme without plans: none)
         ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
         meta = self.st.obj(O("ActionsInvocationMetadata", creatingWorkspaceFilePath=S(ws),
                              uniqueIdentifier=S(uid("run", self.s.get("out"), self.s.get("started"))),
@@ -1424,23 +1594,47 @@ class Writer:
         targets = s.get("targets") or []
         clock, logs = self.t0, []
         runs = {}   # a test plan's configurations: one run summary each, in the order they ran
+        groups = {}   # a test plan's run: each configuration's targets in a "Testing <configuration>" group (Xcode 27.2)
         for t in targets:
             at = max(float(t["started"]), self.t0) if t.get("started") else clock   # its real start (x86sim test's)
             runs.setdefault(t.get("configuration") or RUN_NAME, []).append(self.testable(t, at))
-            logs.append(self.log_section(t, at))
+            sec = self.log_section(t, at)
+            if self.plan_used:
+                g = groups.get(t.get("configuration") or RUN_NAME)
+                if g is None:
+                    g = groups[t.get("configuration") or RUN_NAME] = {"start": at, "end": at, "logs": []}
+                    logs.append(g)
+                g["logs"].append(sec)
+                g["end"] = max(g["end"], at + float(t.get("duration") or 0))
+            else:
+                logs.append(sec)
             clock = at + float(t.get("duration") or 0)
+        logs = [O("ActivityLogMajorSection", domainType=S("Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"),
+                  title=S("Testing %s" % n), subtitle=S("Test plan %s" % self.plan), startTime=T(g["start"]),
+                  duration=D(g["end"] - g["start"]), result=S("succeeded"), subsections=g["logs"], messages=[],
+                  attachments=[]) if isinstance(g, dict) else g
+                for n, g in [(next((k for k, v in groups.items() if v is x), None), x) for x in logs]]
         launches, covlog = self.launch_actions(targets), self.coverage_log(s.get("coverage"), targets)
         if covlog:
             logs.insert(0, covlog)
         if launches:
             logs.insert(0, launches)
         end = self.t0 + float(s.get("duration") or (clock - self.t0))
-        tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[
+        cancelled = s.get("build") == "failed"
+        # (a test action whose build failed, Xcode 27.2: no test plan run, its log's error, an empty "Launch actions")
+        tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[] if cancelled else [
             O("ActionTestPlanRunSummary", name=S(n), testableSummaries=ts) for n, ts in (runs.items() or [(RUN_NAME, [])])]))
-        failed = s.get("result") != "passed"
+        failed = s.get("result") != "passed"   # (the action's status; its log says "succeeded", as Xcode's)
+        if cancelled and not logs:
+            logs = [O("ActivityLogSection", domainType=S("Xcode.IDEActivityLogDomainType.LaunchLog"), title=S("Launch actions"),
+                      startTime=T(self.t0), duration=D(0.0), result=S("succeeded"), subsections=[], messages=[],
+                      attachments=[])]
+        msg = "Testing cancelled because the build failed."
         log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
                                 title=S("Test %s" % self.scheme), startTime=T(self.t0), duration=D(end - self.t0),
-                                result=S("failed" if failed else "succeeded"), subsections=logs, messages=[], attachments=[]))
+                                result=S("succeeded"), subsections=logs, attachments=[],
+                                messages=[O("ActivityLogMessage", type=S("error"), title=S(msg), shortTitle=S(msg),
+                                            annotations=[])] if cancelled else []))
         diag = self.diagnostics()
         all_tests = [x for t in targets for x in t.get("tests") or []]
         c = s.get("counts") or {}
@@ -1483,10 +1677,9 @@ class Writer:
                    metrics=metrics(errors=len(a_err)),
                    issues=issues(self.issues, a_err), coverage=cov, logRef=Ref(log_ref, "ActivityLogSection"),
                    testsRef=Ref(tests_ref, "ActionTestPlanRunSummaries"), diagnosticsRef=Ref(diag) if diag else None)
-        if s.get("enumeration"):   # xcodebuild -enumerate-tests: nothing ran (Xcode's: no tests, no action log)
-            action.f.pop("testsRef", None)
+        if s.get("enumeration"):   # xcodebuild -enumerate-tests: nothing ran (Xcode's: no tests, no action log; its
+            action.f.pop("testsRef", None)   # diagnostics: each listing process's)
             action.f.pop("logRef", None)
-            action.f.pop("diagnosticsRef", None)
         # Xcode's build action: "notRequested" for test-without-building (x86sim test), "succeeded" / "failed" when the
         # run built the products first (the xcodebuild stand-in's test: x86sim test --built / --build-log), with the
         # build's activity log when there is one
@@ -1494,16 +1687,35 @@ class Writer:
         build = O("ActionResult", resultName=S("build"), status=S(s.get("build") or "notRequested"),
                   metrics=metrics(False, len(b_err), len(b_warn)), issues=issues([], b_err, b_warn), coverage=nocov,
                   logRef=Ref(blog, "ActivityLogSection") if blog else None)
-        dest = O("ActionRunDestinationRecord", displayName=S(di["name"]), targetArchitecture=S(di["arch"]),
-                 targetDeviceRecord=device_record(di), localComputerRecord=host_record(),
-                 targetSDKRecord=O("ActionSDKRecord", name=S(di["sdkname"]), identifier=S(di["sdk"]),
-                                   operatingSystemVersion=S(di["version"]), isInternal=B(False)))
-        rec = O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("Action"),
-                # test-without-building's action has no title (Xcode 27.2), xcodebuild test's names the project
-                title=S("Testing %s %s with scheme %s" % (s.get("container") or "project", self.project, self.scheme))
-                if s.get("build") else None,   # (a package: Xcode's "workspace")
-                startedTime=T(self.t0),
-                endedTime=T(end), runDestination=dest, buildResult=build, actionResult=action, testPlanName=S(self.plan))
+
+        def dest():
+            return O("ActionRunDestinationRecord", displayName=S(di["name"]), targetArchitecture=S(di["arch"]),
+                     targetDeviceRecord=device_record(di), localComputerRecord=host_record(),
+                     targetSDKRecord=O("ActionSDKRecord", name=S(di["sdkname"]), identifier=S(di["sdk"]),
+                                       operatingSystemVersion=S(di["version"]), isInternal=B(False)))
+        records = []
+        separate = s.get("build_action") == "separate" and s.get("build")
+        if separate:
+            # build-for-testing test-without-building (one command line): Xcode 27.2 records the build as its own
+            # action ("Build", titled Build for Testing "<scheme>", the run's destination, no test action), then the
+            # run as test-without-building's (its build not requested)
+            records.append(O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("Build"),
+                             title=S('Build for Testing "%s"' % self.scheme), startedTime=T(self.t0), endedTime=T(self.t0),
+                             runDestination=dest(), buildResult=build,
+                             actionResult=O("ActionResult", resultName=S("action"), status=S("notRequested"),
+                                            metrics=metrics(False), issues=issues([]), coverage=nocov)))
+            build = O("ActionResult", resultName=S("build"), status=S("notRequested"), metrics=metrics(False),
+                      issues=issues([]), coverage=nocov)
+        built_here = s.get("build") and not separate
+        # test-without-building: "Action", no title; xcodebuild test: "BuildAndAction", titled with the project (a
+        # package: Xcode's "workspace") (Xcode 27.2)
+        records.append(O("ActionRecord", schemeCommandName=S("Test"), schemeTaskName=S("BuildAndAction" if built_here else "Action"),
+                         title=S("Testing %s %s with scheme %s" % (s.get("container") or "project", self.project, self.scheme))
+                         if built_here else None,
+                         startedTime=T(self.t0),
+                         endedTime=T(end), runDestination=dest(), buildResult=build, actionResult=action,
+                         testPlanName=S(self.plan)))
+        rec = records[-1]
         ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
         meta = self.st.obj(O("ActionsInvocationMetadata", creatingWorkspaceFilePath=S(ws),
                              uniqueIdentifier=S(uid("run", s.get("out"), s.get("started"))),
@@ -1515,8 +1727,21 @@ class Writer:
         iss = issues(self.issues, b_err + a_err, b_warn)
         self.parts = {"action": rec, "metrics": top, "issues": iss, "meta": meta}   # for merge()
         root = self.st.obj(O("ActionsInvocationRecord", metadataRef=Ref(meta, "ActionsInvocationMetadata"),
-                             metrics=top, issues=iss, actions=[rec]))
+                             metrics=top, issues=iss, actions=records))
         return root
+
+
+def first_test_bundle(xctestrun):
+    """the first test target's bundle name of an .xctestrun ("XCTestDemoTests.xctest"), or None"""
+    try:
+        with open(xctestrun, "rb") as f:
+            d = plistlib.load(f)
+    except (OSError, TypeError, ValueError, plistlib.InvalidFileException):
+        return None
+    tts = [t for c in d.get("TestConfigurations") or [] for t in c.get("TestTargets") or []] or \
+        [v for k, v in sorted(d.items()) if isinstance(v, dict) and v.get("TestBundlePath")]
+    p = (tts[0].get("TestBundlePath") or "") if tts else ""
+    return os.path.basename(p.rstrip("/")) or None
 
 
 def text_location(path, line=None, column=None, when=None):
@@ -1530,43 +1755,6 @@ def text_location(path, line=None, column=None, when=None):
         if when:
             frag.append("Timestamp=%.6f" % (when - 978307200))   # seconds since 2001 (Apple's reference date)
     return "file://%s%s" % (urllib.parse.quote(path), "#" + "&".join(frag) if frag else "")
-
-
-def logarchive_info(timesync):
-    """A .logarchive's Info.plist (Apple's keys) from a device's timesync files: its newest boot's UUID, the oldest
-    and newest time references (continuous and wall time)"""
-    boots = {}
-    for f in sorted(os.listdir(timesync)) if os.path.isdir(timesync) else []:
-        b = open(os.path.join(timesync, f), "rb").read()
-        i, cur = 0, None
-        while i + 4 <= len(b):
-            if struct.unpack_from("<H", b, i)[0] == 0xBBB0:   # a boot record: its UUID, timebase, wall time
-                hs = struct.unpack_from("<H", b, i + 2)[0]
-                cur = str(uuid.UUID(bytes=b[i + 8:i + 24])).upper()
-                boots.setdefault(cur, []).append((0, struct.unpack_from("<q", b, i + 32)[0]))
-                i += hs or 48
-            elif b[i:i + 4] == b"Ts \x00":   # a time sample: continuous and wall time
-                if cur:
-                    boots[cur].append(struct.unpack_from("<Qq", b, i + 8))
-                i += 32
-            else:
-                i += 1
-    if not boots:
-        return None
-    u, ts = max(boots.items(), key=lambda kv: max(w for _, w in kv[1]))
-    ts = sorted(ts, key=lambda x: x[1])
-
-    def ref(t):
-        return {"ContinuousTime": t[0], "UUID": u, "WallTime": t[1]}
-    d = {"ArchiveIdentifier": str(uuid.uuid4()).upper(), "EndTimeRef": ref(ts[-1]), "OSArchiveVersion": 6,
-         "OSLoggingSupportProject": "libtrace-1966.40.15.0.2", "OSLoggingSupportVersion": 1966.4,
-         "SourceIdentifier": str(uuid.uuid4()).upper()}
-    for k in ("HighVolume", "Live", "Persist", "Signpost", "Special"):
-        d[k + "Metadata"] = {"OldestTimeRef": ref(ts[0])}
-        if k != "Live":
-            d[k + "SizeLimit"] = 2 ** 63 - 1
-    d["SpecialMetadata"]["TTL"] = {}
-    return d
 
 
 def build_issue(i):
@@ -1586,7 +1774,7 @@ SUITE_START = re.compile(r"^Test Suite '(.+)' started at (\d{4}-\d\d-\d\d \d\d:\
 SUITE_END = re.compile(r"^Test Suite '(.+)' (passed|failed) at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+)\.?$")
 EXECUTED = re.compile(r"^\s+Executed (\d+) tests?, with (?:(\d+) tests? skipped and )?(\d+) failures? \((\d+) unexpected\)")
 ISSUE_LINE = re.compile(r"^.*:\d+: (?:(?:error|warning): )?-\[")   # an issue or a skip, as XCTest prints them
-CASE_START = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' started\.$")
+CASE_START = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' started(?: \(Iteration (\d+) of \d+\))?\.$")
 CASE_END = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' (passed|failed|skipped) \((\d+\.\d+) seconds\)\.$")
 
 
@@ -1635,8 +1823,11 @@ def swift_log_tree(text, tests, start):
         if not t.get("swift_testing"):
             continue
         name = t.get("name") or ""
-        mine = [ln for ln in lines if re.search(r"(Test|Suite) %s( |$)" % re.escape(name), ln)
-                and re.match(r"^[◇✔✘➜↳━􀟈􁁛􀢄􀙟􀄵]", ln.lstrip())]
+        own = [i for i, ln in enumerate(lines) if re.search(r"(Test|Suite) %s( |$)" % re.escape(name), ln)
+               and re.match(r"^[◇✔✘➜↳━􀟈􁁛􀢄􀙟􀄵]", ln.lstrip("\u200b").lstrip())]
+        # what the console printed from the test's start to its end, as Xcode slices the output it receives (a test
+        # alone: its own lines; tests running in parallel: others' lines between, as on Apple's)
+        mine = lines[own[0]:own[-1] + 1] if own else []
         path = tuple(t.get("suite") or ())
         for a in t.get("arguments") or [None]:
             r = (a or t).get("result") or t.get("result")
@@ -1661,9 +1852,25 @@ def swift_log_tree(text, tests, start):
             c[1] += t.get("result") == "skipped"
             c[2] += t.get("result") == "failed"
             c[4] += bool(t.get("expected_failures"))
+    run_start = next((i for i, ln in enumerate(lines) if re.match(r"^\u200b*◇ Test run started\.", ln)), None)
+    prev_end = [run_start]
+    tops = set(id(r) for r in roots)
+    order = []
     for n in suites.values():
-        own = [ln for ln in lines if re.search(r"Suite %s (started|passed|failed)" % re.escape(n["suite"]), ln)]
-        n["output"], n["summary"] = "".join(own), own[-1] if own else ""
+        own = [i for i, ln in enumerate(lines) if re.search(r"Suite %s (started|passed|failed)" % re.escape(n["suite"]), ln)]
+        order.append((own[-1] if own else -1, n, own))
+    for end, n, own in sorted(order, key=lambda x: x[0]):
+        # the console from the suite's start to its end; a top-level suite's from where the one before it ended
+        # (the first's: from Swift Testing's "Test run started." header), as Xcode slices its output
+        if own:
+            first = own[0]
+            if id(n) in tops and prev_end[0] is not None and prev_end[0] < first:
+                first = prev_end[0]
+            n["output"], n["summary"] = "".join(lines[first:end + 1]), lines[end]
+            if id(n) in tops:
+                prev_end[0] = end + 1
+        else:
+            n["output"], n["summary"] = "", ""
         n["counts"] = tuple(n["counts"])
         n["passed_string"] = passed_string(*n["counts"])
         kids = [c for c in n["children"]]
@@ -1673,7 +1880,7 @@ def swift_log_tree(text, tests, start):
     return roots
 
 
-def log_tree(text, tests, start):
+def log_tree(text, tests, start, skips=None):
     """XCTest's suites and test cases in a test process's output, as Xcode's action log nests them: [{"kind" (suite /
     case), "title", "suite", "test", "start", "duration", "output" (its lines), "summary", "passed_string",
     "messages", "skipped", "children"}]. A test case's start is when x86sim test saw it run ("started"), its failures
@@ -1685,21 +1892,25 @@ def log_tree(text, tests, start):
     roots, stack = [], []
     lines = text.splitlines(True)
     clock = start
+    pre = []   # what the process printed before XCTest's first suite (a UI runner's "Running tests...")
     i = 0
     while i < len(lines):
         ln = lines[i]
         bare = ln.rstrip("\n")
         for n in stack:
             n["output"] += ln
+        if not stack and not roots and not SUITE_START.match(bare):
+            pre.append(ln)
         if stack and stack[-1]["kind"] == "case":
             # a test case's summary: its lines after the last issue (Xcode's), its end line with them
             stack[-1]["tail"] = "" if ISSUE_LINE.match(bare) else stack[-1]["tail"] + ln
         m = SUITE_START.match(bare)
         if m:
             at = log_time(m.group(2)) or clock
+            # (the first suite's output from the process's start, as Xcode slices what it receives)
             node = {"kind": "suite", "title": "Run test suite " + m.group(1), "suite": m.group(1), "test": None,
-                    "start": at, "duration": 0.0, "output": ln, "summary": "", "passed_string": "", "messages": [],
-                    "children": [], "counts": (0, 0, 0, 0, 0)}
+                    "start": at, "duration": 0.0, "output": ("".join(pre) if not stack and not roots else "") + ln,
+                    "summary": "", "passed_string": "", "messages": [], "children": [], "counts": (0, 0, 0, 0, 0)}
             (stack[-1]["children"] if stack else roots).append(node)
             stack.append(node)
             i += 1
@@ -1729,11 +1940,14 @@ def log_tree(text, tests, start):
         m = CASE_START.match(bare)
         if m:
             cls = m.group(1).split(".")[-1]
-            t = by_name.get((cls, m.group(2)))
+            t = base = by_name.get((cls, m.group(2)))
+            if t and m.group(3) and t.get("iterations"):   # a repetition: that run's own results (Xcode: a node each)
+                k = int(m.group(3)) - 1
+                t = t["iterations"][k] if k < len(t["iterations"]) else t
             at = float(t["started"]) if t and t.get("started") else clock
             node = {"kind": "case", "title": "Run test case %s()" % m.group(2), "suite": cls, "test": m.group(2) + "()",
                     "start": at, "duration": 0.0, "output": ln, "summary": "", "messages": [], "children": [],
-                    "skipped": False, "_t": t, "tail": ""}
+                    "skipped": False, "_t": t, "_base": base, "tail": ""}
             (stack[-1]["children"] if stack else roots).append(node)
             stack.append(node)
             i += 1
@@ -1745,6 +1959,7 @@ def log_tree(text, tests, start):
             node["duration"] = float(m.group(4))
             clock = node["start"] + node["duration"]
             t = node.pop("_t")
+            base = node.pop("_base", None) or t
             if t:
                 node["expected"] = bool(t.get("expected_failures"))
                 for f in t.get("expected_failures") or []:
@@ -1756,8 +1971,10 @@ def log_tree(text, tests, start):
                 if m.group(3) == "skipped":
                     node["skipped"] = True
                     msg = t.get("skip_message")
+                    fl = (skips or {}).get((base.get("class"), base.get("name"))) or (None, None)   # (where XCTSkip was thrown)
                     node["messages"].append({"type": "test skipped",
-                                             "title": "Test skipped - %s" % msg if msg else "Test skipped"})
+                                             "title": "Test skipped - %s" % msg if msg else "Test skipped",
+                                             "file": fl[0] or None, "line": fl[1] or None})
             i += 1
             continue
         i += 1

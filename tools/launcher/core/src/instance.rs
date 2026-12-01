@@ -763,12 +763,24 @@ fn shared_mtlvk(inst: &Instance, others: &[Status], gpu: &str) -> Option<PathBuf
     let live = |st: &Path| -> Option<PathBuf> {
         crate::gpu::helpers_in(st).into_iter().map(|(_, sock)| sock).find(|sock| crate::gpu::serves(crate::gpu::helper_of_socket(sock).as_ref(), gpu, list.as_deref()))
     };
-    if let Some(s) = live(&inst.state_dir) {
+    // the socket as its resolved path: a state dir reached through a worktree's `var` link (or any long root) gave
+    // a path past sockaddr_un's 104 bytes, which metalhostd's connect cut short: Metal silently off in that phone
+    // (no CoreImage in testmanagerd: XCTest's accessibility audit crashed it). One that still does not fit is not
+    // shared (the phone starts its own helper).
+    let fits = |sock: PathBuf| -> Option<PathBuf> {
+        let sock = std::fs::canonicalize(&sock).unwrap_or(sock);
+        (sock.as_os_str().len() < SOCKADDR_PATH_MAX).then_some(sock)
+    };
+    if let Some(s) = live(&inst.state_dir).and_then(fits) {
         return Some(s);
     }
     let others = || others.iter().filter(|s| s.id != inst.id);
-    others().filter(|s| s.phase != Phase::Off).find_map(|s| live(&s.state_dir)).or_else(|| others().find_map(|s| live(&s.state_dir)))
+    others().filter(|s| s.phase != Phase::Off).find_map(|s| live(&s.state_dir).and_then(fits))
+        .or_else(|| others().find_map(|s| live(&s.state_dir).and_then(fits)))
 }
+
+/// sockaddr_un's sun_path on macOS / Darwin (what metalhostd connects with), with its terminating NUL
+const SOCKADDR_PATH_MAX: usize = 104;
 
 /// Boots a phone in its own prefix / state dir / ring. `others`: the current statuses (to share a running mtlvk).
 /// A device of a pair set to go together (crate::pairs) also boots its partner when that one is off, sharing this
@@ -839,7 +851,7 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
         if let Some(sock) = shared_mtlvk(inst, others, &s.gpu) {
             cmd.env("A64_MTLVK_SOCKET", sock);
         } else if let Some(w) = mtlvk_wait {
-            cmd.env("A64_MTLVK_WAIT", w);
+            cmd.env("A64_MTLVK_WAIT", std::fs::canonicalize(w).unwrap_or_else(|_| w.to_path_buf()));
         }
     }
     Ok(cmd.spawn().context("starting boot-a64.sh")?.id())

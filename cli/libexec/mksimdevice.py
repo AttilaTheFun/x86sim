@@ -639,7 +639,18 @@ def main():
             plistlib.dump({"Label": "com.x86sim.bootstrap-system",
                            "ProgramArguments": ["/bin/launchctl", "bootstrap", "system", darling(daemons)],
                            "RunAtLoad": True, "StandardOutPath": log, "StandardErrorPath": log}, f)
+    # CoreSimulator's audio settings (SIMULATOR_AUDIO_SETTINGS_PATH, every device process's environment on a Mac): the
+    # device's output / input device, ringer and volume, as Apple's simulator writes them at boot. Without it visionOS's
+    # audio printed "CoreSimulator failed to supply SIMULATOR_AUDIO_SETTINGS_PATH; volume and mute will not work." in
+    # every app and test process (tests/xctest-parity), where Apple's prints nothing
+    audio_settings = os.path.join(data, "var/run/simulatoraudio/audiosettings.plist")
+    if not os.path.exists(audio_settings):
+        os.makedirs(os.path.dirname(audio_settings), exist_ok=True)
+        with open(audio_settings, "wb") as f:
+            plistlib.dump({"sim_input_device_uid": "__sim__hostUseSystemDefaultDeviceUID",
+                           "sim_output_device_uid": "BuiltInSpeakerDevice", "sim_ringer_state": 1, "sim_volume": 60}, f)
     child_defaults = {
+        "SIMULATOR_AUDIO_SETTINGS_PATH": darling(audio_settings),
         # X86SIM_INSERT: extra ':'-separated dylibs (host paths) for diagnostics
         # simshim: stand-ins for host services (host/simshim/compat/simshim.c)
         # simaudio: the audio devices (host/simaudio; heard on the host with X86SIM_AUDIO=1, in x86sim serve's page)

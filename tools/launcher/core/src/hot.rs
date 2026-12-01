@@ -167,17 +167,22 @@ fn merge_counts(files: &[PathBuf]) -> HashMap<u64, u32> {
     merge_counts_weighted(files, &Default::default())
 }
 fn merge_counts_weighted(files: &[PathBuf], resident: &std::collections::HashSet<String>) -> HashMap<u64, u32> {
-    let mut per_exe: HashMap<String, Vec<u64>> = HashMap::new();
+    // one program's profiles at a time (its files read, its blocks deduplicated and counted, then dropped): holding
+    // every program's descriptors at once before counting took ~1 GB more at the boot-time `status` check
+    let mut per_exe: HashMap<String, Vec<&PathBuf>> = HashMap::new();
     for f in files {
         let n = f.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        let exe = exe_of(&n).unwrap_or("?").to_string();
-        if let Some(v) = read_descs(f) {
-            per_exe.entry(exe).or_default().extend(v);
-        }
+        per_exe.entry(exe_of(&n).unwrap_or("?").to_string()).or_default().push(f);
     }
     let mut m: HashMap<u64, u32> = HashMap::new();
-    for (exe, mut v) in per_exe {
+    for (exe, fs) in per_exe {
         let w = if resident.contains(&exe) { RESIDENT_WEIGHT } else { 1 };
+        let mut v: Vec<u64> = vec![];
+        for f in fs {
+            if let Some(d) = read_descs(f) {
+                v.extend(d);
+            }
+        }
         v.sort_unstable();
         v.dedup();
         for d in v {
