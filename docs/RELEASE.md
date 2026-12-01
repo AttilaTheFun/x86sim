@@ -1,12 +1,12 @@
-# x86Sim releases: one AppImage, set up by the launcher
+# x86Sim releases: one AppImage, set up by the hub
 
 Goal: download one file, run it, and get a booted phone with as little work as possible. GitHub CI builds it.
 Full releases are tagged `v<version>` (first: `v0.1.0`, 2026-11-11; this document describes `v0.7.2`); pre-releases
 `v<version>-pre<N>`. The repository and its releases are public (`x86sim/x86sim`).
 
 What a release is: one AppImage built by `.github/workflows/release.yml` from a tag, with its `.zsync` and
-`SHA256SUMS`. It carries Darling, the translator, mtlvk, the launcher and its command-line tools, and our
-simulator-side binaries; nothing from Apple. The launcher's Setup page (or `x86sim.AppImage aot setup ...`) checks the
+`SHA256SUMS`. It carries Darling, the translator, mtlvk, the hub (x86sim-serve) and the command-line tools, and our
+simulator-side binaries; nothing from Apple. The hub's Setup page (or `x86sim.AppImage aot setup ...`) checks the
 computer, makes Darling usable (no root in userns or nonroot mode, one password prompt in system mode), downloads the
 runtime from Apple, pre-translates it and creates the first device.
 
@@ -18,11 +18,11 @@ runtime from Apple, pre-translates it and creates the first device.
 | Darling | `make darling-install`: ~26k ninja targets, installed to `darling-prefix/`, then `bin/darling` chowned root + setuid (`tools/debug/dinstall.sh`) | **yes**: setuid root | the install prefix is **compiled into** the binaries (`darling` execs `$PREFIX/bin/darlingserver`, darlingserver overlays `$PREFIX/libexec/darling`, mldr loads `$PREFIX/libexec/usr/lib/dyld`) |
 | arm64jit | `linux/arm64jit/install.sh`: libarm64jit.so, a64hugecopy and host/arm64host (built with Darling's in-tree ld64 and Darling's own SDK) copied into the prefix | no | no |
 | mtlvk | `make mtlvk` (Rust, Vulkan through the loader) | no | needs the user's Vulkan driver at run time |
-| Launcher | `cargo build --release` in tools/launcher (x86sim-launcher, x86sim-aot, x86sim-mcp, x86sim-ax, x86sim-dev, x86sim-serve, x86sim-pool, x86sim-account, x86sim-devapp) | no | no |
+| Launcher | `cargo build --release` in tools/launcher (x86sim-serve with the hub's page built in, x86sim-aot, x86sim-mcp, x86sim-ax, x86sim-dev, x86sim-pool, x86sim-account, x86sim-devapp; the page: build/web.sh, committed) | no | no |
 | iOS runtime | `runtime-fetch.py fetch 24B8117`: Apple catalogue + gdmf, 8 GB download (curl, resumable), `ipsw fw aea` decrypt, aaextract.py, `7z x -snld`, symlink repair (extract-runtime.py). ~45 GB free during, ~27 GB after | no | Apple content: per machine, never redistributed |
 | Maps seed | boot-a64.sh writes `runtimes/geo-seed` (geod's seed manifest; geod downloads Apple's resources itself) | no | nothing to ship |
 | AOT image | x86sim-aot / Pre-translate page: built from the runtime, keyed by the translator's codegen version (read from libarm64jit.so's `g_build`, core/src/key.rs) | no | derived from Apple's code: local only |
-| First phone | `device-a64.py create` / launcher "Add phone"; a fresh phone's first boot can stall once (the launcher restarts it automatically) | no | |
+| First phone | `device-a64.py create` / the hub's Add device; a fresh phone's first boot can stall once (the hub restarts it automatically) | no | |
 | Kernel | overlayfs (Darling's container), 6.11+ for PROCMAP_QUERY (faster darlingserver; older kernels fall back), no binfmt, no kernel module, no ptrace needs for normal use | - | |
 | GPU | Vulkan driver (NVIDIA proprietary, Mesa RADV/ANV) + loader; without one, software rendering. AMD (RADV): read-write access to `/dev/udmabuf`, else buffers are copied ([METAL.md](METAL.md)) | - | yes |
 
@@ -36,7 +36,7 @@ usr/share/x86sim/
   VERSION, DARLING_ID          version; content hash of the Darling tree (a new AppImage reinstalls Darling only if it changed)
   payload/                     `git ls-files` of cli host linux tools/debug tools/runtime tests (and docs/RELEASE.md,
                                README.md, LICENSE) + build outputs at their repo paths (linux/mtlvk/target/release/mtlvk,
-                               tools/launcher/target/release/x86sim-{launcher,aot,mcp,ax,dev,serve,pool,devapp}) +
+                               tools/launcher/target/release/x86sim-{aot,mcp,ax,dev,serve,pool,devapp,account}) +
                                external/omarchy-apple-dev's install-toolchain.sh, ship.sh, ship-mac.sh, device-run.sh,
                                tools/, sdk-free/, flutter/, kmp/, patches/, compat/ (no receipts, docs, tests or demos)
   darling/                     Darling installed with prefix /opt/x86sim/darling (DESTDIR), + libarm64jit.so,
@@ -97,7 +97,7 @@ launcher, so AppRun copies the payload out once per version):
 
 AppRun sets `X86SIM_ROOT`, `X86SIM_SCRATCH`, `PATH` (bundled ipsw/7z), `X86SIM_PYLIB`, `A64_PREFIX_HEAL=0` (no
 Darling build tree to heal from). Subcommands: `x86sim.AppImage
-[launcher|aot|mcp|dev|serve|x86sim|shell|install-desktop|uninstall-desktop|version]`; every other command-line tool is
+[open|aot|mcp|dev|serve|x86sim|shell|install-desktop|uninstall-desktop|version]`; every other command-line tool is
 reached through `x86sim.AppImage x86sim <command>`.
 In the checkout nothing changes: `repo_root()` is still the repo, `setup::needed()` is false, the Setup page only checks.
 
@@ -142,9 +142,9 @@ with them between copy and `pkexec`; the password prompt is the user's own, so t
 already has. A stricter variant would have the helper read the AppImage file itself (`$APPIMAGE --appimage-extract`
 as root) and check `DARLING_ID`.
 
-## 4. First run (the launcher's Setup page)
+## 4. First run (the hub's Setup page)
 
-From the AppImage the launcher opens on **Setup** until it was finished once (or while Darling / iOS are missing);
+From the AppImage the hub opens on **Setup** until it was finished once (or while Darling / iOS are missing);
 it stays in the sidebar afterwards. The same steps from a terminal: `x86sim.AppImage aot setup check|install-darling|link-runtime DIR|done`.
 
 1. **This computer**: CPU (x86-64 with SSE4.1/POPCNT/CX16), kernel (overlayfs; 6.11+ noted), memory (16 GB
@@ -155,16 +155,16 @@ it stays in the sidebar afterwards. The same steps from a terminal: `x86sim.AppI
 2. **Darling**: ready (userns) or Install/Update (system, one password).
 3. **Get iOS**: Download iOS 27.2 (the existing fetch with progress, Cancel, Resume — curl `-C -`, tested), or
    "use this folder" to link a runtime already on disk (a checkout's `runtimes/ios-27.2-24B8117-arm64`; relative link).
-4. **Pre-translate**: starts by itself as soon as iOS and Darling are ready. Afterwards the launcher keeps every
+4. **Pre-translate**: starts by itself as soon as iOS and Darling are ready. Afterwards the hub keeps every
    installed version's image up to date on its own (at start, after a device stops, when versions change, every
-   30 min), niced and while devices run; stopping a run pauses it until the next launcher start
+   30 min, while a hub page is open), niced and while devices run; stopping a run pauses it until the hub restarts
    (Pre-translate > Options > Automatic off, or `X86SIM_NO_AUTO_AOT=1`: no automatic pass).
 5. **First phone**: the Add phone dialog; then Done.
 
 ## 5. Updates and versioning
 
 - The AppImage carries update information `gh-releases-zsync|x86sim|x86sim|latest-pre|x86sim-*-x86_64.AppImage.zsync`
-  and CI publishes the `.zsync`, so AppImageUpdate / AppImageLauncher can delta-update. The launcher also updates
+  and CI publishes the `.zsync`, so AppImageUpdate / AppImageLauncher can delta-update. The hub also updates
   itself (`tools/launcher/core/src/update.rs`): the newest GitHub release, checked against its `SHA256SUMS` and
   swapped in; the channel is `stable` (full releases) or `pre` (pre-releases too), by default that of the running
   version.
