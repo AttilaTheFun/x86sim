@@ -53,6 +53,7 @@ ENTRIES = [
          doc="shows its own version, not Apple's"),
     dict(id="coverage-metal-toolchain", artifact="log_action",
          field=r"subsections\[title=Generating coverage report\]\.messages(\[title=Unable to load coverage tools for toolchain 'com\.apple\.dt\.toolchain\.Metal[^\]]*\]\.\w+|#order)?$",
+         ours=r"^(\[\]|<missing>)$",
          reason="the Mac's separately installed Metal toolchain has no libLTO.dylib: Xcode notes it in every coverage "
                 "report; x86sim test merges with the toolchain's llvm-profdata only",
          doc="is a Mac's own"),
