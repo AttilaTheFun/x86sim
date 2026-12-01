@@ -202,7 +202,7 @@ pub struct HubSettings {
     pub check_updates: bool,
     /// release channel: "" (the running version's: pre-release builds follow pre-releases) | "stable" | "pre"
     pub channel: String,
-    /// "system" (the Omarchy theme, else the desktop's light or dark preference) | "dark" | "light"
+    /// "system" (the desktop's light or dark preference) | "dark" | "light"
     pub appearance: String,
     /// keep every version's pre-translated image up to date on its own (the launcher's automatic runs); off: only
     /// when the user starts a run (issue #63)

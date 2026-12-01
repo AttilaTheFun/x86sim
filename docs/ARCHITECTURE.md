@@ -420,10 +420,14 @@ each device's frame ring as H.264 (or JPEG) and its audio from simaudio's tap, t
 `server.rs` has the device routes and the access rules (tokens, the owner, this machine's browser), `device.rs` the
 device page's panels, `hub/` what the page manages on the machine (devices, versions, pre-translation with its
 automatic runs, settings and self-update, setup, the toolchain, pools, the Apple Account sign-in), `app.rs` the app
-window (`x86sim open`). The page is `tools/launcher/web` (React, Base UI and Tailwind through coss ui's components,
-copied in): `build/web.sh` builds it into `core/src/share/dist`, which is committed and embedded, so building the
-Rust side needs no Node; CI checks the committed build matches its source. The device screen's hot path
-(`web/src/phone/engine.ts`: socket, WebCodecs decoder, canvas, input) is plain DOM, outside React's renders. See
+window (`x86sim open`). The page is `tools/launcher/web`: Rust (Dioxus 0.7) compiled to WebAssembly, with the API's
+types shared with the server through `tools/launcher/hubapi`, and Tailwind's standalone binary for the CSS (coss ui's
+colour tokens and component styling, MIT, copied as CSS). `build/web.sh` (cargo, wasm-bindgen, Tailwind; both tools
+pinned, Tailwind by checksum) builds it into `core/src/share/dist`, which is committed and embedded by `core/build.rs`,
+so building the server needs no wasm toolchain and nothing needs Node; CI checks the committed build matches its
+source. The page runs under a strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, no inline code). The device
+screen's hot path (`web/js/engine.js`: socket, WebCodecs decoder, canvas, input), the watch-pair view, the mic and the
+Duo's 3D view are plain JS modules the Rust page constructs, outside its renders. See
 [USAGE.md](USAGE.md#the-hub). The Apple Account sign-in (`core/src/account.rs`, `x86sim account`, Settings › Apple
 Account) downloads Xcode.xip for the SDK, the device types and the Duo's model; see
 [BUILDING-APPS.md](BUILDING-APPS.md#apple-account).

@@ -13,7 +13,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 |---|---|---|---|
 | main.rs | Sidebar: Devices, Versions, Pre-translate, Settings, Setup, Develop | missing (Devices and one phone only) | has: sidebar with the same six pages |
 | main.rs | Running summary in the sidebar (n running · memory) | partial (page header) | has |
-| main.rs | Toasts | has | has (coss Toast) |
+| main.rs | Toasts | has | has |
 | main.rs | `?` key overlay | missing | has |
 | main.rs | Keys 1–6 (pages), n (add device), `?` (keys), q (quit) | missing | has 1–6, n, ?; q dropped (closing the window is the window manager's; the hub keeps running) |
 | main.rs | Quit confirm while devices run / work runs | missing | dropped: the hub is a service, phones keep running |
@@ -104,7 +104,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | Apple Account: sign in (Apple ID, password), 2FA (trusted device code, SMS), sign out, check, xtool signing | missing | has (this machine's browser only; the password is wiped after the SRP proof, never logged) |
 | Updates: version, channel (stable / pre-release), check, download, restart into the new version | missing | has (the new AppImage's server takes over; devices keep running) |
 | Share: tunnels (Tailscale, Funnel, Cloudflare), links, QR | partial (Share dialog) | has (Share dialog; the server itself is the hub, always on) |
-| Resource limits (branch t3/resource-limits) | n/a | lands in the web hub only |
+| Resource limits (PR #119) | n/a | web hub only: Settings › Limits (limits.env), a badge on Devices (running of the limit · free memory · load), a Limits fold on the device page |
 
 ## Setup page (setup.rs)
 
@@ -143,3 +143,17 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | Every key reaches the phone (Ctrl+W, Ctrl+T, F11 …) | GUI window | app window (`--app`): Ctrl+T/N/W/L/R/P/F, F5, F11, F12, Alt+Left reach the page (tests/hub-latency/keys.sh); Super and the compositor's own bindings stay the desktop's, as for the egui window |
 </content>
 </invoke>
+
+## The page's stack
+
+| | |
+|---|---|
+| UI | Rust, [Dioxus](https://dioxuslabs.com) 0.7 (MIT / Apache-2.0) compiled to `wasm32-unknown-unknown`; native `<dialog>`, `<select>` and popovers instead of a component library (its primitives need `dx`'s asset bundling and `eval`, which the CSP forbids) |
+| API types | `tools/launcher/hubapi`, shared by the server and the page (serde only) |
+| CSS | Tailwind 4 standalone binary, pinned by SHA-256 in build/web.sh; coss ui's colour tokens and component styling (MIT), copied as CSS |
+| Icons | Lucide (ISC), 72 SVGs inlined in `web/src/icons.rs` |
+| JS kept | `web/js/`: engine.js (the screen: socket, WebCodecs, canvas, input), pairview.js, mic.js, duo3d.js, constructed from Rust |
+| Build | `build/web.sh`: cargo, wasm-bindgen-cli (version from Cargo.lock), Tailwind; output committed in `core/src/share/dist`, embedded by `core/build.rs`; CI `build/web.sh --check` |
+| Node | none, at build or run time (the React page and its npm tree are gone) |
+| Size | hub_bg.wasm 2.3 MB (0.6 MB gzip, as served), hub.js 86 KB, app.css 58 KB |
+| CSP | `script-src 'self' 'wasm-unsafe-eval'; style-src 'self'`: no inline script or style |

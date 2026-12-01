@@ -1,4 +1,4 @@
-//! The hub's building blocks, in coss ui's look (style.css) on native elements: a <dialog> for modals (focus trap and Esc
+//! The hub's building blocks (styled by style.css) on native elements: a <dialog> for modals (focus trap and Esc
 //! by the browser), <select> for choices, the popover attribute for menus, CSS tooltips (data-tip), <details>-like folds
 //! that remember whether they are open. Labels, values, badges and buttons only: explanations go into tooltips.
 use dioxus::prelude::*;
