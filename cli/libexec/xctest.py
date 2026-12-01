@@ -3295,9 +3295,14 @@ class Runner:
             cls, tn = m.group(1).split(".")[-1], m.group(2)
             t = next((x for x in tests if x["name"] == tn and x["class"].split(".")[-1] == cls), None)
             if t is not None:
-                per.setdefault(id(t), (t, {}))[1][e["uuid"]] = {
-                    "uuid": e["uuid"], "parent": e.get("parent"), "title": e.get("title") or "", "type": e.get("type"),
-                    "start": e.get("start"), "finish": e.get("finish"), "children": []}
+                # (libsimshim writes an activity when it starts, "finish": null, and again when it finishes: the
+                # finished line wins; one never finished, a failing UI step's, keeps its start line)
+                nodes = per.setdefault(id(t), (t, {}))[1]
+                if e.get("finish") is None and e["uuid"] in nodes:
+                    continue
+                nodes[e["uuid"]] = {
+                    "uuid": e["uuid"], "parent": e.get("parent"), "title": e.get("title") or nodes.get(e["uuid"], {}).get("title") or "",
+                    "type": e.get("type"), "start": e.get("start"), "finish": e.get("finish"), "children": []}
         for t, nodes in per.values():
             roots = []
             for n in sorted(nodes.values(), key=lambda n: (n["start"] or 0, n["finish"] or 0)):
