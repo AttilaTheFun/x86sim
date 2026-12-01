@@ -1471,7 +1471,11 @@ class Writer:
         """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: simctl diagnose's files of the
         device (simdevice.gather(): Apple's layout, x86Sim's counterpart of each file)"""
         s = self.s
-        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or s.get("result") == "passed" \
+        # (on-failure: a test failed in any run, a flaky one that passed on retry too, as Xcode 27.2 gathers them)
+        failed_once = s.get("result") != "passed" or any(
+            x.get("result") == "failed" or any(i.get("result") == "failed" for i in x.get("iterations") or [])
+            for t in s.get("targets") or [] for x in t.get("tests") or [])
+        if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or not failed_once \
                 or s.get("build") == "failed":   # (no test ran: Xcode gathers nothing)
             return None
         dev = s.get("device")

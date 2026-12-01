@@ -117,20 +117,20 @@
    "recent": [
     7,
     7,
-    7
+    8
    ]
   },
   "demo-rep-retry": {
    "recent": [
-    7,
     6,
+    7,
     7
    ]
   },
   "demo-rep-until": {
    "recent": [
-    7,
     6,
+    7,
     7
    ]
   },
@@ -242,16 +242,16 @@
   },
   "probe-flaky-relaunch": {
    "recent": [
-    92,
     78,
-    40
+    40,
+    99
    ]
   },
   "probe-flaky-retry": {
    "recent": [
-    64,
     23,
-    23
+    23,
+    92
    ]
   },
   "probe-hang": {
@@ -263,8 +263,8 @@
   },
   "probe-logic": {
    "recent": [
-    7,
     9,
+    7,
     7
    ]
   },
@@ -284,8 +284,8 @@
   },
   "probe-plan-configs": {
    "recent": [
-    11,
     13,
+    11,
     11
    ]
   },
@@ -305,9 +305,9 @@
   },
   "probe-plan-options": {
    "recent": [
-    96,
     70,
-    40
+    40,
+    114
    ]
   },
   "probe-plan-tags": {

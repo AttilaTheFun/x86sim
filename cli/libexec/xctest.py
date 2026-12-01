@@ -3762,7 +3762,7 @@ def xcodebuild_report(s, action, p):
         for n in build_errors:
             out("\t%s" % n)
         out("")
-    if names:
+    if names and failed:   # (Xcode 27.2: a run that passed, a flaky test passing on retry, lists none)
         out("Failing tests:")
         for n in names:
             out("\t%s" % n)
