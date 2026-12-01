@@ -714,6 +714,21 @@ def expression(x):
              subexpressions=[expression(c) for c in x.get("subexpressions") or []])
 
 
+
+# Swift Testing's closing line ("✔ Test run with 1 test in 1 suite passed after 0.001 seconds."): Xcode 27.2's console
+# has it, the process's output in the bundle (the worker section's emittedOutput) never does (demo-unit, demo-all,
+# demo-sel-forms: Xcode's capture of the run ends with Swift Testing's run-ended event, before the line is printed)
+R_SWT_RUN_END = re.compile(r"^\S+ Test run with \d+ tests?\b.* (passed|failed)\b")
+
+
+def worker_output(out):
+    ls = (out or "").split("\n")
+    for i, ln in enumerate(ls):
+        if R_SWT_RUN_END.match(ln):
+            return "\n".join(ls[:i]) + ("\n" if i else "")
+    return out
+
+
 class Writer:
     def __init__(self, summary, bundle, products_root, final=None):
         self.s = summary
@@ -1131,7 +1146,7 @@ class Writer:
                    title=S("%s (%s)" % (target.get("process") or target["name"], target.get("pid") or 0)),
                    startTime=T(start), duration=D(dur), result=S(res),
                    subsections=subs, messages=[], attachments=[],
-                   emittedOutput=S(out), testsPassedString=S(passed), wasSkipped=B(False),
+                   emittedOutput=S(worker_output(out)), testsPassedString=S(passed), wasSkipped=B(False),
                    runnablePath=S(target.get("runnable")),
                    runnableUTI=S(("com.apple.application-bundle" if (target.get("runnable") or "").endswith(".app")
                                   else "public.unix-executable") if target.get("runnable") else None))
