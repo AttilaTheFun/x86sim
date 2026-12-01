@@ -169,6 +169,56 @@ def destination(plat, lane="", side="apple"):
     return "platform=%s,name=%s%s" % (p["dest"], p["device"] if side == "apple" else linux_device(plat), lane)
 
 
+# x86Sim's scenario limits (budgets()): each run measured (durations.json, updated by every Linux run), 3x the slowest
+# of its last runs, the build part apart from the test part; what was never measured gets the defaults
+DURATIONS = os.path.join(HERE, "durations.json")
+BOOT = 300          # a phone's start to its home screen (stand-in: the phone off before a build); measured ~40-120 s
+TEST_FLOOR, BUILD_FLOOR = 120, 180
+TEST_DEFAULT, BUILD_DEFAULT = 900, 1800
+
+
+def durations():
+    try:
+        return json.load(open(DURATIONS))
+    except (OSError, ValueError):
+        return {}
+
+
+def budgets(plat, s, builds, boots):
+    """(the scenario's whole limit, x86sim test's limit per test target): 3x its slowest recent run"""
+    d = durations().get(plat, {}).get(s["id"]) or {}
+    total = max(d.get("recent") or [0]) or None
+    build = d.get("build") or 0
+    test = max(TEST_FLOOR, 3 * (total - build)) if total else TEST_DEFAULT
+    bud = (max(BUILD_FLOOR, 3 * build) if build else BUILD_DEFAULT if total is None else 0) if builds else 0
+    return s["timeout"] or int(test + bud + (BOOT if boots else 0)), int(test)
+
+
+def record_durations(plat, works):
+    """each finished scenario's time (its run dir's `time`, the build's from its build log) into durations.json"""
+    data = durations()
+    mine = data.setdefault(plat, {})
+    for sid, w in works:
+        try:
+            ex = open(os.path.join(w, "exit")).read().strip()
+            t = float(open(os.path.join(w, "time")).read())
+        except (OSError, ValueError):
+            continue
+        if ex == "timeout":
+            continue
+        e = mine.setdefault(sid, {})
+        e["recent"] = (e.get("recent") or [])[-2:] + [int(round(t))]
+        try:
+            log = json.load(open(os.path.join(w, "R.xcresult.x86sim", "build-log.json"))).get("log") or {}
+            if log.get("duration"):
+                e["build"] = max(1, int(round(log["duration"])))
+        except (OSError, ValueError):
+            pass
+    with open(DURATIONS, "w") as f:
+        json.dump(data, f, indent=1, sort_keys=True)
+        f.write("\n")
+
+
 def plan_for(side, plat, scenarios, base, lane=""):
     """the runner's plan for one platform: base = that side's root dir (absolute); lane: a second Apple simulator
     ("-b": the device <name>-b, its own derived data) so that Apple's two runs go at once"""
@@ -211,11 +261,20 @@ def plan_for(side, plat, scenarios, base, lane=""):
                           timeout=s["timeout"], products=s.get("products", False),
                           copy_src=src if s["mutate"] or bkind == "fresh" and f["kind"] == "package" else None,
                           mutate=s["mutate"]))
-        if side == "linux" and (bkind == "fresh" or f["kind"] == "package"):
-            # (the action builds: the phone goes off first, the stand-in boots it again for the tests; this host
-            # does not take a build and a phone at once)
-            scens[-1]["phone_stop"] = stop_phone_argv(plat)
-    return {"builds": builds, "scenarios": scens}
+        builds_here = bkind == "fresh" or f["kind"] == "package"
+        if side == "linux":
+            if builds_here:
+                # (the action builds: the phone goes off first, the stand-in boots it again for the tests; this host
+                # does not take a build and a phone at once)
+                scens[-1]["phone_stop"] = stop_phone_argv(plat)
+            limit, per_target = budgets(plat, s, builds_here, builds_here)
+            scens[-1].update(timeout=limit, stall=s["stall"], env=dict(s["env"], X86SIM_TEST_TIMEOUT=str(per_target)))
+        else:
+            scens[-1]["timeout"] = s["timeout"] or 1800   # (Apple's Mac is shared and loaded: no measured limits)
+    out = {"builds": builds, "scenarios": scens}
+    if side == "linux":
+        out["phone_start"] = start_phone_argv(plat)
+    return out
 
 
 def select(args, plat):
@@ -655,15 +714,21 @@ def stop_phone_argv(plat):
     return [os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "stop"]
 
 
+def start_phone_argv(plat):
+    """the phone up and at its home screen (runner.py runs it before the scenarios and after one that stopped it)"""
+    dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
+    # (sim start of a phone already up says so and fails: wait home then answers at once)
+    return ["sh", "-c", '"$0" --device "$1" sim start >/dev/null 2>&1; "$2" --phone "$1" wait home %d >/dev/null' % BOOT,
+            os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), dev, os.path.join(ROOT, "cli/x86sim")]
+
+
 def start_phone(plat):
     """the phone up (xcresulttool runs in it), as the stand-in boots it: started, then its home screen"""
     if phone_running(plat):
         return
-    dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
     say("starting %s" % linux_device(plat))
-    subprocess.run([os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "start"],
-                   stdout=subprocess.DEVNULL)
-    subprocess.run([os.path.join(ROOT, "cli/x86sim"), "--phone", dev, "wait", "home", "900"], stdout=subprocess.DEVNULL)
+    if subprocess.run(start_phone_argv(plat)).returncode:
+        raise SystemExit("%s did not reach its home screen in %d s" % (linux_device(plat), BOOT))
 
 
 def stop_phone(plat):
@@ -709,6 +774,13 @@ def run_linux(args, plat, scens):
         elif not args.collect_only:
             subprocess.run([sys.executable, os.path.join(HERE, "runner.py"), pf], env=env)
             say("linux runs: %.0f s" % (time.time() - t0))
+        if not args.rewrite_bundles and not args.collect_only:
+            record_durations(plat, [(s["id"], w) for w, s in zip(works, scens)])
+        for w, s in zip(works, scens):
+            try:
+                say("TIMEOUT %s: %s" % (s["id"], open(os.path.join(w, "timeout.txt")).read().strip()))
+            except OSError:
+                pass
         for w, s in zip(works, scens):   # (a writer that failed: say so here, not as thousands of differences)
             if s["bundle"] and s["action"] and not os.path.isdir(os.path.join(w, "R.xcresult")) and \
                     os.path.isdir(os.path.join(w, "R.xcresult.x86sim")):
