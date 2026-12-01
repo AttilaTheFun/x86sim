@@ -156,7 +156,8 @@ impl Devices {
 
     /// GPU: the device's setting (BootSettings::gpu), the choices, the GPU it renders on now; restart to apply
     pub fn gpu(&self, inst: &Instance) -> Answer {
-        let l = crate::gpu::list().map_err(|e| bad(500, format!("{e:#}")))?;
+        // no GPU list (mtlvk not built or no Vulkan): the choices are Auto and CPU
+        let l = crate::gpu::list().unwrap_or_default();
         let st = self.status(&inst.id);
         let set = instance::load_settings(&inst.dir);
         let now = st.as_ref().filter(|s| s.phase != Phase::Off).and_then(|s| s.gpu.as_ref()).and_then(|g| g.device.as_ref()).map(|d| d.label());

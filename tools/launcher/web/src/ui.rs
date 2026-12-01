@@ -79,13 +79,150 @@ pub fn copy(text: String) {
 
 // ---- small pieces ----
 
-/// A tooltip on its children (hover or keyboard focus)
+// ---- tooltips ----
+
+/// The tooltip showing now: its text, the box of the element it explains, the side it prefers
+#[derive(Clone, PartialEq)]
+pub struct TipReq {
+    pub n: u64,
+    pub text: String,
+    pub side: &'static str,
+    pub at: (f64, f64, f64, f64),
+}
+
+pub static TIP: GlobalSignal<Option<TipReq>> = Signal::global(|| None);
+
+/// A tooltip on its children: on hover (after a moment) or keyboard focus, gone on leave, blur or a press. TipLayer
+/// draws it.
 #[component]
 pub fn Tip(#[props(into)] text: String, #[props(default)] side: &'static str, #[props(default)] class: String, children: Element) -> Element {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let mut me = use_signal(|| None::<std::rc::Rc<MountedData>>);
+    // which of this Tip's showings is current (a leave cancels a pending show)
+    let mut mine = use_signal(|| 0u64);
+    // focus that came from a press (a click focuses a button too): no tooltip for it
+    let mut pressed = use_signal(|| false);
+    // gone with its element (or a re-render without text): its tooltip too
+    use_drop(move || {
+        if TIP.peek().as_ref().is_some_and(|t| t.n == *mine.peek()) {
+            *TIP.write() = None;
+        }
+    });
     if text.is_empty() {
         return rsx! { span { class: "{class}", {children} } };
     }
-    rsx! { span { class: "{class}", "data-tip": "{text}", "data-tip-side": "{side}", {children} } }
+    let mut open = move |text: String, delay: u32| {
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        mine.set(n);
+        spawn(async move {
+            if delay > 0 {
+                gloo_timers::future::TimeoutFuture::new(delay).await;
+            }
+            let Some(m) = me.peek().clone() else { return };
+            let Ok(r) = m.get_client_rect().await else { return };
+            if *mine.peek() == n {
+                *TIP.write() = Some(TipReq { n, text, side, at: (r.origin.x, r.origin.y, r.size.width, r.size.height) });
+            }
+        });
+    };
+    let mut close = move || {
+        let n = *mine.peek();
+        mine.set(0);
+        if TIP.peek().as_ref().is_some_and(|t| t.n == n) {
+            *TIP.write() = None;
+        }
+    };
+    let (t1, t2) = (text.clone(), text.clone());
+    rsx! {
+        span { class: "{class}", "data-tip": "{text}",
+            onmounted: move |e| me.set(Some(e.data())),
+            onmouseenter: move |_| open(t1.clone(), 350),
+            onmouseleave: move |_| close(),
+            onfocusin: move |_| if !pressed() { open(t2.clone(), 0) },
+            onfocusout: move |_| { pressed.set(false); close() },
+            onmousedown: move |_| { pressed.set(true); close() },
+            {children}
+        }
+    }
+}
+
+/// What a tooltip must not cover: the device screens
+fn screens() -> Vec<(f64, f64, f64, f64)> {
+    let Some(list) = crate::api::window().document().and_then(|d| d.query_selector_all("canvas.screen, canvas.pairscreen, canvas.duo3d").ok()) else { return vec![] };
+    (0..list.length())
+        .filter_map(|i| list.item(i).and_then(|n| n.dyn_into::<web_sys::Element>().ok()))
+        .map(|e| e.get_bounding_client_rect())
+        .filter(|r| r.width() > 0.0 && r.height() > 0.0)
+        .map(|r| (r.left(), r.top(), r.width(), r.height()))
+        .collect()
+}
+
+/// Where a tooltip of size `(w, h)` goes for an element at `t` in a `vw` × `vh` window: on its preferred side, else
+/// another one, inside the window, never over a `screen`, over the element itself only when nothing else is free.
+pub fn place(t: (f64, f64, f64, f64), (w, h): (f64, f64), (vw, vh): (f64, f64), side: &str, screens: &[(f64, f64, f64, f64)]) -> Option<(f64, f64)> {
+    const GAP: f64 = 6.0;
+    const EDGE: f64 = 8.0;
+    let hits = |a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)| a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3;
+    let cx = |x: f64| x.max(EDGE).min((vw - EDGE - w).max(EDGE));
+    let cy = |y: f64| y.max(EDGE).min((vh - EDGE - h).max(EDGE));
+    let (tx, ty, tw, th) = t;
+    let at = |s: &str| -> Option<(f64, f64, f64, f64)> {
+        let (x, y, fits) = match s {
+            "top" => (tx + tw / 2.0 - w / 2.0, ty - GAP - h, ty - GAP - h >= EDGE),
+            "bottom" => (tx + tw / 2.0 - w / 2.0, ty + th + GAP, ty + th + GAP + h <= vh - EDGE),
+            "left" => (tx - GAP - w, ty + th / 2.0 - h / 2.0, tx - GAP - w >= EDGE),
+            _ => (tx + tw + GAP, ty + th / 2.0 - h / 2.0, tx + tw + GAP + w <= vw - EDGE),
+        };
+        fits.then(|| (cx(x), cy(y), w, h))
+    };
+    let order: &[&str] = match side {
+        "left" => &["left", "right", "top", "bottom"],
+        "right" => &["right", "left", "top", "bottom"],
+        "bottom" => &["bottom", "top", "right", "left"],
+        _ => &["top", "bottom", "right", "left"],
+    };
+    let free = |r: &(f64, f64, f64, f64)| !screens.iter().any(|s| hits(*r, *s));
+    order
+        .iter()
+        .filter_map(|s| at(s))
+        .find(|r| free(r) && !hits(*r, t))
+        .or_else(|| order.iter().filter_map(|s| at(s)).find(free))
+        .map(|r| (r.0, r.1))
+}
+
+/// The one tooltip box (Tip asks for it): measured where it can't be seen, then placed
+#[component]
+pub fn TipLayer() -> Element {
+    let req = TIP.read().clone();
+    let Some(req) = req else { return rsx! {} };
+    rsx! { TipBox { key: "{req.n}", req } }
+}
+
+#[component]
+fn TipBox(req: TipReq) -> Element {
+    let mut pos = use_signal(|| None::<(f64, f64)>);
+    let w = crate::api::window();
+    let vw = w.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1024.0);
+    let vh = w.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(768.0);
+    let (left, top, vis) = match pos() { Some((x, y)) => (format!("{x}px"), format!("{y}px"), "visible"), None => ("0px".into(), "0px".into(), "hidden") };
+    let side = req.side;
+    let at = req.at;
+    rsx! {
+        div { id: "x86sim-tip", class: "tip", role: "tooltip",
+            left, top, visibility: vis, max_width: "{(vw - 16.0).min(320.0)}px",
+            onmounted: move |e| {
+                spawn(async move {
+                    let Ok(r) = e.data().get_client_rect().await else { return };
+                    match place(at, (r.size.width, r.size.height), (vw, vh), side, &screens()) {
+                        Some(p) => pos.set(Some(p)),
+                        // nowhere free of a screen: no tooltip
+                        None => *TIP.write() = None,
+                    }
+                });
+            },
+            "{req.text}"
+        }
+    }
 }
 
 #[component]
@@ -341,9 +478,22 @@ fn folds_set(id: &str, open: bool) {
 }
 
 /// A fold of the device page's side panel (DioxusLabs' collapsible): open or closed as it was left (this browser); its
-/// body is only there while it is open
+/// body is only there while it is open. Its summary shows beside the title while closed (`always`: open too).
 #[component]
-pub fn Fold(id: &'static str, #[props(into)] title: String, #[props(default, into)] summary: String, #[props(default)] default_open: bool, onopen: Option<EventHandler<bool>>, children: Element) -> Element {
+pub fn Fold(
+    id: &'static str,
+    #[props(into)] title: String,
+    #[props(default, into)] summary: String,
+    /// the summary's tooltip
+    #[props(default, into)]
+    summary_tip: String,
+    /// the summary shows while open too (the log's line count)
+    #[props(default)]
+    always: bool,
+    #[props(default)] default_open: bool,
+    onopen: Option<EventHandler<bool>>,
+    children: Element,
+) -> Element {
     use dioxus_primitives::collapsible::{Collapsible, CollapsibleContent, CollapsibleTrigger};
     let mut open = use_signal(|| folds_get(id).unwrap_or(default_open));
     use_effect(move || {
@@ -357,8 +507,10 @@ pub fn Fold(id: &'static str, #[props(into)] title: String, #[props(default, int
             on_open_change: move |v: bool| { open.set(v); folds_set(id, v); },
             CollapsibleTrigger { class: "flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:bg-zinc-100 dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800",
                 Icon { name: "chevron-right", class: "size-4 text-zinc-500 transition-transform dark:text-zinc-400 {chev}" }
-                span { class: "flex-1", "{title}" }
-                if !open() && !summary.is_empty() { span { class: "truncate text-xs font-normal text-zinc-500 dark:text-zinc-400", "{summary}" } }
+                span { class: "shrink-0", "{title}" }
+                span { class: "min-w-0 flex-1 text-right text-xs font-normal text-zinc-500 dark:text-zinc-400", "data-fold-sum": "1",
+                    if always || !open() { Tip { text: summary_tip.clone(), class: "block truncate", "{summary}" } }
+                }
             }
             if open() { CollapsibleContent { class: "flex flex-col gap-3 px-4 pt-1 pb-4", {children} } }
         }
@@ -415,6 +567,22 @@ pub fn place_menu(menu_id: &str, x: f64, y: f64) {
     let _ = s.set_property("position", "fixed");
     let _ = s.set_property("top", &format!("{}px", y + 4.0));
     let _ = s.set_property("left", &format!("{}px", (x - 180.0).clamp(8.0, vw - 200.0)));
+}
+
+/// Shows a popover menu at a point (a right click), kept inside the window
+pub fn show_menu_at(menu_id: &str, x: f64, y: f64) {
+    let Some(doc) = crate::api::window().document() else { return };
+    let Some(m) = doc.get_element_by_id(menu_id) else { return };
+    let m: web_sys::HtmlElement = m.unchecked_into();
+    let _ = m.show_popover();
+    let w = crate::api::window();
+    let vw = w.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1200.0);
+    let vh = w.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(800.0);
+    let r = m.get_bounding_client_rect();
+    let s = m.style();
+    let _ = s.set_property("position", "fixed");
+    let _ = s.set_property("left", &format!("{}px", x.min(vw - r.width() - 8.0).max(8.0)));
+    let _ = s.set_property("top", &format!("{}px", y.min(vh - r.height() - 8.0).max(8.0)));
 }
 
 pub fn hide_menu(menu_id: &str) {

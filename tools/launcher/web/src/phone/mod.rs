@@ -210,7 +210,7 @@ pub fn PhoneView(id: String) -> Element {
     let mut tools: Vec<Element> = vec![];
     if control && !platform.is_empty() {
         match platform.as_str() {
-            "tvos" => tools.extend([hold("tv", "tv", "TV / home (F1)"), hold("volup", "volume-2", "Volume up"), hold("voldown", "volume-1", "Volume down"), hold("mute", "bell-off", "Mute"), hold("siri", "mic", "Siri"), hold("menu", "arrow-left", "Back (Esc)"), hold("playpause", "play", "Play / Pause")]),
+            "tvos" => tools.extend([hold("tv", "tv", "TV / home"), hold("volup", "volume-2", "Volume up"), hold("voldown", "volume-1", "Volume down"), hold("mute", "bell-off", "Mute"), hold("siri", "mic", "Siri"), hold("menu", "arrow-left", "Back (Esc)"), hold("playpause", "play", "Play / Pause")]),
             "watchos" | "xros" => {
                 tools.push(hold("home", "circle-dot", "Digital Crown: press"));
                 tools.push(rsx! { Tool { icon: "chevron-up", title: "Digital Crown: turn up", down: move |_| send(json!({"t": "crown", "d": -120})) } });
@@ -218,7 +218,7 @@ pub fn PhoneView(id: String) -> Element {
                 tools.push(hold("side", "lock", if platform == "xros" { "Top button" } else { "Side button" }));
             }
             _ => {
-                tools.extend([hold("home", "house", "Home (F1)"), hold("lock", "lock", "Lock: the side button (F2)"), hold("volup", "volume-2", "Volume up (F3)"), hold("voldown", "volume-1", "Volume down (F4)"), hold("siri", "mic", "Siri"), hold("action", "zap", "Action button")]);
+                tools.extend([hold("home", "house", "Home"), hold("lock", "lock", "Lock: the side button"), hold("volup", "volume-2", "Volume up"), hold("voldown", "volume-1", "Volume down"), hold("siri", "mic", "Siri"), hold("action", "zap", "Action button")]);
                 tools.push(rsx! { Tool { icon: "layout-grid", title: "App Switcher", down: move |_| send(json!({"t": "sys", "a": "app_switcher"})) } });
             }
         }
@@ -235,7 +235,7 @@ pub fn PhoneView(id: String) -> Element {
             tools.push(rsx! { Tool { icon: "hand", title: "Double tap (hand gesture)", down: move |_| send(json!({"t": "sys", "a": "double_tap"})) } });
             tools.push(rsx! { Tool { icon: "waves-horizontal", title: "Wrist flick (hand gesture)", down: move |_| send(json!({"t": "sys", "a": "wrist_flick"})) } });
         }
-        tools.push(rsx! { Tool { icon: "keyboard", title: "Type text into the device (Ctrl+V pastes)", down: move |_| paste.set(true) } });
+        tools.push(rsx! { Tool { icon: "keyboard", title: "Type text into the device", down: move |_| paste.set(true) } });
     }
     tools.push(rsx! { div { class: "my-1 h-px w-6 bg-zinc-200 dark:bg-zinc-800" } });
     if owner {
@@ -248,8 +248,8 @@ pub fn PhoneView(id: String) -> Element {
     tools.push(rsx! { Tool { icon: rec_icon, on: rec(), title: "Record the screen to a video file", down: move |_| if let Some(e) = engine.peek().clone() { e.act("toggleRec") } } });
     let shot = api::with_token(&api::phone_path(&pid, "screenshot.png"));
     let marks = api::with_token(&format!("{}?marks=all", api::phone_path(&pid, "screenshot.png")));
-    tools.push(rsx! { Tip { text: "Screenshot (PNG)", side: "left", a { class: "btn ghost icon-sm text-zinc-500 dark:text-zinc-400", href: "{shot}", download: "", "aria-label": "Screenshot (PNG)", Icon { name: "camera" } } } });
-    tools.push(rsx! { Tip { text: "Screenshot with every element's @ref", side: "left", a { class: "btn ghost icon-sm text-zinc-500 dark:text-zinc-400", href: "{marks}", download: "", "aria-label": "Screenshot with marks", Icon { name: "scan-text" } } } });
+    tools.push(rsx! { Tip { text: "Screenshot (PNG)", side: "right", a { class: "btn ghost icon-sm text-zinc-500 dark:text-zinc-400", href: "{shot}", download: "", "aria-label": "Screenshot (PNG)", Icon { name: "camera" } } } });
+    tools.push(rsx! { Tip { text: "Screenshot with every element's @ref", side: "right", a { class: "btn ghost icon-sm text-zinc-500 dark:text-zinc-400", href: "{marks}", download: "", "aria-label": "Screenshot with marks", Icon { name: "scan-text" } } } });
     let screen_cls = if control { "screen" } else { "screen readonly" };
     let tabindex = if control { "0" } else { "-1" };
     let ax = view.ax.read().clone();
@@ -307,7 +307,7 @@ fn layer_pt(e: &PointerEvent) -> (f64, f64) {
 fn Tool(icon: &'static str, title: &'static str, down: EventHandler<()>, up: Option<EventHandler<()>>, #[props(default)] on: bool) -> Element {
     let cls = if on { "btn ghost icon-sm on" } else { "btn ghost icon-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-50" };
     rsx! {
-        Tip { text: title, side: "left",
+        Tip { text: title, side: "right",
             if let Some(up) = up {
                 button { class: cls, r#type: "button", "aria-label": title,
                     onpointerdown: move |e| { e.prevent_default(); down.call(()) },

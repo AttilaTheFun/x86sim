@@ -127,8 +127,8 @@ class Engine {
     }
     const info = { ...this.phoneInfo, ...this.info };
     const scr = info?.screen;
-    const w = this.fw || (scr && scr[0]), hh = this.fh || (scr && scr[1]);
-    if (!w) return;
+    // before the first frame and without the device's size (an off device): a phone's shape, fitted all the same
+    const w = this.fw || (scr && scr[0]) || 390, hh = this.fh || (scr && scr[1]) || 844;
     const r = stage.getBoundingClientRect(), m = innerWidth <= 760 ? 28 : 64;
     const pw = pv && pv.el.offsetWidth ? pv.el.offsetWidth + 14 : 0;
     let s = Math.min((r.width - m - (tw ? tw + 14 : 0) - pw) / w, (r.height - m) / hh);

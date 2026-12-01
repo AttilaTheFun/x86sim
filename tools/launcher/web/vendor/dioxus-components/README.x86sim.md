@@ -10,3 +10,4 @@ Changes for x86Sim:
   popover, and the date picker and calendar, which use the popover). Its `asset!()` bakes the absolute path of its source file into the WebAssembly, so the page's bytes would
   depend on where cargo keeps the sources, and CI's `build/web.sh --check` couldn't match the committed build. The
   hub uses native dialogs and popovers anyway: these components run `document::eval`, which the page's CSP refuses.
+- `[lints.rust]` allows dead code and deprecations: with those components left out, some helpers go unused.

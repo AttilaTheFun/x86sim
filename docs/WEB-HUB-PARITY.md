@@ -14,8 +14,8 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | main.rs | Sidebar: Devices, Versions, Pre-translate, Settings, Setup, Develop | missing (Devices and one phone only) | has: sidebar with the same six pages |
 | main.rs | Running summary in the sidebar (n running · memory) | partial (page header) | has |
 | main.rs | Toasts | has | has |
-| main.rs | `?` key overlay | missing | has |
-| main.rs | Keys 1–6 (pages), n (add device), `?` (keys), q (quit) | missing | has 1–6, n, ?; q dropped (closing the window is the window manager's; the hub keeps running) |
+| main.rs | `?` key overlay | missing | dropped (user decision: the hub has no keys of its own) |
+| main.rs | Keys 1–6 (pages), n (add device), `?` (keys), q (quit) | missing | dropped (user decision): pages are the sidebar's links; keyboard input goes to the device and the browser |
 | main.rs | Quit confirm while devices run / work runs | missing | dropped: the hub is a service, phones keep running |
 | main.rs | `X86SIM_LAUNCHER_VIEW` / `X86SIM_LAUNCHER_OPEN` (start on a page, open folds) | missing | has: `x86sim open [page|phone]` and URL hash |
 | main.rs | First boot stall: restart once | missing | has (server side while the hub is in use, `bootwatch` record shared) |
@@ -34,7 +34,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | Add device: model, version, name; download a missing version from the dialog | missing | has |
 | Live previews off / card size (hub settings) | missing | has |
 | Open a device when it starts (hub setting) | missing | has |
-| Keyboard cursor (h/j/k/l, Enter, s, r, o, F2, Delete) | missing | has arrows/hjkl, Enter, s, r, F2, Delete; o is the card menu's Open in own window |
+| Keyboard cursor (h/j/k/l, Enter, s, r, o, F2, Delete) | missing | dropped (user decision: no hub keys); the card menu has each action |
 | "Settings changed: restart to apply" badge | partial (phone page) | has |
 | Downloading / waiting-for-download state on a card | missing | has |
 
@@ -54,7 +54,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | Sound, volume, microphone | has (browser only) | has |
 | Overview tiles (memory, CPU, up for, GPU helper, buffers) | has | has |
 | Features (presets, per feature, restart to apply) | has | has |
-| Logs (sources, filter, pause, copy, save, clear) | has | has |
+| Logs (sources, filter, pause, copy, save, clear) | has | has; one line per entry (time · process · text), its full text on hover, process and level colours, text selection, a click picks a line and Shift+click a range, a right click copies the line / picked lines / selection / all, the end followed only while it shows, the line count beside the title, no time column in a narrow window |
 | Performance (processes) | has | has |
 | CPU profile 5 s | has | has |
 | Simulate (appearance, text size, contrast, keyboard, fidelity) | has | has |
@@ -127,11 +127,17 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | Live setup log, cancel | missing | has |
 | Copy command | missing | has |
 
+## Tooltips
+
+| Feature | Before | After |
+|---|---|---|
+| Hover help on every control | egui tooltips (beside the pointer, inside the window) | Tip components and one tooltip layer: preferred side, else another; inside the window, wrapping to fit; never over a device screen; over its own element only when nothing else is free; the screen's tool column opens away from the screen; tested by hovering every tooltip at 1280, 800 and 390 px wide |
+
 ## Pool (pool.rs)
 
 | Feature | Before | After |
 |---|---|---|
-| Pools list: devices, held / free, add, start / stop, release, watches | missing | has |
+| Pools list: devices, held / free, add, start / stop, release, watches | missing | has, at the top of Devices: one Pools section, each pool a group under its name, then the running devices in no pool (state, Open, Stop) |
 | Drop an .app/.ipa/.xcarchive to install | missing | has: drop a file on a running device's card (streamed upload), or Advanced › Install an app (a file, or a path on this machine for an .app folder) |
 
 ## Opening the app

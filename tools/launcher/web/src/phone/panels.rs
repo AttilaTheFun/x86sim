@@ -213,7 +213,7 @@ fn PairFold(phone: Phone) -> Element {
                     let (i1, i2, i3) = (pr.id.clone(), pr.id.clone(), pr.id.clone());
                     rsx! {
                         div { key: "{pr.id}", class: "flex flex-wrap items-center gap-2 text-sm",
-                            if let Some(peer) = pr.peer.clone() { a { href: "#/phone/{api::enc(&peer)}", class: "min-w-0 flex-1 truncate font-medium hover:underline", title: "{pr.id}", "{pr.peer_name}" } } else { span { class: "flex-1 text-zinc-500 dark:text-zinc-400", "{pr.peer_name}" } }
+                            if let Some(peer) = pr.peer.clone() { Tip { text: pr.id.clone(), class: "min-w-0 flex-1 truncate", a { href: "#/phone/{api::enc(&peer)}", class: "font-medium hover:underline", "{pr.peer_name}" } } } else { span { class: "flex-1 text-zinc-500 dark:text-zinc-400", "{pr.peer_name}" } }
                             Badge { tone: if pr.active { "success" } else { "secondary" }, tip: if pr.active { "The iPhone's active pair" } else { "Not the iPhone's active pair" }, if pr.active { "Active" } else { "Inactive" } }
                             if !pr.active { button { class: "btn outline xs", onclick: move |_| a("pair_activate", json!({"pair": i1})), "Make active" } }
                             Tip { text: "Start and stop both devices together", label { class: "flex items-center gap-1.5 text-xs", input { class: "check", r#type: "checkbox", checked: pr.together, onchange: move |e| b("pair_set", json!({"pair": i2, "together": e.checked()})) } "Together" } }
@@ -251,7 +251,7 @@ fn Features() -> Element {
     let summary = if fv.is_null() { String::new() } else if off.is_empty() { name.to_string() } else { format!("{name} · {} off", off.len()) };
     let saving: f64 = list.iter().filter(|x| x["enabled"] != true && x["default"] == true).filter_map(|x| x["cost_mb"].as_f64()).sum();
     rsx! {
-        Fold { id: "features", title: "Features", summary,
+        Fold { id: "features", title: "Features", summary, summary_tip: if off.is_empty() { String::new() } else { format!("Off: {}", off.join(", ")) },
             if fv.is_null() { Busy { text: "Reading…" } } else {
                 Seg { items: seg_items(&[("full", "Full"), ("lean", "Lean"), ("minimal", "Minimal")]), value: fv["preset"].as_str().unwrap_or("").to_string(), label: "Feature set", onchange: move |p: String| set(json!({"preset": p})) }
                 div { class: "flex flex-col gap-1",
@@ -310,11 +310,23 @@ const GROUPS: [&str; 5] = ["System", "Translator", "Boot", "Graphics", "Memory"]
 #[component]
 fn Logs() -> Element {
     let mut open = use_signal(|| false);
-    rsx! { Fold { id: "logs", title: "Logs", onopen: move |o| open.set(o), if open() { LogsBody {} } } }
+    let count = use_signal(|| 0usize);
+    let sum = if open() && count() > 0 { format!("{} lines", count()) } else { String::new() };
+    rsx! { Fold { id: "logs", title: "Logs", summary: sum, always: true, onopen: move |o| open.set(o), if open() { LogsBody { count } } } }
+}
+
+/// A log line as copied or saved: its process, then the line
+fn log_text(l: &Value) -> String {
+    format!("{}: {}", l["source"].as_str().unwrap_or(""), l["text"].as_str().unwrap_or(""))
+}
+
+/// The text the user selected with the mouse, if any
+fn selected_text() -> String {
+    api::window().get_selection().ok().flatten().and_then(|s| s.to_string().as_string()).unwrap_or_default()
 }
 
 #[component]
-fn LogsBody() -> Element {
+fn LogsBody(count: Signal<usize>) -> Element {
     let v = view();
     let mut lines = use_signal(Vec::<Value>::new);
     let mut group = use_signal(String::new);
@@ -324,6 +336,12 @@ fn LogsBody() -> Element {
     let mut groups = use_signal(Vec::<String>::new);
     let mut msg = use_signal(|| "Reading…".to_string());
     let mut gen = use_signal(|| 0u64);
+    // picked lines (by number): a click picks one, Shift+click a range from the first picked
+    let mut picked = use_signal(|| None::<(u64, u64)>);
+    // the line the context menu is for
+    let mut menu_for = use_signal(|| None::<u64>);
+    let mut count = count;
+    use_effect(move || count.set(lines.read().len()));
     // the filter applies a moment after typing stops
     use_effect(move || {
         let t = q();
@@ -333,6 +351,7 @@ fn LogsBody() -> Element {
         let (_g, _q) = (group(), qq());
         *gen.write() += 1;
         lines.set(vec![]);
+        picked.set(None);
         msg.set("Reading…".into());
     });
     use_future(move || async move {
@@ -346,11 +365,13 @@ fn LogsBody() -> Element {
                 match api::get_json(&url).await {
                     Ok(r) if *gen.peek() == my_gen => {
                         let n = r["last"].as_u64().unwrap_or(0);
+                        // a restart numbers its lines from 1 again
                         if n < last { last = 0; lines.set(vec![]); continue; }
                         last = n;
                         groups.set(r["groups"].as_array().cloned().unwrap_or_default().iter().filter_map(|g| g.as_str().map(String::from)).collect());
                         let new = r["lines"].as_array().cloned().unwrap_or_default();
                         if !new.is_empty() {
+                            // follow the end only while it shows (scrolled up: stay there)
                             let stick = super::el("dv-logbox").map(|b| b.scroll_height() - b.scroll_top() - b.client_height() < 40).unwrap_or(true);
                             let mut l = lines.write();
                             l.extend(new);
@@ -369,37 +390,85 @@ fn LogsBody() -> Element {
             gloo_timers::future::TimeoutFuture::new(1000).await;
         }
     });
-    let text = move || lines.read().iter().map(|l| format!("{}: {}", l["source"].as_str().unwrap_or(""), l["text"].as_str().unwrap_or(""))).collect::<Vec<_>>().join("\n");
-    let t2 = text.clone();
+    let shown = move || lines.read().iter().map(log_text).collect::<Vec<_>>().join("\n");
+    let picked_text = move || {
+        let Some((a, b)) = picked() else { return String::new() };
+        let (a, b) = (a.min(b), a.max(b));
+        lines.read().iter().filter(|l| l["n"].as_u64().is_some_and(|n| n >= a && n <= b)).map(log_text).collect::<Vec<_>>().join("\n")
+    };
+    let (s1, s2) = (shown, shown);
     let mut items = vec![PickItem::new("", "All logs")];
     items.extend(GROUPS.iter().map(|g| PickItem { value: g.to_string(), label: g.to_string(), disabled: !groups.read().iter().any(|x| x == g) && group() != *g, ..Default::default() }));
+    let n_shown = lines.read().len();
+    // the time column only when a line shown has a time (most services' lines carry none)
+    let timed = lines.read().iter().any(|l| l["time"].as_str().is_some_and(|t| !t.is_empty()));
+    let cols = if timed { "grid-cols-[58px_96px_minmax(0,1fr)] max-[760px]:grid-cols-[72px_minmax(0,1fr)]" } else { "grid-cols-[96px_minmax(0,1fr)]" };
+    let sel = picked().map(|(a, b)| (a.min(b), a.max(b)));
+    let menu_line = menu_for().and_then(|n| lines.read().iter().find(|l| l["n"].as_u64() == Some(n)).cloned());
     rsx! {
         div { class: "flex flex-wrap items-center gap-1.5",
-            Tip { text: "Show only lines with this text, or from this process", class: "min-w-0 flex-1", input { class: "input sm", placeholder: "Filter text or process", "aria-label": "Filter logs", value: "{q}", oninput: move |e| q.set(e.value()) } }
-            Pick { items, value: group(), label: "Which logs", class: "min-w-28", onchange: move |g| group.set(g) }
+            Tip { text: "Show only lines with this text, or from this process", class: "min-w-0 flex-1", input { class: "input sm", r#type: "search", placeholder: "Filter text or process", "aria-label": "Filter logs", value: "{q}", oninput: move |e| q.set(e.value()) } }
+            Tip { text: "Which logs · System: each system service and app · Translator: the ARM translator, per process · Boot: starting the device · Graphics: the GPU helper · Memory: memory clean-up",
+                Pick { items, value: group(), label: "Which logs", class: "min-w-28", onchange: move |g| group.set(g) }
+            }
         }
         div { class: "flex flex-wrap gap-1.5",
             Tip { text: if paused() { "Follow new lines again" } else { "Stop following new lines" }, button { class: if paused() { "btn xs" } else { "btn outline xs" }, onclick: move |_| paused.set(!paused()), if paused() { "Follow" } else { "Pause" } } }
-            Tip { text: "Copy the lines shown", button { class: "btn outline xs", onclick: move |_| copy(text()), "Copy" } }
-            Tip { text: "Save the lines shown as a text file", button { class: "btn outline xs", onclick: move |_| { let name = v.hello.peek()["name"].as_str().unwrap_or("device").to_string(); api::save_text(&format!("x86Sim logs {name} {}.txt", fmt::stamp()), &(t2() + "\n")); }, "Save" } }
-            Tip { text: "Clear the lines shown here (the log files stay)", button { class: "btn outline xs", onclick: move |_| { lines.set(vec![]); msg.set("Nothing new yet".into()); }, "Clear" } }
+            Tip { text: "Copy the lines shown · picked lines: right-click", button { class: "btn outline xs", onclick: move |_| copy(s1()), "Copy" } }
+            Tip { text: "Save the lines shown as a text file", button { class: "btn outline xs", onclick: move |_| { let name = v.hello.peek()["name"].as_str().unwrap_or("device").to_string(); api::save_text(&format!("x86Sim logs {name} {}.txt", fmt::stamp()), &(s2() + "\n")); }, "Save" } }
+            Tip { text: "Clear the lines shown here (the log files stay)", button { class: "btn outline xs", onclick: move |_| { lines.set(vec![]); picked.set(None); msg.set("Nothing new yet".into()); }, "Clear" } }
         }
-        div { id: "dv-logbox", role: "log", class: "h-72 overflow-auto rounded-lg border bg-zinc-100/40 dark:bg-zinc-800/40 p-2 font-mono text-[11px] leading-snug",
-            if lines.read().is_empty() { div { class: "text-zinc-500 dark:text-zinc-400", "{msg}" } }
+        div { id: "dv-logbox", role: "log", "aria-label": "Log lines",
+            class: "h-80 overflow-auto overscroll-contain rounded-lg border bg-zinc-50 py-1 font-mono text-[11px] leading-[18px] select-text dark:bg-zinc-900/60",
+            if lines.read().is_empty() { div { class: "px-2.5 py-1 text-zinc-500 dark:text-zinc-400", "{msg}" } }
             for l in lines.read().iter() {
                 {
                     let t = l["text"].as_str().unwrap_or("").to_string();
                     let low = t.to_lowercase();
                     let c = if ["error", "fail", "crash"].iter().any(|w| low.contains(w)) { "text-red-700 dark:text-red-400" } else if low.contains("warn") { "text-amber-700 dark:text-amber-400" } else { "" };
+                    let n = l["n"].as_u64().unwrap_or(0);
+                    let on = sel.is_some_and(|(a, b)| n >= a && n <= b);
+                    let bg = if on { "bg-blue-100 dark:bg-blue-950" } else { "hover:bg-zinc-200/60 dark:hover:bg-zinc-800" };
                     rsx! {
-                        div { key: "{l[\"n\"]}", class: "flex gap-2", title: "{l[\"source\"].as_str().unwrap_or(\"\")} · {l[\"group\"].as_str().unwrap_or(\"\")}",
-                            span { class: "shrink-0 text-zinc-500 dark:text-zinc-400", "{l[\"time\"].as_str().unwrap_or(\"\")}" }
-                            span { class: "shrink-0 text-blue-700 dark:text-blue-400", "{l[\"source\"].as_str().unwrap_or(\"\")}" }
-                            span { class: "min-w-0 break-words {c}", "{t}" }
+                        div { key: "{n}", class: "ll grid {cols} gap-x-2 px-2.5 whitespace-nowrap {bg}",
+                            "data-n": "{n}", "data-picked": "{on}",
+                            // Shift+click picks a range of lines rather than stretching a text selection
+                            onmousedown: move |e: MouseEvent| if e.modifiers().shift() { e.prevent_default(); },
+                            onclick: move |e: MouseEvent| {
+                                let shift = e.modifiers().shift();
+                                // a drag that selected text picks nothing
+                                if !shift && !selected_text().is_empty() { return; }
+                                picked.set(match picked() {
+                                    Some((a, _)) if shift => Some((a, n)),
+                                    Some((a, b)) if a == n && b == n => None,
+                                    _ => Some((n, n)),
+                                });
+                            },
+                            oncontextmenu: move |e: MouseEvent| {
+                                e.prevent_default();
+                                menu_for.set(Some(n));
+                                let p = e.client_coordinates();
+                                spawn(async move { gloo_timers::future::TimeoutFuture::new(0).await; show_menu_at("dv-logmenu", p.x, p.y); });
+                            },
+                            if timed { span { class: "lt overflow-hidden text-zinc-500 max-[760px]:hidden dark:text-zinc-400", "{l[\"time\"].as_str().unwrap_or(\"\")}" } }
+                            span { class: "ls overflow-hidden text-ellipsis text-cyan-700 dark:text-cyan-400", "{l[\"source\"].as_str().unwrap_or(\"\")}" }
+                            span { class: "lm min-w-0 overflow-hidden text-ellipsis [overflow-wrap:anywhere] {c}", "{t}" }
                         }
                     }
                 }
             }
+        }
+        div { id: "dv-logmenu", class: "menu", popover: "auto",
+            if let Some(l) = menu_line.clone() {
+                button { r#type: "button", onclick: move |_| { copy(log_text(&l)); hide_menu("dv-logmenu"); }, "Copy this line" }
+            }
+            if sel.is_some() {
+                button { r#type: "button", onclick: move |_| { copy(picked_text()); hide_menu("dv-logmenu"); }, "Copy the picked lines" }
+            }
+            if !selected_text().is_empty() {
+                button { r#type: "button", onclick: move |_| { copy(selected_text()); hide_menu("dv-logmenu"); }, "Copy the selected text" }
+            }
+            button { r#type: "button", onclick: move |_| { copy(shown()); hide_menu("dv-logmenu"); }, "Copy all {n_shown} lines shown" }
         }
     }
 }
@@ -484,7 +553,7 @@ fn NetBody() -> Element {
     rsx! {
         for c in m["captures"].as_array().cloned().unwrap_or_default() {
             { let a = c["app"].as_str().unwrap_or("").to_string(); let a2 = a.clone(); rsx! {
-                div { key: "{a}", class: "flex items-center gap-2 text-sm", span { class: "flex-1 truncate", title: "{a}", "{name_of(&a)}" }
+                div { key: "{a}", class: "flex items-center gap-2 text-sm", Tip { text: a.clone(), class: "flex-1 truncate", "{name_of(&a)}" }
                     Tip { text: "Capture off for this app", button { class: "btn outline xs", onclick: move |_| capture(a2.clone(), false, false), "Stop" } } }
             } }
         }
@@ -517,11 +586,11 @@ fn NetBody() -> Element {
                     let i2 = id.clone();
                     let mut sh = show.clone();
                     rsx! {
-                        div { key: "{id}", role: "listitem", title: "{e[\"line\"].as_str().unwrap_or(\"\")}", class: if on { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 bg-zinc-100 dark:bg-zinc-800 px-2 py-1" } else { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800" },
+                        div { key: "{id}", role: "listitem", class: if on { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 bg-zinc-100 dark:bg-zinc-800 px-2 py-1" } else { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800" },
                             onclick: move |_| sh(i2.clone()),
                             span { class: sc, "{st}" }
                             span { "{e[\"method\"].as_str().unwrap_or(\"\")}" }
-                            span { class: "truncate", "{mock}{e[\"url\"].as_str().unwrap_or(\"\")}" }
+                            Tip { text: e["line"].as_str().unwrap_or("").to_string(), class: "truncate", "{mock}{e[\"url\"].as_str().unwrap_or(\"\")}" }
                             span { class: "text-right text-zinc-500 dark:text-zinc-400", "{dur}" }
                         }
                     }
@@ -777,7 +846,7 @@ fn WebPanel() -> Element {
         for p in pages().unwrap_or_default() {
             div { key: "{p[\"href\"]}", class: "flex items-center gap-2 text-xs",
                 a { class: "btn outline xs", href: "{p[\"href\"].as_str().unwrap_or(\"\")}", target: "_blank", rel: "noopener", "Inspect" }
-                span { class: "truncate", title: "{p[\"url\"].as_str().unwrap_or(\"\")}", "{p[\"title\"].as_str().filter(|t| !t.is_empty()).unwrap_or(\"(untitled)\")} · {p[\"app\"].as_str().unwrap_or(\"\")}" }
+                Tip { text: p["url"].as_str().unwrap_or("").to_string(), class: "truncate", "{p[\"title\"].as_str().filter(|t| !t.is_empty()).unwrap_or(\"(untitled)\")} · {p[\"app\"].as_str().unwrap_or(\"\")}" }
             }
         }
     }
@@ -810,8 +879,8 @@ fn Perf() -> Element {
                     let c = p["cpu_pct"].as_f64().unwrap_or(0.0);
                     let w = format!("{:.1}%", (m / max * 100.0).max(3.0));
                     rsx! {
-                        div { key: "{p[\"pid\"]}", class: row, title: "{p[\"name\"].as_str().unwrap_or(\"\")} · pid {p[\"pid\"]}",
-                            span { class: "truncate", "{p[\"name\"].as_str().unwrap_or(\"\")}" }
+                        div { key: "{p[\"pid\"]}", class: row,
+                            Tip { text: format!("{} · pid {}", p["name"].as_str().unwrap_or(""), p["pid"]), class: "truncate", "{p[\"name\"].as_str().unwrap_or(\"\")}" }
                             span { class: "h-1 rounded bg-zinc-100 dark:bg-zinc-800", span { class: "block h-1 rounded bg-zinc-900/70 dark:bg-zinc-50/70", width: "{w}" } }
                             span { class: "text-right tabular-nums", "{m.round()} MB" }
                             span { class: if c > 50.0 { "text-right tabular-nums text-amber-700 dark:text-amber-400" } else { "text-right tabular-nums" }, "{c.round()}%" }
@@ -821,8 +890,8 @@ fn Perf() -> Element {
             }
             if n > procs.len() { span { class: "pt-1 text-zinc-500 dark:text-zinc-400", "and {n - procs.len()} smaller ones" } }
             if d["gpu"].is_object() {
-                div { class: "{row} border-t pt-1", title: "Metal on Vulkan, outside this device's memory · pid {d[\"gpu\"][\"pid\"]}",
-                    span { class: "truncate", "{gpu_line}" }
+                div { class: "{row} border-t pt-1",
+                    Tip { text: format!("Metal on Vulkan, outside this device's memory · pid {}", d["gpu"]["pid"]), class: "truncate", "{gpu_line}" }
                     span {}
                     span { class: "text-right tabular-nums", "{d[\"gpu\"][\"memory_mb\"].as_f64().unwrap_or(0.0).round()} MB" }
                     span { class: "text-right tabular-nums", "{d[\"gpu\"][\"cpu_pct\"].as_f64().unwrap_or(0.0).round()}%" }
