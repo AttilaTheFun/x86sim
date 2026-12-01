@@ -933,9 +933,14 @@ class Writer:
                 ln = max(0, int(f.get("line") or 1) - 1)
                 doc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
                         url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(f["file"]), ln, ln)))
-            # (Xcode 27.2's has no producingTarget)
-            self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
-                                 documentLocationInCreatingWorkspace=doc, testCaseName=S(symbol)))
+            # (Xcode 27.2's has no producingTarget; one per test, message and place: a failure repeated by
+            # repetitions, retries, relaunches or test plan configurations is listed once)
+            seen = self.__dict__.setdefault("_issue_keys", set())
+            ikey = (symbol, msg, f.get("file"), f.get("line"))
+            if ikey not in seen:
+                seen.add(ikey)
+                self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
+                                     documentLocationInCreatingWorkspace=doc, testCaseName=S(symbol)))
         skip = None
         if status == "Skipped":
             m = t.get("skip_message")
@@ -1166,14 +1171,23 @@ class Writer:
 
     def log_node(self, n, res):
         msgs = []
+        first = None
         for m in n.get("messages") or []:
             loc = None
             if m.get("file"):
                 ln = max(0, int(m.get("line") or 1) - 1)
-                loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
-                        url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(m["file"]), ln, ln)))
+                url = "file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(m["file"]), ln, ln)
+                first = first or url
+                loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(url))
             msgs.append(O("ActivityLogMessage", type=S(m["type"]), title=S(m["title"]), shortTitle=S(m["title"]),
                           location=loc, annotations=[]))
+        # Xcode 27.2: a test case's section has a location once an earlier run of the same test (a repetition, a
+        # retry, a relaunch, another test plan configuration) failed somewhere: that failure's location
+        learned = self.__dict__.setdefault("_learned", {})
+        key = (n.get("suite"), n.get("test")) if n["kind"] != "suite" else None
+        known = learned.get(key) if key else None
+        if key and first and key not in learned:
+            learned[key] = first
         f = dict(domainType=S("com.apple.dt.IDE.UnitTestLogSection"), title=S(n["title"]), startTime=T(n["start"]),
                  duration=D(n["duration"]), result=S(res), subsections=[self.log_node(c, res) for c in n["children"]],
                  messages=msgs, attachments=[], emittedOutput=S(n["output"]), summary=S(n["summary"]),
@@ -1182,6 +1196,8 @@ class Writer:
             f["testsPassedString"] = S(n["passed_string"])
         else:
             f["testName"] = S(n["test"])
+            if known:
+                f["location"] = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(known))
         return O("ActivityLogUnitTestSection", **f)
 
     @staticmethod
