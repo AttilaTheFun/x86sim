@@ -43,8 +43,8 @@ Its pages:
 - **Develop**: the app toolchain (see [Building and shipping apps](BUILDING-APPS.md)): what is installed, and
   install / repair for each piece.
 
-The Devices page starts with Pools: each device pool (see [Device pool](#device-pool)) and the running devices in
-none, each with its state, Open and Stop.
+The Devices page starts with Pools: each device pool (see [Device pool](#device-pool)), then Standalone, the running
+devices in no pool, each with its state, memory, CPU, GPU, Open and Stop. The cards below are the devices that are off.
 
 The hub has no keyboard shortcuts of its own: the keyboard goes to the device's screen once you click it, and
 otherwise to the browser (Tab, Enter, Esc in dialogs). Closing the window leaves running devices (and the hub)
