@@ -40,7 +40,7 @@ int main(void) {
 		if (!strncmp(line, "win ", 4)) {
 			unsigned long id;
 			if (sscanf(line + 4, "%lx %d %d %d %d", &id, &x, &y, &w, &h) != 5) { puts("error"); continue; }
-			win = id;
+			win = id ? id : DefaultRootWindow(d);  /* 0: the root window */
 			if (img) { XShmDetach(d, &shm); XDestroyImage(img); shmdt(shm.shmaddr); }
 			XWindowAttributes a;
 			XGetWindowAttributes(d, win, &a);
@@ -66,7 +66,7 @@ int main(void) {
 				// changed: more than a few pixels differ (a cursor blink or dither won't count)
 				size_t diff = 0;
 				for (size_t i = 0; i < n; i += 4)
-					if (abs((int)img->data[i] - base[i]) + abs((int)img->data[i + 1] - base[i + 1]) + abs((int)img->data[i + 2] - base[i + 2]) > 48) diff++;
+					if (abs((int)(uint8_t)img->data[i] - base[i]) + abs((int)(uint8_t)img->data[i + 1] - base[i + 1]) + abs((int)(uint8_t)img->data[i + 2] - base[i + 2]) > 48) diff++;
 				if (diff > 20) { printf("changed %.0f\n", now_us() - t0); found = 1; break; }
 				usleep(500);
 			}
@@ -83,19 +83,38 @@ int main(void) {
 			}
 			printf("frames %d\n", frames);
 		} else if (!strncmp(line, "bbox", 4) && img) {
+			// the device screen: where most of the changed pixels are. Rows and columns with few changed pixels (a
+			// panel's numbers, a log line, a cursor) are left out: each must have a quarter of the busiest one's count.
 			XShmGetImage(d, win, img, x, y, AllPlanes);
-			int x0 = w, y0 = h, x1 = -1, y1 = -1;
+			int *rows = calloc(h, sizeof *rows), *cols = calloc(w, sizeof *cols), rmax = 0, cmax = 0;
 			for (int yy = 0; yy < h; yy++)
 				for (int xx = 0; xx < w; xx++) {
 					size_t i = (size_t)yy * img->bytes_per_line + xx * 4;
-					if (abs((int)img->data[i] - base[i]) + abs((int)img->data[i + 1] - base[i + 1]) + abs((int)img->data[i + 2] - base[i + 2]) > 48) {
-						if (xx < x0) x0 = xx;
-						if (yy < y0) y0 = yy;
-						if (xx > x1) x1 = xx;
-						if (yy > y1) y1 = yy;
-					}
+					if (abs((int)(uint8_t)img->data[i] - base[i]) + abs((int)(uint8_t)img->data[i + 1] - base[i + 1]) + abs((int)(uint8_t)img->data[i + 2] - base[i + 2]) > 48) { rows[yy]++; cols[xx]++; }
 				}
-			if (x1 < 0) puts("bbox none"); else printf("bbox %d %d %d %d\n", x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+			for (int yy = 0; yy < h; yy++) if (rows[yy] > rmax) rmax = rows[yy];
+			for (int xx = 0; xx < w; xx++) if (cols[xx] > cmax) cmax = cols[xx];
+			int x0 = -1, y0 = -1, x1 = -1, y1 = -1;
+			for (int yy = 0; yy < h; yy++) if (rmax && rows[yy] * 4 >= rmax) { if (y0 < 0) y0 = yy; y1 = yy; }
+			for (int xx = 0; xx < w; xx++) if (cmax && cols[xx] * 4 >= cmax) { if (x0 < 0) x0 = xx; x1 = xx; }
+			free(rows); free(cols);
+			if (x1 < 0 || y1 < 0) puts("bbox none"); else printf("bbox %d %d %d %d\n", x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+		} else if (!strncmp(line, "dump ", 5) && img) {
+			// the base and the current picture as PPM files (PREFIX-base.ppm, PREFIX-now.ppm), to see what changes
+			char path[600], *pre = line + 5;
+			pre[strcspn(pre, "\n")] = 0;
+			XShmGetImage(d, win, img, x, y, AllPlanes);
+			for (int k = 0; k < 2; k++) {
+				snprintf(path, sizeof path, "%s-%s.ppm", pre, k ? "now" : "base");
+				FILE *f = fopen(path, "wb");
+				if (!f) continue;
+				fprintf(f, "P6 %d %d 255\n", w, h);
+				const char *src = k ? img->data : (const char *)base;
+				for (int yy = 0; yy < h; yy++)
+					for (int xx = 0; xx < w; xx++) { const unsigned char *px = (const unsigned char *)src + (size_t)yy * img->bytes_per_line + xx * 4; fputc(px[2], f); fputc(px[1], f); fputc(px[0], f); }
+				fclose(f);
+			}
+			puts("ok");
 		} else puts("error");
 	}
 	return 0;

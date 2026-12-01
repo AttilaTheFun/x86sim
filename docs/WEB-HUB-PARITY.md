@@ -157,3 +157,19 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | Node | none, at build or run time (the React page and its npm tree are gone) |
 | Size | hub_bg.wasm 2.3 MB (0.6 MB gzip, as served), hub.js 86 KB, app.css 58 KB |
 | CSP | `script-src 'self' 'wasm-unsafe-eval'; style-src 'self'`: no inline script or style |
+
+## Latency: the old desktop viewer and the web viewer
+
+`tests/hub-latency/measure.mjs` on the same phone (device-a64-ram2, iPhone 17, iOS 27.2), each viewer in its own
+Xvfb with an X11 probe timing the first changed pixels of the device screen. Input goes in through the hub's socket for
+both, so the numbers compare the picture path. Four rounds of 15, viewers in alternating order, on a shared host
+(load 14–16 on 16 CPUs). Medians per round, in ms:
+
+| | drag to pixel | key to pixel | frames/s while dragging |
+|---|---|---|---|
+| old desktop GUI (egui, raw frame ring) | 64, 92, 62, 53 (mean 68) | 45, 29, 76, 40 (mean 48) | 38, 21, 32, 30 |
+| web viewer (H.264, WebCodecs, desynchronized canvas) | 60, 100, 77, 77 (mean 79) | 36, 53, 43, 46 (mean 45) | 46, 44, 22, 34 |
+
+Keys are even, and the web viewer shows more frames. Drag is about 10 ms slower on the median, which is inside the
+round-to-round spread (±20 ms). The difference is the server's H.264 encode, which the egui window skipped by reading
+the frame ring directly. In the page, a frame is drawn about 0.5 ms after it arrives (window.__x86simLat).

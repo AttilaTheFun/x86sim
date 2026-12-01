@@ -14,7 +14,7 @@
 // The device must be on its home screen and unlocked; nothing else should drive it meanwhile. Kill-by-pid only.
 import { spawn, execFileSync } from "node:child_process";
 import { createInterface } from "node:readline";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -32,7 +32,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const work = arg("--work", join(homedir(), "scratch", "hub-latency"));
 mkdirSync(work, { recursive: true });
 const xprobe = join(work, "xprobe");
-if (!existsSync(xprobe)) execFileSync("cc", ["-O2", "-o", xprobe, join(here, "xprobe.c"), "-lX11", "-lXext"]);
+if (!existsSync(xprobe) || statSync(xprobe).mtimeMs < statSync(join(here, "xprobe.c")).mtimeMs) execFileSync("cc", ["-O2", "-o", xprobe, join(here, "xprobe.c"), "-lX11", "-lXext"]);
 const browser = [process.env.X86SIM_BROWSER, "/usr/bin/chromium", "/usr/bin/google-chrome-stable", "/usr/bin/google-chrome"].find((p) => p && existsSync(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const procs = [];
@@ -54,7 +54,7 @@ const lines = createInterface({ input: probe.stdout });
 const pending = [];
 lines.on("line", (l) => pending.shift()?.(l));
 const ask = (cmd) => new Promise((r) => { pending.push(r); probe.stdin.write(cmd + "\n"); });
-const root = execFileSync("xwininfo", ["-root"], { env: xenv }).toString().match(/Window id: (0x[0-9a-f]+)/)[1];
+const root = "0";  // xprobe: the root window
 
 // the input: the hub's socket for the device (a small JPEG stream we ignore)
 const me = await (await fetch(hub + "/api/phones", { headers: { "X-X86sim": "1" } })).json();
@@ -105,6 +105,11 @@ for (const kind of viewers) {
   const [rx, ry, rw, rh] = [bb[0] + 4, bb[1] + 4, bb[2] - 8, bb[3] - 8];
   console.log(`screen at ${rx},${ry} ${rw}x${rh}`);
   await ask(`win ${root} ${rx} ${ry} ${rw} ${rh}`);
+  // with nothing sent the screen must hold still, or every wait below ends at once
+  const idle = [];
+  for (let i = 0; i < 3; i++) { await ask("base"); idle.push(await ask("wait 1000")); }
+  console.log("idle: " + idle.join(", "));
+  if (process.env.X86SIM_LAT_DUMP) { await ask("base"); await sleep(50); await ask(`dump ${join(work, kind)}`); }
   // drag: the finger is down, then it moves; time to the home screen following it
   const drag = [];
   for (let i = 0; i < N; i++) {
