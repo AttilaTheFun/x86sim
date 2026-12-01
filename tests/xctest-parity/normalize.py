@@ -452,6 +452,10 @@ def normalize(raw, ctx):
     for k in ("test_details", "tests"):
         if k in out:
             sort_unordered(out[k])
+    # (xccov lists a target's files in per-process random order: Apple's two lanes differ, tvOS probe-logic / multi-all)
+    for t in (out.get("coverage") or {}).get("targets") or [] if isinstance(out.get("coverage"), dict) else []:
+        if isinstance(t, dict) and isinstance(t.get("files"), list):
+            t["files"].sort(key=lambda f: f.get("name") or "" if isinstance(f, dict) else "")
     if isinstance(out.get("bundle_files"), dict):
         # (how many Data/ objects the bundle's store has: how its writer split and shared the objects, which no tool
         # shows; the files outside Data/ and every view of the bundle are compared)

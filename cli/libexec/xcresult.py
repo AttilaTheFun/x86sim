@@ -628,6 +628,21 @@ def coverage_archive(per_file, segs):
     return cov, idx
 
 
+def function_line_count(regs, n):
+    """A line's count in one function, as xccov counts it per function: from that function's own code regions
+    (llvm-cov export's [line, col, end line, end col, count, file, expanded file, kind]): the largest count of its
+    regions that start on the line, else the count of its innermost region over the line. (The file's line counts mix
+    in other functions on the same line: a closure that never ran on a line that did was covered.)"""
+    code = [x for x in regs if len(x) < 8 or x[7] == 0]
+    starts = [x[4] for x in code if x[0] == n]
+    if starts:
+        return max(starts)
+    over = [x for x in code if x[0] <= n <= x[2]]
+    if not over:
+        return 0
+    return min(over, key=lambda x: (x[2] - x[0], -x[1]))[4]
+
+
 def coverage_report(cov):
     """(report bytes, covered, executable) from results.json's "coverage" (profdata + products' binaries), with
     llvm-cov export: per product, file and function, as xccov reports them. None without the tools or data."""
@@ -672,7 +687,7 @@ def coverage_report(cov):
                 ex = [n for n in da if first <= n <= last]
                 funcs.append({"name": names.get(fn["name"], fn["name"]), "line": first, "span": last - first + 1,
                               "count": fn.get("count", 0), "executable": len(ex),
-                              "covered": sum(1 for n in ex if da[n] > 0)})
+                              "covered": sum(1 for n in ex if function_line_count(regs, n) > 0)})
             funcs.sort(key=lambda x: x["line"])   # stable: llvm-cov's order within a line, as xccov's
             ln = f["summary"]["lines"]
             files.append(KObj(("XCTHCodeCoverageFile", "XCTHCoverageDataContainer", "NSObject"),
@@ -802,6 +817,9 @@ class Writer:
                 when = min(max(float(a.get("time") or os.path.getmtime(path)), start), end)
             except (OSError, ValueError):
                 when = end
+            if isinstance(a.get("userInfo"), dict) and a["userInfo"]:   # XCTAttachment.userInfo, as Xcode keeps it
+                info = O("SortedKeyValueArray", storage=[
+                    O("SortedKeyValueArrayPair", key=S(k), value=S(str(v))) for k, v in sorted(a["userInfo"].items())])
         u = uid("attachment", path)
         ext = os.path.splitext(path)[1]
         if ext in ("", ".bin"):   # (a payload saved without a type's extension: the one Xcode names it with)
@@ -812,6 +830,8 @@ class Writer:
             fn = os.path.basename(path)
         elif a.get("type") == "com.apple.dt.xctest.element-snapshot":
             fn = "Snapshot_%d_%s" % (idx, au)
+        elif name == "kXCTAttachmentLegacySynthesizedEvent":   # (a UI step's synthesized event, as Xcode names it)
+            fn = "SynthesizedEvent_%d_%s" % (idx, au)
         elif "." in name and not name.startswith(("public.", "com.")):   # ("probe-file.txt": probe-file_0_<uuid>.txt)
             stem, _, sfx = name.rpartition(".")
             fn = "%s_%d_%s.%s" % (stem, idx, au, sfx)
@@ -837,9 +857,11 @@ class Writer:
                  uuid=S(uid("activity", *key)), start=T(when), finish=T(when), attachments=[att], subactivities=[],
                  failureSummaryIDs=[], expectedFailureIDs=[], warningSummaryIDs=[])
 
-    def activity_tree(self, nodes, atts, start, end, lifetime):
+    def activity_tree(self, nodes, atts, start, end, lifetime, fails=None):
         """XCTest's activities (results.json's test "activities": {"uuid", "title", "type", "start", "finish",
-        "children"}) as Xcode keeps them, each with the attachments added to it (atts: {activity uuid: [attachment]})"""
+        "children"}) as Xcode keeps them, each with the attachments added to it (atts: {activity uuid: [attachment]})
+        and the failures recorded in it (fails: {activity uuid: [failure summary uuid]})"""
+        fails = fails or {}
         out = []
         for n in nodes:
             mine = []
@@ -849,9 +871,12 @@ class Writer:
                     mine.append(r[0])
             out.append(O("ActionTestActivitySummary", title=S(n.get("title") or ""),
                          activityType=S(n.get("type") or "com.apple.dt.xctest.activity-type.internal"),
-                         uuid=S(n["uuid"]), start=T(n.get("start")), finish=T(n.get("finish") or n.get("start")),
-                         attachments=mine, subactivities=self.activity_tree(n.get("children") or [], atts, start, end, lifetime),
-                         failureSummaryIDs=[], expectedFailureIDs=[], warningSummaryIDs=[]))
+                         # (an activity XCTest never finished, a failed UI step's, has no finish, as Xcode's)
+                         uuid=S(n["uuid"]), start=T(n.get("start")), finish=T(n.get("finish")),
+                         attachments=mine,
+                         subactivities=self.activity_tree(n.get("children") or [], atts, start, end, lifetime, fails),
+                         failureSummaryIDs=[S(u) for u in fails.get(n["uuid"], [])], expectedFailureIDs=[],
+                         warningSummaryIDs=[]))
         return out
 
     def test_summary(self, target, t, start, skips, arg=None, run=None):
@@ -885,7 +910,7 @@ class Writer:
         status = {"passed": "Success", "failed": "Failure", "skipped": "Skipped",
                   "expected_failure": "Expected Failure"}.get(t.get("result"), "Failure")
         lifetime = "deleteOnSuccess" if status == "Failure" else "keepAlways"
-        fails, issue_atts, acts = [], [], []
+        fails, issue_atts, acts = [], {}, []   # issue_atts: failure index -> its attachments
         # XCTest's activity tree (libsimshim's): each attachment in its activity, the screen recording (x86sim's) in
         # "Start Test at ...", as XCTest's own recording is; the others as before
         tree = [] if arg else t.get("activities") or []
@@ -906,16 +931,23 @@ class Writer:
         for i, a in enumerate(rest):
             mine = a.get("from") == "issue" and t.get("failures")
             # (an issue's attachments numbered in it, as Xcode names them: "public.plain-text_0_...", "..._1_...")
-            r = self.attachment(a, start, start + dur, lifetime, (len(issue_atts), None) if mine else None)
+            k = a.get("issue") if isinstance(a.get("issue"), int) and a["issue"] < len(t.get("failures") or []) else 0
+            r = self.attachment(a, start, start + dur, lifetime, (len(issue_atts.get(k, [])), None) if mine else None)
             if not r:
                 continue
             att, when = r
             if mine:
-                issue_atts.append(att)   # the failure's own (its screenshot), shown with the failure
+                issue_atts.setdefault(k, []).append(att)   # the failure's own (its screenshot), shown with the failure
                 continue
             acts.append((when, self.activity(a, att, when, start, (target["name"], target.get("configuration"), key, i))))
         if tree:
-            for n, o in zip(tree, self.activity_tree(tree, placed, start, start + dur, lifetime)):
+            # (a failure recorded in an activity, a failed UI step's: listed in it, as Xcode lists it)
+            in_act = {}
+            for i, f in enumerate(t.get("failures") or []):
+                if f.get("activity"):
+                    in_act.setdefault(f["activity"], []).append(
+                        uid("failure", target["name"], target.get("configuration"), key, i))
+            for n, o in zip(tree, self.activity_tree(tree, placed, start, start + dur, lifetime, in_act)):
                 acts.append((n.get("start") or start, o))
         acts = [x for _, x in sorted(acts, key=lambda p: p[0])]
         def failure(f, u, atts, top):
@@ -947,7 +979,8 @@ class Writer:
                     for i, f in enumerate(t.get("expected_failures") or [])]
         for i, f in enumerate(t.get("failures") or []):
             msg = f.get("message") or ""
-            fails.append(failure(f, uid("failure", target["name"], target.get("configuration"), key, i), issue_atts if i == 0 else [], True))
+            fails.append(failure(f, uid("failure", target["name"], target.get("configuration"), key, i), issue_atts.get(i, []),
+                                 not (f.get("activity") and tree)))   # (not top level when in an activity)
             doc = None
             if f.get("file"):
                 ln = max(0, int(f.get("line") or 1) - 1)

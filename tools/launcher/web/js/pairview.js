@@ -45,7 +45,8 @@ class PairView {
     const ww = Math.max(40, Math.floor(w)), hh = Math.max(40, Math.floor(h));
     c.style.width = ww + "px";
     c.style.height = hh + "px";
-    if (typeof this.p.corner === "number") c.style.setProperty("--sr", Math.max(2, this.p.corner * Math.min(ww, hh)) + "px");
+    // the corner on the canvas's box, which its overlay shares: both take the same radius (var(--sr))
+    if (typeof this.p.corner === "number") (c.parentElement || c).style.setProperty("--sr", Math.max(2, this.p.corner * Math.min(ww, hh)) + "px");
   }
   wantW() { return Math.max(160, Math.min(720, Math.round(((parseFloat(this.o.canvas.style.width) || 200) * (window.devicePixelRatio || 1)) / 16) * 16)); }
   onJpeg(data) {

@@ -39,7 +39,8 @@ linux/      native Linux pieces: arm64jit (the JIT host library), mtlvk (Rust, M
             fmrelay (FoundationModels relay to a Mac)
 tests/      sample apps and sdkcov (tests/apps), arm64 JIT tests (tests/arm64), Metal (tests/metal: mtlprobe +
             shaders), end-to-end checks through MCP (tests/ax, tests/dev, tests/mcp, tests/share, tests/account),
-            tests/lldb, tests/profile, tests/web/webcov, perf.py
+            tests/lldb, tests/profile, tests/web/webcov, perf.py; the hub page in a browser (tests/hub-web: run.mjs,
+            frames.mjs for every device type's bezel and screen; tests/hub-latency)
 tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: x86sim-serve) and the Rust command-line tools (x86sim-aot, -mcp, -ax, -dev, -serve, -pool,
             -account, -devapp); debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
             runtime/extract-runtime.py: Apple's runtime image -> RuntimeRoot on Linux; devicetypes/, devicemodels/:
