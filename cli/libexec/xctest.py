@@ -2211,7 +2211,9 @@ class Runner:
             return {}
         os.makedirs(self.profraw, exist_ok=True)
         f = "%s/%s-%%p%%c.profraw" % (dv(self.profraw), re.sub(r"[^A-Za-z0-9._-]", "_", name))
-        return {"LLVM_PROFILE_FILE": f, "__XPC_LLVM_PROFILE_FILE": f}
+        # (Xcode 27.2 also asks a coverage run's processes to quit without sudden termination: their profiles are
+        # written at exit)
+        return {"LLVM_PROFILE_FILE": f, "__XPC_LLVM_PROFILE_FILE": f, "NSApplicationQuitWithoutSuddenTermination": "YES"}
 
     def write_config(self, name, data):
         p = os.path.join(self.work, name + ".xctestconfiguration")
