@@ -923,7 +923,11 @@ fn chunk_state(p: &Paths, m: &Manifest, c: &PlanChunk) -> (String, Vec<String>) 
         why.push(format!("translator update (codegen {:#x} -> {:#x})", r.codegen, key::codegen()));
     }
     if why.is_empty() {
-        why.push("key changed".into());
+        // the rest of the key (key::chunk_key) is the translator's: its code-shaping flags and the host CPU features
+        // (a663a2dd made them part of every key: every chunk built before went stale at once, and boot's auto-update,
+        // which looked for a codegen change only, left each phone without an image: every process translated all of
+        // its code itself)
+        why.push("translator update (code flags or host CPU features)".into());
     }
     ("stale".into(), why)
 }
@@ -956,6 +960,9 @@ pub struct Progress {
     /// the error a builder reported for a failed chunk
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub failed_why: BTreeMap<String, String>,
+    /// of `failed`, the chunks a builder was working on when it stopped (the others were never reached)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed_reached: Vec<String>,
 }
 
 pub struct BuildOpts {
@@ -1064,7 +1071,15 @@ fn build_failed_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mu
     // the chunks that did finish are recorded; a chunk whose rebuild failed keeps its previous build when its key
     // did not change (feedback rebuilds), else it is left out: only the failed ones are skipped
     eprintln!("x86sim-aot: {} chunk(s) failed twice ({}): assembling {name} without them", failed.len(), short_list(&failed));
-    record_failed(p, &pl, &failed, &r.failed_why)?;
+    // only a chunk a builder was on when it failed is recorded as failing: the rest were never tried. Builders that
+    // all stop at once (their Darling container went away: another phone's boot or stop, "Error connecting to
+    // shellspawn") left every unreached chunk "failed" under its key (1302 of 1715 on 2026-11-30), so later updates skipped them
+    // and the phone ran without most of its image until each was retried with --force
+    let reached: Vec<String> = failed.iter().filter(|n| r.failed_reached.contains(n)).cloned().collect();
+    if reached.len() < failed.len() {
+        eprintln!("x86sim-aot: {} of them were never started (their builder stopped first): left stale, the next update builds them", failed.len() - reached.len());
+    }
+    record_failed(p, &pl, &reached, &r.failed_why)?;
     let a = BuildOpts { workers: opts.workers, cancel: opts.cancel.clone(), assemble_only: true, ..Default::default() };
     let mut r2 = build_once(p, cfg, &a, on_progress)?;
     if r2.state == "done" {
@@ -1616,6 +1631,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     // follow the workers' progress files
     let mut offsets: HashMap<usize, u64> = HashMap::new();
     let mut current: HashMap<usize, String> = HashMap::new();
+    let mut reached: HashSet<String> = HashSet::new();
     let mut partial: HashMap<usize, (u64, u64)> = HashMap::new(); // blocks, used of the running chunk
     let mut done_blocks = 0u64;
     let mut done_bytes = 0u64;
@@ -1664,6 +1680,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                         }
                     }
                     "progress" => {
+                        reached.insert(name.clone());
                         current.insert(*i, name.clone());
                         partial.insert(*i, (v["blocks"].as_u64().unwrap_or(0), v["used"].as_u64().unwrap_or(0)));
                     }
@@ -1785,6 +1802,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     }
     if prog.chunks_done < prog.chunks_total || finished.len() < todo.len() {
         prog.failed = todo.iter().filter(|c| !finished.contains(&c.src.name)).map(|c| c.src.name.clone()).collect();
+        prog.failed_reached = prog.failed.iter().filter(|n| reached.contains(*n) || prog.failed_why.contains_key(*n)).cloned().collect();
         prog.state = "error".into();
         if prog.message.is_empty() || !prog.message.starts_with("chunk") {
             prog.message = format!("only {} of {} chunks finished: see {}", prog.chunks_done, prog.chunks_total, work.display());
@@ -2388,6 +2406,23 @@ mod tests {
         write_json(&p.manifest(), &m).unwrap();
         record_failed(&p, &pl, std::slice::from_ref(&c.src.name), &why).unwrap();
         assert_eq!(p.load_manifest().chunks[&c.src.name].state, "built");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn a_key_changed_by_the_translator_alone_reads_as_a_translator_update() {
+        // same file, address and codegen, another key: the translator's flags or the host CPU features changed (as
+        // every chunk did with a663a2dd). boot-a64.sh rebuilds on "[translator update" by itself.
+        let d = std::env::temp_dir().join(format!("aot-keychg-test-{}", std::process::id()));
+        let p = Paths::new(&d);
+        std::fs::create_dir_all(p.chunks()).unwrap();
+        let src = Source { name: "/usr/lib/libfoo.dylib".into(), kind: Kind::Cache, ident: "u.1".into(), addr: 0x1_8000_0000, ranges: vec![], code_bytes: 0 };
+        let c = PlanChunk { key: "k2".into(), src, hot: vec![], est_hot: 0, est_full: 0, want: 1 << 20, feature: None, placed_path: None, foreign: false };
+        let mut m = Manifest::default();
+        m.chunks.insert(c.src.name.clone(), ChunkRec { name: c.src.name.clone(), key: "k1".into(), ident: "u.1".into(), addr: 0x1_8000_0000, codegen: key::codegen(), file: Some("a.aotc".into()), state: "built".into(), ..Default::default() });
+        let (state, why) = chunk_state(&p, &m, &c);
+        assert_eq!(state, "stale");
+        assert!(why[0].starts_with("translator update"), "{why:?}");
         std::fs::remove_dir_all(&d).ok();
     }
 
