@@ -67,6 +67,10 @@ static void iss_write(id self, id issue, id expected)
 		fputs("{\"test\":", f);
 		iss_str(f, iss_cstr(iss_msg(self, "name")));
 		fprintf(f, ",\"time\":%ld.%06ld", (long) tv.tv_sec, (long) tv.tv_usec);   // (when it was recorded)
+		// XCTIssue.type (XCTIssueType: assertion failure, thrown error, uncaught exception, ...), which names the
+		// issue's kind in Xcode's report
+		if (class_respondsToSelector(object_getClass(issue), sel_registerName("type")))
+			fprintf(f, ",\"type\":%ld", ((long (*)(id, SEL)) objc_msgSend)(issue, sel_registerName("type")));
 		fputs(",\"message\":", f);
 		iss_str(f, iss_cstr(iss_msg(issue, "compactDescription")));
 		// the error a thrown failure carries (XCTIssue.associatedError): Xcode keeps its domain and code

@@ -1894,6 +1894,8 @@ class Parser:
             taken.add(id(f))
             if isinstance(e.get("time"), (int, float)):   # (when XCTest recorded it: the failure's timestamp)
                 f["time"] = e["time"]
+            if isinstance(e.get("type"), int):   # (XCTIssue.type: the kind Xcode's report names)
+                f["issue_type"] = e["type"]
             if isinstance(e.get("error"), dict):   # (a thrown error's domain and code: Xcode's associated error)
                 f["error"] = {"domain": e["error"].get("domain") or "", "code": int(e["error"].get("code") or 0)}
             if f.get("file") is None:

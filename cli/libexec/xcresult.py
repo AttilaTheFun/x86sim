@@ -450,7 +450,19 @@ def url_part(s):
     return urllib.parse.quote(s, safe="()-._~!$&'*+,;=:@")
 
 
-def issue_type(msg):
+# XCTIssue.type (XCTIssueType) as Xcode 27.2's report names it
+XCT_ISSUE_TYPES = {0: "Assertion Failure", 1: "Thrown Error", 2: "Uncaught Exception", 3: "Performance Regression",
+                   4: "System", 5: "Unmatched Expected Failure"}
+
+
+def issue_type(msg, f=None, swift=False):
+    """an issue's kind as Xcode names it: XCTIssue.type when libsimswt recorded it; a Swift Testing issue's from its
+    message (Issue.record and #expect: Assertion Failure); else from XCTest's message"""
+    t = (f or {}).get("issue_type")
+    if isinstance(t, int) and t in XCT_ISSUE_TYPES:
+        return XCT_ISSUE_TYPES[t]
+    if swift and not msg.startswith(("Caught error: ", "Known issue was not recorded")):
+        return "Assertion Failure"
     if msg.startswith(("failed: caught error", "Caught error: ")):
         return "Thrown Error"
     if re.match(r"(Expected failure( '.*')? but none recorded|Known issue was not recorded)", msg, re.S):
@@ -755,7 +767,7 @@ class Writer:
             # XCTest's recording info (Xcode 27.2): the screen's scale, the interface's orientation at the start
             # (1: portrait) and the device's (0: unknown, as a simulator reports it before a rotation)
             info = O("SortedKeyValueArray", storage=[
-                O("SortedKeyValueArrayPair", key=S(k), value=I(v)) for k, v in
+                O("SortedKeyValueArrayPair", key=S(k), value=S(str(v))) for k, v in
                 (("initialDeviceOrientation", 0), ("initialInterfaceOrientation", 1), ("scale", self.screen_scale()))])
         else:
             try:   # XCTAttachment.timestamp (x86sim test's "time"), else when its file was written
@@ -886,7 +898,7 @@ class Writer:
             err = f.get("error")   # (a thrown error: its NSError domain and code, userInfo as Xcode keeps an empty one)
             return O("ActionTestFailureSummary", message=S(msg), fileName=S(f.get("file") or ""),
                      lineNumber=I(f.get("line") or 0), isPerformanceFailure=B(False), uuid=S(u),
-                     issueType=S(issue_type(msg)), attachments=atts,
+                     issueType=S(issue_type(msg, f, bool(t.get("swift_testing")))), attachments=atts,
                      associatedError=O("TestAssociatedError", domain=S(err.get("domain")), code=I(err.get("code")),
                                        userInfo=O("SortedKeyValueArray", storage=[])) if isinstance(err, dict) else None,
                      sourceCodeContext=O("SourceCodeContext", location=loc, callStack=stack),
