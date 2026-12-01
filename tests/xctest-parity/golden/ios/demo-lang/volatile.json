@@ -1,8 +1,5 @@
 {
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString"
- ],
- "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch XCTestDemoLogicTests].subsections[title=Launching XCTestDemoLogicTests].commandInvocationDetails.commandDetails"
  ]
 }

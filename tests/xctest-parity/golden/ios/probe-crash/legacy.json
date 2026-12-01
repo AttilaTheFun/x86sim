@@ -241,7 +241,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "35066",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.ips",
                         "userInfo": {

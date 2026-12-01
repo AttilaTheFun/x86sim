@@ -2789,7 +2789,7 @@ class Runner:
                 r = self.simctl.check(self.simctl.request("spawn", path=agent, args=t.get("CommandLineArguments", []),
                                                           env=env, stdout=rel), "spawn")
                 res["launch"] = {"time": t_launch, "duration": time.time() - t_launch, "path": undv(agent),
-                                 "env": env, "pid": r.get("pid")}
+                                 "env": env, "pid": r.get("pid"), "args": list(t.get("CommandLineArguments", []))}
                 exitf = outf + ".exit"
                 alive = lambda: not os.path.exists(exitf)   # noqa: E731
                 bid = None

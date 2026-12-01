@@ -843,7 +843,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "4232",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.png",
                         "userInfo": {
@@ -935,7 +935,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "1001",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.png",
                         "userInfo": {
@@ -1082,7 +1082,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "159968411",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -1395,7 +1395,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "3603",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                             "userInfo": {
@@ -1582,7 +1582,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "3603",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                             "userInfo": {
@@ -1669,7 +1669,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "8",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -1900,7 +1900,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "34821443",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -2262,7 +2262,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15071",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -2276,7 +2276,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "131208",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"
@@ -2391,7 +2391,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "48502874",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -2689,7 +2689,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "3568",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -2921,7 +2921,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "14910",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "public.plain-text",
                           "uuid": "<UUID>"
@@ -2935,7 +2935,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "129770",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                           "uuid": "<UUID>"
@@ -3145,7 +3145,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "14910",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "public.plain-text",
                             "uuid": "<UUID>"
@@ -3159,7 +3159,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "129770",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                             "uuid": "<UUID>"
@@ -3376,7 +3376,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "14910",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "public.plain-text",
                             "uuid": "<UUID>"
@@ -3390,7 +3390,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "129770",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                             "uuid": "<UUID>"
@@ -3565,7 +3565,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "14910",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -3579,7 +3579,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "129770",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"
@@ -3694,7 +3694,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "52306607",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -3992,7 +3992,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "3603",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -4269,7 +4269,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "1296",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                           "uuid": "<UUID>"
@@ -4283,7 +4283,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "2280",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -4312,7 +4312,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "15071",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "public.plain-text",
                           "uuid": "<UUID>"
@@ -4326,7 +4326,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "131104",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                           "uuid": "<UUID>"
@@ -4651,7 +4651,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "1296",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                             "uuid": "<UUID>"
@@ -4665,7 +4665,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "2280",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                             "userInfo": {
@@ -4694,7 +4694,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "15071",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "public.plain-text",
                             "uuid": "<UUID>"
@@ -4708,7 +4708,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "131104",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                             "uuid": "<UUID>"
@@ -5040,7 +5040,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "1296",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                             "uuid": "<UUID>"
@@ -5054,7 +5054,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "2280",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                             "userInfo": {
@@ -5083,7 +5083,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "15071",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "public.plain-text",
                             "uuid": "<UUID>"
@@ -5097,7 +5097,7 @@
                             "payloadRef": {
                              "_ref": "raw"
                             },
-                            "payloadSize": "131104",
+                            "payloadSize": "<VAR>",
                             "timestamp": "<T>",
                             "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                             "uuid": "<UUID>"
@@ -6237,7 +6237,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "25364571",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -6599,7 +6599,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15071",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -6613,7 +6613,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "130328",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"
@@ -6728,7 +6728,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "18998629",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -7090,7 +7090,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15071",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -7104,7 +7104,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "130680",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"
@@ -8313,7 +8313,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "41184710",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -8611,7 +8611,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "3545",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -8798,7 +8798,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "3320",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -9008,7 +9008,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "3320",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -9218,7 +9218,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "3532",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -9405,7 +9405,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "3338",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
                           "userInfo": {
@@ -9645,7 +9645,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "24608304",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -10007,7 +10007,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15071",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -10021,7 +10021,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "130360",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"
@@ -10638,7 +10638,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "45722640",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -12458,7 +12458,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "21656024",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -12664,7 +12664,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "15071",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "public.plain-text",
                           "uuid": "<UUID>"
@@ -12678,7 +12678,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "130360",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                           "uuid": "<UUID>"
@@ -12915,7 +12915,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15071",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -12929,7 +12929,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "130528",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"
@@ -13044,7 +13044,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "25999524",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -13406,7 +13406,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15071",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -13420,7 +13420,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "131152",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"
@@ -14223,7 +14223,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "19386882",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.mpeg-4",
                         "userInfo": {
@@ -14430,7 +14430,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "191",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "public.plain-text",
                           "uuid": "<UUID>"
@@ -14541,7 +14541,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15071",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -14555,7 +14555,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "131064",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.dt.xctest.element-snapshot",
                         "uuid": "<UUID>"

@@ -4109,7 +4109,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4123,7 +4123,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4137,7 +4137,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "28192",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4173,7 +4173,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.png",
                         "uuid": "<UUID>"
@@ -4209,7 +4209,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4223,7 +4223,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4237,7 +4237,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "28192",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4273,7 +4273,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.png",
                         "uuid": "<UUID>"
@@ -4309,7 +4309,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4323,7 +4323,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4337,7 +4337,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "28192",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.data",
                         "uuid": "<UUID>"
@@ -4373,7 +4373,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "32447",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.png",
                         "uuid": "<UUID>"
@@ -5280,7 +5280,7 @@
                       "payloadRef": {
                        "_ref": "raw"
                       },
-                      "payloadSize": "84",
+                      "payloadSize": "<VAR>",
                       "timestamp": "<T>",
                       "uniformTypeIdentifier": "public.patch-file",
                       "uuid": "<UUID>"
@@ -5589,7 +5589,7 @@
                       "payloadRef": {
                        "_ref": "raw"
                       },
-                      "payloadSize": "256",
+                      "payloadSize": "<VAR>",
                       "timestamp": "<T>",
                       "uniformTypeIdentifier": "public.png",
                       "uuid": "<UUID>"
@@ -5625,7 +5625,7 @@
                       "payloadRef": {
                        "_ref": "raw"
                       },
-                      "payloadSize": "257",
+                      "payloadSize": "<VAR>",
                       "timestamp": "<T>",
                       "uniformTypeIdentifier": "public.png",
                       "uuid": "<UUID>"
@@ -5661,7 +5661,7 @@
                       "payloadRef": {
                        "_ref": "raw"
                       },
-                      "payloadSize": "421",
+                      "payloadSize": "<VAR>",
                       "timestamp": "<T>",
                       "uniformTypeIdentifier": "public.png",
                       "uuid": "<UUID>"

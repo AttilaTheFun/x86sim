@@ -994,7 +994,7 @@
                           "payloadRef": {
                            "_ref": "raw"
                           },
-                          "payloadSize": "4",
+                          "payloadSize": "<VAR>",
                           "timestamp": "<T>",
                           "uniformTypeIdentifier": "public.data",
                           "uuid": "<UUID>"
@@ -1037,7 +1037,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "15",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -1073,7 +1073,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "258",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "com.apple.xml-property-list",
                         "uuid": "<UUID>"
@@ -1109,7 +1109,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "14",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -1144,7 +1144,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "14",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "userInfo": {
@@ -1213,7 +1213,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "932",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.png",
                         "userInfo": {
@@ -1306,7 +1306,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "27",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -5524,7 +5524,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "16",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -5537,7 +5537,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "11",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
@@ -7261,7 +7261,7 @@
                     "payloadRef": {
                      "_ref": "raw"
                     },
-                    "payloadSize": "3",
+                    "payloadSize": "<VAR>",
                     "timestamp": "<T>",
                     "uniformTypeIdentifier": "com.apple.macbinary-archive",
                     "uuid": "<UUID>"
@@ -7383,7 +7383,7 @@
                     "payloadRef": {
                      "_ref": "raw"
                     },
-                    "payloadSize": "13",
+                    "payloadSize": "<VAR>",
                     "timestamp": "<T>",
                     "uniformTypeIdentifier": "public.plain-text",
                     "uuid": "<UUID>"

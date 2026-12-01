@@ -52,8 +52,7 @@
   "<testsuites name=\"Selected tests\" tests=\"5\" failures=\"0\">"
  ],
  "legacy": [
-  "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError].summaryRef._object.failureSummaries[0].attachments[name=kXCTAttachmentLegacyDiagnosticReportData].filename",
-  "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError].summaryRef._object.failureSummaries[0].attachments[name=kXCTAttachmentLegacyDiagnosticReportData].payloadSize"
+  "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/ProbeTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFatalError].summaryRef._object.failureSummaries[0].attachments[name=kXCTAttachmentLegacyDiagnosticReportData].filename"
  ],
  "log_action": [
   "subsections[title=Generating coverage report].subsections#order",

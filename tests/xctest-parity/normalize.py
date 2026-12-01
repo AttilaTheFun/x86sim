@@ -61,6 +61,9 @@ TIME_KEYS = {
 VAR_KEYS = {
     "deviceId", "identifier_device", "udid", "hostName", "hostname", "deviceIdentifier", "boot_uuid", "processId",
     "pid", "bootUUID", "dateCreated",
+    # an attachment's byte size: its content is compared on its own (text masked, else its hash), and a text one's size
+    # moves with the widths of the process ids and addresses in it
+    "payloadSize",
 }
 
 
@@ -117,8 +120,8 @@ def mask_json(o, ctx, key=None):
             keep = [FILTERS[f] for f in ctx["filters"]]
             o = "\n".join(ln for ln in o.split("\n") if all(k(ln, ctx) for k in keep))
         o = mask_text(o, ctx)
-        if "\n" in o:   # (a process's output in a log: the console's noise lines dropped there too)
-            o = drop_noise(o)
+        if "\n" in o:   # (a process's output in a log: the console's noise and racing lines as in the console)
+            o = "\n".join(canonical_races(drop_noise(o).split("\n")))
         if o.startswith("Environment variables:\n"):
             return environment_fields(o)
         if o.startswith("Launch arguments:\n") and "\n\nEnvironment variables:\n" in o:

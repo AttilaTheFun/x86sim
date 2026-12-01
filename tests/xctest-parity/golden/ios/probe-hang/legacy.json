@@ -373,7 +373,7 @@
                         "payloadRef": {
                          "_ref": "raw"
                         },
-                        "payloadSize": "11",
+                        "payloadSize": "<VAR>",
                         "timestamp": "<T>",
                         "uniformTypeIdentifier": "public.plain-text",
                         "uuid": "<UUID>"
