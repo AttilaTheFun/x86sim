@@ -149,12 +149,12 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 | | |
 |---|---|
 | UI | Rust, [Dioxus](https://dioxuslabs.com) 0.7 (MIT / Apache-2.0) compiled to `wasm32-unknown-unknown` |
-| Components | [DioxusLabs' headless components](https://github.com/DioxusLabs/components) (MIT / Apache-2.0, a git dependency pinned to one commit): the toggle group (segmented choices) and the collapsible (the device page's folds). The others run JavaScript strings through `document::eval` (dialog, popover, tooltip, menus, select, slider, toast, checkbox) or set an inline style (switch, progress), which the CSP refuses; those are native `<dialog>`, `<select>`, range input, popover menus, CSS tooltips and a switch button |
+| Components | [DioxusLabs' headless components](https://github.com/DioxusLabs/components) (MIT / Apache-2.0; not on crates.io, so vendored at one commit in `web/vendor/dioxus-components`, with the dialog, popover, date picker and calendar behind a feature that stays off: their focus-trap `asset!()` bakes an absolute source path into the WebAssembly): the toggle group (segmented choices) and the collapsible (the device page's folds). The others run JavaScript strings through `document::eval` (dialog, popover, tooltip, menus, select, slider, toast, checkbox) or set an inline style (switch, progress), which the CSP refuses; those are native `<dialog>`, `<select>`, range input, popover menus, CSS tooltips and a switch button |
 | API types | `tools/launcher/web/hubapi`, shared by the server and the page (serde only) |
 | CSS | Tailwind 4 standalone binary, pinned by SHA-256 in build/web.sh; Tailwind's default palette (zinc; red, amber, green, blue for states), radii and type, light and dark; no theme of our own |
 | Icons | Lucide (ISC), 72 SVGs inlined in `web/src/icons.rs` |
 | JS kept | `web/js/`: engine.js (the screen: socket, WebCodecs, canvas, input), pairview.js, mic.js, duo3d.js, constructed from Rust |
-| Build | `build/web.sh`: cargo, wasm-bindgen-cli (version from Cargo.lock), Tailwind; output committed in `core/src/share/dist`, embedded by `core/build.rs`; CI `build/web.sh --check` |
+| Build | `build/web.sh`: cargo (toolchain and wasm32 target pinned by `web/rust-toolchain.toml`), wasm-bindgen-cli (version from Cargo.lock), Tailwind; no wasm-opt; every source root (home, checkout, CARGO_HOME, toolchain) remapped to a fixed name, SOURCE_DATE_EPOCH set, no compiler wrapper. Output committed in `core/src/share/dist`, embedded by `core/build.rs`; CI `build/web.sh --check` |
 | Node | none, at build or run time (the React page and its npm tree are gone) |
 | Size | hub_bg.wasm 2.8 MB (0.7 MB gzip, as served), hub.js 97 KB, app.css 52 KB |
 | CSP | `script-src 'self' 'wasm-unsafe-eval'; style-src 'self'`: no inline script or style |

@@ -31,8 +31,18 @@ OUT=$X/tools/launcher/core/src/share/dist
 [ "${1:-}" = --check ] && OUT=$(mktemp -d "${X86SIM_SCRATCH:-$HOME/.cache}/x86sim-web.XXXXXX") && trap 'rm -rf "$OUT"' EXIT
 cd "$W"
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$W/target}
-# the same bytes on every machine: no paths of this one in the WebAssembly
-export RUSTFLAGS="--remap-path-prefix=$W=/web --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+# The same bytes on every machine (CI's --check compares them with the committed dist). The toolchain is
+# web/rust-toolchain.toml's (version and wasm32 target pinned), wasm-bindgen-cli the lockfile's, no wasm-opt. No path
+# of this machine goes into the WebAssembly: each source root is mapped to a fixed name (rustc takes the last mapping
+# that matches, so the general ones come first). Nothing stamps the time; SOURCE_DATE_EPOCH for any build script that
+# would. No compiler wrapper (sccache) between cargo and rustc. Proc macros that bake an absolute path into the binary
+# (manganis asset!()) are kept out: see web/vendor/dioxus-components/README.x86sim.md.
+TC=$(rustup show active-toolchain | cut -d' ' -f1)
+rustup target list --installed --toolchain "$TC" | grep -qx wasm32-unknown-unknown || rustup target add --toolchain "$TC" wasm32-unknown-unknown
+RUSTUP_TC=$(rustc --print sysroot)
+export RUSTFLAGS="--remap-path-prefix=$HOME=/home --remap-path-prefix=$X=/x86sim --remap-path-prefix=$W=/web --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$RUSTUP_TC=/toolchain"
+export SOURCE_DATE_EPOCH=0
+export RUSTC_WRAPPER=
 cargo build --locked --release --target wasm32-unknown-unknown --quiet
 rm -rf "$OUT.new"
 mkdir -p "$OUT.new"

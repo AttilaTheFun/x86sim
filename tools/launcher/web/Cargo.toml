@@ -3,7 +3,7 @@
 # A workspace of its own (with hubapi, the API types the server shares): the host build (tools/launcher) never compiles
 # the page.
 [workspace]
-members = [".", "hubapi"]
+members = [".", "hubapi", "vendor/dioxus-components/primitives", "vendor/dioxus-components/dioxus-attributes"]
 
 [package]
 name = "x86sim-hub-web"
@@ -15,10 +15,10 @@ publish = false
 [dependencies]
 dioxus = { version = "=0.7.10", default-features = false, features = ["web", "macro", "html", "signals", "hooks", "launch", "mounted"] }
 x86sim-hubapi = { path = "hubapi" }
-# DioxusLabs' headless components (MIT OR Apache-2.0; not on crates.io), pinned to one commit. Only the ones that run
-# no JavaScript strings through document::eval and set no inline style are used (toggle group, collapsible): the
-# page's CSP allows neither.
-dioxus-primitives = { git = "https://github.com/DioxusLabs/components", rev = "2551f9c4b4dfc305a75e03ac59a647b087899397", default-features = false, features = ["web"] }
+# DioxusLabs' headless components (MIT OR Apache-2.0; not on crates.io), vendored at one commit (vendor/dioxus-components,
+# README.x86sim.md has the changes). Only the ones that run no JavaScript strings through document::eval and set no
+# inline style are used (toggle group, collapsible): the page's CSP allows neither.
+dioxus-primitives = { path = "vendor/dioxus-components/primitives", default-features = false, features = ["web"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wasm-bindgen = "=0.2.130"
