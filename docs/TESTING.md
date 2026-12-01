@@ -232,10 +232,12 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   - tools that print to the console on a Mac print nothing here (the App Intents processors' log lines, `codesign`'s
     "replacing existing signature"): sweetpad's Linux tools stand in for them;
   - a failed build stops at its first failed task (as Xcode's does, continueBuildingAfterErrors off), so which other
-    tasks finished first is timing: XCTestDemo's broken `App.swift` fails in 0.2 s here and in 8.6 s on a Mac, long
-    enough there for the independent logic-test target to compile, link and sign (and for `build-for-testing
-    test-without-building` to run its tests after the failed build); building on past the error runs more than Xcode
-    did (the UI-test runner's link), so neither matches.
+    tasks finished first is timing: XCTestDemo's broken `App.swift` fails in 0.2 s here and in 2.6–8.6 s on a Mac
+    (four Apple runs: its type checker's error comes last; nothing starts after it), long enough there for the
+    independent logic-test target to compile, link and sign (and for `build-for-testing test-without-building` to run
+    its tests after the failed build); building on past the error (`X86SIM_XCODEBUILD_CONTINUE_AFTER_ERRORS=1`, Xcode's
+    "Continue building after errors") runs more than Xcode did (the UI-test runner's link, the app's own last steps),
+    so neither matches.
   The run destination's host record describes
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
   "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches

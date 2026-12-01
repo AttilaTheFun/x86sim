@@ -1140,7 +1140,10 @@ class Writer:
         subs = [self.log_node(n, res) for n in suites]
         if target.get("session_log"):
             # Xcode: where it writes the session log (in the bundle's staging area, while it runs)
-            sess = "%s/Staging/1_Test/Diagnostics/%s/%s" % (self.final, "/".join(self.diag_dirs(target)), self.session_name(target))
+            # (the action's number: 2 after build-for-testing's own action on the same command line, Xcode 27.2)
+            n = 2 if self.s.get("build_action") == "separate" and self.s.get("build") else 1
+            sess = "%s/Staging/%d_Test/Diagnostics/%s/%s" % (self.final, n, "/".join(self.diag_dirs(target)),
+                                                               self.session_name(target))
             subs.insert(0, O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.UnitTestLogSection"),
                              title=S("Writing diagnostic log for test runner launch."), startTime=T(start),
                              duration=D(0.0), result=S("succeeded"), subsections=[], attachments=[],
