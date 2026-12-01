@@ -45,6 +45,11 @@ const DEFAULT_COST_MB: f64 = 1500.0;
 const DEFAULT_WATCH_MB: f64 = 900.0;
 pub const DEFAULT_RESERVE_MB: f64 = 3072.0;
 
+/// what stays free after one more phone: DEFAULT_RESERVE_MB, or the host's X86SIM_MIN_FREE_MEM when larger
+pub fn default_reserve_mb() -> f64 {
+    crate::limits::status().map(|s| crate::limits::headroom(&s).0).unwrap_or(0.0).max(DEFAULT_RESERVE_MB)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Lease {
     pub holder: String,
@@ -684,8 +689,13 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
             }
             Ok(if st.cost_mb > 0.0 { st.cost_mb } else if !st.watch_model.is_empty() { DEFAULT_COST_MB + DEFAULT_WATCH_MB } else { DEFAULT_COST_MB })
         })?;
+        // the host limits (crate::limits: devices running, free memory, load) always; --force does not pass them
+        if let Err(e) = crate::limits::check(Some(&member_dir(&format!("{pool}-{i}")))) {
+            log(&format!("stopping at {} of {n} devices: {e:#}", up.len()));
+            break;
+        }
         let avail = mem_available_mb();
-        let reserve = if o.reserve_mb > 0.0 { o.reserve_mb } else { DEFAULT_RESERVE_MB };
+        let reserve = if o.reserve_mb > 0.0 { o.reserve_mb } else { default_reserve_mb() };
         if avail - cost < reserve && !o.force {
             log(&format!(
                 "stopping at {} of {n} devices: {avail:.0} MB available, one more needs ~{cost:.0} MB and {reserve:.0} MB stay free (--reserve-mb / --force){}",
@@ -1050,8 +1060,12 @@ pub struct PoolStatus {
     pub free: usize,
     pub cost_mb: f64,
     pub mem_available_mb: f64,
-    /// phones that could still boot now (by available memory, the cost and the default reserve)
+    /// phones that could still boot now (by available memory, the cost and the default reserve, and the host's
+    /// device limit)
     pub room_for: usize,
+    /// the host limits and their use (crate::limits::status)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limits: Option<serde_json::Value>,
     pub ksm: Ksm,
     pub reflink: bool,
 }
@@ -1101,6 +1115,9 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
         .collect();
     let cost = if st.cost_mb > 0.0 { st.cost_mb } else { DEFAULT_COST_MB };
     let avail = mem_available_mb();
+    let lim = crate::limits::status().ok();
+    let (floor, slots) = lim.as_ref().map(crate::limits::headroom).unwrap_or((0.0, None));
+    let by_mem = ((avail - floor.max(DEFAULT_RESERVE_MB)) / cost).floor().max(0.0) as usize;
     Ok(PoolStatus {
         pool: pool.into(),
         model: st.model.clone(),
@@ -1111,7 +1128,8 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
         members,
         cost_mb: (cost * 10.0).round() / 10.0,
         mem_available_mb: avail.round(),
-        room_for: ((avail - DEFAULT_RESERVE_MB) / cost).floor().max(0.0) as usize,
+        room_for: slots.map_or(by_mem, |n| n.min(by_mem)),
+        limits: lim,
         ksm: ksm(),
         reflink: reflink_supported(),
     })

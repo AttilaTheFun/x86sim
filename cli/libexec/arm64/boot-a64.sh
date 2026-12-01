@@ -19,6 +19,9 @@ export X86SIM_ARCH=arm64
 # aborted launchd_sim ("missing or invalid configuration plist", brk in launchd_sim) at every boot.
 A64_DEVICE=$(realpath -m "${A64_DEVICE:-$X86SIM_ROOT/var/device-a64}")
 export A64_DEVICE X86SIM_DEVICE=$A64_DEVICE
+# Limits: the device's own resource limits (its launcher.json: mem_max, cpu_quota, cpu_weight, io_max, io_iops) unless
+# the environment sets them; read before config.sh so they come before x86sim.env's / limits.env's host-wide values
+[ "${A64_STOP_ONLY:-0}" = 1 ] || eval "$(python3 -I "$X86SIM_ROOT/cli/libexec/limits.py" device-env "$A64_DEVICE" 2>/dev/null)"
 # erase / clone (devctl.py) hold <phone>/.lifecycle.lock while they work: no boot of a phone being erased. Checked after
 # this process exists with A64_DEVICE, as they look for it after taking the lock (whichever comes second sees the other).
 if [ -d "$A64_DEVICE" ] && ! flock -n "$A64_DEVICE/.lifecycle.lock" true 2>/dev/null; then
@@ -32,6 +35,16 @@ export X86SIM_RUNTIME=${A64_RUNTIME:-$X86SIM_ROOT/runtimes/${A64_RT_DIR:-ios-27.
 # iOS 27.2 24B8117 and the iPhone Duo) is "unavailable" in CoreSimulator, which won't boot it (A64_RUNTIME: no check)
 # (stopping is always allowed: A64_STOP_ONLY ends a device that is running, unavailable or not)
 if [ -z "${A64_RUNTIME:-}" ] && [ "${A64_STOP_ONLY:-0}" != 1 ] && ! python3 "$X86SIM_ROOT/cli/libexec/arm64/device-a64.py" check "$X86SIM_DEVICE"; then exit 1; fi
+# Limits: the host-wide limits (X86SIM_MAX_DEVICES, X86SIM_MIN_FREE_MEM, X86SIM_MAX_LOAD; cli/libexec/limits.py,
+# docs/LIMITS.md) for every boot, whoever starts it: a slot is claimed for this device under a host-wide lock (two boots
+# racing for the last slot: one gets it), held by this process until its container runs. A boot the launcher / MCP /
+# pool already let through finds its claim and takes it over. At a limit: refused (exit 3), or with
+# X86SIM_LIMITS_WAIT=S it waits up to S seconds for room. X86SIM_LIMITS=0: no check. A64_GATE_ONLY=1: only this check,
+# then exit 0 (tests/cli/limits-boot.sh).
+if [ "${A64_STOP_ONLY:-0}" != 1 ] && [ "${X86SIM_LIMITS:-1}" != 0 ]; then
+	python3 -I "$X86SIM_ROOT/cli/libexec/limits.py" gate "$A64_DEVICE" --owner $$ --wait "${X86SIM_LIMITS_WAIT:-0}" || exit 3
+fi
+[ "${A64_GATE_ONLY:-0}" = 1 ] && exit 0
 A64_BUILD=$(basename "$(dirname "$X86SIM_RUNTIME")" | sed -n 's/^\(ios\|tvos\|watchos\|xros\)-[0-9.]*-\([0-9A-Za-z]*\)-arm64$/\2/p')
 # Platforms 1: the runtime's platform (ios, tvos, watchos): its runtimes/ dir name, else its SystemVersion.plist
 A64_PLATFORM=$(basename "$(dirname "$X86SIM_RUNTIME")" | sed -n 's/^\(ios\|tvos\|watchos\|xros\)-.*/\1/p')

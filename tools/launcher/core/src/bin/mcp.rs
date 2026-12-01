@@ -70,7 +70,9 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": "sim_add_device", "description": "Make a new device of a model (see sim_devices models), optional name and version (ios, e.g. \"27.2\": iOS for an iPhone or iPad, tvOS for an Apple TV, watchOS for an Apple Watch, or a build such as \"24B91016s\"; see sim_devices runtimes; a model with a runtime of its own, the iPhone Duo's 24B91016s, gets that one). Start it with sim_start phone=<name>. Its first start can take a few minutes.",
          "inputSchema": {"type": "object", "properties": {"model": {"type": "string"}, "name": {"type": "string"}, "ios": {"type": "string"}}, "required": ["model"]}},
-        {"name": "sim_start", "description": "Start a device (its own container, so other devices keep running). Returns at once; poll phones_list for state running.", "inputSchema": {"type": "object", "properties": {"phone": phone}}},
+        {"name": "sim_start", "description": "Start a device (its own container, so other devices keep running). Returns at once; poll phones_list for state running. The host limits (sim_limits: devices running at once, free memory, load) apply: at a limit it fails with the reason, or with wait_s waits up to that long for room first.", "inputSchema": {"type": "object", "properties": {"phone": phone, "wait_s": {"type": "integer", "description": "at a host limit, wait up to this long for room (default 0: fail at once)"}}}},
+        {"name": "sim_limits", "description": "Resource limits. Host-wide (read only here; the user sets them: x86sim limits set, the web hub's Settings): devices running at once (max_devices; watches counted or not), free memory and load a boot needs, all devices' memory together; with their use now, whether a boot would start now and why not. Per device (phone): its caps, mem_max (MemoryMax, e.g. 6G), cpu_quota (CPUQuota, e.g. 400% = four cores), cpu_weight, io_max (disk bytes/s, e.g. 40M), io_iops; empty = the host-wide default. Pass any of them to change it (applies at the device's next start: sim_restart); \"\" resets it to the default.",
+         "inputSchema": {"type": "object", "properties": {"phone": phone, "mem_max": {"type": "string"}, "cpu_quota": {"type": "string"}, "cpu_weight": {"type": "string"}, "io_max": {"type": "string"}, "io_iops": {"type": "string"}}}},
         {"name": "sim_fold", "description": "Fold or unfold a two-screen device (iPhone Duo): open=true opens it flat (the large inner screen takes over), open=false closes it (the outer screen); or angle in degrees (0 closed .. 180 flat; SpringBoard swaps screens at 85); or pose, a preset as in Xcode's DeviceHub: closed, half-portrait (90 degrees, portrait), half-landscape (90 degrees, landscape), open. The hinge moves over ms (default 600) as a hand would.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "open": {"type": "boolean"}, "angle": {"type": "number"}, "pose": {"type": "string", "enum": ["closed", "half-portrait", "half-landscape", "open"]}, "ms": {"type": "integer"}}}},
         {"name": "sim_button", "description": "Press a hardware button as Apple's simulator does (DeviceHub's Home, Lock, Side Button, Volume, Siri, Action Button, Apple Pay; an Apple TV's Siri Remote: select, menu (back), tv, playpause, siri). Per platform: on a watch home is the Digital Crown's press and side its side button. ms: how long it is held (default 100; e.g. 2500 on lock = Siri on an iPhone).",
@@ -397,7 +399,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         return r.map(|t| Answer::Text(t, None));
     }
     if matches!(name, "phones_list" | "sim_status") {
-        return Ok(Answer::Json(json!({"phones": instance::summaries(1000)})));
+        return Ok(Answer::Json(json!({"phones": instance::summaries(1000), "limits": x86sim_core::limits::status().ok()})));
     }
     if name == "sim_devices" {
         return Ok(Answer::Json(json!({"devices": instance::list().into_iter().map(|i| json!({"name": i.name, "id": i.id, "label": format!("{} · {}", i.model, i.name), "path": i.dir, "ios": i.ios, "installed": i.runtime_present, "unavailable": i.unavailable})).collect::<Vec<_>>(),
@@ -464,7 +466,26 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         }
         "app_list" => json!({"phone": inst.name, "answer": apps::list(&inst)?}),
         "sim_restart" => json!({"phone": inst.name, "restarting": true, "pid": sim::restart(&device)?}),
-        "sim_start" => json!({"phone": inst.name, "starting": true, "pid": sim::start(&device)?}),
+        "sim_start" => json!({"phone": inst.name, "starting": true, "pid": sim::start_wait(&device, a["wait_s"].as_u64().unwrap_or(0).min(3600))?}),
+        "sim_limits" => {
+            let mut s = instance::load_settings(&device);
+            let mut changed = vec![];
+            for (k, f) in [("mem_max", &mut s.mem_max), ("cpu_quota", &mut s.cpu_quota), ("cpu_weight", &mut s.cpu_weight), ("io_max", &mut s.io_max), ("io_iops", &mut s.io_iops)] {
+                if let Some(v) = a[k].as_str() {
+                    let v = v.trim();
+                    anyhow::ensure!(x86sim_core::limits::valid_value(v), "{k}: {v:?} is not a size, number or percentage");
+                    *f = v.to_string();
+                    changed.push(k);
+                }
+            }
+            if !changed.is_empty() {
+                instance::save_settings(&device, &s)?;
+            }
+            json!({"phone": inst.name,
+                   "device": {"mem_max": s.mem_max, "cpu_quota": s.cpu_quota, "cpu_weight": s.cpu_weight, "io_max": s.io_max, "io_iops": s.io_iops},
+                   "changed": changed, "note": if changed.is_empty() { "" } else { "applies at the next start (sim_restart)" },
+                   "host": x86sim_core::limits::status()?})
+        }
         "sim_fold" => {
             anyhow::ensure!(inst.inner.is_some(), "{} has one screen", inst.name);
             let pose = match a["pose"].as_str() {
@@ -762,7 +783,7 @@ mod pool_mcp {
             }
             let pool = json!({"type": "string", "description": "the pool (default \"pool\"; x86sim pool up N --pool NAME makes one)"});
             let reset = json!({"type": "string", "enum": pool::RESETS, "description": "what happens when it is given back: none, apps (default: uninstall the apps installed during the lease, with their data, then Home), restart (fresh boot), erase (re-cloned from the pool's template, then booted)"});
-            arr.push(json!({"name": "pool_status", "description": "The device pool (devices kept booted for agents; made with `x86sim pool up N`): each device's state (free / leased / resetting), whether it is at its home screen, its paired watch (watch: name, ready, phase), who holds it and for how long, memory per device, free pairs, how many more fit in memory, KSM sharing and reflink cloning.",
+            arr.push(json!({"name": "pool_status", "description": "The device pool (devices kept booted for agents; made with `x86sim pool up N`): each device's state (free / leased / resetting), whether it is at its home screen, its paired watch (watch: name, ready, phase), who holds it and for how long, memory per device, free pairs, how many more fit in memory and under the host limits (room_for; limits: the host limits and their use, as sim_limits), KSM sharing and reflink cloning.",
                 "inputSchema": {"type": "object", "properties": {"pool": pool}}}));
             arr.push(json!({"name": "phone_take", "description": "Take a booted device from the pool (atomic: no other caller gets it). Returns its name: pass it as `phone` to the other tools. The lease ends when this MCP session ends (the server's process is the holder) or after ttl_s (default 1800; renew by taking again is not needed: call phone_take with renew=<device>); then the device is reset and free again. Give it back with phone_release.",
                 "inputSchema": {"type": "object", "properties": {"pool": pool, "ttl_s": {"type": "integer"}, "reset": reset, "wait_s": {"type": "integer", "description": "wait up to this long for a device to be free (default 0)"}, "renew": {"type": "string", "description": "extend the lease of this device you hold instead of taking another"}, "paired_watch": {"type": "boolean", "description": "an iPhone with its paired Apple Watch, both booted (answers watch: its name; released and reset with the phone). A pool phone without a watch gets one made (the phone's watchOS version) and both are booted: the first time takes minutes"}}}}));
