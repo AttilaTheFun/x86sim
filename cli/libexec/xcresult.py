@@ -942,7 +942,9 @@ class Writer:
                 self.issues.append(O("TestFailureIssueSummary", issueType=S("Uncategorized"), message=S(msg),
                                      documentLocationInCreatingWorkspace=doc, testCaseName=S(symbol)))
         skip = None
-        if status == "Skipped":
+        # (a skip notice whenever the test skipped: also one that had failed first, XCTSkip after a failure; Xcode
+        # 27.2 keeps both, the test failed)
+        if status == "Skipped" or t.get("skip_message") is not None:
             m = t.get("skip_message")
             fl = skips.get((t.get("class"), t["name"]), ("", 0))
             if swift:   # Swift Testing's skip (.disabled("why")): Apple's text, at the trait
