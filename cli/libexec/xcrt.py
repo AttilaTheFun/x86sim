@@ -12,7 +12,10 @@ the simulator's own programs, once a local copy of it is told it is a simulator 
   - LC_BUILD_VERSION: macOS -> the device's simulator platform; system framework install names in the simulator's flat
     layout (Foundation.framework/Versions/C/Foundation -> Foundation.framework/Foundation)
   - the one macOS-only Swift runtime entry point it imports (_stdlib_isOSVersionAtLeastOrVariantVersion, zippered
-    availability) looked up flat, from a small shim built here (it answers "yes": the OS is new enough)
+    availability) looked up flat, from a small shim built here (it answers "yes": the OS is new enough); on tvOS and
+    watchOS also the volume's "available capacity for important usage" (Foundation's Swift getter and its
+    CoreFoundation key: API_UNAVAILABLE there, so dyld refused the tool), from the shim: no value, as for a volume
+    that does not report it
   - a batch runner built here (one spawn into the device runs many calls, several at once)
 Its output equals the Mac's byte for byte (tests/xctest-parity checks it against Apple's own outputs).
 The tools live in $XDG_DATA_HOME/x86sim/xcrt (stamp.json: the Xcode build they came from; `check` says stale when the
@@ -46,6 +49,10 @@ TOOLS = {"xcresulttool": "Xcode.app/Contents/Developer/usr/bin/xcresulttool"}
 SIM_PLATFORMS = {"ios": "iPhoneSimulator", "tvos": "AppleTVSimulator", "watchos": "WatchSimulator", "xros": "XRSimulator"}
 AGENT = "Developer/Library/Xcode/Agents/xctest"
 FLAT = ["_$ss042_stdlib_isOSVersionAtLeastOrVariantVersiondE0yBi1_Bw_BwBwBwBwBwtF"]
+# per platform: imports its runtime does not export (tvOS / watchOS: API_UNAVAILABLE there), looked up flat from the shim
+PLATFORM_FLAT = {p: ["_$s10Foundation17URLResourceValuesV40volumeAvailableCapacityForImportantUsages5Int64VSgvg",
+                     "_NSURLVolumeAvailableCapacityForImportantUsageKey"] for p in ("tvos", "watchos")}
+PATCH = 2   # (stamp.json "patch": a setup older than this is redone, as a new Xcode is)
 PLATFORM_ID = {"ios": 7, "tvos": 8, "watchos": 9, "xros": 12}   # LC_BUILD_VERSION platforms of the simulators
 
 SHIM_C = r'''/* x86Sim xcrt: macOS-only Swift runtime entry points an Xcode tool imports, for running it in a simulator process:
@@ -54,6 +61,17 @@ SHIM_C = r'''/* x86Sim xcrt: macOS-only Swift runtime entry points an Xcode tool
 bool x_is_at_least_or_variant(long a, long b, long c, long d, long e, long f)
     __asm__("_$ss042_stdlib_isOSVersionAtLeastOrVariantVersiondE0yBi1_Bw_BwBwBwBwBwtF");
 bool x_is_at_least_or_variant(long a, long b, long c, long d, long e, long f) { return true; }
+#ifdef XCRT_NO_IMPORTANT_USAGE
+/* URLResourceValues.volumeAvailableCapacityForImportantUsage: Int64? (unavailable on tvOS / watchOS): nil, and its key
+   (asked for, the volume answers nothing for it) */
+#include <CoreFoundation/CoreFoundation.h>
+struct x_opt_int64 { long long value; long long none; };
+struct x_opt_int64 x_important_usage(void)
+    __asm__("_$s10Foundation17URLResourceValuesV40volumeAvailableCapacityForImportantUsages5Int64VSgvg");
+struct x_opt_int64 x_important_usage(void) { struct x_opt_int64 r = {0, 1}; return r; }
+const CFStringRef x_important_usage_key __asm__("_NSURLVolumeAvailableCapacityForImportantUsageKey") =
+    CFSTR("NSURLVolumeAvailableCapacityForImportantUsageKey");
+#endif
 '''
 
 BATCH_C = r'''/* x86Sim xcrt: run a list of commands in the simulator, JOBS at a time: each line of LIST is a command (fields
@@ -221,7 +239,7 @@ def retarget(src, dst, platform, flat=()):
     os.chmod(dst, 0o755)
 
 
-def compile_c(src_text, out, platform, dylib=False):
+def compile_c(src_text, out, platform, dylib=False, flags=""):
     triple = {"ios": "arm64-apple-ios27.0-simulator", "tvos": "arm64-apple-tvos27.0-simulator",
               "watchos": "arm64-apple-watchos27.0-simulator", "xros": "arm64-apple-xros27.0-simulator"}[platform]
     sdk = {"ios": "iphonesimulator", "tvos": "appletvsimulator", "watchos": "watchsimulator", "xros": "xrsimulator"}[platform]
@@ -230,7 +248,7 @@ def compile_c(src_text, out, platform, dylib=False):
         f.write(src_text)
     env = dict(os.environ, X86SIM_ROOT=ROOT)
     cmd = ". %s/build/linux-env.sh >/dev/null 2>&1; xcrun -sdk %s clang -target %s -O1 %s -o %s %s" % (
-        shlex.quote(ROOT), sdk, triple, "-dynamiclib -install_name /usr/lib/libxcrtshim.dylib" if dylib else "",
+        shlex.quote(ROOT), sdk, triple, ("-dynamiclib -install_name /usr/lib/libxcrtshim.dylib " + flags) if dylib else flags,
         shlex.quote(out), shlex.quote(c))
     r = subprocess.run(["bash", "-c", cmd], env=env, capture_output=True, text=True)
     if r.returncode or not os.path.exists(out):
@@ -252,15 +270,17 @@ def setup(xip):
     ver = plistlib.load(open(os.path.join(tmp, "version.plist.orig"), "rb"))
     for platform in PLATFORM_ID:
         for t in TOOLS:
-            retarget(os.path.join(tmp, t + ".orig"), os.path.join(tmp, "%s-%s" % (t, platform)), platform, FLAT)
-        compile_c(SHIM_C, os.path.join(tmp, "libxcrtshim-%s.dylib" % platform), platform, dylib=True)
+            retarget(os.path.join(tmp, t + ".orig"), os.path.join(tmp, "%s-%s" % (t, platform)), platform,
+                     FLAT + PLATFORM_FLAT.get(platform, []))
+        compile_c(SHIM_C, os.path.join(tmp, "libxcrtshim-%s.dylib" % platform), platform, dylib=True,
+                  flags="-DXCRT_NO_IMPORTANT_USAGE -framework CoreFoundation" if platform in PLATFORM_FLAT else "")
         compile_c(BATCH_C, os.path.join(tmp, "batch-%s" % platform), platform)
     for n in os.listdir(tmp):
         if n.endswith(".orig") or n.endswith(".c"):
             os.unlink(os.path.join(tmp, n))
     with open(os.path.join(tmp, "stamp.json"), "w") as f:
         json.dump({"xcode": ver.get("CFBundleShortVersionString"), "build": ver.get("ProductBuildVersion"),
-                   "xip": os.path.basename(xip), "tools": sorted(TOOLS), "platforms": sorted(PLATFORM_ID),
+                   "xip": os.path.basename(xip), "patch": PATCH, "tools": sorted(TOOLS), "platforms": sorted(PLATFORM_ID),
                    "agents": sorted(agents.values())}, f, indent=1)
     shutil.rmtree(d, ignore_errors=True)
     os.rename(tmp, d)
@@ -279,6 +299,8 @@ def check(agents=True):
                if not os.path.exists(os.path.join(d, n))]
     if missing:
         return False, "incomplete (%s): x86sim dev setup sdk --xip Xcode.xip" % ", ".join(missing[:3])
+    if st.get("patch", 1) < PATCH:
+        return False, "stale (an older x86Sim's patching): x86sim dev setup sdk --xip Xcode.xip"
     sdk = sdk_xcode_build()
     if sdk and st.get("build") != sdk:
         return False, "stale: from Xcode %s, the SDK is from %s: x86sim dev setup sdk --xip Xcode.xip" % (st.get("build"), sdk)
