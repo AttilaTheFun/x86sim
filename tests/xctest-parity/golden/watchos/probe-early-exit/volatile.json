@@ -1,9 +1,1 @@
-{
- "coverage": [
-  "targets[name=ProbeTests.xctest].files#order"
- ],
- "log_action": [
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE",
-  "subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE"
- ]
-}
+{"coverage":["targets[name=ProbeTests.xctest].files#order"],"log_action":["subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.LLVM_PROFILE_FILE","subsections[title=Launch actions].subsections[title=Launch ProbeTests].subsections[title=Launching ProbeTests].commandInvocationDetails.commandDetails.env.__XPC_LLVM_PROFILE_FILE"]}

@@ -1,8 +1,1 @@
-{
- "hasCoverage": true,
- "hasDiagnostics": true,
- "hasTestResults": true,
- "logs": [
-  "action"
- ]
-}
+{"hasCoverage":true,"hasDiagnostics":true,"hasTestResults":true,"logs":["action"]}

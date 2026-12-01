@@ -516,10 +516,10 @@ def write_golden(plat, sid, norm, volatile, meta=None):
                 f.write("\n".join(v))
         else:
             with open(os.path.join(d, name + ".json"), "w", encoding="utf-8") as f:
-                json.dump(v, f, indent=1, sort_keys=True, ensure_ascii=False)
+                json.dump(v, f, sort_keys=True, ensure_ascii=False, separators=(",", ":"))  # compact: goldens are data, not for reading
                 f.write("\n")
     with open(os.path.join(d, "volatile.json"), "w", encoding="utf-8") as f:
-        json.dump(volatile, f, indent=1, sort_keys=True, ensure_ascii=False)
+        json.dump(volatile, f, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
 
 
