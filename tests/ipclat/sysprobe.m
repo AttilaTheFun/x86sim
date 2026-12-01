@@ -11,6 +11,7 @@
 #include <notify.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <string.h>
 
 static double tb2us;
 static void rep(const char* name, double* v, int n) {
@@ -23,6 +24,8 @@ static void rep(const char* name, double* v, int n) {
 }
 typedef BOOL (^probe_t)(int i);
 static void series(const char* name, int n, int ms, probe_t p) {
+	const char* only = getenv("IPCLAT_SYS"); // IPCLAT_SYS="configd notifyd": only those series
+	if (only) { char b[64]; snprintf(b, sizeof b, " %s ", name); char o[512]; snprintf(o, sizeof o, " %s ", only); if (!strstr(o, b)) return; }
 	double* v = calloc(n, sizeof(double)); int k = 0;
 	if (!p(-1)) { rep(name, v, 0); free(v); return; } // warm-up / availability
 	for (int i = 0; i < n; i++) {

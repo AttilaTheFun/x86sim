@@ -10,13 +10,14 @@ tests/ipclat/ref-mac.sh [OUT]          # Apple: a new iPhone simulator on $X86SI
 
 Output: one line per series, `MODE SERIES n= mean p50 p90 p99 max us`. A round trip is split where the server
 stamps it: `request` (client send -> server got it) and `reply` (server sent -> client woke). `IPCLAT_RAW=1` prints
-every sample. Modes (`modes.sh` sets the counts; MS = idle ms between samples, so the receiver sleeps as a daemon
-mostly does when an app asks it something):
+every sample; `IPCLAT_SYS="configd notifyd"` runs only those `sys` series. Modes (`modes.sh` sets the counts; MS =
+idle ms between samples, so the receiver sleeps as a daemon mostly does when an app asks it something):
 
 | mode | what |
 |---|---|
 | `mach N 0` / `mach N 20` | raw `mach_msg` round trip to a thread of the same process, back to back / with the receiver idle |
 | `machx` | raw `mach_msg` round trip to another process |
+| `machool` | `machx` with an out-of-line buffer each way (64 / 256 bytes, deallocated by the sender, as an `SCDynamicStore` call carries its key and value); `machool N MS QS RS` sets the sizes |
 | `xpc`, `nsxpc` | `xpc_connection_send_message_with_reply_sync` / an NSXPC synchronous proxy call to another process |
 | `connect` | a new XPC connection and its first reply |
 | `spawn` | `posix_spawn` of a server and its first reply (the process-start part of an on-demand launch) |
