@@ -184,3 +184,6 @@ canvas.pairscreen {
 /* `.btn.outline` and `.badge.outline` share their name with Tailwind's `outline` utility (outline-style: solid),
    which sits in a later layer: only the focus mark draws an outline on them */
 .btn.outline:not(:focus-visible), .badge.outline:not(:focus-visible) { outline-style: none; }
+
+/* a running device's dot: green, glowing (ui.rs Dot) */
+.dot-glow { box-shadow: 0 0 6px 1px --alpha(var(--color-green-500) / 70%); }

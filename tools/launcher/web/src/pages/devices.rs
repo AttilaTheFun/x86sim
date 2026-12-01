@@ -200,30 +200,31 @@ fn DeviceRow(p: Phone) -> Element {
     let mem = p.memory_mb.unwrap_or(0.0);
     let ring = if over() { "ring-2 ring-inset ring-blue-600 dark:ring-blue-500" } else { "" };
     let pd = p.clone();
-    let stats = [
-        (mem > 0.0).then(|| fmt::mem(mem)),
-        running.then(|| format!("{}% CPU", p.cpu_pct.unwrap_or(0.0).round())),
-        running.then(|| p.gpu.as_ref().map(|g| g.short.clone())).flatten(),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(" · ");
-    let gpu_tip = p.gpu.as_ref().map(|g| g.name.clone()).unwrap_or_default();
+    // memory and CPU while it runs (its GPU in the tooltip)
+    let stats = [(mem > 0.0).then(|| fmt::mem(mem)), running.then(|| format!("{}% CPU", p.cpu_pct.unwrap_or(0.0).round()))].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    let gpu_tip = p.gpu.as_ref().map(|g| format!("GPU {}", g.name)).unwrap_or_default();
+    let state = crate::fmt::state_label(&p.state);
     rsx! {
         li { class: "flex min-h-11 items-center gap-3 px-4 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/40 {ring}", "data-device": "{p.id}",
             ondragover: move |e| if owner { e.prevent_default(); over.set(true) },
             ondragleave: move |_| over.set(false),
             ondrop: move |e| if owner { e.prevent_default(); over.set(false); drop_install(pd.clone(), e) },
-            div { class: "flex min-w-0 flex-1 items-center gap-2",
+            // the name first: it keeps 10rem and grows with the model column, which gives way before it does; its state
+            // is the dot before it (green and glowing while it runs), and words for assistive technology
+            div { class: "flex min-w-40 flex-[1_0_10rem] items-center gap-2.5",
+                Dot { state: p.state.clone() }
                 Tip { text: format!("{} · {} · {}", p.name, p.model, p.os), class: "min-w-0 truncate",
                     Link { to: Route::phone(&p.id), class: "font-medium hover:underline", "{p.name}" }
                 }
+                SrOnly { text: format!(", {state}") }
                 Badges { p: p.clone() }
             }
-            span { class: "hidden w-56 shrink-0 truncate text-xs text-zinc-600 md:block lg:w-72 dark:text-zinc-400", "{p.model} · {p.os}" }
-            Tip { text: if running { gpu_tip } else { String::new() }, class: "hidden w-36 shrink-0 truncate text-right text-xs tabular-nums text-zinc-600 lg:block dark:text-zinc-400", "{stats}" }
-            span { class: "w-14 shrink-0 sm:w-20", DeviceState { state: p.state.clone() } }
+            span { class: "hidden min-w-0 flex-[1_1_0] truncate text-xs text-zinc-600 md:block dark:text-zinc-400", "{p.model} · {p.os}" }
+            if running {
+                Tip { text: gpu_tip, class: "hidden w-32 shrink-0 truncate text-right text-xs tabular-nums text-zinc-600 lg:block dark:text-zinc-400", "{stats}" }
+            } else {
+                span { class: "hidden w-32 shrink-0 lg:block" }
+            }
             Actions { p: p.clone() }
         }
     }

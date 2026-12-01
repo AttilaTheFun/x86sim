@@ -340,7 +340,8 @@ fn TipBox(req: TipReq) -> Element {
 #[component]
 pub fn Dot(#[props(into)] state: String, #[props(default)] class: String) -> Element {
     let c = match state.as_str() {
-        "running" => "bg-green-600 dark:bg-green-500",
+        // running: green with a soft glow (style.css .dot-glow)
+        "running" => "dot-glow bg-green-500",
         "starting" | "stopping" => "bg-amber-500 motion-safe:animate-pulse",
         "failed" => "bg-red-600 dark:bg-red-500",
         _ => "bg-zinc-400 dark:bg-zinc-500",
