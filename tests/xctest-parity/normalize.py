@@ -82,7 +82,7 @@ PRE_MASKS = [
     # Xcode's simulator platforms (Apple: inside Xcode.app; x86Sim: x86sim test's arm64 copy of the SDK's, and the
     # Darwin SDK bundle's), where the xctest agent, XCTRunner.app and the test frameworks are taken from
     ("platforms", re.compile(r"/Applications/Xcode[^/\s\"']*\.app/Contents/Developer/Platforms(?=/)"), "<PLATFORMS>"),
-    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"':]*?/(?:xctest/platforms|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
+    ("platforms-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/(?!/)[^\s\"':]*?/(?:xctest/platforms|swift-sdks/darwin\.artifactbundle/Developer/Platforms)(?=/)"), "<PLATFORMS>"),
 ]
 
 
@@ -111,12 +111,22 @@ def prepare(ctx):
     return ctx
 
 
+TASK_METRICS = "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
+
+
 def mask_json(o, ctx, key=None):
     if key in TIME_KEYS and not isinstance(o, (dict, list)):
         return "<T>"
     if key in VAR_KEYS and not isinstance(o, (dict, list)):
         return "<VAR>"
     if isinstance(o, dict):
+        if o.get("uniformTypeIdentifier") == TASK_METRICS and isinstance(o.get("data"), str):
+            # a build task's metrics (Swift Build's: when it started, how long it took, its CPU times, its memory):
+            # which fields it has is compared, their values are this run's
+            try:
+                o = dict(o, data=json.dumps(sorted(json.loads(o["data"]))))
+            except ValueError:
+                pass
         return {mask_text(k, ctx): mask_json(v, ctx, k) for k, v in o.items()}
     if isinstance(o, list):
         return [mask_json(v, ctx, key) for v in o]
@@ -450,6 +460,16 @@ def _key_of(item):
     return None
 
 
+IN_TARGET = re.compile(r" \(in target '([^']*)' from project '[^']*'\)$")
+
+
+def _target_of(item):
+    """a build log section's target (its command's "(in target 'T' from project 'P')")"""
+    c = item.get("commandInvocationDetails") if isinstance(item, dict) else None
+    m = IN_TARGET.search((c.get("commandDetails") or "").split("\n")[0]) if isinstance(c, dict) else None
+    return m.group(1) if m else None
+
+
 def flatten(o, path="", out=None):
     """[(path, value)] in document order; a list of keyed dicts is addressed by key (#n when a key repeats), and its
     order is a field of its own (path#order)"""
@@ -465,6 +485,15 @@ def flatten(o, path="", out=None):
             out.append((path, "[]"))
         keys = [_key_of(x) for x in o]
         if keys and all(keys):
+            # build log sections of one title for several targets ("Process product packaging" of each target): each
+            # addressed by its target, not by when the build's scheduler ran it
+            count = {}
+            for k in keys:
+                count[k] = count.get(k, 0) + 1
+            for k in [k for k, n in count.items() if n > 1]:
+                tgs = [_target_of(x) for x, kk in zip(o, keys) if kk == k]
+                if all(tgs) and len(set(tgs)) == len(tgs):
+                    keys = [kk if kk != k else "%s @%s" % (k, _target_of(x)) for x, kk in zip(o, keys)]
             seen = {}
             order = []
             for x, k in zip(o, keys):
@@ -473,7 +502,10 @@ def flatten(o, path="", out=None):
                 kk = k if n == 0 else "%s#%d" % (k, n)
                 order.append(kk)
                 flatten(x, "%s[%s]" % (path, kk), out)
-            if not all(k.startswith("key=") for k in order):   # ({key, value} lists are dictionaries: no order)
+            # ({key, value} lists are dictionaries: no order; a build log's tasks ran in the order the build's
+            # scheduler ran them, compared as a set as the console's tasks are: split_build_tasks)
+            if not all(k.startswith("key=") for k in order) and \
+                    not any(isinstance(x, dict) and x.get("domainType") == "com.apple.dt.IDE.BuildLogSection" for x in o):
                 out.append((path + "#order", " | ".join(order)))
         else:
             for i, x in enumerate(o):

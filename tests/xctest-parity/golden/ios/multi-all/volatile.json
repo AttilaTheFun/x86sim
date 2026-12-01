@@ -175,10 +175,6 @@
   "subsections[title=Test target GammaTests].subsections[title=xctest (<PID>)].subsections[title=Run test suite Values].testDetails.summary",
   "subsections[title=Test target GammaTests].subsections[title=xctest (<PID>)].testDetails.emittedOutput"
  ],
- "log_build": [
-  "subsections#order",
-  "subsections[title=Build stat cache for <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk].attachments[0].data"
- ],
  "stderr": [
   "\tSecond.check()",
   "\tValues.optional()"

@@ -171,7 +171,7 @@
   {
    "attachments": [
     {
-     "data": "{\"maxRSS\":3194880,\"stime\":1857,\"utime\":2270,\"wcStartTime\":817746770046418,\"wcDuration\":43249}",
+     "data": "[\"maxRSS\", \"stime\", \"utime\", \"wcDuration\", \"wcStartTime\"]",
      "typeMajorVersion": 1,
      "typeMinorVersion": 0,
      "uniformTypeIdentifier": "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics"
