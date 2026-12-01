@@ -26,7 +26,7 @@ exit status 0 when no test failed (passed, skipped or an expected failure: XCTEx
 when one failed, 2 when nothing could run.
 """
 import atexit, fcntl
-import glob, hashlib, tempfile
+import base64, glob, hashlib, tempfile
 import json, os, plistlib, random, re, shutil, signal, struct, subprocess, sys, threading, time, urllib.parse, uuid
 import xml.etree.ElementTree as ET
 from plistlib import UID
@@ -128,6 +128,14 @@ def die(msg, code=2):
     sys.exit(code)
 
 
+# a saved attachment payload's extension by its type (libsimshim's xct_ext(): the same files either way)
+PAYLOAD_EXT = {"public.png": "png", "public.jpeg": "jpg", "public.heic": "heic", "public.tiff": "tiff",
+               "public.plain-text": "txt", "public.utf8-plain-text": "txt", "public.json": "json",
+               "com.apple.property-list": "plist", "public.xml": "xml", "public.html": "html", "public.mpeg-4": "mp4",
+               "com.apple.quicktime-movie": "mov", "public.zip-archive": "zip", "com.pkware.zip-archive": "zip",
+               "public.data": "bin"}
+
+
 class Unmarked:
     """A test process's output without XCTest's IDE marks: in an IDE session XCTest prints XCTestOutputBarrier around
     its lines for the IDE to order output and events; Xcode takes them out, its console and the result bundle have none"""
@@ -199,6 +207,16 @@ def archive(root):
             return UID(0)
         if isinstance(v, (bool, int, float)) and not isinstance(v, Num):
             return v
+        return obj(v)
+
+    def item(v):
+        """a collection's member: always an object (an NSNumber for a number), never a value inline"""
+        if isinstance(v, (bool, int, float)) and not isinstance(v, Num):
+            objs.append(v)
+            return UID(len(objs) - 1)
+        return enc(v)
+
+    def obj(v):
         i = len(objs)
         objs.append(None)
         if isinstance(v, (str, Num)):
@@ -209,12 +227,12 @@ def archive(root):
         elif isinstance(v, NSUUID):
             objs[i] = {"NS.uuidbytes": uuid.UUID(v.u).bytes, "$class": cls(["NSUUID", "NSObject"])}
         elif isinstance(v, (list, tuple)):
-            objs[i] = {"NS.objects": [enc(x) for x in v], "$class": cls(["NSArray", "NSObject"])}
+            objs[i] = {"NS.objects": [item(x) for x in v], "$class": cls(["NSArray", "NSObject"])}
         elif isinstance(v, (set, frozenset)):
-            objs[i] = {"NS.objects": [enc(x) for x in sorted(v)], "$class": cls(["NSSet", "NSObject"])}
+            objs[i] = {"NS.objects": [item(x) for x in sorted(v)], "$class": cls(["NSSet", "NSObject"])}
         elif isinstance(v, dict):
             ks = list(v)
-            objs[i] = {"NS.keys": [enc(k) for k in ks], "NS.objects": [enc(v[k]) for k in ks],
+            objs[i] = {"NS.keys": [item(k) for k in ks], "NS.objects": [item(v[k]) for k in ks],
                        "$class": cls(["NSMutableDictionary", "NSDictionary", "NSObject"] if isinstance(v, MutableDict)
                                      else ["NSDictionary", "NSObject"])}
         elif isinstance(v, Obj):
@@ -273,8 +291,20 @@ def identifier_set(ids, skip=False):
     return Obj(["XCTTestIdentifierSet", "NSObject"], {"identifiers": [i for x in ids for i in test_identifiers(x, skip)]})
 
 
-# Swift Testing's Interop.Mode, as an .xctestrun names it (TestInteropMode); Xcode 27.2 writes "complete"
+# Swift Testing's Interop.Mode, as an .xctestrun names it (TestInteropMode). Xcode 27.2 writes "complete" in a
+# FormatVersion 1 .xctestrun and no key in a test plan's (v2); the configuration it sends then has "limited" (read on
+# the Mac from XCTestConfiguration.activeTestConfiguration: XCTestDemo complete, Probe's plan limited)
 INTEROP_MODES = {"none": 0, "limited": 1, "complete": 2, "strict": 3}
+
+# Xcode 27.2's capabilities as an IDE (a runner it started: XCTestDriver.sharedTestDriver.ideSession.IDECapabilities;
+# the configuration it sends carries them as IDECapabilities). host/ideagent offers the same to testmanagerd.
+XCODE_IDE_CAPABILITIES = {
+    "XCTIssue capability": 1, "delayed attachment transfer": 1, "expected failure test capability": 1,
+    "in-process test parallelization capability": 1, "lazy test case snapshots": 1,
+    "monitoring crash reports for additional processes": 1, "request diagnostics for specific devices": 1,
+    "request spindump capability": 1, "runner plan": 1, "skipped suite capability": 1, "skipped test capability": 1,
+    "sync crash reporter capability": 1, "test case run configurations": 1, "test iterations": 3,
+    "test timeout capability": 1, "traits": 1, "ubiquitous test identifiers": 1, "unified issue recorded": 1}
 
 
 # lines x86Sim's own pieces print in a test process's output (libsimshim, the translator, dyld_sim's note)
@@ -432,12 +462,13 @@ def xcode_app_env(products, scheme, coverage=False):
 
 
 def configuration(bundle, module, target_path=None, target_bid=None, target_args=(), target_env=None, ui=False,
-                  only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None):
+                  only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None, ide=False):
     """The XCTestConfiguration Xcode 27.2 hands a test process in `xcodebuild test-without-building` (read on the Mac
     from XCTestConfiguration.activeTestConfiguration), less what only its IDE session has (reportResultsToIDE,
     sessionIdentifier, IDECapabilities, testApplicationDependencies). t: the .xctestrun target (attachment
     lifetimes); scheme: Runner.scheme_info() (the project's name and the scheme's products: crash report emphasis,
-    symbolication, the apps' bundle infos), None for none."""
+    symbolication, the apps' bundle infos), None for none. ide: for an IDE session (X86SIM_XCTEST_IDE, host/ideagent):
+    what Xcode's has too (results to the IDE, its capabilities, the scheme's apps)."""
     t, scheme, opts = t or {}, scheme or {}, opts or {}
     rep = repetition(opts, t)
     to_run = identifier_set(only) if only else None
@@ -450,7 +481,9 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
         "TagsToSkip": tag_selection((t.get("SkipTestingTags") or {}).get("Tags") or [])})
     f = {
         "ApplicationBundleInfos": scheme.get("bundle_infos") if ui else None,
-        "EnablePerformanceTestsDiagnostics": None, "IDECapabilities": None,
+        "EnablePerformanceTestsDiagnostics": None,
+        "IDECapabilities": Obj(["XCTCapabilities", "NSObject"], {"capabilities-dictionary": XCODE_IDE_CAPABILITIES})
+        if ide else None,
         "IsMemoryTaggingAddressSanitizerEnabled": False,
         "aggregateStatisticsBeforeCrash": MutableDict(XCSuiteRecordsKey=MutableDict()),
         "applicationCrashDetectionPolicy": Obj(["XCTApplicationCrashDetectionPolicy", "NSObject"],
@@ -484,19 +517,20 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
                                  "XCTRepeatInNewRunnerProcess": bool(rep and opts.get("relaunch")),
                                  "XCTRepetitionMode": rep[0] if rep else 0}),
         # no IDE session: XCTest reports to its log only (reportResultsToIDE / sessionIdentifier unset)
-        "reportActivities": True, "reportResultsToIDE": False, "resultChannelConfiguration": None,
+        "reportActivities": True, "reportResultsToIDE": bool(ide), "resultChannelConfiguration": None,
         "runAsMultiDeviceRemoteRunner": False,
         "runtimeDiagnosticsPolicy": Obj(["XCTRuntimeDiagnosticsPolicy", "NSObject"], {}),
         "sessionIdentifier": None, "shouldExtractMultiDeviceRequirements": False,
         "symbolicationImageNames": scheme.get("image_names"),
         # deleteOnSuccess by default, as Xcode: failure screenshots are kept (#50)
         "systemAttachmentLifetime": LIFETIMES.get(t.get("SystemAttachmentLifetime"), 1),
-        "targetApplicationArguments": list(target_args) if target_path else None,
+        "targetApplicationArguments": list(target_args),
         "targetApplicationBundleID": target_bid,
         "targetApplicationEnvironment": dict(target_env or {}) if target_path else None,
-        # testApplicationDependencies (Xcode: the scheme's apps by bundle id) is left out: with it, XCUIApplication has
-        # Xcode launch the app over the IDE session ("Failed to launch ... via Xcode: no connection to Xcode exists")
-        "targetApplicationPath": target_path, "testApplicationDependencies": None,
+        # testApplicationDependencies (Xcode: the scheme's apps by bundle id, their build products) only with an IDE
+        # session: with it, XCUIApplication has the IDE launch the app ("Failed to launch ... via Xcode: no connection
+        # to Xcode exists" without one)
+        "targetApplicationPath": target_path, "testApplicationDependencies": scheme.get("app_deps") if ide else None,
         "testApplicationUserOverrides": None,
         "testBundleRelativePath": rel_bundle(bundle), "testBundleURL": URL(bundle.rstrip("/") + "/"),
         "testExecutionOrdering": 1 if (t or {}).get("TestExecutionOrdering") == "random" else 0,
@@ -2249,7 +2283,7 @@ class Runner:
                 app = self.local(t["UITargetAppPath"]) if t.get("UITargetAppPath") else None
                 deps = [x for x in (app, host, b) if x]
             paths += [x for x in deps if x not in paths and os.path.isdir(x)]
-        names, bids, infos = [], [], {}
+        names, bids, infos, apps = [], [], {}, {}
         for x in paths:
             try:
                 with open(os.path.join(x, "Info.plist"), "rb") as f:
@@ -2265,6 +2299,7 @@ class Runner:
             if not bid.endswith(".xctrunner") and bid not in bids:
                 bids.append(bid)
             if x.endswith(".app"):
+                apps[bid] = x
                 locs = sorted(d[:-6] for d in os.listdir(x) if d.endswith(".lproj") and d != "Base.lproj")
                 infos[bid] = Obj(["XCTApplicationBundleInfo", "NSObject"], {
                     "localizations": set(locs or [info.get("CFBundleDevelopmentRegion") or "en"]),
@@ -2277,7 +2312,8 @@ class Runner:
             project = xcresult.guess_project([{"name": t["_name"]} for t in targets])
         # NSSets, as Xcode archives them (XCTest's initWithCoder: refuses an NSArray there)
         return {"project": project, "image_names": set(names) or None, "bundle_ids": set(bids) or None,
-                "bundle_infos": infos or None, "automation": dv(auto) if os.path.isdir(auto) else None}
+                "bundle_infos": infos or None, "automation": dv(auto) if os.path.isdir(auto) else None,
+                "app_deps": apps or None}
 
     def subst(self, s, host=None):
         s = s.replace("__TESTROOT__", dv(self.root)).replace("__PLATFORMS__", dv(self.platforms))
@@ -2372,6 +2408,17 @@ class Runner:
     DONE_GRACE = 20      # s after XCTest's top suite ended with no Swift Testing run: an app that stays up
     RUN_END_GRACE = 2    # s after Swift Testing's runs ended: their last lines
 
+    def session_config(self, stem, kind, make):
+        """The test process's configuration file (make(ide) -> its archive) and its IDE session (ide_session()) or
+        None. An IDE session gets Xcode's configuration for one (configuration(ide=True)); UI runners have none yet:
+        with one, XCUIApplication has the IDE launch the app, which host/ideagent does not do yet."""
+        want = os.environ.get("X86SIM_XCTEST_IDE") == "1" and kind != "ui"
+        path = self.write_config(stem, make(want))
+        ide = self.ide_session(stem, path) if want else None
+        if want and not ide:
+            path = self.write_config(stem, make(False))
+        return path, ide
+
     def ide_session(self, stem, config):
         """X86SIM_XCTEST_IDE=1: Xcode's IDE session with the device's testmanagerd (host/ideagent: Apple's DTX and
         XCTest classes in the phone, over testmanagerd's TESTMANAGERD_SIM_SOCK socket): the agent is started and its
@@ -2386,8 +2433,9 @@ class Runner:
             return None
         if not getattr(self, "_tm_sock", None):
             lc = os.path.join(self.rtroot, "bin", "launchctl")
-            r = self.simctl.request("spawn", timeout=60, path=dv(lc), args=["getenv", "TESTMANAGERD_SIM_SOCK"], env={},
-                                    stdout=os.path.relpath(os.path.join(self.work, "tmsock.txt"), self.data))
+            self.simctl.check(self.simctl.request(
+                "spawn", timeout=60, path=dv(lc), args=["getenv", "TESTMANAGERD_SIM_SOCK"], env={},
+                stdout=os.path.relpath(os.path.join(self.work, "tmsock.txt"), self.data)), "spawn launchctl")
             for _ in range(100):
                 if os.path.exists(os.path.join(self.work, "tmsock.txt.exit")):
                     break
@@ -2419,8 +2467,15 @@ class Runner:
         while time.monotonic() < end:
             if "ready " in open(alog, errors="replace").read():
                 return {"uuid": sid, "events": events, "pidfile": pidfile, "log": alog}
+            if os.path.exists(alog + ".exit"):   # (the agent ended: no session, e.g. testmanagerd unreachable)
+                break
             time.sleep(0.1)
-        self.say("x86sim test: the IDE session did not open (%s)" % alog)
+        try:
+            shutil.copyfile(alog, os.path.join(self.out, os.path.basename(alog)))
+        except OSError:
+            pass
+        print("x86sim test: %s: the IDE session did not open (%s)" % (stem, os.path.join(self.out, os.path.basename(alog))),
+              file=sys.stderr)
         return None
 
     def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):  # noqa: C901
@@ -2966,7 +3021,7 @@ class Runner:
         swt_issues = os.path.join(self.work, stem + ".issues.jsonl")   # call stacks of unlocated XCTest issues (simswt)
         open(swt_issues, "w").close()
         module = t.get("ProductModuleName") or name
-        interop = INTEROP_MODES.get(str(t.get("TestInteropMode", "complete")).lower(), 2)
+        interop = INTEROP_MODES.get(str(t.get("TestInteropMode", "limited")).lower(), 1)
         products = self.root
         self.say("\n=== %s (%s tests%s)" % (name, kind, ", %s" % t["_config"] if t.get("_multi") else ""))
         swt_read = False   # Swift Testing's events read into the parser (issue #110: also when the run stops on an error)
@@ -2981,11 +3036,10 @@ class Runner:
                 env["X86SIM_SWT_EVENTS"] = dv(swt_events)
                 env["X86SIM_SWT_ISSUES"] = dv(swt_issues)
                 env.update(extra_env or {})
-                cfg = configuration(bundle, module, only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme,
-                                    opts=self.a, baseline=self.baseline(bundle))
-                env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
+                env["XCTestConfigurationFilePath"], ide = self.session_config(stem, kind, lambda ide: configuration(
+                    bundle, module, only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme, opts=self.a,
+                    baseline=self.baseline(bundle), ide=ide))
                 env["XCTestBundlePath"] = bundle
-                ide = self.ide_session(stem, env["XCTestConfigurationFilePath"])
                 if ide:   # (Xcode's IDE session: the configuration comes from the IDE, the runner names the session)
                     env["XCTestSessionIdentifier"] = ide["uuid"]
                     env["XCTestConfigurationFilePath"] = ""
@@ -3046,16 +3100,17 @@ class Runner:
                     tenv.setdefault("OS_ACTIVITY_DT_MODE", "YES")   # its os_log with it (libtrace reads it at its start)
                     for k in [k for k in tenv if k.startswith("DYLD_")]:
                         tenv["X86SIM_A64_GENV_" + k] = tenv[k]
-                    cfg = configuration(bundle, module, target_path=tpath, target_bid=tbid,
-                                        target_args=[self.subst(x, host) for x in t.get("UITargetAppCommandLineArguments", [])],
-                                        target_env=tenv, ui=True, only=only or None, skip=skip, interop=interop, t=t,
-                                        scheme=self.scheme, opts=self.a, baseline=self.baseline(bundle))
+                    targs = [self.subst(x, host) for x in t.get("UITargetAppCommandLineArguments", [])]
+                    mk = lambda ide: configuration(   # noqa: E731
+                        bundle, module, target_path=tpath, target_bid=tbid, target_args=targs, target_env=tenv, ui=True,
+                        only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme, opts=self.a,
+                        baseline=self.baseline(bundle), ide=ide)
                 else:
-                    cfg = configuration(bundle, module, only=only or None, skip=skip, interop=interop, t=t,
-                                        scheme=self.scheme, opts=self.a, baseline=self.baseline(bundle))
-                env["XCTestConfigurationFilePath"] = self.write_config(stem, cfg)
+                    mk = lambda ide: configuration(   # noqa: E731
+                        bundle, module, only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme,
+                        opts=self.a, baseline=self.baseline(bundle), ide=ide)
+                env["XCTestConfigurationFilePath"], ide = self.session_config(stem, kind, mk)
                 env["XCTestBundlePath"] = bundle
-                ide = self.ide_session(stem, env["XCTestConfigurationFilePath"])
                 if ide:   # (as for a logic test: the IDE gives the configuration)
                     env["XCTestSessionIdentifier"] = ide["uuid"]
                     env["XCTestConfigurationFilePath"] = ""
@@ -3210,6 +3265,9 @@ class Runner:
                     f.write(g.read())
         if os.path.exists(sess):
             os.unlink(sess)
+        if res.get("ide_events"):   # (IDE mode: the IDE's messages, not libsimshim's records)
+            self.ide_records(res["ide_events"], att)
+            self.ide_issues(res["ide_events"], parser.tests)
         res["attachments"] = self.attachments(att, parser.tests)
         hung_t = next((x for x in parser.tests if any((f.get("message") or "").startswith("Test exceeded execution time")
                                                       for f in x.get("failures") or [])), None)
@@ -3306,6 +3364,131 @@ class Runner:
         return loose
 
     @staticmethod
+    def ide_records(events, raw):
+        """IDE mode: what XCTest told the IDE (host/ideagent's events: its _XCT_ messages) as the records libsimshim
+        keeps in <raw> (activities.jsonl, metrics.jsonl, index.jsonl and the payloads), in place of libsimshim's own:
+        Xcode builds a test's activities, attachments and metrics from these messages. XCTest's tests and Swift
+        Testing's (Xcode's interop: an attachment Swift Testing records is an "Added attachment name ..." activity of
+        its test) alike. False when there are no events."""
+        try:
+            lines = open(events, errors="replace").read().splitlines()
+        except OSError:
+            return False
+        if not lines:
+            return False
+        os.makedirs(raw, exist_ok=True)
+
+        def test_of(ident):
+            c = (ident or {}).get("components") or []
+            return "-[%s %s]" % (c[-2], c[-1]) if len(c) >= 2 else None
+
+        def when(d):
+            return d.get("date") if isinstance(d, dict) else None
+
+        def payload(p):
+            if isinstance(p, dict) and isinstance(p.get("text"), str):
+                return p["text"].encode("utf-8", "surrogateescape")
+            if isinstance(p, dict) and isinstance(p.get("base64"), str):
+                return base64.b64decode(p["base64"])
+            return None
+        acts, mets, idx = [], [], []
+        seq = 0
+
+        def attach(a, test, activity, frm):
+            nonlocal seq
+            seq += 1
+            data = payload(a.get("payload"))
+            fn = "ide-%d.%s" % (seq, PAYLOAD_EXT.get(a.get("uniformTypeIdentifier"), "bin"))
+            if data is not None:
+                with open(os.path.join(raw, fn), "wb") as f:
+                    f.write(data)
+            idx.append({"test": test, "name": a.get("name"), "uti": a.get("uniformTypeIdentifier"), "activity": activity,
+                        "time": when(a.get("timestamp")), "lifetime": a.get("lifetime"), "from": frm, "seq": seq,
+                        "file": fn if data is not None else None})
+        for ln in lines:
+            try:
+                e = json.loads(ln)
+            except ValueError:
+                continue
+            sel, args = e.get("sel") or "", e.get("args") or []
+            if not args:
+                continue
+            test = test_of(args[0])
+            if not test:
+                continue
+            if sel in ("_XCT_testCaseWithIdentifier:willStartActivity:", "_XCT_testCaseWithIdentifier:didFinishActivity:"):
+                r = args[1] or {}
+                done = sel.endswith("didFinishActivity:")
+                acts.append({"test": test, "uuid": r.get("uuid"), "parent": r.get("parentID"), "title": r.get("title"),
+                             "type": r.get("activityType"), "start": when(r.get("start")),
+                             "finish": when(r.get("finish")) if done else None})
+                for a in (r.get("attachments") or []) if done else []:
+                    attach(a, test, r.get("uuid"), "activity")
+            elif sel in ("_XCT_testCaseWithIdentifier:didRecordIssue:", "_XCT_testWithIdentifier:didRecordIssue:",
+                         "_XCT_testCaseWithIdentifier:didRecordExpectedFailure:"):
+                for a in (args[1] or {}).get("attachments") or []:
+                    attach(a, test, None, "issue")
+            elif sel == "_XCT_testCaseWithIdentifier:didMeasureMetric:file:line:":
+                m = args[1] or {}
+                g = lambda k: m.get("_XCTPerfMetric%sKey" % k)   # noqa: E731
+                mets.append({"test": test, "id": g("ID"), "name": g("Name"), "units": g("Units"), "values": g("Values"),
+                             "baselineName": g("BaselineName"), "baselineAverage": g("BaselineAverage"),
+                             "maxPercentRegression": g("MaxPercentRegression"),
+                             "maxPercentRelativeStandardDeviation": g("MaxPercentRelativeStdDev"),
+                             "maxRegression": g("MaxRegression"), "maxStandardDeviation": g("MaxStdDev"),
+                             "polarity": g("Polarity")})
+        for name, rows in (("activities.jsonl", acts), ("metrics.jsonl", mets), ("index.jsonl", idx)):
+            with open(os.path.join(raw, name), "w") as f:
+                f.writelines(json.dumps(x) + "\n" for x in rows)
+        return True
+
+    @staticmethod
+    def ide_issues(events, tests):
+        """IDE mode: what the IDE learns of each issue (host/ideagent's events) that the test's output does not tell:
+        its detailed description and associated error (domain, code, userInfo), on the test's failures and expected
+        failures, matched in the order XCTest recorded them (by their message when the counts differ)."""
+        try:
+            lines = open(events, errors="replace").read().splitlines()
+        except OSError:
+            return
+        per = {}
+        for ln in lines:
+            try:
+                e = json.loads(ln)
+            except ValueError:
+                continue
+            sel, args = e.get("sel") or "", e.get("args") or []
+            if len(args) < 2 or not isinstance(args[1], dict):
+                continue
+            c = (args[0] or {}).get("components") or []
+            if len(c) < 2:
+                continue
+            if sel in ("_XCT_testCaseWithIdentifier:didRecordIssue:", "_XCT_testWithIdentifier:didRecordIssue:"):
+                per.setdefault((c[-2], c[-1], "failures"), []).append(args[1])
+            elif sel == "_XCT_testCaseWithIdentifier:didRecordExpectedFailure:" and isinstance(args[1].get("issue"), dict):
+                per.setdefault((c[-2], c[-1], "expected_failures"), []).append(args[1]["issue"])
+        for (cls, name, kind), issues in per.items():
+            t = next((x for x in tests if x["name"] == name and x["class"].split(".")[-1] == cls), None)
+            fs = (t or {}).get(kind) or []
+            if not fs:
+                continue
+            if len(fs) == len(issues):
+                pairs = zip(fs, issues)
+            else:
+                left = list(issues)
+                pairs = []
+                for f in fs:
+                    i = next((i for i in left if (i.get("compactDescription") or "") in (f.get("message") or "")), None)
+                    if i is not None:
+                        left.remove(i)
+                        pairs.append((f, i))
+            for f, i in pairs:
+                if i.get("detailedDescription"):
+                    f["detail"] = i["detailedDescription"]
+                if isinstance(i.get("error"), dict):
+                    f["error"] = i["error"]
+
+    @staticmethod
     def metrics(raw, tests):
         """A performance test's metrics (libsimshim's metrics.jsonl: XCTest's measure {} / measure(metrics:)): its
         "metrics", each {"id", "name", "units", "values", "baselineName", "baselineAverage", the max regressions and
@@ -3399,7 +3582,8 @@ class Runner:
                     "type": e.get("type"), "start": e.get("start"), "finish": e.get("finish"), "children": []}
         for t, nodes in per.values():
             roots = []
-            for n in sorted(nodes.values(), key=lambda n: (n["start"] or 0, n["finish"] or 0)):
+            # (by start; activities that started together in the order XCTest made them, as Xcode lists them)
+            for n in sorted(nodes.values(), key=lambda n: n["start"] or 0):
                 p = nodes.get(n.pop("parent"))
                 (p["children"] if p else roots).append(n)
             t["activities"] = roots

@@ -88,21 +88,43 @@ static id jsonable(id o, int depth) {
 	if ([cls containsString:@"TestIdentifier"]) {
 		d[@"components"] = jsonable(kv(o, @"components"), depth + 1);
 		d[@"string"] = jsonable(kv(o, @"stringRepresentation"), depth + 1);
-	} else if ([cls containsString:@"XCTIssue"]) {
+	} else if ([o isKindOfClass:NSClassFromString(@"XCTIssue")]) {   // (XCTMutableIssue too)
 		for (NSString *k in @[@"type", @"compactDescription", @"detailedDescription", @"isDecided"])
 			d[k] = jsonable(kv(o, k), depth + 1);
 		id loc = kv(kv(o, @"sourceCodeContext"), @"location");
 		if (loc)
 			d[@"location"] = @{@"file": jsonable(kv(kv(loc, @"fileURL"), @"path"), depth + 1),
 			                   @"line": jsonable(kv(loc, @"lineNumber"), depth + 1)};
+		// the call stack (XCTSourceCodeFrame: its address and, when XCTest found it in-process, its symbol): the IDE
+		// symbolicates what XCTest could not (Xcode: from the dSYMs)
+		NSMutableArray *frames = [NSMutableArray array];
+		for (id fr in (NSArray *)kv(kv(o, @"sourceCodeContext"), @"callStack") ?: @[]) {
+			if (frames.count >= 64)
+				break;
+			id si = kv(fr, @"symbolInfo"), sl = kv(si, @"location");
+			[frames addObject:@{@"address": jsonable(kv(fr, @"address"), depth + 1),
+			                    @"image": jsonable(kv(si, @"imageName"), depth + 1),
+			                    @"symbol": jsonable(kv(si, @"symbolName"), depth + 1),
+			                    @"file": jsonable(kv(kv(sl, @"fileURL"), @"path"), depth + 1),
+			                    @"line": jsonable(kv(sl, @"lineNumber"), depth + 1)}];
+		}
+		if (frames.count)
+			d[@"callStack"] = frames;
 		NSError *err = kv(o, @"associatedError");
-		if (err)
-			d[@"error"] = @{@"domain": err.domain ?: @"", @"code": @(err.code)};
+		if (err) {
+			NSMutableDictionary *ui = [NSMutableDictionary dictionary];
+			for (id k in err.userInfo)
+				ui[[k description]] = [err.userInfo[k] description] ?: @"";
+			d[@"error"] = @{@"domain": err.domain ?: @"", @"code": @(err.code), @"userInfo": ui};
+		}
 		d[@"attachments"] = jsonable(kv(o, @"attachments"), depth + 1);
-	} else if ([cls containsString:@"ActivityRecord"]) {
-		for (NSString *k in @[@"title", @"activityType", @"uuid", @"start", @"finish", @"attachments"])
+	} else if ([o isKindOfClass:NSClassFromString(@"XCTExpectedFailure")]) {
+		d[@"failureReason"] = jsonable(kv(o, @"failureReason"), depth + 1);
+		d[@"issue"] = jsonable(kv(o, @"issue"), depth + 1);
+	} else if ([o isKindOfClass:NSClassFromString(@"XCActivityRecord")] || [cls containsString:@"ActivityRecord"]) {
+		for (NSString *k in @[@"title", @"activityType", @"uuid", @"parentID", @"start", @"finish", @"attachments"])
 			d[k] = jsonable(kv(o, k), depth + 1);
-	} else if ([cls containsString:@"Attachment"]) {
+	} else if ([o isKindOfClass:NSClassFromString(@"XCTAttachment")] || [cls containsString:@"Attachment"]) {
 		for (NSString *k in @[@"name", @"uniformTypeIdentifier", @"lifetime", @"timestamp", @"userInfo", @"payload"])
 			d[k] = jsonable(kv(o, k), depth + 1);
 	} else {
@@ -210,10 +232,14 @@ static void await_receipt(id receipt, NSString *what) {
 	}
 }
 
+// the IDE's capabilities: Xcode's, as the configuration carries them (x86sim test: XCODE_IDE_CAPABILITIES, read from a
+// runner Xcode 27.2 started); none without one
+static id ide_capabilities;
 static id capabilities(void) {
+	if (ide_capabilities)
+		return ide_capabilities;
 	Class B = NSClassFromString(@"XCTCapabilitiesBuilder");
 	id b = [[B alloc] init];
-	// (what the runner may send: the capabilities Xcode 27.2 offers are the open question of this prototype)
 	return ((id(*)(id, SEL))objc_msgSend)(b, NSSelectorFromString(@"capabilities"));
 }
 
@@ -234,6 +260,7 @@ int main(int argc, char **argv) {
 			NSData *d = [NSData dataWithContentsOfFile:@(argv[4])];
 			config = [NSKeyedUnarchiver unarchiveObjectWithData:d];
 			@try { [config setValue:session forKey:@"sessionIdentifier"]; } @catch (id e) { say(@"no sessionIdentifier: %@", e); }
+			@try { ide_capabilities = [config valueForKey:@"IDECapabilities"]; } @catch (id e) { say(@"no IDECapabilities: %@", e); }
 			say(@"configuration: %@", config);
 		}
 		Protocol *ideToDaemon = objc_getProtocol("XCTMessagingChannel_IDEToDaemon");

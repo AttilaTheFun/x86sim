@@ -776,8 +776,8 @@ class Writer:
         if not path or not os.path.isfile(path):
             return None
         oid, size = self.st.file(path)
-        # an attachment without a name: Xcode names it by its type ("public.plain-text_0_<uuid>.txt")
-        name = a.get("name") or (a.get("type") if a.get("from") in ("test", "activity") and a.get("type") else None) \
+        # an attachment without a name: Xcode names it by its type ("public.plain-text_0_<uuid>.txt"), an issue's too
+        name = a.get("name") or (a.get("type") if a.get("from") in ("test", "activity", "issue") and a.get("type") else None) \
             or os.path.basename(path)
         info = None
         lt = a.get("lifetime")
@@ -807,6 +807,7 @@ class Writer:
         if ext in ("", ".bin"):   # (a payload saved without a type's extension: the one Xcode names it with)
             ext = TYPE_EXT.get(a.get("type") or "", ext)
         idx, au = slot or (0, u)
+        au = au or u
         if a.get("original_name"):   # (a crash report: its own file name, as Xcode keeps it)
             fn = os.path.basename(path)
         elif a.get("type") == "com.apple.dt.xctest.element-snapshot":
@@ -903,11 +904,13 @@ class Writer:
             else:
                 rest.append(a)
         for i, a in enumerate(rest):
-            r = self.attachment(a, start, start + dur, lifetime)
+            mine = a.get("from") == "issue" and t.get("failures")
+            # (an issue's attachments numbered in it, as Xcode names them: "public.plain-text_0_...", "..._1_...")
+            r = self.attachment(a, start, start + dur, lifetime, (len(issue_atts), None) if mine else None)
             if not r:
                 continue
             att, when = r
-            if a.get("from") == "issue" and t.get("failures"):
+            if mine:
                 issue_atts.append(att)   # the failure's own (its screenshot), shown with the failure
                 continue
             acts.append((when, self.activity(a, att, when, start, (target["name"], target.get("configuration"), key, i))))
@@ -927,8 +930,13 @@ class Writer:
             return O("ActionTestFailureSummary", message=S(msg), fileName=S(f.get("file") or ""),
                      lineNumber=I(f.get("line") or 0), isPerformanceFailure=B(False), uuid=S(u),
                      issueType=S(issue_type(msg, f, bool(t.get("swift_testing")))), attachments=atts,
+                     detailedDescription=S(f.get("detail")),
+                     # (its userInfo as Xcode keeps it: string values by key, sorted)
                      associatedError=O("TestAssociatedError", domain=S(err.get("domain")), code=I(err.get("code")),
-                                       userInfo=O("SortedKeyValueArray", storage=[])) if isinstance(err, dict) else None,
+                                       userInfo=O("SortedKeyValueArray", storage=[
+                                           O("SortedKeyValueArrayPair", key=S(k), value=S(v))
+                                           for k, v in sorted((err.get("userInfo") or {}).items())]))
+                     if isinstance(err, dict) else None,
                      sourceCodeContext=O("SourceCodeContext", location=loc, callStack=stack),
                      # (when XCTest recorded it, libsimswt's time: before the test's tear down, as Xcode's)
                      timestamp=T(min(max(float(f["time"]), start), start + dur) if f.get("time") else start + dur),
