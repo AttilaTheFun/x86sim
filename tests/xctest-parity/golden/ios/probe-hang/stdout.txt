@@ -25,8 +25,7 @@ Test Case '-[ProbeTests.GatedTests testHang]' exceeded execution time allowance 
 
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
 
-Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
-
+<build tasks>
 Test Suite 'Selected tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'GatedTests' started at <DATE>.

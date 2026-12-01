@@ -232,15 +232,7 @@ slider value: Optional(94%)
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
 <SRC>/ProbeUITests/UIProbe.swift:162: error: -[ProbeUITests.UIInteractionTests testControls] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'label BEGINSWITH "Steps"'`, given input App element pid <PID>
-Automation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {
-    "XC_kAXXCAttributeAutomationType" = 48;
-    "XC_kAXXCAttributeElementBaseType" = UILabel;
-    "XC_kAXXCAttributeElementType" = UILabel;
-    "XC_kAXXCAttributeTraits" = 8590000128;
-Possibly caused by runtime issues:
-}
-See test report attachments for more detail.
-    t = <T> Tear Down
+<build tasks>
 Test Case '-[ProbeUITests.UIInteractionTests testControls]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIInteractionTests testCoordinatesAndDrag]' started.
     t = <T> Start Test at <DATE>
@@ -689,55 +681,7 @@ Test Case '-[ProbeUITests.UIQueryTests testDebugDescription]' started.
     t = <T>     Find: Descendants matching type Button
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
 Attributes: Button, <ADDR>, {{123.0, 224.3}, {30.7, 20.3}}, identifier: 'addButton', label: 'Add'
-Element subtree:
- →Button, <ADDR>, {{123.0, 224.3}, {30.7, 20.3}}, identifier: 'addButton', label: 'Add'
-Path to element:
- →Application, <ADDR>, pid <PID>, label: 'Probe'
-  ↳Window (Main), <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-   ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-    ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-     ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-      ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-       ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-        ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-         ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-          ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-           ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-            ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-             ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'tabControls'
-              ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-               ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-                ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-                 ↳Other, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-                  ↳ScrollView, <ADDR>, {{0.0, 0.0}, {402.0, 874.0}}
-                   ↳Other, <ADDR>, {{0.0, 168.0}, {402.0, 795.7}}
-                    ↳Button, <ADDR>, {{123.0, 224.3}, {30.7, 20.3}}, identifier: 'addButton', label: 'Add'
-Query chain:
- →Find: Target Application 'com.x86sim.test.Probe'
-  Output: {
-    Application, <ADDR>, pid <PID>, label: 'Probe'
-  }
-  ↪︎Find: Descendants matching type Button
-    Output: {
-      Button, <ADDR>, {{25.0, 795.0}, {98.0, 54.0}}, label: 'Controls', Selected
-      Button, <ADDR>, {{109.7, 795.0}, {98.0, 54.0}}, label: 'List'
-      Button, <ADDR>, {{194.3, 795.0}, {98.0, 54.0}}, label: 'Alerts'
-      Button, <ADDR>, {{279.0, 795.0}, {98.0, 54.0}}, label: 'Web'
-      Button, <ADDR>, {{123.0, 224.3}, {30.7, 20.3}}, identifier: 'addButton', label: 'Add'
-      Button, <ADDR>, {{161.7, 224.3}, {43.3, 20.3}}, identifier: 'resetButton', label: 'Reset'
-      Button, <ADDR>, {{213.0, 224.3}, {66.3, 20.3}}, identifier: 'disabledButton', label: 'Disabled', Disabled
-      Button, <ADDR>, {{156.0, 634.3}, {90.0, 34.3}}, identifier: 'flavorPicker', label: 'Flavor, Vanilla'
-      Button, <ADDR>, {{175.0, 899.3}, {52.0, 20.3}}, identifier: 'detailsLink', label: 'Details'
-      Button, <ADDR>, {{292.0, 588.3}, {47.0, 32.0}}, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3
-      Button, <ADDR>, {{339.0, 588.3}, {47.0, 32.0}}, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3
-      Button, <ADDR>, {{265.3, 816.7}, {120.7, 34.3}}, label: 'Date Picker', value: Jan 15, 2027
-    }
-    ↪︎Find: Elements matching predicate '"addButton" IN identifiers'
-      Output: {
-        Button, <ADDR>, {{123.0, 224.3}, {30.7, 20.3}}, identifier: 'addButton', label: 'Add'
-      }
-
-    t = <T> Tear Down
+<build tasks>
 Test Case '-[ProbeUITests.UIQueryTests testDebugDescription]' passed (<T> seconds).
 Test Case '-[ProbeUITests.UIQueryTests testMultipleMatchesFails]' started.
     t = <T> Start Test at <DATE>
@@ -757,44 +701,7 @@ Test Case '-[ProbeUITests.UIQueryTests testMultipleMatchesFails]' started.
     t = <T>         Requesting snapshot of accessibility hierarchy for app with pid <PID>
     t = <T>         Requesting snapshot of accessibility hierarchy for app with pid <PID>
 <SRC>/ProbeUITests/UIProbe.swift:104: error: -[ProbeUITests.UIQueryTests testMultipleMatchesFails] : Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.
-Sparse tree of matches:
-→Application, pid <PID>
-  ↳Window (Main)
-    ↳Other
-      ↳Other
-        ↳Other
-          ↳Other
-            ↳Other
-              ↳Other
-              ⋅ ↳Other
-              ⋅   ↳Other
-              ⋅     ↳TabBar
-              ⋅       ↳Other
-              ⋅         ↳Other
-              ⋅           ↳Button, Selected
-              ⋅           ↳Button
-              ⋅           ↳Button
-              ⋅           ↳Button
-              ↳Other
-                ↳Other
-                  ↳Other
-                    ↳Other
-                      ↳Other
-                        ↳Other, identifier: 'tabControls'
-                          ↳Other
-                            ↳Other
-                              ↳Other
-                                ↳Other
-                                  ↳ScrollView
-                                    ↳Other
-                                      ↳Button, identifier: 'addButton'
-                                      ↳Button, identifier: 'resetButton'
-                                      ↳Button, identifier: 'disabledButton', Disabled
-                                      ↳Button, identifier: 'flavorPicker'
-                                      ↳Button, identifier: 'detailsLink'
-                                      ↳DatePicker, identifier: 'datePicker'
-                                        ↳Button
-    t = <T> Tear Down
+<build tasks>
 Test Case '-[ProbeUITests.UIQueryTests testMultipleMatchesFails]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
     t = <T> Start Test at <DATE>

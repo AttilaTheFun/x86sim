@@ -20,6 +20,9 @@
   "<UUID>.txt.size",
   "<UUID>.txt.text"
  ],
+ "build_tasks": [
+  "Query chain:.commands"
+ ],
  "coverage": [
   "targets[name=ProbeTests.xctest].files#order"
  ],
@@ -93,14 +96,6 @@
   "subsections[title=Testing Test Scheme Action].subsections[title=Test target ProbeUITests].subsections[title=ProbeUITests-Runner (<PID>)].testDetails.emittedOutput"
  ],
  "stdout": [
-  "      Button, <ADDR>, {{109.7, 795.0}, {98.0, 54.0}}, identifier: 'list.bullet', label: 'List'",
-  "      Button, <ADDR>, {{109.7, 795.0}, {98.0, 54.0}}, label: 'List'",
-  "      Button, <ADDR>, {{194.3, 795.0}, {98.0, 54.0}}, identifier: 'exclamationmark.bubble', label: 'Alerts'",
-  "      Button, <ADDR>, {{194.3, 795.0}, {98.0, 54.0}}, label: 'Alerts'",
-  "      Button, <ADDR>, {{25.0, 795.0}, {98.0, 54.0}}, identifier: 'slider.horizontal.3', label: 'Controls', Selected",
-  "      Button, <ADDR>, {{25.0, 795.0}, {98.0, 54.0}}, label: 'Controls', Selected",
-  "      Button, <ADDR>, {{279.0, 795.0}, {98.0, 54.0}}, identifier: 'globe', label: 'Web'",
-  "      Button, <ADDR>, {{279.0, 795.0}, {98.0, 54.0}}, label: 'Web'",
   "    t = <T>             Checking existence of `\"neverThere\" Button`",
   "    t = <T>         Checking `Expect predicate `existsNoRetry == 0` for object \"neverThere\" Button`"
  ]

@@ -19,7 +19,6 @@
  "log_build": [
   "messages[title=The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 13.0, but the range of supported deployment target versions is 15.0 to 27.2.x.#1].location.url",
   "messages[title=The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 13.0, but the range of supported deployment target versions is 15.0 to 27.2.x.].location.url",
-  "subsections[title=Create build description].commandInvocationDetails.emittedOutput",
   "subsections[title=Create build description].subsections#order",
   "subsections[title=Create build description].subsections[title=Discovering version info for clang#1].commandInvocationDetails.commandDetails",
   "subsections[title=Create build description].subsections[title=Discovering version info for clang#2].commandInvocationDetails.commandDetails"
@@ -27,13 +26,7 @@
  "stdout": [
   "  CwlPreconditionTesting: https://github.com/mattgallagher/CwlPreconditionTesting @ 2.2.0",
   "<SRC>/Nimble.xcodeproj: error: The iOS Simulator deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 13.0, but the range of supported deployment target versions is 15.0 to 27.2.x. (in target 'NimbleTests' from project 'Nimble')",
-  "Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/77f8be8e7570ba245e32535e868ffa7c.xcbuilddata",
-  "Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/f3e37d9b16ce48f3cf8e6b6db9c97940.xcbuilddata",
-  "Build description signature: 77f8be8e7570ba245e32535e868ffa7c",
-  "Build description signature: f3e37d9b16ce48f3cf8e6b6db9c97940",
   "Checking out 2.2.0 of package ‘CwlPreconditionTesting’",
-  "Creating working copy of package ‘CwlPreconditionTesting’",
-  "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
-  "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x objective-c -c /dev/null"
+  "Creating working copy of package ‘CwlPreconditionTesting’"
  ]
 }

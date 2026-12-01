@@ -13,29 +13,4 @@ Test session results, code coverage, and logs:
 
 ** TEST EXECUTE SUCCEEDED **
 
-Plan XCTestDemo
-	Target XCTestDemoLogicTests
-		Class LogicTests
-			Test testDeliberateFailure()
-			Test testNoHostApp()
-			Test testSort()
-			Test testString()
-	Target XCTestDemoTests
-		Class CalcTests
-			Test testAdd()
-			Test testAsyncExpectation()
-			Test testDeliberateFailure()
-			Test testGreeting()
-			Test testSkipped()
-		Class HostTests
-			Test testDeliberateThrow()
-			Test testRunsInsideHostApp()
-		Class LateSwiftTests
-			Test completesQuickly()
-			Test failsAfterTwentyFiveSeconds()
-	Target XCTestDemoUITests
-		Class XCTestDemoUITests
-			Test testDeliberateUIFailure()
-			Test testIncrement()
-			Test testTypeName()
-
+<build tasks>

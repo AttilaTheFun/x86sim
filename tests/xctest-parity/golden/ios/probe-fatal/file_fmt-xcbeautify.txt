@@ -3,8 +3,8 @@ Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'GatedTests' started at <DATE>.
     ✔ GatedTests testAfterGated] (<T> seconds)
     ✔ GatedTests testCrash] (<T> seconds)
-[x] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error
 [x] <DATE> Probe[<PID>:<TID>] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error
+[x] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error
 Test Suite 'Selected tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'GatedTests' started at <DATE>.

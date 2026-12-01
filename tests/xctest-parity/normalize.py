@@ -46,6 +46,11 @@ TEXT_MASKS = [
     ("proc-pid", re.compile(r"(\b[\w.+-]+(?: [\w.+-]+)*) \((\d{2,7})\)"), r"\1 (<PID>)"),
     ("pid-word", re.compile(r"\b(pid|PID|process|Process|with pid)[ :=]+\d{2,7}\b"), r"\1 <PID>"),
     ("terminate-pid", re.compile(r"(Terminate \S+):\d+"), r"\1:<PID>"),
+    # digests of a build's inputs (paths, flags, compiler): the build description's signature, an explicit module's
+    # context hash ("Foundation-4WG7K1ZC42QIRQ2NXYDNDS3S9.pcm")
+    ("build-description", re.compile(r"(Build description signature: |XCBuildData/)[0-9a-f]{32}"), r"\1<HASH>"),
+    ("explicit-module-hash", re.compile(r"(ExplicitPrecompiledModules/[\w+]+)-[0-9A-Z]{10,30}(\.(?:pcm|swiftmodule))"),
+     r"\1-<HASH>\2"),
     # memory addresses (object descriptions, crash frames)
     ("address", re.compile(r"0x[0-9a-fA-F]{5,16}"), "<ADDR>"),
 ]
@@ -211,9 +216,14 @@ def drop_noise(text):
 # prints them as its parallel scheduler finishes them, an order that depends on the machine (cores, caches). Each run of
 # consecutive task paragraphs is compared as a sorted list (the paragraphs themselves stay exact): a task missing or
 # added still shows. The steps before them (ComputeTargetDependencyGraph ...) keep their order.
-TASK_HEAD = re.compile(r"^(?!(?:Command|Build|Writing|Result|Test|Testing|Failing|Prepare|Resolve|Resolved|Fetching|"
+TASK_HEAD = re.compile(r"^(?!(?:Command|Build|Writing|Result|Test|Testing|Failing|Failed|Prepare|Resolve|Resolved|Fetching|"
                        r"Creating|Checking|Compute\w*|Create(?:Build(?:Request|Operation|Description))|SendProjectDescription|"
-                       r"GatherProvisioningInputs|ExecuteExternalTool|ReadFileContents)\b)[A-Z][A-Za-z]+ \S")
+                       r"GatherProvisioningInputs|ExecuteExternalTool|ReadFileContents)\b)[A-Z][A-Za-z]+(?:\\ [A-Za-z]+)* \S")
+EXTERNAL_TOOL = re.compile(r"^ExecuteExternalTool ")
+# what ends a run of task blocks: xcodebuild's own steps and verdicts after the build
+STEP_HEAD = re.compile(r"^(\*\* |Testing failed:|Test session results|Testing started|Writing result bundle|"
+                       r"Test Suite |Test Case |Build description |The following build commands failed:|"
+                       r"<DATE> xcodebuild\[|\d{4}-\d\d-\d\d \d)")
 
 
 def sort_build_tasks(ls):
@@ -239,9 +249,49 @@ def sort_build_tasks(ls):
     return out
 
 
-def lines(text, ctx):
-    return sort_build_tasks(canonical_races(sort_swift_testing([ln for ln in (mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n"))
-                                               if not NOISE.match(ln)])))
+def split_build_tasks(ls):
+    """stdout's build task blocks taken out: (the lines with each run of them as one "<build tasks>" line,
+    {task's first line: {"commands": its indented lines, "output": the lines it printed}}). A task's block runs from
+    its first line to a blank line before the next task or step (its output, such as a compiler's errors with their
+    source excerpts, can hold blank lines). Which tasks a build ran is compared as a set keyed by the task (one missing
+    or added is a field of its own), the order the scheduler finished them in is not; the steps around them (the
+    build description, the verdicts, test output) keep their exact order in stdout."""
+    def boundary(k):
+        return k >= len(ls) or TASK_HEAD.match(ls[k]) or EXTERNAL_TOOL.match(ls[k]) or STEP_HEAD.match(ls[k])
+    def head(k):
+        return (TASK_HEAD.match(ls[k]) or EXTERNAL_TOOL.match(ls[k])) and not STEP_HEAD.match(ls[k])
+    out, tasks, i = [], {}, 0
+    while i < len(ls):
+        if not head(i):
+            out.append(ls[i])
+            i += 1
+            continue
+        only_tools = True
+        while i < len(ls) and head(i):
+            only_tools = only_tools and bool(EXTERNAL_TOOL.match(ls[i]))
+            j = i + 1
+            while j < len(ls) and not (ls[j] == "" and boundary(j + 1)) and not (ls[j] != "" and boundary(j)):
+                j += 1
+            body = ls[i + 1:j]
+            n, k = 1, ls[i]
+            while k in tasks:
+                k = "%s #%d" % (ls[i], n)
+                n += 1
+            m = 0   # (its command: the indented lines right after its first line; what it printed after them)
+            while m < len(body) and body[m].startswith((" ", "\t")):
+                m += 1
+            cmds, outp = body[:m], body[m:]
+            tasks[k] = {"commands": "\n".join(cmds), "output": "\n".join(outp)}
+            i = j + 1 if j < len(ls) and ls[j] == "" else j
+        if not only_tools:   # (the build description's tool queries: tasks of their own, no step in stdout)
+            out.append("<build tasks>")
+    return out, tasks
+
+
+def lines(text, ctx, sort=True):
+    ls = canonical_races(sort_swift_testing([ln for ln in (mask_text(ln.rstrip("\r"), ctx) for ln in (text or "").split("\n"))
+                                              if not NOISE.match(ln)]))
+    return sort_build_tasks(ls) if sort else ls
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -306,6 +356,39 @@ def diagnostics_view(d, ctx):
     return out
 
 
+# a formatter's line for a build task: xcbeautify "[Target] Compiling A.swift" / "Signing A.app (in target 'A' ...)",
+# xcpretty "▸ Compiling A.swift"
+FORMATTED_TASK = re.compile(r"^(\[[^\]]+\] |▸ |Signing \S.* \(in target ')")
+
+
+def sort_formatted_tasks(ls):
+    """a CI formatter's build task lines (one per task, in the order the build finished them: see
+    split_build_tasks) as a sorted run; its other lines (errors, tests, verdicts) keep their place"""
+    out, run = [], []
+    for ln in ls + [None]:
+        if ln is not None and FORMATTED_TASK.match(ln) and not ln.startswith("▸ Test"):
+            run.append(ln)
+            continue
+        out += sorted(run)
+        run = []
+        if ln is not None:
+            out.append(ln)
+    return out
+
+
+def split_commands(sec):
+    """a build log section's command as two fields, as the console's tasks (split_build_tasks): its first line
+    (commandDetails: the task, its target) and its command lines (commandLines: cd, exports, the tool's arguments)"""
+    c = sec.get("commandInvocationDetails")
+    if isinstance(c, dict) and isinstance(c.get("commandDetails"), str):
+        head, _, rest = c["commandDetails"].partition("\n")
+        c["commandDetails"] = head
+        c["commandLines"] = rest
+    for x in sec.get("subsections") or []:
+        if isinstance(x, dict):
+            split_commands(x)
+
+
 def normalize(raw, ctx):
     """raw: {"exit": int, "stdout": str, "stderr": str, "files": {name: text}, "collected": {...} | None}"""
     ctx = prepare(ctx)
@@ -313,12 +396,15 @@ def normalize(raw, ctx):
     keep = [FILTERS[f] for f in ctx.get("filters", ())]
     plain = dict(ctx, renames={})   # (filters see the lines before a second Apple simulator is renamed)
 
-    def kept(text):
-        return [ln for ln, p in zip(lines(text, ctx), lines(text, plain)) if all(k(p, ctx) for k in keep)]
+    def kept(text):   # (console: the build's tasks taken out by split_build_tasks, not sorted in place)
+        return [ln for ln, p in zip(lines(text, ctx, False), lines(text, plain, False)) if all(k(p, ctx) for k in keep)]
     out["stdout"] = kept(raw.get("stdout"))
     out["stderr"] = kept(raw.get("stderr"))
+    out["stdout"], tasks = split_build_tasks(out["stdout"])
+    if tasks:
+        out["build_tasks"] = tasks
     for name, text in sorted((raw.get("files") or {}).items()):
-        out["file:" + name] = lines(text, ctx)
+        out["file:" + name] = sort_formatted_tasks(lines(text, ctx)) if name.startswith("fmt-") else lines(text, ctx)
     if raw.get("products") is not None:
         out["products"] = mask_json(raw["products"], ctx)
         dd = out["products"].get("derived_data") if isinstance(out["products"], dict) else None
@@ -335,6 +421,8 @@ def normalize(raw, ctx):
               "attachments_files", "coverage", "info_plist", "bundle_files"):
         if k in c:
             out[k] = mask_json(c[k], ctx)
+    if isinstance(out.get("log_build"), dict):
+        split_commands(out["log_build"])
     if isinstance(out.get("bundle_files"), dict):
         # (how many Data/ objects the bundle's store has: how its writer split and shared the objects, which no tool
         # shows; the files outside Data/ and every view of the bundle are compared)

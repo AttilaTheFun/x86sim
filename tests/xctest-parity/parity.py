@@ -91,7 +91,7 @@ FIXTURES = {
 }
 
 # artifacts compared, in report order; console ones are line lists
-ARTIFACTS = ("exit", "stdout", "stderr", "products", "bundle", "summary", "tests", "test_details", "activities", "insights", "metrics",
+ARTIFACTS = ("exit", "stdout", "build_tasks", "stderr", "products", "bundle", "summary", "tests", "test_details", "activities", "insights", "metrics",
              "build_results", "log_build", "log_action", "log_console", "content_availability",
              "attachments_manifest", "attachments_files", "diagnostics", "coverage", "info_plist", "bundle_files", "legacy")
 CONSOLE = ("stdout", "stderr")

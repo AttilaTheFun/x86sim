@@ -3,6 +3,10 @@
   "<UUID>.ips.size",
   "<UUID>.ips.text"
  ],
+ "build_tasks": [
+  "Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches. #1.commands",
+  "Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches. #1.output"
+ ],
  "coverage": [
   "targets[name=Probe.app].files[name=App.swift].functions[name=ControlsView.body.getter].executionCount",
   "targets[name=Probe.app].files[name=App.swift].functions[name=ProbeApp.body.getter].executionCount",
@@ -209,8 +213,8 @@
  "stdout": [
   "<DATE> Probe[<PID>:<TID>] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error",
   "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"",
+  "<build tasks>",
   "ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error",
-  "Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.",
   "Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).",
   "Test Case '-[ProbeTests.GatedTests testCrash]' started.",
   "Test Case '-[ProbeTests.GatedTests testFatalError]' started.",

@@ -33,6 +33,7 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "ComputePackagePrebuildTargetDependencyGraph",
+    "commandLines": "",
     "emittedOutput": "",
     "exitCode": 0
    },
@@ -58,6 +59,7 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "CreateBuildRequest",
+    "commandLines": "",
     "emittedOutput": "",
     "exitCode": 0
    },
@@ -73,6 +75,7 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "SendProjectDescription",
+    "commandLines": "",
     "emittedOutput": "",
     "exitCode": 0
    },
@@ -88,6 +91,7 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "CreateBuildOperation",
+    "commandLines": "",
     "emittedOutput": "",
     "exitCode": 0
    },
@@ -103,6 +107,7 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "ComputeTargetDependencyGraph",
+    "commandLines": "",
     "emittedOutput": "note: Building targets in dependency order\nnote: Target dependency graph (2 targets)\n    Target 'SwiftyJSON iOS Tests' in project 'SwiftyJSON'\n        ➜ Explicit dependency on target 'SwiftyJSON iOS' in project 'SwiftyJSON'\n    Target 'SwiftyJSON iOS' in project 'SwiftyJSON' (no dependencies)\n",
     "exitCode": 0
    },
@@ -142,6 +147,7 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "GatherProvisioningInputs",
+    "commandLines": "",
     "emittedOutput": "",
     "exitCode": 0
    },
@@ -157,7 +163,8 @@
    "attachments": [],
    "commandInvocationDetails": {
     "commandDetails": "CreateBuildDescription",
-    "emittedOutput": "Build description signature: fb4d0c854e0fb63f21c27089b7c8e110\nBuild description path: <DD>/Build/Intermediates.noindex/XCBuildData/fb4d0c854e0fb63f21c27089b7c8e110.xcbuilddata\n",
+    "commandLines": "",
+    "emittedOutput": "Build description signature: <HASH>\nBuild description path: <DD>/Build/Intermediates.noindex/XCBuildData/<HASH>.xcbuilddata\n",
     "exitCode": 0
    },
    "domainType": "com.apple.dt.IDE.BuildLogSection",
@@ -170,6 +177,7 @@
      "attachments": [],
      "commandInvocationDetails": {
       "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
+      "commandLines": "",
       "emittedOutput": "",
       "exitCode": 0
      },
@@ -185,6 +193,7 @@
      "attachments": [],
      "commandInvocationDetails": {
       "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot <PLATFORMS>/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null",
+      "commandLines": "",
       "emittedOutput": "",
       "exitCode": 0
      },
@@ -200,6 +209,7 @@
      "attachments": [],
      "commandInvocationDetails": {
       "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version",
+      "commandLines": "",
       "emittedOutput": "",
       "exitCode": 0
      },
@@ -215,6 +225,7 @@
      "attachments": [],
      "commandInvocationDetails": {
       "commandDetails": "ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details",
+      "commandLines": "",
       "emittedOutput": "",
       "exitCode": 0
      },

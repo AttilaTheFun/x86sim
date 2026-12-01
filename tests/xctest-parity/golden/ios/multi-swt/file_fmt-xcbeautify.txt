@@ -2,93 +2,93 @@ Resolving Package Graph
 Resolved source packages
 note: Building targets in dependency order
 note: Target dependency graph (6 targets)
-[GammaTests-product] Write Auxiliary File GammaTests.DependencyStaticMetadataFileList
-[GammaTests-product] Write Auxiliary File GammaTests_const_extract_protocols.json
-[GammaTests-product] Write Auxiliary File empty-GammaTests.plist
-[GammaTests-product] Write Auxiliary File GammaTests-OutputFileMap.json
-[GammaTests-product] Write Auxiliary File GammaTests.SwiftConstValuesFileList
-[GammaTests-product] Write Auxiliary File GammaTests.LinkFileList
-[GammaTests-product] Write Auxiliary File GammaTests.SwiftFileList
-[GammaTests-product] Write Auxiliary File GammaTests.DependencyMetadataFileList
-[DeltaTests-product] Write Auxiliary File empty-DeltaTests.plist
-[DeltaTests-product] Write Auxiliary File DeltaTests.SwiftConstValuesFileList
-[DeltaTests-product] Write Auxiliary File DeltaTests.LinkFileList
-[DeltaTests-product] Write Auxiliary File DeltaTests-OutputFileMap.json
-[DeltaTests-product] Write Auxiliary File DeltaTests_const_extract_protocols.json
-[DeltaTests-product] Write Auxiliary File DeltaTests.SwiftFileList
-[DeltaTests-product] Write Auxiliary File DeltaTests.DependencyStaticMetadataFileList
-[DeltaTests-product] Write Auxiliary File DeltaTests.DependencyMetadataFileList
-[Core] Write Auxiliary File Core.SwiftFileList
-[Core] Write Auxiliary File Core.SwiftConstValuesFileList
-[Core] Write Auxiliary File Core_const_extract_protocols.json
-[Core] Write Auxiliary File Core.LinkFileList
-[Core] Write Auxiliary File Core-OutputFileMap.json
-[Core] Write Auxiliary File Core.modulemap
-[Core] Write Auxiliary File Core.DependencyStaticMetadataFileList
-[Core] Write Auxiliary File Core.DependencyMetadataFileList
-[BetaTests-product] Write Auxiliary File empty-BetaTests.plist
-[BetaTests-product] Write Auxiliary File BetaTests_const_extract_protocols.json
+Signing AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
+Signing BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
+Signing DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
+Signing GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
+[AlphaTests-product] Compiling AlphaTests.swift
+[AlphaTests-product] Copy arm64-apple-ios-simulator.abi.json -> AlphaTests.abi.json
+[AlphaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> AlphaTests.swiftdoc
+[AlphaTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> AlphaTests.swiftmodule
+[AlphaTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> AlphaTests.swiftsourceinfo
+[AlphaTests-product] Extract App Intents Metadata
+[AlphaTests-product] Processing empty-AlphaTests.plist
+[AlphaTests-product] RegisterExecutionPolicyException AlphaTests.xctest
+[AlphaTests-product] Touching AlphaTests.xctest
+[AlphaTests-product] Write Auxiliary File AlphaTests-OutputFileMap.json
+[AlphaTests-product] Write Auxiliary File AlphaTests.DependencyMetadataFileList
+[AlphaTests-product] Write Auxiliary File AlphaTests.DependencyStaticMetadataFileList
+[AlphaTests-product] Write Auxiliary File AlphaTests.LinkFileList
+[AlphaTests-product] Write Auxiliary File AlphaTests.SwiftConstValuesFileList
+[AlphaTests-product] Write Auxiliary File AlphaTests.SwiftFileList
+[AlphaTests-product] Write Auxiliary File AlphaTests_const_extract_protocols.json
+[AlphaTests-product] Write Auxiliary File empty-AlphaTests.plist
+[BetaTests-product] Compiling BetaTests.swift
+[BetaTests-product] Copy arm64-apple-ios-simulator.abi.json -> BetaTests.abi.json
+[BetaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> BetaTests.swiftdoc
+[BetaTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> BetaTests.swiftmodule
+[BetaTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> BetaTests.swiftsourceinfo
+[BetaTests-product] Extract App Intents Metadata
+[BetaTests-product] Processing empty-BetaTests.plist
+[BetaTests-product] RegisterExecutionPolicyException BetaTests.xctest
+[BetaTests-product] Touching BetaTests.xctest
+[BetaTests-product] Write Auxiliary File BetaTests-OutputFileMap.json
+[BetaTests-product] Write Auxiliary File BetaTests.DependencyMetadataFileList
+[BetaTests-product] Write Auxiliary File BetaTests.DependencyStaticMetadataFileList
+[BetaTests-product] Write Auxiliary File BetaTests.LinkFileList
 [BetaTests-product] Write Auxiliary File BetaTests.SwiftConstValuesFileList
 [BetaTests-product] Write Auxiliary File BetaTests.SwiftFileList
-[BetaTests-product] Write Auxiliary File BetaTests.LinkFileList
-[Core] Copy Core.modulemap -> Core.modulemap
-[BetaTests-product] Write Auxiliary File BetaTests-OutputFileMap.json
-[BetaTests-product] Write Auxiliary File BetaTests.DependencyStaticMetadataFileList
-[BetaTests-product] Write Auxiliary File BetaTests.DependencyMetadataFileList
-[AlphaTests-product] Write Auxiliary File empty-AlphaTests.plist
-[AlphaTests-product] Write Auxiliary File AlphaTests_const_extract_protocols.json
-[AlphaTests-product] Write Auxiliary File AlphaTests.SwiftFileList
-[AlphaTests-product] Write Auxiliary File AlphaTests.SwiftConstValuesFileList
-[AlphaTests-product] Write Auxiliary File AlphaTests.LinkFileList
-[AlphaTests-product] Write Auxiliary File AlphaTests-OutputFileMap.json
-[AlphaTests-product] Write Auxiliary File AlphaTests.DependencyStaticMetadataFileList
-[AlphaTests-product] Write Auxiliary File AlphaTests.DependencyMetadataFileList
+[BetaTests-product] Write Auxiliary File BetaTests_const_extract_protocols.json
+[BetaTests-product] Write Auxiliary File empty-BetaTests.plist
 [Core] Compiling Core.swift
-[Core] Copy arm64-apple-ios-simulator.swiftdoc -> Core.swiftdoc
+[Core] Copy Core.modulemap -> Core.modulemap
 [Core] Copy arm64-apple-ios-simulator.abi.json -> Core.abi.json
+[Core] Copy arm64-apple-ios-simulator.swiftdoc -> Core.swiftdoc
 [Core] Copy arm64-apple-ios-simulator.swiftmodule -> Core.swiftmodule
 [Core] Copy arm64-apple-ios-simulator.swiftsourceinfo -> Core.swiftsourceinfo
 [Core] Extract App Intents Metadata
-[GammaTests-product] Processing empty-GammaTests.plist
-[DeltaTests-product] Processing empty-DeltaTests.plist
-[BetaTests-product] Processing empty-BetaTests.plist
-[AlphaTests-product] Processing empty-AlphaTests.plist
-[GammaTests-product] Compiling GammaTests.swift
-[GammaTests-product] Copy arm64-apple-ios-simulator.abi.json -> GammaTests.abi.json
-[GammaTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> GammaTests.swiftmodule
-[GammaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> GammaTests.swiftdoc
-[GammaTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> GammaTests.swiftsourceinfo
-[GammaTests-product] Extract App Intents Metadata
-Signing GammaTests.xctest (in target 'GammaTests-product' from project 'Multi')
-[GammaTests-product] RegisterExecutionPolicyException GammaTests.xctest
-[GammaTests-product] Touching GammaTests.xctest
+[Core] Write Auxiliary File Core-OutputFileMap.json
+[Core] Write Auxiliary File Core.DependencyMetadataFileList
+[Core] Write Auxiliary File Core.DependencyStaticMetadataFileList
+[Core] Write Auxiliary File Core.LinkFileList
+[Core] Write Auxiliary File Core.SwiftConstValuesFileList
+[Core] Write Auxiliary File Core.SwiftFileList
+[Core] Write Auxiliary File Core.modulemap
+[Core] Write Auxiliary File Core_const_extract_protocols.json
 [DeltaTests-product] Compiling DeltaTests.swift
-[BetaTests-product] Compiling BetaTests.swift
-[AlphaTests-product] Compiling AlphaTests.swift
-[BetaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> BetaTests.swiftdoc
-[BetaTests-product] Copy arm64-apple-ios-simulator.abi.json -> BetaTests.abi.json
-[BetaTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> BetaTests.swiftmodule
-[BetaTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> BetaTests.swiftsourceinfo
-[DeltaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> DeltaTests.swiftdoc
 [DeltaTests-product] Copy arm64-apple-ios-simulator.abi.json -> DeltaTests.abi.json
+[DeltaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> DeltaTests.swiftdoc
 [DeltaTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> DeltaTests.swiftmodule
 [DeltaTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> DeltaTests.swiftsourceinfo
-[AlphaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> AlphaTests.swiftdoc
-[AlphaTests-product] Copy arm64-apple-ios-simulator.abi.json -> AlphaTests.abi.json
-[AlphaTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> AlphaTests.swiftmodule
-[AlphaTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> AlphaTests.swiftsourceinfo
-[BetaTests-product] Extract App Intents Metadata
-[AlphaTests-product] Extract App Intents Metadata
 [DeltaTests-product] Extract App Intents Metadata
-Signing BetaTests.xctest (in target 'BetaTests-product' from project 'Multi')
-[BetaTests-product] RegisterExecutionPolicyException BetaTests.xctest
-Signing AlphaTests.xctest (in target 'AlphaTests-product' from project 'Multi')
-Signing DeltaTests.xctest (in target 'DeltaTests-product' from project 'Multi')
-[BetaTests-product] Touching BetaTests.xctest
+[DeltaTests-product] Processing empty-DeltaTests.plist
 [DeltaTests-product] RegisterExecutionPolicyException DeltaTests.xctest
-[AlphaTests-product] RegisterExecutionPolicyException AlphaTests.xctest
 [DeltaTests-product] Touching DeltaTests.xctest
-[AlphaTests-product] Touching AlphaTests.xctest
+[DeltaTests-product] Write Auxiliary File DeltaTests-OutputFileMap.json
+[DeltaTests-product] Write Auxiliary File DeltaTests.DependencyMetadataFileList
+[DeltaTests-product] Write Auxiliary File DeltaTests.DependencyStaticMetadataFileList
+[DeltaTests-product] Write Auxiliary File DeltaTests.LinkFileList
+[DeltaTests-product] Write Auxiliary File DeltaTests.SwiftConstValuesFileList
+[DeltaTests-product] Write Auxiliary File DeltaTests.SwiftFileList
+[DeltaTests-product] Write Auxiliary File DeltaTests_const_extract_protocols.json
+[DeltaTests-product] Write Auxiliary File empty-DeltaTests.plist
+[GammaTests-product] Compiling GammaTests.swift
+[GammaTests-product] Copy arm64-apple-ios-simulator.abi.json -> GammaTests.abi.json
+[GammaTests-product] Copy arm64-apple-ios-simulator.swiftdoc -> GammaTests.swiftdoc
+[GammaTests-product] Copy arm64-apple-ios-simulator.swiftmodule -> GammaTests.swiftmodule
+[GammaTests-product] Copy arm64-apple-ios-simulator.swiftsourceinfo -> GammaTests.swiftsourceinfo
+[GammaTests-product] Extract App Intents Metadata
+[GammaTests-product] Processing empty-GammaTests.plist
+[GammaTests-product] RegisterExecutionPolicyException GammaTests.xctest
+[GammaTests-product] Touching GammaTests.xctest
+[GammaTests-product] Write Auxiliary File GammaTests-OutputFileMap.json
+[GammaTests-product] Write Auxiliary File GammaTests.DependencyMetadataFileList
+[GammaTests-product] Write Auxiliary File GammaTests.DependencyStaticMetadataFileList
+[GammaTests-product] Write Auxiliary File GammaTests.LinkFileList
+[GammaTests-product] Write Auxiliary File GammaTests.SwiftConstValuesFileList
+[GammaTests-product] Write Auxiliary File GammaTests.SwiftFileList
+[GammaTests-product] Write Auxiliary File GammaTests_const_extract_protocols.json
+[GammaTests-product] Write Auxiliary File empty-GammaTests.plist
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'All tests' passed at <DATE>.
 Executed 0 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds

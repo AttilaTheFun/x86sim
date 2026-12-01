@@ -4,8 +4,7 @@ Command line invocation:
 Writing result bundle at path:
 	<W>/R.xcresult
 
-Probe app environment PROBE_PRINT=hello arguments=
-<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+<build tasks>
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'ProbeTests.xctest' started at <DATE>.
 Test Suite 'ActivityAttachmentTests' started at <DATE>.
@@ -190,7 +189,7 @@ Test Case '-[ProbeTests.ExpectationTests testTwoTimeOut]' started.
 <SRC>/ProbeTests/XCTestAPIProbe.swift:152: error: -[ProbeTests.ExpectationTests testTwoTimeOut] : Asynchronous wait failed: Exceeded timeout of <T> seconds, with unfulfilled expectations: "first never", "second never".
 Test Case '-[ProbeTests.ExpectationTests testTwoTimeOut]' failed (<T> seconds).
 Test Case '-[ProbeTests.ExpectationTests testWaiterResults]' started.
-XCTWaiter result: 2
+<build tasks>
 Test Case '-[ProbeTests.ExpectationTests testWaiterResults]' passed (<T> seconds).
 Test Suite 'ExpectationTests' failed at <DATE>.
 	 Executed 15 tests, with 13 failures (2 unexpected) in <T> (<T>) seconds
@@ -220,7 +219,7 @@ Test Case '-[ProbeTests.IssueTests testRecordThrownErrorIssue]' failed (<T> seco
 Test Suite 'IssueTests' failed at <DATE>.
 	 Executed 3 tests, with 3 failures (2 unexpected) in <T> (<T>) seconds
 Test Suite 'LifecycleTests' started at <DATE>.
-LifecycleTests class setUp
+<build tasks>
 Test Case '-[ProbeTests.LifecycleTests testA]' started.
 async setUp -[LifecycleTests testA]
 setUpWithError -[LifecycleTests testA]
@@ -244,7 +243,7 @@ setUpWithError -[LifecycleTests testTeardownBlockFails]
 tearDownWithError -[LifecycleTests testTeardownBlockFails]
 async tearDown -[LifecycleTests testTeardownBlockFails]
 Test Case '-[ProbeTests.LifecycleTests testTeardownBlockFails]' failed (<T> seconds).
-LifecycleTests class tearDown
+<build tasks>
 Test Suite 'LifecycleTests' failed at <DATE>.
 	 Executed 3 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
 Test Suite 'ObserverTests' started at <DATE>.

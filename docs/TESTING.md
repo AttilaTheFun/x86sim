@@ -219,6 +219,11 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   TaskMetrics attachment: CPU times, memory, wall clock), its notes ("Using stub executor library with Swift entry
   point.") and its tool version discovery ("Discovering version info for swiftc / clang / ld") do not reach the
   stand-in, which drives Swift Build through sweetpad's summary of each task, so the build log has none of them.
+  The console shows the same tasks as Xcode's (each task's line, its command, its output) in the order Swift Build
+  finished them, but each task's command lines are the ones Swift Build on Linux ran (the Linux toolchain's `swiftc`
+  and `clang` with the Darwin SDK's resource directory, `ld64.lld`, sweetpad's `derq`), and tools that print to the
+  console on a Mac print nothing here (the App Intents processors' log lines, `codesign`'s "replacing existing
+  signature").
   The run destination's host record describes
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
   "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches
