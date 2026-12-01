@@ -105,7 +105,9 @@ summary; the self-check below on whole bundles).
 
 - **Self-check** (every run, `--no-self-check` to skip; `--self-check-only`): Apple's own bundles of the goldens' run,
   kept in the reference store (`golden/<platform>/store.json` names a content-addressed tarball,
-  `apple-<platform>-<sha12>.tar.xz`: in `~/scratch/xctparity/store`, or fetched from `$XCTPARITY_STORE_URL/<name>`;
+  `apple-<platform>-<sha12>.tar.xz`: in `~/scratch/xctparity/store`, or fetched with `gh` from the release of the
+  private repository x86sim/xctparity-store (private: the archives hold the reference Mac's paths; without access the
+  self-check is skipped and says so); `$XCTPARITY_STORE_URL` overrides it (`gh:<owner>/<repo>@<tag>` or an http(s) base);
   screen recordings and other payloads over 1 MB cut to their hash and size), are read here the same way and must give
   the goldens (the Mac's reading of the same bundles). Not read on either side: `xcresulttool metadata get`, which
   crashes on the Mac for every bundle (SIGTRAP, exit 133).

@@ -686,7 +686,8 @@ def build_store(plat, scens, home, b1, local1):
         subprocess.run(["rsync", "-a", "--delete", "--exclude", "database.sqlite3*",
                         "%s:%s/run/%s/%s/R.xcresult" % (MAC, b1, plat, sid), dst + "/"], check=False)
     info = ST.build(local1, plat, sids, os.path.join(SCR_BASE, "store"), os.path.join(GOLDEN, plat), {"home": home, "base": b1})
-    say("reference store: %s (%.1f MB; publish it where $XCTPARITY_STORE_URL points)" % (info["file"], info["size"] / 1e6))
+    say("reference store: %s (%.1f MB; publish it: gh release upload store -R x86sim/xctparity-store <it>)"
+        % (info["file"], info["size"] / 1e6))
 
 
 def lane_rename(plat, lane):
@@ -870,7 +871,7 @@ def self_check(plat, scens, dev):
     import collect
     root, info = ST.ensure(os.path.join(GOLDEN, plat), os.path.join(SCR_BASE, "store"))
     if not root:
-        say("self-check: no reference store here (golden/%s/store.json; $XCTPARITY_STORE_URL): skipped" % plat)
+        say("self-check: no reference store (golden/%s/store.json; not here nor fetched): skipped" % plat)
         return None
     want = [s for s in scens if os.path.isdir(os.path.join(root, s["id"], "R.xcresult"))]
     if args_quick_limit[0]:
