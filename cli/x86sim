@@ -262,6 +262,18 @@ Apple Account (x86sim-account; `x86sim account help`; the launcher's Settings > 
                        Xcode.xip from developer.apple.com (resumable, Apple's signature checked), then the dev SDK
                        and the device types from it
 
+Limits (docs/LIMITS.md; every boot checks them: the hub, MCP, pool, x86sim test, boot-a64.sh)
+  limits [--json]      host-wide limits and their use: devices running / X86SIM_MAX_DEVICES, free memory /
+                       X86SIM_MIN_FREE_MEM, load / X86SIM_MAX_LOAD, all devices' memory / X86SIM_TOTAL_MEM_MAX
+  limits set KEY=VALUE...
+                       change them (~/.config/x86sim/limits.env; VALUE empty: back to the default)
+  limits device NAME [mem_max=6G] [cpu_quota=400%] [cpu_weight=N] [io_max=40M] [io_iops=N]
+                       a device's own caps (empty: the host-wide default); applies at its next start
+  limits check [NAME]  would a boot start now (exit 3 and why not)
+  start NAME [--wait S] | stop NAME
+                       boot / stop a device; at a host limit the boot is refused (exit 1, the reason), or waits up to
+                       S seconds for room
+
 Pool (devices kept booted for agents / CI; x86sim-pool, see `x86sim pool help`)
   pool up N [--model M] [--preset lean]   clone and boot N devices (memory permitting)
   pool take [--ttl S] [--reset none|apps|restart|erase] [--pid PID|--hold-parent] [--wait S]
@@ -437,6 +449,19 @@ case $c in
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || [ "$c" = listapps ]; } && pick_device "$1"; then shift; use_device; fi
 		exec python3 "$L/simctl.py" "$c" "$@" ;;
+	limits)
+		case ${1:-} in
+		set|device|check|gate|release) exec python3 -I "$L/limits.py" "$@" ;;
+		status|'') [ $# -gt 0 ] && shift; exec python3 -I "$L/limits.py" status "$@" ;;
+		*) exec python3 -I "$L/limits.py" status "$@" ;;
+		esac ;;
+	start|stop)
+		# boot / stop a device by name (x86sim-aot sim; the host limits apply to start: core limits.rs)
+		. "$X/cli/lib/pickdevice.sh"
+		[ $# -ge 1 ] && case $1 in -*) false ;; *) true ;; esac && pick_device "$1" && { shift; use_device; }
+		b=$X/tools/launcher/target/release/x86sim-aot
+		[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
+		exec "$b" --device "$X86SIM_DEVICE" sim "$c" "$@" ;;
 	pool)
 		b=$X/tools/launcher/target/release/x86sim-pool
 		[ -x "$b" ] || { echo "x86sim pool: build tools/launcher first (cargo build --release)" >&2; exit 1; }

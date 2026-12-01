@@ -36,6 +36,9 @@ pub struct Report {
     pub ready: bool,
     pub checks: Vec<Item>,
     pub phones: Vec<Phone>,
+    /// the host limits and their use (crate::limits::status)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limits: Option<serde_json::Value>,
 }
 
 fn item(name: impl Into<String>, level: Level, detail: impl Into<String>, fix: impl Into<String>) -> Item {
@@ -94,8 +97,36 @@ pub fn run(aot: bool) -> Report {
             Phone { name: s.name, model: s.model, ios: s.ios, state: s.state, home: s.home, responsive: s.responsive, level, detail }
         })
         .collect();
+    // the host limits (crate::limits): a Warn while a boot would be refused now (not a Fail: it passes with time)
+    let limits = crate::limits::status().ok();
+    match &limits {
+        Some(l) => checks.push(limits_item(l)),
+        None => checks.push(item("Limits", Level::Warn, "limits.py did not answer", "python3 cli/libexec/limits.py status")),
+    }
     let ready = !checks.iter().any(|c| c.level == Level::Fail);
-    Report { ready, checks, phones }
+    Report { ready, checks, phones, limits }
+}
+
+/// "Limits: 2 of 3 devices, 6.1 GB free (needs 5.0), load 12.0 (under 32.0), all devices 9.8 of 24 GB"
+pub fn limits_item(st: &serde_json::Value) -> Item {
+    let (l, u) = (&st["limits"], &st["usage"]);
+    let max = l["max_devices"].as_u64().unwrap_or(0);
+    let mut parts = vec![if max > 0 { format!("{} of {max} devices", u["devices"]) } else { format!("{} devices (no limit)", u["devices"]) }];
+    let free = u["mem_available_mb"].as_f64().unwrap_or(0.0) / 1024.0;
+    let floor = l["min_free_mb"].as_f64().unwrap_or(0.0) / 1024.0;
+    parts.push(if floor > 0.0 { format!("{free:.1} GB free (needs {floor:.1})") } else { format!("{free:.1} GB free") });
+    let maxl = l["max_load"].as_f64().unwrap_or(0.0);
+    parts.push(if maxl > 0.0 { format!("load {:.1} (under {maxl:.1})", u["load1"].as_f64().unwrap_or(0.0)) } else { format!("load {:.1}", u["load1"].as_f64().unwrap_or(0.0)) });
+    if let Some(t) = l["total_mem_max"].as_str().filter(|t| !t.is_empty()) {
+        let cur = u["slice"]["memory_current"].as_f64().map(|b| format!("{:.1} GB", b / 1073741824.0)).unwrap_or_else(|| "0".into());
+        parts.push(format!("all devices {cur} of {t}"));
+    }
+    let why: Vec<&str> = st["reasons"].as_array().into_iter().flatten().filter_map(|r| r.as_str()).collect();
+    if why.is_empty() {
+        item("Limits", Level::Ok, parts.join(", "), "")
+    } else {
+        item("Limits", Level::Warn, parts.join(", "), format!("A boot now is refused: {}. Settings: ~/.config/x86sim/limits.env or x86sim limits set (docs/LIMITS.md).", why.join("; ")))
+    }
 }
 
 fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
