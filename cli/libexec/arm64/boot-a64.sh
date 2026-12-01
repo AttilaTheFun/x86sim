@@ -390,7 +390,11 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 	com.apple.telephonyutilities.callservicesd com.apple.UsageTrackingAgent com.apple.ScreenTimeAgent com.apple.dmd
 	com.apple.videosubscriptionsd com.apple.managedappdistributiond com.apple.shazamd com.apple.backgroundassets.user
 	com.apple.merchantd com.apple.itunescloudd com.apple.sensorkitd com.apple.biomed com.apple.WebBookmarks.webbookmarksd
-	com.apple.intelligencecontextd com.apple.akd com.apple.appstored"
+	com.apple.intelligencecontextd com.apple.akd com.apple.appstored com.apple.eligibilityd"
+# eligibilityd (iOS since xctest-parity, as visionOS below): runs at boot until it has written
+# /var/db/eligibilityd/eligibility.plist (KeepAlive PathState), then exits, as in Apple's simulators. Without the file
+# every app's (and hosted test's) os_eligibility read logged "[library] load_eligibility_plist: Failed to open
+# .../eligibility.plist" on its console, which Apple's 27.2 simulator never prints (tests/xctest-parity demo-unit).
 # slim: campo too (an on-demand angel: nothing runs until Siri is asked for). Without it the slim profile kept the "siri"
 # feature's assistantd but neither the Siri app nor the Siri button brought up Siri (the feature only drops jobs).
 # corespeechd too (Siri's speech capture, on demand + SpringBoard's finishedstartup): without it assistantd's recording
@@ -398,7 +402,7 @@ UI="com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd c
 # often while the button was still held, so presses looked lost until one came up slowly enough to be seen. With it
 # Siri listens (simaudio's input) until its end-of-speech timeout, as on a standard boot. ~30 MB (jetsam keeps it).
 UI_SLIM="com.apple.backboardd com.apple.SpringBoard com.apple.TextInput.kbd com.apple.FileCoordination com.apple.InputUI
-	com.apple.assistantd com.apple.campo com.apple.corespeechd com.apple.sleepd"
+	com.apple.assistantd com.apple.campo com.apple.corespeechd com.apple.sleepd com.apple.eligibilityd"
 FULLUI="com.apple.chronod"
 # FileProvider (Speed 16, on demand: started when Files opens): fileproviderd + the sim2host stand-in (host/fpsim2host) give Files its Browse locations (iCloud Drive, On My iPhone, Recently Deleted). Without them Files only
 # showed Recents. DesktopServicesHelper (Speed 17, on demand): Files lists On My iPhone (the LocalStorage domain, no

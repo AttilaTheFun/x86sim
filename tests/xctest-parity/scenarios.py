@@ -31,10 +31,13 @@ SKIP_LATE = ["-skip-testing:XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveS
 
 
 def S(id, fixture, tier="full", action="test-without-building", args=(), plats=("ios",), env=None, build="default",
-      bundle=True, dest=True, mutate=None, files=(), covers=(), filters=(), write=None, timeout=1800, products=False, actions_last=False):
+      bundle=True, dest=True, mutate=None, files=(), covers=(), filters=(), write=None, timeout=None, stall=None,
+      products=False, actions_last=False):
+    """timeout: the whole run's limit (default: from durations.json, parity.py budgets()); stall: how long the run may
+    show no progress at all before it is ended (default runner.STALL)"""
     return dict(id=id, fixture=fixture, tier=tier, action=action, args=list(args), plats=tuple(plats), env=env or {},
                 build=build, bundle=bundle, dest=dest, mutate=mutate, files=list(files), covers=list(covers),
-                filters=list(filters), write=write or {}, timeout=timeout,
+                filters=list(filters), write=write or {}, timeout=timeout, stall=stall,
                 products=products, actions_last=actions_last)
 
 
@@ -114,7 +117,7 @@ SCENARIOS = [
     S("probe-unit-tv", "probe", "full", args=["-only-testing:ProbeTests"], plats=("tvos", "watchos", "xros")),
     S("probe-logic", "probe", "quick", args=["-only-testing:ProbeLogicTests"], covers=["logic"]),
     S("probe-ui-core", "probe", "full", args=UI_CORE, covers=["ui-query", "ui-tap", "ui-type", "ui-errors", "ui-wait"]),
-    S("probe-ui", "probe", "full", args=["-only-testing:ProbeUITests"], plats=ALL, timeout=900,
+    S("probe-ui", "probe", "full", args=["-only-testing:ProbeUITests"], plats=ALL,
       covers=["ui-launch", "ui-query", "ui-tap", "ui-gesture", "ui-type", "ui-controls", "ui-picker", "ui-scroll",
               "ui-alert", "ui-interruption", "ui-webview", "ui-navigation", "ui-device", "ui-screenshot",
               "ui-a11y-audit", "ui-launch-metric", "ui-other-apps"]),
@@ -124,7 +127,7 @@ SCENARIOS = [
       covers=["crash-relaunch"]),
     S("probe-hang", "probe", "full", args=["-only-testing:ProbeTests/GatedTests", "-test-timeouts-enabled", "YES",
                                            "-default-test-execution-time-allowance", "30"], env=MODE("hang"),
-      covers=["hang-allowance"]),
+      stall=240, covers=["hang-allowance"]),
     S("probe-flaky-retry", "probe", "full", args=["-only-testing:ProbeTests/GatedTests", "-retry-tests-on-failure"],
       env=MODE("flaky"), covers=["repetitions"]),
     S("probe-flaky-relaunch", "probe", "full", args=["-only-testing:ProbeTests/GatedTests", "-retry-tests-on-failure",
@@ -167,10 +170,9 @@ SCENARIOS = [
     # ---- the real-world corpus: projects' own CI command lines (destination: the suite's device) ------------------
     # Nimble's ./test ios: build-for-testing test-without-building, piped to xcpretty (formatter artifacts compare it)
     S("corpus-nimble", "nimble", "full", action="build-for-testing test-without-building", actions_last=True,
-      build="fresh", args=["-configuration", "Debug", "-sdk", "iphonesimulator", "OTHER_SWIFT_FLAGS=$(inherited) -suppress-warnings"],
-      timeout=3600, covers=["corpus", "third-party-matchers"]),
+      build="fresh", args=["-configuration", "Debug", "-sdk", "iphonesimulator", "OTHER_SWIFT_FLAGS=$(inherited) -suppress-warnings"], covers=["corpus", "third-party-matchers"]),
     # swift-snapshot-testing's make test-ios: xcodebuild test in the package; its tests compare against committed images
-    S("corpus-snapshot", "snapshot", "full", action="test", build="fresh", timeout=3600,
+    S("corpus-snapshot", "snapshot", "full", action="test", build="fresh",
       covers=["corpus", "snapshot-testing"]),
-    S("corpus-swiftyjson", "swiftyjson", "full", action="test", build="fresh", timeout=3600, covers=["corpus"]),
+    S("corpus-swiftyjson", "swiftyjson", "full", action="test", build="fresh", covers=["corpus"]),
 ]

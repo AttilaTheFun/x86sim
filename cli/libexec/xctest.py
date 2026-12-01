@@ -104,7 +104,8 @@ Options:
                           failed build runs nothing and writes the result bundle Xcode writes then (testing cancelled)
   --json FILE, --junit FILE
                           also write the JSON summary / JUnit XML there ("-": JSON to stdout, nothing else printed)
-  --timeout S             per test target (default 1800)
+  --timeout S             per test target (default 1800, or $X86SIM_TEST_TIMEOUT); a test process that prints nothing
+                          for $X86SIM_TEST_START_SILENCE s (300) after its launch is ended at once
   --no-screen-recording   UI tests: no screen recording of each test (by default, as Xcode: a failed test keeps one,
                           attachments/<Class>.<test>/Screen_Recording.mp4)
   --coverage              collect code coverage, as xcodebuild -enableCodeCoverage YES: the test processes (and the
@@ -774,6 +775,24 @@ def explicit_targets(a):
     return os.path.dirname(os.path.realpath(a["bundles"][0])), ts
 
 
+def spm_framework_paths(plat, given):
+    """the framework search paths Xcode gives a package's targets: <Platform>.platform/Developer/Library/Frameworks,
+    then <SDK>/Developer/Library/Frameworks of the SDK the darwin Swift SDK builds with (its swift-sdk.json)"""
+    pdir = find_platform(PLATFORMS[plat], given)
+    paths = [os.path.join(pdir, "Developer/Library/Frameworks")]
+    sdk = None
+    bundle = os.path.dirname(os.path.dirname(os.path.dirname(pdir)))   # <bundle>/Developer/Platforms/X.platform
+    try:
+        root = json.load(open(os.path.join(bundle, "swift-sdk.json")))["targetTriples"][TRIPLES[plat]]["sdkRootPath"]
+        sdk = os.path.join(bundle, root)
+    except (OSError, ValueError, KeyError):
+        sdks = sorted(glob.glob(os.path.join(pdir, "Developer/SDKs", PLATFORMS[plat] + "*.sdk")), key=len)
+        sdk = sdks[-1] if sdks else None   # (the versioned name, iPhoneSimulator27.2.sdk, over the plain link)
+    if sdk and os.path.isdir(os.path.join(sdk, "Developer/Library/Frameworks")):
+        paths.append(os.path.join(sdk, "Developer/Library/Frameworks"))
+    return paths
+
+
 def spm_targets(a, plat):
     """--spm DIR: build the package's tests for the simulator with the Swift SDK of `x86sim dev setup` (xtool's
     darwin SDK) and run the resulting logic bundle. SwiftPM writes the macOS bundle layout (Contents/MacOS) without an
@@ -784,11 +803,12 @@ def spm_targets(a, plat):
     a["spm_project"] = desc.get("name") or os.path.basename(d)   # the result bundle's project, as Xcode names it
     cmd = ["nice", "swift", "build", "--build-system", "native", "--build-tests", "--swift-sdk", "darwin",
            "--triple", triple, "--package-path", d, "-j", os.environ.get("X86SIM_BUILD_JOBS", "3")]
-    # SwiftPM on a Mac asks xcrun for the platform and gives every target its Developer/Library/Frameworks (XCTest,
-    # Testing's cross-import overlays such as _Testing_UIKit: the SDK's own Testing.framework names them, only the
-    # platform has them); on Linux it has no xcrun: the same search path here, to the compiler and the linker
-    fw = os.path.join(find_platform(PLATFORMS[plat], a.get("platform")), "Developer/Library/Frameworks")
-    cmd += ["-Xswiftc", "-F", "-Xswiftc", fw, "-Xlinker", "-F", "-Xlinker", fw]
+    # Xcode 27.2 (xcodebuild on a package) gives every target, to the compiler and the linker, the platform's
+    # Developer/Library/Frameworks (XCTest, Testing's cross-import overlays such as _Testing_UIKit: the SDK's own
+    # Testing.framework names them in Testing.swiftcrossimport, only the platform has them) and then the SDK's
+    # Developer/Library/Frameworks (StoreKitTest); SwiftPM on Linux has no xcrun to find them: the same paths here
+    for fw in spm_framework_paths(plat, a.get("platform")):
+        cmd += ["-Xswiftc", "-F", "-Xswiftc", fw, "-Xlinker", "-F", "-Xlinker", fw]
     if a["coverage"]:
         cmd.append("--enable-code-coverage")
     if plat == "xros":
@@ -1046,6 +1066,10 @@ def selection(t, only, skip, names, strict=False):
 # an XCTest failure without a location (a thrown error, when XCTest cannot symbolicate the throw in-process)
 R_UNLOCATED = re.compile(r"^<unknown>:0: error: -\[(\S+) (\S+)\] : (.*)$")
 R_UNLOCATED_XFAIL = re.compile(r"^Expected failure in -\[(\S+) (\S+)\]: (.*)$")
+# a test process that is alive but has printed nothing this long after its launch is stuck (XCTest prints within
+# seconds; a cold first launch under the translator takes up to ~1 min): x86sim test's own limit, not Xcode's
+START_SILENCE = float(os.environ.get("X86SIM_TEST_START_SILENCE") or 300)
+
 # XCTest's own check of a test's execution time allowance (-test-timeouts-enabled YES), and its os_log copy
 R_ALLOWANCE = re.compile(r"^Test Case '-\[(\S+) (\S+)\]' exceeded execution time allowance of (.+?)\. The test may have hung")
 R_ALLOWANCE_LOG = re.compile(r"^\S+ \S+ \S+\[\d+:\d+\] \[Default\] Test Case '-\[\S+ \S+\]' exceeded execution time allowance")
@@ -2314,13 +2338,14 @@ class Runner:
     DONE_GRACE = 20      # s after XCTest's top suite ended with no Swift Testing run: an app that stays up
     RUN_END_GRACE = 2    # s after Swift Testing's runs ended: their last lines
 
-    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):  # noqa: C901
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
         after its own (issue #99): once Swift Testing's run started (`events`, libsimswt, or its console lines when
         libsimswt is not there: issue #114), the run is done only when every run that started has ended."""
         pos, buf = 0, b""
-        end = time.monotonic() + timeout
+        start = time.monotonic()
+        end = start + timeout
         last_alive, gone_since, done_at = 0.0, None, None
         swt = SwtRuns(events)
         verbose, quiet = self.a["verbose"], self.a["quiet"]
@@ -2406,6 +2431,8 @@ class Runner:
                     return "done"   # finished but still running (an app that stays up): stopped below
             if now > end:
                 return "timeout"
+            if pos == 0 and now - start > START_SILENCE:
+                return "silent"   # alive, but not a line since its launch: XCTest prints within seconds of starting
             time.sleep(0.2)
 
     def keep_partial(self, parser, res, read, events, issues, stem):
@@ -2970,6 +2997,9 @@ class Runner:
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
             if how == "timeout":
                 parser.finish("timed out after %d s" % self.a["timeout"])
+                res["timed_out"] = self.a["timeout"]
+            elif how == "silent":
+                parser.finish("no output from the test process in %d s" % START_SILENCE)
             elif how == "exited":
                 # Xcode's failure for the test that was running ("Crash: <process> at <frame>"; Xcode names a frame
                 # of the crash report, here the test itself), and a relaunch of the ones left (run_relaunching)
@@ -2998,6 +3028,11 @@ class Runner:
                     self.simctl.request("terminate", bundle=bid)
                 except SystemExit:
                     pass
+            elif how in ("timeout", "silent") and pid and pid > 0:   # (a logic test's xctest agent, still running)
+                try:
+                    self.simctl.request("kill", pid=pid)
+                except SystemExit:
+                    pass
             if kind == "ui":
                 try:
                     self.simctl.request("terminate", bundle=tbid)
@@ -3021,6 +3056,7 @@ class Runner:
                           file=sys.stderr)
             elif not parser.tests and how != "done":
                 res["error"] = {"timeout": "no test started in %d s" % self.a["timeout"],
+                                "silent": "the test process printed nothing in %d s after its launch" % START_SILENCE,
                                 "exited": "the test process ended before any test ran (see %s)" % log}.get(how, how)
             res["pid"] = pid
         except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
@@ -3858,7 +3894,7 @@ def fetch_platform(args):
 
 def parse(argv):
     a = {"xctestrun": None, "products": None, "app": None, "bundles": [], "runner": None, "spm": None, "only": [],
-         "skip": [], "targets": [], "platform": None, "out": None, "json": None, "junit": None, "timeout": 1800.0,
+         "skip": [], "targets": [], "platform": None, "out": None, "json": None, "junit": None, "timeout": float(os.environ.get("X86SIM_TEST_TIMEOUT") or 1800),
          "verbose": False, "quiet": False, "coverage": False, "no_recording": False, "result_bundle": None,
          "built": False, "build_log": None, "xcodebuild": None, "start_error": None, "start_title": None,
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,

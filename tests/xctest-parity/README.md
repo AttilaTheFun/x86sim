@@ -39,7 +39,15 @@ named as the goldens' when compared).
    themselves (`xcodebuild test`, a broken build).
 3. **x86Sim's side**: the same command lines through the `xcodebuild` stand-in (`external/omarchy-apple-dev`) on one
    x86Sim device per platform (`xctp-iphone`, `xctp-tv`, `xctp-watch`, `xctp-vision`, created when missing, booted by
-   the stand-in when off, stopped at the end unless `--keep-phone`).
+   the stand-in when off, stopped at the end unless `--keep-phone`). The phone is off while anything builds: the
+   shared builds run first, the runner then starts it; a scenario whose action builds stops it first and the stand-in
+   boots it again for the tests.
+   **Limits**: each scenario's limit is 3x the slowest of its last three x86Sim runs (`durations.json`, which every
+   Linux run updates), its build apart from its tests (floors 120 s / 180 s; never measured: 900 s + 1800 s), plus a
+   boot (300 s) when it boots the phone; `x86sim test` gets the tests' part per target (`X86SIM_TEST_TIMEOUT`). A run
+   with no progress for 90 s (its console files and every file of its work dir: a build's derived data, the bundle as
+   it is written; 300 s after the stand-in's "booting" line; `S(stall=)` per scenario) is ended (its process group)
+   and reported as `TIMEOUT <scenario>: stalled N s at: <its last line>`.
 4. **Reading the bundles**: `collect.py` reads each bundle with Apple's xcresulttool (in the device on Linux, xcrun
    on the Mac) into one `collected.json`.
 5. **Normalizing** (`normalize.py`): explicit masks only (dates, UUIDs, process ids, addresses, the machine's paths,

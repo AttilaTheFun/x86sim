@@ -1,7 +1,7 @@
 {
- "coveredLines": 10830,
+ "coveredLines": 10832,
  "executableLines": 17248,
- "lineCoverage": 0.6278988868274582,
+ "lineCoverage": 0.6280148423005566,
  "targets": [
   {
    "buildProductPath": "<DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks/InlineSnapshotTesting_-5F709DDD564C655E_PackageProduct.framework/InlineSnapshotTesting_-5F709DDD564C655E_PackageProduct",
@@ -271,7 +271,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 3,
+       "executionCount": 1,
        "lineCoverage": 1,
        "lineNumber": 349,
        "name": "static File.== infix(_:_:)"
@@ -1292,6 +1292,656 @@
      "path": "<SRC>/Tests/InlineSnapshotTestingTests/InlineSnapshotTestingTests.swift"
     },
     {
+     "coveredLines": 468,
+     "executableLines": 921,
+     "functions": [
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 39,
+       "name": "implicit closure #1 in default argument 2 of assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 149,
+       "executableLines": 149,
+       "executionCount": 38,
+       "lineCoverage": 1,
+       "lineNumber": 49,
+       "name": "assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 36,
+       "lineCoverage": 1,
+       "lineNumber": 50,
+       "name": "implicit closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 50,
+       "name": "implicit closure #2 in implicit closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 105,
+       "executableLines": 146,
+       "executionCount": 38,
+       "lineCoverage": 0.7191780821917808,
+       "lineNumber": 51,
+       "name": "closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 4,
+       "executableLines": 4,
+       "executionCount": 37,
+       "lineCoverage": 1,
+       "lineNumber": 57,
+       "name": "closure #1 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 7,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 66,
+       "name": "implicit closure #1 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 81,
+       "name": "implicit closure #2 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 90,
+       "name": "implicit closure #3 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 16,
+       "executableLines": 16,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 100,
+       "name": "recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 13,
+       "executableLines": 13,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 102,
+       "name": "closure #1 in recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 103,
+       "name": "implicit closure #1 in closure #1 in recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 107,
+       "name": "implicit closure #2 in closure #1 in recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 37,
+       "lineCoverage": 1,
+       "lineNumber": 118,
+       "name": "implicit closure #4 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 36,
+       "lineCoverage": 1,
+       "lineNumber": 118,
+       "name": "implicit closure #5 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 132,
+       "name": "implicit closure #6 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 132,
+       "name": "implicit closure #7 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 5,
+       "executableLines": 5,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 136,
+       "name": "implicit closure #8 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 156,
+       "name": "implicit closure #9 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 165,
+       "name": "implicit closure #10 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 181,
+       "name": "implicit closure #11 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 189,
+       "name": "implicit closure #12 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
+      },
+      {
+       "coveredLines": 5,
+       "executableLines": 5,
+       "executionCount": 38,
+       "lineCoverage": 1,
+       "lineNumber": 271,
+       "name": "InlineSnapshotSyntaxDescriptor.init(deprecatedTrailingClosureLabels:trailingClosureLabel:trailingClosureOffset:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 295,
+       "name": "implicit closure #1 in default argument 0 of InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
+      },
+      {
+       "coveredLines": 20,
+       "executableLines": 20,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 300,
+       "name": "InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 313,
+       "name": "implicit closure #1 in InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 316,
+       "name": "implicit closure #2 in InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 316,
+       "name": "implicit closure #3 in InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 321,
+       "name": "InlineSnapshotSyntaxDescriptor.contains(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 322,
+       "name": "implicit closure #1 in InlineSnapshotSyntaxDescriptor.contains(_:)"
+      },
+      {
+       "coveredLines": 5,
+       "executableLines": 5,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 341,
+       "name": "closure #1 in variable initialization expression of installTestObserver"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 342,
+       "name": "closure #1 in closure #1 in variable initialization expression of installTestObserver"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 349,
+       "name": "static File.== infix(_:_:)"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 10,
+       "lineCoverage": 1,
+       "lineNumber": 352,
+       "name": "File.hash(into:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 368,
+       "name": "implicit closure #1 in variable initialization expression of inlineSnapshotState"
+      },
+      {
+       "coveredLines": 16,
+       "executableLines": 17,
+       "executionCount": 2,
+       "lineCoverage": 0.9411764705882353,
+       "lineNumber": 376,
+       "name": "testSource(file:)"
+      },
+      {
+       "coveredLines": 29,
+       "executableLines": 29,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 396,
+       "name": "writeInlineSnapshots()"
+      },
+      {
+       "coveredLines": 5,
+       "executableLines": 27,
+       "executionCount": 1,
+       "lineCoverage": 0.18518518518518517,
+       "lineNumber": 397,
+       "name": "closure #1 in writeInlineSnapshots()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 400,
+       "name": "implicit closure #1 in closure #1 in writeInlineSnapshots()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 403,
+       "name": "implicit closure #2 in closure #1 in writeInlineSnapshots()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 5,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 407,
+       "name": "closure #1 in closure #1 in writeInlineSnapshots()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 420,
+       "name": "implicit closure #3 in closure #1 in writeInlineSnapshots()"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 431,
+       "name": "variable initialization expression of SnapshotRewriter.newRecordings"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 13,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 440,
+       "name": "SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 443,
+       "name": "implicit closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 446,
+       "name": "closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 446,
+       "name": "implicit closure #1 in closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 446,
+       "name": "closure #1 in implicit closure #1 in closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 447,
+       "name": "closure #2 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 448,
+       "name": "implicit closure #2 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 213,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 454,
+       "name": "SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 3,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 457,
+       "name": "closure #1 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 458,
+       "name": "implicit closure #1 in closure #1 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 472,
+       "name": "implicit closure #1 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 476,
+       "name": "closure #2 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 476,
+       "name": "implicit closure #1 in closure #2 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 479,
+       "name": "implicit closure #2 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 39,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 485,
+       "name": "closure #3 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 31,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 488,
+       "name": "closure #1 in closure #3 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 530,
+       "name": "closure #4 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 533,
+       "name": "implicit closure #3 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 552,
+       "name": "implicit closure #4 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 10,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 585,
+       "name": "getter of newElement #1 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 8,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 586,
+       "name": "closure #1 in getter of newElement #1 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 628,
+       "name": "implicit closure #5 in SnapshotRewriter.visit(_:)"
+      },
+      {
+       "coveredLines": 7,
+       "executableLines": 7,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 681,
+       "name": "SnapshotVisitor.init(functionCallLine:functionCallColumn:sourceLocationConverter:syntaxDescriptor:)"
+      },
+      {
+       "coveredLines": 39,
+       "executableLines": 55,
+       "executionCount": 94,
+       "lineCoverage": 0.7090909090909091,
+       "lineNumber": 689,
+       "name": "SnapshotVisitor.visit(_:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 702,
+       "name": "closure #1 in SnapshotVisitor.visit(_:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 705,
+       "name": "implicit closure #1 in SnapshotVisitor.visit(_:)"
+      },
+      {
+       "coveredLines": 5,
+       "executableLines": 5,
+       "executionCount": 2,
+       "lineCoverage": 1,
+       "lineNumber": 722,
+       "name": "closure #2 in SnapshotVisitor.visit(_:)"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 747,
+       "name": "String.indenting(by:)"
+      },
+      {
+       "coveredLines": 8,
+       "executableLines": 8,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 751,
+       "name": "String.indenting(with:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 12,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 760,
+       "name": "String.hashCount(isMultiline:)"
+      },
+      {
+       "coveredLines": 0,
+       "executableLines": 1,
+       "executionCount": 0,
+       "lineCoverage": 0,
+       "lineNumber": 762,
+       "name": "implicit closure #1 in String.hashCount(isMultiline:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 780,
+       "name": "variable initialization expression of LockIsolated.lock"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 781,
+       "name": "LockIsolated.init(_:)"
+      },
+      {
+       "coveredLines": 7,
+       "executableLines": 7,
+       "executionCount": 9,
+       "lineCoverage": 1,
+       "lineNumber": 787,
+       "name": "LockIsolated.withLock<A>(_:)"
+      }
+     ],
+     "lineCoverage": 0.50814332247557,
+     "name": "AssertInlineSnapshot.swift",
+     "path": "<SRC>/Sources/InlineSnapshotTesting/AssertInlineSnapshot.swift"
+    },
+    {
+     "coveredLines": 11,
+     "executableLines": 11,
+     "functions": [
+      {
+       "coveredLines": 8,
+       "executableLines": 8,
+       "executionCount": 16,
+       "lineCoverage": 1,
+       "lineNumber": 5,
+       "name": "BaseTestCase.invokeTest()"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 16,
+       "lineCoverage": 1,
+       "lineNumber": 9,
+       "name": "closure #1 in BaseTestCase.invokeTest()"
+      }
+     ],
+     "lineCoverage": 1,
+     "name": "BaseTestCase.swift",
+     "path": "<SRC>/Tests/InlineSnapshotTestingTests/Internal/BaseTestCase.swift"
+    },
+    {
      "coveredLines": 650,
      "executableLines": 657,
      "functions": [
@@ -1909,656 +2559,6 @@
      "path": "<SRC>/Tests/InlineSnapshotTestingTests/AssertInlineSnapshotSwiftTests.swift"
     },
     {
-     "coveredLines": 11,
-     "executableLines": 11,
-     "functions": [
-      {
-       "coveredLines": 8,
-       "executableLines": 8,
-       "executionCount": 16,
-       "lineCoverage": 1,
-       "lineNumber": 5,
-       "name": "BaseTestCase.invokeTest()"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 16,
-       "lineCoverage": 1,
-       "lineNumber": 9,
-       "name": "closure #1 in BaseTestCase.invokeTest()"
-      }
-     ],
-     "lineCoverage": 1,
-     "name": "BaseTestCase.swift",
-     "path": "<SRC>/Tests/InlineSnapshotTestingTests/Internal/BaseTestCase.swift"
-    },
-    {
-     "coveredLines": 468,
-     "executableLines": 921,
-     "functions": [
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 39,
-       "name": "implicit closure #1 in default argument 2 of assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 149,
-       "executableLines": 149,
-       "executionCount": 38,
-       "lineCoverage": 1,
-       "lineNumber": 49,
-       "name": "assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 36,
-       "lineCoverage": 1,
-       "lineNumber": 50,
-       "name": "implicit closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 50,
-       "name": "implicit closure #2 in implicit closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 105,
-       "executableLines": 146,
-       "executionCount": 38,
-       "lineCoverage": 0.7191780821917808,
-       "lineNumber": 51,
-       "name": "closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 4,
-       "executableLines": 4,
-       "executionCount": 37,
-       "lineCoverage": 1,
-       "lineNumber": 57,
-       "name": "closure #1 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 7,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 66,
-       "name": "implicit closure #1 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 81,
-       "name": "implicit closure #2 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 90,
-       "name": "implicit closure #3 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 16,
-       "executableLines": 16,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 100,
-       "name": "recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 13,
-       "executableLines": 13,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 102,
-       "name": "closure #1 in recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 103,
-       "name": "implicit closure #1 in closure #1 in recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 107,
-       "name": "implicit closure #2 in closure #1 in recordSnapshot #1 <A>() in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 37,
-       "lineCoverage": 1,
-       "lineNumber": 118,
-       "name": "implicit closure #4 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 36,
-       "lineCoverage": 1,
-       "lineNumber": 118,
-       "name": "implicit closure #5 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 132,
-       "name": "implicit closure #6 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 132,
-       "name": "implicit closure #7 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 5,
-       "executableLines": 5,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 136,
-       "name": "implicit closure #8 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 156,
-       "name": "implicit closure #9 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 165,
-       "name": "implicit closure #10 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 181,
-       "name": "implicit closure #11 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 189,
-       "name": "implicit closure #12 in closure #1 in assertInlineSnapshot<A>(of:as:message:record:timeout:syntaxDescriptor:matches:fileID:file:function:line:column:)"
-      },
-      {
-       "coveredLines": 5,
-       "executableLines": 5,
-       "executionCount": 38,
-       "lineCoverage": 1,
-       "lineNumber": 271,
-       "name": "InlineSnapshotSyntaxDescriptor.init(deprecatedTrailingClosureLabels:trailingClosureLabel:trailingClosureOffset:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 295,
-       "name": "implicit closure #1 in default argument 0 of InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
-      },
-      {
-       "coveredLines": 20,
-       "executableLines": 20,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 300,
-       "name": "InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 313,
-       "name": "implicit closure #1 in InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 316,
-       "name": "implicit closure #2 in InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 316,
-       "name": "implicit closure #3 in InlineSnapshotSyntaxDescriptor.fail(_:fileID:file:line:column:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 321,
-       "name": "InlineSnapshotSyntaxDescriptor.contains(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 322,
-       "name": "implicit closure #1 in InlineSnapshotSyntaxDescriptor.contains(_:)"
-      },
-      {
-       "coveredLines": 5,
-       "executableLines": 5,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 341,
-       "name": "closure #1 in variable initialization expression of installTestObserver"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 342,
-       "name": "closure #1 in closure #1 in variable initialization expression of installTestObserver"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 3,
-       "lineCoverage": 1,
-       "lineNumber": 349,
-       "name": "static File.== infix(_:_:)"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 10,
-       "lineCoverage": 1,
-       "lineNumber": 352,
-       "name": "File.hash(into:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 368,
-       "name": "implicit closure #1 in variable initialization expression of inlineSnapshotState"
-      },
-      {
-       "coveredLines": 16,
-       "executableLines": 17,
-       "executionCount": 2,
-       "lineCoverage": 0.9411764705882353,
-       "lineNumber": 376,
-       "name": "testSource(file:)"
-      },
-      {
-       "coveredLines": 29,
-       "executableLines": 29,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 396,
-       "name": "writeInlineSnapshots()"
-      },
-      {
-       "coveredLines": 5,
-       "executableLines": 27,
-       "executionCount": 1,
-       "lineCoverage": 0.18518518518518517,
-       "lineNumber": 397,
-       "name": "closure #1 in writeInlineSnapshots()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 400,
-       "name": "implicit closure #1 in closure #1 in writeInlineSnapshots()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 403,
-       "name": "implicit closure #2 in closure #1 in writeInlineSnapshots()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 5,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 407,
-       "name": "closure #1 in closure #1 in writeInlineSnapshots()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 420,
-       "name": "implicit closure #3 in closure #1 in writeInlineSnapshots()"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 431,
-       "name": "variable initialization expression of SnapshotRewriter.newRecordings"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 13,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 440,
-       "name": "SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 443,
-       "name": "implicit closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 446,
-       "name": "closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 446,
-       "name": "implicit closure #1 in closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 446,
-       "name": "closure #1 in implicit closure #1 in closure #1 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 447,
-       "name": "closure #2 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 448,
-       "name": "implicit closure #2 in SnapshotRewriter.init(file:snapshots:sourceLocationConverter:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 213,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 454,
-       "name": "SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 3,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 457,
-       "name": "closure #1 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 458,
-       "name": "implicit closure #1 in closure #1 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 472,
-       "name": "implicit closure #1 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 476,
-       "name": "closure #2 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 476,
-       "name": "implicit closure #1 in closure #2 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 479,
-       "name": "implicit closure #2 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 39,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 485,
-       "name": "closure #3 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 31,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 488,
-       "name": "closure #1 in closure #3 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 530,
-       "name": "closure #4 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 533,
-       "name": "implicit closure #3 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 552,
-       "name": "implicit closure #4 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 10,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 585,
-       "name": "getter of newElement #1 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 8,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 586,
-       "name": "closure #1 in getter of newElement #1 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 628,
-       "name": "implicit closure #5 in SnapshotRewriter.visit(_:)"
-      },
-      {
-       "coveredLines": 7,
-       "executableLines": 7,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 681,
-       "name": "SnapshotVisitor.init(functionCallLine:functionCallColumn:sourceLocationConverter:syntaxDescriptor:)"
-      },
-      {
-       "coveredLines": 39,
-       "executableLines": 55,
-       "executionCount": 94,
-       "lineCoverage": 0.7090909090909091,
-       "lineNumber": 689,
-       "name": "SnapshotVisitor.visit(_:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 702,
-       "name": "closure #1 in SnapshotVisitor.visit(_:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 705,
-       "name": "implicit closure #1 in SnapshotVisitor.visit(_:)"
-      },
-      {
-       "coveredLines": 5,
-       "executableLines": 5,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 722,
-       "name": "closure #2 in SnapshotVisitor.visit(_:)"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 747,
-       "name": "String.indenting(by:)"
-      },
-      {
-       "coveredLines": 8,
-       "executableLines": 8,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 751,
-       "name": "String.indenting(with:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 12,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 760,
-       "name": "String.hashCount(isMultiline:)"
-      },
-      {
-       "coveredLines": 0,
-       "executableLines": 1,
-       "executionCount": 0,
-       "lineCoverage": 0,
-       "lineNumber": 762,
-       "name": "implicit closure #1 in String.hashCount(isMultiline:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 780,
-       "name": "variable initialization expression of LockIsolated.lock"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 781,
-       "name": "LockIsolated.init(_:)"
-      },
-      {
-       "coveredLines": 7,
-       "executableLines": 7,
-       "executionCount": 9,
-       "lineCoverage": 1,
-       "lineNumber": 787,
-       "name": "LockIsolated.withLock<A>(_:)"
-      }
-     ],
-     "lineCoverage": 0.50814332247557,
-     "name": "AssertInlineSnapshot.swift",
-     "path": "<SRC>/Sources/InlineSnapshotTesting/AssertInlineSnapshot.swift"
-    },
-    {
      "coveredLines": 23,
      "executableLines": 23,
      "functions": [
@@ -2597,7 +2597,7 @@
   },
   {
    "buildProductPath": "<DD>/Build/Products/Debug-iphonesimulator/PackageFrameworks/SnapshotTesting_-6B1C1B7875A3F9C3_PackageProduct.framework/SnapshotTesting_-6B1C1B7875A3F9C3_PackageProduct",
-   "coveredLines": 3190,
+   "coveredLines": 3191,
    "executableLines": 5935,
    "files": [
     {
@@ -2895,7 +2895,7 @@
       {
        "coveredLines": 17,
        "executableLines": 17,
-       "executionCount": 2988,
+       "executionCount": 2994,
        "lineCoverage": 1,
        "lineNumber": 811,
        "name": "addImagesForRenderedViews(_:)"
@@ -2927,7 +2927,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 2987,
+       "executionCount": 2993,
        "lineCoverage": 1,
        "lineNumber": 830,
        "name": "implicit closure #1 in addImagesForRenderedViews(_:)"
@@ -2935,7 +2935,7 @@
       {
        "coveredLines": 45,
        "executableLines": 54,
-       "executionCount": 3141,
+       "executionCount": 3147,
        "lineCoverage": 0.8333333333333334,
        "lineNumber": 834,
        "name": "UIView.snapshot.getter"
@@ -3376,7 +3376,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 12,
+       "executionCount": 157,
        "lineCoverage": 1,
        "lineNumber": 136,
        "name": "implicit closure #2 in assertSnapshot<A, B>(of:as:named:record:timeout:fileID:file:testName:line:column:)"
@@ -3488,7 +3488,7 @@
       {
        "coveredLines": 33,
        "executableLines": 43,
-       "executionCount": 10,
+       "executionCount": 155,
        "lineCoverage": 0.7674418604651163,
        "lineNumber": 372,
        "name": "recordSnapshot #1 <A, B>(writeToDisk:) in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -3496,7 +3496,7 @@
       {
        "coveredLines": 20,
        "executableLines": 20,
-       "executionCount": 10,
+       "executionCount": 155,
        "lineCoverage": 1,
        "lineNumber": 395,
        "name": "closure #1 in recordSnapshot #1 <A, B>(writeToDisk:) in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -3512,7 +3512,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 8,
+       "executionCount": 153,
        "lineCoverage": 1,
        "lineNumber": 471,
        "name": "implicit closure #3 in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -3528,7 +3528,7 @@
       {
        "coveredLines": 13,
        "executableLines": 13,
-       "executionCount": 6,
+       "executionCount": 151,
        "lineCoverage": 1,
        "lineNumber": 505,
        "name": "closure #4 in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -3536,7 +3536,7 @@
       {
        "coveredLines": 10,
        "executableLines": 11,
-       "executionCount": 14,
+       "executionCount": 399,
        "lineCoverage": 0.9090909090909091,
        "lineNumber": 506,
        "name": "closure #1 in closure #4 in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -3770,7 +3770,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 1097,
+       "executionCount": 1096,
        "lineCoverage": 1,
        "lineNumber": 23,
        "name": "Async.init(run:)"
@@ -3786,7 +3786,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 523,
+       "executionCount": 524,
        "lineCoverage": 1,
        "lineNumber": 31,
        "name": "closure #1 in Async.init(value:)"
@@ -3827,7 +3827,7 @@
       {
        "coveredLines": 32,
        "executableLines": 32,
-       "executionCount": 14,
+       "executionCount": 63,
        "lineCoverage": 1,
        "lineNumber": 14,
        "name": "diff<A>(_:_:)"
@@ -3835,7 +3835,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 15,
+       "executionCount": 113,
        "lineCoverage": 1,
        "lineNumber": 16,
        "name": "closure #1 in diff<A>(_:_:)"
@@ -3843,7 +3843,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 15,
+       "executionCount": 113,
        "lineCoverage": 1,
        "lineNumber": 16,
        "name": "implicit closure #1 in closure #1 in diff<A>(_:_:)"
@@ -3851,7 +3851,7 @@
       {
        "coveredLines": 15,
        "executableLines": 15,
-       "executionCount": 18,
+       "executionCount": 116,
        "lineCoverage": 1,
        "lineNumber": 18,
        "name": "closure #2 in diff<A>(_:_:)"
@@ -3859,7 +3859,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 10,
+       "executionCount": 96,
        "lineCoverage": 1,
        "lineNumber": 20,
        "name": "implicit closure #1 in closure #2 in diff<A>(_:_:)"
@@ -3867,7 +3867,7 @@
       {
        "coveredLines": 11,
        "executableLines": 11,
-       "executionCount": 8,
+       "executionCount": 20,
        "lineCoverage": 1,
        "lineNumber": 21,
        "name": "closure #1 in closure #2 in diff<A>(_:_:)"
@@ -3875,7 +3875,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 6,
+       "executionCount": 18,
        "lineCoverage": 1,
        "lineNumber": 25,
        "name": "implicit closure #1 in closure #1 in closure #2 in diff<A>(_:_:)"
@@ -3883,7 +3883,7 @@
       {
        "coveredLines": 5,
        "executableLines": 5,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 58,
        "name": "Hunk.patchMark.getter"
@@ -3891,7 +3891,7 @@
       {
        "coveredLines": 9,
        "executableLines": 9,
-       "executionCount": 15,
+       "executionCount": 77,
        "lineCoverage": 1,
        "lineNumber": 66,
        "name": "static Hunk.+ infix(_:_:)"
@@ -3899,7 +3899,7 @@
       {
        "coveredLines": 7,
        "executableLines": 7,
-       "executionCount": 36,
+       "executionCount": 185,
        "lineCoverage": 1,
        "lineNumber": 78,
        "name": "Hunk.init(fstIdx:fstLen:sndIdx:sndLen:lines:)"
@@ -3907,7 +3907,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 10,
+       "executionCount": 47,
        "lineCoverage": 1,
        "lineNumber": 86,
        "name": "Hunk.init(idx:len:lines:)"
@@ -3915,7 +3915,7 @@
       {
        "coveredLines": 41,
        "executableLines": 41,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 91,
        "name": "chunk(diff:context:)"
@@ -3923,7 +3923,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 15,
+       "executionCount": 77,
        "lineCoverage": 1,
        "lineNumber": 92,
        "name": "prepending #1 (_:) in chunk(diff:context:)"
@@ -3931,7 +3931,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 17,
+       "executionCount": 177,
        "lineCoverage": 1,
        "lineNumber": 93,
        "name": "closure #1 in prepending #1 (_:) in chunk(diff:context:)"
@@ -3939,7 +3939,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 95,
        "name": "closure #1 in chunk(diff:context:)"
@@ -3947,7 +3947,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 9,
+       "executionCount": 46,
        "lineCoverage": 1,
        "lineNumber": 96,
        "name": "closure #1 in closure #1 in chunk(diff:context:)"
@@ -3955,7 +3955,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 4,
+       "executionCount": 16,
        "lineCoverage": 1,
        "lineNumber": 96,
        "name": "implicit closure #1 in closure #1 in closure #1 in chunk(diff:context:)"
@@ -3963,7 +3963,7 @@
       {
        "coveredLines": 18,
        "executableLines": 28,
-       "executionCount": 15,
+       "executionCount": 77,
        "lineCoverage": 0.6428571428571429,
        "lineNumber": 101,
        "name": "closure #2 in chunk(diff:context:)"
@@ -3980,7 +3980,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 9,
+       "executionCount": 59,
        "lineCoverage": 1,
        "lineNumber": 12,
        "name": "closure #1 in variable initialization expression of static Diffing<A>.lines"
@@ -4004,7 +4004,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 11,
+       "executionCount": 97,
        "lineCoverage": 1,
        "lineNumber": 18,
        "name": "implicit closure #1 in closure #3 in variable initialization expression of static Diffing<A>.lines"
@@ -4012,7 +4012,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 12,
+       "executionCount": 98,
        "lineCoverage": 1,
        "lineNumber": 19,
        "name": "implicit closure #2 in closure #3 in variable initialization expression of static Diffing<A>.lines"
@@ -4020,7 +4020,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 23,
        "name": "closure #1 in closure #3 in variable initialization expression of static Diffing<A>.lines"
@@ -4037,7 +4037,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 18,
+       "executionCount": 308,
        "lineCoverage": 1,
        "lineNumber": 7,
        "name": "isSwiftTesting.getter"
@@ -4045,7 +4045,7 @@
       {
        "coveredLines": 15,
        "executableLines": 15,
-       "executionCount": 17,
+       "executionCount": 162,
        "lineCoverage": 1,
        "lineNumber": 22,
        "name": "recordIssue(_:fileID:filePath:line:column:)"
@@ -4054,6 +4054,63 @@
      "lineCoverage": 1,
      "name": "RecordIssue.swift",
      "path": "<SRC>/Sources/SnapshotTesting/Internal/RecordIssue.swift"
+    },
+    {
+     "coveredLines": 38,
+     "executableLines": 38,
+     "functions": [
+      {
+       "coveredLines": 17,
+       "executableLines": 17,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 38,
+       "name": "static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 11,
+       "executableLines": 11,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 39,
+       "name": "closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 4,
+       "executableLines": 4,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 40,
+       "name": "closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 42,
+       "name": "closure #1 in closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 4,
+       "executableLines": 4,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 45,
+       "name": "closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 46,
+       "name": "closure #1 in closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      }
+     ],
+     "lineCoverage": 1,
+     "name": "CaseIterable.swift",
+     "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/CaseIterable.swift"
     },
     {
      "coveredLines": 99,
@@ -5801,63 +5858,6 @@
      "path": "<SRC>/Sources/SnapshotTesting/Common/PlistEncoder.swift"
     },
     {
-     "coveredLines": 38,
-     "executableLines": 38,
-     "functions": [
-      {
-       "coveredLines": 17,
-       "executableLines": 17,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 38,
-       "name": "static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 11,
-       "executableLines": 11,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 39,
-       "name": "closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 4,
-       "executableLines": 4,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 40,
-       "name": "closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 42,
-       "name": "closure #1 in closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 4,
-       "executableLines": 4,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 45,
-       "name": "closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 46,
-       "name": "closure #1 in closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      }
-     ],
-     "lineCoverage": 1,
-     "name": "CaseIterable.swift",
-     "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/CaseIterable.swift"
-    },
-    {
      "coveredLines": 61,
      "executableLines": 61,
      "functions": [
@@ -6606,7 +6606,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 7,
+       "executionCount": 8,
        "lineCoverage": 1,
        "lineNumber": 122,
        "name": "SnapshotTestingConfiguration.Record.init(storage:)"
@@ -6638,7 +6638,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 8,
+       "executionCount": 153,
        "lineCoverage": 1,
        "lineNumber": 170,
        "name": "closure #1 in variable initialization expression of static SnapshotTestingConfiguration.DiffTool.ksdiff"
@@ -6654,7 +6654,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 14,
+       "executionCount": 159,
        "lineCoverage": 1,
        "lineNumber": 189,
        "name": "SnapshotTestingConfiguration.DiffTool.callAsFunction(currentFilePath:failedFilePath:)"
@@ -7177,7 +7177,7 @@
      "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/UIViewController.swift"
     },
     {
-     "coveredLines": 270,
+     "coveredLines": 271,
      "executableLines": 441,
      "functions": [
       {
@@ -7191,7 +7191,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 24,
+       "executionCount": 624,
        "lineCoverage": 1,
        "lineNumber": 28,
        "name": "closure #1 in static Diffing<A>.image(precision:perceptualPrecision:scale:)"
@@ -7245,17 +7245,17 @@
        "name": "static Snapshotting<>.image(precision:perceptualPrecision:scale:)"
       },
       {
-       "coveredLines": 50,
+       "coveredLines": 51,
        "executableLines": 63,
        "executionCount": 161,
-       "lineCoverage": 0.7936507936507936,
+       "lineCoverage": 0.8095238095238095,
        "lineNumber": 97,
        "name": "compare(_:_:precision:perceptualPrecision:)"
       },
       {
        "coveredLines": 18,
        "executableLines": 18,
-       "executionCount": 317,
+       "executionCount": 377,
        "lineCoverage": 1,
        "lineNumber": 161,
        "name": "context(for:data:)"
@@ -7263,7 +7263,7 @@
       {
        "coveredLines": 4,
        "executableLines": 4,
-       "executionCount": 5,
+       "executionCount": 125,
        "lineCoverage": 1,
        "lineNumber": 180,
        "name": "diff(_:_:)"
@@ -7271,7 +7271,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 4,
+       "executionCount": 24,
        "lineCoverage": 1,
        "lineNumber": 182,
        "name": "implicit closure #1 in diff(_:_:)"
@@ -7279,7 +7279,7 @@
       {
        "coveredLines": 11,
        "executableLines": 11,
-       "executionCount": 4,
+       "executionCount": 24,
        "lineCoverage": 1,
        "lineNumber": 185,
        "name": "blendModeDiff(_:_:)"
@@ -7287,7 +7287,7 @@
       {
        "coveredLines": 89,
        "executableLines": 90,
-       "executionCount": 5,
+       "executionCount": 125,
        "lineCoverage": 0.9888888888888889,
        "lineNumber": 197,
        "name": "normalizedComponentDiff(_:_:)"
@@ -7295,7 +7295,7 @@
       {
        "coveredLines": 27,
        "executableLines": 29,
-       "executionCount": 1,
+       "executionCount": 101,
        "lineCoverage": 0.9310344827586207,
        "lineNumber": 253,
        "name": "closure #1 in normalizedComponentDiff(_:_:)"
@@ -7381,7 +7381,7 @@
        "name": "static ThresholdImageProcessorKernel.process(with:arguments:output:)"
       }
      ],
-     "lineCoverage": 0.6122448979591837,
+     "lineCoverage": 0.6145124716553289,
      "name": "UIImage.swift",
      "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/UIImage.swift"
     },
@@ -7829,7 +7829,7 @@
      "path": "<SRC>/Sources/SnapshotTesting/Internal/Deprecations.swift"
     }
    ],
-   "lineCoverage": 0.5374894692502106,
+   "lineCoverage": 0.5376579612468407,
    "name": "SnapshotTesting"
   },
   {
@@ -7868,7 +7868,7 @@
   },
   {
    "buildProductPath": "<DD>/Build/Products/Debug-iphonesimulator/SnapshotTestingTests.xctest/SnapshotTestingTests",
-   "coveredLines": 5357,
+   "coveredLines": 5358,
    "executableLines": 8110,
    "files": [
     {
@@ -8166,7 +8166,7 @@
       {
        "coveredLines": 17,
        "executableLines": 17,
-       "executionCount": 2988,
+       "executionCount": 2994,
        "lineCoverage": 1,
        "lineNumber": 811,
        "name": "addImagesForRenderedViews(_:)"
@@ -8198,7 +8198,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 2987,
+       "executionCount": 2993,
        "lineCoverage": 1,
        "lineNumber": 830,
        "name": "implicit closure #1 in addImagesForRenderedViews(_:)"
@@ -8206,7 +8206,7 @@
       {
        "coveredLines": 45,
        "executableLines": 54,
-       "executionCount": 3141,
+       "executionCount": 3147,
        "lineCoverage": 0.8333333333333334,
        "lineNumber": 834,
        "name": "UIView.snapshot.getter"
@@ -8688,7 +8688,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 12,
+       "executionCount": 157,
        "lineCoverage": 1,
        "lineNumber": 136,
        "name": "implicit closure #2 in assertSnapshot<A, B>(of:as:named:record:timeout:fileID:file:testName:line:column:)"
@@ -8800,7 +8800,7 @@
       {
        "coveredLines": 33,
        "executableLines": 43,
-       "executionCount": 10,
+       "executionCount": 155,
        "lineCoverage": 0.7674418604651163,
        "lineNumber": 372,
        "name": "recordSnapshot #1 <A, B>(writeToDisk:) in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -8808,7 +8808,7 @@
       {
        "coveredLines": 20,
        "executableLines": 20,
-       "executionCount": 10,
+       "executionCount": 155,
        "lineCoverage": 1,
        "lineNumber": 395,
        "name": "closure #1 in recordSnapshot #1 <A, B>(writeToDisk:) in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -8824,7 +8824,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 8,
+       "executionCount": 153,
        "lineCoverage": 1,
        "lineNumber": 471,
        "name": "implicit closure #3 in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -8840,7 +8840,7 @@
       {
        "coveredLines": 13,
        "executableLines": 13,
-       "executionCount": 6,
+       "executionCount": 151,
        "lineCoverage": 1,
        "lineNumber": 505,
        "name": "closure #4 in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -8848,7 +8848,7 @@
       {
        "coveredLines": 10,
        "executableLines": 11,
-       "executionCount": 14,
+       "executionCount": 399,
        "lineCoverage": 0.9090909090909091,
        "lineNumber": 506,
        "name": "closure #1 in closure #4 in closure #1 in verifySnapshot<A, B>(of:as:named:record:snapshotDirectory:timeout:fileID:file:testName:line:column:)"
@@ -9179,7 +9179,7 @@
       {
        "coveredLines": 32,
        "executableLines": 32,
-       "executionCount": 14,
+       "executionCount": 63,
        "lineCoverage": 1,
        "lineNumber": 14,
        "name": "diff<A>(_:_:)"
@@ -9187,7 +9187,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 15,
+       "executionCount": 113,
        "lineCoverage": 1,
        "lineNumber": 16,
        "name": "closure #1 in diff<A>(_:_:)"
@@ -9195,7 +9195,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 15,
+       "executionCount": 113,
        "lineCoverage": 1,
        "lineNumber": 16,
        "name": "implicit closure #1 in closure #1 in diff<A>(_:_:)"
@@ -9203,7 +9203,7 @@
       {
        "coveredLines": 15,
        "executableLines": 15,
-       "executionCount": 18,
+       "executionCount": 116,
        "lineCoverage": 1,
        "lineNumber": 18,
        "name": "closure #2 in diff<A>(_:_:)"
@@ -9211,7 +9211,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 10,
+       "executionCount": 96,
        "lineCoverage": 1,
        "lineNumber": 20,
        "name": "implicit closure #1 in closure #2 in diff<A>(_:_:)"
@@ -9219,7 +9219,7 @@
       {
        "coveredLines": 11,
        "executableLines": 11,
-       "executionCount": 8,
+       "executionCount": 20,
        "lineCoverage": 1,
        "lineNumber": 21,
        "name": "closure #1 in closure #2 in diff<A>(_:_:)"
@@ -9227,7 +9227,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 6,
+       "executionCount": 18,
        "lineCoverage": 1,
        "lineNumber": 25,
        "name": "implicit closure #1 in closure #1 in closure #2 in diff<A>(_:_:)"
@@ -9235,7 +9235,7 @@
       {
        "coveredLines": 5,
        "executableLines": 5,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 58,
        "name": "Hunk.patchMark.getter"
@@ -9243,7 +9243,7 @@
       {
        "coveredLines": 9,
        "executableLines": 9,
-       "executionCount": 15,
+       "executionCount": 77,
        "lineCoverage": 1,
        "lineNumber": 66,
        "name": "static Hunk.+ infix(_:_:)"
@@ -9251,7 +9251,7 @@
       {
        "coveredLines": 7,
        "executableLines": 7,
-       "executionCount": 36,
+       "executionCount": 185,
        "lineCoverage": 1,
        "lineNumber": 78,
        "name": "Hunk.init(fstIdx:fstLen:sndIdx:sndLen:lines:)"
@@ -9259,7 +9259,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 10,
+       "executionCount": 47,
        "lineCoverage": 1,
        "lineNumber": 86,
        "name": "Hunk.init(idx:len:lines:)"
@@ -9267,7 +9267,7 @@
       {
        "coveredLines": 41,
        "executableLines": 41,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 91,
        "name": "chunk(diff:context:)"
@@ -9275,7 +9275,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 15,
+       "executionCount": 77,
        "lineCoverage": 1,
        "lineNumber": 92,
        "name": "prepending #1 (_:) in chunk(diff:context:)"
@@ -9283,7 +9283,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 17,
+       "executionCount": 177,
        "lineCoverage": 1,
        "lineNumber": 93,
        "name": "closure #1 in prepending #1 (_:) in chunk(diff:context:)"
@@ -9291,7 +9291,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 95,
        "name": "closure #1 in chunk(diff:context:)"
@@ -9299,7 +9299,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 9,
+       "executionCount": 46,
        "lineCoverage": 1,
        "lineNumber": 96,
        "name": "closure #1 in closure #1 in chunk(diff:context:)"
@@ -9307,7 +9307,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 4,
+       "executionCount": 16,
        "lineCoverage": 1,
        "lineNumber": 96,
        "name": "implicit closure #1 in closure #1 in closure #1 in chunk(diff:context:)"
@@ -9315,7 +9315,7 @@
       {
        "coveredLines": 18,
        "executableLines": 28,
-       "executionCount": 15,
+       "executionCount": 77,
        "lineCoverage": 0.6428571428571429,
        "lineNumber": 101,
        "name": "closure #2 in chunk(diff:context:)"
@@ -9324,6 +9324,63 @@
      "lineCoverage": 0.9390243902439024,
      "name": "Diff.swift",
      "path": "<SRC>/Sources/SnapshotTesting/Diff.swift"
+    },
+    {
+     "coveredLines": 16,
+     "executableLines": 16,
+     "functions": [
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 1096,
+       "lineCoverage": 1,
+       "lineNumber": 23,
+       "name": "Async.init(run:)"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 524,
+       "lineCoverage": 1,
+       "lineNumber": 30,
+       "name": "Async.init(value:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 524,
+       "lineCoverage": 1,
+       "lineNumber": 31,
+       "name": "closure #1 in Async.init(value:)"
+      },
+      {
+       "coveredLines": 5,
+       "executableLines": 5,
+       "executionCount": 158,
+       "lineCoverage": 1,
+       "lineNumber": 37,
+       "name": "Async.map<A>(_:)"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 158,
+       "lineCoverage": 1,
+       "lineNumber": 38,
+       "name": "closure #1 in Async.map<A>(_:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 158,
+       "lineCoverage": 1,
+       "lineNumber": 39,
+       "name": "closure #1 in closure #1 in Async.map<A>(_:)"
+      }
+     ],
+     "lineCoverage": 1,
+     "name": "Async.swift",
+     "path": "<SRC>/Sources/SnapshotTesting/Async.swift"
     },
     {
      "coveredLines": 1590,
@@ -11463,61 +11520,29 @@
      "path": "<SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift"
     },
     {
-     "coveredLines": 16,
-     "executableLines": 16,
+     "coveredLines": 38,
+     "executableLines": 38,
      "functions": [
       {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 1097,
+       "coveredLines": 35,
+       "executableLines": 35,
+       "executionCount": 2,
        "lineCoverage": 1,
-       "lineNumber": 23,
-       "name": "Async.init(run:)"
+       "lineNumber": 22,
+       "name": "static CGPathRef.heart.getter"
       },
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 524,
+       "executionCount": 1,
        "lineCoverage": 1,
-       "lineNumber": 30,
-       "name": "Async.init(value:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 523,
-       "lineCoverage": 1,
-       "lineNumber": 31,
-       "name": "closure #1 in Async.init(value:)"
-      },
-      {
-       "coveredLines": 5,
-       "executableLines": 5,
-       "executionCount": 158,
-       "lineCoverage": 1,
-       "lineNumber": 37,
-       "name": "Async.map<A>(_:)"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 158,
-       "lineCoverage": 1,
-       "lineNumber": 38,
-       "name": "closure #1 in Async.map<A>(_:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 158,
-       "lineCoverage": 1,
-       "lineNumber": 39,
-       "name": "closure #1 in closure #1 in Async.map<A>(_:)"
+       "lineNumber": 63,
+       "name": "static UIBezierPath.heart.getter"
       }
      ],
      "lineCoverage": 1,
-     "name": "Async.swift",
-     "path": "<SRC>/Sources/SnapshotTesting/Async.swift"
+     "name": "TestHelpers.swift",
+     "path": "<SRC>/Tests/SnapshotTestingTests/Internal/TestHelpers.swift"
     },
     {
      "coveredLines": 11,
@@ -11569,38 +11594,13 @@
      "path": "<SRC>/Tests/SnapshotTestingTests/DeprecationTests.swift"
     },
     {
-     "coveredLines": 38,
-     "executableLines": 38,
-     "functions": [
-      {
-       "coveredLines": 35,
-       "executableLines": 35,
-       "executionCount": 2,
-       "lineCoverage": 1,
-       "lineNumber": 22,
-       "name": "static CGPathRef.heart.getter"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 63,
-       "name": "static UIBezierPath.heart.getter"
-      }
-     ],
-     "lineCoverage": 1,
-     "name": "TestHelpers.swift",
-     "path": "<SRC>/Tests/SnapshotTestingTests/Internal/TestHelpers.swift"
-    },
-    {
      "coveredLines": 19,
      "executableLines": 19,
      "functions": [
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 9,
+       "executionCount": 59,
        "lineCoverage": 1,
        "lineNumber": 12,
        "name": "closure #1 in variable initialization expression of static Diffing<A>.lines"
@@ -11624,7 +11624,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 11,
+       "executionCount": 97,
        "lineCoverage": 1,
        "lineNumber": 18,
        "name": "implicit closure #1 in closure #3 in variable initialization expression of static Diffing<A>.lines"
@@ -11632,7 +11632,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 12,
+       "executionCount": 98,
        "lineCoverage": 1,
        "lineNumber": 19,
        "name": "implicit closure #2 in closure #3 in variable initialization expression of static Diffing<A>.lines"
@@ -11640,7 +11640,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 6,
+       "executionCount": 31,
        "lineCoverage": 1,
        "lineNumber": 23,
        "name": "closure #1 in closure #3 in variable initialization expression of static Diffing<A>.lines"
@@ -11657,7 +11657,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 18,
+       "executionCount": 308,
        "lineCoverage": 1,
        "lineNumber": 7,
        "name": "isSwiftTesting.getter"
@@ -11665,7 +11665,7 @@
       {
        "coveredLines": 15,
        "executableLines": 15,
-       "executionCount": 17,
+       "executionCount": 162,
        "lineCoverage": 1,
        "lineNumber": 22,
        "name": "recordIssue(_:fileID:filePath:line:column:)"
@@ -11674,6 +11674,88 @@
      "lineCoverage": 1,
      "name": "RecordIssue.swift",
      "path": "<SRC>/Sources/SnapshotTesting/Internal/RecordIssue.swift"
+    },
+    {
+     "coveredLines": 38,
+     "executableLines": 38,
+     "functions": [
+      {
+       "coveredLines": 17,
+       "executableLines": 17,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 38,
+       "name": "static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 11,
+       "executableLines": 11,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 39,
+       "name": "closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 4,
+       "executableLines": 4,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 40,
+       "name": "closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 42,
+       "name": "closure #1 in closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 4,
+       "executableLines": 4,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 45,
+       "name": "closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 4,
+       "lineCoverage": 1,
+       "lineNumber": 46,
+       "name": "closure #1 in closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
+      }
+     ],
+     "lineCoverage": 1,
+     "name": "CaseIterable.swift",
+     "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/CaseIterable.swift"
+    },
+    {
+     "coveredLines": 11,
+     "executableLines": 11,
+     "functions": [
+      {
+       "coveredLines": 8,
+       "executableLines": 8,
+       "executionCount": 50,
+       "lineCoverage": 1,
+       "lineNumber": 5,
+       "name": "BaseTestCase.invokeTest()"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 50,
+       "lineCoverage": 1,
+       "lineNumber": 9,
+       "name": "closure #1 in BaseTestCase.invokeTest()"
+      }
+     ],
+     "lineCoverage": 1,
+     "name": "BaseTestCase.swift",
+     "path": "<SRC>/Tests/SnapshotTestingTests/Internal/BaseTestCase.swift"
     },
     {
      "coveredLines": 99,
@@ -13421,88 +13503,6 @@
      "path": "<SRC>/Sources/SnapshotTesting/Common/PlistEncoder.swift"
     },
     {
-     "coveredLines": 38,
-     "executableLines": 38,
-     "functions": [
-      {
-       "coveredLines": 17,
-       "executableLines": 17,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 38,
-       "name": "static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 11,
-       "executableLines": 11,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 39,
-       "name": "closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 4,
-       "executableLines": 4,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 40,
-       "name": "closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 42,
-       "name": "closure #1 in closure #1 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 4,
-       "executableLines": 4,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 45,
-       "name": "closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 4,
-       "lineCoverage": 1,
-       "lineNumber": 46,
-       "name": "closure #1 in closure #2 in closure #1 in static Snapshotting<>.func<A>(into:)"
-      }
-     ],
-     "lineCoverage": 1,
-     "name": "CaseIterable.swift",
-     "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/CaseIterable.swift"
-    },
-    {
-     "coveredLines": 11,
-     "executableLines": 11,
-     "functions": [
-      {
-       "coveredLines": 8,
-       "executableLines": 8,
-       "executionCount": 50,
-       "lineCoverage": 1,
-       "lineNumber": 5,
-       "name": "BaseTestCase.invokeTest()"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 50,
-       "lineCoverage": 1,
-       "lineNumber": 9,
-       "name": "closure #1 in BaseTestCase.invokeTest()"
-      }
-     ],
-     "lineCoverage": 1,
-     "name": "BaseTestCase.swift",
-     "path": "<SRC>/Tests/SnapshotTestingTests/Internal/BaseTestCase.swift"
-    },
-    {
      "coveredLines": 61,
      "executableLines": 61,
      "functions": [
@@ -14068,47 +14068,6 @@
      "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/Any.swift"
     },
     {
-     "coveredLines": 19,
-     "executableLines": 19,
-     "functions": [
-      {
-       "coveredLines": 12,
-       "executableLines": 12,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 6,
-       "name": "WaitTests.testWait()"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 8,
-       "name": "closure #1 in WaitTests.testWait()"
-      },
-      {
-       "coveredLines": 3,
-       "executableLines": 3,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 12,
-       "name": "closure #2 in WaitTests.testWait()"
-      },
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 1,
-       "lineCoverage": 1,
-       "lineNumber": 16,
-       "name": "implicit closure #1 in WaitTests.testWait()"
-      }
-     ],
-     "lineCoverage": 1,
-     "name": "WaitTests.swift",
-     "path": "<SRC>/Tests/SnapshotTestingTests/WaitTests.swift"
-    },
-    {
      "coveredLines": 26,
      "executableLines": 33,
      "functions": [
@@ -14438,7 +14397,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 7,
+       "executionCount": 8,
        "lineCoverage": 1,
        "lineNumber": 122,
        "name": "SnapshotTestingConfiguration.Record.init(storage:)"
@@ -14470,7 +14429,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 8,
+       "executionCount": 153,
        "lineCoverage": 1,
        "lineNumber": 170,
        "name": "closure #1 in variable initialization expression of static SnapshotTestingConfiguration.DiffTool.ksdiff"
@@ -14486,7 +14445,7 @@
       {
        "coveredLines": 3,
        "executableLines": 3,
-       "executionCount": 14,
+       "executionCount": 159,
        "lineCoverage": 1,
        "lineNumber": 189,
        "name": "SnapshotTestingConfiguration.DiffTool.callAsFunction(currentFilePath:failedFilePath:)"
@@ -14544,6 +14503,47 @@
      "lineCoverage": 0.9425287356321839,
      "name": "SwiftUIView.swift",
      "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/SwiftUIView.swift"
+    },
+    {
+     "coveredLines": 19,
+     "executableLines": 19,
+     "functions": [
+      {
+       "coveredLines": 12,
+       "executableLines": 12,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 6,
+       "name": "WaitTests.testWait()"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 8,
+       "name": "closure #1 in WaitTests.testWait()"
+      },
+      {
+       "coveredLines": 3,
+       "executableLines": 3,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 12,
+       "name": "closure #2 in WaitTests.testWait()"
+      },
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 1,
+       "lineCoverage": 1,
+       "lineNumber": 16,
+       "name": "implicit closure #1 in WaitTests.testWait()"
+      }
+     ],
+     "lineCoverage": 1,
+     "name": "WaitTests.swift",
+     "path": "<SRC>/Tests/SnapshotTestingTests/WaitTests.swift"
     },
     {
      "coveredLines": 303,
@@ -15498,7 +15498,7 @@
      "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/UIViewController.swift"
     },
     {
-     "coveredLines": 270,
+     "coveredLines": 271,
      "executableLines": 441,
      "functions": [
       {
@@ -15512,7 +15512,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 24,
+       "executionCount": 624,
        "lineCoverage": 1,
        "lineNumber": 28,
        "name": "closure #1 in static Diffing<A>.image(precision:perceptualPrecision:scale:)"
@@ -15566,17 +15566,17 @@
        "name": "static Snapshotting<>.image(precision:perceptualPrecision:scale:)"
       },
       {
-       "coveredLines": 50,
+       "coveredLines": 51,
        "executableLines": 63,
        "executionCount": 161,
-       "lineCoverage": 0.7936507936507936,
+       "lineCoverage": 0.8095238095238095,
        "lineNumber": 97,
        "name": "compare(_:_:precision:perceptualPrecision:)"
       },
       {
        "coveredLines": 18,
        "executableLines": 18,
-       "executionCount": 317,
+       "executionCount": 377,
        "lineCoverage": 1,
        "lineNumber": 161,
        "name": "context(for:data:)"
@@ -15584,7 +15584,7 @@
       {
        "coveredLines": 4,
        "executableLines": 4,
-       "executionCount": 5,
+       "executionCount": 125,
        "lineCoverage": 1,
        "lineNumber": 180,
        "name": "diff(_:_:)"
@@ -15592,7 +15592,7 @@
       {
        "coveredLines": 1,
        "executableLines": 1,
-       "executionCount": 4,
+       "executionCount": 24,
        "lineCoverage": 1,
        "lineNumber": 182,
        "name": "implicit closure #1 in diff(_:_:)"
@@ -15600,7 +15600,7 @@
       {
        "coveredLines": 11,
        "executableLines": 11,
-       "executionCount": 4,
+       "executionCount": 24,
        "lineCoverage": 1,
        "lineNumber": 185,
        "name": "blendModeDiff(_:_:)"
@@ -15608,7 +15608,7 @@
       {
        "coveredLines": 89,
        "executableLines": 90,
-       "executionCount": 5,
+       "executionCount": 125,
        "lineCoverage": 0.9888888888888889,
        "lineNumber": 197,
        "name": "normalizedComponentDiff(_:_:)"
@@ -15616,7 +15616,7 @@
       {
        "coveredLines": 27,
        "executableLines": 29,
-       "executionCount": 1,
+       "executionCount": 101,
        "lineCoverage": 0.9310344827586207,
        "lineNumber": 253,
        "name": "closure #1 in normalizedComponentDiff(_:_:)"
@@ -15702,7 +15702,7 @@
        "name": "static ThresholdImageProcessorKernel.process(with:arguments:output:)"
       }
      ],
-     "lineCoverage": 0.6122448979591837,
+     "lineCoverage": 0.6145124716553289,
      "name": "UIImage.swift",
      "path": "<SRC>/Sources/SnapshotTesting/Snapshotting/UIImage.swift"
     },
@@ -16150,7 +16150,7 @@
      "path": "<SRC>/Sources/SnapshotTesting/Internal/Deprecations.swift"
     }
    ],
-   "lineCoverage": 0.6605425400739827,
+   "lineCoverage": 0.6606658446362516,
    "name": "SnapshotTestingTests"
   }
  ]
