@@ -1867,6 +1867,16 @@ def throw_location(frames, products=None):
     return None
 
 
+def parent_death_term():
+    """(a child's preexec_fn) SIGTERM when x86sim test goes, also killed: a screen recording in its own session
+    otherwise outlived a test run stopped by a timeout, recording (and encoding) until the phone stopped"""
+    try:
+        import ctypes
+        ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM, 0, 0, 0)   # PR_SET_PDEATHSIG
+    except (OSError, AttributeError):
+        pass
+
+
 class Recorder:
     """UI tests' screen recordings, as Xcode makes them (the .xctestrun's PreferredScreenCaptureFormat screenRecording,
     Xcode's default for UI tests): the device's screen while each test case runs (x86sim io recordVideo, the
@@ -1885,7 +1895,7 @@ class Recorder:
         self.path = os.path.join(self.folder, "%d.mp4" % len(self.done))
         self.proc = subprocess.Popen([os.path.join(ROOT, "cli/x86sim"), "--phone", self.dev, "io", "recordVideo",
                                       "--fps", "30", self.path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL, start_new_session=True)
+                                     stderr=subprocess.DEVNULL, start_new_session=True, preexec_fn=parent_death_term)
 
     def stop(self, t=None):
         if not self.proc:
