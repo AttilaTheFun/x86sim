@@ -3,12 +3,12 @@
  "failureDistributionInsights": [
   {
    "associatedTestIdentifiers": [
-    "BasicsSuite/issueRecord()",
     "BasicsSuite/expectThrows()",
-    "BasicsSuite/requireBool()",
-    "BasicsSuite/requireFails()",
     "BasicsSuite/throwsError()",
-    "BasicsSuite/expectFails()"
+    "BasicsSuite/requireFails()",
+    "BasicsSuite/expectFails()",
+    "BasicsSuite/requireBool()",
+    "BasicsSuite/issueRecord()"
    ],
    "distributionPercent": 0.375,
    "impact": 85,

@@ -27,7 +27,7 @@ Test Suite 'UIInteractionTests' started at <DATE>.
 Test Suite 'UIInteractionTests' failed at <DATE>.
 Executed 12 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'UILaunchTests' started at <DATE>.
-    ◷ UILaunchTests testLaunchPerformance] measured (4.716 s ±7.243% -- Duration (AppLaunch))
+    ◷ UILaunchTests testLaunchPerformance] measured (3.577 s ±2.482% -- Duration (AppLaunch))
     ✔ UILaunchTests testLaunchPerformance] (<T> seconds)
     ✖ UILaunchTests testLaunchStateTerminate], XCTAssertEqual failed: ("XCUIApplicationState(rawValue: 4)") is not equal to ("XCUIApplicationState(rawValue: 1)")
     ✔ UILaunchTests testOtherApps] (<T> seconds)

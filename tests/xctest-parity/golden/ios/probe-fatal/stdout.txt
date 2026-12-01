@@ -13,8 +13,8 @@ Test Case '-[ProbeTests.GatedTests testAfterGated]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testCrash]' started.
 Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFatalError]' started.
-ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error
-<DATE> Probe[<PID>:<TID>] ProbeTests/XCTestAPIProbe.swift:412: Fatal error: probe fatal error
+ProbeTests/XCTestAPIProbe.swift:416: Fatal error: probe fatal error
+<DATE> Probe[<PID>:<TID>] ProbeTests/XCTestAPIProbe.swift:416: Fatal error: probe fatal error
 <DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
 
 <build tasks>

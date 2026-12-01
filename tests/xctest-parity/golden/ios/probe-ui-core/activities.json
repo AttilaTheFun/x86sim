@@ -1053,6 +1053,28 @@
       "childActivities": [
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
+        "childActivities": [
+         {
+          "activityType": "com.apple.dt.xctest.activity-type.internal",
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Checking existence of `\"addButton\" Button`"
+         }
+        ],
+        "isAssociatedWithFailure": false,
+        "startTime": "<T>",
+        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"addButton\" Button`"
+       }
+      ],
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Waiting <T>s for \"addButton\" Button to exist"
+     },
+     {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "childActivities": [
+       {
+        "activityType": "com.apple.dt.xctest.activity-type.internal",
         "isAssociatedWithFailure": false,
         "startTime": "<T>",
         "title": "Wait for com.x86sim.test.Probe to idle"
@@ -1132,7 +1154,7 @@
       ],
       "isAssociatedWithFailure": true,
       "startTime": "<T>",
-      "title": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}"
+      "title": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}"
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -1471,15 +1493,15 @@
           "title": "Checking existence of `\"neverThere\" StaticText`"
          },
          {
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Debug description for `\"neverThere\" StaticText`"
-         },
-         {
           "activityType": "com.apple.dt.xctest.activity-type.internal",
           "isAssociatedWithFailure": false,
           "startTime": "<T>",
           "title": "Capturing element debug description"
+         },
+         {
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Debug description for `\"neverThere\" StaticText`"
          }
         ],
         "isAssociatedWithFailure": false,
@@ -1741,6 +1763,20 @@
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
       "childActivities": [
+       {
+        "activityType": "com.apple.dt.xctest.activity-type.internal",
+        "childActivities": [
+         {
+          "activityType": "com.apple.dt.xctest.activity-type.internal",
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Checking existence of `\"neverThere\" Button`"
+         }
+        ],
+        "isAssociatedWithFailure": false,
+        "startTime": "<T>",
+        "title": "Checking `Expect predicate `existsNoRetry == 0` for object \"neverThere\" Button`"
+       },
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
         "isAssociatedWithFailure": false,

@@ -139,7 +139,7 @@ Test Case '-[ProbeUITests.UIQueryTests testMultipleMatchesFails]' started.
     t = <T>     Find: Descendants matching type Button
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
-<SRC>/ProbeUITests/UIProbe.swift:104: error: -[ProbeUITests.UIQueryTests testMultipleMatchesFails] : Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.
+<SRC>/ProbeUITests/UIProbe.swift:106: error: -[ProbeUITests.UIQueryTests testMultipleMatchesFails] : Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.
 <build tasks>
 Test Case '-[ProbeUITests.UIQueryTests testMultipleMatchesFails]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
@@ -150,13 +150,16 @@ Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
     t = <T>             Terminate com.x86sim.test.Probe:<PID>
     t = <T>             Setting up automation session
     t = <T>             Wait for com.x86sim.test.Probe to idle
+    t = <T>     Waiting <T>s for "addButton" Button to exist
+    t = <T>         Checking `Expect predicate `existsNoRetry == 1` for object "addButton" Button`
+    t = <T>             Checking existence of `"addButton" Button`
     t = <T>     Tap "noSuchButton" Button
     t = <T>         Wait for com.x86sim.test.Probe to idle
     t = <T>         Find the "noSuchButton" Button
     t = <T>             Find the "noSuchButton" Button (retry 1)
     t = <T>             Find the "noSuchButton" Button (retry 2)
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
-<SRC>/ProbeUITests/UIProbe.swift:98: error: -[ProbeUITests.UIQueryTests testNoMatchFails] : Failed to tap "noSuchButton" Button: No matches found for Elements matching predicate '"noSuchButton" IN identifiers' from input {(
+<SRC>/ProbeUITests/UIProbe.swift:100: error: -[ProbeUITests.UIQueryTests testNoMatchFails] : Failed to tap "noSuchButton" Button: No matches found for Elements matching predicate '"noSuchButton" IN identifiers' from input {(
     Button, label: 'Controls', Selected,
     Button, label: 'List',
     Button, label: 'Alerts',
@@ -166,6 +169,8 @@ Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
     Button, identifier: 'disabledButton', label: 'Disabled', Disabled,
     Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',
     Button, identifier: 'detailsLink', label: 'Details',
+    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,
+    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,
     Button, label: 'Date Picker', value: Jan 15, 2027
 )}
     t = <T> Tear Down
@@ -225,7 +230,7 @@ Test Case '-[ProbeUITests.UIQueryTests testWaitFails]' started.
     t = <T>         Checking existence of `"neverThere" StaticText`
     t = <T>     Collecting debug information to assist test failure triage
     t = <T>         Requesting snapshot of accessibility hierarchy for app with pid <PID>
-<SRC>/ProbeUITests/UIProbe.swift:122: error: -[ProbeUITests.UIQueryTests testWaitFails] : XCTAssertTrue failed - element never shows
+<SRC>/ProbeUITests/UIProbe.swift:124: error: -[ProbeUITests.UIQueryTests testWaitFails] : XCTAssertTrue failed - element never shows
     t = <T> Tear Down
 Test Case '-[ProbeUITests.UIQueryTests testWaitFails]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIQueryTests testWaits]' started.
@@ -254,6 +259,8 @@ Test Case '-[ProbeUITests.UIQueryTests testWaits]' started.
     t = <T>     Checking `Expect predicate `exists == 1` for object "countLabel" StaticText`
     t = <T>         Checking existence of `"countLabel" StaticText`
     t = <T>     Waiting <T>s for "neverThere" Button to not exist
+    t = <T>         Checking `Expect predicate `existsNoRetry == 0` for object "neverThere" Button`
+    t = <T>             Checking existence of `"neverThere" Button`
     t = <T>         Checking existence of `"neverThere" Button`
     t = <T> Tear Down
 Test Case '-[ProbeUITests.UIQueryTests testWaits]' passed (<T> seconds).

@@ -20,57 +20,15 @@
         {
          "children": [
           {
-           "name": "Test skipped: not today",
+           "name": "Test skipped: condition false",
            "nodeType": "Skip Message"
           }
          ],
-         "name": "disabled()",
-         "nodeIdentifier": "BasicsSuite/disabled()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/disabled()",
+         "name": "conditionallyOff()",
+         "nodeIdentifier": "BasicsSuite/conditionallyOff()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOff()",
          "nodeType": "Test Case",
          "result": "Skipped",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "A display name",
-         "nodeIdentifier": "BasicsSuite/named()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/named()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
-         "children": [
-          {
-           "name": "Issue recorded: recorded issue",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 57
-           }
-          },
-          {
-           "name": "Caught error: ProbeError(code: 22): recorded error",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 58
-           }
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "issueRecord()",
-         "nodeIdentifier": "BasicsSuite/issueRecord()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
-         "nodeType": "Test Case",
-         "result": "Failed",
          "tags": [
           "fast"
          ]
@@ -106,33 +64,21 @@
          ]
         },
         {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "passes()",
-         "nodeIdentifier": "BasicsSuite/passes()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/passes()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
          "children": [
           {
-           "name": "Expectation failed: 1 > 2: required comparison",
+           "name": "Caught error: ProbeError(code: 21)",
            "nodeType": "Failure Message",
            "sourceLocation": {
             "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 44
+            "lineNumber": 54
            }
           }
          ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "requireBool()",
-         "nodeIdentifier": "BasicsSuite/requireBool()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
+         "name": "throwsError()",
+         "nodeIdentifier": "BasicsSuite/throwsError()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
          "nodeType": "Test Case",
          "result": "Failed",
          "tags": [
@@ -142,13 +88,13 @@
         {
          "children": [
           {
-           "name": "Test skipped: condition false",
+           "name": "Test skipped: not today",
            "nodeType": "Skip Message"
           }
          ],
-         "name": "conditionallyOff()",
-         "nodeIdentifier": "BasicsSuite/conditionallyOff()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOff()",
+         "name": "disabled()",
+         "nodeIdentifier": "BasicsSuite/disabled()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/disabled()",
          "nodeType": "Test Case",
          "result": "Skipped",
          "tags": [
@@ -158,23 +104,9 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "tagged()",
-         "nodeIdentifier": "BasicsSuite/tagged()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "network",
-          "slow",
-          "fast"
-         ]
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "currentTest()",
-         "nodeIdentifier": "BasicsSuite/currentTest()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
+         "name": "asyncPasses()",
+         "nodeIdentifier": "BasicsSuite/asyncPasses()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
@@ -184,9 +116,21 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "conditionallyOn()",
-         "nodeIdentifier": "BasicsSuite/conditionallyOn()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOn()",
+         "name": "withTimeLimit()",
+         "nodeIdentifier": "BasicsSuite/withTimeLimit()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "A display name",
+         "nodeIdentifier": "BasicsSuite/named()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/named()",
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
@@ -216,33 +160,11 @@
          ]
         },
         {
-         "children": [
-          {
-           "name": "Caught error: ProbeError(code: 21)",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 54
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "throwsError()",
-         "nodeIdentifier": "BasicsSuite/throwsError()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
-         "nodeType": "Test Case",
-         "result": "Failed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "withTimeLimit()",
-         "nodeIdentifier": "BasicsSuite/withTimeLimit()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
+         "name": "passes()",
+         "nodeIdentifier": "BasicsSuite/passes()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/passes()",
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
@@ -252,13 +174,27 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "asyncPasses()",
-         "nodeIdentifier": "BasicsSuite/asyncPasses()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
+         "name": "withBug()",
+         "nodeIdentifier": "BasicsSuite/withBug()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
           "fast"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "tagged()",
+         "nodeIdentifier": "BasicsSuite/tagged()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "network",
+          "fast",
+          "slow"
          ]
         },
         {
@@ -318,11 +254,75 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "withBug()",
-         "nodeIdentifier": "BasicsSuite/withBug()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
+         "name": "currentTest()",
+         "nodeIdentifier": "BasicsSuite/currentTest()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
          "nodeType": "Test Case",
          "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "children": [
+          {
+           "name": "Expectation failed: 1 > 2: required comparison",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 44
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "requireBool()",
+         "nodeIdentifier": "BasicsSuite/requireBool()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
+         "nodeType": "Test Case",
+         "result": "Failed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "conditionallyOn()",
+         "nodeIdentifier": "BasicsSuite/conditionallyOn()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOn()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "children": [
+          {
+           "name": "Issue recorded: recorded issue",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 57
+           }
+          },
+          {
+           "name": "Caught error: ProbeError(code: 22): recorded error",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 58
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "issueRecord()",
+         "nodeIdentifier": "BasicsSuite/issueRecord()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
+         "nodeType": "Test Case",
+         "result": "Failed",
          "tags": [
           "fast"
          ]

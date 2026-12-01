@@ -42,7 +42,7 @@
   {
    "failureText": "Expectation failed: a + b == 6\na + b → 5",
    "targetName": "ProbeTests",
-   "testIdentifier": 15,
+   "testIdentifier": 12,
    "testIdentifierString": "BasicsSuite/expectFails()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectFails()",
    "testName": "expectFails()"
@@ -50,7 +50,7 @@
   {
    "failureText": "Expectation failed: an error was expected but none was thrown: ProbeError.self\nProbeError → <not evaluated>\nself → <not evaluated>",
    "targetName": "ProbeTests",
-   "testIdentifier": 4,
+   "testIdentifier": 2,
    "testIdentifierString": "BasicsSuite/expectThrows()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectThrows()",
    "testName": "expectThrows()"
@@ -58,7 +58,7 @@
   {
    "failureText": "Issue recorded: recorded issue",
    "targetName": "ProbeTests",
-   "testIdentifier": 3,
+   "testIdentifier": 16,
    "testIdentifierString": "BasicsSuite/issueRecord()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
    "testName": "issueRecord()"
@@ -66,7 +66,7 @@
   {
    "failureText": "Expectation failed: 1 > 2: required comparison",
    "targetName": "ProbeTests",
-   "testIdentifier": 6,
+   "testIdentifier": 14,
    "testIdentifierString": "BasicsSuite/requireBool()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
    "testName": "requireBool()"
@@ -74,7 +74,7 @@
   {
    "failureText": "Expectation failed: o",
    "targetName": "ProbeTests",
-   "testIdentifier": 11,
+   "testIdentifier": 8,
    "testIdentifierString": "BasicsSuite/requireFails()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
    "testName": "requireFails()"
@@ -82,7 +82,7 @@
   {
    "failureText": "Caught error: ProbeError(code: 21)",
    "targetName": "ProbeTests",
-   "testIdentifier": 12,
+   "testIdentifier": 3,
    "testIdentifierString": "BasicsSuite/throwsError()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
    "testName": "throwsError()"

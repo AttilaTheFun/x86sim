@@ -32,7 +32,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=103&StartingLineNumber=103"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=105&StartingLineNumber=105"
        },
        "issueType": "Uncategorized",
        "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳Other\n              ⋅   ↳Other\n              ⋅     ↳TabBar\n              ⋅       ↳Other\n              ⋅         ↳Other\n              ⋅           ↳Button, Selected\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'flavorPicker'\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳DatePicker, identifier: 'datePicker'\n                                        ↳Button",
@@ -43,10 +43,10 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=97&StartingLineNumber=97"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=99&StartingLineNumber=99"
        },
        "issueType": "Uncategorized",
-       "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
+       "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
        "testCaseName": "UIQueryTests.testNoMatchFails()"
       },
       {
@@ -54,7 +54,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=121&StartingLineNumber=121"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=123&StartingLineNumber=123"
        },
        "issueType": "Uncategorized",
        "message": "XCTAssertTrue failed - element never shows",
@@ -3147,28 +3147,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "false",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "104",
+                      "lineNumber": "106",
                       "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳Other\n              ⋅   ↳Other\n              ⋅     ↳TabBar\n              ⋅       ↳Other\n              ⋅         ↳Other\n              ⋅           ↳Button, Selected\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'flavorPicker'\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳DatePicker, identifier: 'datePicker'\n                                        ↳Button",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4402868015",
+                         "addressString": "4353437939",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "104"
+                           "lineNumber": "106"
                           },
                           "symbolName": "UIQueryTests.testMultipleMatchesFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365458931",
+                         "addressString": "4336868851",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3177,7 +3177,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365458559",
+                         "addressString": "4336868479",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3186,7 +3186,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365459735",
+                         "addressString": "4336869655",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3198,7 +3198,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "104"
+                        "lineNumber": "106"
                        }
                       },
                       "timestamp": "<T>",
@@ -3228,7 +3228,7 @@
                  },
                  {
                   "_t": "ActionTestMetadata",
-                  "activitySummariesCount": "6",
+                  "activitySummariesCount": "7",
                   "duration": "<T>",
                   "failureSummariesCount": "1",
                   "identifier": "UIQueryTests/testNoMatchFails()",
@@ -3460,6 +3460,73 @@
                         },
                         "finish": "<DATE>",
                         "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Checking existence of `\"addButton\" Button`",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"addButton\" Button`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Waiting <T>s for \"addButton\" Button to exist",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
                         "subactivities": {
                          "_t": "Array"
                         },
@@ -3638,28 +3705,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "98",
-                      "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
+                      "lineNumber": "100",
+                      "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4402867699",
+                         "addressString": "4353437315",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "98"
+                           "lineNumber": "100"
                           },
                           "symbolName": "UIQueryTests.testNoMatchFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365458931",
+                         "addressString": "4336868851",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3668,7 +3735,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365458559",
+                         "addressString": "4336868479",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3677,7 +3744,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365459735",
+                         "addressString": "4336869655",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3689,7 +3756,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "98"
+                        "lineNumber": "100"
                        }
                       },
                       "timestamp": "<T>",
@@ -4852,28 +4919,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "Assertion Failure",
-                      "lineNumber": "122",
+                      "lineNumber": "124",
                       "message": "XCTAssertTrue failed - element never shows",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4402871091",
+                         "addressString": "4353441015",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "122"
+                           "lineNumber": "124"
                           },
                           "symbolName": "UIQueryTests.testWaitFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365458931",
+                         "addressString": "4336868851",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -4882,7 +4949,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365458559",
+                         "addressString": "4336868479",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -4891,7 +4958,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4365459735",
+                         "addressString": "4336869655",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -4903,7 +4970,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "122"
+                        "lineNumber": "124"
                        }
                       },
                       "timestamp": "<T>",
@@ -5517,6 +5584,51 @@
                         },
                         "finish": "<DATE>",
                         "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Checking existence of `\"neverThere\" Button`",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Checking `Expect predicate `existsNoRetry == 0` for object \"neverThere\" Button`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       },
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
                         "subactivities": {
                          "_t": "Array"
                         },
@@ -5752,7 +5864,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=103&StartingLineNumber=103"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=105&StartingLineNumber=105"
     },
     "issueType": "Uncategorized",
     "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳Other\n              ⋅   ↳Other\n              ⋅     ↳TabBar\n              ⋅       ↳Other\n              ⋅         ↳Other\n              ⋅           ↳Button, Selected\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'flavorPicker'\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳DatePicker, identifier: 'datePicker'\n                                        ↳Button",
@@ -5763,10 +5875,10 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=97&StartingLineNumber=97"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=99&StartingLineNumber=99"
     },
     "issueType": "Uncategorized",
-    "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
+    "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
     "testCaseName": "UIQueryTests.testNoMatchFails()"
    },
    {
@@ -5774,7 +5886,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=121&StartingLineNumber=121"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=123&StartingLineNumber=123"
     },
     "issueType": "Uncategorized",
     "message": "XCTAssertTrue failed - element never shows",
@@ -5810,7 +5922,7 @@
   "testsCount": "8",
   "testsFailedCount": "3",
   "testsSkippedCount": "0",
-  "totalCoveragePercentage": "0.20199501246882792",
+  "totalCoveragePercentage": "0.20313790255986788",
   "warningCount": "0"
  }
 }

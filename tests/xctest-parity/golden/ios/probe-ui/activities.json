@@ -16,16 +16,16 @@
         "timestamp": "<T>",
         "userInfos": [
          {
+          "key": "scale",
+          "value": "3"
+         },
+         {
           "key": "initialDeviceOrientation",
           "value": "0"
          },
          {
           "key": "initialInterfaceOrientation",
           "value": "1"
-         },
-         {
-          "key": "scale",
-          "value": "3"
          }
         ],
         "uuid": "<UUID>"
@@ -160,7 +160,7 @@
       "activityType": "com.apple.dt.xctest.activity-type.internal",
       "isAssociatedWithFailure": false,
       "startTime": "<T>",
-      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808096.66)"
+      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147232.66)"
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -173,6 +173,12 @@
       "isAssociatedWithFailure": false,
       "startTime": "<T>",
       "title": "Find the \"addButton\" Button"
+     },
+     {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147392.67)"
      },
      {
       "attachments": [
@@ -236,12 +242,6 @@
       "activityType": "com.apple.dt.xctest.activity-type.internal",
       "isAssociatedWithFailure": false,
       "startTime": "<T>",
-      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808256.67)"
-     },
-     {
-      "activityType": "com.apple.dt.xctest.activity-type.internal",
-      "isAssociatedWithFailure": false,
-      "startTime": "<T>",
       "title": "Checking existence of `\"resetButton\" Button`"
      },
      {
@@ -249,12 +249,6 @@
       "isAssociatedWithFailure": false,
       "startTime": "<T>",
       "title": "Find the \"resetButton\" Button"
-     },
-     {
-      "activityType": "com.apple.dt.xctest.activity-type.internal",
-      "isAssociatedWithFailure": false,
-      "startTime": "<T>",
-      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808416.68)"
      },
      {
       "attachments": [
@@ -313,6 +307,12 @@
       "isAssociatedWithFailure": true,
       "startTime": "<T>",
       "title": "Contrast failed"
+     },
+     {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147552.68)"
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -327,6 +327,12 @@
       "title": "Find the \"disabledButton\" Button"
      },
      {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559150592.81)"
+     },
+     {
       "attachments": [
        {
         "lifetime": "",
@@ -383,12 +389,6 @@
       "isAssociatedWithFailure": true,
       "startTime": "<T>",
       "title": "Contrast failed"
-     },
-     {
-      "activityType": "com.apple.dt.xctest.activity-type.internal",
-      "isAssociatedWithFailure": false,
-      "startTime": "<T>",
-      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550811456.81)"
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -552,16 +552,16 @@
         "timestamp": "<T>",
         "userInfos": [
          {
-          "key": "initialInterfaceOrientation",
-          "value": "1"
+          "key": "scale",
+          "value": "3"
          },
          {
           "key": "initialDeviceOrientation",
           "value": "0"
          },
          {
-          "key": "scale",
-          "value": "3"
+          "key": "initialInterfaceOrientation",
+          "value": "1"
          }
         ],
         "uuid": "<UUID>"
@@ -657,13 +657,13 @@
         "activityType": "com.apple.dt.xctest.activity-type.orientation.portrait",
         "isAssociatedWithFailure": false,
         "startTime": "<T>",
-        "title": "Interface orientation changed to Portrait"
+        "title": "Device orientation changed to Portrait"
        },
        {
         "activityType": "com.apple.dt.xctest.activity-type.orientation.portrait",
         "isAssociatedWithFailure": false,
         "startTime": "<T>",
-        "title": "Device orientation changed to Portrait"
+        "title": "Interface orientation changed to Portrait"
        },
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -932,12 +932,12 @@
         "timestamp": "<T>",
         "userInfos": [
          {
-          "key": "scale",
-          "value": "3"
-         },
-         {
           "key": "initialDeviceOrientation",
           "value": "1"
+         },
+         {
+          "key": "scale",
+          "value": "3"
          },
          {
           "key": "initialInterfaceOrientation",
@@ -1713,16 +1713,16 @@
         "timestamp": "<T>",
         "userInfos": [
          {
+          "key": "scale",
+          "value": "3"
+         },
+         {
           "key": "initialDeviceOrientation",
           "value": "1"
          },
          {
           "key": "initialInterfaceOrientation",
           "value": "1"
-         },
-         {
-          "key": "scale",
-          "value": "3"
          }
         ],
         "uuid": "<UUID>"
@@ -5223,16 +5223,16 @@
         "timestamp": "<T>",
         "userInfos": [
          {
+          "key": "scale",
+          "value": "3"
+         },
+         {
           "key": "initialInterfaceOrientation",
           "value": "1"
          },
          {
           "key": "initialDeviceOrientation",
           "value": "1"
-         },
-         {
-          "key": "scale",
-          "value": "3"
          }
         ],
         "uuid": "<UUID>"
@@ -5546,6 +5546,28 @@
       "childActivities": [
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
+        "childActivities": [
+         {
+          "activityType": "com.apple.dt.xctest.activity-type.internal",
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Checking existence of `\"addButton\" Button`"
+         }
+        ],
+        "isAssociatedWithFailure": false,
+        "startTime": "<T>",
+        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"addButton\" Button`"
+       }
+      ],
+      "isAssociatedWithFailure": false,
+      "startTime": "<T>",
+      "title": "Waiting <T>s for \"addButton\" Button to exist"
+     },
+     {
+      "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "childActivities": [
+       {
+        "activityType": "com.apple.dt.xctest.activity-type.internal",
         "isAssociatedWithFailure": false,
         "startTime": "<T>",
         "title": "Wait for com.x86sim.test.Probe to idle"
@@ -5625,7 +5647,7 @@
       ],
       "isAssociatedWithFailure": true,
       "startTime": "<T>",
-      "title": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}"
+      "title": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}"
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -5867,16 +5889,16 @@
         "timestamp": "<T>",
         "userInfos": [
          {
+          "key": "scale",
+          "value": "3"
+         },
+         {
           "key": "initialDeviceOrientation",
           "value": "1"
          },
          {
           "key": "initialInterfaceOrientation",
           "value": "1"
-         },
-         {
-          "key": "scale",
-          "value": "3"
          }
         ],
         "uuid": "<UUID>"
@@ -5964,15 +5986,15 @@
           "title": "Checking existence of `\"neverThere\" StaticText`"
          },
          {
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Debug description for `\"neverThere\" StaticText`"
-         },
-         {
           "activityType": "com.apple.dt.xctest.activity-type.internal",
           "isAssociatedWithFailure": false,
           "startTime": "<T>",
           "title": "Capturing element debug description"
+         },
+         {
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "Debug description for `\"neverThere\" StaticText`"
          }
         ],
         "isAssociatedWithFailure": false,

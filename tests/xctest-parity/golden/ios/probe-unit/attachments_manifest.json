@@ -94,6 +94,20 @@
     "configurationName": "Test Scheme Action",
     "deviceId": "<VAR>",
     "deviceName": "xctp-iphone",
+    "exportedFileName": "<UUID>.txt",
+    "isAssociatedWithFailure": true,
+    "suggestedHumanReadableName": "Complete Issue Description.txt"
+   }
+  ],
+  "testIdentifier": "ExpectationTests/testOverFulfill()",
+  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/ExpectationTests/testOverFulfill"
+ },
+ {
+  "attachments": [
+   {
+    "configurationName": "Test Scheme Action",
+    "deviceId": "<VAR>",
+    "deviceName": "xctp-iphone",
     "exportedFileName": "<UUID>.bin",
     "isAssociatedWithFailure": false,
     "suggestedHumanReadableName": "bytes_0_<UUID>.bin",
@@ -117,20 +131,6 @@
   ],
   "testIdentifier": "Attachments/attachText()",
   "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachText()"
- },
- {
-  "attachments": [
-   {
-    "configurationName": "Test Scheme Action",
-    "deviceId": "<VAR>",
-    "deviceName": "xctp-iphone",
-    "exportedFileName": "<UUID>.txt",
-    "isAssociatedWithFailure": true,
-    "suggestedHumanReadableName": "Complete Issue Description.txt"
-   }
-  ],
-  "testIdentifier": "ExpectationTests/testOverFulfill()",
-  "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/ExpectationTests/testOverFulfill"
  },
  {
   "attachments": [

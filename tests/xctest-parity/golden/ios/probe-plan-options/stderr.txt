@@ -3,8 +3,8 @@
 <DATE> xcodebuild[<PID>:<TID>] [MT] IDETestOperationsObserverDebug: <T> sec, +<T> sec -- end
 Failing tests:
 	LogicProbe.testFails()
-	SkipTests.testSkipAfterFailure()
 	GatedTests.testFlaky()
+	SkipTests.testSkipAfterFailure()
 
 ** TEST EXECUTE FAILED **
 

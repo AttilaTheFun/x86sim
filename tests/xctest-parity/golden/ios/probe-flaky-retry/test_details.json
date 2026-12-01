@@ -186,7 +186,7 @@
         "nodeType": "Source Code Reference",
         "sourceLocation": {
          "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-         "lineNumber": 420
+         "lineNumber": 424
         }
        }
       ],
@@ -195,7 +195,7 @@
       "result": "Failed",
       "sourceLocation": {
        "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-       "lineNumber": 420
+       "lineNumber": 424
       }
      }
     ],

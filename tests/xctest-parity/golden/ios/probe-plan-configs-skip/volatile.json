@@ -1,4 +1,7 @@
 {
+ "coverage": [
+  "targets[name=ProbeTests.xctest].files#order"
+ ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=English].testableSummaries[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests].tests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/ProbeLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe].subtests[identifierURL=test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testFails].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString"
  ],

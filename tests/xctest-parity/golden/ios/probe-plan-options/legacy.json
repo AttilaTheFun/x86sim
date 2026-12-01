@@ -43,22 +43,22 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=91&StartingLineNumber=91"
+        "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=423&StartingLineNumber=423"
        },
        "issueType": "Uncategorized",
-       "message": "failed - failed before skipping",
-       "testCaseName": "SkipTests.testSkipAfterFailure()"
+       "message": "failed - fails the first time only",
+       "testCaseName": "GatedTests.testFlaky()"
       },
       {
        "_t": "TestFailureIssueSummary",
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=419&StartingLineNumber=419"
+        "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=91&StartingLineNumber=91"
        },
        "issueType": "Uncategorized",
-       "message": "failed - fails the first time only",
-       "testCaseName": "GatedTests.testFlaky()"
+       "message": "failed - failed before skipping",
+       "testCaseName": "SkipTests.testSkipAfterFailure()"
       }
      ],
      "testWarningSummaries": {
@@ -161,6 +161,61 @@
                 "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond",
                 "name": "LogicSecond",
                 "subtests": [
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
+                  "failureSummariesCount": "0",
+                  "identifier": "LogicSecond/testTwo()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testTwo?i=1",
+                  "name": "testTwo()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": {
+                     "_t": "Array"
+                    },
+                    "identifier": "LogicSecond/testTwo()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testTwo?i=1",
+                    "name": "testTwo()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "1",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "2"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Success",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Success"
+                 },
                  {
                   "_t": "ActionTestMetadata",
                   "activitySummariesCount": "0",
@@ -270,61 +325,6 @@
                    "_ref": "ActionTestSummary"
                   },
                   "testStatus": "Success"
-                 },
-                 {
-                  "_t": "ActionTestMetadata",
-                  "activitySummariesCount": "0",
-                  "duration": "<T>",
-                  "failureSummariesCount": "0",
-                  "identifier": "LogicSecond/testTwo()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testTwo?i=1",
-                  "name": "testTwo()",
-                  "performanceMetricsCount": "0",
-                  "summaryRef": {
-                   "_object": {
-                    "_t": "ActionTestSummary",
-                    "activitySummaries": {
-                     "_t": "Array"
-                    },
-                    "arguments": {
-                     "_t": "Array"
-                    },
-                    "documentation": {
-                     "_t": "Array"
-                    },
-                    "duration": "<T>",
-                    "expectedFailures": {
-                     "_t": "Array"
-                    },
-                    "failureSummaries": {
-                     "_t": "Array"
-                    },
-                    "identifier": "LogicSecond/testTwo()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testTwo?i=1",
-                    "name": "testTwo()",
-                    "performanceMetrics": {
-                     "_t": "Array"
-                    },
-                    "repetitionPolicySummary": {
-                     "_t": "ActionTestRepetitionPolicySummary",
-                     "iteration": "1",
-                     "repetitionMode": "RunRetryOnFailure",
-                     "totalIterations": "2"
-                    },
-                    "tags": {
-                     "_t": "Array"
-                    },
-                    "testStatus": "Success",
-                    "trackedIssues": {
-                     "_t": "Array"
-                    },
-                    "warningSummaries": {
-                     "_t": "Array"
-                    }
-                   },
-                   "_ref": "ActionTestSummary"
-                  },
-                  "testStatus": "Success"
                  }
                 ],
                 "tags": {
@@ -361,9 +361,9 @@
                   "activitySummariesCount": "0",
                   "duration": "<T>",
                   "failureSummariesCount": "0",
-                  "identifier": "LogicProbe/testPasses()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testPasses?i=1",
-                  "name": "testPasses()",
+                  "identifier": "LogicProbe/testConfiguration()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testConfiguration?i=1",
+                  "name": "testConfiguration()",
                   "performanceMetricsCount": "0",
                   "summaryRef": {
                    "_object": {
@@ -384,9 +384,9 @@
                     "failureSummaries": {
                      "_t": "Array"
                     },
-                    "identifier": "LogicProbe/testPasses()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testPasses?i=1",
-                    "name": "testPasses()",
+                    "identifier": "LogicProbe/testConfiguration()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testConfiguration?i=1",
+                    "name": "testConfiguration()",
                     "performanceMetrics": {
                      "_t": "Array"
                     },
@@ -416,9 +416,9 @@
                   "activitySummariesCount": "0",
                   "duration": "<T>",
                   "failureSummariesCount": "0",
-                  "identifier": "LogicProbe/testConfiguration()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testConfiguration?i=1",
-                  "name": "testConfiguration()",
+                  "identifier": "LogicProbe/testPasses()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testPasses?i=1",
+                  "name": "testPasses()",
                   "performanceMetricsCount": "0",
                   "summaryRef": {
                    "_object": {
@@ -439,9 +439,9 @@
                     "failureSummaries": {
                      "_t": "Array"
                     },
-                    "identifier": "LogicProbe/testConfiguration()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testConfiguration?i=1",
-                    "name": "testConfiguration()",
+                    "identifier": "LogicProbe/testPasses()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testPasses?i=1",
+                    "name": "testPasses()",
                     "performanceMetrics": {
                      "_t": "Array"
                     },
@@ -508,7 +508,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4354644039",
+                         "addressString": "4349057095",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeLogicTests",
@@ -601,7 +601,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4354644039",
+                         "addressString": "4349057095",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeLogicTests",
@@ -754,18 +754,111 @@
                 "failureSummaries": {
                  "_t": "Array"
                 },
-                "identifier": "AssertionTests",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests",
-                "name": "AssertionTests",
+                "identifier": "GatedTests",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests",
+                "name": "GatedTests",
                 "subtests": [
                  {
                   "_t": "ActionTestMetadata",
                   "activitySummariesCount": "0",
                   "duration": "<T>",
+                  "failureSummariesCount": "1",
+                  "identifier": "GatedTests/testFlaky()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
+                  "name": "testFlaky()",
+                  "performanceMetricsCount": "0",
+                  "summaryRef": {
+                   "_object": {
+                    "_t": "ActionTestSummary",
+                    "activitySummaries": {
+                     "_t": "Array"
+                    },
+                    "arguments": {
+                     "_t": "Array"
+                    },
+                    "documentation": {
+                     "_t": "Array"
+                    },
+                    "duration": "<T>",
+                    "expectedFailures": {
+                     "_t": "Array"
+                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "424",
+                      "message": "failed - fails the first time only",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4363449127",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "ProbeTests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                           "lineNumber": "424"
+                          },
+                          "symbolName": "GatedTests.testFlaky()"
+                         }
+                        }
+                       ],
+                       "callStackFrames": "83",
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                        "lineNumber": "424"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
+                    "identifier": "GatedTests/testFlaky()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
+                    "name": "testFlaky()",
+                    "performanceMetrics": {
+                     "_t": "Array"
+                    },
+                    "repetitionPolicySummary": {
+                     "_t": "ActionTestRepetitionPolicySummary",
+                     "iteration": "1",
+                     "repetitionMode": "RunRetryOnFailure",
+                     "totalIterations": "2"
+                    },
+                    "tags": {
+                     "_t": "Array"
+                    },
+                    "testStatus": "Failure",
+                    "trackedIssues": {
+                     "_t": "Array"
+                    },
+                    "warningSummaries": {
+                     "_t": "Array"
+                    }
+                   },
+                   "_ref": "ActionTestSummary"
+                  },
+                  "testStatus": "Failure"
+                 },
+                 {
+                  "_t": "ActionTestMetadata",
+                  "activitySummariesCount": "0",
+                  "duration": "<T>",
                   "failureSummariesCount": "0",
-                  "identifier": "AssertionTests/testAllPass()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests/testAllPass?i=1",
-                  "name": "testAllPass()",
+                  "identifier": "GatedTests/testFlaky()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
+                  "name": "testFlaky()",
                   "performanceMetricsCount": "0",
                   "summaryRef": {
                    "_object": {
@@ -786,15 +879,15 @@
                     "failureSummaries": {
                      "_t": "Array"
                     },
-                    "identifier": "AssertionTests/testAllPass()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests/testAllPass?i=1",
-                    "name": "testAllPass()",
+                    "identifier": "GatedTests/testFlaky()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
+                    "name": "testFlaky()",
                     "performanceMetrics": {
                      "_t": "Array"
                     },
                     "repetitionPolicySummary": {
                      "_t": "ActionTestRepetitionPolicySummary",
-                     "iteration": "1",
+                     "iteration": "2",
                      "repetitionMode": "RunRetryOnFailure",
                      "totalIterations": "2"
                     },
@@ -885,7 +978,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4420983971",
+                         "addressString": "4363377827",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeTests",
@@ -985,7 +1078,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4420983971",
+                         "addressString": "4363377827",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeTests",
@@ -1048,9 +1141,9 @@
                   "activitySummariesCount": "0",
                   "duration": "<T>",
                   "failureSummariesCount": "0",
-                  "identifier": "SkipTests/testSkipNoMessage()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipNoMessage?i=1",
-                  "name": "testSkipNoMessage()",
+                  "identifier": "SkipTests/testSkip()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkip?i=1",
+                  "name": "testSkip()",
                   "performanceMetricsCount": "0",
                   "summaryRef": {
                    "_object": {
@@ -1071,9 +1164,9 @@
                     "failureSummaries": {
                      "_t": "Array"
                     },
-                    "identifier": "SkipTests/testSkipNoMessage()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipNoMessage?i=1",
-                    "name": "testSkipNoMessage()",
+                    "identifier": "SkipTests/testSkip()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkip?i=1",
+                    "name": "testSkip()",
                     "performanceMetrics": {
                      "_t": "Array"
                     },
@@ -1086,8 +1179,8 @@
                     "skipNoticeSummary": {
                      "_t": "ActionTestNoticeSummary",
                      "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-                     "lineNumber": "87",
-                     "message": "Test skipped",
+                     "lineNumber": "86",
+                     "message": "Test skipped - plain skip",
                      "timestamp": "<T>"
                     },
                     "tags": {
@@ -1172,9 +1265,9 @@
                   "activitySummariesCount": "0",
                   "duration": "<T>",
                   "failureSummariesCount": "0",
-                  "identifier": "SkipTests/testSkip()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkip?i=1",
-                  "name": "testSkip()",
+                  "identifier": "SkipTests/testSkipIfFalse()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipIfFalse?i=1",
+                  "name": "testSkipIfFalse()",
                   "performanceMetricsCount": "0",
                   "summaryRef": {
                    "_object": {
@@ -1195,9 +1288,9 @@
                     "failureSummaries": {
                      "_t": "Array"
                     },
-                    "identifier": "SkipTests/testSkip()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkip?i=1",
-                    "name": "testSkip()",
+                    "identifier": "SkipTests/testSkipIfFalse()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipIfFalse?i=1",
+                    "name": "testSkipIfFalse()",
                     "performanceMetrics": {
                      "_t": "Array"
                     },
@@ -1207,17 +1300,10 @@
                      "repetitionMode": "RunRetryOnFailure",
                      "totalIterations": "2"
                     },
-                    "skipNoticeSummary": {
-                     "_t": "ActionTestNoticeSummary",
-                     "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-                     "lineNumber": "86",
-                     "message": "Test skipped - plain skip",
-                     "timestamp": "<T>"
-                    },
                     "tags": {
                      "_t": "Array"
                     },
-                    "testStatus": "Skipped",
+                    "testStatus": "Success",
                     "trackedIssues": {
                      "_t": "Array"
                     },
@@ -1227,7 +1313,7 @@
                    },
                    "_ref": "ActionTestSummary"
                   },
-                  "testStatus": "Skipped"
+                  "testStatus": "Success"
                  },
                  {
                   "_t": "ActionTestMetadata",
@@ -1296,9 +1382,9 @@
                   "activitySummariesCount": "0",
                   "duration": "<T>",
                   "failureSummariesCount": "0",
-                  "identifier": "SkipTests/testSkipIfFalse()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipIfFalse?i=1",
-                  "name": "testSkipIfFalse()",
+                  "identifier": "SkipTests/testSkipNoMessage()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipNoMessage?i=1",
+                  "name": "testSkipNoMessage()",
                   "performanceMetricsCount": "0",
                   "summaryRef": {
                    "_object": {
@@ -1319,9 +1405,9 @@
                     "failureSummaries": {
                      "_t": "Array"
                     },
-                    "identifier": "SkipTests/testSkipIfFalse()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipIfFalse?i=1",
-                    "name": "testSkipIfFalse()",
+                    "identifier": "SkipTests/testSkipNoMessage()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipNoMessage?i=1",
+                    "name": "testSkipNoMessage()",
                     "performanceMetrics": {
                      "_t": "Array"
                     },
@@ -1331,10 +1417,17 @@
                      "repetitionMode": "RunRetryOnFailure",
                      "totalIterations": "2"
                     },
+                    "skipNoticeSummary": {
+                     "_t": "ActionTestNoticeSummary",
+                     "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+                     "lineNumber": "87",
+                     "message": "Test skipped",
+                     "timestamp": "<T>"
+                    },
                     "tags": {
                      "_t": "Array"
                     },
-                    "testStatus": "Success",
+                    "testStatus": "Skipped",
                     "trackedIssues": {
                      "_t": "Array"
                     },
@@ -1344,7 +1437,7 @@
                    },
                    "_ref": "ActionTestSummary"
                   },
-                  "testStatus": "Success"
+                  "testStatus": "Skipped"
                  }
                 ],
                 "tags": {
@@ -1372,111 +1465,18 @@
                 "failureSummaries": {
                  "_t": "Array"
                 },
-                "identifier": "GatedTests",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests",
-                "name": "GatedTests",
+                "identifier": "AssertionTests",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests",
+                "name": "AssertionTests",
                 "subtests": [
                  {
                   "_t": "ActionTestMetadata",
                   "activitySummariesCount": "0",
                   "duration": "<T>",
-                  "failureSummariesCount": "1",
-                  "identifier": "GatedTests/testFlaky()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
-                  "name": "testFlaky()",
-                  "performanceMetricsCount": "0",
-                  "summaryRef": {
-                   "_object": {
-                    "_t": "ActionTestSummary",
-                    "activitySummaries": {
-                     "_t": "Array"
-                    },
-                    "arguments": {
-                     "_t": "Array"
-                    },
-                    "documentation": {
-                     "_t": "Array"
-                    },
-                    "duration": "<T>",
-                    "expectedFailures": {
-                     "_t": "Array"
-                    },
-                    "failureSummaries": [
-                     {
-                      "_t": "ActionTestFailureSummary",
-                      "attachments": {
-                       "_t": "Array"
-                      },
-                      "fileName": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-                      "isPerformanceFailure": "false",
-                      "isTopLevelFailure": "true",
-                      "issueType": "Assertion Failure",
-                      "lineNumber": "420",
-                      "message": "failed - fails the first time only",
-                      "sourceCodeContext": {
-                       "_t": "SourceCodeContext",
-                       "callStack": [
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4421053927",
-                         "symbolInfo": {
-                          "_t": "SourceCodeSymbolInfo",
-                          "imageName": "ProbeTests",
-                          "location": {
-                           "_t": "SourceCodeLocation",
-                           "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-                           "lineNumber": "420"
-                          },
-                          "symbolName": "GatedTests.testFlaky()"
-                         }
-                        }
-                       ],
-                       "callStackFrames": "83",
-                       "location": {
-                        "_t": "SourceCodeLocation",
-                        "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-                        "lineNumber": "420"
-                       }
-                      },
-                      "timestamp": "<T>",
-                      "uuid": "<UUID>"
-                     }
-                    ],
-                    "identifier": "GatedTests/testFlaky()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
-                    "name": "testFlaky()",
-                    "performanceMetrics": {
-                     "_t": "Array"
-                    },
-                    "repetitionPolicySummary": {
-                     "_t": "ActionTestRepetitionPolicySummary",
-                     "iteration": "1",
-                     "repetitionMode": "RunRetryOnFailure",
-                     "totalIterations": "2"
-                    },
-                    "tags": {
-                     "_t": "Array"
-                    },
-                    "testStatus": "Failure",
-                    "trackedIssues": {
-                     "_t": "Array"
-                    },
-                    "warningSummaries": {
-                     "_t": "Array"
-                    }
-                   },
-                   "_ref": "ActionTestSummary"
-                  },
-                  "testStatus": "Failure"
-                 },
-                 {
-                  "_t": "ActionTestMetadata",
-                  "activitySummariesCount": "0",
-                  "duration": "<T>",
                   "failureSummariesCount": "0",
-                  "identifier": "GatedTests/testFlaky()",
-                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
-                  "name": "testFlaky()",
+                  "identifier": "AssertionTests/testAllPass()",
+                  "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests/testAllPass?i=1",
+                  "name": "testAllPass()",
                   "performanceMetricsCount": "0",
                   "summaryRef": {
                    "_object": {
@@ -1497,15 +1497,15 @@
                     "failureSummaries": {
                      "_t": "Array"
                     },
-                    "identifier": "GatedTests/testFlaky()",
-                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
-                    "name": "testFlaky()",
+                    "identifier": "AssertionTests/testAllPass()",
+                    "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests/testAllPass?i=1",
+                    "name": "testAllPass()",
                     "performanceMetrics": {
                      "_t": "Array"
                     },
                     "repetitionPolicySummary": {
                      "_t": "ActionTestRepetitionPolicySummary",
-                     "iteration": "2",
+                     "iteration": "1",
                      "repetitionMode": "RunRetryOnFailure",
                      "totalIterations": "2"
                     },
@@ -1696,22 +1696,22 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=91&StartingLineNumber=91"
+     "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=423&StartingLineNumber=423"
     },
     "issueType": "Uncategorized",
-    "message": "failed - failed before skipping",
-    "testCaseName": "SkipTests.testSkipAfterFailure()"
+    "message": "failed - fails the first time only",
+    "testCaseName": "GatedTests.testFlaky()"
    },
    {
     "_t": "TestFailureIssueSummary",
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=419&StartingLineNumber=419"
+     "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=91&StartingLineNumber=91"
     },
     "issueType": "Uncategorized",
-    "message": "failed - fails the first time only",
-    "testCaseName": "GatedTests.testFlaky()"
+    "message": "failed - failed before skipping",
+    "testCaseName": "SkipTests.testSkipAfterFailure()"
    }
   ],
   "testWarningSummaries": {

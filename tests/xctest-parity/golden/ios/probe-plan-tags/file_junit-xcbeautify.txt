@@ -1,4 +1,4 @@
-<testsuites name="All tests" tests="22" failures="7">
+<testsuites name="All tests" tests="23" failures="7">
     <testsuite name="-[ProbeLogicTests" tests="7" failures="1">
         <testcase classname="-[ProbeLogicTests" name="LogicProbe testConfiguration]" time="<T>" />
         <testcase classname="-[ProbeLogicTests" name="LogicProbe testFails]">
@@ -10,7 +10,10 @@
         <testcase classname="-[ProbeLogicTests" name="LogicSecond testThree]" time="<T>" />
         <testcase classname="-[ProbeLogicTests" name="LogicSecond testTwo]" time="<T>" />
     </testsuite>
-    <testsuite name="SwiftTesting" tests="15" failures="6">
+    <testsuite name="SwiftTesting" tests="16" failures="6">
+        <testcase classname="SwiftTesting" name="conditionallyOff()">
+            <skipped message="condition false" />
+        </testcase>
         <testcase classname="SwiftTesting" name="disabled()">
             <skipped message="not today" />
         </testcase>

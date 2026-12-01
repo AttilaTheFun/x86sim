@@ -25,7 +25,7 @@ Writing result bundle at path:
 ◇ Test withTimeLimit() started.
 ➜ Test conditionallyOff() skipped: "condition false"
 ➜ Test disabled() skipped: "not today"
-​Test.current: currentTest()
+Test.current: currentTest()
 ↳     x → 1
 ↳     x → 1
 ↳     y → 2

@@ -230,7 +230,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4317190215",
+                         "addressString": "4381087815",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeLogicTests",
@@ -600,7 +600,7 @@
   "testsCount": "4",
   "testsFailedCount": "1",
   "testsSkippedCount": "0",
-  "totalCoveragePercentage": "0.013300083125519535",
+  "totalCoveragePercentage": "0.013212221304706853",
   "warningCount": "0"
  }
 }

@@ -43,7 +43,7 @@
   {
    "failureText": "Issue recorded: fails with an attachment",
    "targetName": "ProbeTests",
-   "testIdentifier": 61,
+   "testIdentifier": 85,
    "testIdentifierString": "Attachments/attachAndFail()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachAndFail()",
    "testName": "attachAndFail()"
@@ -51,7 +51,7 @@
   {
    "failureText": "Expectation failed: !(s == \"b\" && n == 2)\ns == \"b\" && n == 2 → false",
    "targetName": "ProbeTests",
-   "testIdentifier": 93,
+   "testIdentifier": 62,
    "testIdentifierString": "Parameterized/cartesian(s:n:)",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)",
    "testName": "cartesian(s:n:)"
@@ -59,7 +59,7 @@
   {
    "failureText": "Expectation failed: n % 2 == 0\nn % 2 → 1",
    "targetName": "ProbeTests",
-   "testIdentifier": 92,
+   "testIdentifier": 63,
    "testIdentifierString": "Parameterized/even(n:)",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)",
    "testName": "even(n:)"
@@ -67,7 +67,7 @@
   {
    "failureText": "Expectation failed: a + b == 6\na + b → 5",
    "targetName": "ProbeTests",
-   "testIdentifier": 85,
+   "testIdentifier": 77,
    "testIdentifierString": "BasicsSuite/expectFails()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectFails()",
    "testName": "expectFails()"
@@ -75,7 +75,7 @@
   {
    "failureText": "Expectation failed: an error was expected but none was thrown: ProbeError.self\nProbeError → <not evaluated>\nself → <not evaluated>",
    "targetName": "ProbeTests",
-   "testIdentifier": 79,
+   "testIdentifier": 75,
    "testIdentifierString": "BasicsSuite/expectThrows()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectThrows()",
    "testName": "expectThrows()"
@@ -83,7 +83,7 @@
   {
    "failureText": "Expectation failed: f != .mint\nf → flavor mint\n.mint → flavor mint",
    "targetName": "ProbeTests",
-   "testIdentifier": 91,
+   "testIdentifier": 61,
    "testIdentifierString": "Parameterized/flavors(f:)",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:)",
    "testName": "flavors(f:)"
@@ -91,7 +91,7 @@
   {
    "failureText": "Expectation failed: ProbeLogic.ratio(1, 0) == 0\nProbeLogic.ratio(1, 0) → inf\n0 → 0.0",
    "targetName": "ProbeTests",
-   "testIdentifier": 95,
+   "testIdentifier": 96,
    "testIdentifierString": "freeFunctionFails()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/freeFunctionFails()",
    "testName": "freeFunctionFails()"
@@ -99,7 +99,7 @@
   {
    "failureText": "Issue recorded: recorded issue",
    "targetName": "ProbeTests",
-   "testIdentifier": 78,
+   "testIdentifier": 81,
    "testIdentifierString": "BasicsSuite/issueRecord()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
    "testName": "issueRecord()"
@@ -107,7 +107,7 @@
   {
    "failureText": "Issue recorded: do not match",
    "targetName": "ProbeTests",
-   "testIdentifier": 67,
+   "testIdentifier": 89,
    "testIdentifierString": "KnownIssues/knownMatching()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownMatching()",
    "testName": "knownMatching()"
@@ -115,7 +115,7 @@
   {
    "failureText": "Known issue was not recorded: expected but missing",
    "targetName": "ProbeTests",
-   "testIdentifier": 63,
+   "testIdentifier": 90,
    "testIdentifierString": "KnownIssues/knownNotRecorded()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownNotRecorded()",
    "testName": "knownNotRecorded()"
@@ -123,7 +123,7 @@
   {
    "failureText": "Issue recorded: Confirmation was confirmed 1 time, but expected to be confirmed 0 times\nmust not happen",
    "targetName": "ProbeTests",
-   "testIdentifier": 68,
+   "testIdentifier": 84,
    "testIdentifierString": "Confirmations/neverConfirmed()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/neverConfirmed()",
    "testName": "neverConfirmed()"
@@ -131,7 +131,7 @@
   {
    "failureText": "Expectation failed: 1 > 2: required comparison",
    "targetName": "ProbeTests",
-   "testIdentifier": 74,
+   "testIdentifier": 69,
    "testIdentifierString": "BasicsSuite/requireBool()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
    "testName": "requireBool()"
@@ -139,7 +139,7 @@
   {
    "failureText": "Expectation failed: o",
    "targetName": "ProbeTests",
-   "testIdentifier": 75,
+   "testIdentifier": 79,
    "testIdentifierString": "BasicsSuite/requireFails()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
    "testName": "requireFails()"
@@ -363,7 +363,7 @@
   {
    "failureText": "Caught error: ProbeError(code: 21)",
    "targetName": "ProbeTests",
-   "testIdentifier": 77,
+   "testIdentifier": 80,
    "testIdentifierString": "BasicsSuite/throwsError()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
    "testName": "throwsError()"
@@ -371,7 +371,7 @@
   {
    "failureText": "Issue recorded: Confirmation was confirmed 1 time, but expected to be confirmed 3 times\ncalled once, wanted three",
    "targetName": "ProbeTests",
-   "testIdentifier": 69,
+   "testIdentifier": 82,
    "testIdentifierString": "Confirmations/underConfirmed()",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/underConfirmed()",
    "testName": "underConfirmed()"
@@ -379,7 +379,7 @@
   {
    "failureText": "Expectation failed: n == 10\nn → 20",
    "targetName": "ProbeTests",
-   "testIdentifier": 94,
+   "testIdentifier": 64,
    "testIdentifierString": "Parameterized/zipped(s:n:)",
    "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)",
    "testName": "zipped(s:n:)"
@@ -399,8 +399,8 @@
   },
   {
    "category": "Longest Test Runs",
-   "impact": "63% of duration",
-   "text": "3 longest test runs with outlier durations exceeding <T>s (three standard deviations)"
+   "impact": "66% of duration",
+   "text": "2 longest test runs with outlier durations exceeding <T>s (three standard deviations)"
   }
  ],
  "totalTestCount": 96

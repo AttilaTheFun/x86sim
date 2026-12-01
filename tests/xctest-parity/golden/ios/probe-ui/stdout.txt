@@ -20,22 +20,22 @@ Test Case '-[ProbeUITests.UIDeviceTests testAccessibilityAudit]' started.
     t = <T> Waiting <T>s for "addButton" Button to exist
     t = <T>     Checking `Expect predicate `existsNoRetry == 1` for object "addButton" Button`
     t = <T>         Checking existence of `"addButton" Button`
-    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808096.66)
+    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147232.66)
     t = <T> Checking existence of `"addButton" Button`
     t = <T> Find the "addButton" Button
-<SRC>/ProbeUITests/UIProbe.swift:311: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast nearly passed
-    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808256.67)
+<SRC>/ProbeUITests/UIProbe.swift:313: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast nearly passed
+    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147392.67)
     t = <T> Checking existence of `"resetButton" Button`
     t = <T> Find the "resetButton" Button
-<SRC>/ProbeUITests/UIProbe.swift:311: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast nearly passed
-    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808416.68)
+<SRC>/ProbeUITests/UIProbe.swift:313: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast nearly passed
+    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147552.68)
     t = <T> Checking existence of `"disabledButton" Button`
     t = <T> Find the "disabledButton" Button
-<SRC>/ProbeUITests/UIProbe.swift:311: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast failed
-    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550811456.81)
+<SRC>/ProbeUITests/UIProbe.swift:313: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast failed
+    t = <T> Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559150592.81)
     t = <T> Checking existence of `"When" StaticText`
     t = <T> Find the "When" StaticText
-<SRC>/ProbeUITests/UIProbe.swift:311: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast failed
+<SRC>/ProbeUITests/UIProbe.swift:313: error: -[ProbeUITests.UIDeviceTests testAccessibilityAudit] : Contrast failed
     t = <T> Tear Down
 Test Case '-[ProbeUITests.UIDeviceTests testAccessibilityAudit]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIDeviceTests testAppearanceAndLocation]' started.
@@ -70,15 +70,15 @@ Test Case '-[ProbeUITests.UIDeviceTests testOrientationAndHome]' started.
     t = <T> Getting device orientation
 orientation 3
     t = <T> Setting device orientation to Portrait
-    t = <T>     Interface orientation changed to Portrait
     t = <T>     Device orientation changed to Portrait
+    t = <T>     Interface orientation changed to Portrait
     t = <T>     Wait for com.x86sim.test.Probe to idle
     t = <T> Pressing Home button
-<SRC>/ProbeUITests/UIProbe.swift:292: error: -[ProbeUITests.UIDeviceTests testOrientationAndHome] : XCTAssertEqual failed: ("XCUIApplicationState(rawValue: 4)") is not equal to ("XCUIApplicationState(rawValue: 3)")
+<SRC>/ProbeUITests/UIProbe.swift:294: error: -[ProbeUITests.UIDeviceTests testOrientationAndHome] : XCTAssertEqual failed: ("XCUIApplicationState(rawValue: 4)") is not equal to ("XCUIApplicationState(rawValue: 3)")
     t = <T> Open com.x86sim.test.Probe
     t = <T>     Activate com.x86sim.test.Probe
     t = <T>         Wait for com.x86sim.test.Probe to idle
-<SRC>/ProbeUITests/UIProbe.swift:294: error: -[ProbeUITests.UIDeviceTests testOrientationAndHome] : XCTAssertEqual failed: ("XCUIApplicationState(rawValue: 3)") is not equal to ("XCUIApplicationState(rawValue: 4)")
+<SRC>/ProbeUITests/UIProbe.swift:296: error: -[ProbeUITests.UIDeviceTests testOrientationAndHome] : XCTAssertEqual failed: ("XCUIApplicationState(rawValue: 3)") is not equal to ("XCUIApplicationState(rawValue: 4)")
     t = <T> Tear Down
 Test Case '-[ProbeUITests.UIDeviceTests testOrientationAndHome]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIDeviceTests testScreenshots]' started.
@@ -126,7 +126,7 @@ Test Case '-[ProbeUITests.UIInteractionTests testActivitiesAroundActions]' start
     t = <T> Check
     t = <T>     Find the "countLabel" StaticText
     t = <T>     Find the "countLabel" StaticText
-<SRC>/ProbeUITests/UIProbe.swift:264: error: -[ProbeUITests.UIInteractionTests testActivitiesAroundActions] : XCTAssertEqual failed: ("Count: 2") is not equal to ("Count: 3") - deliberate UI failure in an activity
+<SRC>/ProbeUITests/UIProbe.swift:266: error: -[ProbeUITests.UIInteractionTests testActivitiesAroundActions] : XCTAssertEqual failed: ("Count: 2") is not equal to ("Count: 3") - deliberate UI failure in an activity
     t = <T> Tear Down
 Test Case '-[ProbeUITests.UIInteractionTests testActivitiesAroundActions]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIInteractionTests testAlertsAndSheets]' started.
@@ -231,7 +231,7 @@ slider value: Optional(94%)
     t = <T>         Requesting snapshot of accessibility hierarchy for app with pid <PID>
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
-<SRC>/ProbeUITests/UIProbe.swift:162: error: -[ProbeUITests.UIInteractionTests testControls] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'label BEGINSWITH "Steps"'`, given input App element pid <PID>
+<SRC>/ProbeUITests/UIProbe.swift:164: error: -[ProbeUITests.UIInteractionTests testControls] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'label BEGINSWITH "Steps"'`, given input App element pid <PID>
 <build tasks>
 Test Case '-[ProbeUITests.UIInteractionTests testControls]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIInteractionTests testCoordinatesAndDrag]' started.
@@ -596,7 +596,7 @@ Test Case '-[ProbeUITests.UILaunchTests testLaunchPerformance]' started.
     t = <T>             Terminate com.x86sim.test.Probe:<PID>
     t = <T>             Setting up automation session
     t = <T>             Wait for com.x86sim.test.Probe to idle
-<SRC>/ProbeUITests/UIProbe.swift:63: Test Case '-[ProbeUITests.UILaunchTests testLaunchPerformance]' measured [Duration (AppLaunch), s] average: 4.716, relative standard deviation: 7.243%, values: [4.374209, 5.057372], performanceMetricID:com.apple.dt.XCTMetric_ApplicationLaunch-AppLaunch.duration, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+<SRC>/ProbeUITests/UIProbe.swift:63: Test Case '-[ProbeUITests.UILaunchTests testLaunchPerformance]' measured [Duration (AppLaunch), s] average: 3.577, relative standard deviation: 2.482%, values: [3.487812, 3.665333], performanceMetricID:com.apple.dt.XCTMetric_ApplicationLaunch-AppLaunch.duration, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
     t = <T> Tear Down
 Test Case '-[ProbeUITests.UILaunchTests testLaunchPerformance]' passed (<T> seconds).
 Test Case '-[ProbeUITests.UILaunchTests testLaunchStateTerminate]' started.
@@ -700,7 +700,7 @@ Test Case '-[ProbeUITests.UIQueryTests testMultipleMatchesFails]' started.
     t = <T>         Find: Descendants matching type Button
     t = <T>         Requesting snapshot of accessibility hierarchy for app with pid <PID>
     t = <T>         Requesting snapshot of accessibility hierarchy for app with pid <PID>
-<SRC>/ProbeUITests/UIProbe.swift:104: error: -[ProbeUITests.UIQueryTests testMultipleMatchesFails] : Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.
+<SRC>/ProbeUITests/UIProbe.swift:106: error: -[ProbeUITests.UIQueryTests testMultipleMatchesFails] : Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.
 <build tasks>
 Test Case '-[ProbeUITests.UIQueryTests testMultipleMatchesFails]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
@@ -711,13 +711,16 @@ Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
     t = <T>                 Terminate com.x86sim.test.Probe:<PID>
     t = <T>                 Setting up automation session
     t = <T>                 Wait for com.x86sim.test.Probe to idle
+    t = <T>         Waiting <T>s for "addButton" Button to exist
+    t = <T>             Checking `Expect predicate `existsNoRetry == 1` for object "addButton" Button`
+    t = <T>                 Checking existence of `"addButton" Button`
     t = <T>         Tap "noSuchButton" Button
     t = <T>             Wait for com.x86sim.test.Probe to idle
     t = <T>             Find the "noSuchButton" Button
     t = <T>                 Find the "noSuchButton" Button (retry 1)
     t = <T>                 Find the "noSuchButton" Button (retry 2)
     t = <T>         Requesting snapshot of accessibility hierarchy for app with pid <PID>
-<SRC>/ProbeUITests/UIProbe.swift:98: error: -[ProbeUITests.UIQueryTests testNoMatchFails] : Failed to tap "noSuchButton" Button: No matches found for Elements matching predicate '"noSuchButton" IN identifiers' from input {(
+<SRC>/ProbeUITests/UIProbe.swift:100: error: -[ProbeUITests.UIQueryTests testNoMatchFails] : Failed to tap "noSuchButton" Button: No matches found for Elements matching predicate '"noSuchButton" IN identifiers' from input {(
     Button, label: 'Controls', Selected,
     Button, label: 'List',
     Button, label: 'Alerts',
@@ -727,6 +730,8 @@ Test Case '-[ProbeUITests.UIQueryTests testNoMatchFails]' started.
     Button, identifier: 'disabledButton', label: 'Disabled', Disabled,
     Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',
     Button, identifier: 'detailsLink', label: 'Details',
+    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,
+    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,
     Button, label: 'Date Picker', value: Jan 15, 2027
 )}
     t = <T> Tear Down
@@ -786,7 +791,7 @@ Test Case '-[ProbeUITests.UIQueryTests testWaitFails]' started.
     t = <T>             Checking existence of `"neverThere" StaticText`
     t = <T>         Collecting debug information to assist test failure triage
     t = <T>             Requesting snapshot of accessibility hierarchy for app with pid <PID>
-<SRC>/ProbeUITests/UIProbe.swift:122: error: -[ProbeUITests.UIQueryTests testWaitFails] : XCTAssertTrue failed - element never shows
+<SRC>/ProbeUITests/UIProbe.swift:124: error: -[ProbeUITests.UIQueryTests testWaitFails] : XCTAssertTrue failed - element never shows
     t = <T> Tear Down
 Test Case '-[ProbeUITests.UIQueryTests testWaitFails]' failed (<T> seconds).
 Test Case '-[ProbeUITests.UIQueryTests testWaits]' started.

@@ -4,7 +4,7 @@
         <testcase classname="-[ProbeTests" name="GatedTests testCrash]" time="<T>" />
         <testcase classname="-[ProbeTests" name="GatedTests testFatalError]" time="<T>" />
         <testcase classname="-[ProbeTests" name="GatedTests testFlaky]">
-            <failure message="<SRC>/ProbeTests/XCTestAPIProbe.swift:420 - failed - fails the first time only" />
+            <failure message="<SRC>/ProbeTests/XCTestAPIProbe.swift:424 - failed - fails the first time only" />
         </testcase>
         <testcase classname="-[ProbeTests" name="GatedTests testFlaky]" time="<T>" />
         <testcase classname="-[ProbeTests" name="GatedTests testHang]" time="<T>" />

@@ -16,7 +16,7 @@ Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFatalError]' started.
 Test Case '-[ProbeTests.GatedTests testFatalError]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFlaky]' started.
-<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only
+<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only
 Test Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testHang]' started.
 Test Case '-[ProbeTests.GatedTests testHang]' passed (<T> seconds).
@@ -37,7 +37,7 @@ Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFatalError]' started.
 Test Case '-[ProbeTests.GatedTests testFatalError]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFlaky]' started.
-<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only
+<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only
 Test Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testHang]' started.
 Test Case '-[ProbeTests.GatedTests testHang]' passed (<T> seconds).
@@ -58,7 +58,7 @@ Test Case '-[ProbeTests.GatedTests testCrash]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFatalError]' started.
 Test Case '-[ProbeTests.GatedTests testFatalError]' passed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testFlaky]' started.
-<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only
+<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only
 Test Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).
 Test Case '-[ProbeTests.GatedTests testHang]' started.
 Test Case '-[ProbeTests.GatedTests testHang]' passed (<T> seconds).

@@ -93,7 +93,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator:<PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-64635-00002CA50B837716/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-41576-00002D6474798D6A/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -116,7 +116,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-64635-00002CA50B837716/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-41576-00002D6474798D6A/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },

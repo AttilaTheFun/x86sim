@@ -1442,8 +1442,8 @@
   "hasMediaAttachments": false,
   "hasPerformanceMetrics": false,
   "tags": [
-   "slow",
    "network",
+   "slow",
    "fast"
   ],
   "testDescription": "Test case with 1 run",

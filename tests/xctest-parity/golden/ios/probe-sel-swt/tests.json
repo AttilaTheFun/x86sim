@@ -44,6 +44,55 @@
       {
        "children": [
         {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "first()",
+         "nodeIdentifier": "Serialized/first()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Serialized/first()",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "second()",
+         "nodeIdentifier": "Serialized/second()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Serialized/second()",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        }
+       ],
+       "name": "Serialized",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Serialized",
+       "nodeType": "Test Suite",
+       "result": "Passed"
+      },
+      {
+       "children": [
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "A display name",
+         "nodeIdentifier": "BasicsSuite/named()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/named()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        }
+       ],
+       "name": "Basics",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite",
+       "nodeType": "Test Suite",
+       "result": "Passed",
+       "tags": [
+        "fast"
+       ]
+      },
+      {
+       "children": [
+        {
          "children": [
           {
            "children": [
@@ -111,55 +160,6 @@
        "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized",
        "nodeType": "Test Suite",
        "result": "Failed"
-      },
-      {
-       "children": [
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "A display name",
-         "nodeIdentifier": "BasicsSuite/named()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/named()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "fast"
-         ]
-        }
-       ],
-       "name": "Basics",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite",
-       "nodeType": "Test Suite",
-       "result": "Passed",
-       "tags": [
-        "fast"
-       ]
-      },
-      {
-       "children": [
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "first()",
-         "nodeIdentifier": "Serialized/first()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Serialized/first()",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "second()",
-         "nodeIdentifier": "Serialized/second()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Serialized/second()",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        }
-       ],
-       "name": "Serialized",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Serialized",
-       "nodeType": "Test Suite",
-       "result": "Passed"
       }
      ],
      "name": "ProbeTests",

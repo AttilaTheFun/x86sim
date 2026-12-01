@@ -20,6 +20,15 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
+         "name": "testTwo()",
+         "nodeIdentifier": "LogicSecond/testTwo()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testTwo",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
          "name": "testOne()",
          "nodeIdentifier": "LogicSecond/testOne()",
          "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testOne",
@@ -34,15 +43,6 @@
          "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testThree",
          "nodeType": "Test Case",
          "result": "Passed"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "testTwo()",
-         "nodeIdentifier": "LogicSecond/testTwo()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicSecond/testTwo",
-         "nodeType": "Test Case",
-         "result": "Passed"
         }
        ],
        "name": "LogicSecond",
@@ -55,18 +55,18 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testPasses()",
-         "nodeIdentifier": "LogicProbe/testPasses()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testPasses",
+         "name": "testConfiguration()",
+         "nodeIdentifier": "LogicProbe/testConfiguration()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testConfiguration",
          "nodeType": "Test Case",
          "result": "Passed"
         },
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testConfiguration()",
-         "nodeIdentifier": "LogicProbe/testConfiguration()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testConfiguration",
+         "name": "testPasses()",
+         "nodeIdentifier": "LogicProbe/testPasses()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeLogicTests/LogicProbe/testPasses",
          "nodeType": "Test Case",
          "result": "Passed"
         },
@@ -137,17 +137,48 @@
       {
        "children": [
         {
+         "children": [
+          {
+           "children": [
+            {
+             "name": "failed - fails the first time only",
+             "nodeType": "Failure Message",
+             "sourceLocation": {
+              "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+              "lineNumber": 424
+             }
+            }
+           ],
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "First Run",
+           "nodeIdentifier": "1",
+           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
+           "nodeType": "Repetition",
+           "result": "Failed"
+          },
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "Retry 1",
+           "nodeIdentifier": "2",
+           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
+           "nodeType": "Repetition",
+           "result": "Passed"
+          }
+         ],
+         "details": "⚠️ Passed after 1 retry",
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testAllPass()",
-         "nodeIdentifier": "AssertionTests/testAllPass()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests/testAllPass",
+         "name": "testFlaky()",
+         "nodeIdentifier": "GatedTests/testFlaky()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky",
          "nodeType": "Test Case",
          "result": "Passed"
         }
        ],
-       "name": "AssertionTests",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests",
+       "name": "GatedTests",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests",
        "nodeType": "Test Suite",
        "result": "Passed"
       },
@@ -214,15 +245,15 @@
         {
          "children": [
           {
-           "name": "Test skipped",
+           "name": "Test skipped - plain skip",
            "nodeType": "Skip Message"
           }
          ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testSkipNoMessage()",
-         "nodeIdentifier": "SkipTests/testSkipNoMessage()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipNoMessage",
+         "name": "testSkip()",
+         "nodeIdentifier": "SkipTests/testSkip()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkip",
          "nodeType": "Test Case",
          "result": "Skipped"
         },
@@ -242,19 +273,13 @@
          "result": "Skipped"
         },
         {
-         "children": [
-          {
-           "name": "Test skipped - plain skip",
-           "nodeType": "Skip Message"
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testSkip()",
-         "nodeIdentifier": "SkipTests/testSkip()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkip",
+         "name": "testSkipIfFalse()",
+         "nodeIdentifier": "SkipTests/testSkipIfFalse()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipIfFalse",
          "nodeType": "Test Case",
-         "result": "Skipped"
+         "result": "Passed"
         },
         {
          "children": [
@@ -272,13 +297,19 @@
          "result": "Skipped"
         },
         {
+         "children": [
+          {
+           "name": "Test skipped",
+           "nodeType": "Skip Message"
+          }
+         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testSkipIfFalse()",
-         "nodeIdentifier": "SkipTests/testSkipIfFalse()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipIfFalse",
+         "name": "testSkipNoMessage()",
+         "nodeIdentifier": "SkipTests/testSkipNoMessage()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/SkipTests/testSkipNoMessage",
          "nodeType": "Test Case",
-         "result": "Passed"
+         "result": "Skipped"
         }
        ],
        "name": "SkipTests",
@@ -289,48 +320,17 @@
       {
        "children": [
         {
-         "children": [
-          {
-           "children": [
-            {
-             "name": "failed - fails the first time only",
-             "nodeType": "Failure Message",
-             "sourceLocation": {
-              "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-              "lineNumber": 420
-             }
-            }
-           ],
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "First Run",
-           "nodeIdentifier": "1",
-           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=1",
-           "nodeType": "Repetition",
-           "result": "Failed"
-          },
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "Retry 1",
-           "nodeIdentifier": "2",
-           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky?i=2",
-           "nodeType": "Repetition",
-           "result": "Passed"
-          }
-         ],
-         "details": "⚠️ Passed after 1 retry",
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testFlaky()",
-         "nodeIdentifier": "GatedTests/testFlaky()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky",
+         "name": "testAllPass()",
+         "nodeIdentifier": "AssertionTests/testAllPass()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests/testAllPass",
          "nodeType": "Test Case",
          "result": "Passed"
         }
        ],
-       "name": "GatedTests",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/GatedTests",
+       "name": "AssertionTests",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AssertionTests",
        "nodeType": "Test Suite",
        "result": "Passed"
       }

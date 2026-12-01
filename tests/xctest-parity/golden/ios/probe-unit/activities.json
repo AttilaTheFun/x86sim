@@ -1661,9 +1661,9 @@
         "title": "ExpectFailureTests.testExpectFailureMatcher()"
        }
       ],
-      "isAssociatedWithFailure": false,
+      "isAssociatedWithFailure": true,
       "startTime": "<T>",
-      "title": "only matched issues"
+      "title": "failed - this one is not"
      },
      {
       "childActivities": [
@@ -1672,9 +1672,9 @@
         "title": "ExpectFailureTests.testExpectFailureMatcher()"
        }
       ],
-      "isAssociatedWithFailure": true,
+      "isAssociatedWithFailure": false,
       "startTime": "<T>",
-      "title": "failed - this one is not"
+      "title": "only matched issues"
      }
     ],
     "device": {
@@ -2627,9 +2627,9 @@
         "title": "KnownIssues.knownMatching()"
        }
       ],
-      "isAssociatedWithFailure": true,
+      "isAssociatedWithFailure": false,
       "startTime": "<T>",
-      "title": "Issue recorded: do not match"
+      "title": "Expected failure"
      },
      {
       "childActivities": [
@@ -2642,9 +2642,9 @@
         "title": "KnownIssues.knownMatching()"
        }
       ],
-      "isAssociatedWithFailure": false,
+      "isAssociatedWithFailure": true,
       "startTime": "<T>",
-      "title": "Expected failure"
+      "title": "Issue recorded: do not match"
      }
     ],
     "device": {
@@ -2888,6 +2888,54 @@
       "value": "\"a\""
      },
      {
+      "value": "2"
+     }
+    ],
+    "device": {
+     "architecture": "arm64",
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-iphone",
+     "modelName": "iPhone 18 Pro",
+     "osBuildNumber": "24B8117",
+     "osVersion": "27.2",
+     "platform": "iOS Simulator"
+    },
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   },
+   {
+    "activities": [],
+    "arguments": [
+     {
+      "value": "\"a\""
+     },
+     {
+      "value": "1"
+     }
+    ],
+    "device": {
+     "architecture": "arm64",
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-iphone",
+     "modelName": "iPhone 18 Pro",
+     "osBuildNumber": "24B8117",
+     "osVersion": "27.2",
+     "platform": "iOS Simulator"
+    },
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   },
+   {
+    "activities": [],
+    "arguments": [
+     {
+      "value": "\"b\""
+     },
+     {
       "value": "1"
      }
     ],
@@ -2925,54 +2973,6 @@
      },
      {
       "value": "2"
-     }
-    ],
-    "device": {
-     "architecture": "arm64",
-     "deviceId": "<VAR>",
-     "deviceName": "xctp-iphone",
-     "modelName": "iPhone 18 Pro",
-     "osBuildNumber": "24B8117",
-     "osVersion": "27.2",
-     "platform": "iOS Simulator"
-    },
-    "testPlanConfiguration": {
-     "configurationId": "1",
-     "configurationName": "Test Scheme Action"
-    }
-   },
-   {
-    "activities": [],
-    "arguments": [
-     {
-      "value": "\"a\""
-     },
-     {
-      "value": "2"
-     }
-    ],
-    "device": {
-     "architecture": "arm64",
-     "deviceId": "<VAR>",
-     "deviceName": "xctp-iphone",
-     "modelName": "iPhone 18 Pro",
-     "osBuildNumber": "24B8117",
-     "osVersion": "27.2",
-     "platform": "iOS Simulator"
-    },
-    "testPlanConfiguration": {
-     "configurationId": "1",
-     "configurationName": "Test Scheme Action"
-    }
-   },
-   {
-    "activities": [],
-    "arguments": [
-     {
-      "value": "\"b\""
-     },
-     {
-      "value": "1"
      }
     ],
     "device": {
@@ -3030,22 +3030,10 @@
     }
    },
    {
-    "activities": [
-     {
-      "childActivities": [
-       {
-        "isAssociatedWithFailure": false,
-        "title": "Parameterized.even(n:)"
-       }
-      ],
-      "isAssociatedWithFailure": true,
-      "startTime": "<T>",
-      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
-     }
-    ],
+    "activities": [],
     "arguments": [
      {
-      "value": "3"
+      "value": "2"
      }
     ],
     "device": {
@@ -3084,10 +3072,22 @@
     }
    },
    {
-    "activities": [],
+    "activities": [
+     {
+      "childActivities": [
+       {
+        "isAssociatedWithFailure": false,
+        "title": "Parameterized.even(n:)"
+       }
+      ],
+      "isAssociatedWithFailure": true,
+      "startTime": "<T>",
+      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
+     }
+    ],
     "arguments": [
      {
-      "value": "2"
+      "value": "3"
      }
     ],
     "device": {
@@ -3111,27 +3111,6 @@
   "testIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/flavors(f:)",
   "testName": "flavors(f:)",
   "testRuns": [
-   {
-    "activities": [],
-    "arguments": [
-     {
-      "value": "flavor chocolate"
-     }
-    ],
-    "device": {
-     "architecture": "arm64",
-     "deviceId": "<VAR>",
-     "deviceName": "xctp-iphone",
-     "modelName": "iPhone 18 Pro",
-     "osBuildNumber": "24B8117",
-     "osVersion": "27.2",
-     "platform": "iOS Simulator"
-    },
-    "testPlanConfiguration": {
-     "configurationId": "1",
-     "configurationName": "Test Scheme Action"
-    }
-   },
    {
     "activities": [],
     "arguments": [
@@ -3170,6 +3149,27 @@
     "arguments": [
      {
       "value": "flavor mint"
+     }
+    ],
+    "device": {
+     "architecture": "arm64",
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-iphone",
+     "modelName": "iPhone 18 Pro",
+     "osBuildNumber": "24B8117",
+     "osVersion": "27.2",
+     "platform": "iOS Simulator"
+    },
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   },
+   {
+    "activities": [],
+    "arguments": [
+     {
+      "value": "flavor chocolate"
      }
     ],
     "device": {

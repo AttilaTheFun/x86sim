@@ -22,7 +22,6 @@ Test Suite 'Selected tests' passed at <DATE>.
 ◇ Suite Parameterized started.
 ◇ Suite Serialized started.
 ◇ Test "A display name" started.
-◇ Test case passing 1 argument n → 1 to even(n:) started.
 ◇ Test case passing 1 argument n → 2 to even(n:) started.
 ◇ Test case passing 1 argument n → 3 to even(n:) started.
 ◇ Test case passing 1 argument n → 4 to even(n:) started.
@@ -30,7 +29,11 @@ Test Suite 'Selected tests' passed at <DATE>.
 ◇ Test first() started.
 ◇ Test freeFunction() started.
 ◇ Test run started.
-serialized first
+✔ Suite "Basics" passed after <T> seconds.
+✔ Test "A display name" passed after <T> seconds.
+✔ Test freeFunction() passed after <T> seconds.
+serialized first◇ Test case passing 1 argument n → 1 to even(n:) started.
+
 ◇ Test second() started.
 ✔ Test first() passed after <T> seconds.
 serialized second
@@ -38,10 +41,7 @@ serialized second
 ↳   n % 2 → 1
 ↳ n % 2 == 0 → false
 ↳ n % 2 == 0 → false
-✔ Suite "Basics" passed after <T> seconds.
 ✔ Suite Serialized passed after <T> seconds.
-✔ Test "A display name" passed after <T> seconds.
-✔ Test freeFunction() passed after <T> seconds.
 ✔ Test second() passed after <T> seconds.
 ✘ Suite Parameterized failed after <T> seconds with 2 issues.
 ✘ Test even(n:) recorded an issue with 1 argument n → 1 at SwiftTestingProbe.swift:79:56: Expectation failed: n % 2 == 0

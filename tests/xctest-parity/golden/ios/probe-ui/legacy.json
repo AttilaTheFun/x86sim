@@ -32,7 +32,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=310&StartingLineNumber=310"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=312&StartingLineNumber=312"
        },
        "issueType": "Uncategorized",
        "message": "Contrast nearly passed",
@@ -43,7 +43,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=310&StartingLineNumber=310"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=312&StartingLineNumber=312"
        },
        "issueType": "Uncategorized",
        "message": "Contrast failed",
@@ -54,7 +54,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=291&StartingLineNumber=291"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=293&StartingLineNumber=293"
        },
        "issueType": "Uncategorized",
        "message": "XCTAssertEqual failed: (\"XCUIApplicationState(rawValue: 4)\") is not equal to (\"XCUIApplicationState(rawValue: 3)\")",
@@ -65,7 +65,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=293&StartingLineNumber=293"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=295&StartingLineNumber=295"
        },
        "issueType": "Uncategorized",
        "message": "XCTAssertEqual failed: (\"XCUIApplicationState(rawValue: 3)\") is not equal to (\"XCUIApplicationState(rawValue: 4)\")",
@@ -76,7 +76,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=263&StartingLineNumber=263"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=265&StartingLineNumber=265"
        },
        "issueType": "Uncategorized",
        "message": "XCTAssertEqual failed: (\"Count: 2\") is not equal to (\"Count: 3\") - deliberate UI failure in an activity",
@@ -87,7 +87,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=161&StartingLineNumber=161"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=163&StartingLineNumber=163"
        },
        "issueType": "Uncategorized",
        "message": "Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'label BEGINSWITH \"Steps\"'`, given input App element pid <PID>\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 48;\n    \"XC_kAXXCAttributeElementBaseType\" = UILabel;\n    \"XC_kAXXCAttributeElementType\" = UILabel;\n    \"XC_kAXXCAttributeTraits\" = 8590000128;\n}\nSee test report attachments for more detail.",
@@ -109,7 +109,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=103&StartingLineNumber=103"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=105&StartingLineNumber=105"
        },
        "issueType": "Uncategorized",
        "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳Other\n              ⋅   ↳Other\n              ⋅     ↳TabBar\n              ⋅       ↳Other\n              ⋅         ↳Other\n              ⋅           ↳Button, Selected\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'flavorPicker'\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳DatePicker, identifier: 'datePicker'\n                                        ↳Button",
@@ -120,10 +120,10 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=97&StartingLineNumber=97"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=99&StartingLineNumber=99"
        },
        "issueType": "Uncategorized",
-       "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
+       "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
        "testCaseName": "UIQueryTests.testNoMatchFails()"
       },
       {
@@ -131,7 +131,7 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=121&StartingLineNumber=121"
+        "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=123&StartingLineNumber=123"
        },
        "issueType": "Uncategorized",
        "message": "XCTAssertTrue failed - element never shows",
@@ -504,7 +504,7 @@
                       "subactivities": {
                        "_t": "Array"
                       },
-                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808096.66)",
+                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147232.66)",
                       "uuid": "<UUID>",
                       "warningSummaryIDs": {
                        "_t": "Array"
@@ -573,7 +573,7 @@
                       "subactivities": {
                        "_t": "Array"
                       },
-                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808256.67)",
+                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147392.67)",
                       "uuid": "<UUID>",
                       "warningSummaryIDs": {
                        "_t": "Array"
@@ -642,7 +642,7 @@
                       "subactivities": {
                        "_t": "Array"
                       },
-                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550808416.68)",
+                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559147552.68)",
                       "uuid": "<UUID>",
                       "warningSummaryIDs": {
                        "_t": "Array"
@@ -711,7 +711,7 @@
                       "subactivities": {
                        "_t": "Array"
                       },
-                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4550811456.81)",
+                      "title": "Find the Any (Descendant with identity binding to AX element pid <PID>, elementOrHash.elementID: 4559150592.81)",
                       "uuid": "<UUID>",
                       "warningSummaryIDs": {
                        "_t": "Array"
@@ -855,28 +855,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "311",
+                      "lineNumber": "313",
                       "message": "Contrast nearly passed",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330475423",
+                         "addressString": "4427960675",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "311"
+                           "lineNumber": "313"
                           },
                           "symbolName": "UIDeviceTests.testAccessibilityAudit()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -885,7 +885,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -894,7 +894,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -906,7 +906,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "311"
+                        "lineNumber": "313"
                        }
                       },
                       "timestamp": "<T>",
@@ -969,28 +969,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "311",
+                      "lineNumber": "313",
                       "message": "Contrast nearly passed",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330475423",
+                         "addressString": "4427960675",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "311"
+                           "lineNumber": "313"
                           },
                           "symbolName": "UIDeviceTests.testAccessibilityAudit()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -999,7 +999,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1008,7 +1008,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1020,7 +1020,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "311"
+                        "lineNumber": "313"
                        }
                       },
                       "timestamp": "<T>",
@@ -1083,28 +1083,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "311",
+                      "lineNumber": "313",
                       "message": "Contrast failed",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330475423",
+                         "addressString": "4427960675",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "311"
+                           "lineNumber": "313"
                           },
                           "symbolName": "UIDeviceTests.testAccessibilityAudit()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1113,7 +1113,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1122,7 +1122,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1134,7 +1134,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "311"
+                        "lineNumber": "313"
                        }
                       },
                       "timestamp": "<T>",
@@ -1197,28 +1197,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "311",
+                      "lineNumber": "313",
                       "message": "Contrast failed",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330475423",
+                         "addressString": "4427960675",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "311"
+                           "lineNumber": "313"
                           },
                           "symbolName": "UIDeviceTests.testAccessibilityAudit()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1227,7 +1227,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1236,7 +1236,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -1248,7 +1248,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "311"
+                        "lineNumber": "313"
                        }
                       },
                       "timestamp": "<T>",
@@ -1970,7 +1970,7 @@
                         "subactivities": {
                          "_t": "Array"
                         },
-                        "title": "Interface orientation changed to Portrait",
+                        "title": "Device orientation changed to Portrait",
                         "uuid": "<UUID>",
                         "warningSummaryIDs": {
                          "_t": "Array"
@@ -1993,7 +1993,7 @@
                         "subactivities": {
                          "_t": "Array"
                         },
-                        "title": "Device orientation changed to Portrait",
+                        "title": "Interface orientation changed to Portrait",
                         "uuid": "<UUID>",
                         "warningSummaryIDs": {
                          "_t": "Array"
@@ -2163,28 +2163,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "Assertion Failure",
-                      "lineNumber": "292",
+                      "lineNumber": "294",
                       "message": "XCTAssertEqual failed: (\"XCUIApplicationState(rawValue: 4)\") is not equal to (\"XCUIApplicationState(rawValue: 3)\")",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330472267",
+                         "addressString": "4427957519",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "292"
+                           "lineNumber": "294"
                           },
                           "symbolName": "UIDeviceTests.testOrientationAndHome()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -2193,7 +2193,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -2202,7 +2202,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -2214,7 +2214,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "292"
+                        "lineNumber": "294"
                        }
                       },
                       "timestamp": "<T>",
@@ -2229,28 +2229,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "Assertion Failure",
-                      "lineNumber": "294",
+                      "lineNumber": "296",
                       "message": "XCTAssertEqual failed: (\"XCUIApplicationState(rawValue: 3)\") is not equal to (\"XCUIApplicationState(rawValue: 4)\")",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330472451",
+                         "addressString": "4427957703",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "294"
+                           "lineNumber": "296"
                           },
                           "symbolName": "UIDeviceTests.testOrientationAndHome()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -2259,7 +2259,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -2268,7 +2268,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -2280,7 +2280,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "294"
+                        "lineNumber": "296"
                        }
                       },
                       "timestamp": "<T>",
@@ -3454,14 +3454,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "false",
                       "issueType": "Assertion Failure",
-                      "lineNumber": "264",
+                      "lineNumber": "266",
                       "message": "XCTAssertEqual failed: (\"Count: 2\") is not equal to (\"Count: 3\") - deliberate UI failure in an activity",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330467847",
+                         "addressString": "4427953099",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "ProbeUITests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
+                           "lineNumber": "266"
+                          },
+                          "symbolName": "closure #2 in UIInteractionTests.testActivitiesAroundActions()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4427951851",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
@@ -3470,26 +3484,12 @@
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
                            "lineNumber": "264"
                           },
-                          "symbolName": "closure #2 in UIInteractionTests.testActivitiesAroundActions()"
-                         }
-                        },
-                        {
-                         "_t": "SourceCodeFrame",
-                         "addressString": "4330466599",
-                         "symbolInfo": {
-                          "_t": "SourceCodeSymbolInfo",
-                          "imageName": "ProbeUITests",
-                          "location": {
-                           "_t": "SourceCodeLocation",
-                           "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "262"
-                          },
                           "symbolName": "UIInteractionTests.testActivitiesAroundActions()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3498,7 +3498,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3507,7 +3507,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -3519,7 +3519,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "264"
+                        "lineNumber": "266"
                        }
                       },
                       "timestamp": "<T>",
@@ -6010,28 +6010,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "false",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "162",
+                      "lineNumber": "164",
                       "message": "Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'label BEGINSWITH \"Steps\"'`, given input App element pid <PID>\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 48;\n    \"XC_kAXXCAttributeElementBaseType\" = UILabel;\n    \"XC_kAXXCAttributeElementType\" = UILabel;\n    \"XC_kAXXCAttributeTraits\" = 8590000128;\n}\nSee test report attachments for more detail.",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330447531",
+                         "addressString": "4427932783",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "162"
+                           "lineNumber": "164"
                           },
                           "symbolName": "UIInteractionTests.testControls()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -6040,7 +6040,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -6049,7 +6049,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -6061,7 +6061,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "162"
+                        "lineNumber": "164"
                        }
                       },
                       "timestamp": "<T>",
@@ -14245,8 +14245,8 @@
                       "maxRegression": "0.0",
                       "maxStandardDeviation": "10.0",
                       "measurements": [
-                       "4.3742090000000005",
-                       "5.057372417000001"
+                       "3.4878117910000004",
+                       "3.665332625"
                       ],
                       "polarity": "prefers smaller",
                       "unitOfMeasurement": "s"
@@ -14703,7 +14703,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330416119",
+                         "addressString": "4427900919",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
@@ -14717,7 +14717,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -14726,7 +14726,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -14735,7 +14735,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -16685,28 +16685,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "false",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "104",
+                      "lineNumber": "106",
                       "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳Other\n              ⋅   ↳Other\n              ⋅     ↳TabBar\n              ⋅       ↳Other\n              ⋅         ↳Other\n              ⋅           ↳Button, Selected\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'flavorPicker'\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳DatePicker, identifier: 'datePicker'\n                                        ↳Button",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330434351",
+                         "addressString": "4427919603",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "104"
+                           "lineNumber": "106"
                           },
                           "symbolName": "UIQueryTests.testMultipleMatchesFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -16715,7 +16715,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -16724,7 +16724,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -16736,7 +16736,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "104"
+                        "lineNumber": "106"
                        }
                       },
                       "timestamp": "<T>",
@@ -16766,7 +16766,7 @@
                  },
                  {
                   "_t": "ActionTestMetadata",
-                  "activitySummariesCount": "6",
+                  "activitySummariesCount": "7",
                   "duration": "<T>",
                   "failureSummariesCount": "1",
                   "identifier": "UIQueryTests/testNoMatchFails()",
@@ -16998,6 +16998,73 @@
                         },
                         "finish": "<DATE>",
                         "start": "<DATE>",
+                        "subactivities": [
+                         {
+                          "_t": "ActionTestActivitySummary",
+                          "activityType": "com.apple.dt.xctest.activity-type.internal",
+                          "attachments": {
+                           "_t": "Array"
+                          },
+                          "expectedFailureIDs": {
+                           "_t": "Array"
+                          },
+                          "failureSummaryIDs": {
+                           "_t": "Array"
+                          },
+                          "finish": "<DATE>",
+                          "start": "<DATE>",
+                          "subactivities": {
+                           "_t": "Array"
+                          },
+                          "title": "Checking existence of `\"addButton\" Button`",
+                          "uuid": "<UUID>",
+                          "warningSummaryIDs": {
+                           "_t": "Array"
+                          }
+                         }
+                        ],
+                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"addButton\" Button`",
+                        "uuid": "<UUID>",
+                        "warningSummaryIDs": {
+                         "_t": "Array"
+                        }
+                       }
+                      ],
+                      "title": "Waiting <T>s for \"addButton\" Button to exist",
+                      "uuid": "<UUID>",
+                      "warningSummaryIDs": {
+                       "_t": "Array"
+                      }
+                     },
+                     {
+                      "_t": "ActionTestActivitySummary",
+                      "activityType": "com.apple.dt.xctest.activity-type.internal",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "expectedFailureIDs": {
+                       "_t": "Array"
+                      },
+                      "failureSummaryIDs": {
+                       "_t": "Array"
+                      },
+                      "finish": "<DATE>",
+                      "start": "<DATE>",
+                      "subactivities": [
+                       {
+                        "_t": "ActionTestActivitySummary",
+                        "activityType": "com.apple.dt.xctest.activity-type.internal",
+                        "attachments": {
+                         "_t": "Array"
+                        },
+                        "expectedFailureIDs": {
+                         "_t": "Array"
+                        },
+                        "failureSummaryIDs": {
+                         "_t": "Array"
+                        },
+                        "finish": "<DATE>",
+                        "start": "<DATE>",
                         "subactivities": {
                          "_t": "Array"
                         },
@@ -17176,28 +17243,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "UI Automation Failure",
-                      "lineNumber": "98",
-                      "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
+                      "lineNumber": "100",
+                      "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330434035",
+                         "addressString": "4427918979",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "98"
+                           "lineNumber": "100"
                           },
                           "symbolName": "UIQueryTests.testNoMatchFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -17206,7 +17273,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -17215,7 +17282,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -17227,7 +17294,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "98"
+                        "lineNumber": "100"
                        }
                       },
                       "timestamp": "<T>",
@@ -18390,28 +18457,28 @@
                       "isPerformanceFailure": "false",
                       "isTopLevelFailure": "true",
                       "issueType": "Assertion Failure",
-                      "lineNumber": "122",
+                      "lineNumber": "124",
                       "message": "XCTAssertTrue failed - element never shows",
                       "sourceCodeContext": {
                        "_t": "SourceCodeContext",
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4330437427",
+                         "addressString": "4427922679",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests",
                           "location": {
                            "_t": "SourceCodeLocation",
                            "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                           "lineNumber": "122"
+                           "lineNumber": "124"
                           },
                           "symbolName": "UIQueryTests.testWaitFails()"
                          }
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134195",
+                         "addressString": "4341915123",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -18420,7 +18487,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303133823",
+                         "addressString": "4341914751",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -18429,7 +18496,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4303134999",
+                         "addressString": "4341915927",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeUITests-Runner",
@@ -18441,7 +18508,7 @@
                        "location": {
                         "_t": "SourceCodeLocation",
                         "filePath": "<SRC>/ProbeUITests/UIProbe.swift",
-                        "lineNumber": "122"
+                        "lineNumber": "124"
                        }
                       },
                       "timestamp": "<T>",
@@ -19335,7 +19402,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=310&StartingLineNumber=310"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=312&StartingLineNumber=312"
     },
     "issueType": "Uncategorized",
     "message": "Contrast nearly passed",
@@ -19346,7 +19413,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=310&StartingLineNumber=310"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=312&StartingLineNumber=312"
     },
     "issueType": "Uncategorized",
     "message": "Contrast failed",
@@ -19357,7 +19424,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=291&StartingLineNumber=291"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=293&StartingLineNumber=293"
     },
     "issueType": "Uncategorized",
     "message": "XCTAssertEqual failed: (\"XCUIApplicationState(rawValue: 4)\") is not equal to (\"XCUIApplicationState(rawValue: 3)\")",
@@ -19368,7 +19435,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=293&StartingLineNumber=293"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=295&StartingLineNumber=295"
     },
     "issueType": "Uncategorized",
     "message": "XCTAssertEqual failed: (\"XCUIApplicationState(rawValue: 3)\") is not equal to (\"XCUIApplicationState(rawValue: 4)\")",
@@ -19379,7 +19446,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=263&StartingLineNumber=263"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=265&StartingLineNumber=265"
     },
     "issueType": "Uncategorized",
     "message": "XCTAssertEqual failed: (\"Count: 2\") is not equal to (\"Count: 3\") - deliberate UI failure in an activity",
@@ -19390,7 +19457,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=161&StartingLineNumber=161"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=163&StartingLineNumber=163"
     },
     "issueType": "Uncategorized",
     "message": "Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type StaticText` -> `Elements matching predicate 'label BEGINSWITH \"Steps\"'`, given input App element pid <PID>\nPossibly caused by runtime issues:\nAutomation type mismatch: computed Other from legacy attributes vs StaticText from modern attribute. Input attributes and values: {\n    \"XC_kAXXCAttributeAutomationType\" = 48;\n    \"XC_kAXXCAttributeElementBaseType\" = UILabel;\n    \"XC_kAXXCAttributeElementType\" = UILabel;\n    \"XC_kAXXCAttributeTraits\" = 8590000128;\n}\nSee test report attachments for more detail.",
@@ -19412,7 +19479,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=103&StartingLineNumber=103"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=105&StartingLineNumber=105"
     },
     "issueType": "Uncategorized",
     "message": "Failed to get matching snapshot: Find single matching element. Multiple matching elements found for <XCUIElementQuery: <ADDR>>.\nSparse tree of matches:\n→Application, pid <PID>\n  ↳Window (Main)\n    ↳Other\n      ↳Other\n        ↳Other\n          ↳Other\n            ↳Other\n              ↳Other\n              ⋅ ↳Other\n              ⋅   ↳Other\n              ⋅     ↳TabBar\n              ⋅       ↳Other\n              ⋅         ↳Other\n              ⋅           ↳Button, Selected\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ⋅           ↳Button\n              ↳Other\n                ↳Other\n                  ↳Other\n                    ↳Other\n                      ↳Other\n                        ↳Other, identifier: 'tabControls'\n                          ↳Other\n                            ↳Other\n                              ↳Other\n                                ↳Other\n                                  ↳ScrollView\n                                    ↳Other\n                                      ↳Button, identifier: 'addButton'\n                                      ↳Button, identifier: 'resetButton'\n                                      ↳Button, identifier: 'disabledButton', Disabled\n                                      ↳Button, identifier: 'flavorPicker'\n                                      ↳Button, identifier: 'detailsLink'\n                                      ↳DatePicker, identifier: 'datePicker'\n                                        ↳Button",
@@ -19423,10 +19490,10 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=97&StartingLineNumber=97"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=99&StartingLineNumber=99"
     },
     "issueType": "Uncategorized",
-    "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
+    "message": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
     "testCaseName": "UIQueryTests.testNoMatchFails()"
    },
    {
@@ -19434,7 +19501,7 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=121&StartingLineNumber=121"
+     "url": "file://<SRC>/ProbeUITests/UIProbe.swift#EndingLineNumber=123&StartingLineNumber=123"
     },
     "issueType": "Uncategorized",
     "message": "XCTAssertTrue failed - element never shows",
@@ -19470,7 +19537,7 @@
   "testsCount": "26",
   "testsFailedCount": "8",
   "testsSkippedCount": "0",
-  "totalCoveragePercentage": "0.45220282626766417",
+  "totalCoveragePercentage": "0.4516928158546656",
   "warningCount": "0"
  }
 }

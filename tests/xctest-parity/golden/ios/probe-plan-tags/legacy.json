@@ -32,28 +32,6 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=56&StartingLineNumber=56"
-       },
-       "issueType": "Uncategorized",
-       "message": "Issue recorded: recorded issue",
-       "testCaseName": "BasicsSuite.issueRecord()"
-      },
-      {
-       "_t": "TestFailureIssueSummary",
-       "documentLocationInCreatingWorkspace": {
-        "_t": "DocumentLocation",
-        "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=57&StartingLineNumber=57"
-       },
-       "issueType": "Uncategorized",
-       "message": "Caught error: ProbeError(code: 22): recorded error",
-       "testCaseName": "BasicsSuite.issueRecord()"
-      },
-      {
-       "_t": "TestFailureIssueSummary",
-       "documentLocationInCreatingWorkspace": {
-        "_t": "DocumentLocation",
-        "concreteTypeName": "DVTTextDocumentLocation",
         "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=49&StartingLineNumber=49"
        },
        "issueType": "Uncategorized",
@@ -76,11 +54,11 @@
        "documentLocationInCreatingWorkspace": {
         "_t": "DocumentLocation",
         "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=43&StartingLineNumber=43"
+        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=53&StartingLineNumber=53"
        },
        "issueType": "Uncategorized",
-       "message": "Expectation failed: 1 > 2: required comparison",
-       "testCaseName": "BasicsSuite.requireBool()"
+       "message": "Caught error: ProbeError(code: 21)",
+       "testCaseName": "BasicsSuite.throwsError()"
       },
       {
        "_t": "TestFailureIssueSummary",
@@ -92,17 +70,6 @@
        "issueType": "Uncategorized",
        "message": "Expectation failed: o",
        "testCaseName": "BasicsSuite.requireFails()"
-      },
-      {
-       "_t": "TestFailureIssueSummary",
-       "documentLocationInCreatingWorkspace": {
-        "_t": "DocumentLocation",
-        "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=53&StartingLineNumber=53"
-       },
-       "issueType": "Uncategorized",
-       "message": "Caught error: ProbeError(code: 21)",
-       "testCaseName": "BasicsSuite.throwsError()"
       },
       {
        "_t": "TestFailureIssueSummary",
@@ -158,6 +125,39 @@
        "issueType": "Uncategorized",
        "message": "Expectation failed: o != nil\no → nil",
        "testCaseName": "BasicsSuite.expectFails()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=43&StartingLineNumber=43"
+       },
+       "issueType": "Uncategorized",
+       "message": "Expectation failed: 1 > 2: required comparison",
+       "testCaseName": "BasicsSuite.requireBool()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=56&StartingLineNumber=56"
+       },
+       "issueType": "Uncategorized",
+       "message": "Issue recorded: recorded issue",
+       "testCaseName": "BasicsSuite.issueRecord()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=57&StartingLineNumber=57"
+       },
+       "issueType": "Uncategorized",
+       "message": "Caught error: ProbeError(code: 22): recorded error",
+       "testCaseName": "BasicsSuite.issueRecord()"
       },
       {
        "_t": "TestFailureIssueSummary",
@@ -238,6 +238,351 @@
               "activitySummariesCount": "0",
               "duration": "<T>",
               "failureSummariesCount": "0",
+              "identifier": "BasicsSuite/conditionallyOff()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOff()",
+              "name": "conditionallyOff()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": [
+                 {
+                  "_t": "TestDocumentation",
+                  "content": "condition false",
+                  "format": "plain"
+                 }
+                ],
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "BasicsSuite/conditionallyOff()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOff()",
+                "name": "conditionallyOff()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "skipNoticeSummary": {
+                 "_t": "ActionTestNoticeSummary",
+                 "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                 "lineNumber": "63",
+                 "message": "Test skipped: condition false",
+                 "timestamp": "<T>"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Skipped",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Skipped"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "2",
+              "identifier": "BasicsSuite/expectThrows()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectThrows()",
+              "name": "expectThrows()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": [
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "expression": {
+                   "_t": "TestExpression",
+                   "sourceCode": "ProbeError.self",
+                   "subexpressions": [
+                    {
+                     "_t": "TestExpression",
+                     "sourceCode": "ProbeError",
+                     "subexpressions": {
+                      "_t": "Array"
+                     }
+                    },
+                    {
+                     "_t": "TestExpression",
+                     "sourceCode": "self",
+                     "subexpressions": {
+                      "_t": "Array"
+                     }
+                    }
+                   ]
+                  },
+                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Assertion Failure",
+                  "lineNumber": "50",
+                  "message": "Expectation failed: an error was expected but none was thrown: ProbeError.self\nProbeError → <not evaluated>\nself → <not evaluated>",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4377481387",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "ProbeTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                       "lineNumber": "50"
+                      },
+                      "symbolName": "BasicsSuite.expectThrows()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "27",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                    "lineNumber": "50"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 },
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "expression": {
+                   "_t": "TestExpression",
+                   "sourceCode": "Never.self",
+                   "subexpressions": [
+                    {
+                     "_t": "TestExpression",
+                     "sourceCode": "Never",
+                     "subexpressions": {
+                      "_t": "Array"
+                     }
+                    },
+                    {
+                     "_t": "TestExpression",
+                     "sourceCode": "self",
+                     "subexpressions": {
+                      "_t": "Array"
+                     }
+                    }
+                   ]
+                  },
+                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Assertion Failure",
+                  "lineNumber": "51",
+                  "message": "Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\": Never.self\nNever → <not evaluated>\nself → <not evaluated>",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4377481859",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "ProbeTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                       "lineNumber": "51"
+                      },
+                      "symbolName": "BasicsSuite.expectThrows()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "27",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                    "lineNumber": "51"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "identifier": "BasicsSuite/expectThrows()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectThrows()",
+                "name": "expectThrows()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Failure"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "1",
+              "identifier": "BasicsSuite/throwsError()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
+              "name": "throwsError()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": [
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "associatedError": {
+                   "_t": "TestAssociatedError",
+                   "code": "1",
+                   "domain": "Testing.ErrorSnapshot",
+                   "userInfo": {
+                    "_t": "SortedKeyValueArray",
+                    "storage": {
+                     "_t": "Array"
+                    }
+                   }
+                  },
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Thrown Error",
+                  "lineNumber": "54",
+                  "message": "Caught error: ProbeError(code: 21)",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4377485443",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "ProbeTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                       "lineNumber": "54"
+                      },
+                      "symbolName": "BasicsSuite.throwsError()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "27",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                    "lineNumber": "54"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "identifier": "BasicsSuite/throwsError()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
+                "name": "throwsError()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Failure"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "0",
               "identifier": "BasicsSuite/disabled()",
               "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/disabled()",
               "name": "disabled()",
@@ -305,6 +650,118 @@
               "activitySummariesCount": "0",
               "duration": "<T>",
               "failureSummariesCount": "0",
+              "identifier": "BasicsSuite/asyncPasses()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
+              "name": "asyncPasses()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "BasicsSuite/asyncPasses()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
+                "name": "asyncPasses()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Success",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "0",
+              "identifier": "BasicsSuite/withTimeLimit()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
+              "name": "withTimeLimit()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "BasicsSuite/withTimeLimit()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
+                "name": "withTimeLimit()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Success",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "0",
               "identifier": "BasicsSuite/named()",
               "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/named()",
               "name": "named()",
@@ -361,154 +818,10 @@
               "_t": "ActionTestMetadata",
               "activitySummariesCount": "0",
               "duration": "<T>",
-              "failureSummariesCount": "2",
-              "identifier": "BasicsSuite/issueRecord()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
-              "name": "issueRecord()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": [
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Assertion Failure",
-                  "lineNumber": "57",
-                  "message": "Issue recorded: recorded issue",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4387286443",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "ProbeTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                       "lineNumber": "57"
-                      },
-                      "symbolName": "BasicsSuite.issueRecord()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "26",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                    "lineNumber": "57"
-                   }
-                  },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 },
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "associatedError": {
-                   "_t": "TestAssociatedError",
-                   "code": "1",
-                   "domain": "Testing.ErrorSnapshot",
-                   "userInfo": {
-                    "_t": "SortedKeyValueArray",
-                    "storage": {
-                     "_t": "Array"
-                    }
-                   }
-                  },
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Thrown Error",
-                  "lineNumber": "58",
-                  "message": "Caught error: ProbeError(code: 22): recorded error",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4387286775",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "ProbeTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                       "lineNumber": "58"
-                      },
-                      "symbolName": "BasicsSuite.issueRecord()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "26",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                    "lineNumber": "58"
-                   }
-                  },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 }
-                ],
-                "identifier": "BasicsSuite/issueRecord()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
-                "name": "issueRecord()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
-                  "name": "fast"
-                 }
-                ],
-                "testStatus": "Failure",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Failure"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "2",
-              "identifier": "BasicsSuite/expectThrows()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectThrows()",
-              "name": "expectThrows()",
+              "failureSummariesCount": "1",
+              "identifier": "BasicsSuite/requireFails()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
+              "name": "requireFails()",
               "performanceMetricsCount": "0",
               "summaryRef": {
                "_object": {
@@ -534,121 +847,57 @@
                   },
                   "expression": {
                    "_t": "TestExpression",
-                   "sourceCode": "ProbeError.self",
-                   "subexpressions": [
-                    {
-                     "_t": "TestExpression",
-                     "sourceCode": "ProbeError",
-                     "subexpressions": {
-                      "_t": "Array"
-                     }
-                    },
-                    {
-                     "_t": "TestExpression",
-                     "sourceCode": "self",
-                     "subexpressions": {
-                      "_t": "Array"
-                     }
-                    }
-                   ]
-                  },
-                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Assertion Failure",
-                  "lineNumber": "50",
-                  "message": "Expectation failed: an error was expected but none was thrown: ProbeError.self\nProbeError → <not evaluated>\nself → <not evaluated>",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4387279019",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "ProbeTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                       "lineNumber": "50"
-                      },
-                      "symbolName": "BasicsSuite.expectThrows()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "27",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                    "lineNumber": "50"
+                   "sourceCode": "o",
+                   "subexpressions": {
+                    "_t": "Array"
+                   },
+                   "value": {
+                    "_t": "TestValue",
+                    "debugDescription": "nil",
+                    "description": "nil",
+                    "fullyQualifiedTypeName": "Swift.Optional<Swift.String>",
+                    "isCollection": "false",
+                    "typeName": "Optional<String>"
                    }
                   },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 },
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "expression": {
-                   "_t": "TestExpression",
-                   "sourceCode": "Never.self",
-                   "subexpressions": [
-                    {
-                     "_t": "TestExpression",
-                     "sourceCode": "Never",
-                     "subexpressions": {
-                      "_t": "Array"
-                     }
-                    },
-                    {
-                     "_t": "TestExpression",
-                     "sourceCode": "self",
-                     "subexpressions": {
-                      "_t": "Array"
-                     }
-                    }
-                   ]
-                  },
                   "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
                   "isPerformanceFailure": "false",
                   "isTopLevelFailure": "true",
                   "issueType": "Assertion Failure",
-                  "lineNumber": "51",
-                  "message": "Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\": Never.self\nNever → <not evaluated>\nself → <not evaluated>",
+                  "lineNumber": "39",
+                  "message": "Expectation failed: o",
                   "sourceCodeContext": {
                    "_t": "SourceCodeContext",
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4387279491",
+                     "addressString": "4377471643",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "ProbeTests",
                       "location": {
                        "_t": "SourceCodeLocation",
                        "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                       "lineNumber": "51"
+                       "lineNumber": "39"
                       },
-                      "symbolName": "BasicsSuite.expectThrows()"
+                      "symbolName": "BasicsSuite.requireFails()"
                      }
                     }
                    ],
-                   "callStackFrames": "27",
+                   "callStackFrames": "26",
                    "location": {
                     "_t": "SourceCodeLocation",
                     "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                    "lineNumber": "51"
+                    "lineNumber": "39"
                    }
                   },
                   "timestamp": "<T>",
                   "uuid": "<UUID>"
                  }
                 ],
-                "identifier": "BasicsSuite/expectThrows()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/expectThrows()",
-                "name": "expectThrows()",
+                "identifier": "BasicsSuite/requireFails()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
+                "name": "requireFails()",
                 "performanceMetrics": {
                  "_t": "Array"
                 },
@@ -734,148 +983,10 @@
               "_t": "ActionTestMetadata",
               "activitySummariesCount": "0",
               "duration": "<T>",
-              "failureSummariesCount": "1",
-              "identifier": "BasicsSuite/requireBool()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
-              "name": "requireBool()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": [
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "expression": {
-                   "_t": "TestExpression",
-                   "sourceCode": "1 > 2",
-                   "subexpressions": [
-                    {
-                     "_t": "TestExpression",
-                     "sourceCode": "1",
-                     "subexpressions": {
-                      "_t": "Array"
-                     },
-                     "value": {
-                      "_t": "TestValue",
-                      "debugDescription": "1",
-                      "description": "1",
-                      "fullyQualifiedTypeName": "Swift.Int",
-                      "isCollection": "false",
-                      "typeName": "Int"
-                     }
-                    },
-                    {
-                     "_t": "TestExpression",
-                     "sourceCode": "2",
-                     "subexpressions": {
-                      "_t": "Array"
-                     },
-                     "value": {
-                      "_t": "TestValue",
-                      "debugDescription": "2",
-                      "description": "2",
-                      "fullyQualifiedTypeName": "Swift.Int",
-                      "isCollection": "false",
-                      "typeName": "Int"
-                     }
-                    }
-                   ],
-                   "value": {
-                    "_t": "TestValue",
-                    "debugDescription": "false",
-                    "description": "false",
-                    "fullyQualifiedTypeName": "Swift.Bool",
-                    "isCollection": "false",
-                    "typeName": "Bool"
-                   }
-                  },
-                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Assertion Failure",
-                  "lineNumber": "44",
-                  "message": "Expectation failed: 1 > 2: required comparison",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4387273887",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "ProbeTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                       "lineNumber": "44"
-                      },
-                      "symbolName": "BasicsSuite.requireBool()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "26",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                    "lineNumber": "44"
-                   }
-                  },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 }
-                ],
-                "identifier": "BasicsSuite/requireBool()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
-                "name": "requireBool()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
-                  "name": "fast"
-                 }
-                ],
-                "testStatus": "Failure",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Failure"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
               "failureSummariesCount": "0",
-              "identifier": "BasicsSuite/conditionallyOff()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOff()",
-              "name": "conditionallyOff()",
+              "identifier": "BasicsSuite/withBug()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
+              "name": "withBug()",
               "performanceMetricsCount": "0",
               "summaryRef": {
                "_object": {
@@ -889,7 +1000,7 @@
                 "documentation": [
                  {
                   "_t": "TestDocumentation",
-                  "content": "condition false",
+                  "content": "a tracked bug",
                   "format": "plain"
                  }
                 ],
@@ -900,18 +1011,11 @@
                 "failureSummaries": {
                  "_t": "Array"
                 },
-                "identifier": "BasicsSuite/conditionallyOff()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOff()",
-                "name": "conditionallyOff()",
+                "identifier": "BasicsSuite/withBug()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
+                "name": "withBug()",
                 "performanceMetrics": {
                  "_t": "Array"
-                },
-                "skipNoticeSummary": {
-                 "_t": "ActionTestNoticeSummary",
-                 "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                 "lineNumber": "63",
-                 "message": "Test skipped: condition false",
-                 "timestamp": "<T>"
                 },
                 "tags": [
                  {
@@ -923,17 +1027,23 @@
                   "name": "fast"
                  }
                 ],
-                "testStatus": "Skipped",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
+                "testStatus": "Success",
+                "trackedIssues": [
+                 {
+                  "_t": "IssueTrackingMetadata",
+                  "comment": "a tracked bug",
+                  "identifier": "1",
+                  "summary": "",
+                  "url": "https://example.com/issues/1"
+                 }
+                ],
                 "warningSummaries": {
                  "_t": "Array"
                 }
                },
                "_ref": "ActionTestSummary"
               },
-              "testStatus": "Skipped"
+              "testStatus": "Success"
              },
              {
               "_t": "ActionTestMetadata",
@@ -976,14 +1086,6 @@
                    "_t": "Array"
                   },
                   "identifier": "",
-                  "name": "network"
-                 },
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
                   "name": "fast"
                  },
                  {
@@ -993,444 +1095,14 @@
                   },
                   "identifier": "",
                   "name": "slow"
-                 }
-                ],
-                "testStatus": "Success",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Success"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "BasicsSuite/currentTest()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
-              "name": "currentTest()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "BasicsSuite/currentTest()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
-                "name": "currentTest()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
+                 },
                  {
                   "_t": "TestTag",
                   "anchors": {
                    "_t": "Array"
                   },
                   "identifier": "",
-                  "name": "fast"
-                 }
-                ],
-                "testStatus": "Success",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Success"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "BasicsSuite/conditionallyOn()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOn()",
-              "name": "conditionallyOn()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "BasicsSuite/conditionallyOn()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOn()",
-                "name": "conditionallyOn()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
-                  "name": "fast"
-                 }
-                ],
-                "testStatus": "Success",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Success"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "1",
-              "identifier": "BasicsSuite/requireFails()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
-              "name": "requireFails()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": [
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "expression": {
-                   "_t": "TestExpression",
-                   "sourceCode": "o",
-                   "subexpressions": {
-                    "_t": "Array"
-                   },
-                   "value": {
-                    "_t": "TestValue",
-                    "debugDescription": "nil",
-                    "description": "nil",
-                    "fullyQualifiedTypeName": "Swift.Optional<Swift.String>",
-                    "isCollection": "false",
-                    "typeName": "Optional<String>"
-                   }
-                  },
-                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Assertion Failure",
-                  "lineNumber": "39",
-                  "message": "Expectation failed: o",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4387269275",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "ProbeTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                       "lineNumber": "39"
-                      },
-                      "symbolName": "BasicsSuite.requireFails()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "26",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                    "lineNumber": "39"
-                   }
-                  },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 }
-                ],
-                "identifier": "BasicsSuite/requireFails()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
-                "name": "requireFails()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
-                  "name": "fast"
-                 }
-                ],
-                "testStatus": "Failure",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Failure"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "1",
-              "identifier": "BasicsSuite/throwsError()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
-              "name": "throwsError()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": [
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "associatedError": {
-                   "_t": "TestAssociatedError",
-                   "code": "1",
-                   "domain": "Testing.ErrorSnapshot",
-                   "userInfo": {
-                    "_t": "SortedKeyValueArray",
-                    "storage": {
-                     "_t": "Array"
-                    }
-                   }
-                  },
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Thrown Error",
-                  "lineNumber": "54",
-                  "message": "Caught error: ProbeError(code: 21)",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4387283075",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "ProbeTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                       "lineNumber": "54"
-                      },
-                      "symbolName": "BasicsSuite.throwsError()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "27",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-                    "lineNumber": "54"
-                   }
-                  },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 }
-                ],
-                "identifier": "BasicsSuite/throwsError()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/throwsError()",
-                "name": "throwsError()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
-                  "name": "fast"
-                 }
-                ],
-                "testStatus": "Failure",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Failure"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "BasicsSuite/withTimeLimit()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
-              "name": "withTimeLimit()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "BasicsSuite/withTimeLimit()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
-                "name": "withTimeLimit()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
-                  "name": "fast"
-                 }
-                ],
-                "testStatus": "Success",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Success"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "BasicsSuite/asyncPasses()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
-              "name": "asyncPasses()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "BasicsSuite/asyncPasses()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
-                "name": "asyncPasses()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": [
-                 {
-                  "_t": "TestTag",
-                  "anchors": {
-                   "_t": "Array"
-                  },
-                  "identifier": "",
-                  "name": "fast"
+                  "name": "network"
                  }
                 ],
                 "testStatus": "Success",
@@ -1531,7 +1203,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4387261327",
+                     "addressString": "4377463695",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "ProbeTests",
@@ -1614,7 +1286,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4387262207",
+                     "addressString": "4377464575",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "ProbeTests",
@@ -1799,7 +1471,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4387262967",
+                     "addressString": "4377465335",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "ProbeTests",
@@ -1908,7 +1580,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4387263955",
+                     "addressString": "4377466323",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "ProbeTests",
@@ -1991,7 +1663,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4387264735",
+                     "addressString": "4377467103",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "ProbeTests",
@@ -2048,9 +1720,9 @@
               "activitySummariesCount": "0",
               "duration": "<T>",
               "failureSummariesCount": "0",
-              "identifier": "BasicsSuite/withBug()",
-              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
-              "name": "withBug()",
+              "identifier": "BasicsSuite/currentTest()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
+              "name": "currentTest()",
               "performanceMetricsCount": "0",
               "summaryRef": {
                "_object": {
@@ -2061,13 +1733,9 @@
                 "arguments": {
                  "_t": "Array"
                 },
-                "documentation": [
-                 {
-                  "_t": "TestDocumentation",
-                  "content": "a tracked bug",
-                  "format": "plain"
-                 }
-                ],
+                "documentation": {
+                 "_t": "Array"
+                },
                 "duration": "<T>",
                 "expectedFailures": {
                  "_t": "Array"
@@ -2075,9 +1743,9 @@
                 "failureSummaries": {
                  "_t": "Array"
                 },
-                "identifier": "BasicsSuite/withBug()",
-                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
-                "name": "withBug()",
+                "identifier": "BasicsSuite/currentTest()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
+                "name": "currentTest()",
                 "performanceMetrics": {
                  "_t": "Array"
                 },
@@ -2092,15 +1760,9 @@
                  }
                 ],
                 "testStatus": "Success",
-                "trackedIssues": [
-                 {
-                  "_t": "IssueTrackingMetadata",
-                  "comment": "a tracked bug",
-                  "identifier": "1",
-                  "summary": "",
-                  "url": "https://example.com/issues/1"
-                 }
-                ],
+                "trackedIssues": {
+                 "_t": "Array"
+                },
                 "warningSummaries": {
                  "_t": "Array"
                 }
@@ -2108,6 +1770,344 @@
                "_ref": "ActionTestSummary"
               },
               "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "1",
+              "identifier": "BasicsSuite/requireBool()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
+              "name": "requireBool()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": [
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "expression": {
+                   "_t": "TestExpression",
+                   "sourceCode": "1 > 2",
+                   "subexpressions": [
+                    {
+                     "_t": "TestExpression",
+                     "sourceCode": "1",
+                     "subexpressions": {
+                      "_t": "Array"
+                     },
+                     "value": {
+                      "_t": "TestValue",
+                      "debugDescription": "1",
+                      "description": "1",
+                      "fullyQualifiedTypeName": "Swift.Int",
+                      "isCollection": "false",
+                      "typeName": "Int"
+                     }
+                    },
+                    {
+                     "_t": "TestExpression",
+                     "sourceCode": "2",
+                     "subexpressions": {
+                      "_t": "Array"
+                     },
+                     "value": {
+                      "_t": "TestValue",
+                      "debugDescription": "2",
+                      "description": "2",
+                      "fullyQualifiedTypeName": "Swift.Int",
+                      "isCollection": "false",
+                      "typeName": "Int"
+                     }
+                    }
+                   ],
+                   "value": {
+                    "_t": "TestValue",
+                    "debugDescription": "false",
+                    "description": "false",
+                    "fullyQualifiedTypeName": "Swift.Bool",
+                    "isCollection": "false",
+                    "typeName": "Bool"
+                   }
+                  },
+                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Assertion Failure",
+                  "lineNumber": "44",
+                  "message": "Expectation failed: 1 > 2: required comparison",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4377476255",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "ProbeTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                       "lineNumber": "44"
+                      },
+                      "symbolName": "BasicsSuite.requireBool()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "26",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                    "lineNumber": "44"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "identifier": "BasicsSuite/requireBool()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
+                "name": "requireBool()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Failure"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "0",
+              "identifier": "BasicsSuite/conditionallyOn()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOn()",
+              "name": "conditionallyOn()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "BasicsSuite/conditionallyOn()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOn()",
+                "name": "conditionallyOn()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Success",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "2",
+              "identifier": "BasicsSuite/issueRecord()",
+              "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
+              "name": "issueRecord()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": [
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Assertion Failure",
+                  "lineNumber": "57",
+                  "message": "Issue recorded: recorded issue",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4377488811",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "ProbeTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                       "lineNumber": "57"
+                      },
+                      "symbolName": "BasicsSuite.issueRecord()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "26",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                    "lineNumber": "57"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 },
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "associatedError": {
+                   "_t": "TestAssociatedError",
+                   "code": "1",
+                   "domain": "Testing.ErrorSnapshot",
+                   "userInfo": {
+                    "_t": "SortedKeyValueArray",
+                    "storage": {
+                     "_t": "Array"
+                    }
+                   }
+                  },
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "fileName": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Thrown Error",
+                  "lineNumber": "58",
+                  "message": "Caught error: ProbeError(code: 22): recorded error",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4377489143",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "ProbeTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                       "lineNumber": "58"
+                      },
+                      "symbolName": "BasicsSuite.issueRecord()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "26",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+                    "lineNumber": "58"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "identifier": "BasicsSuite/issueRecord()",
+                "identifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/issueRecord()",
+                "name": "issueRecord()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": [
+                 {
+                  "_t": "TestTag",
+                  "anchors": {
+                   "_t": "Array"
+                  },
+                  "identifier": "",
+                  "name": "fast"
+                 }
+                ],
+                "testStatus": "Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Failure"
              }
             ],
             "summary": "Basics",
@@ -2292,7 +2292,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4319975495",
+                         "addressString": "4389820487",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeLogicTests",
@@ -2773,28 +2773,6 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=56&StartingLineNumber=56"
-    },
-    "issueType": "Uncategorized",
-    "message": "Issue recorded: recorded issue",
-    "testCaseName": "BasicsSuite.issueRecord()"
-   },
-   {
-    "_t": "TestFailureIssueSummary",
-    "documentLocationInCreatingWorkspace": {
-     "_t": "DocumentLocation",
-     "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=57&StartingLineNumber=57"
-    },
-    "issueType": "Uncategorized",
-    "message": "Caught error: ProbeError(code: 22): recorded error",
-    "testCaseName": "BasicsSuite.issueRecord()"
-   },
-   {
-    "_t": "TestFailureIssueSummary",
-    "documentLocationInCreatingWorkspace": {
-     "_t": "DocumentLocation",
-     "concreteTypeName": "DVTTextDocumentLocation",
      "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=49&StartingLineNumber=49"
     },
     "issueType": "Uncategorized",
@@ -2817,11 +2795,11 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=43&StartingLineNumber=43"
+     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=53&StartingLineNumber=53"
     },
     "issueType": "Uncategorized",
-    "message": "Expectation failed: 1 > 2: required comparison",
-    "testCaseName": "BasicsSuite.requireBool()"
+    "message": "Caught error: ProbeError(code: 21)",
+    "testCaseName": "BasicsSuite.throwsError()"
    },
    {
     "_t": "TestFailureIssueSummary",
@@ -2833,17 +2811,6 @@
     "issueType": "Uncategorized",
     "message": "Expectation failed: o",
     "testCaseName": "BasicsSuite.requireFails()"
-   },
-   {
-    "_t": "TestFailureIssueSummary",
-    "documentLocationInCreatingWorkspace": {
-     "_t": "DocumentLocation",
-     "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=53&StartingLineNumber=53"
-    },
-    "issueType": "Uncategorized",
-    "message": "Caught error: ProbeError(code: 21)",
-    "testCaseName": "BasicsSuite.throwsError()"
    },
    {
     "_t": "TestFailureIssueSummary",
@@ -2905,6 +2872,39 @@
     "documentLocationInCreatingWorkspace": {
      "_t": "DocumentLocation",
      "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=43&StartingLineNumber=43"
+    },
+    "issueType": "Uncategorized",
+    "message": "Expectation failed: 1 > 2: required comparison",
+    "testCaseName": "BasicsSuite.requireBool()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=56&StartingLineNumber=56"
+    },
+    "issueType": "Uncategorized",
+    "message": "Issue recorded: recorded issue",
+    "testCaseName": "BasicsSuite.issueRecord()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=57&StartingLineNumber=57"
+    },
+    "issueType": "Uncategorized",
+    "message": "Caught error: ProbeError(code: 22): recorded error",
+    "testCaseName": "BasicsSuite.issueRecord()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
      "url": "file://<SRC>/ProbeLogicTests/LogicProbe.swift#EndingLineNumber=6&StartingLineNumber=6"
     },
     "issueType": "Uncategorized",
@@ -2941,7 +2941,7 @@
   "testsCount": "23",
   "testsFailedCount": "7",
   "testsSkippedCount": "2",
-  "totalCoveragePercentage": "0.1662510390689942",
+  "totalCoveragePercentage": "0.16515276630883569",
   "warningCount": "0"
  }
 }

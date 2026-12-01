@@ -53,7 +53,7 @@
              "nodeType": "Failure Message",
              "sourceLocation": {
               "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-              "lineNumber": 420
+              "lineNumber": 424
              }
             }
            ],

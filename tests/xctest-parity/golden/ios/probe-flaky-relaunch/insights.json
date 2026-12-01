@@ -16,7 +16,7 @@
     "test://com.apple.xcode/Probe/ProbeTests/GatedTests/testFlaky"
    ],
    "deviceName": "xctp-iphone",
-   "durationOfSlowTests": 0.2403169870376587,
+   "durationOfSlowTests": 0.23878610134124756,
    "impact": "(81%)",
    "meanTime": "<T>s across 15 test runs",
    "osNameAndVersion": "iOS Simulator 27.2",

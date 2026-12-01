@@ -106,16 +106,16 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)": {
   "arguments": [
    {
-    "value": "2"
+    "value": "1"
    },
    {
     "value": "3"
    },
    {
-    "value": "4"
+    "value": "2"
    },
    {
-    "value": "1"
+    "value": "4"
    }
   ],
   "devices": [
@@ -145,6 +145,27 @@
   ],
   "testResult": "Failed",
   "testRuns": [
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "details": "Swift.Int",
+        "name": "n : 2",
+        "nodeType": "Test Value"
+       }
+      ],
+      "name": "Arguments",
+      "nodeType": "Arguments"
+     }
+    ],
+    "duration": "<T>",
+    "durationInSeconds": "<T>",
+    "name": "2",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "nodeType": "Arguments",
+    "result": "Passed"
+   },
    {
     "children": [
      {
@@ -207,6 +228,27 @@
       "children": [
        {
         "details": "Swift.Int",
+        "name": "n : 4",
+        "nodeType": "Test Value"
+       }
+      ],
+      "name": "Arguments",
+      "nodeType": "Arguments"
+     }
+    ],
+    "duration": "<T>",
+    "durationInSeconds": "<T>",
+    "name": "4",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "nodeType": "Arguments",
+    "result": "Passed"
+   },
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "details": "Swift.Int",
         "name": "n : 1",
         "nodeType": "Test Value"
        }
@@ -256,48 +298,6 @@
     "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
     "nodeType": "Arguments",
     "result": "Failed"
-   },
-   {
-    "children": [
-     {
-      "children": [
-       {
-        "details": "Swift.Int",
-        "name": "n : 4",
-        "nodeType": "Test Value"
-       }
-      ],
-      "name": "Arguments",
-      "nodeType": "Arguments"
-     }
-    ],
-    "duration": "<T>",
-    "durationInSeconds": "<T>",
-    "name": "4",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
-    "nodeType": "Arguments",
-    "result": "Passed"
-   },
-   {
-    "children": [
-     {
-      "children": [
-       {
-        "details": "Swift.Int",
-        "name": "n : 2",
-        "nodeType": "Test Value"
-       }
-      ],
-      "name": "Arguments",
-      "nodeType": "Arguments"
-     }
-    ],
-    "duration": "<T>",
-    "durationInSeconds": "<T>",
-    "name": "2",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
-    "nodeType": "Arguments",
-    "result": "Passed"
    }
   ]
  },

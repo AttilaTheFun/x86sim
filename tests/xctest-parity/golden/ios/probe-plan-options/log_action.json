@@ -93,7 +93,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator:<PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-77465-00002CAF36AD05A8/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-55042-00002D6EA9B635F5/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -117,7 +117,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-77465-00002CAF36AD05A8/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-55042-00002D6EA9B635F5/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -257,7 +257,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-iphonesimulator/Probe.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator:<PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-77465-00002CAF60111CF7/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-55042-00002D6ECCA760A6/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -282,7 +282,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-77465-00002CAF60111CF7/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-55042-00002D6ECCA760A6/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -539,6 +539,23 @@
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
+                "emittedOutput": "Test Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\n",
+                "suiteName": "LogicSecond",
+                "summary": "Test Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\n",
+                "testName": "testTwo()",
+                "wasSkipped": false
+               },
+               "title": "Run test case testTwo()"
+              },
+              {
+               "attachments": [],
+               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+               "duration": "<T>",
+               "messages": [],
+               "result": "succeeded",
+               "startTime": "<T>",
+               "subsections": [],
+               "testDetails": {
                 "emittedOutput": "Test Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\n",
                 "suiteName": "LogicSecond",
                 "summary": "Test Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\n",
@@ -563,27 +580,10 @@
                 "wasSkipped": false
                },
                "title": "Run test case testThree()"
-              },
-              {
-               "attachments": [],
-               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-               "duration": "<T>",
-               "messages": [],
-               "result": "succeeded",
-               "startTime": "<T>",
-               "subsections": [],
-               "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\n",
-                "suiteName": "LogicSecond",
-                "summary": "Test Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\n",
-                "testName": "testTwo()",
-                "wasSkipped": false
-               },
-               "title": "Run test case testTwo()"
               }
              ],
              "testDetails": {
-              "emittedOutput": "Test Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+              "emittedOutput": "Test Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
               "suiteName": "LogicSecond",
               "summary": "Test Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
               "testsPassedString": "3 tests total, 3 passed",
@@ -608,13 +608,13 @@
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\n",
+                "emittedOutput": "Test Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\n",
                 "suiteName": "LogicProbe",
-                "summary": "Test Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\n",
-                "testName": "testPasses()",
+                "summary": "logic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\n",
+                "testName": "testConfiguration()",
                 "wasSkipped": false
                },
-               "title": "Run test case testPasses()"
+               "title": "Run test case testConfiguration()"
               },
               {
                "attachments": [],
@@ -625,13 +625,13 @@
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\n",
+                "emittedOutput": "Test Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\n",
                 "suiteName": "LogicProbe",
-                "summary": "logic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\n",
-                "testName": "testConfiguration()",
+                "summary": "Test Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\n",
+                "testName": "testPasses()",
                 "wasSkipped": false
                },
-               "title": "Run test case testConfiguration()"
+               "title": "Run test case testPasses()"
               },
               {
                "attachments": [],
@@ -695,7 +695,7 @@
               }
              ],
              "testDetails": {
-              "emittedOutput": "Test Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
+              "emittedOutput": "Test Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
               "suiteName": "LogicProbe",
               "summary": "Test Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
               "testsPassedString": "4 tests total, 2 passed",
@@ -705,7 +705,7 @@
             }
            ],
            "testDetails": {
-            "emittedOutput": "Test Suite 'ProbeLogicTests.xctest' started at <DATE>.\nTest Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeLogicTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
+            "emittedOutput": "Test Suite 'ProbeLogicTests.xctest' started at <DATE>.\nTest Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeLogicTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
             "suiteName": "ProbeLogicTests.xctest",
             "summary": "Test Suite 'ProbeLogicTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
             "testsPassedString": "7 tests total, 5 passed",
@@ -715,7 +715,7 @@
           }
          ],
          "testDetails": {
-          "emittedOutput": "Test Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeLogicTests.xctest' started at <DATE>.\nTest Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeLogicTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
+          "emittedOutput": "Test Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeLogicTests.xctest' started at <DATE>.\nTest Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeLogicTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
           "suiteName": "Selected tests",
           "summary": "Test Suite 'Selected tests' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
           "testsPassedString": "7 tests total, 5 passed",
@@ -725,7 +725,7 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "Test Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeLogicTests.xctest' started at <DATE>.\nTest Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeLogicTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
+        "emittedOutput": "Test Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeLogicTests.xctest' started at <DATE>.\nTest Suite 'LogicSecond' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testTwo]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testOne]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicSecond testThree]' passed (<T> seconds).\nTest Suite 'LogicSecond' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'LogicProbe' started at <DATE>.\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' started (Iteration 1 of 2).\nlogic locale en_US language en-US\nlogic PROBE_CONFIG=unset PROBE_PLAN=unset\nlogic arguments []\nTest Case '-[ProbeLogicTests.LogicProbe testConfiguration]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' started (Iteration 1 of 2).\nTest Case '-[ProbeLogicTests.LogicProbe testPasses]' passed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 1 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' started (Iteration 2 of 2).\n<SRC>/ProbeLogicTests/LogicProbe.swift:7: error: -[ProbeLogicTests.LogicProbe testFails] : XCTAssertEqual failed: (\"a\") is not equal to (\"b\") - logic failure\nTest Case '-[ProbeLogicTests.LogicProbe testFails]' failed (<T> seconds).\nTest Suite 'LogicProbe' failed at <DATE>.\n\t Executed 4 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeLogicTests.xctest' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 7 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds\n",
         "runnablePath": "<PLATFORMS>/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/xctest",
         "runnableUTI": "public.unix-executable",
         "testsPassedString": "7 tests total, 5 passed",
@@ -809,28 +809,60 @@
                "attachments": [],
                "domainType": "com.apple.dt.IDE.UnitTestLogSection",
                "duration": "<T>",
+               "messages": [
+                {
+                 "annotations": [],
+                 "location": {
+                  "concreteTypeName": "DVTTextDocumentLocation",
+                  "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=423&StartingLineNumber=423"
+                 },
+                 "shortTitle": "failed - fails the first time only",
+                 "title": "failed - fails the first time only",
+                 "type": "test failure"
+                }
+               ],
+               "result": "succeeded",
+               "startTime": "<T>",
+               "subsections": [],
+               "testDetails": {
+                "emittedOutput": "Test Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\n",
+                "suiteName": "GatedTests",
+                "summary": "Test Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\n",
+                "testName": "testFlaky()",
+                "wasSkipped": false
+               },
+               "title": "Run test case testFlaky()"
+              },
+              {
+               "attachments": [],
+               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+               "duration": "<T>",
+               "location": {
+                "concreteTypeName": "DVTTextDocumentLocation",
+                "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=423&StartingLineNumber=423"
+               },
                "messages": [],
                "result": "succeeded",
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\n",
-                "suiteName": "AssertionTests",
-                "summary": "Test Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\n",
-                "testName": "testAllPass()",
+                "emittedOutput": "Test Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\n",
+                "suiteName": "GatedTests",
+                "summary": "Test Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\n",
+                "testName": "testFlaky()",
                 "wasSkipped": false
                },
-               "title": "Run test case testAllPass()"
+               "title": "Run test case testFlaky()"
               }
              ],
              "testDetails": {
-              "emittedOutput": "Test Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
-              "suiteName": "AssertionTests",
-              "summary": "Test Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
-              "testsPassedString": "1 test total, 1 passed",
+              "emittedOutput": "Test Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\n",
+              "suiteName": "GatedTests",
+              "summary": "Test Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\n",
+              "testsPassedString": "2 tests total, 1 passed",
               "wasSkipped": false
              },
-             "title": "Run test suite AssertionTests"
+             "title": "Run test suite GatedTests"
             },
             {
              "attachments": [],
@@ -929,10 +961,10 @@
                  "annotations": [],
                  "location": {
                   "concreteTypeName": "DVTTextDocumentLocation",
-                  "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=86&StartingLineNumber=86"
+                  "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=85&StartingLineNumber=85"
                  },
-                 "shortTitle": "Test skipped",
-                 "title": "Test skipped",
+                 "shortTitle": "Test skipped - plain skip",
+                 "title": "Test skipped - plain skip",
                  "type": "test skipped"
                 }
                ],
@@ -940,13 +972,13 @@
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\n",
+                "emittedOutput": "Test Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\n",
                 "suiteName": "SkipTests",
-                "summary": "Test Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\n",
-                "testName": "testSkipNoMessage()",
+                "summary": "Test Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\n",
+                "testName": "testSkip()",
                 "wasSkipped": true
                },
-               "title": "Run test case testSkipNoMessage()"
+               "title": "Run test case testSkip()"
               },
               {
                "attachments": [],
@@ -980,29 +1012,18 @@
                "attachments": [],
                "domainType": "com.apple.dt.IDE.UnitTestLogSection",
                "duration": "<T>",
-               "messages": [
-                {
-                 "annotations": [],
-                 "location": {
-                  "concreteTypeName": "DVTTextDocumentLocation",
-                  "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=85&StartingLineNumber=85"
-                 },
-                 "shortTitle": "Test skipped - plain skip",
-                 "title": "Test skipped - plain skip",
-                 "type": "test skipped"
-                }
-               ],
+               "messages": [],
                "result": "succeeded",
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\n",
+                "emittedOutput": "Test Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\n",
                 "suiteName": "SkipTests",
-                "summary": "Test Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\n",
-                "testName": "testSkip()",
-                "wasSkipped": true
+                "summary": "Test Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\n",
+                "testName": "testSkipIfFalse()",
+                "wasSkipped": false
                },
-               "title": "Run test case testSkip()"
+               "title": "Run test case testSkipIfFalse()"
               },
               {
                "attachments": [],
@@ -1036,22 +1057,33 @@
                "attachments": [],
                "domainType": "com.apple.dt.IDE.UnitTestLogSection",
                "duration": "<T>",
-               "messages": [],
+               "messages": [
+                {
+                 "annotations": [],
+                 "location": {
+                  "concreteTypeName": "DVTTextDocumentLocation",
+                  "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=86&StartingLineNumber=86"
+                 },
+                 "shortTitle": "Test skipped",
+                 "title": "Test skipped",
+                 "type": "test skipped"
+                }
+               ],
                "result": "succeeded",
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\n",
+                "emittedOutput": "Test Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\n",
                 "suiteName": "SkipTests",
-                "summary": "Test Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\n",
-                "testName": "testSkipIfFalse()",
-                "wasSkipped": false
+                "summary": "Test Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\n",
+                "testName": "testSkipNoMessage()",
+                "wasSkipped": true
                },
-               "title": "Run test case testSkipIfFalse()"
+               "title": "Run test case testSkipNoMessage()"
               }
              ],
              "testDetails": {
-              "emittedOutput": "Test Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\n",
+              "emittedOutput": "Test Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\n",
               "suiteName": "SkipTests",
               "summary": "Test Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\n",
               "testsPassedString": "7 tests total, 0 passed, 6 skipped",
@@ -1071,64 +1103,32 @@
                "attachments": [],
                "domainType": "com.apple.dt.IDE.UnitTestLogSection",
                "duration": "<T>",
-               "messages": [
-                {
-                 "annotations": [],
-                 "location": {
-                  "concreteTypeName": "DVTTextDocumentLocation",
-                  "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=419&StartingLineNumber=419"
-                 },
-                 "shortTitle": "failed - fails the first time only",
-                 "title": "failed - fails the first time only",
-                 "type": "test failure"
-                }
-               ],
-               "result": "succeeded",
-               "startTime": "<T>",
-               "subsections": [],
-               "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\n",
-                "suiteName": "GatedTests",
-                "summary": "Test Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\n",
-                "testName": "testFlaky()",
-                "wasSkipped": false
-               },
-               "title": "Run test case testFlaky()"
-              },
-              {
-               "attachments": [],
-               "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-               "duration": "<T>",
-               "location": {
-                "concreteTypeName": "DVTTextDocumentLocation",
-                "url": "file://<SRC>/ProbeTests/XCTestAPIProbe.swift#EndingLineNumber=419&StartingLineNumber=419"
-               },
                "messages": [],
                "result": "succeeded",
                "startTime": "<T>",
                "subsections": [],
                "testDetails": {
-                "emittedOutput": "Test Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\n",
-                "suiteName": "GatedTests",
-                "summary": "Test Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\n",
-                "testName": "testFlaky()",
+                "emittedOutput": "Test Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\n",
+                "suiteName": "AssertionTests",
+                "summary": "Test Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\n",
+                "testName": "testAllPass()",
                 "wasSkipped": false
                },
-               "title": "Run test case testFlaky()"
+               "title": "Run test case testAllPass()"
               }
              ],
              "testDetails": {
-              "emittedOutput": "Test Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\n",
-              "suiteName": "GatedTests",
-              "summary": "Test Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\n",
-              "testsPassedString": "2 tests total, 1 passed",
+              "emittedOutput": "Test Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+              "suiteName": "AssertionTests",
+              "summary": "Test Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\n",
+              "testsPassedString": "1 test total, 1 passed",
               "wasSkipped": false
              },
-             "title": "Run test suite GatedTests"
+             "title": "Run test suite AssertionTests"
             }
            ],
            "testDetails": {
-            "emittedOutput": "Test Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
+            "emittedOutput": "Test Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
             "suiteName": "ProbeTests.xctest",
             "summary": "Test Suite 'ProbeTests.xctest' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
             "testsPassedString": "10 tests total, 1 passed, 6 skipped",
@@ -1138,7 +1138,7 @@
           }
          ],
          "testDetails": {
-          "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\nTest Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
+          "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\nTest Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
           "suiteName": "Selected tests",
           "summary": "Test Suite 'Selected tests' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
           "testsPassedString": "10 tests total, 1 passed, 6 skipped",
@@ -1148,7 +1148,7 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\nTest Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:420: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
+        "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\nTest Suite 'Selected tests' started at <DATE>.\nTest Suite 'ProbeTests.xctest' started at <DATE>.\nTest Suite 'GatedTests' started at <DATE>.\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:424: error: -[ProbeTests.GatedTests testFlaky] : failed - fails the first time only\nTest Case '-[ProbeTests.GatedTests testFlaky]' failed (<T> seconds).\nTest Case '-[ProbeTests.GatedTests testFlaky]' started (Iteration 2 of 2).\nTest Case '-[ProbeTests.GatedTests testFlaky]' passed (<T> seconds).\nTest Suite 'GatedTests' failed at <DATE>.\n\t Executed 2 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SkipTests' started at <DATE>.\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' started (Iteration 2 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:92: error: -[ProbeTests.SkipTests testSkipAfterFailure] : failed - failed before skipping\n<SRC>/ProbeTests/XCTestAPIProbe.swift:93: -[ProbeTests.SkipTests testSkipAfterFailure] : Test skipped - skipped after a failure\nTest Case '-[ProbeTests.SkipTests testSkipAfterFailure]' failed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkip]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:86: -[ProbeTests.SkipTests testSkip] : Test skipped - plain skip\nTest Case '-[ProbeTests.SkipTests testSkip]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:90: -[ProbeTests.SkipTests testSkipUnless] : Test skipped - skip unless\nTest Case '-[ProbeTests.SkipTests testSkipUnless]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.SkipTests testSkipIfFalse]' passed (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipIf]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:88: -[ProbeTests.SkipTests testSkipIf] : Test skipped - skip if true\nTest Case '-[ProbeTests.SkipTests testSkipIf]' skipped (<T> seconds).\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' started (Iteration 1 of 2).\n<SRC>/ProbeTests/XCTestAPIProbe.swift:87: -[ProbeTests.SkipTests testSkipNoMessage] : Test skipped\nTest Case '-[ProbeTests.SkipTests testSkipNoMessage]' skipped (<T> seconds).\nTest Suite 'SkipTests' failed at <DATE>.\n\t Executed 7 tests, with 6 tests skipped and 2 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'AssertionTests' started at <DATE>.\nTest Case '-[ProbeTests.AssertionTests testAllPass]' started (Iteration 1 of 2).\nTest Case '-[ProbeTests.AssertionTests testAllPass]' passed (<T> seconds).\nTest Suite 'AssertionTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'ProbeTests.xctest' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'Selected tests' failed at <DATE>.\n\t Executed 10 tests, with 6 tests skipped and 3 failures (0 unexpected) in <T> (<T>) seconds\n",
         "runnablePath": "<DD>/Build/Products/Debug-iphonesimulator/Probe.app",
         "runnableUTI": "com.apple.application-bundle",
         "testsPassedString": "10 tests total, 1 passed, 6 skipped",

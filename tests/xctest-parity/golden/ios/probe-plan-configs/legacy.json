@@ -230,7 +230,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4319402055",
+                         "addressString": "4384757831",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeLogicTests",
@@ -753,7 +753,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4384512071",
+                         "addressString": "4321253447",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "ProbeLogicTests",
@@ -1270,7 +1270,7 @@
   "testsCount": "14",
   "testsFailedCount": "2",
   "testsSkippedCount": "0",
-  "totalCoveragePercentage": "0.01662510390689942",
+  "totalCoveragePercentage": "0.016515276630883566",
   "warningCount": "0"
  }
 }

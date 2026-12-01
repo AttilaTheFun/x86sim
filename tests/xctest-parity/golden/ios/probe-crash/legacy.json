@@ -234,7 +234,7 @@
                       "attachments": [
                        {
                         "_t": "ActionTestAttachment",
-                        "filename": "Probe-2026-11-30-091109.ips",
+                        "filename": "Probe-2026-11-30-184208.ips",
                         "inActivityIdentifier": "0",
                         "lifetime": "keepAlways",
                         "name": "kXCTAttachmentLegacyDiagnosticReportData",
@@ -638,7 +638,7 @@
   "testsCount": "5",
   "testsFailedCount": "1",
   "testsSkippedCount": "0",
-  "totalCoveragePercentage": "0.13383208645054032",
+  "totalCoveragePercentage": "0.1329479768786127",
   "warningCount": "0"
  }
 }

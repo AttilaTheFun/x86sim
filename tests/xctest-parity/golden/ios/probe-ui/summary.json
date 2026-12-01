@@ -77,7 +77,7 @@
    "testName": "testMultipleMatchesFails()"
   },
   {
-   "failureText": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
+   "failureText": "Failed to tap \"noSuchButton\" Button: No matches found for Elements matching predicate '\"noSuchButton\" IN identifiers' from input {(\n    Button, label: 'Controls', Selected,\n    Button, label: 'List',\n    Button, label: 'Alerts',\n    Button, label: 'Web',\n    Button, identifier: 'addButton', label: 'Add',\n    Button, identifier: 'resetButton', label: 'Reset',\n    Button, identifier: 'disabledButton', label: 'Disabled', Disabled,\n    Button, identifier: 'flavorPicker', label: 'Flavor, Vanilla',\n    Button, identifier: 'detailsLink', label: 'Details',\n    Button, identifier: 'stepper-Decrement', label: 'Steps 3, Decrement', value: 3,\n    Button, identifier: 'stepper-Increment', label: 'Steps 3, Increment', value: 3,\n    Button, label: 'Date Picker', value: Jan 15, 2027\n)}",
    "targetName": "ProbeUITests",
    "testIdentifier": 23,
    "testIdentifierString": "UIQueryTests/testNoMatchFails()",
@@ -112,6 +112,11 @@
    "category": "Common Failures",
    "impact": "12% of failures",
    "text": "2 runs of 1 test failed with Contrast failed"
+  },
+  {
+   "category": "Longest Test Runs",
+   "impact": "14% of duration",
+   "text": "1 longest test run with outlier durations exceeding <T>s (three standard deviations)"
   }
  ],
  "totalTestCount": 26

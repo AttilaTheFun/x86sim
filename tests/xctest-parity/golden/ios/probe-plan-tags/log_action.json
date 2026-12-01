@@ -93,7 +93,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<DD>/Build/Products/Debug-iphonesimulator/Probe.app/Frameworks/libXCTestBundleInject.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator:<PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-76641-00002CAEBC6B58E2/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-54282-00002D6E20237D26/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -117,7 +117,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-76641-00002CAEBC6B58E2/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/com.x86sim.test.Probe/<UUID>-54282-00002D6E20237D26/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -257,7 +257,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator:<PLATFORMS>/iPhoneSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-76641-00002CAEFC22A009/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-54282-00002D6E5A454B08/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -280,7 +280,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-iphonesimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-76641-00002CAEFC22A009/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-54282-00002D6E5A454B08/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -539,10 +539,10 @@
              "annotations": [],
              "location": {
               "concreteTypeName": "DVTTextDocumentLocation",
-              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=60&StartingLineNumber=60"
+              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=62&StartingLineNumber=62"
              },
-             "shortTitle": "Test skipped: not today",
-             "title": "Test skipped: not today",
+             "shortTitle": "Test skipped: condition false",
+             "title": "Test skipped: condition false",
              "type": "test skipped"
             }
            ],
@@ -550,68 +550,13 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "◇ Test \"A display name\" started.\n​◇ Test currentTest() started.\n➜ Test disabled() skipped: \"not today\"\n",
+            "emittedOutput": "◇ Test expectThrows() started.\n◇ Test throwsError() started.\n◇ Test asyncPasses() started.\n◇ Test withTimeLimit() started.\n",
             "suiteName": "BasicsSuite",
-            "summary": "◇ Test currentTest() started.\n➜ Test disabled() skipped: \"not today\"\n",
-            "testName": "disabled()",
+            "summary": "◇ Test withTimeLimit() started.\n",
+            "testName": "conditionallyOff()",
             "wasSkipped": true
            },
-           "title": "Run test case disabled()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "​◇ Test conditionallyOn() started.\n",
-            "suiteName": "BasicsSuite",
-            "summary": "◇ Test conditionallyOn() started.\n",
-            "testName": "named()",
-            "wasSkipped": false
-           },
-           "title": "Run test case named()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [
-            {
-             "annotations": [],
-             "location": {
-              "concreteTypeName": "DVTTextDocumentLocation",
-              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=56&StartingLineNumber=56"
-             },
-             "shortTitle": "Issue recorded: recorded issue",
-             "title": "Issue recorded: recorded issue",
-             "type": "test failure"
-            },
-            {
-             "annotations": [],
-             "location": {
-              "concreteTypeName": "DVTTextDocumentLocation",
-              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=57&StartingLineNumber=57"
-             },
-             "shortTitle": "Caught error: ProbeError(code: 22): recorded error",
-             "title": "Caught error: ProbeError(code: 22): recorded error",
-             "type": "test failure"
-            }
-           ],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "◇ Test passes() started.\n✔ Test \"A display name\" passed after <T> seconds.\n✘ Test expectThrows() failed after <T> seconds with 2 issues.\n✔ Test withTimeLimit() passed after <T> seconds.\n",
-            "suiteName": "BasicsSuite",
-            "summary": "✔ Test withTimeLimit() passed after <T> seconds.\n",
-            "testName": "issueRecord()",
-            "wasSkipped": false
-           },
-           "title": "Run test case issueRecord()"
+           "title": "Run test case conditionallyOff()"
           },
           {
            "attachments": [],
@@ -643,165 +588,13 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "◇ Test issueRecord() started.\n✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o\n↳ o → nil\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)\n↳ [1, 2, 3].contains(4) → false\n",
+            "emittedOutput": "◇ Test \"A display name\" started.\n✘ Test requireFails() failed after <T> seconds with 1 issue.\n✔ Test asyncPasses() passed after <T> seconds.\n✘ Suite \"Basics\" failed after <T> seconds with 12 issues.\n✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.\n",
             "suiteName": "BasicsSuite",
-            "summary": "✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)\n↳ [1, 2, 3].contains(4) → false\n",
+            "summary": "✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.\n",
             "testName": "expectThrows()",
             "wasSkipped": false
            },
            "title": "Run test case expectThrows()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "◇ Test withTimeLimit() started.\n◇ Test expectThrows() started.\n◇ Test requireBool() started.\n",
-            "suiteName": "BasicsSuite",
-            "summary": "◇ Test requireBool() started.\n",
-            "testName": "passes()",
-            "wasSkipped": false
-           },
-           "title": "Run test case passes()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [
-            {
-             "annotations": [],
-             "location": {
-              "concreteTypeName": "DVTTextDocumentLocation",
-              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=43&StartingLineNumber=43"
-             },
-             "shortTitle": "Expectation failed: 1 > 2: required comparison",
-             "title": "Expectation failed: 1 > 2: required comparison",
-             "type": "test failure"
-            }
-           ],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "◇ Test tagged() started.\n✔ Test conditionallyOn() passed after <T> seconds.\n✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)\n",
-            "suiteName": "BasicsSuite",
-            "summary": "✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)\n",
-            "testName": "requireBool()",
-            "wasSkipped": false
-           },
-           "title": "Run test case requireBool()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [
-            {
-             "annotations": [],
-             "location": {
-              "concreteTypeName": "DVTTextDocumentLocation",
-              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=62&StartingLineNumber=62"
-             },
-             "shortTitle": "Test skipped: condition false",
-             "title": "Test skipped: condition false",
-             "type": "test skipped"
-            }
-           ],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "◇ Test requireFails() started.\n◇ Test expectFails() started.\n◇ Test throwsError() started.\n",
-            "suiteName": "BasicsSuite",
-            "summary": "◇ Test throwsError() started.\n",
-            "testName": "conditionallyOff()",
-            "wasSkipped": true
-           },
-           "title": "Run test case conditionallyOff()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "◇ Test asyncPasses() started.\n​",
-            "suiteName": "BasicsSuite",
-            "summary": "​",
-            "testName": "tagged()",
-            "wasSkipped": false
-           },
-           "title": "Run test case tagged()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "◇ Test withBug() started.\n➜ Test conditionallyOff() skipped: \"condition false\"\n",
-            "suiteName": "BasicsSuite",
-            "summary": "➜ Test conditionallyOff() skipped: \"condition false\"\n",
-            "testName": "currentTest()",
-            "wasSkipped": false
-           },
-           "title": "Run test case currentTest()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "​Test.current: currentTest()\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n",
-            "suiteName": "BasicsSuite",
-            "summary": "Test.current: currentTest()\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n",
-            "testName": "conditionallyOn()",
-            "wasSkipped": false
-           },
-           "title": "Run test case conditionallyOn()"
-          },
-          {
-           "attachments": [],
-           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-           "duration": "<T>",
-           "messages": [
-            {
-             "annotations": [],
-             "location": {
-              "concreteTypeName": "DVTTextDocumentLocation",
-              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=38&StartingLineNumber=38"
-             },
-             "shortTitle": "Expectation failed: o",
-             "title": "Expectation failed: o",
-             "type": "test failure"
-            }
-           ],
-           "result": "succeeded",
-           "startTime": "<T>",
-           "subsections": [],
-           "testDetails": {
-            "emittedOutput": "✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown\n↳ ProbeError.self → <not evaluated>\n↳   ProbeError → <not evaluated>\n↳   self → <not evaluated>\n✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2\n↳ required comparison\n↳ 1 > 2 → false\n✘ Test requireBool() failed after <T> seconds with 1 issue.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n",
-            "suiteName": "BasicsSuite",
-            "summary": "✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n",
-            "testName": "requireFails()",
-            "wasSkipped": false
-           },
-           "title": "Run test case requireFails()"
           },
           {
            "attachments": [],
@@ -823,13 +616,41 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "✔ Test passes() passed after <T> seconds.\n✘ Test requireFails() failed after <T> seconds with 1 issue.\n✘ Test issueRecord() failed after <T> seconds with 2 issues.\n",
+            "emittedOutput": "◇ Test tagged() started.\n✔ Test conditionallyOn() passed after <T> seconds.\n✔ Test withTimeLimit() passed after <T> seconds.\n",
             "suiteName": "BasicsSuite",
-            "summary": "✘ Test issueRecord() failed after <T> seconds with 2 issues.\n",
+            "summary": "✔ Test withTimeLimit() passed after <T> seconds.\n",
             "testName": "throwsError()",
             "wasSkipped": false
            },
            "title": "Run test case throwsError()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [
+            {
+             "annotations": [],
+             "location": {
+              "concreteTypeName": "DVTTextDocumentLocation",
+              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=60&StartingLineNumber=60"
+             },
+             "shortTitle": "Test skipped: not today",
+             "title": "Test skipped: not today",
+             "type": "test skipped"
+            }
+           ],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "◇ Test requireFails() started.\n◇ Test expectFails() started.\n◇ Test withBug() started.\n​",
+            "suiteName": "BasicsSuite",
+            "summary": "​",
+            "testName": "disabled()",
+            "wasSkipped": true
+           },
+           "title": "Run test case disabled()"
           },
           {
            "attachments": [],
@@ -840,9 +661,26 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "✔ Test currentTest() passed after <T> seconds.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil\n↳ o != nil → false\n↳   o → nil\n",
+            "emittedOutput": "◇ Test passes() started.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n",
             "suiteName": "BasicsSuite",
-            "summary": "✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil\n↳ o != nil → false\n↳   o → nil\n",
+            "summary": "✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n",
+            "testName": "asyncPasses()",
+            "wasSkipped": false
+           },
+           "title": "Run test case asyncPasses()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "➜ Test conditionallyOff() skipped: \"condition false\"\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n",
+            "suiteName": "BasicsSuite",
+            "summary": "✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n",
             "testName": "withTimeLimit()",
             "wasSkipped": false
            },
@@ -857,13 +695,92 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "✔ Test tagged() passed after <T> seconds.\n✘ Test throwsError() failed after <T> seconds with 1 issue.\n",
+            "emittedOutput": "​✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2\n↳ required comparison\n↳ 1 > 2 → false\n",
             "suiteName": "BasicsSuite",
-            "summary": "✘ Test throwsError() failed after <T> seconds with 1 issue.\n",
-            "testName": "asyncPasses()",
+            "summary": "✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2\n↳ required comparison\n↳ 1 > 2 → false\n",
+            "testName": "named()",
             "wasSkipped": false
            },
-           "title": "Run test case asyncPasses()"
+           "title": "Run test case named()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [
+            {
+             "annotations": [],
+             "location": {
+              "concreteTypeName": "DVTTextDocumentLocation",
+              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=38&StartingLineNumber=38"
+             },
+             "shortTitle": "Expectation failed: o",
+             "title": "Expectation failed: o",
+             "type": "test failure"
+            }
+           ],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "​✘ Test throwsError() failed after <T> seconds with 1 issue.\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n",
+            "suiteName": "BasicsSuite",
+            "summary": "✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n",
+            "testName": "requireFails()",
+            "wasSkipped": false
+           },
+           "title": "Run test case requireFails()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "◇ Test currentTest() started.\nTest.current: currentTest()\n✔ Test withBug() passed after <T> seconds.\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n",
+            "suiteName": "BasicsSuite",
+            "summary": "Test.current: currentTest()\n✔ Test withBug() passed after <T> seconds.\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n",
+            "testName": "passes()",
+            "wasSkipped": false
+           },
+           "title": "Run test case passes()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "➜ Test disabled() skipped: \"not today\"\n​",
+            "suiteName": "BasicsSuite",
+            "summary": "​",
+            "testName": "withBug()",
+            "wasSkipped": false
+           },
+           "title": "Run test case withBug()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "◇ Test issueRecord() started.\n◇ Test requireBool() started.\n◇ Test conditionallyOn() started.\n",
+            "suiteName": "BasicsSuite",
+            "summary": "◇ Test requireBool() started.\n◇ Test conditionallyOn() started.\n",
+            "testName": "tagged()",
+            "wasSkipped": false
+           },
+           "title": "Run test case tagged()"
           },
           {
            "attachments": [],
@@ -925,7 +842,7 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6\n↳ a + b == 6 → false\n↳   a + b → 5\n✔ Test withBug() passed after <T> seconds.\n✔ Test asyncPasses() passed after <T> seconds.\n✘ Test expectFails() failed after <T> seconds with 5 issues.\n✘ Suite \"Basics\" failed after <T> seconds with 12 issues.\n✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.\n",
+            "emittedOutput": "✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)\n✔ Test \"A display name\" passed after <T> seconds.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)\n↳ [1, 2, 3].contains(4) → false\n",
             "suiteName": "BasicsSuite",
             "summary": "",
             "testName": "expectFails()",
@@ -942,17 +859,100 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2\n↳ words count\n↳ ProbeLogic.words(\"a b c\").count == 2 → false\n↳   ProbeLogic.words(\"a b c\").count → 3\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n",
+            "emittedOutput": "✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o\n↳ o → nil\n✔ Test tagged() passed after <T> seconds.\n",
             "suiteName": "BasicsSuite",
-            "summary": "✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n",
-            "testName": "withBug()",
+            "summary": "✔ Test tagged() passed after <T> seconds.\n",
+            "testName": "currentTest()",
             "wasSkipped": false
            },
-           "title": "Run test case withBug()"
+           "title": "Run test case currentTest()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [
+            {
+             "annotations": [],
+             "location": {
+              "concreteTypeName": "DVTTextDocumentLocation",
+              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=43&StartingLineNumber=43"
+             },
+             "shortTitle": "Expectation failed: 1 > 2: required comparison",
+             "title": "Expectation failed: 1 > 2: required comparison",
+             "type": "test failure"
+            }
+           ],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6\n↳ a + b == 6 → false\n↳   a + b → 5\n✘ Test requireBool() failed after <T> seconds with 1 issue.\n✘ Test expectThrows() failed after <T> seconds with 2 issues.\n",
+            "suiteName": "BasicsSuite",
+            "summary": "✘ Test expectThrows() failed after <T> seconds with 2 issues.\n",
+            "testName": "requireBool()",
+            "wasSkipped": false
+           },
+           "title": "Run test case requireBool()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown\n↳ ProbeError.self → <not evaluated>\n↳   ProbeError → <not evaluated>\n↳   self → <not evaluated>\n✔ Test passes() passed after <T> seconds.\n",
+            "suiteName": "BasicsSuite",
+            "summary": "✔ Test passes() passed after <T> seconds.\n",
+            "testName": "conditionallyOn()",
+            "wasSkipped": false
+           },
+           "title": "Run test case conditionallyOn()"
+          },
+          {
+           "attachments": [],
+           "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+           "duration": "<T>",
+           "messages": [
+            {
+             "annotations": [],
+             "location": {
+              "concreteTypeName": "DVTTextDocumentLocation",
+              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=56&StartingLineNumber=56"
+             },
+             "shortTitle": "Issue recorded: recorded issue",
+             "title": "Issue recorded: recorded issue",
+             "type": "test failure"
+            },
+            {
+             "annotations": [],
+             "location": {
+              "concreteTypeName": "DVTTextDocumentLocation",
+              "url": "file://<SRC>/ProbeTests/SwiftTestingProbe.swift#EndingLineNumber=57&StartingLineNumber=57"
+             },
+             "shortTitle": "Caught error: ProbeError(code: 22): recorded error",
+             "title": "Caught error: ProbeError(code: 22): recorded error",
+             "type": "test failure"
+            }
+           ],
+           "result": "succeeded",
+           "startTime": "<T>",
+           "subsections": [],
+           "testDetails": {
+            "emittedOutput": "✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2\n↳ words count\n↳ ProbeLogic.words(\"a b c\").count == 2 → false\n↳   ProbeLogic.words(\"a b c\").count → 3\n✔ Test currentTest() passed after <T> seconds.\n✘ Test issueRecord() failed after <T> seconds with 2 issues.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil\n↳ o != nil → false\n↳   o → nil\n✘ Test expectFails() failed after <T> seconds with 5 issues.\n",
+            "suiteName": "BasicsSuite",
+            "summary": "✘ Test expectFails() failed after <T> seconds with 5 issues.\n",
+            "testName": "issueRecord()",
+            "wasSkipped": false
+           },
+           "title": "Run test case issueRecord()"
           }
          ],
          "testDetails": {
-          "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-ios17.0-simulator\n◇ Suite \"Basics\" started.\n◇ Test \"A display name\" started.\n​◇ Test currentTest() started.\n➜ Test disabled() skipped: \"not today\"\n​◇ Test passes() started.\n◇ Test issueRecord() started.\n◇ Test withTimeLimit() started.\n◇ Test expectThrows() started.\n◇ Test requireBool() started.\n◇ Test tagged() started.\n◇ Test conditionallyOn() started.\n◇ Test requireFails() started.\n◇ Test expectFails() started.\n◇ Test throwsError() started.\n◇ Test asyncPasses() started.\n◇ Test withBug() started.\n​➜ Test conditionallyOff() skipped: \"condition false\"\n​Test.current: currentTest()\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown\n↳ ProbeError.self → <not evaluated>\n↳   ProbeError → <not evaluated>\n↳   self → <not evaluated>\n✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2\n↳ required comparison\n↳ 1 > 2 → false\n✔ Test \"A display name\" passed after <T> seconds.\n✔ Test passes() passed after <T> seconds.\n✔ Test currentTest() passed after <T> seconds.\n✔ Test tagged() passed after <T> seconds.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6\n↳ a + b == 6 → false\n↳   a + b → 5\n✔ Test conditionallyOn() passed after <T> seconds.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2\n↳ words count\n↳ ProbeLogic.words(\"a b c\").count == 2 → false\n↳   ProbeLogic.words(\"a b c\").count → 3\n✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o\n↳ o → nil\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)\n✔ Test withBug() passed after <T> seconds.\n✘ Test requireBool() failed after <T> seconds with 1 issue.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n✘ Test requireFails() failed after <T> seconds with 1 issue.\n✔ Test asyncPasses() passed after <T> seconds.\n✘ Test throwsError() failed after <T> seconds with 1 issue.\n✘ Test expectThrows() failed after <T> seconds with 2 issues.\n✔ Test withTimeLimit() passed after <T> seconds.\n✘ Test issueRecord() failed after <T> seconds with 2 issues.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)\n↳ [1, 2, 3].contains(4) → false\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil\n↳ o != nil → false\n↳   o → nil\n✘ Test expectFails() failed after <T> seconds with 5 issues.\n✘ Suite \"Basics\" failed after <T> seconds with 12 issues.\n✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.\n",
+          "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-ios17.0-simulator\n◇ Suite \"Basics\" started.\n◇ Test expectThrows() started.\n◇ Test throwsError() started.\n◇ Test asyncPasses() started.\n◇ Test withTimeLimit() started.\n◇ Test \"A display name\" started.\n◇ Test tagged() started.\n◇ Test requireFails() started.\n◇ Test expectFails() started.\n◇ Test withBug() started.\n​◇ Test passes() started.\n➜ Test conditionallyOff() skipped: \"condition false\"\n​​◇ Test currentTest() started.\n➜ Test disabled() skipped: \"not today\"\n​◇ Test issueRecord() started.\n◇ Test requireBool() started.\n◇ Test conditionallyOn() started.\nTest.current: currentTest()\n✔ Test withBug() passed after <T> seconds.\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)\n✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o\n↳ o → nil\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6\n↳ a + b == 6 → false\n↳   a + b → 5\n✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2\n↳ required comparison\n↳ 1 > 2 → false\n✔ Test tagged() passed after <T> seconds.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown\n↳ ProbeError.self → <not evaluated>\n↳   ProbeError → <not evaluated>\n↳   self → <not evaluated>\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2\n↳ words count\n↳ ProbeLogic.words(\"a b c\").count == 2 → false\n↳   ProbeLogic.words(\"a b c\").count → 3\n✔ Test currentTest() passed after <T> seconds.\n✔ Test passes() passed after <T> seconds.\n✔ Test \"A display name\" passed after <T> seconds.\n✔ Test conditionallyOn() passed after <T> seconds.\n✘ Test throwsError() failed after <T> seconds with 1 issue.\n✘ Test requireFails() failed after <T> seconds with 1 issue.\n✔ Test asyncPasses() passed after <T> seconds.\n✘ Test requireBool() failed after <T> seconds with 1 issue.\n✔ Test withTimeLimit() passed after <T> seconds.\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n✘ Test issueRecord() failed after <T> seconds with 2 issues.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n✘ Test expectThrows() failed after <T> seconds with 2 issues.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)\n↳ [1, 2, 3].contains(4) → false\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil\n↳ o != nil → false\n↳   o → nil\n✘ Test expectFails() failed after <T> seconds with 5 issues.\n✘ Suite \"Basics\" failed after <T> seconds with 12 issues.\n✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.\n",
           "suiteName": "BasicsSuite",
           "summary": "",
           "testsPassedString": "16 tests total, 2 passed, 2 skipped",
@@ -962,7 +962,7 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-ios17.0-simulator\n◇ Suite \"Basics\" started.\n◇ Test \"A display name\" started.\n​◇ Test currentTest() started.\n➜ Test disabled() skipped: \"not today\"\n​◇ Test passes() started.\n◇ Test issueRecord() started.\n◇ Test withTimeLimit() started.\n◇ Test expectThrows() started.\n◇ Test requireBool() started.\n◇ Test tagged() started.\n◇ Test conditionallyOn() started.\n◇ Test requireFails() started.\n◇ Test expectFails() started.\n◇ Test throwsError() started.\n◇ Test asyncPasses() started.\n◇ Test withBug() started.\n​➜ Test conditionallyOff() skipped: \"condition false\"\n​Test.current: currentTest()\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown\n↳ ProbeError.self → <not evaluated>\n↳   ProbeError → <not evaluated>\n↳   self → <not evaluated>\n✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2\n↳ required comparison\n↳ 1 > 2 → false\n✔ Test \"A display name\" passed after <T> seconds.\n✔ Test passes() passed after <T> seconds.\n✔ Test currentTest() passed after <T> seconds.\n✔ Test tagged() passed after <T> seconds.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6\n↳ a + b == 6 → false\n↳   a + b → 5\n✔ Test conditionallyOn() passed after <T> seconds.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2\n↳ words count\n↳ ProbeLogic.words(\"a b c\").count == 2 → false\n↳   ProbeLogic.words(\"a b c\").count → 3\n✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o\n↳ o → nil\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)\n✔ Test withBug() passed after <T> seconds.\n✘ Test requireBool() failed after <T> seconds with 1 issue.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n✘ Test requireFails() failed after <T> seconds with 1 issue.\n✔ Test asyncPasses() passed after <T> seconds.\n✘ Test throwsError() failed after <T> seconds with 1 issue.\n✘ Test expectThrows() failed after <T> seconds with 2 issues.\n✔ Test withTimeLimit() passed after <T> seconds.\n✘ Test issueRecord() failed after <T> seconds with 2 issues.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)\n↳ [1, 2, 3].contains(4) → false\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil\n↳ o != nil → false\n↳   o → nil\n✘ Test expectFails() failed after <T> seconds with 5 issues.\n✘ Suite \"Basics\" failed after <T> seconds with 12 issues.\n✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.\n",
+        "emittedOutput": "<DATE> Probe[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-ios17.0-simulator\n◇ Suite \"Basics\" started.\n◇ Test expectThrows() started.\n◇ Test throwsError() started.\n◇ Test asyncPasses() started.\n◇ Test withTimeLimit() started.\n◇ Test \"A display name\" started.\n◇ Test tagged() started.\n◇ Test requireFails() started.\n◇ Test expectFails() started.\n◇ Test withBug() started.\n​◇ Test passes() started.\n➜ Test conditionallyOff() skipped: \"condition false\"\n​​◇ Test currentTest() started.\n➜ Test disabled() skipped: \"not today\"\n​◇ Test issueRecord() started.\n◇ Test requireBool() started.\n◇ Test conditionallyOn() started.\nTest.current: currentTest()\n✔ Test withBug() passed after <T> seconds.\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:57:21: Issue recorded\n↳ recorded issue\n✘ Test throwsError() recorded an issue at SwiftTestingProbe.swift:54:6: Caught error: ProbeError(code: 21)\n✘ Test requireFails() recorded an issue at SwiftTestingProbe.swift:39:21: Expectation failed: o\n↳ o → nil\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:29:9: Expectation failed: a + b == 6\n↳ a + b == 6 → false\n↳   a + b → 5\n✘ Test requireBool() recorded an issue at SwiftTestingProbe.swift:44:13: Expectation failed: 1 > 2\n↳ required comparison\n↳ 1 > 2 → false\n✔ Test tagged() passed after <T> seconds.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:50:9: Expectation failed: an error was expected but none was thrown\n↳ ProbeError.self → <not evaluated>\n↳   ProbeError → <not evaluated>\n↳   self → <not evaluated>\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:30:9: Expectation failed: ProbeLogic.words(\"a b c\").count == 2\n↳ words count\n↳ ProbeLogic.words(\"a b c\").count == 2 → false\n↳   ProbeLogic.words(\"a b c\").count → 3\n✔ Test currentTest() passed after <T> seconds.\n✔ Test passes() passed after <T> seconds.\n✔ Test \"A display name\" passed after <T> seconds.\n✔ Test conditionallyOn() passed after <T> seconds.\n✘ Test throwsError() failed after <T> seconds with 1 issue.\n✘ Test requireFails() failed after <T> seconds with 1 issue.\n✔ Test asyncPasses() passed after <T> seconds.\n✘ Test requireBool() failed after <T> seconds with 1 issue.\n✔ Test withTimeLimit() passed after <T> seconds.\n✘ Test issueRecord() recorded an issue at SwiftTestingProbe.swift:58:21: Caught error: ProbeError(code: 22)\n↳ recorded error\n✘ Test issueRecord() failed after <T> seconds with 2 issues.\n✘ Test expectThrows() recorded an issue at SwiftTestingProbe.swift:51:9: Expectation failed: an error was thrown when none was expected: \"ProbeError(code: 3)\"\n↳ Never.self → <not evaluated>\n↳   Never → <not evaluated>\n↳   self → <not evaluated>\n✘ Test expectThrows() failed after <T> seconds with 2 issues.\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:31:9: Expectation failed: Point(x: 1, y: 2) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: 2) == Point(x: 1, y: 3) → false\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:32:9: Expectation failed: [1, 2, 3].contains(4)\n↳ [1, 2, 3].contains(4) → false\n✘ Test expectFails() recorded an issue at SwiftTestingProbe.swift:34:9: Expectation failed: o != nil\n↳ o != nil → false\n↳   o → nil\n✘ Test expectFails() failed after <T> seconds with 5 issues.\n✘ Suite \"Basics\" failed after <T> seconds with 12 issues.\n✘ Test run with 16 tests in 1 suite failed after <T> seconds with 12 issues.\n",
         "runnablePath": "<DD>/Build/Products/Debug-iphonesimulator/Probe.app",
         "runnableUTI": "com.apple.application-bundle",
         "testsPassedString": "16 tests total, 2 passed, 2 skipped",

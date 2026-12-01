@@ -18,5 +18,19 @@
   }
  ],
  "failureDistributionInsights": [],
- "longestTestRunsInsights": []
+ "longestTestRunsInsights": [
+  {
+   "associatedTestIdentifiers": [
+    "test://com.apple.xcode/Probe/ProbeUITests/UIInteractionTests/testCoordinatesAndDrag"
+   ],
+   "deviceName": "xctp-iphone",
+   "durationOfSlowTests": 57.615105986595154,
+   "impact": "(14%)",
+   "meanTime": "<T>s across 26 test runs",
+   "osNameAndVersion": "iOS Simulator 27.2",
+   "targetName": "ProbeUITests",
+   "testPlanConfigurationName": "Test Scheme Action",
+   "title": "1 longest test run with outlier durations exceeding <T>s (three standard deviations)"
+  }
+ ]
 }
