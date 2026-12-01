@@ -1310,8 +1310,9 @@ class Writer:
             f = dict(domainType=S("com.apple.dt.IDE.UnitTestLogSection.Coverage"), title=S(title), startTime=T(t0),
                      duration=D(max(0.0, t1 - t0)), result=S("succeeded"), subsections=[], attachments=[],
                      messages=notes(msgs))
-            if details:
-                f["wasSkipped"] = B(False)
+            if not details:   # (Xcode 27.2: the merge step is a plain section, no test details)
+                return O("ActivityLogSection", **f)
+            f["wasSkipped"] = B(False)
             return O("ActivityLogUnitTestSection", **f)
         t0, tm, t1 = float(cov["started"]), float(cov.get("merged") or cov["started"]), float(cov.get("finished") or cov["started"])
         files = sorted({f["file"] for p in cov["products"] for f in p.get("files") or []})
