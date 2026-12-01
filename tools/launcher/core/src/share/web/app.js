@@ -1265,7 +1265,7 @@ function phoneView(id) {
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
 
-  // --- wheel: passed on as the browser gives it; host/simhid makes it a finger dragging the content, the Digital Crown,
+  // --- wheel: passed on as the browser gives it; host/indigohid makes it a finger dragging the content, the Digital Crown,
   // the remote's arrows or the pointer's scroll (the same gesture as the launcher's and simview's)
   canvas.addEventListener("wheel", (e) => {
     if (!control) return;

@@ -108,7 +108,7 @@
     const up = (e) => { if (!down) return; down = false; const [x, y] = norm(e); send({ t: "touch", p: "up", x, y }); };
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", up);
-    // the wheel as the browser gives it: host/simhid makes it the crown (a watch) or a finger dragging the content
+    // the wheel as the browser gives it: host/indigohid makes it the crown (a watch) or a finger dragging the content
     canvas.addEventListener("wheel", (e) => {
       if (!control) return;
       e.preventDefault();

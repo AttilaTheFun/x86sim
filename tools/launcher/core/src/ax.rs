@@ -840,7 +840,7 @@ pub fn fixed_rot(x: (f64, f64)) -> u32 {
 }
 
 /// UIInterfaceOrientation (1 portrait, 2 upside down, 3 landscape left, 4 landscape right) as the panel's turn in
-/// hid::orientation_rot's convention (measured: host/simhid's "landscapeLeft" turns Safari to interface 3, whose
+/// hid::orientation_rot's convention (measured: host/indigohid's "landscapeLeft" turns Safari to interface 3, whose
 /// picture stands upright with the viewer's 90)
 pub fn interface_rot(o: u64) -> u32 {
     match o {
@@ -1648,7 +1648,7 @@ pub fn tap(inst: &Instance, target: &str, hold_ms: u64, after: After) -> Result<
             (x, y, format!("@{} {} {}", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default()), Some(snap), sp)
         }
     };
-    anyhow::ensure!(simhid_up(inst), "{}: its touch input (host/simhid) does not answer (is the device still starting?)", inst.name);
+    anyhow::ensure!(simhid_up(inst), "{}: its touch input (host/indigohid) does not answer (is the device still starting?)", inst.name);
     touch_at(inst, sp, x, y, hold_ms);
     let verb = if hold_ms >= 500 { "long-pressed" } else { "tapped" };
     let mut did = format!("{verb} {what} at ({x:.0},{y:.0})");
@@ -2171,7 +2171,7 @@ pub fn pinch(inst: &Instance, center: Option<&str>, at: Option<(f64, f64)>, r1: 
             anyhow::ensure!((0.0..=w).contains(&x) && (0.0..=h).contains(&y), "a finger at ({x:.0},{y:.0}) would be off the screen ({w:.0}x{h:.0} points): a smaller radius or another center");
         }
     }
-    anyhow::ensure!(simhid_up(inst), "{}: its touch input (host/simhid) does not answer (is the device still starting?)", inst.name);
+    anyhow::ensure!(simhid_up(inst), "{}: its touch input (host/indigohid) does not answer (is the device still starting?)", inst.name);
     let mut hd = hid_for(inst, sp);
     let n = (ms.max(50) / 16).clamp(4, 200);
     let send = |hd: &mut Hid, phase: &str, t: f64| {
@@ -2853,12 +2853,12 @@ mod tests {
 // ---------------------------------------------------------------------------------------------------------------------
 // Keyboard: Apple Simulator's I/O > Keyboard menu
 
-/// The hardware keyboard's connection, as host/simhid remembers it (<data>/hwkeyboard; connected unless disconnected)
+/// The hardware keyboard's connection, as host/indigohid remembers it (<data>/hwkeyboard; connected unless disconnected)
 pub fn hw_keyboard_connected(inst: &Instance) -> bool {
     Hid::new(&inst.sock).hw_keyboard_connected()
 }
 
-/// host/simhid answers on the phone's input socket (the phone is up)
+/// host/indigohid answers on the phone's input socket (the phone is up)
 fn simhid_up(inst: &Instance) -> bool {
     let p = std::fs::canonicalize(&inst.sock).unwrap_or_else(|_| inst.sock.clone());
     std::os::unix::net::UnixStream::connect(p).is_ok()

@@ -1,4 +1,4 @@
-// host/simhid/wheel.h on Linux, on a virtual clock (tests/cli/test_simwheel.py builds and drives it). stdin, a line each:
+// host/indigohid/wheel.h on Linux, on a virtual clock (tests/cli/test_simwheel.py builds and drives it). stdin, a line each:
 //   kind finger|pointer|crown|tv|none     what the device is (default finger)
 //   screen <w> <h>                        its size in points (default 400 x 800)
 //   wait <ms>                             the clock on that far, running the frames due on the way
@@ -24,7 +24,7 @@ static void wheel_out_scroll(int crown, int phase, double dx, double dy) {
 }
 static void wheel_out_key(unsigned u) { printf("%llu key 0x%x\n", (unsigned long long)(clock_ns / 1000000), u); }
 static void wheel_log(const char* line) { printf("%llu bad %s\n", (unsigned long long)(clock_ns / 1000000), line); }
-#include "../../host/simhid/wheel.h"
+#include "../../host/indigohid/wheel.h"
 
 // the clock to `until`, the timer's ticks on the way (as simhid's wheel thread)
 static void advance(uint64_t until) {

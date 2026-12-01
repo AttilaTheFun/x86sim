@@ -15,6 +15,7 @@ those by version or build (--os is the same option).
 
 A new device gets a copy (reflinks) of var/device-a64's data/ when that has booted once (apps registered, setup
 done), so its first boot is a normal boot (device-repath.py moves its absolute paths to the new device); mksimdevice.py writes the model's screen, identifiers and capabilities.
+What the base phone's keyboard learned is not copied (FRESH_KEYBOARD, issue #113).
 Speed 24: --ios picks the runtime (default 27.2); <device>/runtime names its runtimes/ dir and boot-a64.sh boots the
 device on it. Only a device on var/device-a64's runtime gets the copy (another version's data has its own first boot).
 Boot one with A64_DEVICE=var/device-a64-<name> cli/libexec/arm64/boot-a64.sh (or the launcher).
@@ -154,6 +155,30 @@ def cmd_list():
                   f"  {PLATFORM_NAMES[rt[1]] if rt else 'iOS':7} {rt[2] if rt else '?':5} {e.get('SIMULATOR_DEVICE_NAME', '')}")
 
 
+# Issue #113: what the keyboard learned on the base phone stays there. A new device in Apple's simulator has none of it
+# (no Library/Keyboard and no com.apple.keyboard*.plist until the keyboard is used; checked with Xcode 27.2, iOS 27.2).
+# The copy carried HardwareKeyboardLastSeen and AutomaticMinimizationEnabled (UIKit writes them at the first key from a
+# hardware keyboard, on Apple too). With them and a connected hardware keyboard, UIKit keeps the software keyboard
+# minimized (off screen, still in the accessibility tree), so a new device's UI test saw a keyboard that no drag could
+# dismiss, where the same test on a new Apple device sees the keyboard come up and go. Apple behaves the same once its
+# device has had a hardware key. Also dropped: the learned words (Library/Keyboard) and the base phone's Connect Hardware
+# Keyboard choice (<data>/hwkeyboard: a new device starts at the default).
+FRESH_KEYBOARD = ("Library/Keyboard", "Library/Preferences/com.apple.keyboard.preferences.plist",
+                  "Library/Preferences/com.apple.keyboard.plist", "hwkeyboard")
+
+
+def fresh_keyboard(data):
+    for x in FRESH_KEYBOARD:
+        p = os.path.join(data, x)
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p, ignore_errors=True)
+        else:
+            try:
+                os.unlink(p)
+            except FileNotFoundError:
+                pass
+
+
 def cmd_create(args):
     model, name, ios = None, None, None
     while args:
@@ -198,7 +223,7 @@ def cmd_create(args):
         rt = ([r for r in hit if r in own] or hit)[0][2]
     name = name or model
     # the folder name is capped (the name itself is kept whole in <device>/name): every path in the phone grows with
-    # it, and Unix socket paths are short (simhid's socket; host/simhid also handles a path that is still too long)
+    # it, and Unix socket paths are short (simhid's socket; host/indigohid also handles a path that is still too long)
     full = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     slug = full[:MAX_SLUG].strip("-")
     dev = os.path.join(VAR, "device-a64-" + slug)
@@ -225,6 +250,7 @@ def cmd_create(args):
                 os.unlink(os.path.join(dev, "data", x))
             except OSError:
                 pass
+        fresh_keyboard(os.path.join(dev, "data"))
         # the copy's stores keep var/device-a64's absolute paths (lsd's csstore: every app's data container): its
         # apps ran in the base phone's containers. device-repath.py rewrites them / drops the caches that hold them.
         # its report ("relinked ...", "rewrote ...") goes to stderr: stdout is only the new device's path, which callers

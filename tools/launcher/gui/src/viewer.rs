@@ -102,12 +102,12 @@ pub struct Viewer {
     wheel_frame: u64,
     /// Shift as the phone knows it
     shift_held: bool,
-    /// Platforms 1: an Apple Watch: the mouse wheel turns its Digital Crown (host/simhid "crown")
+    /// Platforms 1: an Apple Watch: the mouse wheel turns its Digital Crown (host/indigohid "crown")
     pub crown: bool,
     /// Inputs 2: the device orientation's turn of the picture (0 / 90 / 180 / 270), kept while the device lies flat
     pub orient: u32,
     /// Inputs 2: an iPad's pointer capture (Apple's simulator: the Mac's pointer drives the iPad's mouse): hover moves
-    /// the iPad's pointer, a click clicks, the wheel scrolls (host/simhid "pointer ..."), instead of touches
+    /// the iPad's pointer, a click clicks, the wheel scrolls (host/indigohid "pointer ..."), instead of touches
     pub pointer_mode: bool,
     last_hover: Option<egui::Pos2>,
     /// Platforms 1: an Apple TV: no touchscreen; a click is the remote's select, the wheel moves focus (the Siri
@@ -412,7 +412,7 @@ impl Viewer {
             self.last_hover = None;
             return;
         };
-        // the pointer placed under the host's cursor (host/simhid "pointer at": an absolute pointer event, in the
+        // the pointer placed under the host's cursor (host/indigohid "pointer at": an absolute pointer event, in the
         // interface's orientation as the picture shows it; relative moves are sped up by the iPad and drift)
         if self.last_hover != Some(p) {
             let (x, y) = (((p.x - screen.left()) / screen.width()).clamp(0.0, 1.0), ((p.y - screen.top()) / screen.height()).clamp(0.0, 1.0));
@@ -515,7 +515,7 @@ impl Viewer {
             self.pinch = false;
             self.pan2 = false;
         }
-        // the mouse wheel / touchpad scroll over the screen, passed on as it comes: host/simhid's "wheel" makes it the
+        // the mouse wheel / touchpad scroll over the screen, passed on as it comes: host/indigohid's "wheel" makes it the
         // gesture every viewer shares (a finger dragging the content, the Digital Crown, the remote's arrows, the
         // pointer's scroll); not while the mouse is touching the screen
         if live && !(self.touching && !self.remote) && std::mem::replace(&mut self.wheel_frame, ctx.cumulative_frame_nr()) != ctx.cumulative_frame_nr() {
@@ -668,7 +668,7 @@ impl Viewer {
         self.hid.press(button);
     }
 
-    /// A raw host/simhid line ("appswitcher", "gesture doubletap")
+    /// A raw host/indigohid line ("appswitcher", "gesture doubletap")
     pub fn send(&mut self, line: &str) {
         self.hid.send(line);
     }
@@ -677,18 +677,18 @@ impl Viewer {
         self.hid.hold(button, ms);
     }
 
-    /// Inputs 2: Device > Shake (host/simhid "shake")
+    /// Inputs 2: Device > Shake (host/indigohid "shake")
     pub fn shake(&mut self) {
         self.hid.shake();
     }
 
-    /// Inputs 2: Rotate Left / Right (host/simhid "rotate"): the device orientation; the frame stays the panel's own
+    /// Inputs 2: Rotate Left / Right (host/indigohid "rotate"): the device orientation; the frame stays the panel's own
     /// (landscape content is drawn sideways in it, as in Apple's framebuffer)
     pub fn rotate(&mut self, left: bool) {
         self.hid.rotate(left);
     }
 
-    /// Platforms 1: the Digital Crown turned by `delta` (host/simhid "crown"; positive scrolls towards the bottom)
+    /// Platforms 1: the Digital Crown turned by `delta` (host/indigohid "crown"; positive scrolls towards the bottom)
     pub fn crown(&mut self, delta: f32) {
         self.hid.crown(delta);
     }
@@ -698,7 +698,7 @@ impl Viewer {
         self.hid.key(down, usage);
     }
 
-    /// Platforms 1: a consumer-page button pressed and let go by its HID usage (host/simhid "usage"): the Siri Remote's
+    /// Platforms 1: a consumer-page button pressed and let go by its HID usage (host/indigohid "usage"): the Siri Remote's
     /// buttons simhid has no name for (mute 0xe2)
     pub fn tap_usage(&mut self, page: u32, usage: u32) {
         self.hid.usage(page, usage, true);
@@ -848,7 +848,7 @@ mod tests {
     }
 }
 
-/// A wheel / touchpad event as host/simhid's "wheel" takes it
+/// A wheel / touchpad event as host/indigohid's "wheel" takes it
 enum Wheel {
     /// notches (a discrete wheel's lines) or points; positive = the page scrolls down / right
     Scroll(bool, egui::Vec2),

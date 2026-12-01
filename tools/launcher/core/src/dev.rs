@@ -310,8 +310,9 @@ pub fn status() -> Status {
 
     // device installs and publishing (optional for x86Sim)
     let venv = home().join("pymobile3-venv/bin/python").exists();
-    // xtool keeps its sign-in in ~/.config/xtool/data (XTLAuthToken); older builds used ~/.local/share/xtool
-    let auth = xdg("XDG_CONFIG_HOME", ".config").join("xtool/data/XTLAuthToken").exists() || std::fs::read_dir(home().join(".local/share/xtool")).is_ok_and(|mut d| d.next().is_some());
+    // xtool reads its sign-in only from ~/.config/xtool/data/XTLAuthToken (it does not consult XDG_CONFIG_HOME);
+    // an older build's ~/.local/share/xtool is never read, so it does not count as signed in
+    let auth = home().join(".config/xtool/data/XTLAuthToken").exists();
     v.push(piece(
         "device",
         "Real devices",
@@ -670,6 +671,14 @@ pub fn run_installer(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: 
         rc = stream(c, say)?;
         if rc != 0 {
             say("xcresulttool: its setup failed (above); retry: x86sim dev setup sdk --xip <Xcode.xip>");
+        }
+    }
+    // Apple's simulator parts the phones run (SimulatorHID, CoreSimulatorBridge): needed, so a failure fails the step
+    if let Some(x) = xip.filter(|_| rc == 0) {
+        say("== xcode: Apple's simulator parts (extract-applesim.py)");
+        if let Err(e) = crate::applesim::extract(x, say) {
+            say(&format!("Apple's simulator parts: {e:#}"));
+            rc = 1;
         }
     }
     // the same Xcode's 3D device models (the iPhone Duo's, for the 3D phone): a failure here fails nothing else

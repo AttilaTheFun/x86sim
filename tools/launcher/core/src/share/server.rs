@@ -1280,7 +1280,7 @@ impl Input {
                 }
             }
             "crown" => self.hid.crown(f("d").clamp(-2000.0, 2000.0)),
-            // the mouse wheel / touchpad over the screen (host/simhid "wheel" makes the gesture): m 0 pixels, 1 a mouse
+            // the mouse wheel / touchpad over the screen (host/indigohid "wheel" makes the gesture): m 0 pixels, 1 a mouse
             // wheel's notches, 2 pages (app.js wheelOf), the deltas, the pointer (0..1) and the picture's size (w, h)
             "wheel" => {
                 if v["end"].as_bool() == Some(true) {

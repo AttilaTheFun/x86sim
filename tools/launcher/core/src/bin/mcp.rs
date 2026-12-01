@@ -314,7 +314,7 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     r
 }
 
-/// Issue #60: cli/libexec/jetsam.py spares the app that was in front when the device was last used: host/simhid marks
+/// Issue #60: cli/libexec/jetsam.py spares the app that was in front when the device was last used: host/indigohid marks
 /// it (<device>/data/tmp/x86sim-input's mtime) for touches, keys and buttons. These tools drive the app in front
 /// without simhid (in-app accessibility actions, simctl launches / URLs, page scripts, LLDB), so they mark it too.
 fn note_use(name: &str, a: &Value) {
@@ -481,7 +481,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             std::thread::sleep(std::time::Duration::from_millis(ms as u64 + 300));
             json!({"phone": inst.name, "hinge": inst.hinge(), "state": inst.hinge().map(x86sim_core::hid::hinge_state), "orientation": inst.orientation(), "screen": if inst.inner_active() { "inner" } else { "outer" }})
         }
-        // Inputs 2: the inputs Apple's simulator offers besides touches and keys (host/simhid)
+        // Inputs 2: the inputs Apple's simulator offers besides touches and keys (host/indigohid)
         "sim_button" => {
             let n = a["name"].as_str().unwrap_or("");
             anyhow::ensure!(!n.is_empty(), "name required");
