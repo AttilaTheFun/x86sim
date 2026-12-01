@@ -100,7 +100,7 @@ pub fn Versions() -> Element {
                                     if fetch.is_none() && !present { Badge { tone: "warning", if partial.is_some() { "Stopped" } else { "Files missing" } } }
                                     if present {
                                         Tip { text: "Get this version's apps ready ahead of time",
-                                            button { class: "btn outline sm", onclick: move |_| { let root = root.clone(); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": root})).await { Ok(_) => go("#/aot"), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "Pre-translate" }
+                                            button { class: "btn outline sm", onclick: move |_| { let root = root.clone(); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": root})).await { Ok(_) => go(crate::Route::Pretranslate {}), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "Pre-translate" }
                                         }
                                         Tip { text: "Delete this version (asks first)", button { class: "btn ghost sm", onclick: move |_| del.set(Some(r1.clone())), Icon { name: "trash" } "Delete" } }
                                     } else if fetch.is_none() {

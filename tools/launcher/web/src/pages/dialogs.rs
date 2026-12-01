@@ -63,7 +63,7 @@ fn AddDevice(onclose: EventHandler<()>) -> Element {
                     toast(format!("{} added", r["name"].as_str().unwrap_or("Device")));
                     h.reload();
                     onclose.call(());
-                    go(&format!("#/phone/{}", api::enc(r["id"].as_str().unwrap_or(""))));
+                    go(crate::Route::phone(r["id"].as_str().unwrap_or("")));
                 }
                 Err(e) => {
                     toast_err(e);
@@ -112,7 +112,7 @@ fn version_field(m: Option<Value>, pick: String, mut rt: Signal<String>, models:
     }
     let d = &m["download"];
     if d.is_null() {
-        return rsx! { div { class: "flex items-center gap-3 font-normal", span { class: "text-zinc-500 dark:text-zinc-400", "Not installed" } button { class: "btn outline sm", onclick: move |_| { let mut h = hub().dialog; h.set(None); go("#/versions"); }, "Versions" } } };
+        return rsx! { div { class: "flex items-center gap-3 font-normal", span { class: "text-zinc-500 dark:text-zinc-400", "Not installed" } button { class: "btn outline sm", onclick: move |_| { let mut h = hub().dialog; h.set(None); go(crate::Route::Versions {}); }, "Versions" } } };
     }
     let (build, label) = (d["build"].as_str().unwrap_or("").to_string(), d["label"].as_str().unwrap_or("").to_string());
     if let Some(f) = d["fetch"].as_object() {
@@ -190,8 +190,8 @@ fn Remove(phone: Phone, onclose: EventHandler<()>) -> Element {
                     toast(r["message"].as_str().unwrap_or("Removed").to_string());
                     h.reload();
                     onclose.call(());
-                    if h.route.peek().first().map(String::as_str) == Some("phone") {
-                        go("#/");
+                    if matches!(crate::current(), crate::Route::Phone { .. }) {
+                        go(crate::Route::Devices {});
                     }
                 }
                 Err(e) => {

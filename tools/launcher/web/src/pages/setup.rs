@@ -118,7 +118,7 @@ pub fn Setup() -> Element {
             Step { n: 5, title: "Your first device", done: devices > 0 }
             Section {
                 Row { icon: "smartphone", title: "Device", detail: if devices > 0 { format!("{} made", fmt::plural(devices, "device")) } else { "None yet".into() },
-                    trailing: (if devices > 0 { rsx! { button { class: "btn", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go("#/") } }); }, Icon { name: "check" } "Done" } } }
+                    trailing: (if devices > 0 { rsx! { button { class: "btn", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go(crate::Route::Devices {}) } }); }, Icon { name: "check" } "Done" } } }
                         else { rsx! { button { class: "btn", disabled: present.is_none() || !ready, onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" } } })
                 }
             }
@@ -136,7 +136,7 @@ pub fn Setup() -> Element {
                     }
                 }
             }
-            if devices == 0 { button { class: "btn ghost", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go("#/") } }); }, "Skip setup for now" } }
+            if devices == 0 { button { class: "btn ghost", onclick: move |_| { spawn(async move { if post("done", json!({})).await { go(crate::Route::Devices {}) } }); }, "Skip setup for now" } }
         }
     }
 }

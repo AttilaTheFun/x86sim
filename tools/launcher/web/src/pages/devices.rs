@@ -217,7 +217,7 @@ fn Actions(p: Phone) -> Element {
                     Icon { name: "ellipsis" }
                 }
                 div { id: "{menu}", class: "menu", popover: "auto",
-                    button { onclick: { let m = menu.clone(); move |_| { hide_menu(&m); go(&format!("#/phone/{}", api::enc(&p3.id))); } }, "Open" }
+                    button { onclick: { let m = menu.clone(); move |_| { hide_menu(&m); go(crate::Route::phone(&p3.id)); } }, "Open" }
                     if p.state == "running" { button { onclick: { let m = menu.clone(); move |_| { hide_menu(&m); spawn(power(p4.clone(), "restart")); } }, "Restart" } }
                     button { onclick: { let m = menu.clone(); let id = p.id.clone(); move |_| { hide_menu(&m); let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id)), &format!("x86sim-{id}"), "popup,width=520,height=980"); } }, "Open in own window" }
                     hr {}

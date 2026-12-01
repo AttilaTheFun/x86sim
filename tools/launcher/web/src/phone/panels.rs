@@ -1025,7 +1025,7 @@ fn Advanced(phone: Option<Phone>) -> Element {
                 div { class: "flex flex-col gap-1", for (k, val) in facts { KV { key: "{k}", k: k.clone(), v: val.as_str().map(String::from).unwrap_or(val.to_string()), tip: val.as_str().map(String::from).unwrap_or(val.to_string()), mono: true } } }
                 div { class: "flex flex-wrap gap-1.5",
                     Tip { text: "Open Pre-translate for this device's version and apps",
-                        button { class: "btn outline xs", onclick: move |_| { let (r, d) = (root.clone(), dir.clone()); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": r, "device": d})).await { Ok(_) => go("#/aot"), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "Pre-translate this version" }
+                        button { class: "btn outline xs", onclick: move |_| { let (r, d) = (root.clone(), dir.clone()); spawn(async move { match api::post("/api/hub/aot/select", json!({"root": r, "device": d})).await { Ok(_) => go(crate::Route::Pretranslate {}), Err(e) => toast_err(e) } }); }, Icon { name: "zap" } "Pre-translate this version" }
                     }
                     if phone.is_some() {
                         button { class: "btn outline xs", onclick: move |_| dialogs::open("rename", p1.clone()), "Rename…" }

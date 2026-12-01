@@ -93,7 +93,7 @@ pub fn Develop() -> Element {
                                 ("cocoapods", s) if s != "ok" => rsx! { Tip { text: "Ruby and CocoaPods · 70 MB", button { class: "btn sm", onclick: move |_| start("cocoapods".into(), json!({})), Icon { name: "download" } if s2 == "stale" { "Update" } else { "Install" } } } },
                                 ("swiftbuild", s) if s != "ok" => rsx! { Tip { text: "Swift Build for Xcode projects · 220 MB", button { class: "btn sm", onclick: move |_| start("swiftbuild".into(), json!({})), Icon { name: "download" } "Install" } } },
                                 (i, s) if s != "ok" && tools.iter().any(|t| t == i) => rsx! { button { class: "btn sm", onclick: move |_| start(i2.clone(), json!({})), Icon { name: "download" } "Install" } },
-                                ("device", s) if s != "ok" && fix.contains("account login") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go("#/settings"), Icon { name: "log-in" } "Sign in" } } },
+                                ("device", s) if s != "ok" && fix.contains("account login") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "Sign in" } } },
                                 ("packages", "missing") => { let f = fix.clone(); rsx! { Tip { text: fix.clone(), button { class: "btn outline sm", onclick: move |_| copy(f.clone()), Icon { name: "copy" } "Copy command" } } } }
                                 _ => rsx! {},
                             }
@@ -127,7 +127,7 @@ pub fn Develop() -> Element {
                             Row { icon: jicon, title, detail,
                                 trailing: rsx! {
                                     if busy { button { class: "btn outline sm", onclick: move |_| { spawn(async move { if let Err(e) = api::post("/api/hub/develop/cancel", json!({})).await { toast_err(e) } data.reload(); }); }, "Cancel" } }
-                                    if v["sign_in_expired"] == true { Tip { text: "Settings › Apple Account", button { class: "btn sm", onclick: move |_| go("#/settings"), Icon { name: "log-in" } "Sign in again" } } }
+                                    if v["sign_in_expired"] == true { Tip { text: "Settings › Apple Account", button { class: "btn sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "Sign in again" } } }
                                     button { class: "btn ghost xs", onclick: move |_| show_log.set(!show_log()), if show_log() { "Hide log" } else { "Show log" } }
                                 },
                                 below: rsx! {

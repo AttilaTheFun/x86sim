@@ -119,7 +119,7 @@ ok(await waitFor("!!document.querySelector('a.badge[href=\"#/settings\"]') && /\
 ok(!(await ev("!!document.querySelector('[data-pool-group]:not([data-pool-group=Offline]):not([data-pool-group=Standalone])')")), "Devices: no pool, no pool group");
 ok(await ev("!document.querySelector('[data-devgrid]') && !document.querySelector('[aria-label=\"View\"]') && !document.querySelector('canvas, img[src*=thumb]')"), "Devices: no cards, no grid / list toggle, no screen pictures");
 ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"Offline\"]'); return !!g && !!g.querySelector('[data-device=\"device-a64-logtest\"]') && g.innerText.includes('logtest'); })()"), "Devices: a device that is off is a row of the Offline group");
-ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 1')"), "…the type tabs count it");
+ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] [role=radio]')].some(b => b.querySelector('[aria-hidden]')?.textContent === '1' && b.textContent.startsWith('All'))"), "…the type tabs count it (a count beside the name)");
 ok(await ev("(() => { const f = document.querySelector('input[aria-label=\"Search devices\"]'), g = document.querySelector('[data-groups]'); return !!(f.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING); })()"), "…search, types and sort above the groups");
 // the row's menu: everything the card's menu had, and erase
 await ev("document.querySelector('[data-device=\"device-a64-logtest\"] button[aria-label=More]').click()");
@@ -159,7 +159,7 @@ const search = async (t) => ev(`(() => { const i = document.querySelector('input
 await search("zzzz");
 ok(await waitFor("!document.querySelector('[data-groups] [data-pool-group]') && !!document.querySelector('[data-empty]')"), "Search: nothing matches, no group, an empty state");
 ok(await ev("!/[a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,}/i.test(document.querySelector('[data-empty]').innerText)"), "…with no sentence");
-ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 0')"), "…and the type counts follow the search");
+ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] [role=radio]')].some(b => b.querySelector('[aria-hidden]')?.textContent === '0' && b.textContent.startsWith('All'))"), "…and the type counts follow the search");
 await search("logt");
 ok(await waitFor("!!document.querySelector('[data-pool-group=\"Offline\"] [data-device=\"device-a64-logtest\"]') && !document.querySelector('[data-pool-group=\"testpool\"]')"), "Search: a match keeps its group; a pool with no match is hidden");
 await search("");
