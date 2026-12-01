@@ -452,7 +452,7 @@ def url_part(s):
 
 # XCTIssue.type (XCTIssueType) as Xcode 27.2's report names it
 XCT_ISSUE_TYPES = {0: "Assertion Failure", 1: "Thrown Error", 2: "Uncaught Exception", 3: "Performance Regression",
-                   4: "System", 5: "Unmatched Expected Failure"}
+                   4: "System", 5: "Unmatched Expected Failure", 103: "UI Automation Failure"}   # (103: XCUIAutomation's)
 
 
 def issue_type(msg, f=None, swift=False):
