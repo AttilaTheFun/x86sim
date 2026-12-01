@@ -1059,7 +1059,7 @@ class Writer:
             if (m.get("location") or {}).get("path"):
                 lc = m["location"]
                 loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
-                        url=S(text_location(lc["path"], lc.get("line"), lc.get("column"))))
+                        url=S(text_location(lc["path"], lc.get("line"), lc.get("column"), lc.get("time"))))
             return O("ActivityLogMessage", type=S(m.get("type") or "notice"), title=S(m.get("title")),
                      shortTitle=S(m.get("shortTitle")), category=S(m.get("category")), location=loc,
                      annotations=[O("ActivityLogMessageAnnotation", title=S(a.get("title")))
@@ -1069,7 +1069,13 @@ class Writer:
             f = dict(domainType=S(n.get("domainType")), title=S(n.get("title")), startTime=T(n.get("startTime")),
                      duration=D(n.get("duration") or 0), result=S(n.get("result")),
                      subsections=[section(x) for x in n.get("subsections") or []],
-                     messages=[message(m) for m in n.get("messages") or []], attachments=[])
+                     messages=[message(m) for m in n.get("messages") or []],
+                     # (a task's metrics: Swift Build's, as Xcode keeps them, "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics")
+                     attachments=[O("ActivityLogSectionAttachment", identifier=S(x.get("uniformTypeIdentifier")),
+                                    majorVersion=V("UInt8", str(x.get("typeMajorVersion", 1))),
+                                    minorVersion=V("UInt8", str(x.get("typeMinorVersion", 0))),
+                                    data=V("Data", x.get("data") or ""))
+                                  for x in n.get("attachments") or []])
             c = n.get("commandInvocationDetails")
             if c and not top:
                 f.update(commandDetails=S(c.get("commandDetails")), emittedOutput=S(c.get("emittedOutput") or ""),
