@@ -774,6 +774,24 @@ def explicit_targets(a):
     return os.path.dirname(os.path.realpath(a["bundles"][0])), ts
 
 
+def spm_framework_paths(plat, given):
+    """the framework search paths Xcode gives a package's targets: <Platform>.platform/Developer/Library/Frameworks,
+    then <SDK>/Developer/Library/Frameworks of the SDK the darwin Swift SDK builds with (its swift-sdk.json)"""
+    pdir = find_platform(PLATFORMS[plat], given)
+    paths = [os.path.join(pdir, "Developer/Library/Frameworks")]
+    sdk = None
+    bundle = os.path.dirname(os.path.dirname(os.path.dirname(pdir)))   # <bundle>/Developer/Platforms/X.platform
+    try:
+        root = json.load(open(os.path.join(bundle, "swift-sdk.json")))["targetTriples"][TRIPLES[plat]]["sdkRootPath"]
+        sdk = os.path.join(bundle, root)
+    except (OSError, ValueError, KeyError):
+        sdks = sorted(glob.glob(os.path.join(pdir, "Developer/SDKs", PLATFORMS[plat] + "*.sdk")), key=len)
+        sdk = sdks[-1] if sdks else None   # (the versioned name, iPhoneSimulator27.2.sdk, over the plain link)
+    if sdk and os.path.isdir(os.path.join(sdk, "Developer/Library/Frameworks")):
+        paths.append(os.path.join(sdk, "Developer/Library/Frameworks"))
+    return paths
+
+
 def spm_targets(a, plat):
     """--spm DIR: build the package's tests for the simulator with the Swift SDK of `x86sim dev setup` (xtool's
     darwin SDK) and run the resulting logic bundle. SwiftPM writes the macOS bundle layout (Contents/MacOS) without an
@@ -784,11 +802,12 @@ def spm_targets(a, plat):
     a["spm_project"] = desc.get("name") or os.path.basename(d)   # the result bundle's project, as Xcode names it
     cmd = ["nice", "swift", "build", "--build-system", "native", "--build-tests", "--swift-sdk", "darwin",
            "--triple", triple, "--package-path", d, "-j", os.environ.get("X86SIM_BUILD_JOBS", "3")]
-    # SwiftPM on a Mac asks xcrun for the platform and gives every target its Developer/Library/Frameworks (XCTest,
-    # Testing's cross-import overlays such as _Testing_UIKit: the SDK's own Testing.framework names them, only the
-    # platform has them); on Linux it has no xcrun: the same search path here, to the compiler and the linker
-    fw = os.path.join(find_platform(PLATFORMS[plat], a.get("platform")), "Developer/Library/Frameworks")
-    cmd += ["-Xswiftc", "-F", "-Xswiftc", fw, "-Xlinker", "-F", "-Xlinker", fw]
+    # Xcode 27.2 (xcodebuild on a package) gives every target, to the compiler and the linker, the platform's
+    # Developer/Library/Frameworks (XCTest, Testing's cross-import overlays such as _Testing_UIKit: the SDK's own
+    # Testing.framework names them in Testing.swiftcrossimport, only the platform has them) and then the SDK's
+    # Developer/Library/Frameworks (StoreKitTest); SwiftPM on Linux has no xcrun to find them: the same paths here
+    for fw in spm_framework_paths(plat, a.get("platform")):
+        cmd += ["-Xswiftc", "-F", "-Xswiftc", fw, "-Xlinker", "-F", "-Xlinker", fw]
     if a["coverage"]:
         cmd.append("--enable-code-coverage")
     if plat == "xros":
