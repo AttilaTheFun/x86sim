@@ -34,7 +34,7 @@ pub fn FetchProgress(f: Fetch, oncancel: EventHandler<()>) -> Element {
     let frac = if f.phase == "downloading" { f.pct.map(|p| p / 100.0) } else { None };
     rsx! {
         div { class: "flex flex-col gap-1.5",
-            div { class: "flex items-center gap-2 text-xs text-muted-foreground",
+            div { class: "flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400",
                 span { class: "flex-1", "{line}" }
                 Tip { text: "Stop the download; what's downloaded is kept", button { class: "btn outline xs", onclick: move |_| oncancel.call(()), Icon { name: "x" } "Cancel" } }
             }
@@ -109,7 +109,7 @@ pub fn Versions() -> Element {
                                     }
                                 },
                                 below: (if let Some(f) = fetch { rsx! { FetchProgress { f, oncancel: move |_| { let b = b2.clone(); spawn(async move { cancel_fetch(b).await; data.reload(); }); } } } }
-                                    else if let (Some(p), false) = (partial, present) { rsx! { span { class: "text-xs text-muted-foreground", if let Some(t) = total { "{p / 1e9:.1} of {t:.1} GB" } else { "{fmt::gb(p)}" } } } }
+                                    else if let (Some(p), false) = (partial, present) { rsx! { span { class: "text-xs text-zinc-500 dark:text-zinc-400", if let Some(t) = total { "{p / 1e9:.1} of {t:.1} GB" } else { "{fmt::gb(p)}" } } } }
                                     else { rsx! {} })
                             }
                         }
@@ -118,11 +118,11 @@ pub fn Versions() -> Element {
             }
             Section { title: "Available from Apple",
                 actions: rsx! {
-                    Tip { text: notes.join("\n\n"), label { class: "flex items-center gap-2 text-xs text-muted-foreground", "Show betas" Switch { checked: betas(), label: "Show betas", onchange: move |b| betas.set(b) } } }
+                    Tip { text: notes.join("\n\n"), label { class: "flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400", "Show betas" Switch { checked: betas(), label: "Show betas", onchange: move |b| betas.set(b) } } }
                 },
                 if v.is_none() || cat.is_null() { div { class: "p-4", Busy { text: "Asking Apple…" } } }
-                else if cat["empty"] == true { div { class: "flex items-center gap-2 p-4 text-sm text-muted-foreground", Icon { name: "wifi-off", class: "size-4" } "Couldn't reach Apple" } }
-                else if cat["items"].as_array().is_none_or(|a| a.is_empty()) { div { class: "flex items-center gap-2 p-4 text-sm text-muted-foreground", Icon { name: "circle-check", class: "size-4 text-success" } "Nothing new" } }
+                else if cat["empty"] == true { div { class: "flex items-center gap-2 p-4 text-sm text-zinc-500 dark:text-zinc-400", Icon { name: "wifi-off", class: "size-4" } "Couldn't reach Apple" } }
+                else if cat["items"].as_array().is_none_or(|a| a.is_empty()) { div { class: "flex items-center gap-2 p-4 text-sm text-zinc-500 dark:text-zinc-400", Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } "Nothing new" } }
                 for c in cat["items"].as_array().cloned().unwrap_or_default() {
                     {
                         let need = c["need"].as_u64().unwrap_or(0) as usize;
@@ -141,7 +141,7 @@ pub fn Versions() -> Element {
                         }
                     }
                 }
-                if !betas() && cat["hidden_betas"].as_u64().unwrap_or(0) > 0 { div { class: "px-4 py-2.5 text-xs text-muted-foreground", "{fmt::plural(cat[\"hidden_betas\"].as_u64().unwrap_or(0) as usize, \"beta\")} hidden" } }
+                if !betas() && cat["hidden_betas"].as_u64().unwrap_or(0) > 0 { div { class: "px-4 py-2.5 text-xs text-zinc-500 dark:text-zinc-400", "{fmt::plural(cat[\"hidden_betas\"].as_u64().unwrap_or(0) as usize, \"beta\")} hidden" } }
             }
             if let Some(r) = del() { DeleteVersion { r, onclose: move |_| { del.set(None); data.reload(); } } }
             if let Some(r) = discard() {
@@ -208,9 +208,9 @@ fn DeleteVersion(r: Value, onclose: EventHandler<()>) -> Element {
             },
             div { class: "flex flex-col gap-2 pb-2 text-sm",
                 if p.is_none() { Busy { text: "Measuring…" } }
-                if !devices.is_empty() { Tip { text: "They can't start until it is downloaded again", span { class: "text-muted-foreground", "Used by {devices.join(\", \")}" } } }
+                if !devices.is_empty() { Tip { text: "They can't start until it is downloaded again", span { class: "text-zinc-500 dark:text-zinc-400", "Used by {devices.join(\", \")}" } } }
                 if let Some(b) = blocker {
-                    div { class: "flex items-center gap-2 text-xs text-warning-foreground",
+                    div { class: "flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400",
                         span { class: "flex-1", "{b}" }
                         if running > 0 {
                             button { class: "btn outline xs", onclick: move |_| { let b = b3.clone(); spawn(async move { match api::post("/api/hub/runtimes/stop-devices", json!({"build": b})).await { Ok(_) => toast("Stopping"), Err(e) => toast_err(e) } }); }, if running > 1 { "Stop them" } else { "Stop it" } }

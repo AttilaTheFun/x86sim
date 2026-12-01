@@ -40,27 +40,27 @@ pub fn Pretranslate() -> Element {
     let pstate = p["state"].as_str().unwrap_or("").to_string();
     let (done, ptotal) = (p["chunks_done"].as_u64().unwrap_or(0), p["chunks_total"].as_u64().unwrap_or(0));
     let (head, line, tone) = if building {
-        ("Pre-translating", if ptotal > 0 { format!("{done} of {ptotal} parts done") } else { "Getting ready…".into() }, "text-info")
+        ("Pre-translating", if ptotal > 0 { format!("{done} of {ptotal} parts done") } else { "Getting ready…".into() }, "text-blue-600 dark:text-blue-500")
     } else if s.is_some() && total == 0 {
-        ("Nothing to translate yet", "Start a device first".into(), "text-muted-foreground")
+        ("Nothing to translate yet", "Start a device first".into(), "text-zinc-500 dark:text-zinc-400")
     } else if s.is_some() && current && need == 0 {
-        ("Ready", format!("{total} parts"), "text-success")
+        ("Ready", format!("{total} parts"), "text-green-600 dark:text-green-500")
     } else if s.is_some() && need == 0 {
-        ("Almost ready", "Needs Finish".into(), "text-warning")
+        ("Almost ready", "Needs Finish".into(), "text-amber-500")
     } else if s.is_some() && !auto && present {
-        ("Out of date", format!("{need} of {total} parts to redo"), "text-warning")
+        ("Out of date", format!("{need} of {total} parts to redo"), "text-amber-500")
     } else if s.is_some() && !auto {
-        ("Not translated", format!("{total} parts to translate"), "text-muted-foreground")
+        ("Not translated", format!("{total} parts to translate"), "text-zinc-500 dark:text-zinc-400")
     } else if s.is_some() && paused {
-        ("Paused", if present { format!("{need} of {total} parts to redo") } else { format!("{total} parts to translate") }, "text-warning")
+        ("Paused", if present { format!("{need} of {total} parts to redo") } else { format!("{total} parts to translate") }, "text-amber-500")
     } else if s.is_some() && present {
-        ("Update queued", format!("{need} of {total} parts to redo"), "text-muted-foreground")
+        ("Update queued", format!("{need} of {total} parts to redo"), "text-zinc-500 dark:text-zinc-400")
     } else if s.is_some() {
-        ("Queued", format!("{total} parts to translate"), "text-muted-foreground")
+        ("Queued", format!("{total} parts to translate"), "text-zinc-500 dark:text-zinc-400")
     } else if st["error"].is_string() {
-        ("Couldn't check", String::new(), "text-destructive")
+        ("Couldn't check", String::new(), "text-red-600 dark:text-red-500")
     } else {
-        ("Checking…", String::new(), "text-muted-foreground")
+        ("Checking…", String::new(), "text-zinc-500 dark:text-zinc-400")
     };
     let empty = s.is_some() && total == 0;
     let resumable = pstate == "cancelled" || pstate == "error";
@@ -107,15 +107,15 @@ pub fn Pretranslate() -> Element {
             PageHeader { title: "Pre-translate" }
             div { class: "mb-4 flex flex-wrap items-center gap-2",
                 Tip { text: "Version to pre-translate", Pick { items: vitems, value: root.clone(), disabled: building, label: "Version", class: "min-w-56", onchange: move |r| post("select", json!({"root": r})) } }
-                span { class: "ms-2 text-sm text-muted-foreground", "Apps from" }
+                span { class: "ms-2 text-sm text-zinc-500 dark:text-zinc-400", "Apps from" }
                 Tip { text: "Which device's apps and feature choices to follow", Pick { items: ditems, value: device.clone(), label: "Apps from", class: "min-w-44", onchange: move |d| post("select", json!({"root": r2.clone(), "device": d})) } }
             }
             section { class: "card mb-3 p-4",
                 div { class: "flex flex-wrap items-center gap-3",
-                    div { class: "grid size-9 place-items-center rounded-lg border bg-muted", Icon { name: "zap", class: "size-4 {tone}" } }
+                    div { class: "grid size-9 place-items-center rounded-lg border bg-zinc-100 dark:bg-zinc-800", Icon { name: "zap", class: "size-4 {tone}" } }
                     div { class: "min-w-0 flex-1",
                         div { class: "text-sm font-semibold", "{head}" }
-                        if !line.is_empty() { div { class: "text-xs text-muted-foreground", "{line}" } }
+                        if !line.is_empty() { div { class: "text-xs text-zinc-500 dark:text-zinc-400", "{line}" } }
                     }
                     if v["checking"] == true { Busy {} } else { Tip { text: "Check again", button { class: "btn ghost icon-sm", "aria-label": "Check again", onclick: move |_| post("refresh", json!({})), Icon { name: "refresh-cw" } } } }
                     if building {
@@ -128,7 +128,7 @@ pub fn Pretranslate() -> Element {
                     }
                 }
                 if confirm() && !building {
-                    div { class: "mt-3 flex flex-wrap items-center gap-2 rounded-lg border bg-muted p-2.5 text-sm",
+                    div { class: "mt-3 flex flex-wrap items-center gap-2 rounded-lg border bg-zinc-100 dark:bg-zinc-800 p-2.5 text-sm",
                         Tip { text: format!("Takes a while on {ncores} cores"), class: "flex-1", "Redo all {total} parts?" }
                         button { class: "btn ghost sm", onclick: move |_| confirm.set(false), "Cancel" }
                         Tip { text: "Start over now", button { class: "btn sm", onclick: move |_| { confirm.set(false); post("start", json!({"full": true})); }, "Redo all" } }
@@ -136,8 +136,8 @@ pub fn Pretranslate() -> Element {
                 }
                 if !message.is_empty() { div { class: "mt-2", ErrorLine { text: message } } }
                 if !building && pstate == "done" {
-                    div { class: "mt-3 flex items-center gap-2 border-t pt-3 text-xs text-muted-foreground",
-                        Icon { name: "circle-check", class: "size-4 text-success" }
+                    div { class: "mt-3 flex items-center gap-2 border-t pt-3 text-xs text-zinc-500 dark:text-zinc-400",
+                        Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" }
                         Tip { text: pmsg.clone(), class: "flex-1", "{last_run}" }
                         span { "{fmt::ago(updated)}" }
                     }
@@ -145,23 +145,23 @@ pub fn Pretranslate() -> Element {
                     div { class: "mt-4 flex flex-col gap-2",
                         div { class: "flex items-baseline gap-3",
                             span { class: "text-lg font-semibold tabular-nums", "{(frac * 100.0).round()}%" }
-                            span { class: "flex-1 text-xs text-muted-foreground", match pstate.as_str() { "planning" => "Looking at what changed…".to_string(), "assembling" => "Putting it together…".to_string(), _ => format!("{done} of {ptotal} parts") } }
+                            span { class: "flex-1 text-xs text-zinc-500 dark:text-zinc-400", match pstate.as_str() { "planning" => "Looking at what changed…".to_string(), "assembling" => "Putting it together…".to_string(), _ => format!("{done} of {ptotal} parts") } }
                             Tip { text: if building { String::new() } else { pmsg.clone() },
-                                span { class: "text-xs text-muted-foreground",
+                                span { class: "text-xs text-zinc-500 dark:text-zinc-400",
                                     if building { if let Some(e) = eta { "about {fmt::secs(e)} left" } else { "{fmt::secs(elapsed)} so far" } }
                                     else if pstate == "cancelled" { "Stopped {fmt::ago(updated)}" } else { "Failed {fmt::ago(updated)}" }
                                 }
                             }
                         }
                         Bar { value: Some(frac) }
-                        if building && !current_parts.is_empty() { Tip { text: current_parts.join("\n"), class: "truncate text-xs text-muted-foreground", "Working on {current_parts.iter().map(|c| c.rsplit('/').next().unwrap_or(c)).collect::<Vec<_>>().join(\", \")}" } }
+                        if building && !current_parts.is_empty() { Tip { text: current_parts.join("\n"), class: "truncate text-xs text-zinc-500 dark:text-zinc-400", "Working on {current_parts.iter().map(|c| c.rsplit('/').next().unwrap_or(c)).collect::<Vec<_>>().join(\", \")}" } }
                         if !building && pstate == "error" && !pmsg.is_empty() { ErrorLine { text: pmsg.clone() } }
                     }
                 }
             }
             if let Some(e) = st["error"].as_str() { Section { div { class: "p-4", ErrorLine { text: e.to_string() } } } }
             else if total > 0 {
-                Tip { text: if n("dropped") > 0 { format!("{} more parts get ready on first use", n("dropped")) } else { String::new() }, class: "mb-6 block text-xs text-muted-foreground", "{fmt::mem(s.as_ref().and_then(|s| s[\"translated_mb\"].as_f64()).unwrap_or(0.0))} translated" }
+                Tip { text: if n("dropped") > 0 { format!("{} more parts get ready on first use", n("dropped")) } else { String::new() }, class: "mb-6 block text-xs text-zinc-500 dark:text-zinc-400", "{fmt::mem(s.as_ref().and_then(|s| s[\"translated_mb\"].as_f64()).unwrap_or(0.0))} translated" }
             }
             Section { title: "Options",
                 FormRow { label: "How much", tip: "Common and More follow what devices use; Everything covers it all",
@@ -182,21 +182,21 @@ pub fn Pretranslate() -> Element {
                 Section { title: "Parts",
                     actions: rsx! {
                         div { class: "flex flex-wrap items-center gap-3",
-                            label { class: "flex items-center gap-2 text-xs text-muted-foreground", "Only what needs work" Switch { checked: attention(), label: "Only what needs work", onchange: move |b| attention.set(b) } }
+                            label { class: "flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400", "Only what needs work" Switch { checked: attention(), label: "Only what needs work", onchange: move |b| attention.set(b) } }
                             div { class: "relative w-52",
-                                Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" }
+                                Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" }
                                 input { class: "input sm ps-7", placeholder: "Search", value: "{q}", oninput: move |e| q.set(e.value()) }
                             }
                         }
                     },
                     if chunks.is_empty() {
-                        div { class: "flex items-center gap-2 p-4 text-sm text-muted-foreground",
-                            if attention() && q().is_empty() { Icon { name: "circle-check", class: "size-4 text-success" } "Everything is ready" } else { "Nothing matches" }
+                        div { class: "flex items-center gap-2 p-4 text-sm text-zinc-500 dark:text-zinc-400",
+                            if attention() && q().is_empty() { Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } "Everything is ready" } else { "Nothing matches" }
                         }
                     } else {
                         div { class: "max-h-[60vh] overflow-y-auto",
                             table { class: "w-full text-xs",
-                                thead { class: "sticky top-0 bg-card text-muted-foreground", tr { th { class: "px-4 py-2 text-left font-medium", "status" } th { class: "py-2 text-left font-medium", "name" } th { class: "py-2 pe-4 text-right font-medium", "size" } th { class: "hidden py-2 text-left font-medium sm:table-cell", "note" } } }
+                                thead { class: "sticky top-0 bg-white dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400", tr { th { class: "px-4 py-2 text-left font-medium", "status" } th { class: "py-2 text-left font-medium", "name" } th { class: "py-2 pe-4 text-right font-medium", "size" } th { class: "hidden py-2 text-left font-medium sm:table-cell", "note" } } }
                                 tbody {
                                     for c in chunks.into_iter().take(400) {
                                         {
@@ -204,11 +204,11 @@ pub fn Pretranslate() -> Element {
                                             let name = c["name"].as_str().unwrap_or("").to_string();
                                             let reasons: Vec<String> = c["reasons"].as_array().cloned().unwrap_or_default().iter().filter_map(|r| r.as_str().map(String::from)).collect();
                                             rsx! {
-                                                tr { key: "{name}", class: "border-t hover:bg-accent/40", title: "{name}\n{reasons.join(\"\\n\")}",
+                                                tr { key: "{name}", class: "border-t hover:bg-zinc-100/40 dark:hover:bg-zinc-800/40", title: "{name}\n{reasons.join(\"\\n\")}",
                                                     td { class: "px-4 py-1.5 whitespace-nowrap", span { class: "inline-flex items-center gap-1.5", Dot { state: stt } "{t}" } }
                                                     td { class: "max-w-64 truncate py-1.5 font-medium", "{name.rsplit('/').next().unwrap_or(&name)}" }
                                                     td { class: "py-1.5 pe-4 text-right tabular-nums", "{c[\"slot_mb\"].as_f64().unwrap_or(0.0):.1} MB" }
-                                                    td { class: "hidden max-w-80 truncate py-1.5 pe-4 text-muted-foreground sm:table-cell", "{reasons.join(\"; \")}" }
+                                                    td { class: "hidden max-w-80 truncate py-1.5 pe-4 text-zinc-500 dark:text-zinc-400 sm:table-cell", "{reasons.join(\"; \")}" }
                                                 }
                                             }
                                         }

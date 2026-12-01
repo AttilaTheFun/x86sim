@@ -14,8 +14,8 @@ use serde_json::{json, Value};
 fn Step(n: u32, #[props(into)] title: String, done: bool) -> Element {
     rsx! {
         div { class: "mb-2 flex items-center gap-2 text-sm font-medium",
-            if done { Icon { name: "circle-check", class: "size-4 text-success" } } else { Icon { name: "circle", class: "size-4 text-muted-foreground" } }
-            span { class: "text-muted-foreground", "{n}." }
+            if done { Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } } else { Icon { name: "circle", class: "size-4 text-zinc-500 dark:text-zinc-400" } }
+            span { class: "text-zinc-500 dark:text-zinc-400", "{n}." }
             "{title}"
         }
     }
@@ -87,7 +87,7 @@ pub fn Setup() -> Element {
                     trailing: (if d["installing"] == true { rsx! { Busy { text: "Installing…" } } } else if d["can_install"] == true && !ready { rsx! {
                         Tip { text: "Asks for your password once (pkexec)", button { class: "btn", disabled: !local, onclick: move |_| { spawn(async move { post("darling", json!({})).await; }); }, Icon { name: "lock-keyhole" } if d["outdated"] == true { "Update" } else { "Install" } } }
                     } } else { rsx! {} }),
-                    below: (if d["installing"] == true { rsx! { span { class: "text-xs text-muted-foreground", "{d[\"line\"].as_str().unwrap_or(\"\")}" } } }
+                    below: (if d["installing"] == true { rsx! { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{d[\"line\"].as_str().unwrap_or(\"\")}" } } }
                         else if let Some(e) = d["error"].as_str() { rsx! { ErrorLine { text: format!("Didn't install: {e}") } } } else { rsx! {} })
                 }
             }

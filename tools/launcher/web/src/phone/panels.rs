@@ -20,7 +20,7 @@ fn detail_ctx() -> Signal<Value> {
 
 #[component]
 fn Field(#[props(into)] label: String, #[props(default, into)] tip: String, children: Element) -> Element {
-    rsx! { div { class: "flex flex-col gap-1.5", Tip { text: tip, class: "self-start text-xs font-medium text-muted-foreground", "{label}" } {children} } }
+    rsx! { div { class: "flex flex-col gap-1.5", Tip { text: tip, class: "self-start text-xs font-medium text-zinc-500 dark:text-zinc-400", "{label}" } {children} } }
 }
 
 #[component]
@@ -32,7 +32,7 @@ fn SwRow(#[props(into)] label: String, #[props(default, into)] tip: String, chil
 fn RestartBanner() -> Element {
     let v = view();
     rsx! {
-        div { class: "flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/8 px-3 py-2 text-sm",
+        div { class: "flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/8 px-3 py-2 text-sm",
             span { class: "flex-1", "Restart to apply" }
             button { class: "btn outline xs", onclick: move |_| { let id = v.id.peek().clone(); spawn(async move { match api::post(&api::phone_path(&id, "restart"), json!({})).await { Ok(_) => toast("Restarting…"), Err(e) => toast_err(e) } hub().reload(); }); }, "Restart now" }
         }
@@ -88,7 +88,7 @@ fn Overview() -> Element {
     let d = detail_ctx()();
     let on = !d.is_null() && d["phase"] != "Off";
     let g = if on && d["gpu"].is_object() { Some(d["gpu"].clone()) } else { None };
-    let tile = |l: &str, v: String| rsx! { div { class: "rounded-lg border bg-card px-3 py-2", div { class: "text-[11px] text-muted-foreground", "{l}" } div { class: "text-sm font-semibold tabular-nums", "{v}" } } };
+    let tile = |l: &str, v: String| rsx! { div { class: "rounded-lg border bg-white dark:bg-zinc-900 px-3 py-2", div { class: "text-[11px] text-zinc-500 dark:text-zinc-400", "{l}" } div { class: "text-sm font-semibold tabular-nums", "{v}" } } };
     let mem = if on && d["memory_mb"].as_f64().unwrap_or(0.0) > 0.0 { fmt::mem(d["memory_mb"].as_f64().unwrap_or(0.0)) } else { "–".into() };
     let cpu = if on { d["cpu_pct"].as_f64().map(|c| format!("{}%", c.round())).unwrap_or("–".into()) } else { "–".into() };
     let up = if on { fmt::up(d["uptime_s"].as_f64()) } else { "–".into() };
@@ -97,7 +97,7 @@ fn Overview() -> Element {
         div { class: "flex flex-col gap-2 border-b p-4",
             div { class: "grid grid-cols-3 gap-2", {tile("Memory", mem)} {tile("CPU", cpu)} {tile("Up for", up)} }
             if let Some(g) = g.clone() {
-                Tip { text: format!("{}mtlvk runs every Metal call on Vulkan. It is not in this device's memory.", g["name"].as_str().map(|n| format!("{n}{}\n", g["driver"].as_str().map(|d| format!(" · {d}")).unwrap_or_default())).unwrap_or_default()), class: "self-start text-xs text-muted-foreground",
+                Tip { text: format!("{}mtlvk runs every Metal call on Vulkan. It is not in this device's memory.", g["name"].as_str().map(|n| format!("{n}{}\n", g["driver"].as_str().map(|d| format!(" · {d}")).unwrap_or_default())).unwrap_or_default()), class: "self-start text-xs text-zinc-500 dark:text-zinc-400",
                     "{gline}"
                 }
             }
@@ -108,7 +108,7 @@ fn Overview() -> Element {
                     let copying = b["copying"] == true;
                     let (sh, ud) = (b["shared"].as_u64().unwrap_or(0), b["udmabuf"].as_u64().unwrap_or(0));
                     let word = if copying { if sh + ud > 0 { "Partly copied" } else { "Copied" } } else if ud > 0 { "Shared · udmabuf" } else { "Shared" };
-                    let bc = if copying { "text-warning-foreground" } else { "" }.to_string();
+                    let bc = if copying { "text-amber-700 dark:text-amber-400" } else { "" }.to_string();
                     rsx! { KV { k: "Buffers", v: word, class: bc, tip: format!("{} · shared {sh} · udmabuf {ud} · copied {}", b["summary"].as_str().unwrap_or(""), b["copied"]) } }
                 }
             }
@@ -161,7 +161,7 @@ pub fn HingePanel() -> Element {
                 Range { class: "flex-1", min: 0.0, max: 180.0, value: c, label: "Hinge angle",
                     oninput: move |d: f64| { cur.set(d); let now = js_sys::Date::now(); if now - *sent_at.peek() >= 40.0 { sent_at.set(now); if let Some(e) = v.engine.peek().clone() { e.act1("hinge", d.into()) } } },
                     onchange: move |d: f64| { sent_at.set(js_sys::Date::now()); if let Some(e) = v.engine.peek().clone() { e.act1("hinge", d.into()) } } }
-                Tip { text: "85°: the inner screen takes over above this, the outer one below", class: "w-28 text-xs text-muted-foreground tabular-nums", "{c.round()}° · {word}" }
+                Tip { text: "85°: the inner screen takes over above this, the outer one below", class: "w-28 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{c.round()}° · {word}" }
             }
             div { class: "flex flex-wrap gap-1.5",
                 for ps in poses {
@@ -213,7 +213,7 @@ fn PairFold(phone: Phone) -> Element {
                     let (i1, i2, i3) = (pr.id.clone(), pr.id.clone(), pr.id.clone());
                     rsx! {
                         div { key: "{pr.id}", class: "flex flex-wrap items-center gap-2 text-sm",
-                            if let Some(peer) = pr.peer.clone() { a { href: "#/phone/{api::enc(&peer)}", class: "min-w-0 flex-1 truncate font-medium hover:underline", title: "{pr.id}", "{pr.peer_name}" } } else { span { class: "flex-1 text-muted-foreground", "{pr.peer_name}" } }
+                            if let Some(peer) = pr.peer.clone() { a { href: "#/phone/{api::enc(&peer)}", class: "min-w-0 flex-1 truncate font-medium hover:underline", title: "{pr.id}", "{pr.peer_name}" } } else { span { class: "flex-1 text-zinc-500 dark:text-zinc-400", "{pr.peer_name}" } }
                             Badge { tone: if pr.active { "success" } else { "secondary" }, tip: if pr.active { "The iPhone's active pair" } else { "Not the iPhone's active pair" }, if pr.active { "Active" } else { "Inactive" } }
                             if !pr.active { button { class: "btn outline xs", onclick: move |_| a("pair_activate", json!({"pair": i1})), "Make active" } }
                             Tip { text: "Start and stop both devices together", label { class: "flex items-center gap-1.5 text-xs", input { class: "check", r#type: "checkbox", checked: pr.together, onchange: move |e| b("pair_set", json!({"pair": i2, "together": e.checked()})) } "Together" } }
@@ -266,14 +266,14 @@ fn Features() -> Element {
                             rsx! {
                                 div { key: "{fid}", class: "flex items-center gap-2 py-0.5",
                                     Tip { text: tip, class: "flex-1 truncate text-sm", "{x[\"title\"].as_str().unwrap_or(\"\")}" }
-                                    if cost > 0.0 { span { class: "text-xs text-muted-foreground tabular-nums", "{cost} MB" } }
+                                    if cost > 0.0 { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{cost} MB" } }
                                     Switch { checked: x["enabled"] == true, label: x["title"].as_str().unwrap_or("").to_string(), onchange: move |on: bool| set(json!({"id": fid.clone(), "on": on})) }
                                 }
                             }
                         }
                     }
                 }
-                if saving > 0.0 { span { class: "text-xs text-muted-foreground", "Saving {saving} MB" } }
+                if saving > 0.0 { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "Saving {saving} MB" } }
                 if fv["needs_restart"] == true && fv["running"] == true { RestartBanner {} }
             }
         }
@@ -384,17 +384,17 @@ fn LogsBody() -> Element {
             Tip { text: "Save the lines shown as a text file", button { class: "btn outline xs", onclick: move |_| { let name = v.hello.peek()["name"].as_str().unwrap_or("device").to_string(); api::save_text(&format!("x86Sim logs {name} {}.txt", fmt::stamp()), &(t2() + "\n")); }, "Save" } }
             Tip { text: "Clear the lines shown here (the log files stay)", button { class: "btn outline xs", onclick: move |_| { lines.set(vec![]); msg.set("Nothing new yet".into()); }, "Clear" } }
         }
-        div { id: "dv-logbox", role: "log", class: "h-72 overflow-auto rounded-lg border bg-muted/40 p-2 font-mono text-[11px] leading-snug",
-            if lines.read().is_empty() { div { class: "text-muted-foreground", "{msg}" } }
+        div { id: "dv-logbox", role: "log", class: "h-72 overflow-auto rounded-lg border bg-zinc-100/40 dark:bg-zinc-800/40 p-2 font-mono text-[11px] leading-snug",
+            if lines.read().is_empty() { div { class: "text-zinc-500 dark:text-zinc-400", "{msg}" } }
             for l in lines.read().iter() {
                 {
                     let t = l["text"].as_str().unwrap_or("").to_string();
                     let low = t.to_lowercase();
-                    let c = if ["error", "fail", "crash"].iter().any(|w| low.contains(w)) { "text-destructive-foreground" } else if low.contains("warn") { "text-warning-foreground" } else { "" };
+                    let c = if ["error", "fail", "crash"].iter().any(|w| low.contains(w)) { "text-red-700 dark:text-red-400" } else if low.contains("warn") { "text-amber-700 dark:text-amber-400" } else { "" };
                     rsx! {
                         div { key: "{l[\"n\"]}", class: "flex gap-2", title: "{l[\"source\"].as_str().unwrap_or(\"\")} · {l[\"group\"].as_str().unwrap_or(\"\")}",
-                            span { class: "shrink-0 text-muted-foreground", "{l[\"time\"].as_str().unwrap_or(\"\")}" }
-                            span { class: "shrink-0 text-info-foreground", "{l[\"source\"].as_str().unwrap_or(\"\")}" }
+                            span { class: "shrink-0 text-zinc-500 dark:text-zinc-400", "{l[\"time\"].as_str().unwrap_or(\"\")}" }
+                            span { class: "shrink-0 text-blue-700 dark:text-blue-400", "{l[\"source\"].as_str().unwrap_or(\"\")}" }
                             span { class: "min-w-0 break-words {c}", "{t}" }
                         }
                     }
@@ -473,7 +473,7 @@ fn NetBody() -> Element {
     let kv = |o: &Value| o.as_object().map(|o| o.iter().map(|(k, v)| format!("{k}: {}", v.as_str().map(String::from).unwrap_or(v.to_string()))).collect::<Vec<_>>().join("\n")).filter(|s| !s.is_empty()).unwrap_or("–".into());
     let body_of = |b: &Value, b64: bool, size: &Value, trunc: bool| match b.as_str() { None => if size.as_u64().unwrap_or(0) > 0 { format!("{size} bytes (not kept)") } else { "–".into() }, Some(s) if b64 => format!("({size} bytes, base64{})\n{}", if trunc { ", cut" } else { "" }, &s[..s.len().min(4000)]), Some(s) => format!("{s}{}", if trunc { "\n… (cut)" } else { "" }) };
     let timing = ["dns", "connect", "tls", "send", "wait", "receive", "first_byte", "total"].iter().filter_map(|k| r["timing"][k].as_f64().map(|v| format!("{k} {v}"))).collect::<Vec<_>>().join("  ");
-    let pre = "max-h-40 overflow-auto rounded bg-muted p-2 text-[11px] whitespace-pre-wrap";
+    let pre = "max-h-40 overflow-auto rounded bg-zinc-100 dark:bg-zinc-800 p-2 text-[11px] whitespace-pre-wrap";
     let mut app_items = vec![PickItem::new("", "All apps")];
     app_items.extend(m["apps"].as_array().cloned().unwrap_or_default().iter().filter_map(|a| a.as_str()).map(|a| PickItem { value: a.into(), label: name_of(a), title: a.into(), ..Default::default() }));
     let rhead = format!("{} {}", r["method"].as_str().or(r["proto"].as_str()).unwrap_or(""), r["url"].as_str().map(String::from).unwrap_or_else(|| format!("{}:{}", r["host"].as_str().unwrap_or(""), r["port"])));
@@ -502,7 +502,7 @@ fn NetBody() -> Element {
             Tip { text: "Empty the recorded requests", button { class: "btn outline xs", onclick: move |_| { spawn(async move { match api::post(&format!("{}clear", base()), if app.peek().is_empty() { json!({}) } else { json!({"app": app.peek().clone()}) }).await { Ok(_) => { *gen.write() += 1; entries.set(vec![]); } Err(e) => toast_err(e) } }); }, "Clear" } }
         }
         div { role: "list", class: "max-h-72 overflow-auto rounded-lg border font-mono text-[11px]",
-            if entries.read().is_empty() { div { class: "p-2 text-muted-foreground", if filter().is_empty() && app().is_empty() { "No requests yet" } else { "Nothing matches" } } }
+            if entries.read().is_empty() { div { class: "p-2 text-zinc-500 dark:text-zinc-400", if filter().is_empty() && app().is_empty() { "No requests yet" } else { "Nothing matches" } } }
             for e in entries.read().iter().cloned() {
                 {
                     let id = e["id"].as_str().map(String::from).unwrap_or(e["id"].to_string());
@@ -510,19 +510,19 @@ fn NetBody() -> Element {
                     let status = e["status"].as_u64();
                     let st = if pending { "…".to_string() } else if let Some(s) = status { s.to_string() } else if e["kind"] == "conn" { "conn".into() } else { "ERR".into() };
                     let bad = !pending && (status.unwrap_or(0) >= 400 || (status.is_none() && e["kind"] != "conn"));
-                    let sc = if bad { "text-destructive-foreground" } else if status.unwrap_or(0) >= 300 { "text-warning-foreground" } else { "" };
+                    let sc = if bad { "text-red-700 dark:text-red-400" } else if status.unwrap_or(0) >= 300 { "text-amber-700 dark:text-amber-400" } else { "" };
                     let on = sel() == Some(id.clone());
                     let mock = e["mock"].as_str().map(|m| format!("[{m}] ")).unwrap_or_default();
                     let dur = e["duration_ms"].as_f64().map(|d| format!("{} ms", d.round())).unwrap_or_default();
                     let i2 = id.clone();
                     let mut sh = show.clone();
                     rsx! {
-                        div { key: "{id}", role: "listitem", title: "{e[\"line\"].as_str().unwrap_or(\"\")}", class: if on { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 bg-accent px-2 py-1" } else { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 px-2 py-1 hover:bg-accent" },
+                        div { key: "{id}", role: "listitem", title: "{e[\"line\"].as_str().unwrap_or(\"\")}", class: if on { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 bg-zinc-100 dark:bg-zinc-800 px-2 py-1" } else { "grid cursor-pointer grid-cols-[2.5rem_3rem_1fr_3.5rem] gap-2 px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800" },
                             onclick: move |_| sh(i2.clone()),
                             span { class: sc, "{st}" }
                             span { "{e[\"method\"].as_str().unwrap_or(\"\")}" }
                             span { class: "truncate", "{mock}{e[\"url\"].as_str().unwrap_or(\"\")}" }
-                            span { class: "text-right text-muted-foreground", "{dur}" }
+                            span { class: "text-right text-zinc-500 dark:text-zinc-400", "{dur}" }
                         }
                     }
                 }
@@ -532,7 +532,7 @@ fn NetBody() -> Element {
             div { class: "flex flex-col gap-1.5 text-xs",
                 div { class: "font-medium break-all", "{rhead}" }
                 if r["kind"] != "conn" { div { class: "flex gap-1.5", button { class: "btn outline xs", onclick: move |_| copy(u1.clone()), "Copy URL" } button { class: "btn outline xs", onclick: move |_| copy(c1.clone()), "Copy as curl" } } }
-                div { class: "text-muted-foreground", "{rmeta}" }
+                div { class: "text-zinc-500 dark:text-zinc-400", "{rmeta}" }
                 span { class: "font-medium", "Timing (ms)" }
                 pre { class: pre, if timing.is_empty() { "{dur_line}" } else { "{timing}" } }
                 if r["kind"] == "conn" {
@@ -546,7 +546,7 @@ fn NetBody() -> Element {
                 }
             }
         }
-        if m["mocks"].as_array().is_some_and(|a| !a.is_empty()) { span { class: "text-xs text-muted-foreground", "Mocks: {mocks_line}" } }
+        if m["mocks"].as_array().is_some_and(|a| !a.is_empty()) { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "Mocks: {mocks_line}" } }
     }
 }
 
@@ -686,14 +686,14 @@ fn AxPanel() -> Element {
             Tip { text: "Draw every element's frame", label { class: "flex items-center gap-1.5 text-xs", input { class: "check", r#type: "checkbox", checked: all(), onchange: move |e| { all.set(e.checked()); if e.checked() && !on() { on.set(true) } } } "All frames" } }
             if control { Tip { text: "Also checks the largest text size; the device's changes for a few seconds", label { class: "flex items-center gap-1.5 text-xs", input { class: "check", r#type: "checkbox", checked: dyn_type(), onchange: move |e| dyn_type.set(e.checked()) } "Dynamic Type" } } }
         }
-        if !status().is_empty() { span { class: "text-xs text-muted-foreground", "{status}" } }
-        if on() && sel().is_none() { Tip { text: if is_xr { "Pick one from the list; frames are in window points" } else { "Point at one on the screen" }, class: "self-start text-xs text-muted-foreground", "Nothing selected" } }
+        if !status().is_empty() { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{status}" } }
+        if on() && sel().is_none() { Tip { text: if is_xr { "Pick one from the list; frames are in window points" } else { "Point at one on the screen" }, class: "self-start text-xs text-zinc-500 dark:text-zinc-400", "Nothing selected" } }
         if let Some(s) = sel() {
             div { class: "flex flex-col gap-2",
                 div { class: "flex items-center gap-2 text-sm", b { class: "truncate", if s["label"].as_str().is_some_and(|l| !l.is_empty()) { "{s[\"label\"].as_str().unwrap_or(\"\")}" } else { "(no label)" } } Badge { tone: "outline", "{s[\"role\"].as_str().unwrap_or(\"\")}" } }
                 table { class: "text-xs", tbody {
                     for p in s["properties"].as_array().cloned().unwrap_or_default() {
-                        tr { th { class: "pe-3 text-left align-top font-normal whitespace-nowrap text-muted-foreground", "{p[0].as_str().unwrap_or(\"\")}" } td { class: "break-all", "{p[1].as_str().unwrap_or(\"\")}" } }
+                        tr { th { class: "pe-3 text-left align-top font-normal whitespace-nowrap text-zinc-500 dark:text-zinc-400", "{p[0].as_str().unwrap_or(\"\")}" } td { class: "break-all", "{p[1].as_str().unwrap_or(\"\")}" } }
                     }
                 } }
                 if control {
@@ -716,7 +716,7 @@ fn AxPanel() -> Element {
         if on() && is_xr {
             div { class: "max-h-56 overflow-auto rounded border text-xs",
                 for e in tree.read()["elements"].as_array().cloned().unwrap_or_default().into_iter().filter(|e| e["role"] != "webview").take(300) {
-                    { let e2 = e.clone(); let on_ = sel().as_ref().is_some_and(|s| s["ref"] == e["ref"]); rsx! { div { key: "{e[\"ref\"]}", class: if on_ { "cursor-pointer bg-accent px-2 py-1" } else { "cursor-pointer px-2 py-1 hover:bg-accent" }, onclick: move |_| sel.set(Some(e2.clone())), code { "@{e[\"ref\"].as_str().unwrap_or(\"\")}" } " {e[\"role\"].as_str().unwrap_or(\"\")} {e[\"label\"].as_str().unwrap_or(\"\")}" } } }
+                    { let e2 = e.clone(); let on_ = sel().as_ref().is_some_and(|s| s["ref"] == e["ref"]); rsx! { div { key: "{e[\"ref\"]}", class: if on_ { "cursor-pointer bg-zinc-100 dark:bg-zinc-800 px-2 py-1" } else { "cursor-pointer px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800" }, onclick: move |_| sel.set(Some(e2.clone())), code { "@{e[\"ref\"].as_str().unwrap_or(\"\")}" } " {e[\"role\"].as_str().unwrap_or(\"\")} {e[\"label\"].as_str().unwrap_or(\"\")}" } } }
                 }
             }
         }
@@ -724,11 +724,11 @@ fn AxPanel() -> Element {
             div { class: "flex flex-col gap-2",
                 div { class: "flex flex-wrap items-center gap-2 text-xs",
                     b { "{a[\"errors\"]} errors · {a[\"warnings\"]} warnings · {a[\"infos\"]} info" }
-                    span { class: "text-muted-foreground", "({a[\"checked\"]} elements of {a[\"apps\"].as_array().cloned().unwrap_or_default().iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(\", \")})" }
+                    span { class: "text-zinc-500 dark:text-zinc-400", "({a[\"checked\"]} elements of {a[\"apps\"].as_array().cloned().unwrap_or_default().iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(\", \")})" }
                     button { class: "btn outline xs", onclick: move |_| copy(serde_json::to_string_pretty(&audit.peek().clone()).unwrap_or_default()), "Copy JSON" }
                     button { class: "btn ghost xs", onclick: move |_| { audit.set(Value::Null); mark.set(None); }, "Close" }
                 }
-                if a["findings"].as_array().is_none_or(|f| f.is_empty()) { span { class: "text-xs text-muted-foreground", "No issues" } }
+                if a["findings"].as_array().is_none_or(|f| f.is_empty()) { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "No issues" } }
                 for f in a["findings"].as_array().cloned().unwrap_or_default() {
                     {
                         let f2 = f.clone();
@@ -736,16 +736,16 @@ fn AxPanel() -> Element {
                         let tone = match sev.as_str() { "error" => "error", "warning" => "warning", _ => "info" };
                         let word = match sev.as_str() { "error" => "Error", "warning" => "Warning", "info" => "Info", o => o }.to_string();
                         rsx! {
-                            div { class: "cursor-pointer rounded border p-2 text-xs hover:bg-accent",
+                            div { class: "cursor-pointer rounded border p-2 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800",
                                 onclick: move |_| { mark.set(Some(f2.clone())); if let Some(r) = f2["ref"].as_str() { if let Some(e) = tree.peek()["elements"].as_array().and_then(|els| els.iter().find(|e| e["ref"] == r).cloned()) { sel.set(Some(e)); } } },
                                 div { class: "flex items-center gap-1.5", Badge { tone, "{word}" } code { "{f[\"rule\"].as_str().unwrap_or(\"\")}" } if let Some(r) = f["ref"].as_str() { code { "@{r}" } } }
                                 div { class: "mt-1", "{f[\"message\"].as_str().unwrap_or(\"\")}" }
-                                div { class: "mt-0.5 text-muted-foreground", "Fix: {f[\"fix\"].as_str().unwrap_or(\"\")}" }
+                                div { class: "mt-0.5 text-zinc-500 dark:text-zinc-400", "Fix: {f[\"fix\"].as_str().unwrap_or(\"\")}" }
                             }
                         }
                     }
                 }
-                for n in a["notes"].as_array().cloned().unwrap_or_default() { span { class: "text-xs text-muted-foreground", "{n.as_str().unwrap_or(\"\")}" } }
+                for n in a["notes"].as_array().cloned().unwrap_or_default() { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{n.as_str().unwrap_or(\"\")}" } }
             }
         }
     }
@@ -773,7 +773,7 @@ fn WebPanel() -> Element {
     rsx! {
         Tip { text: "Safari pages and inspectable web views, in Web Inspector", class: "self-start", button { class: "btn outline sm", disabled: busy(), onclick: find, if busy() { "Looking…" } else { "Find web pages" } } }
         if !err().is_empty() { ErrorLine { text: err() } }
-        if pages().is_some_and(|p| p.is_empty()) { Tip { text: "Open one in Safari, or an app whose WKWebView sets isInspectable", class: "self-start text-xs text-muted-foreground", "No inspectable pages" } }
+        if pages().is_some_and(|p| p.is_empty()) { Tip { text: "Open one in Safari, or an app whose WKWebView sets isInspectable", class: "self-start text-xs text-zinc-500 dark:text-zinc-400", "No inspectable pages" } }
         for p in pages().unwrap_or_default() {
             div { key: "{p[\"href\"]}", class: "flex items-center gap-2 text-xs",
                 a { class: "btn outline xs", href: "{p[\"href\"].as_str().unwrap_or(\"\")}", target: "_blank", rel: "noopener", "Inspect" }
@@ -790,7 +790,7 @@ fn Perf() -> Element {
     let d = detail_ctx()();
     let control = hub().control();
     if d.is_null() || d["phase"] == "Off" {
-        return rsx! { span { class: "text-sm text-muted-foreground", "Off" } };
+        return rsx! { span { class: "text-sm text-zinc-500 dark:text-zinc-400", "Off" } };
     }
     let fps = v.engine.read().as_ref().map(|e| e.num("curFps")).unwrap_or(0.0);
     let procs = d["procs"].as_array().cloned().unwrap_or_default();
@@ -803,7 +803,7 @@ fn Perf() -> Element {
         if control { Tip { text: "5 s CPU profile of the app in front (speedscope JSON)", class: "self-start", a { class: "btn outline sm", href: "{profile}", download: "", "Profile 5 s" } } }
         KV { k: "Screen updates", v: if fps > 0.0 { format!("{fps} fps") } else { "Idle".into() } }
         div { class: "flex flex-col text-xs",
-            div { class: "grid grid-cols-[1fr_4rem_4rem_2.5rem] gap-2 pb-1 text-muted-foreground", span { "process" } span {} span { class: "text-right", "memory" } span { class: "text-right", "cpu" } }
+            div { class: "grid grid-cols-[1fr_4rem_4rem_2.5rem] gap-2 pb-1 text-zinc-500 dark:text-zinc-400", span { "process" } span {} span { class: "text-right", "memory" } span { class: "text-right", "cpu" } }
             for p in procs.iter().cloned() {
                 {
                     let m = p["memory_mb"].as_f64().unwrap_or(0.0);
@@ -812,14 +812,14 @@ fn Perf() -> Element {
                     rsx! {
                         div { key: "{p[\"pid\"]}", class: row, title: "{p[\"name\"].as_str().unwrap_or(\"\")} · pid {p[\"pid\"]}",
                             span { class: "truncate", "{p[\"name\"].as_str().unwrap_or(\"\")}" }
-                            span { class: "h-1 rounded bg-muted", span { class: "block h-1 rounded bg-primary/70", width: "{w}" } }
+                            span { class: "h-1 rounded bg-zinc-100 dark:bg-zinc-800", span { class: "block h-1 rounded bg-zinc-900/70 dark:bg-zinc-50/70", width: "{w}" } }
                             span { class: "text-right tabular-nums", "{m.round()} MB" }
-                            span { class: if c > 50.0 { "text-right tabular-nums text-warning-foreground" } else { "text-right tabular-nums" }, "{c.round()}%" }
+                            span { class: if c > 50.0 { "text-right tabular-nums text-amber-700 dark:text-amber-400" } else { "text-right tabular-nums" }, "{c.round()}%" }
                         }
                     }
                 }
             }
-            if n > procs.len() { span { class: "pt-1 text-muted-foreground", "and {n - procs.len()} smaller ones" } }
+            if n > procs.len() { span { class: "pt-1 text-zinc-500 dark:text-zinc-400", "and {n - procs.len()} smaller ones" } }
             if d["gpu"].is_object() {
                 div { class: "{row} border-t pt-1", title: "Metal on Vulkan, outside this device's memory · pid {d[\"gpu\"][\"pid\"]}",
                     span { class: "truncate", "{gpu_line}" }
@@ -857,13 +857,13 @@ fn Simulate(phone: Option<Phone>) -> Element {
     rsx! {
         Fold { id: "simulate", title: "Simulate", onopen: move |o| open.set(o),
             if sv.is_null() { Busy { text: "Reading…" } } else {
-                if !running || busy() { Tip { text: if off { "The device is off: these settings take effect when it starts" } else { "" }, class: "self-start text-xs text-muted-foreground", if busy() { "Working…" } else if off { "Applies at next start" } else { "Starting or stopping" } } }
+                if !running || busy() { Tip { text: if off { "The device is off: these settings take effect when it starts" } else { "" }, class: "self-start text-xs text-zinc-500 dark:text-zinc-400", if busy() { "Working…" } else if off { "Applies at next start" } else { "Starting or stopping" } } }
                 Field { label: "Appearance", tip: "Features › Toggle Appearance",
                     Seg { items: seg_items(&[("light", "Light"), ("dark", "Dark")]), value: sv["appearance"].as_str().unwrap_or("").to_string(), disabled: !idle, label: "Appearance", onchange: move |a: String| set(json!({"appearance": a}), format!("{} appearance", if a == "dark" { "Dark" } else { "Light" })) }
                 }
                 Field { label: "Text size", tip: "Dynamic Type",
                     div { class: "overflow-x-auto", Seg { items: seg_items(&SIZES), value: size.clone(), disabled: !idle, label: "Text size", onchange: move |c: String| { let l = SIZES.iter().find(|x| x.0 == c).map(|x| x.1).unwrap_or(""); set(json!({"content_size": c}), format!("Text size {l}")) } } }
-                    if !SIZES.iter().any(|x| x.0 == size) && size.starts_with("accessibility") { span { class: "text-xs text-muted-foreground", "Now {size}" } }
+                    if !SIZES.iter().any(|x| x.0 == size) && size.starts_with("accessibility") { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "Now {size}" } }
                 }
                 SwRow { label: "Increase Contrast", tip: "Settings › Accessibility › Display & Text Size", Switch { checked: sv["increase_contrast"] == true, disabled: !idle, label: "Increase Contrast", onchange: move |on: bool| set(json!({"increase_contrast": on}), format!("Increase Contrast {}", if on { "on" } else { "off" })) } }
                 Field { label: "Fidelity", tip: "Fast: 2x scale, Reduce Transparency and Motion on. High: the model's own scale and every effect. Scale changes at next start",
@@ -992,7 +992,7 @@ fn SoundStream() -> Element {
                 Seg { items: vec![("h264".into(), "H.264".into(), if can_h264 { String::new() } else { "Needs HTTPS or localhost".into() }), ("jpeg".into(), "JPEG".into(), String::new())], value: e.text("codec"), label: "Codec", onchange: move |c: String| { e5.act1("setCodec", c.into()); *tick.write() += 1; } }
                 Seg { items: seg_items(&[("15", "15 fps"), ("30", "30 fps"), ("60", "60 fps")]), value: e.num("fps").to_string(), label: "Frame rate", onchange: move |f: String| { e6.act1("setFps", f.parse::<f64>().unwrap_or(30.0).into()); *tick.write() += 1; } }
             }
-            pre { class: "text-[11px] whitespace-pre-wrap text-muted-foreground", "{v.stats}" }
+            pre { class: "text-[11px] whitespace-pre-wrap text-zinc-500 dark:text-zinc-400", "{v.stats}" }
         }
     }
 }
@@ -1009,7 +1009,7 @@ fn Keys(platform: String) -> Element {
     }
     rsx! {
         div { class: "grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs",
-            for (a, b, tip) in l { b { key: "{a}", class: "font-medium", "{a}" } Tip { text: tip, class: "justify-self-start text-muted-foreground", "{b}" } }
+            for (a, b, tip) in l { b { key: "{a}", class: "font-medium", "{a}" } Tip { text: tip, class: "justify-self-start text-zinc-500 dark:text-zinc-400", "{b}" } }
         }
     }
 }

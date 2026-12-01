@@ -107,7 +107,7 @@ pub fn LimitsSection() -> Element {
     rsx! {
         Section { title: "Limits",
             actions: rsx! {
-                Tip { text: tip, span { class: "text-xs text-muted-foreground tabular-nums", "{text}" } }
+                Tip { text: tip, span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{text}" } }
                 Tip { text: "~/.config/x86sim/limits.env · x86sim.env and the environment override it",
                     button { class: "btn sm", disabled: !dirty || saving(), onclick: save, "Save" }
                 }

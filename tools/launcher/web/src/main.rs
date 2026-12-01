@@ -84,7 +84,7 @@ fn App() -> Element {
             None => rsx! {},
             Some(Err(e)) => {
                 let (t, s) = if e.status == 401 { ("This link needs a valid token", "Expired or revoked".to_string()) } else { ("Can't reach the server", e.message.clone()) };
-                rsx! { div { class: "grid h-full place-items-center p-8 text-center", div { h2 { class: "text-base font-semibold", "{t}" } p { class: "mt-1 text-sm text-muted-foreground", "{s}" } } } }
+                rsx! { div { class: "grid h-full place-items-center p-8 text-center", div { h2 { class: "text-base font-semibold", "{t}" } p { class: "mt-1 text-sm text-zinc-500 dark:text-zinc-400", "{s}" } } } }
             }
             Some(Ok(m)) => rsx! { Shell { me: m.clone() } },
         }
@@ -249,10 +249,10 @@ fn Shell(me: Me) -> Element {
     rsx! {
         div { class: "flex h-full",
             if owner {
-                aside { class: "fixed inset-y-0 left-0 z-40 flex w-52 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-transform md:static md:translate-x-0 {navcls}",
+                aside { class: "fixed inset-y-0 left-0 z-40 flex w-52 shrink-0 flex-col border-r bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 transition-transform md:static md:translate-x-0 {navcls}",
                     div { class: "flex h-12 items-center gap-2 px-4",
                         img { src: "icon.png", alt: "", class: "size-5 rounded" }
-                        span { class: "font-semibold text-foreground", "x86Sim" }
+                        span { class: "font-semibold text-zinc-950 dark:text-zinc-50", "x86Sim" }
                         div { class: "grow" }
                         button { class: "btn ghost icon-sm md:hidden", "aria-label": "Close", onclick: move |_| nav.set(false), Icon { name: "x" } }
                     }
@@ -261,13 +261,13 @@ fn Shell(me: Me) -> Element {
                             {
                                 let on = if k.is_empty() { page.is_empty() || page == "phone" } else { page == *k };
                                 let badge = if k.is_empty() { let n = phones.read().len(); if n > 0 { n.to_string() } else { String::new() } } else if *k == "aot" && hubstate.read().as_ref().is_some_and(|h| h.aot.building) { "•".into() } else { String::new() };
-                                let cls = if on { "bg-sidebar-accent font-medium text-sidebar-accent-foreground" } else { "hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground" };
+                                let cls = if on { "bg-zinc-200/70 dark:bg-zinc-800 font-medium text-zinc-900 dark:text-zinc-50" } else { "hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-zinc-50" };
                                 rsx! {
-                                    a { key: "{k}", href: "#/{k}", class: "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring {cls}",
+                                    a { key: "{k}", href: "#/{k}", class: "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 dark:focus-visible:ring-zinc-500 {cls}",
                                         onclick: move |_| nav.set(false),
                                         Icon { name: icon, class: "size-4" }
                                         span { class: "flex-1", "{label}" }
-                                        if !badge.is_empty() { span { class: "text-xs text-muted-foreground", "{badge}" } }
+                                        if !badge.is_empty() { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{badge}" } }
                                         span { class: "kbd hidden lg:inline-flex", "{i + 1}" }
                                     }
                                 }
@@ -292,7 +292,7 @@ fn Shell(me: Me) -> Element {
                         div { class: "flex-1" }
                     }
                     if !owner {
-                        span { class: "rounded-md border px-2 py-0.5 text-xs text-muted-foreground", if me.role == "control" { "Watch and drive" } else { "Watch only" } }
+                        span { class: "rounded-md border px-2 py-0.5 text-xs text-zinc-500 dark:text-zinc-400", if me.role == "control" { "Watch and drive" } else { "Watch only" } }
                     } else {
                         Tip { text: "Links and remote access", side: "bottom",
                             button { class: "btn outline sm",
@@ -357,12 +357,12 @@ fn SidebarFoot() -> Element {
                     button { class: "btn sm w-full", onclick: move |_| act("restart"), Icon { name: "refresh-cw" } "Restart for {tag}" }
                 }
             }
-            if !aot_line.is_empty() { span { class: "text-muted-foreground", "{aot_line}" } }
-            span { class: "flex items-center gap-2 text-muted-foreground",
+            if !aot_line.is_empty() { span { class: "text-zinc-500 dark:text-zinc-400", "{aot_line}" } }
+            span { class: "flex items-center gap-2 text-zinc-500 dark:text-zinc-400",
                 Dot { state: if s.running > 0 { "running" } else { "off" } }
                 if s.running > 0 { "{s.running} running · {fmt::mem(s.memory_mb)}" } else { "Nothing running" }
             }
-            span { class: "flex items-center gap-1.5 text-muted-foreground", span { class: "kbd", "?" } "keys" }
+            span { class: "flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400", span { class: "kbd", "?" } "keys" }
         }
     }
 }
@@ -384,7 +384,7 @@ fn HelpDialog(page: String, owner: bool) -> Element {
     rsx! {
         Modal { title: "Keys", onclose: move |_| help.set(false),
             div { class: "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 pb-4 text-sm",
-                for (k, v) in rows { span { class: "kbd justify-self-start", "{k}" } span { class: "text-muted-foreground", "{v}" } }
+                for (k, v) in rows { span { class: "kbd justify-self-start", "{k}" } span { class: "text-zinc-500 dark:text-zinc-400", "{v}" } }
             }
         }
     }

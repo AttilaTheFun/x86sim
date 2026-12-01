@@ -148,9 +148,10 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 
 | | |
 |---|---|
-| UI | Rust, [Dioxus](https://dioxuslabs.com) 0.7 (MIT / Apache-2.0) compiled to `wasm32-unknown-unknown`; native `<dialog>`, `<select>` and popovers instead of a component library (its primitives need `dx`'s asset bundling and `eval`, which the CSP forbids) |
+| UI | Rust, [Dioxus](https://dioxuslabs.com) 0.7 (MIT / Apache-2.0) compiled to `wasm32-unknown-unknown` |
+| Components | [DioxusLabs' headless components](https://github.com/DioxusLabs/components) (MIT / Apache-2.0, a git dependency pinned to one commit): the toggle group (segmented choices) and the collapsible (the device page's folds). The others run JavaScript strings through `document::eval` (dialog, popover, tooltip, menus, select, slider, toast, checkbox) or set an inline style (switch, progress), which the CSP refuses; those are native `<dialog>`, `<select>`, range input, popover menus, CSS tooltips and a switch button |
 | API types | `tools/launcher/web/hubapi`, shared by the server and the page (serde only) |
-| CSS | Tailwind 4 standalone binary, pinned by SHA-256 in build/web.sh; coss ui's colour tokens and component styling (MIT), copied as CSS |
+| CSS | Tailwind 4 standalone binary, pinned by SHA-256 in build/web.sh; Tailwind's default palette (zinc; red, amber, green, blue for states), radii and type, light and dark; no theme of our own |
 | Icons | Lucide (ISC), 72 SVGs inlined in `web/src/icons.rs` |
 | JS kept | `web/js/`: engine.js (the screen: socket, WebCodecs, canvas, input), pairview.js, mic.js, duo3d.js, constructed from Rust |
 | Build | `build/web.sh`: cargo, wasm-bindgen-cli (version from Cargo.lock), Tailwind; output committed in `core/src/share/dist`, embedded by `core/build.rs`; CI `build/web.sh --check` |

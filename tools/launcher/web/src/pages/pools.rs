@@ -55,7 +55,7 @@ pub fn Pools() -> Element {
                     Section { key: "{name}", title: format!("Pool {name}"),
                         actions: rsx! {
                             div { class: "flex flex-wrap items-center gap-2",
-                                span { class: "text-xs text-muted-foreground", "{info}" }
+                                span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{info}" }
                                 if busy { Busy {} }
                                 Tip { text: if room > 0 { format!("Make it {} devices", n + 1) } else { "No memory for another device".into() },
                                     button { class: "btn outline xs", disabled: busy || room == 0, onclick: move |_| act(a.clone(), "up", json!({"n": n + 1, "watch": watch})), Icon { name: "plus" } "Add" }
@@ -71,7 +71,7 @@ pub fn Pools() -> Element {
                                 }
                             }
                         },
-                        if members.is_empty() { div { class: "px-4 py-3 text-sm text-muted-foreground", "No devices" } }
+                        if members.is_empty() { div { class: "px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400", "No devices" } }
                         for m in members {
                             {
                                 let (l, tone) = look(&m);
@@ -87,9 +87,9 @@ pub fn Pools() -> Element {
                                     div { key: "{id}", class: "flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm",
                                         Dot { state: st }
                                         a { class: "min-w-0 flex-1 truncate font-medium", href: "#/phone/{api::enc(&id)}", "{m[\"phone\"].as_str().unwrap_or(\"\")}" }
-                                        if let Some(w) = m["watch"]["phone"].as_str() { span { class: "text-xs text-muted-foreground", "⌚ {w}" } }
-                                        if mem > 0.0 { span { class: "text-xs text-muted-foreground tabular-nums", "{fmt::mem(mem)}" } }
-                                        if let Some(h) = holder { Tip { text: format!("Reset on release: {}", m["reset"].as_str().unwrap_or("none")), span { class: "text-xs text-muted-foreground", "{h} · {left}" } } }
+                                        if let Some(w) = m["watch"]["phone"].as_str() { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "⌚ {w}" } }
+                                        if mem > 0.0 { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{fmt::mem(mem)}" } }
+                                        if let Some(h) = holder { Tip { text: format!("Reset on release: {}", m["reset"].as_str().unwrap_or("none")), span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{h} · {left}" } } }
                                         Badge { tone, tip: m["note"].as_str().unwrap_or("").to_string(), "{l}" }
                                         if m["state"] == "leased" {
                                             Tip { text: "Give it back now; it is reset as its holder asked", button { class: "btn outline xs", disabled: busy, onclick: move |_| act(p.clone(), "release", json!({"id": id2})), "Release" } }

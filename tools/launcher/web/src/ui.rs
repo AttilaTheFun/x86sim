@@ -1,6 +1,9 @@
-//! The hub's building blocks (styled by style.css) on native elements: a <dialog> for modals (focus trap and Esc
-//! by the browser), <select> for choices, the popover attribute for menus, CSS tooltips (data-tip), <details>-like folds
-//! that remember whether they are open. Labels, values, badges and buttons only: explanations go into tooltips.
+//! The hub's building blocks, styled with Tailwind's default palette (style.css). DioxusLabs' headless components
+//! (dioxus-primitives) where they run no JavaScript strings through eval and set no inline style, both of which the
+//! page's CSP refuses: a toggle group for segmented choices, a collapsible for the device page's folds. Native elements
+//! for the rest: a switch button, <dialog> for modals (focus trap and Esc by the browser), <select>, <input
+//! type=range>, the popover attribute for menus, CSS tooltips (data-tip). Labels, values, badges and buttons only:
+//! explanations go into tooltips.
 use dioxus::prelude::*;
 use dioxus::web::WebEventExt;
 use wasm_bindgen::JsCast;
@@ -88,10 +91,10 @@ pub fn Tip(#[props(into)] text: String, #[props(default)] side: &'static str, #[
 #[component]
 pub fn Dot(#[props(into)] state: String, #[props(default)] class: String) -> Element {
     let c = match state.as_str() {
-        "running" => "bg-success",
-        "starting" | "stopping" => "bg-warning animate-pulse",
-        "failed" => "bg-destructive",
-        _ => "bg-muted-foreground/40",
+        "running" => "bg-green-600 dark:bg-green-500",
+        "starting" | "stopping" => "bg-amber-500 animate-pulse",
+        "failed" => "bg-red-600 dark:bg-red-500",
+        _ => "bg-zinc-500/40 dark:bg-zinc-400/40",
     };
     rsx! { span { class: "inline-block size-2 shrink-0 rounded-full {c} {class}" } }
 }
@@ -99,7 +102,7 @@ pub fn Dot(#[props(into)] state: String, #[props(default)] class: String) -> Ele
 #[component]
 pub fn DeviceState(#[props(into)] state: String) -> Element {
     let l = crate::fmt::state_label(&state);
-    rsx! { span { class: "inline-flex items-center gap-1.5 text-xs text-muted-foreground", Dot { state: state.clone() } "{l}" } }
+    rsx! { span { class: "inline-flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400", Dot { state: state.clone() } "{l}" } }
 }
 
 #[component]
@@ -110,7 +113,7 @@ pub fn Badge(#[props(into)] tone: String, #[props(default, into)] tip: String, c
 #[component]
 pub fn Busy(#[props(default, into)] text: String) -> Element {
     rsx! {
-        span { class: "inline-flex items-center gap-2 text-sm text-muted-foreground",
+        span { class: "inline-flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400",
             Icon { name: "refresh-cw", class: "size-4 animate-spin" }
             "{text}"
         }
@@ -123,9 +126,9 @@ pub fn Bar(value: Option<f64>, #[props(default)] class: String) -> Element {
     match value {
         Some(v) => {
             let w = format!("{:.1}%", (v.clamp(0.0, 1.0) * 100.0));
-            rsx! { div { class: "h-1.5 w-full overflow-hidden rounded-full bg-input {class}", role: "progressbar", div { class: "h-full rounded-full bg-primary transition-[width]", width: "{w}" } } }
+            rsx! { div { class: "h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700 {class}", role: "progressbar", div { class: "h-full rounded-full bg-zinc-900 dark:bg-zinc-50 transition-[width]", width: "{w}" } } }
         }
-        None => rsx! { div { class: "h-1.5 w-full overflow-hidden rounded-full bg-input {class}", role: "progressbar", div { class: "h-full w-1/3 animate-pulse rounded-full bg-primary" } } },
+        None => rsx! { div { class: "h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700 {class}", role: "progressbar", div { class: "h-full w-1/3 animate-pulse rounded-full bg-zinc-900 dark:bg-zinc-50" } } },
     }
 }
 
@@ -134,7 +137,7 @@ pub fn KV(#[props(into)] k: String, #[props(into)] v: String, #[props(default, i
     let m = if mono { "font-mono select-all" } else { "" };
     rsx! {
         div { class: "flex items-baseline gap-3 text-xs",
-            span { class: "w-24 shrink-0 text-muted-foreground", "{k}" }
+            span { class: "w-24 shrink-0 text-zinc-500 dark:text-zinc-400", "{k}" }
             Tip { text: tip, class: "min-w-0 flex-1 truncate {m} {class}", "{v}" }
         }
     }
@@ -142,12 +145,12 @@ pub fn KV(#[props(into)] k: String, #[props(into)] v: String, #[props(default, i
 
 #[component]
 pub fn ErrorLine(#[props(into)] text: String, action: Option<Element>) -> Element {
-    rsx! { div { class: "flex flex-wrap items-center gap-2 text-xs text-destructive-foreground", span { class: "min-w-0 flex-1 break-words", "{text}" } {action} } }
+    rsx! { div { class: "flex flex-wrap items-center gap-2 text-xs text-red-700 dark:text-red-400", span { class: "min-w-0 flex-1 break-words", "{text}" } {action} } }
 }
 
 #[component]
 pub fn Empty(#[props(into)] text: String) -> Element {
-    rsx! { div { class: "px-4 py-8 text-center text-sm text-muted-foreground", "{text}" } }
+    rsx! { div { class: "px-4 py-8 text-center text-sm text-zinc-500 dark:text-zinc-400", "{text}" } }
 }
 
 // ---- layout ----
@@ -163,7 +166,7 @@ pub fn PageHeader(#[props(into)] title: String, #[props(default, into)] sub: Str
     rsx! {
         div { class: "mb-5 flex flex-wrap items-center gap-3",
             h1 { class: "text-xl font-semibold tracking-tight", "{title}" }
-            if !sub.is_empty() { span { class: "text-sm text-muted-foreground", "{sub}" } }
+            if !sub.is_empty() { span { class: "text-sm text-zinc-500 dark:text-zinc-400", "{sub}" } }
             div { class: "grow" }
             div { class: "flex flex-wrap items-center gap-2", {children} }
         }
@@ -177,7 +180,7 @@ pub fn Section(#[props(default, into)] title: String, actions: Option<Element>, 
         section { class: "mb-6",
             if !title.is_empty() || actions.is_some() {
                 div { class: "mb-2 flex min-h-8 flex-wrap items-center gap-2",
-                    if !title.is_empty() { h2 { class: "text-sm font-medium text-muted-foreground", "{title}" } }
+                    if !title.is_empty() { h2 { class: "text-sm font-medium text-zinc-500 dark:text-zinc-400", "{title}" } }
                     div { class: "grow" }
                     {actions}
                 }
@@ -201,11 +204,11 @@ pub fn Row(
         div { class: "px-4 py-3",
             div { class: "flex items-center gap-3",
                 if !icon.is_empty() {
-                    div { class: "grid size-8 shrink-0 place-items-center rounded-lg border bg-muted text-muted-foreground", Icon { name: icon, class: "size-4" } }
+                    div { class: "grid size-8 shrink-0 place-items-center rounded-lg border bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400", Icon { name: icon, class: "size-4" } }
                 }
                 Tip { text: tip, class: "min-w-0 flex-1",
                     div { class: "truncate text-sm font-medium", "{title}" }
-                    if !detail.is_empty() { div { class: "truncate text-xs text-muted-foreground", "{detail}" } }
+                    if !detail.is_empty() { div { class: "truncate text-xs text-zinc-500 dark:text-zinc-400", "{detail}" } }
                 }
                 if let Some(t) = trailing { div { class: "flex shrink-0 flex-wrap items-center justify-end gap-2", {t} } }
             }
@@ -227,21 +230,25 @@ pub fn FormRow(#[props(into)] label: String, #[props(default, into)] tip: String
 
 // ---- controls ----
 
-/// A choice of a few values as one segmented row: (value, label, tooltip)
+/// A choice of a few values as one segmented row (DioxusLabs' toggle group, one pressed): (value, label, tooltip)
 #[component]
 pub fn Seg(items: Vec<(String, String, String)>, #[props(into)] value: String, onchange: EventHandler<String>, #[props(default)] disabled: bool, #[props(default, into)] label: String) -> Element {
-    let cls = if disabled { "seg disabled" } else { "seg" };
+    use dioxus_primitives::toggle_group::{ToggleGroup, ToggleItem};
+    let cur = items.iter().position(|(v, _, _)| *v == value);
+    let pressed: Option<std::collections::HashSet<usize>> = Some(cur.into_iter().collect());
+    let values: Vec<String> = items.iter().map(|(v, _, _)| v.clone()).collect();
+    let cls = if disabled { "seg opacity-60" } else { "seg" };
     rsx! {
-        div { class: cls, role: "group", "aria-label": "{label}",
-            for (v, l, tip) in items {
-                Tip { key: "{v}", text: tip.clone(),
-                    button {
-                        r#type: "button",
-                        disabled,
-                        "aria-pressed": "{v == value}",
-                        onclick: { let v = v.clone(); let cur = value.clone(); move |_| if v != cur { onchange.call(v.clone()) } },
-                        "{l}"
-                    }
+        ToggleGroup { class: cls, "aria-label": "{label}", horizontal: true, disabled, pressed,
+            on_pressed_change: move |set: std::collections::HashSet<usize>| {
+                // one stays pressed: a click on the pressed one changes nothing
+                if let Some(i) = set.into_iter().find(|i| Some(*i) != cur) {
+                    if let Some(v) = values.get(i) { onchange.call(v.clone()) }
+                }
+            },
+            for (i, (v, l, tip)) in items.into_iter().enumerate() {
+                Tip { key: "{v}", text: tip,
+                    ToggleItem { index: i, disabled, "{l}" }
                 }
             }
         }
@@ -296,11 +303,14 @@ pub fn Pick(items: Vec<PickItem>, #[props(into)] value: String, onchange: EventH
     }
 }
 
+/// An on/off switch (a button with role switch: DioxusLabs' switch sets an inline style, which the CSP refuses)
 #[component]
 pub fn Switch(checked: bool, onchange: EventHandler<bool>, #[props(default)] disabled: bool, #[props(default, into)] label: String) -> Element {
     rsx! {
         button { class: "switch", r#type: "button", role: "switch", "aria-checked": "{checked}", "aria-label": "{label}", disabled,
+            "data-state": if checked { "checked" } else { "unchecked" },
             onclick: move |_| onchange.call(!checked),
+            span { class: "switch-thumb" }
         }
     }
 }
@@ -330,10 +340,11 @@ fn folds_set(id: &str, open: bool) {
     let _ = s.set_item("x86sim.folds", &v.to_string());
 }
 
-/// A fold of the device page's side panel: open or closed as it was left (this browser); its body is only there
-/// while it is open
+/// A fold of the device page's side panel (DioxusLabs' collapsible): open or closed as it was left (this browser); its
+/// body is only there while it is open
 #[component]
 pub fn Fold(id: &'static str, #[props(into)] title: String, #[props(default, into)] summary: String, #[props(default)] default_open: bool, onopen: Option<EventHandler<bool>>, children: Element) -> Element {
+    use dioxus_primitives::collapsible::{Collapsible, CollapsibleContent, CollapsibleTrigger};
     let mut open = use_signal(|| folds_get(id).unwrap_or(default_open));
     use_effect(move || {
         if let Some(f) = onopen {
@@ -342,14 +353,14 @@ pub fn Fold(id: &'static str, #[props(into)] title: String, #[props(default, int
     });
     let chev = if open() { "rotate-90" } else { "" };
     rsx! {
-        div { class: "fold border-b", "data-fold": id,
-            button { class: "flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:bg-accent", r#type: "button", "aria-expanded": "{open}",
-                onclick: move |_| { let v = !open(); open.set(v); folds_set(id, v); },
-                Icon { name: "chevron-right", class: "size-4 text-muted-foreground transition-transform {chev}" }
+        Collapsible { class: "fold border-b", "data-fold": id, open: Some(open()),
+            on_open_change: move |v: bool| { open.set(v); folds_set(id, v); },
+            CollapsibleTrigger { class: "flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-sm font-medium outline-none hover:bg-zinc-100 focus-visible:bg-zinc-100 dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800",
+                Icon { name: "chevron-right", class: "size-4 text-zinc-500 transition-transform dark:text-zinc-400 {chev}" }
                 span { class: "flex-1", "{title}" }
-                if !open() && !summary.is_empty() { span { class: "truncate text-xs font-normal text-muted-foreground", "{summary}" } }
+                if !open() && !summary.is_empty() { span { class: "truncate text-xs font-normal text-zinc-500 dark:text-zinc-400", "{summary}" } }
             }
-            if open() { div { class: "flex flex-col gap-3 px-4 pt-1 pb-4", {children} } }
+            if open() { CollapsibleContent { class: "flex flex-col gap-3 px-4 pt-1 pb-4", {children} } }
         }
     }
 }

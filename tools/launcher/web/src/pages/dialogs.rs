@@ -112,18 +112,18 @@ fn version_field(m: Option<Value>, pick: String, mut rt: Signal<String>, models:
     }
     let d = &m["download"];
     if d.is_null() {
-        return rsx! { div { class: "flex items-center gap-3 font-normal", span { class: "text-muted-foreground", "Not installed" } button { class: "btn outline sm", onclick: move |_| { let mut h = hub().dialog; h.set(None); go("#/versions"); }, "Versions" } } };
+        return rsx! { div { class: "flex items-center gap-3 font-normal", span { class: "text-zinc-500 dark:text-zinc-400", "Not installed" } button { class: "btn outline sm", onclick: move |_| { let mut h = hub().dialog; h.set(None); go("#/versions"); }, "Versions" } } };
     }
     let (build, label) = (d["build"].as_str().unwrap_or("").to_string(), d["label"].as_str().unwrap_or("").to_string());
     if let Some(f) = d["fetch"].as_object() {
         let phase = f.get("phase").and_then(|v| v.as_str()).unwrap_or("");
         let pct = f.get("pct").and_then(|v| v.as_f64());
         let line = match (phase, pct) { ("downloading", Some(p)) => format!("Downloading · {}%", p.round()), ("decrypting", _) => "Decrypting…".into(), ("unpacking", _) => "Unpacking…".into(), _ => "Downloading…".into() };
-        return rsx! { div { class: "flex w-full flex-col gap-1 text-xs font-normal text-muted-foreground", span { "{label} · {line}" } Bar { value: pct.map(|p| p / 100.0) } } };
+        return rsx! { div { class: "flex w-full flex-col gap-1 text-xs font-normal text-zinc-500 dark:text-zinc-400", span { "{label} · {line}" } Bar { value: pct.map(|p| p / 100.0) } } };
     }
     rsx! {
         div { class: "flex items-center gap-3 font-normal",
-            span { class: "text-muted-foreground", "Not installed" }
+            span { class: "text-zinc-500 dark:text-zinc-400", "Not installed" }
             button { class: "btn outline sm", onclick: move |_| { let (b, l) = (build.clone(), label.clone()); spawn(async move { if let Err(e) = api::post("/api/hub/runtimes/fetch", json!({"build": b, "label": l})).await { toast_err(e) } models.reload(); }); },
                 Icon { name: "download" } "Download {label}"
             }
@@ -209,7 +209,7 @@ fn Remove(phone: Phone, onclose: EventHandler<()>) -> Element {
                     button { class: "btn danger", disabled: !block.is_empty() || busy(), onclick: go2, "Remove" }
                 }
             },
-            div { class: "pb-2 text-sm text-muted-foreground",
+            div { class: "pb-2 text-sm text-zinc-500 dark:text-zinc-400",
                 if p.is_none() { Busy { text: "Measuring…" } } else { Tip { text: tip, "{detail}" } }
             }
         }

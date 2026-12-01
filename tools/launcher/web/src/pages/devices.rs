@@ -162,7 +162,7 @@ pub fn Devices() -> Element {
             }
             div { class: "mb-5 flex flex-wrap items-center gap-2",
                 div { class: "relative w-full sm:w-64",
-                    Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" }
+                    Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" }
                     input { class: "input sm ps-8", placeholder: "Search name or model", "aria-label": "Search devices", value: "{pr.q}", oninput: move |e| set(&|p| p.q = e.value()) }
                 }
                 Seg { items: kinds, value: kind.clone(), label: "Device type", onchange: move |k: String| set(&|p| p.kind = k.clone()) }
@@ -170,11 +170,11 @@ pub fn Devices() -> Element {
                 Pick { items: SORTS.iter().map(|(v, l)| PickItem::new(*v, *l)).collect(), value: pr.sort.clone(), label: "Sort", onchange: move |s: String| set(&|p| p.sort = s.clone()) }
                 Seg { items: vec![("grid".into(), "Grid".into(), "Cards".into()), ("list".into(), "List".into(), "Rows".into())], value: pr.view.clone(), label: "View", onchange: move |v: String| set(&|p| p.view = v.clone()) }
             }
-            if shown.is_empty() { div { class: "py-16 text-center text-sm text-muted-foreground", if phones.is_empty() { "No devices" } else { "Nothing matches" } } }
+            if shown.is_empty() { div { class: "py-16 text-center text-sm text-zinc-500 dark:text-zinc-400", if phones.is_empty() { "No devices" } else { "Nothing matches" } } }
             for (title, list) in [("Running", on), ("Off", off)] {
                 if !list.is_empty() {
                     section { key: "{title}", class: "mb-6",
-                        h2 { class: "mb-2 flex items-center gap-2 text-sm font-medium text-muted-foreground", "{title}" span { class: "text-xs", "{list.len()}" } }
+                        h2 { class: "mb-2 flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400", "{title}" span { class: "text-xs", "{list.len()}" } }
                         if pr.view == "list" {
                             div { class: "card divide-y",
                                 for p in list { ListRow { key: "{p.id}", p: p.clone(), thumbs, cursor: cursor() == Some(p.id.clone()) } }
@@ -224,7 +224,7 @@ fn Thumb(p: Phone, width: u32, thumbs: bool) -> Element {
     let radius = format!("{:.2}% / {:.2}%", rr * 100.0, rr * 100.0 * ar);
     let label = if live { fmt::state_label(&state) } else if p.installed { "Off".into() } else { "No runtime".into() };
     rsx! {
-        div { class: "relative grid h-full max-h-full place-items-center overflow-hidden bg-black text-xs text-neutral-400 shadow-[0_0_0_3px_var(--bezel)]",
+        div { class: "relative grid h-full max-h-full place-items-center overflow-hidden bg-black text-xs text-zinc-400 shadow-[0_0_0_3px_var(--color-zinc-900)] dark:shadow-[0_0_0_3px_black]",
             aspect_ratio: "{ar}", border_radius: "{radius}",
             if live && thumbs && src().is_some() {
                 img { src: "{src().unwrap_or_default()}", alt: "", class: "absolute inset-0 size-full object-cover", draggable: "false" }
@@ -326,7 +326,7 @@ fn Card(p: Phone, thumbs: bool, cursor: bool) -> Element {
     let mut over = use_signal(|| false);
     let id = p.id.clone();
     let open = move |_| go(&format!("#/phone/{}", api::enc(&id)));
-    let ring = if cursor { "ring-2 ring-ring" } else if over() { "ring-2 ring-info" } else { "" };
+    let ring = if cursor { "ring-2 ring-zinc-400 dark:ring-zinc-500" } else if over() { "ring-2 ring-blue-600 dark:ring-blue-500" } else { "" };
     let stats = if p.state == "running" && p.memory_mb.unwrap_or(0.0) > 0.0 {
         format!("{} · {}% CPU{}", fmt::mem(p.memory_mb.unwrap_or(0.0)), p.cpu_pct.unwrap_or(0.0).round(), p.gpu.as_ref().map(|g| format!(" · {}", g.short)).unwrap_or_default())
     } else {
@@ -336,20 +336,20 @@ fn Card(p: Phone, thumbs: bool, cursor: bool) -> Element {
     let owner = h.owner();
     let pd = p.clone();
     rsx! {
-        div { class: "group flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md {ring}",
+        div { class: "group flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white dark:bg-zinc-900 transition-shadow hover:shadow-md {ring}",
             onclick: open,
             ondragover: move |e| if owner { e.prevent_default(); over.set(true) },
             ondragleave: move |_| over.set(false),
             ondrop: move |e| if owner { e.prevent_default(); over.set(false); drop_install(pd.clone(), e) },
-            div { class: "flex h-64 items-center justify-center bg-[var(--stage)] p-4", Thumb { p: p.clone(), width: 320, thumbs } }
+            div { class: "flex h-64 items-center justify-center bg-zinc-100 dark:bg-zinc-900 p-4", Thumb { p: p.clone(), width: 320, thumbs } }
             div { class: "flex flex-col gap-1 border-t p-3",
                 div { class: "flex min-h-7 items-center gap-2",
                     Dot { state: p.state.clone() }
                     a { href: "#/phone/{api::enc(&p.id)}", class: "min-w-0 flex-1 truncate text-sm font-semibold", title: "{p.name}", onclick: move |e| e.stop_propagation(), "{p.name}" }
                     Actions { p: p.clone() }
                 }
-                div { class: "truncate text-xs text-muted-foreground", title: "{p.model} · {p.os}", "{p.model} · {p.os}" }
-                div { class: "flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums",
+                div { class: "truncate text-xs text-zinc-500 dark:text-zinc-400", title: "{p.model} · {p.os}", "{p.model} · {p.os}" }
+                div { class: "flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums",
                     if !stats.is_empty() { Tip { text: gpu_tip, "{stats}" } }
                     Badges { p: p.clone() }
                 }
@@ -363,13 +363,13 @@ fn ListRow(p: Phone, thumbs: bool, cursor: bool) -> Element {
     let h = hub();
     let mut over = use_signal(|| false);
     let id = p.id.clone();
-    let bg = if cursor { "bg-accent" } else if over() { "ring-2 ring-info" } else { "" };
+    let bg = if cursor { "bg-zinc-100 dark:bg-zinc-800" } else if over() { "ring-2 ring-blue-600 dark:ring-blue-500" } else { "" };
     let up = if p.state == "running" { format!(" · {}", fmt::up(p.uptime_s)) } else { String::new() };
     let stats = if p.state == "running" && p.memory_mb.unwrap_or(0.0) > 0.0 { format!("{} · {}% CPU", fmt::mem(p.memory_mb.unwrap_or(0.0)), p.cpu_pct.unwrap_or(0.0).round()) } else { String::new() };
     let owner = h.owner();
     let pd = p.clone();
     rsx! {
-        div { class: "flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-accent/50 {bg}",
+        div { class: "flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/50 {bg}",
             onclick: move |_| go(&format!("#/phone/{}", api::enc(&id))),
             ondragover: move |e| if owner { e.prevent_default(); over.set(true) },
             ondragleave: move |_| over.set(false),
@@ -377,10 +377,10 @@ fn ListRow(p: Phone, thumbs: bool, cursor: bool) -> Element {
             div { class: "flex h-14 w-10 shrink-0 items-center justify-center", Thumb { p: p.clone(), width: 120, thumbs } }
             div { class: "min-w-0 flex-1",
                 div { class: "flex items-center gap-2", Dot { state: p.state.clone() } span { class: "truncate text-sm font-medium", "{p.name}" } Badges { p: p.clone() } }
-                div { class: "truncate text-xs text-muted-foreground", "{p.model} · {p.os}" }
+                div { class: "truncate text-xs text-zinc-500 dark:text-zinc-400", "{p.model} · {p.os}" }
             }
-            span { class: "hidden w-28 text-xs text-muted-foreground sm:inline", "{fmt::state_label(&p.state)}{up}" }
-            span { class: "hidden w-40 text-xs text-muted-foreground tabular-nums sm:inline", "{stats}" }
+            span { class: "hidden w-28 text-xs text-zinc-500 dark:text-zinc-400 sm:inline", "{fmt::state_label(&p.state)}{up}" }
+            span { class: "hidden w-40 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums sm:inline", "{stats}" }
             Actions { p: p.clone() }
         }
     }

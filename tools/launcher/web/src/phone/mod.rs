@@ -107,10 +107,10 @@ pub fn PhoneHeader(id: String) -> Element {
     let pending = p.as_ref().is_some_and(|p| p.pair_pending) && h.me.read().phone.is_none();
     rsx! {
         div { class: "flex min-w-0 flex-1 items-center gap-2",
-            Tip { text: "All devices", side: "bottom", a { href: "#/", class: "flex items-center text-sm text-muted-foreground hover:text-foreground", Icon { name: "chevron-left", class: "size-4" } span { class: "hidden sm:inline", "Devices" } } }
-            span { class: "text-muted-foreground", "/" }
+            Tip { text: "All devices", side: "bottom", a { href: "#/", class: "flex items-center text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-50", Icon { name: "chevron-left", class: "size-4" } span { class: "hidden sm:inline", "Devices" } } }
+            span { class: "text-zinc-500 dark:text-zinc-400", "/" }
             span { class: "truncate text-sm font-semibold", "{name}" }
-            span { class: "hidden truncate text-xs text-muted-foreground md:inline", "{sub}" }
+            span { class: "hidden truncate text-xs text-zinc-500 dark:text-zinc-400 md:inline", "{sub}" }
             if !st.is_empty() { DeviceState { state: st.clone() } }
             if needs { Badge { tone: "warning", tip: "Feature or start settings changed since this device started", "Restart to apply" } }
         }
@@ -222,7 +222,7 @@ pub fn PhoneView(id: String) -> Element {
                 tools.push(rsx! { Tool { icon: "layout-grid", title: "App Switcher", down: move |_| send(json!({"t": "sys", "a": "app_switcher"})) } });
             }
         }
-        tools.push(rsx! { div { class: "my-1 h-px w-6 bg-border" } });
+        tools.push(rsx! { div { class: "my-1 h-px w-6 bg-zinc-200 dark:bg-zinc-800" } });
         if platform == "ios" {
             tools.push(rsx! { Tool { icon: "rotate-ccw", title: "Rotate left", down: move |_| send(json!({"t": "rotate", "dir": "left"})) } });
             tools.push(rsx! { Tool { icon: "rotate-cw", title: "Rotate right", down: move |_| send(json!({"t": "rotate", "dir": "right"})) } });
@@ -237,7 +237,7 @@ pub fn PhoneView(id: String) -> Element {
         }
         tools.push(rsx! { Tool { icon: "keyboard", title: "Type text into the device (Ctrl+V pastes)", down: move |_| paste.set(true) } });
     }
-    tools.push(rsx! { div { class: "my-1 h-px w-6 bg-border" } });
+    tools.push(rsx! { div { class: "my-1 h-px w-6 bg-zinc-200 dark:bg-zinc-800" } });
     if owner {
         let i2 = pid.clone();
         tools.push(rsx! { Tool { icon: "share-2", title: "Share this device", down: move |_| { let mut s = hub().share; s.set(Some(Some(i2.clone()))); } } });
@@ -248,8 +248,8 @@ pub fn PhoneView(id: String) -> Element {
     tools.push(rsx! { Tool { icon: rec_icon, on: rec(), title: "Record the screen to a video file", down: move |_| if let Some(e) = engine.peek().clone() { e.act("toggleRec") } } });
     let shot = api::with_token(&api::phone_path(&pid, "screenshot.png"));
     let marks = api::with_token(&format!("{}?marks=all", api::phone_path(&pid, "screenshot.png")));
-    tools.push(rsx! { Tip { text: "Screenshot (PNG)", side: "left", a { class: "btn ghost icon-sm text-muted-foreground", href: "{shot}", download: "", "aria-label": "Screenshot (PNG)", Icon { name: "camera" } } } });
-    tools.push(rsx! { Tip { text: "Screenshot with every element's @ref", side: "left", a { class: "btn ghost icon-sm text-muted-foreground", href: "{marks}", download: "", "aria-label": "Screenshot with marks", Icon { name: "scan-text" } } } });
+    tools.push(rsx! { Tip { text: "Screenshot (PNG)", side: "left", a { class: "btn ghost icon-sm text-zinc-500 dark:text-zinc-400", href: "{shot}", download: "", "aria-label": "Screenshot (PNG)", Icon { name: "camera" } } } });
+    tools.push(rsx! { Tip { text: "Screenshot with every element's @ref", side: "left", a { class: "btn ghost icon-sm text-zinc-500 dark:text-zinc-400", href: "{marks}", download: "", "aria-label": "Screenshot with marks", Icon { name: "scan-text" } } } });
     let screen_cls = if control { "screen" } else { "screen readonly" };
     let tabindex = if control { "0" } else { "-1" };
     let ax = view.ax.read().clone();
@@ -257,7 +257,7 @@ pub fn PhoneView(id: String) -> Element {
     let ax_hidden = !ax.live && ax.boxes.is_empty();
     rsx! {
         div { class: "flex h-full flex-col lg:flex-row",
-            div { id: "dv-stage", class: "relative flex h-[72dvh] min-h-0 min-w-0 shrink-0 items-center justify-center gap-3.5 bg-[var(--stage)] p-2 lg:h-auto lg:flex-1",
+            div { id: "dv-stage", class: "relative flex h-[72dvh] min-h-0 min-w-0 shrink-0 items-center justify-center gap-3.5 bg-zinc-100 dark:bg-zinc-900 p-2 lg:h-auto lg:flex-1",
                 if let Some(p) = peer.clone().filter(|p| p.platform == "watchos") { PairBox { key: "{p.id}", partner: p, control, slot: pair_slot.clone(), first: true } }
                 div { id: "dv-wrap", class: "screenwrap",
                     canvas { id: "dv-screen", class: screen_cls, tabindex, width: "390", height: "844" }
@@ -276,13 +276,13 @@ pub fn PhoneView(id: String) -> Element {
                     }
                 }
                 if let Some(p) = peer.clone().filter(|p| p.platform != "watchos") { PairBox { key: "{p.id}", partner: p, control, slot: pair_slot.clone(), first: false } }
-                div { id: "dv-tools", class: "hidden flex-col items-center gap-0.5 self-center rounded-xl border bg-background/80 p-1 backdrop-blur sm:flex", for t in tools.iter().cloned() { {t} } }
+                div { id: "dv-tools", class: "hidden flex-col items-center gap-0.5 self-center rounded-xl border bg-white/80 dark:bg-zinc-950/80 p-1 backdrop-blur sm:flex", for t in tools.iter().cloned() { {t} } }
                 Tip { text: "Panels", class: "absolute right-2 bottom-2 lg:hidden",
                     button { class: "btn outline icon-sm", "aria-label": "Panels", onclick: move |_| { if let Some(s) = el("dv-side") { s.scroll_into_view(); } }, Icon { name: "panel-right" } }
                 }
             }
             div { class: "flex shrink-0 gap-0.5 overflow-x-auto border-b px-2 py-1 sm:hidden", for t in tools.iter().cloned() { {t} } }
-            aside { id: "dv-side", class: "w-full shrink-0 overflow-y-auto border-l bg-background lg:w-[22rem] xl:w-96",
+            aside { id: "dv-side", class: "w-full shrink-0 overflow-y-auto border-l bg-white dark:bg-zinc-950 lg:w-[22rem] xl:w-96",
                 panels::SidePanels { phone: phone.clone() }
             }
             if paste() { PasteDialog { onclose: move |s: Option<String>| { paste.set(false); if let (Some(s), Some(e)) = (s, engine.peek().clone()) { e.act1("typeText", s.into()); if let Some(c) = el("dv-screen") { let _ = c.focus(); } } } } }
@@ -305,7 +305,7 @@ fn layer_pt(e: &PointerEvent) -> (f64, f64) {
 /// An icon button of the tool column; `up` makes it a held button (down on press, up on release)
 #[component]
 fn Tool(icon: &'static str, title: &'static str, down: EventHandler<()>, up: Option<EventHandler<()>>, #[props(default)] on: bool) -> Element {
-    let cls = if on { "btn ghost icon-sm on" } else { "btn ghost icon-sm text-muted-foreground hover:text-foreground" };
+    let cls = if on { "btn ghost icon-sm on" } else { "btn ghost icon-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-50" };
     rsx! {
         Tip { text: title, side: "left",
             if let Some(up) = up {
@@ -395,7 +395,7 @@ fn PairBox(partner: Phone, control: bool, slot: Rc<RefCell<JsValue>>, first: boo
     let order = if first { "-1" } else { "1" };
     let hold = move |n: &'static str, icon: &'static str, title: &'static str| {
         let (a, b) = (send.clone(), send.clone());
-        rsx! { Tip { key: "{n}", text: title, button { class: "btn ghost icon-xs text-muted-foreground", "aria-label": title,
+        rsx! { Tip { key: "{n}", text: title, button { class: "btn ghost icon-xs text-zinc-500 dark:text-zinc-400", "aria-label": title,
             onpointerdown: move |e| { e.prevent_default(); a(json!({"t": "button", "n": n, "d": true})) },
             onpointerup: move |_| b(json!({"t": "button", "n": n, "d": false })),
             Icon { name: icon } } } }
@@ -415,8 +415,8 @@ fn PairBox(partner: Phone, control: bool, slot: Rc<RefCell<JsValue>>, first: boo
                     div { id: "pv-tools-{pid}", class: "flex flex-col gap-0.5",
                         if watch {
                             {hold("home", "circle-dot", "Digital Crown: press")}
-                            Tip { text: "Digital Crown: turn up", button { class: "btn ghost icon-xs text-muted-foreground", onclick: move |_| s1(json!({"t": "crown", "d": -120})), Icon { name: "chevron-up" } } }
-                            Tip { text: "Digital Crown: turn down", button { class: "btn ghost icon-xs text-muted-foreground", onclick: move |_| s4(json!({"t": "crown", "d": 120})), Icon { name: "chevron-down" } } }
+                            Tip { text: "Digital Crown: turn up", button { class: "btn ghost icon-xs text-zinc-500 dark:text-zinc-400", onclick: move |_| s1(json!({"t": "crown", "d": -120})), Icon { name: "chevron-up" } } }
+                            Tip { text: "Digital Crown: turn down", button { class: "btn ghost icon-xs text-zinc-500 dark:text-zinc-400", onclick: move |_| s4(json!({"t": "crown", "d": 120})), Icon { name: "chevron-down" } } }
                             {hold("side", "lock", "Side button")}
                         } else {
                             {hold("home", "house", "Home")}

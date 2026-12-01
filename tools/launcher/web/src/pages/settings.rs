@@ -66,7 +66,7 @@ pub fn Settings() -> Element {
                 }
             }
             if local { AccountSection {} } else {
-                Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-muted-foreground", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on", "This machine's browser only" } } }
+                Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on", "This machine's browser only" } } }
             }
             Section { title: "Updates",
                 FormRow { label: "Check for updates", tip: if supported { "At start and every 6 hours" } else { "AppImage only" },
@@ -78,7 +78,7 @@ pub fn Settings() -> Element {
                     }
                 }
                 FormRow { label: "Version",
-                    span { class: "text-sm text-muted-foreground", "{vline}" }
+                    span { class: "text-sm text-zinc-500 dark:text-zinc-400", "{vline}" }
                     if supported {
                         if phase == "available" { Tip { text: "Replaces this AppImage; devices and data stay", button { class: "btn sm", onclick: move |_| upd("download"), Icon { name: "download" } "Update to {tag}" } } }
                         else if phase == "ready" { Tip { text: "Restarts x86Sim; running devices keep running", button { class: "btn sm", onclick: move |_| upd("restart"), Icon { name: "refresh-cw" } "Restart for {tag}" } } }
@@ -91,10 +91,10 @@ pub fn Settings() -> Element {
             crate::pages::limits::LimitsSection {}
             Section { title: "This computer",
                 FormRow { label: "GPU helpers", tip: "Metal on Vulkan (mtlvk); one may serve several devices",
-                    span { class: "text-sm text-muted-foreground", if gpu > 0 { "{gpu} running" } else { "None running" } }
+                    span { class: "text-sm text-zinc-500 dark:text-zinc-400", if gpu > 0 { "{gpu} running" } else { "None running" } }
                 }
                 FormRow { label: "Disk use", tip: v["disk"]["path"].as_str().unwrap_or("").to_string(),
-                    span { class: "text-sm text-muted-foreground", "{free} free" }
+                    span { class: "text-sm text-zinc-500 dark:text-zinc-400", "{free} free" }
                     Tip { text: "Size of each cache and device",
                         button { class: "btn outline sm", disabled: measuring, onclick: move |_| { spawn(async move { let _ = api::post("/api/hub/measure", json!({})).await; data.reload(); }); }, Icon { name: "hard-drive" } if measuring { "Measuring…" } else { "Measure" } }
                     }
@@ -109,9 +109,9 @@ pub fn Settings() -> Element {
                                     Tip { key: "{s[\"path\"].as_str().unwrap_or(\"\")}", text: s["path"].as_str().unwrap_or("").to_string(), class: "block",
                                         div { class: "grid grid-cols-[minmax(0,10rem)_7rem_1fr_4.5rem] items-center gap-3 text-xs",
                                             span { class: "truncate font-medium", "{s[\"name\"].as_str().unwrap_or(\"\")}" }
-                                            span { class: "text-muted-foreground", "{s[\"what\"].as_str().unwrap_or(\"\")}" }
-                                            span { class: "h-1 rounded bg-muted", span { class: "block h-1 rounded bg-primary", width: "{w}" } }
-                                            span { class: "text-right tabular-nums text-muted-foreground", "{fmt::gb(b)}" }
+                                            span { class: "text-zinc-500 dark:text-zinc-400", "{s[\"what\"].as_str().unwrap_or(\"\")}" }
+                                            span { class: "h-1 rounded bg-zinc-100 dark:bg-zinc-800", span { class: "block h-1 rounded bg-zinc-900 dark:bg-zinc-50", width: "{w}" } }
+                                            span { class: "text-right tabular-nums text-zinc-500 dark:text-zinc-400", "{fmt::gb(b)}" }
                                         }
                                     }
                                 }
@@ -193,8 +193,8 @@ pub fn AccountSection() -> Element {
                     below: (if prompt.is_object() {
                         rsx! {
                             div { class: "flex flex-col gap-2",
-                                if prompt["retry"] == true { span { class: "text-xs text-destructive-foreground", "Wrong code" } }
-                                span { class: "text-xs text-muted-foreground", "{what}" }
+                                if prompt["retry"] == true { span { class: "text-xs text-red-700 dark:text-red-400", "Wrong code" } }
+                                span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{what}" }
                                 div { class: "flex flex-wrap items-center gap-2",
                                     input { class: "input w-40 text-center font-mono tracking-[0.4em]", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "{len}", placeholder: "{\"0\".repeat(len as usize)}", autofocus: true, "aria-label": "Code",
                                         value: "{code}",
@@ -203,7 +203,7 @@ pub fn AccountSection() -> Element {
                                     button { class: "btn sm", disabled: code().trim().is_empty(), onclick: move |_| { let c = code().trim().to_string(); code.set(String::new()); post("code", json!({"code": c})); }, "Verify" }
                                 }
                                 if sent != "xtool" && !phones.is_empty() {
-                                    div { class: "flex flex-wrap items-center gap-2 text-xs text-muted-foreground", "Text it to"
+                                    div { class: "flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400", "Text it to"
                                         for ph in phones { { let pid = ph["id"].as_u64().unwrap_or(0); rsx! { button { key: "{pid}", class: "btn ghost xs", onclick: move |_| post("code", json!({"sms": pid})), "{ph[\"number\"].as_str().unwrap_or(\"\")}" } } } }
                                     }
                                 }
@@ -212,7 +212,7 @@ pub fn AccountSection() -> Element {
                     } else if choice.is_object() {
                         rsx! {
                             div { class: "flex flex-col gap-2",
-                                span { class: "text-xs text-muted-foreground", "{choice[\"title\"].as_str().unwrap_or(\"\")}" }
+                                span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{choice[\"title\"].as_str().unwrap_or(\"\")}" }
                                 div { class: "flex flex-wrap gap-2",
                                     for (i, o) in choice["options"].as_array().cloned().unwrap_or_default().into_iter().enumerate() { button { key: "{i}", class: "btn outline sm", onclick: move |_| post("choice", json!({"i": i})), "{o.as_str().unwrap_or(\"\")}" } }
                                 }

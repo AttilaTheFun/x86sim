@@ -72,7 +72,7 @@ pub fn Develop() -> Element {
                         Tip { text: if signed_in { format!("Xcode {xcode} from Apple, then its SDK") } else { "Needs a sign-in: Settings › Apple Account".into() },
                             button { class: "btn ghost xs", disabled: busy || !signed_in, onclick: move |_| start("xcode".into(), json!({"keep_xip": keep()})), Icon { name: "download" } "Download Xcode" }
                         }
-                        label { class: "flex items-center gap-1.5 text-xs text-muted-foreground", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "keep the .xip" }
+                        label { class: "flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "keep the .xip" }
                         Tip { text: "Build a new app end to end", button { class: "btn ghost xs", disabled: busy || v["ready_sim"] != true, onclick: move |_| start("verify".into(), json!({})), Icon { name: "circle-check" } "Verify" } }
                         Tip { text: "Re-register the SDK and its tools (after a Swift update)", button { class: "btn ghost xs", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
                     }
@@ -133,7 +133,7 @@ pub fn Develop() -> Element {
                                 below: rsx! {
                                     div { class: "flex flex-col gap-2",
                                         if busy { Bar { value: Some(job["progress"].as_f64().unwrap_or(0.0).max(0.03)) } }
-                                        if show_log() { pre { class: "max-h-64 overflow-auto rounded-lg bg-muted p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap", "{log}" } }
+                                        if show_log() { pre { class: "max-h-64 overflow-auto rounded-lg bg-zinc-100 dark:bg-zinc-800 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap", "{log}" } }
                                     }
                                 }
                             }

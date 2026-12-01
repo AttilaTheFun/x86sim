@@ -76,14 +76,14 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                         let u2 = url.clone();
                                         rsx! {
                                             div { key: "{url}", class: "flex items-center gap-2",
-                                                span { class: "rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground", "{kind_label(x[\"kind\"].as_str().unwrap_or(\"\"))}" }
+                                                span { class: "rounded border px-1.5 py-0.5 text-[11px] text-zinc-500 dark:text-zinc-400", "{kind_label(x[\"kind\"].as_str().unwrap_or(\"\"))}" }
                                                 code { class: "min-w-0 flex-1 truncate", title: "{url}", "{url}" }
                                                 button { class: "btn outline xs", onclick: move |_| copy(u2.clone()), "Copy" }
                                             }
                                         }
                                     }
                                 }
-                                if m["urls"].as_array().is_some_and(|u| u.iter().all(|x| x["kind"] == "local")) { Tip { text: "Turn on a tunnel under Remote access for others", span { class: "text-muted-foreground", "This machine only" } } }
+                                if m["urls"].as_array().is_some_and(|u| u.iter().all(|x| x["kind"] == "local")) { Tip { text: "Turn on a tunnel under Remote access for others", span { class: "text-zinc-500 dark:text-zinc-400", "This machine only" } } }
                             }
                         }
                     }
@@ -107,8 +107,8 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                     div { key: "{kind}", class: "flex items-center gap-3 px-3 py-2.5",
                                         Dot { state: dot }
                                         div { class: "min-w-0 flex-1",
-                                            div { class: "text-sm", "{label} " span { class: "text-xs text-muted-foreground", "{scope}" } }
-                                            div { class: if tstate == "failed" { "truncate text-xs text-destructive-foreground" } else { "truncate text-xs text-muted-foreground" }, title: "{sub}", "{sub}" }
+                                            div { class: "text-sm", "{label} " span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{scope}" } }
+                                            div { class: if tstate == "failed" { "truncate text-xs text-red-700 dark:text-red-400" } else { "truncate text-xs text-zinc-500 dark:text-zinc-400" }, title: "{sub}", "{sub}" }
                                         }
                                         if let Some(u) = url { button { class: "btn ghost xs", onclick: move |_| copy(u.clone()), "Copy" } }
                                         Switch { checked: on, label: label.to_string(), disabled: (!ok && !on) || starting || any_busy, onchange: move |v| tunnel(k.clone(), v) }
@@ -123,7 +123,7 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                     div { class: "divide-y rounded-lg border",
                         match links.get() {
                             None => rsx! { div { class: "p-3", Busy {} } },
-                            Some(l) if l.is_empty() => rsx! { div { class: "p-3 text-sm text-muted-foreground", "No links yet" } },
+                            Some(l) if l.is_empty() => rsx! { div { class: "p-3 text-sm text-zinc-500 dark:text-zinc-400", "No links yet" } },
                             Some(l) => rsx! {
                                 for x in l {
                                     {
@@ -134,7 +134,7 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                                 Dot { state: if x["role"] == "control" { "running" } else { "off" } }
                                                 div { class: "min-w-0 flex-1",
                                                     div { if x["role"] == "control" { "Watch and drive" } else { "Watch only" } }
-                                                    div { class: "truncate text-xs text-muted-foreground", "{name(x[\"phone\"].as_str())} · {until}" }
+                                                    div { class: "truncate text-xs text-zinc-500 dark:text-zinc-400", "{name(x[\"phone\"].as_str())} · {until}" }
                                                 }
                                                 button { class: "btn danger-outline xs", onclick: move |_| { let id = id.clone(); spawn(async move { if let Err(e) = api::post("/api/links/revoke", json!({"id": id})).await { toast_err(e) } links.reload(); }); }, "Revoke" }
                                             }
