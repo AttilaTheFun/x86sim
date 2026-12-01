@@ -225,10 +225,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
     has "… for ld" once. Answering as ld64 would make Swift Build plan its links for ld64;
   - no "Build stat cache" step (`ClangStatCache`): Swift Build plans it only when clang has Apple's `vfsstatcache`
     feature (`-ivfsstatcache`), which swift.org's clang does not have;
-  - "Write Entitlements-Simulated.plist", "Process product packaging" and "Generate DER entitlements" also for the
-    test bundles that are not UI-test runners (XCTestDemo: two more each): the build's provisioning answers come from
-    `swbuild`'s own planning delegate, which gives every simulator target an `application-identifier`; Xcode's gives
-    test bundles none;
+  - the simulated entitlements (the app's, a UI-test runner's) name no team: Xcode prefixes the identifiers with the
+    team of the Mac's signed-in account ("ABCDE12345.com.example.App") even without a `DEVELOPMENT_TEAM`;
   - a failed build stops at its first failed task (as Xcode's does, continueBuildingAfterErrors off), so which other
     tasks finished first is timing: XCTestDemo's broken `App.swift` fails in 0.2 s here and in 2.6–8.6 s on a Mac
     (four Apple runs: its type checker's error comes last; nothing starts after it), long enough there for the

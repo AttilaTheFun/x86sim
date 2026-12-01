@@ -80,24 +80,6 @@ ENTRIES = [
     dict(id="build-console-stat-cache", artifact="build_tasks", field=r"^ClangStatCache \S", ours=r"^<missing>$",
          reason="no ClangStatCache task (see build-stat-cache)",
          doc="no \"Build stat cache\" step (`ClangStatCache`)"),
-    dict(id="build-entitlements", artifact="log_build",
-         field=r"^subsections\[title=(Write Entitlements-Simulated\.plist|Process product packaging|Generate DER entitlements)"
-               r" @[^\]]+\]\.[\w.\[\]]+$",
-         apple=r"^<missing>$",
-         reason="swbuild's own planning delegate (sweetpad builds through it) gives every simulator target an "
-                "application-identifier, so Swift Build writes simulated entitlements for test bundles too; Xcode's "
-                "provisioning gives them none",
-         doc="gives every simulator target an `application-identifier`"),
-    dict(id="build-console-entitlements", artifact="build_tasks",
-         field=r"^(WriteAuxiliaryFile \S*/Entitlements-Simulated\.plist|ProcessProductPackaging (\"\"|'') \S*-Simulated\.xcent|"
-               r"ProcessProductPackagingDER \S*-Simulated\.xcent \S*-Simulated\.xcent\.der) \(in target [^\n]*\.(commands|output)$",
-         apple=r"^<missing>$",
-         reason="the simulated-entitlement tasks of the test bundles (see build-entitlements)",
-         doc="gives every simulator target an `application-identifier`"),
-    dict(id="build-console-entitlements-fmt", artifact="file:fmt-*", field=r"^line \d+$", apple=r"^$",
-         ours=r"^(\[[^\]]+\] Write Auxiliary File Entitlements-Simulated\.plist(\n|$))+$",
-         reason="a CI formatter's line for each extra simulated-entitlement task (see build-entitlements)",
-         doc="gives every simulator target an `application-identifier`"),
     dict(id="build-failed-timing-fmt", scenarios="demo-b*-fail", artifact="file:fmt-*", field=r"^line \d+$",
          apple=r"^((\[[^\]]+\] [^\n]*|Signing [^\n]*\(in target [^\n]*\))(\n|$))*$",
          ours=r"^((\[[^\]]+\] [^\n]*|Signing [^\n]*\(in target [^\n]*\))(\n|$))*$",
