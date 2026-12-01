@@ -52,6 +52,8 @@ def run_build(b):
 
 
 def run_scenario(s):
+    if s.get("phone_stop"):
+        subprocess.run(s["phone_stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     w = s["work"]
     shutil.rmtree(w, ignore_errors=True)
     os.makedirs(w)

@@ -211,6 +211,10 @@ def plan_for(side, plat, scenarios, base, lane=""):
                           timeout=s["timeout"], products=s.get("products", False),
                           copy_src=src if s["mutate"] or bkind == "fresh" and f["kind"] == "package" else None,
                           mutate=s["mutate"]))
+        if side == "linux" and (bkind == "fresh" or f["kind"] == "package"):
+            # (the action builds: the phone goes off first, the stand-in boots it again for the tests; this host
+            # does not take a build and a phone at once)
+            scens[-1]["phone_stop"] = stop_phone_argv(plat)
     return {"builds": builds, "scenarios": scens}
 
 
@@ -646,10 +650,13 @@ def phone_running(plat):
     return None
 
 
-def stop_phone(plat):
+def stop_phone_argv(plat):
     dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
-    subprocess.run([os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "stop"],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return [os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "stop"]
+
+
+def stop_phone(plat):
+    subprocess.run(stop_phone_argv(plat), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def run_linux(args, plat, scens):
