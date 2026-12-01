@@ -764,11 +764,15 @@ class Writer:
         if a.get("from") == "x86sim" and (a.get("type") or "").startswith("public.mpeg-4"):
             name = "kXCTAttachmentScreenRecording"   # xctest.py's recording of the test: XCTest's own name for it
             when = start
-            # XCTest's recording info (Xcode 27.2): the screen's scale, the interface's orientation at the start
-            # (1: portrait) and the device's (0: unknown, as a simulator reports it before a rotation)
+            # XCTest's recording info (Xcode 27.2): the screen's scale, on iOS the interface's orientation at the
+            # start (1: portrait) and the device's (0: unknown, as a simulator reports it before a rotation); visionOS
+            # both 0 (no orientation); tvOS and watchOS the scale alone
+            orient = {"ios": ((("initialDeviceOrientation", 0), ("initialInterfaceOrientation", 1))),
+                      "xros": (("initialDeviceOrientation", 0), ("initialInterfaceOrientation", 0))}.get(
+                self.s.get("platform") or "ios", ())
             info = O("SortedKeyValueArray", storage=[
                 O("SortedKeyValueArrayPair", key=S(k), value=S(str(v))) for k, v in
-                (("initialDeviceOrientation", 0), ("initialInterfaceOrientation", 1), ("scale", self.screen_scale()))])
+                tuple(orient) + (("scale", self.screen_scale()),)])
         else:
             try:   # XCTAttachment.timestamp (x86sim test's "time"), else when its file was written
                 when = min(max(float(a.get("time") or os.path.getmtime(path)), start), end)
