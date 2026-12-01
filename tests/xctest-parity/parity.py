@@ -655,6 +655,17 @@ def stop_phone_argv(plat):
     return [os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "stop"]
 
 
+def start_phone(plat):
+    """the phone up (xcresulttool runs in it), as the stand-in boots it: started, then its home screen"""
+    if phone_running(plat):
+        return
+    dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
+    say("starting %s" % linux_device(plat))
+    subprocess.run([os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "start"],
+                   stdout=subprocess.DEVNULL)
+    subprocess.run([os.path.join(ROOT, "cli/x86sim"), "--phone", dev, "wait", "home", "900"], stdout=subprocess.DEVNULL)
+
+
 def stop_phone(plat):
     subprocess.run(stop_phone_argv(plat), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -714,6 +725,7 @@ def run_linux(args, plat, scens):
             t1 = time.time()
             import collect
             import xcrt
+            start_phone(plat)   # (a scenario that builds leaves it off when the build failed)
             dev = xcrt.Device(linux_device(plat), platform=plat)
             collect.write(collect.collect_all(bundles, dev.many, None, tmpdir=SCR))
             say("xcresulttool in the device: %.0f s for %d bundles" % (time.time() - t1, len(bundles)))
