@@ -1052,6 +1052,32 @@ static void h_geteuid(GuestThread &t, u32) {
     t.set_x(0, real);
 }
 
+// task_info(mach_task_self(), TASK_DYLD_INFO): where the process's image list is. Darling answers with its own x86_64
+// dyld's (Darling's libraries), so whatever reads the list in a guest process saw none of the simulator's images:
+// CoreSymbolication's in-process symbolicator found no owner for any address, and XCTest's console, issues and
+// performance lines said "<unknown>:0" where Apple's simulator says the test's file and line. On a Mac, a simulator
+// process's TASK_DYLD_INFO is the host dyld's struct, which dyld_sim fills: here the translator's Mac-shaped copy of
+// dyld_sim's list (host.cpp a64_all_image_infos: the main executable first, the struct's own address set), as the
+// debugger gets it. Another task's, and every other flavor, stay Darling's.
+u64 a64_all_image_infos();
+static void h_task_info(GuestThread &t, u32 i) {
+    static auto *task_self = (unsigned *)dsym("mach_task_self_");
+    const u64 flavor = t.x(1);
+    u64 *out = (u64 *)t.x(2);
+    uint32_t *cnt = (uint32_t *)t.x(3);
+    if (flavor == 17 /* TASK_DYLD_INFO */ && out && cnt && *cnt >= 5 && task_self && (uint32_t)t.x(0) == *task_self) {
+        if (const u64 a = a64_all_image_infos()) {
+            out[0] = a;    // all_image_info_addr
+            out[1] = 368;  // all_image_info_size (struct dyld_all_image_infos, version 17)
+            ((uint32_t *)out)[4] = 1;  // all_image_info_format: TASK_DYLD_ALL_IMAGE_INFO_64
+            *cnt = 5;      // TASK_DYLD_INFO_COUNT
+            t.set_x(0, 0);
+            return;
+        }
+    }
+    h_generic(t, i);
+}
+
 // Special handlers that don't use g_thunks[i].native (everything else does)
 bool special_needs_native(const std::string &n) {
     static const char *own[] = {"___libkernel_init", "_pthread_create_with_workgroup_np", "__simple_dprintf", "__simple_vdprintf",
@@ -1111,6 +1137,7 @@ Handler special_handler(const std::string &n, int *nfixed, const char **native_n
     if (ren != renamed.end()) return h_generic;
     static const std::map<std::string, Handler> special = {
         {"____chkstk_darwin", h_noop}, {"_thread_chkstk_darwin", h_noop}, {"_geteuid", h_geteuid},
+        {"_task_info", h_task_info},
         {"_sys_icache_invalidate", h_icache_invalidate}, {"_sys_cache_control", h_cache_control}, {"_sys_dcache_flush", h_noop},
         {"___libkernel_init", h_libkernel_init}, {"___libkernel_platform_init", h_zero}, {"___libkernel_voucher_init", h_zero},
         {"___libkernel_init_after_boot_tasks", h_zero}, {"___libplatform_init", h_zero}, {"___pthread_init", h_zero},

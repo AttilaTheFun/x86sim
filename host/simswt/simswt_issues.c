@@ -5,7 +5,8 @@
 // thrown (libXCTestSwiftSupport's swift_willThrow hook) and no location; Xcode reports the throwing line of the test
 // method (XCTestDemoTests.swift:35), which XCTest here cannot find ("<unknown>:0" in the log). With
 // X86SIM_SWT_ISSUES=<file> (set by xctest.py), -[XCTestCase recordIssue:] first writes each issue as one JSON line,
-// {"test": "-[Class test]", "message": ..., "file", "line" (when located), "frames": [["<image path>", <offset>,
+// {"test": "-[Class test]", "time" (Unix), "message": ..., "error": {"domain", "code"} (a thrown error's), "file", "line" (when
+// located), "frames": [["<image path>", <offset>,
 // <address>], ...]}; xctest.py symbolicates the frames on Linux (llvm-symbolizer + the test bundle's debug info),
 // locates an issue without a location at the first frame in the test bundle, and keeps the frames as its call stack.
 // Expected failures (XCTExpectFailure): XCTest's log names only the file (no directory), so the observation center's
@@ -21,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 static const char* iss_path;
@@ -60,10 +62,25 @@ static void iss_write(id self, id issue, id expected)
 	pthread_mutex_lock(&iss_mu);
 	FILE* f = fopen(iss_path, "a");
 	if (f) {
+		struct timeval tv;
+		gettimeofday(&tv, NULL);
 		fputs("{\"test\":", f);
 		iss_str(f, iss_cstr(iss_msg(self, "name")));
+		fprintf(f, ",\"time\":%ld.%06ld", (long) tv.tv_sec, (long) tv.tv_usec);   // (when it was recorded)
+		// XCTIssue.type (XCTIssueType: assertion failure, thrown error, uncaught exception, ...), which names the
+		// issue's kind in Xcode's report
+		if (class_respondsToSelector(object_getClass(issue), sel_registerName("type")))
+			fprintf(f, ",\"type\":%ld", ((long (*)(id, SEL)) objc_msgSend)(issue, sel_registerName("type")));
 		fputs(",\"message\":", f);
 		iss_str(f, iss_cstr(iss_msg(issue, "compactDescription")));
+		// the error a thrown failure carries (XCTIssue.associatedError): Xcode keeps its domain and code
+		id err = class_respondsToSelector(object_getClass(issue), sel_registerName("associatedError"))
+		         ? iss_msg(issue, "associatedError") : NULL;
+		if (err) {
+			fputs(",\"error\":{\"domain\":", f);
+			iss_str(f, iss_cstr(iss_msg(err, "domain")));
+			fprintf(f, ",\"code\":%ld}", ((long (*)(id, SEL)) objc_msgSend)(err, sel_registerName("code")));
+		}
 		if (expected) {
 			const char* why = iss_cstr(iss_msg(expected, "failureReason"));
 			fputs(",\"expected\":true,\"reason\":", f);

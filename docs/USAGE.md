@@ -1,42 +1,53 @@
 # Using x86Sim
 
-The launcher, the `x86sim` command line, device builds, the device pool and the browser view. For agents see
-[AGENT-TOOLS.md](AGENT-TOOLS.md); for tests and accessibility [TESTING.md](TESTING.md); for LLDB, profiling and Web
-Inspector [DEBUGGING.md](DEBUGGING.md); for building apps [BUILDING-APPS.md](BUILDING-APPS.md).
+The hub (x86Sim's window), the `x86sim` command line, device builds, the device pool and sharing devices. For agents
+see [AGENT-TOOLS.md](AGENT-TOOLS.md); for tests and accessibility [TESTING.md](TESTING.md); for LLDB, profiling and
+Web Inspector [DEBUGGING.md](DEBUGGING.md); for building apps [BUILDING-APPS.md](BUILDING-APPS.md).
 
-## Launcher
+## The hub
 
-The launcher is what the AppImage opens. Its pages:
+The hub is x86Sim's window: a web page served by `x86sim-serve` on this machine (127.0.0.1:7380), opened in an app
+window of its own. The AppImage opens it (no command, or its app menu entry), and so does `x86sim open [PAGE|DEVICE]`
+(PAGE: `versions`, `aot`, `settings`, `setup`, `develop`); either starts the server when it is not running. The app
+window is a Chromium-family browser's (`--app`, a profile of its own in `~/.local/share/x86sim/app-window`; the first
+of chromium, google-chrome, brave, edge, vivaldi, or `X86SIM_BROWSER`), so the browser keeps none of its shortcuts
+there: Ctrl+W, Ctrl+T, F5, F11 and the like reach the device. Without one the page opens in the default browser.
+The same page works from any browser (`http://127.0.0.1:7380`), over SSH port forwarding, and through a share link.
+Its pages:
 
-- **Devices**: every device as a card with a live screen, running devices first. Click a card to open it; start,
-  stop, restart, add, rename and remove devices, or open one in its own window. A device's page has its screen and
-  buttons, its feature toggles, memory, CPU and processes, and its logs (lines can be picked, copied and saved). Its
-  Simulate section sets appearance, text size, Increase Contrast and fidelity, and erases or clones the device.
-  Further folds hold screen recording, a CPU profile, Share, Web Inspector, Network (an app's requests) and
-  Accessibility; Advanced has the device's GPU. The overview says which GPU a running device renders on and
-  whether its GPU buffers are shared or copied ([METAL.md](METAL.md#how-buffers-reach-the-gpu)).
+- **Devices**: every device as a card with a live screen (or a row), running devices first; search, device type,
+  sort. Click a card to open it; start, stop, restart, add, rename, clone and remove devices from a card's ⋯ menu,
+  or open one in a window of its own. Drop an .app, .ipa or .xcarchive on a running device to install it. A device's
+  page has its screen and buttons, its feature toggles, memory, CPU and processes, and its logs (copied or saved).
+  Its Simulate section sets appearance, text size, Increase Contrast, fidelity and the hardware keyboard, and erases
+  or clones the device. Further folds hold Share, Web Inspector, Network (an app's requests), Accessibility, a CPU
+  profile, sound and the stream's quality; Advanced has the device's boot settings (graphics, background services,
+  memory cap, GPU helper sharing, extra environment), its paths and ids, and app install. The overview says which
+  GPU a running device renders on and whether its GPU buffers are shared or copied
+  ([METAL.md](METAL.md#how-buffers-reach-the-gpu)). Screenshots and recordings are saved by the browser.
 - **Screens**: a device is drawn with a plain bezel and the corner radius of its device type. An iPhone Duo shows
-  both screens; its fold button opens the hinge panel (a slider from closed to flat, and the poses closed, half open
-  portrait, half open landscape and open). With Apple's 3D model of the Duo on this computer it is drawn in 3D, the
-  hinge following the slider; the model comes from your own Xcode.xip (`x86sim account download-xcode` or `x86sim
-  dev setup sdk --xip` put it in `~/.local/share/x86sim/devicemodels`) and is never shipped. Without it the two
-  screens are shown flat.
-- **Versions**: the runtimes on this computer and those available from Apple. Delete removes an installed version:
-  only its files, or also its pre-translated code and caches. Devices that use it are listed, and a running one has
-  to be stopped first.
+  both screens; its hinge button opens the hinge panel (a slider from closed to flat, and the poses). With Apple's 3D
+  model of the Duo on this computer it is drawn in 3D, the hinge following the slider; the model comes from your own
+  Xcode.xip (`x86sim account download-xcode` or `x86sim dev setup sdk --xip` put it in
+  `~/.local/share/x86sim/devicemodels`) and is never shipped. Without it the two screens are shown flat.
+- **Versions**: the runtimes on this computer and those available from Apple, with each download's progress. Delete
+  removes an installed version: only its files, or also its pre-translated code and caches. Devices that use it are
+  listed, and a running one has to be stopped first.
 - **Pre-translate**: build or update the ahead-of-time image for a runtime (picked from a list grouped by platform),
-  and see what it takes on disk. The launcher keeps the images up to date by itself
-  (Options > Automatic off: only when you press Start or Update).
-- **Settings**: appearance (System, Dark or Light), graphics (GPU or software), screen scaling, memory cap and
-  clean-up, disk use, updates, and the Apple Account sign-in ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account)).
+  and see what it takes on disk. While the hub is in use (a page of it open in the last 10 minutes) it keeps the
+  images up to date by itself (Options > Automatic off: only when you press Start or Update).
+- **Settings**: appearance (System, Dark or Light), live previews, card size, the Apple Account sign-in
+  ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account); in this machine's own browser only), updates (AppImage), GPU
+  helpers and disk use.
 - **Setup**: the first-run steps, which stay available afterwards as a check of the computer.
 - **Develop**: the app toolchain (see [Building and shipping apps](BUILDING-APPS.md)): what is installed, and
   install / repair for each piece.
 
 The Devices page also shows device pools (see [Device pool](#device-pool)).
 
-Arrow keys or `hjkl` move between devices and rows, Enter opens, the number keys switch pages, `?` lists every
-shortcut and `q` quits. Closing the launcher leaves running devices running.
+The number keys switch pages, `n` adds a device, arrow keys or `hjkl` move between devices, Enter opens one, `s`
+starts or stops it, `?` lists every shortcut. Closing the window leaves running devices (and the hub) running;
+`x86sim serve stop` stops the hub.
 
 ## Command line
 
@@ -98,14 +109,14 @@ A model can be created only on a runtime that takes it (the runtime's own profil
 Each device renders on its own GPU setting: `auto` (a discrete GPU first), one GPU, or `cpu` (lavapipe, Mesa's CPU
 Vulkan driver: no GPU is used). `cpu` is always there: x86Sim comes with its own lavapipe and needs no driver installed.
 `x86sim gpu [PHONE] list` shows the host's GPUs, the setting and the GPU a running device uses; `x86sim gpu [PHONE]
-set auto|cpu|NAME|ID` changes it for the next start (the launcher: Advanced > GPU; MCP `sim_gpu`). Devices on the
+set auto|cpu|NAME|ID` changes it for the next start (the hub: the device's GPU fold; MCP `sim_gpu`). Devices on the
 same GPU share one GPU helper process (mtlvk). On an AMD GPU, give your user read-write access to `/dev/udmabuf`
 (the Setup page checks it): without it every buffer is copied to the GPU and rendering is slower. How it works:
 [METAL.md](METAL.md#gpu-selection).
 
 ### Sound
 
-Every device has audio devices. `X86SIM_AUDIO=1` in `x86sim.env` (or the launcher's environment) plays a device's
+Every device has audio devices. `X86SIM_AUDIO=1` in `x86sim.env` (or the hub's environment) plays a device's
 output on PipeWire and records the host's microphone; without it nothing is played on the host and inputs read
 silence. The browser view plays a device's sound either way (below). How it works:
 [ARCHITECTURE.md](ARCHITECTURE.md#audio-simaudio).
@@ -117,7 +128,7 @@ models a 1920x1080 screen at scale 1 and a quarter of the pixels to draw.
 
 ## Device builds
 
-`x86sim install` (and the MCP tool `app_install`, and a drop on the launcher) also takes what you would install on an
+`x86sim install` (and the MCP tool `app_install`, and a drop on a device in the hub) also takes what you would install on an
 iPhone: an `.ipa`, an `.xcarchive` or a device `.app`. The arm64 code is the same either way, so the conversion is
 metadata, on a copy (the input is never changed):
 
@@ -134,17 +145,16 @@ Linux as a fixture.
 
 ## Paired watch
 
-A watch paired with an iPhone (`x86sim pair`, MCP `sim_pair`) shows beside it: in the launcher and on the
-`x86sim serve` page, the iPhone's page has the watch's live screen at its left (touches, the wheel turns the Digital
+A watch paired with an iPhone (`x86sim pair`, MCP `sim_pair`) shows beside it: in the hub, the iPhone's page has the watch's live screen at its left (touches, the wheel turns the Digital
 Crown, crown and side buttons; its name opens its own page), and the watch's page has the iPhone at its right. Both
 cards in the device list carry a pair badge.
 
-- **Pairing from the UI**: the device menu (launcher: ⋯ or a card's right click) has Pair with watch (a free watch, or
+- **Pairing from the UI**: the device menu (the device page's Pair fold) has Pair with watch (a free watch, or
   New watch: made for the iPhone) / Pair with iPhone, Make active, Together and Unpair; the web page has the same in
   its Pair section. They run the same code as `x86sim pair` (cli/libexec/pairs.py).
 - **Together** (per pair, default on): starting either device of the iPhone's active pair starts the other (the watch
-  shares the iPhone's GPU helper), stopping one stops the other. Everywhere: launcher, web page, MCP, `x86sim-aot sim`.
-- **Applying a change**: the pairing is set when a device boots. The launcher, the web page and MCP restart the booted
+  shares the iPhone's GPU helper), stopping one stops the other. Everywhere: the hub, MCP, `x86sim-aot sim`.
+- **Applying a change**: the pairing is set when a device boots. The hub and MCP restart the booted
   devices a pair / unpair / make active changes; one changed another way shows Restart to apply (`restart_pending` in
   MCP `sim_pairs`).
 - **Sharing**: a link made for one device of an active pair also shows its partner (the watch beside the phone).
@@ -182,13 +192,13 @@ x86sim pool down --delete
   `<pool>-watch-template`: the phone's watchOS version, the newest model). `pool take --paired-watch` (MCP
   `phone_take paired_watch=true`) hands out a phone whose watch is booted too, and prints the watch on a second line;
   a pool without watches makes one for the phone taken. Release, reset and `down` act on both.
-- `--pool NAME` keeps several pools (one model each). The launcher's Devices page shows each pool and can release a
+- `--pool NAME` keeps several pools (one model each). The hub's Devices page shows each pool and can release a
   device; the MCP tools are `pool_status`, `phone_take` and `phone_release`.
 
-## In a browser (local or remote)
+## The device screen, locally and shared
 
-`x86sim serve` puts every device in a browser tab: a dashboard with live thumbnails (start, stop, share), and a
-device's live screen with its controls. The screen streams as H.264 decoded by WebCodecs (JPEG where the browser
+The hub (`x86sim-serve`, above) is also how devices are shared: the same page in any browser, here or elsewhere.
+A device's live screen comes with its controls. The screen streams as H.264 decoded by WebCodecs (JPEG where the browser
 lacks it, e.g. plain HTTP on the LAN); quality, size and frame rate are picked on the page.
 
 - **Input**: click or drag to touch (edge swipes become Home, Control Center and Notification Center as on a
@@ -197,7 +207,7 @@ lacks it, e.g. plain HTTP on the LAN); quality, size and frame rate are picked o
   Command), Ctrl+V types the clipboard into the device, F1 to F4 Home, Lock and volume, Keyboard > Software / Hardware
   (Toggle Software Keyboard, Connect Hardware Keyboard).
 - **Controls per platform**: iPhone / iPad buttons (Home, Lock, volume, Siri, Action, App Switcher), rotate, shake,
-  the iPhone Duo's hinge slider and fold poses, drawn in 3D as in the launcher when Apple's model is there; an
+  the iPhone Duo's hinge slider and fold poses, drawn in 3D when Apple's model is there; an
   Apple TV's Siri Remote; an Apple Watch's crown, side button and hand gestures; a
   Vision Pro's crown, and the mouse as its system pointer (hover, click, drag; the wheel scrolls where it points).
 - **Sound**: Sound on plays the device's audio in the page (Opus decoded by WebCodecs, 16-bit PCM where the browser
@@ -209,7 +219,7 @@ lacks it, e.g. plain HTTP on the LAN); quality, size and frame rate are picked o
 - **Capture**: a full-size PNG screenshot (also with element marks), and recording the stream to a video file.
 - **Panels** (control links): Logs (copy and save), Network (an app's requests, picked from the device's apps),
   Accessibility (inspect and audit), Web pages… (the Web Inspector), Profile 5 s, and the device's GPU.
-- **Theme**: the page follows this machine's Omarchy theme live where there is one, else a light or dark look.
+- **Look**: light or dark as the system sets it, or as Settings › Appearance picks.
 - **Links**: a control link (watch and drive) and a view-only link; more links with their own expiry, limited to
   one device or not, from the Share dialog (with a QR code) or `x86sim serve link`; revoke them there.
 
@@ -227,9 +237,9 @@ x86sim serve link --phone work --ttl 2h          # a view-only link; --control t
 It listens on loopback unless told otherwise and has no TLS of its own: remote access goes through Tailscale or
 cloudflared, which bring HTTPS. Only a browser on this machine gets in without a token; everything else, tunnels
 included, needs the token in the link. `--ttl` makes the printed links expire. Tokens and links are kept across
-restarts of the server; `x86sim serve --bg` runs it as its own systemd user service. In the launcher, the globe button
-beside a device's screen opens it in the browser, and its Share section turns tunnels on and off, copies links and
-stops sharing. Tailscale must be logged in, with Serve (and Funnel) enabled for the tailnet; `x86sim serve` shows
+restarts of the server; `x86sim serve --bg` runs it as its own systemd user service. In the hub, Share (the header,
+or the button beside a device's screen) makes links, turns tunnels on and off and revokes links. Signing in to the
+Apple Account and installing Darling work only in this machine's own browser, whatever token a request carries. Tailscale must be logged in, with Serve (and Funnel) enabled for the tailnet; `x86sim serve` shows
 the admin link when they are not.
 
 ## NixOS and containers

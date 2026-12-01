@@ -17,7 +17,9 @@ join_prefix_cgroup() {
 	# one grep per pass (a tr + grep per host process forked ~1,300 times every 3 s)
 	for p in $(grep -lsa -- "darlingserver" /proc/[0-9]*/cmdline 2>/dev/null); do
 		pid=${p#/proc/}; pid=${pid%/cmdline}
-		cmd=$(tr '\0' ' ' < "$p" 2>/dev/null)
+		# a matched process can exit before this read: skip it. Under set -e a failed read here ended the whole boot
+		# before launchd_sim (issue #122); 2>/dev/null first, so the redirection's own error is silenced too
+		cmd=$(tr '\0' ' ' 2>/dev/null < "$p") || continue
 		case "$cmd" in
 			# "a64prefix " must not match another phone's "a64prefix-<name> "
 			*"darlingserver ${DPREFIX} "*) echo "$pid" > "$cgfile" 2>/dev/null || true ;;

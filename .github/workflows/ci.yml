@@ -32,3 +32,19 @@ jobs:
       pack: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.appimage) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'appimage')) }}
       zstd-level: "9"
       fresh: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
+  web:
+    # the hub's page (Rust → WebAssembly): its committed build (tools/launcher/core/src/share/dist) is what its source builds
+    if: github.event.action != 'labeled' || github.event.label.name == 'appimage'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain of the page (tools/launcher/web/rust-toolchain.toml)
+        run: cd tools/launcher/web && rustup show active-toolchain
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/x86sim/web-tools
+            ~/.cargo/registry
+            tools/launcher/web/target
+          key: web-${{ runner.os }}-${{ hashFiles('tools/launcher/web/Cargo.lock', 'tools/launcher/web/rust-toolchain.toml', 'build/web.sh') }}
+      - run: build/web.sh --check

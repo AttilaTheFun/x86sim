@@ -207,7 +207,7 @@ checked.
 
 | | |
 |---|---|
-| [Using x86Sim](docs/USAGE.md) | The launcher, the `x86sim` command line, device builds, the device pool, the browser view |
+| [Using x86Sim](docs/USAGE.md) | The hub (x86Sim's window, also in any browser), the `x86sim` command line, device builds, the device pool, sharing |
 | [Building and shipping apps](docs/BUILDING-APPS.md) | The app toolchain: every supported framework, real devices, TestFlight and the App Store |
 | [Testing](docs/TESTING.md) | XCTest, XCUITest and the Accessibility Inspector |
 | [Debugging, profiling and Web Inspector](docs/DEBUGGING.md) | LLDB, the CPU profiler, Web Inspector |
@@ -227,7 +227,8 @@ cp x86sim.env.example x86sim.env
 make darling-install                             # the system layer; asks for sudo
 make mtlvk                                       # Metal on Vulkan
 linux/arm64jit/install.sh                        # the arm64 translator
-(cd tools/launcher && cargo build --release)     # the launcher and command-line tools
+(cd tools/launcher && cargo build --release)     # the hub (x86sim-serve) and command-line tools
+cli/x86sim open                                  # the hub in an app window
 ```
 
 Everything builds on Linux. [DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the dependencies and day-to-day use.

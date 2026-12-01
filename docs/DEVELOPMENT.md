@@ -40,7 +40,7 @@ linux/      native Linux pieces: arm64jit (the JIT host library), mtlvk (Rust, M
 tests/      sample apps and sdkcov (tests/apps), arm64 JIT tests (tests/arm64), Metal (tests/metal: mtlprobe +
             shaders), end-to-end checks through MCP (tests/ax, tests/dev, tests/mcp, tests/share, tests/account),
             tests/lldb, tests/profile, tests/web/webcov, perf.py
-tools/      launcher/: the launcher GUI and the Rust command-line tools (x86sim-aot, -mcp, -ax, -dev, -serve, -pool,
+tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: x86sim-serve) and the Rust command-line tools (x86sim-aot, -mcp, -ax, -dev, -serve, -pool,
             -account, -devapp); debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
             runtime/extract-runtime.py: Apple's runtime image -> RuntimeRoot on Linux; devicetypes/, devicemodels/:
             device types and the iPhone Duo's 3D model out of Xcode.xip
@@ -55,7 +55,7 @@ external/   git submodules: darling, dynarmic, metal2vulkan and omarchy-apple-de
 ## Setup
 
 Pre-built: the AppImage from the GitHub releases sets itself up (host checks, Darling, iOS download, first
-phone) from the launcher's Setup page; see [docs/RELEASE.md](RELEASE.md). From source:
+phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source:
 
 1. **Clone with submodules.**
    ```sh
@@ -83,12 +83,12 @@ phone) from the launcher's Setup page; see [docs/RELEASE.md](RELEASE.md). From s
    ```sh
    make mtlvk                            # Metal on Vulkan
    linux/arm64jit/install.sh             # the arm64 JIT, installed into Darling
-   (cd tools/launcher && cargo build --release)   # x86sim-launcher, x86sim-aot, x86sim-mcp and the other tools
+   (cd tools/launcher && cargo build --release)   # x86sim-serve (the hub), x86sim-aot, x86sim-mcp and the other tools
    ```
 5. **Pre-translate** (optional, much faster boots and app opens):
-   `tools/launcher/target/release/x86sim-aot --device $PWD/var/device-a64 build --full`, or the launcher's
+   `tools/launcher/target/release/x86sim-aot --device $PWD/var/device-a64 build --full`, or the hub's
    Pre-translate page.
-6. **Boot:** from the launcher, or `A64_KEEP=1 cli/libexec/arm64/boot-a64.sh` (see *Usage*). A boot without the
+6. **Boot:** from the hub (`cli/x86sim open`), or `A64_KEEP=1 cli/libexec/arm64/boot-a64.sh` (see *Usage*). A boot without the
    pre-translated image works too: cold code starts in the translator's interpreter tier
    ([ARCHITECTURE.md](ARCHITECTURE.md#arm64-code-arm64host-and-libarm64jit)).
 
@@ -97,7 +97,7 @@ Commands that need root (installing Darling, killing the setuid `darling` launch
 
 ## Usage
 
-Phones are started from the launcher, with `x86sim-aot --device NAME sim start|stop|restart`, or by hand with
+Phones are started from the hub, with `x86sim-aot --device NAME sim start|stop|restart`, or by hand with
 `cli/libexec/arm64/boot-a64.sh` (`A64_DEVICE=<dir>` for another device, `A64_KEEP=1` to keep it running,
 `A64_STOP_ONLY=1` to stop it). [USAGE.md](USAGE.md) and [AGENT-TOOLS.md](AGENT-TOOLS.md) describe the commands; the
 ones used most while developing, with a phone running:
@@ -137,7 +137,7 @@ text for one job), `X86SIM_INSERT=host/simshim/diag/...` (diagnostic shims, buil
 
 Apple's simulators run the system language model (FoundationModels, `SystemLanguageModel`) on the Mac they run on. To get
 it on iOS / iPadOS and visionOS devices here, point `X86SIM_FM_RELAY` at a Mac with Apple Intelligence turned on
-(`1`: `$X86SIM_MAC`, or `user@host`) in `x86sim.env` or the environment of the launcher; the next boot uses it. The Mac
+(`1`: `$X86SIM_MAC`, or `user@host`) in `x86sim.env` or the environment of the hub; the next boot uses it. The Mac
 needs ssh key login (BatchMode) and the Command Line Tools (`clang`); nothing is installed or left running there:
 the relay builds its Mac end into `~/Library/Caches/x86sim-fmrelay/` and runs it over ssh only while a device uses the
 model. The Mac's `modelmanagerd` must offer `com.apple.modelmanager.simulator` (where Xcode's simulators get the model:

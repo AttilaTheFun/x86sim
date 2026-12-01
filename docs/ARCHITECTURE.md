@@ -2,7 +2,7 @@
 
 Documentation map:
 
-- [USAGE.md](USAGE.md): the launcher, the `x86sim` command line, device builds, the device pool, the browser view
+- [USAGE.md](USAGE.md): the hub, the `x86sim` command line, device builds, the device pool, sharing
 - [AGENT-TOOLS.md](AGENT-TOOLS.md): the screen as text, actions on elements, OCR and marks, network capture, the MCP
   server; [skills/x86sim/SKILL.md](../skills/x86sim/SKILL.md) is the skill file for coding agents
 - [TESTING.md](TESTING.md): XCTest / XCUITest runs, the Accessibility Inspector
@@ -28,8 +28,8 @@ arm64 code is translated to x86-64 by **libarm64jit** (`linux/arm64jit`, built o
 pre-translated (AOT) image. Everything CoreSimulator and the Mac host would provide around the runtime (the launchd
 handshake, the display, touch input, GPU, cross-process surfaces, DNS, network state, host file services) is replaced by
 small programs in this repo: some run **inside Darling** as simulator binaries (`host/`, arm64 builds under
-`host/<name>/arm64`), some run **natively on Linux** (`linux/`, `cli/libexec`). Phones are started by the launcher
-(`tools/launcher`) through `cli/libexec/arm64/boot-a64.sh`.
+`host/<name>/arm64`), some run **natively on Linux** (`linux/`, `cli/libexec`). Phones are started by the hub
+(`tools/launcher`, x86sim-serve) through `cli/libexec/arm64/boot-a64.sh`.
 
 ```
  Linux host                                             Darling container (one prefix per phone)
@@ -143,7 +143,7 @@ per-process caches nothing uses any more) and `x86sim-aot status`, which notes i
 need rebuilding. After a translator update (chunks stale for a new codegen, new code flags or other host CPU features) or with no image, `x86sim-aot update` runs
 right away, so headless phones (MCP, CLI, no launcher) do not run without one; `X86SIM_AOT_AUTOUPDATE=1` does that for a partly stale
 image too, `=0` never. Only stale chunks are rebuilt, each
-into its own slot. The launcher runs the same update by itself: at start, after a device stops, when versions
+into its own slot. The hub runs the same update by itself (while a page of it is open): at start, after a device stops, when versions
 change and every 30 min (Pre-translate > Options > Automatic, or `X86SIM_NO_AUTO_AOT=1`, turns that off: runs
 then start only from Start / Update).
 
@@ -287,8 +287,8 @@ IOSurface swapchains and copies each completed present into a shared-memory ring
 in `sim.env`; one ring per device, `x86sim-a64[-<name>]-simfb.ring`) and linked from `/dev/shm`. A device with several
 integrated screens (the iPhone Duo: the outer `LCD` and the inner `LCD-1`) gets one display per screen of its
 capabilities, each with its own ring, present queue and pacing. Every publish wakes Linux readers through a futex on
-the ring's seq word (ring version 2), so they sleep while the screen doesn't change. Linux readers: the launcher and
-`x86sim serve` (`core/src/ring.rs`), `simview.py` (GTK4 window), `fb2png.py` (screenshots), `fpsmeter.py`,
+the ring's seq word (ring version 2), so they sleep while the screen doesn't change. Linux readers: the hub
+(`x86sim serve`, `core/src/ring.rs`), `simview.py` (GTK4 window), `fb2png.py` (screenshots), `fpsmeter.py`,
 `framecheck.py`, `simrecord.py`.
 
 - **GPU completion**: with Metal, a present is copied once every command buffer committed before its
@@ -311,7 +311,7 @@ backboardd loads Apple's own `SimulatorHID.framework` (from the user's Xcode.xip
 `SIMULATOR_HID_SYSTEM_MANAGER`: Apple's virtual touchscreens, buttons, keyboard, Digital Crown / Dial, game controller,
 mouse and trackpad. It registers at `IndigoHIDRegistrationPort`, which `host/indigohid` (a launchd job) holds as a
 Mac's SimulatorKit does, and gets the Indigo messages SimulatorKit would send for x86Sim's input lines from
-`<device>/data/simhid.sock` ([protocols/SIMHID.md](protocols/SIMHID.md)), used by the launcher (`core/src/hid.rs`),
+`<device>/data/simhid.sock` ([protocols/SIMHID.md](protocols/SIMHID.md)), used by the hub (`core/src/hid.rs`),
 `x86sim serve`, `simview.py` and `simtouch.py`. The glue also does what the Mac's side does outside SimulatorHID
 (biometrics, Shake, StandBy, orientation, the hardware keyboard's connection); an iPhone Duo's hinge is a small bundle
 beside Apple's (`host/indigohid/hinge.m`).
@@ -319,7 +319,7 @@ beside Apple's (`host/indigohid/hinge.m`).
 The hinge: `hinge <degrees> [ms]` moves the angle between 0 (closed) and 180 (flat) in reports of at least one per
 whole degree, and repeats it every 100 ms while the phone is part open, as a hinge sensor streams. CoreMotion reads
 it from the hinge service and SpringBoard's device pose picks the outer or inner display (it swaps at 85 degrees).
-The launcher's hinge panel, the web page and MCP `sim_fold` offer the poses of Xcode's DeviceHub: closed, half open
+The hub's hinge panel and MCP `sim_fold` offer the poses of Xcode's DeviceHub: closed, half open
 portrait, half open landscape, open; each also sets the orientation.
 
 ## GPU: metalhostd, vkmtl, mtlvk
@@ -338,7 +338,7 @@ CoreAnimation's render server, the wallpaper and apps all use it (`X86SIM_METAL=
 boot-a64.sh run by hand; `0` = software rendering).
 
 Each device has a GPU setting (auto, cpu, or one GPU by its Vulkan device UUID; `x86sim gpu`, MCP `sim_gpu`, the
-launcher's Advanced > GPU), applied at its next start. There is one mtlvk per GPU in use, shared by the devices on
+the hub's GPU fold), applied at its next start. There is one mtlvk per GPU in use, shared by the devices on
 that GPU. Details: [METAL.md](METAL.md).
 
 ## Cross-process surfaces: iosurfaced
@@ -396,7 +396,7 @@ an Xcode.app, the bare package or a DeviceTypes directory. Which models a runtim
 profile. `x86sim account download-xcode` compares a downloaded Xcode's device types with the committed ones
 (`--update-devicetypes` writes `cli/lib`).
 
-The launcher and the web page take the screen's corner radius from the device type (`Instance::corner`:
+The hub's page takes the screen's corner radius from the device type (`Instance::corner`:
 `DeviceCornerRadius` in points over the screen's upright width), so an iPad, an iPhone, an iPhone SE, a watch and a TV
 each get their own corners.
 
@@ -404,23 +404,33 @@ The iPhone Duo is drawn in 3D from Apple's own model, Xcode DeviceHub's `V68.usd
 `tools/devicemodels/extract-devicemodels.py` (run by `x86sim account download-xcode` and `x86sim dev setup sdk --xip`)
 copies it from the user's Xcode.xip into `~/.local/share/x86sim/devicemodels` (`$X86SIM_DEVICEMODELS`).
 `core/src/devicemodel.rs` reads it with a pure Rust USD reader into one skinned mesh; the model's animation (1.5
-degrees a frame from flat to closed) gives the pose for a hinge angle. The launcher draws it with OpenGL in egui
-(`gui/src/duo3d`), the web page with WebGL2 (`share/web/duo3d.js`), both with the two live screens as textures.
-Without the model both show the Duo's screens flat.
+degrees a frame from flat to closed) gives the pose for a hinge angle. The hub's page draws it with WebGL2
+(`web/src/phone/legacy/duo3d.js`) with the two live screens as textures; `devicemodel.rs` keeps the reference hit
+test (`HitMesh::trace`) its tests check. Without the model the page shows the Duo's screens flat.
 
-## The launcher and its tools
+## The hub and its tools
 
-`tools/launcher` is a Cargo workspace: `core` (the library everything shares, and the command-line tools
-`x86sim-aot`, `x86sim-mcp`, `x86sim-ax`, `x86sim-dev`, `x86sim-serve`, `x86sim-pool`, `x86sim-account`,
-`x86sim-devapp`) and `gui` (`x86sim-launcher`: egui on eframe 0.37, glow renderer, X11 and Wayland). The GUI does its
-periodic work in eframe's `App::logic`, which runs whether or not a frame is drawn, so a hidden Wayland window (which
-gets no frame callbacks) is not reported as "not responding". `egui-phosphor` (the icon font) is vendored in
-`tools/launcher/vendor` until it has a release for egui 0.37.
+`tools/launcher` is a Cargo workspace with one crate, `core`: the library everything shares, and the command-line tools
+`x86sim-aot`, `x86sim-mcp`, `x86sim-ax`, `x86sim-dev`, `x86sim-serve`, `x86sim-pool`, `x86sim-account` and
+`x86sim-devapp`. There is no desktop GUI (an egui one was removed in favour of the web page; the feature-by-feature
+port is [WEB-HUB-PARITY.md](WEB-HUB-PARITY.md)).
 
-`x86sim serve` (`core/src/share`) is the browser view: an HTTP and WebSocket server streaming each device's frame ring
-as H.264 (or JPEG), its audio from simaudio's tap, and taking input; see
-[USAGE.md](USAGE.md#in-a-browser-local-or-remote). The Apple Account sign-in (`core/src/account.rs`, `x86sim account`,
-Settings > Apple Account) downloads Xcode.xip for the SDK, the device types and the Duo's model; see
+The hub is `x86sim-serve` (`core/src/share`): an HTTP and WebSocket server, one thread a connection, that streams
+each device's frame ring as H.264 (or JPEG) and its audio from simaudio's tap, takes input, and serves the page.
+`server.rs` has the device routes and the access rules (tokens, the owner, this machine's browser), `device.rs` the
+device page's panels, `hub/` what the page manages on the machine (devices, versions, pre-translation with its
+automatic runs, settings and self-update, setup, the toolchain, pools, the Apple Account sign-in), `app.rs` the app
+window (`x86sim open`). The page is `tools/launcher/web`: Rust (Dioxus 0.7) compiled to WebAssembly, with the API's
+types shared with the server through `tools/launcher/web/hubapi`, DioxusLabs' headless components where the CSP allows
+them, and Tailwind's standalone binary for the CSS (Tailwind's default palette and sizes, no theme of our own).
+`build/web.sh` (cargo, wasm-bindgen, Tailwind; both tools
+pinned, Tailwind by checksum) builds it into `core/src/share/dist`, which is committed and embedded by `core/build.rs`,
+so building the server needs no wasm toolchain and nothing needs Node; CI checks the committed build matches its
+source. The page runs under a strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, no inline code). The device
+screen's hot path (`web/js/engine.js`: socket, WebCodecs decoder, canvas, input), the watch-pair view, the mic and the
+Duo's 3D view are plain JS modules the Rust page constructs, outside its renders. See
+[USAGE.md](USAGE.md#the-hub). The Apple Account sign-in (`core/src/account.rs`, `x86sim account`, Settings › Apple
+Account) downloads Xcode.xip for the SDK, the device types and the Duo's model; see
 [BUILDING-APPS.md](BUILDING-APPS.md#apple-account).
 
 ## Test helpers inside the device

@@ -1,6 +1,6 @@
 #!/bin/bash
 # x86sim: command-line tools for x86Sim's phones (the iOS 27 arm64 simulator runtime on Darling + the arm64 JIT).
-# Phones are started by the launcher (tools/launcher) or cli/libexec/arm64/boot-a64.sh.
+# Phones are started by the hub (x86sim open; tools/launcher) or cli/libexec/arm64/boot-a64.sh.
 # Configuration: x86sim.env in the repo root (see x86sim.env.example); environment variables override it.
 # Run `x86sim help` for the commands. The scripts it wraps live in cli/libexec (and tools/debug, tests/).
 set -u
@@ -62,7 +62,7 @@ Devices
   pair WATCH PHONE | unpair PAIR | pair_activate PAIR | list pairs [--json]
                        as simctl: pair an Apple Watch with an iPhone (prints the pair's UUID; it becomes the phone's
                        active pair), remove a pair, make a pair the phone's active one, list them. Both devices booted:
-                       WatchConnectivity / IDS between them (the pairing applies at their next boot; the launcher, x86sim
+                       WatchConnectivity / IDS between them (the pairing applies at their next boot; the hub, x86sim
                        serve and MCP restart booted devices for it)
   pair_set PAIR --together on|off
                        start / stop the pair's watch and iPhone together (default on)
@@ -151,6 +151,8 @@ Display and input
                        input through the SimulatorHID stand-in (simtouch.py; device pixels). Apple TV: the arrow keys,
                        return (select) and escape (back) are the remote
   fps [secs]           delivered frames per second (fpsmeter.py)
+  open [PAGE|DEVICE]   the hub (the GUI: devices, versions, pre-translate, settings, setup, develop) in an app window;
+                       starts it when it is not running. PAGE: versions, aot, settings, setup, develop
   serve [--bg] [--listen ADDR] [--tailscale|--funnel] [--cloudflared] [--ttl 2h] [--open]
                        every device in a browser: dashboard, live screen (H.264 / JPEG), touch, keys, paste, buttons;
                        --tailscale: HTTPS on your tailnet, --funnel / --cloudflared: a public HTTPS URL (token links)
@@ -212,6 +214,7 @@ Apps (as xcrun simctl install/uninstall/launch)
   net [PHONE] mock add URL [--status N] [--body B|--body-file F] [--latency MS] [--fail KIND] | mock list|remove ID|clear
                        an app's network traffic (URLSession requests with headers, bodies, timings; other stacks as
                        connections) and mock answers, without a proxy (host/simnet, docs/protocols/NET.md)
+  xcresulttool ARGS...  Apple's xcresulttool (as xcrun xcresulttool; from your Xcode.xip, run in a booted device: no Mac)
   spawn [--env K=V] [--timeout S] PROGRAM [args...]
                        run a simulator binary in the device (as simctl spawn): its output, its exit status
   appinfo DEVICE BUNDLEID
@@ -254,7 +257,7 @@ Develop apps (omarchy-apple-dev, external/omarchy-apple-dev; `x86sim dev help` f
                        the package's XCTest / Swift Testing tests, built here and run on the device (x86sim test --spm)
   dev device | ship | ship-mac | convert | auth
                        real iPhones (device-run.sh), App Store / TestFlight (ship.sh), Xcode project conversion
-Apple Account (x86sim-account; `x86sim account help`; the launcher's Settings > Apple Account)
+Apple Account (x86sim-account; `x86sim account help`; the hub's Settings › Apple Account)
   account login|logout|status
                        one Apple ID sign-in (password + two-factor; the session in the keyring) for Xcode downloads
                        and the dev toolchain's signing (--signing)
@@ -331,7 +334,7 @@ cmd_logs() {
 while [ $# -ge 2 ] && { [ "$1" = --phone ] || [ "$1" = -p ]; }; do
 	. "$X/cli/lib/pickdevice.sh"
 	pick_device "$2" || { echo "x86sim: no device $2" >&2; exit 2; }
-	export X86SIM_DEVICE
+	export X86SIM_DEVICE X86SIM_PHONE_GIVEN=1
 	export SIMHID_SOCKET=$X86SIM_DEVICE/data/simhid.sock
 	_v=$(basename "$X86SIM_DEVICE"); export SIMFB_RING_LINUX=/dev/shm/x86sim-${_v#device-}-simfb.ring
 	shift 2
@@ -354,7 +357,7 @@ case $c in
 		exec python3 "$L/arm64/device-a64.py" "$@" ;;
 	runtime)
 		if [ "${1:-}" = delete ]; then
-			# core rtdelete.rs (shared with the launcher's Versions page and the MCP tool runtime_delete)
+			# core rtdelete.rs (shared with the hub's Versions page and the MCP tool runtime_delete)
 			exec "$X/tools/launcher/target/release/x86sim-aot" runtime "$@"
 		fi
 		exec python3 "$L/arm64/runtime-fetch.py" "$@" ;;
@@ -377,7 +380,7 @@ case $c in
 	pinch|pan2|home|lock|crown|openurl|app|dismiss|raw|button|shake|rotate|orientation|biometric|gamepad|memwarn|pointer|gesture|appswitcher|standby|trackpad)
 		exec python3 "$L/simtouch.py" "$c" "$@" ;;
 	keyboard)
-		# a leading <device> as for the simctl-style commands (the launcher's Simulate section passes the phone's folder)
+		# a leading <device> as for the simctl-style commands (the hub's Simulate section passes the phone's folder)
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && case $1 in software|sw|hardware|hw|status) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		ax keyboard "$@" ;;
@@ -409,6 +412,11 @@ case $c in
 	type) ax type "$@" ;;
 	text) exec python3 "$L/simtouch.py" text "$*" ;;
 	fps) exec python3 "$L/fpsmeter.py" "${1:-10}" ;;
+	open|app|gui|launcher)
+		# the hub in an app window (core share/app.rs)
+		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
+		[ -x "$b" ] || { echo "x86sim: $b is not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
+		exec "$b" open "$@" ;;
 	serve|share)
 		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
 		[ -x "$b" ] || { echo "x86sim: $b is not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
@@ -438,6 +446,9 @@ case $c in
 		if [ $# -ge 2 ] && case $1 in -*|*.xctestrun|fetch-platform) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		exec python3 "$L/xctest.py" "$@" ;;
+	xcresulttool)
+		# Apple's xcresulttool (from Xcode.xip) run in a booted device: no Mac (xcrt.py)
+		exec python3 "$L/xcrt.py" "$@" ;;
 	debug)
 		# LLDB on an app in the phone (lldbattach.py, the stub in libarm64jit); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"
@@ -495,7 +506,7 @@ case $c in
 		[ -x "$b" ] || { echo "x86sim: $b not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
 		exec "$b" "$@" ;;
 	account)
-		# the Apple Account sign-in for Xcode downloads and signing (core account.rs; the launcher's Settings)
+		# the Apple Account sign-in for Xcode downloads and signing (core account.rs; the hub's Settings)
 		b=$X/tools/launcher/target/release/x86sim-account
 		[ -x "$b" ] || { echo "x86sim: $b not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
 		exec "$b" "$@" ;;

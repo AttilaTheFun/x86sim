@@ -94,6 +94,16 @@ public func x86simSwtList(_ path: UnsafePointer<CChar>) -> Int32 {
     let fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
     guard fd >= 0 else { return 0 }
     defer { close(fd) }
+    // Testing also prints each listed test's id on standard output; Xcode's listing process prints nothing of the
+    // kind: its output (the result bundle's StandardOutputAndStandardError.txt) stays as Xcode's while it lists
+    fflush(stdout)
+    let savedOut = dup(1), devNull = open("/dev/null", O_WRONLY)
+    if savedOut >= 0 && devNull >= 0 { dup2(devNull, 1) }
+    defer {
+        fflush(stdout)
+        if savedOut >= 0 { dup2(savedOut, 1); close(savedOut) }
+        if devNull >= 0 { close(devNull) }
+    }
     let done = DispatchSemaphore(value: 0), box = Box()
     Task.detached {
         let config = Array(#"{"listTests":true,"verbosity":-1}"#.utf8)
