@@ -219,7 +219,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   the order they failed. What differs is what Swift Build on Linux does differently, not how it is reported:
   - each task's command lines are the ones Swift Build on Linux ran (the Linux toolchain's `swiftc` and `clang` with
     the Darwin SDK's resource directory, `ld64.lld`, sweetpad's `derq` and `codesign`), and the build description's
-    tool queries name those tools; the linker is LLVM's `ld.lld`, which Swift Build asks for its version with `-v`
+    tool queries name those tools; the failed frontend command at the end of a compiler's output is the Linux
+    toolchain's; the linker is LLVM's `ld.lld`, which Swift Build asks for its version with `-v`
     after `-version_details` (ld64's own JSON answer) fails: "Discovering version info for ld.lld" twice where Xcode
     has "… for ld" once. Answering as ld64 would make Swift Build plan its links for ld64;
   - no "Build stat cache" step (`ClangStatCache`): Swift Build plans it only when clang has Apple's `vfsstatcache`
@@ -229,7 +230,12 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
     `swbuild`'s own planning delegate, which gives every simulator target an `application-identifier`; Xcode's gives
     test bundles none;
   - tools that print to the console on a Mac print nothing here (the App Intents processors' log lines, `codesign`'s
-    "replacing existing signature"): sweetpad's Linux tools stand in for them.
+    "replacing existing signature"): sweetpad's Linux tools stand in for them;
+  - a failed build stops at its first failed task (as Xcode's does, continueBuildingAfterErrors off), so which other
+    tasks finished first is timing: XCTestDemo's broken `App.swift` fails in 0.2 s here and in 8.6 s on a Mac, long
+    enough there for the independent logic-test target to compile, link and sign (and for `build-for-testing
+    test-without-building` to run its tests after the failed build); building on past the error runs more than Xcode
+    did (the UI-test runner's link), so neither matches.
   The run destination's host record describes
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
   "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches
