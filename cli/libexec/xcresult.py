@@ -1180,7 +1180,27 @@ class Writer:
         """The target's part of the action log, as Xcode keeps it: "Test target T" > the test process ("XCTestDemo
         (pid)", "xctest (pid)", "T-Runner (pid)": its runnable, its whole output, Xcode's tests-passed line) > "Run
         test suite All tests" > ... > "Run test case t()", each with its own lines of the output, its summary line, a
-        test case's failures ("test failure") and skip ("test skipped") as messages (log_tree())."""
+        test case's failures ("test failure") and skip ("test skipped") as messages (log_tree()). Parallel workers: a
+        process section each, with its own output and tests (a worker that got none: its diagnostic log line only)."""
+        workers = target.get("workers") or []
+        if len(workers) > 1 and all(w.get("log") and "tests" in w for w in workers):
+            tests = target.get("tests") or []
+            views = [dict(target, log=w["log"], logs=None, pid=w.get("pid"), session_log=w.get("session_log"),
+                          process=w.get("process") or target.get("process"), rewrites=w.get("rewrites") or {},
+                          tests=[tests[i] for i in w["tests"] if i < len(tests)],
+                          duration=w.get("duration") if w.get("duration") is not None else target.get("duration"))
+                     for w in workers]
+        else:
+            views = [target]
+        res = "succeeded"   # (see worker_section())
+        return O("ActivityLogUnitTestSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
+                 title=S("Test target %s" % target["name"]), startTime=T(start),
+                 duration=D(float(target.get("duration") or 0)), result=S(res),
+                 subsections=[self.worker_section(v, start) for v in views], messages=[], attachments=[],
+                 wasSkipped=B(False))
+
+    def worker_section(self, target, start):
+        """A test process's section of the action log (log_section())"""
         out = self.output(target)
         # Xcode's sections say the run happened, not whether its tests passed: "succeeded" even for a target whose
         # process crashed or ended before its tests (Xcode 27.2; only a run that never started says "failed")
@@ -1191,6 +1211,9 @@ class Writer:
         swift = swift_log_tree(out, tests, start)
         passed = top["passed_string"] if top else "%d test%s total, %d passed" % (
             len(tests), "" if len(tests) == 1 else "s", sum(1 for t in tests if t.get("result") == "passed"))
+        tops = [n for n in suites if n["kind"] == "suite"]
+        if len(tops) > 1:   # (a parallel worker: the classes' suites at the top, no "All tests"; Xcode counts them all)
+            passed = passed_string(*[sum(n["counts"][i] for n in tops) for i in range(5)])
         if swift:
             # Xcode counts the XCTest suite and Swift Testing's top-level suites (not free test functions)
             counts = [top["counts"]] if top else []
@@ -1212,17 +1235,16 @@ class Writer:
                              messages=[O("ActivityLogMessage", type=S("notice"), title=S(sess), shortTitle=S(sess),
                                          location=O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
                                                     url=S("file://" + urllib.parse.quote(sess))), annotations=[])]))
-        worker = O("ActivityLogUnitTestSection", domainType=S("com.apple.dt.IDE.UnitTestLogSection.Worker"),
-                   title=S("%s (%s)" % (target.get("process") or target["name"], target.get("pid") or 0)),
-                   startTime=T(start), duration=D(dur), result=S(res),
-                   subsections=subs, messages=[], attachments=[],
-                   emittedOutput=S(worker_output(out)), testsPassedString=S(passed), wasSkipped=B(False),
-                   runnablePath=S(target.get("runnable")),
-                   runnableUTI=S(("com.apple.application-bundle" if (target.get("runnable") or "").endswith(".app")
-                                  else "public.unix-executable") if target.get("runnable") else None))
-        return O("ActivityLogUnitTestSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
-                 title=S("Test target %s" % target["name"]), startTime=T(start), duration=D(dur),
-                 result=S(res), subsections=[worker], messages=[], attachments=[], wasSkipped=B(False))
+        return O("ActivityLogUnitTestSection", domainType=S("com.apple.dt.IDE.UnitTestLogSection.Worker"),
+                 title=S("%s (%s)" % (target.get("process") or target["name"], target.get("pid") or 0)),
+                 startTime=T(start), duration=D(dur), result=S(res),
+                 subsections=subs, messages=[], attachments=[],
+                 # (a parallel worker that got no tests: no output at all, Xcode 27.2)
+                 emittedOutput=S(worker_output(out) if out or not target.get("workers") else None),
+                 testsPassedString=S(passed), wasSkipped=B(False),
+                 runnablePath=S(target.get("runnable")),
+                 runnableUTI=S(("com.apple.application-bundle" if (target.get("runnable") or "").endswith(".app")
+                                else "public.unix-executable") if target.get("runnable") else None))
 
     def log_node(self, n, res):
         msgs = []
@@ -1390,7 +1412,10 @@ class Writer:
         ver = " (%s)" % cov["profdata_version"] if cov.get("profdata_version") else ""
         dl = ["Downloading profiles for %s from %d director%s" % (k, n, "y" if n == 1 else "ies")
               for k, n in self.profile_sources(targets)]
-        subs = [step("Downloading profiles from %s" % self.di["name"], t0, t0, dl),
+        # (parallel workers ran on a clone: Xcode downloads the profiles from it)
+        dev = next((w.get("device") for t in targets for w in t.get("workers") or [] if w.get("device")),
+                   self.di["name"])
+        subs = [step("Downloading profiles from %s" % dev, t0, t0, dl),
                 step("Merging %d profile%s using llvm-profdata%s" % (cov.get("profiles") or 0,
                                                                      "" if (cov.get("profiles") or 0) == 1 else "s", ver),
                      t0, tm, details=False),
@@ -1464,8 +1489,18 @@ class Writer:
         tm = os.path.join(self.s.get("device") or "", "data", "var", "log", "com.apple.testmanagerd.log")
         if self.s.get("device") and (ents or self.s.get("enumeration")) and self.s.get("build") != "failed":
             data = open(tm, "rb").read() if os.path.isfile(tm) else b""
-            ents.append(("%s_%s" % (self.di["name"], self.di["udid"]),
-                         ("dir", self.st.directory([("testmanagerd.log", ("file", self.st.put(data)))]))))
+            # (the devices the tests ran on: a clone's for parallel workers there, Xcode 27.2; the clone's UDID is the
+            # device's here, as the clone is the device itself)
+            ts_ = self.s.get("targets") or []
+            names = []
+            for t in ts_:
+                for d in ([w.get("device") or self.di["name"] for w in t.get("workers")] if t.get("workers")
+                          else [self.di["name"]]):
+                    if d not in names:
+                        names.append(d)
+            for d in names or [self.di["name"]]:
+                ents.append(("%s_%s" % (d, self.di["udid"]),
+                             ("dir", self.st.directory([("testmanagerd.log", ("file", self.st.put(data)))]))))
         extra = self.failure_diagnostics()
         if extra:
             ents.append(("simctl_diagnostics", ("dir", extra)))
@@ -1480,7 +1515,9 @@ class Writer:
         name, udid = self.di["name"], self.di["udid"]
         workers = t.get("workers")
         out = []
-        if workers:
+        if workers and t.get("driven") and t.get("schedule") is not None:
+            out = self.driven_schedule(t, ts)
+        elif workers:
             ws = []
             for k, w in enumerate(workers):
                 dev = w.get("device") or name
@@ -1521,6 +1558,75 @@ class Writer:
         out.append("%s: Finished executing tests (cancelled: No)" % ts(float(t.get("started") or self.t0) +
                                                                        float(t.get("duration") or 0)))
         return "\n".join(out) + "\n"
+
+    def driven_schedule(self, t, ts):
+        """scheduling.log of parallel workers the IDE drives (x86sim test's run_driven(): host/ideagent's queue log,
+        "<time> <pid> fetch|groups|dispatch|finished|shutdown [<group>]"), in Xcode 27.2's words and order"""
+        udid = self.di["udid"]
+        workers = t["workers"]
+        tags = {}
+        for k, w in enumerate(workers):
+            dev = w.get("device") or self.di["name"]
+            tags[str(w.get("pid"))] = "<XCTHTestRunner: 0x%010x, PID %%s, device: %s (%s)>" % (
+                int(hashlib.sha256(("%s %s %d" % (t["name"], dev, k)).encode()).hexdigest()[:8], 16) << 4, dev,
+                w.get("udid") or udid)
+        pids = [str(w.get("pid")) for w in workers]
+
+        def tag(pid, zero=False):
+            tg = tags.get(pid) or next(iter(tags.values()))
+            return tg.replace("PID %s", "PID: 0") if zero else tg % pid
+        ev = [(float(e[0]), e[1], e[2], e[3] if len(e) > 3 else None) for e in t["schedule"]]
+        t0 = float(t.get("started") or self.t0)
+        first = ev[0][0] if ev else t0
+        end = t0 + float(t.get("duration") or 0)
+        w1 = pids[0]
+        out = ["%s: Received worker from worker provider: %s" % (ts(t0), tag(w1, True)),
+               "%s: Worker %s finished bootstrapping" % (ts(first), tag(w1)),
+               "%s: Parallelization enabled; test execution driven by the IDE" % ts(first),
+               "%s: Requesting parallelizable groups from worker %s" % (ts(first), tag(w1))]
+        got = next((e[0] for e in ev if e[2] == "groups"), first)
+        listing = "(\n%s\n)" % ",\n".join('    "%s"' % g.replace('"', '\\"') for g in t.get("schedule_groups") or [])
+        out.append("%s: Received parallelizable groups from worker %s: %s" % (ts(got), tag(w1), listing))
+        out.append("%s: Executing test groups %s; skipping tests " % (ts(got), listing))
+        # (Xcode asks its provider for the next workers while the first group goes out, and says the classes are all
+        # dispatched as Swift Testing's group goes out: both race with the dispatches on Apple's simulator, which
+        # logs them in varying places from run to run; here in the places Apple's runs show most)
+        busy = {e[1] for e in ev if e[2] == "dispatch"}
+        classes_done, asked = False, False
+        for at, pid, what, grp in ev:
+            if what != "dispatch" and what != "finished":
+                continue
+            is_class = bool(grp) and ", class [" in grp
+            if what == "dispatch":
+                out.append("%s: Dispatching tests %s to worker: %s" % (ts(at), grp, tag(pid)))
+                if not asked:
+                    for p in pids[1:]:
+                        out.append("%s: Received worker from worker provider: %s" % (ts(at), tag(p, True)))
+                    asked = True
+                if not is_class and not classes_done:
+                    out.append("%s: Scheduler finished dispatching test classes" % ts(at))
+                    classes_done = True
+                if not is_class:   # (Swift Testing's group goes out last: the idle workers are let go)
+                    for p in pids:
+                        if p not in busy:
+                            out.append("%s: Cancelling bootstrapping worker: %s" % (ts(at), tag(p)))
+            else:
+                out.append("%s: Worker %s finished successfully." % (ts(at), tag(pid)))
+        if not asked:
+            for p in pids[1:]:
+                out.append("%s: Received worker from worker provider: %s" % (ts(got), tag(p, True)))
+        if not classes_done:
+            out.append("%s: Scheduler finished dispatching test classes" % ts(end))
+        for p in pids:
+            if p in busy:
+                out.append("%s: Telling worker %s to shutdown" % (ts(end), tag(p)))
+        for p in pids:
+            if p not in busy:
+                out.append("%s: Worker %s finished with cancellation" % (ts(end), tag(p)))
+        for p in pids:
+            if p in busy:
+                out.append("%s: Worker %s finished successfully" % (ts(end), tag(p)))
+        return out
 
     def failure_diagnostics(self):
         """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: simctl diagnose's files of the

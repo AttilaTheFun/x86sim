@@ -528,13 +528,14 @@ def xcode_app_env(products, scheme, coverage=False):
 
 
 def configuration(bundle, module, target_path=None, target_bid=None, target_args=(), target_env=None, ui=False,
-                  only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None, ide=False):
+                  only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None, ide=False, driven=False):
     """The XCTestConfiguration Xcode 27.2 hands a test process in `xcodebuild test-without-building` (read on the Mac
     from XCTestConfiguration.activeTestConfiguration), less what only its IDE session has (reportResultsToIDE,
     sessionIdentifier, IDECapabilities, testApplicationDependencies). t: the .xctestrun target (attachment
     lifetimes); scheme: Runner.scheme_info() (the project's name and the scheme's products: crash report emphasis,
     symbolication, the apps' bundle infos), None for none. ide: for an IDE session (X86SIM_XCTEST_IDE, host/ideagent):
-    what Xcode's has too (results to the IDE, its capabilities, the scheme's apps)."""
+    what Xcode's has too (results to the IDE, its capabilities, the scheme's apps). driven: a parallel worker's, whose
+    tests the IDE hands out a group at a time (testsDrivenByIDE; host/ideagent's queue)."""
     t, scheme, opts = t or {}, scheme or {}, opts or {}
     rep = repetition(opts, t)
     to_run = identifier_set(only) if only else None
@@ -602,7 +603,7 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
         "testExecutionOrdering": 1 if (t or {}).get("TestExecutionOrdering") == "random" else 0,
         "testIdentifiersToRun": to_run, "testInstructionsSet": None,
         "testInteropMode": interop, "testSelection": sel, "testTimeoutsEnabled": bool(opts["timeouts"] if opts.get("timeouts") is not None else t.get("TestTimeoutsEnabled")),
-        "testsDrivenByIDE": False, "testsMustRunOnMainThread": ui, "traceCollectionEnabled_v2": None,
+        "testsDrivenByIDE": bool(driven and ide), "testsMustRunOnMainThread": ui, "traceCollectionEnabled_v2": None,
         "treatMissingBaselinesAsFailures": False,
         "userAttachmentLifetime": LIFETIMES.get(t.get("UserAttachmentLifetime"), 1),
     }
@@ -2484,13 +2485,13 @@ class Runner:
     DONE_GRACE = 20      # s after XCTest's top suite ended with no Swift Testing run: an app that stays up
     RUN_END_GRACE = 2    # s after Swift Testing's runs ended: their last lines
 
-    def session_config(self, stem, kind, make):
+    def session_config(self, stem, kind, make, queue=None):
         """The test process's configuration file (make(ide) -> its archive) and its IDE session (ide_session()) or
         None. An IDE session gets Xcode's configuration for one (configuration(ide=True)); with one, XCUIApplication
         has the IDE launch its app (IdeLaunches)."""
         want = self.ide_wanted()
         path = self.write_config(stem, make(want))
-        ide = self.ide_session(stem, path) if want else None
+        ide = self.ide_session(stem, path, queue) if want else None
         if want and not ide:
             path = self.write_config(stem, make(False))
         return path, ide
@@ -2512,11 +2513,11 @@ class Runner:
         elif not self.a["xcodebuild"] or self.a["verbose"]:
             print(msg, file=sys.stderr)
 
-    def ide_session(self, stem, config):
+    def ide_session(self, stem, config, queue=None):
         """X86SIM_XCTEST_IDE=1: Xcode's IDE session with the device's testmanagerd (host/ideagent: Apple's DTX and
         XCTest classes in the phone, over testmanagerd's TESTMANAGERD_SIM_SOCK socket): the agent is started and its
         session opened; {"uuid", "events" (its JSON lines: every message XCTest sends the IDE), "pidfile" (the runner's
-        pid goes there)}, or None"""
+        pid goes there)}, or None. queue: a parallel worker's (run_driven(): the workers' shared queue directory)"""
         if not self.ide_wanted():
             return None
         agent = os.environ.get("X86SIM_IDEAGENT") or os.path.join(ROOT, "host", "ideagent", "arm64" if self.plat == "ios"
@@ -2557,7 +2558,9 @@ class Runner:
         fw = ":".join(dv(os.path.join(self.pdev, x)) for x in ("Library/Frameworks", "Library/PrivateFrameworks"))
         self.simctl.check(self.simctl.request(
             "spawn", path=dv(agent), args=[self._tm_sock, sid, dv(core), config if config.startswith(DV) else dv(config), "--pidfile", dv(pidfile)],
-            env={"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events), "IDEAGENT_LAUNCH": dv(ldir)},
+            env=dict({"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events), "IDEAGENT_LAUNCH": dv(ldir)},
+                     **({"IDEAGENT_QUEUE": dv(queue)} if queue else {}),
+                     **({"IDEAGENT_DEBUG": "1"} if os.environ.get("IDEAGENT_DEBUG") else {})),
             stdout=os.path.relpath(alog, self.data)),
             "spawn IDE agent")
         end = time.monotonic() + 30
@@ -2574,11 +2577,14 @@ class Runner:
         self.ide_failed("the session did not open: %s" % os.path.join(self.out, os.path.basename(alog)))
         return None
 
-    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):  # noqa: C901
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None,  # noqa: C901
+             driven=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
         after its own (issue #99): once Swift Testing's run started (`events`, libsimswt, or its console lines when
-        libsimswt is not there: issue #114), the run is done only when every run that started has ended."""
+        libsimswt is not there: issue #114), the run is done only when every run that started has ended. driven: a
+        parallel worker's (the IDE hands it its tests): no top suite ends; done when the IDE told it to shut down and it
+        ended (driven() true), else it crashed ("exited")."""
         pos, buf = 0, b""
         start = time.monotonic()
         end = start + timeout
@@ -2657,10 +2663,12 @@ class Runner:
                     if now - gone_since > 1.5:   # its last writes are in the file
                         if not b:
                             swt.poll()   # (a process gone during Swift Testing's run crashed: "exited")
+                            if driven:
+                                return "done" if driven() else "exited"
                             return "done" if parser.done and not swt.running() else "exited"
                 else:
                     gone_since = None
-            if done_at:
+            if done_at and not driven:
                 swt.poll()
                 if swt.running():
                     done_at = now   # Swift Testing's run after XCTest's (no limit but the target's timeout)
@@ -2699,6 +2707,10 @@ class Runner:
             return None
         if sel[0]:   # a selection of tests: they run as chosen, in one process
             return self.run_target(t)
+        if kind_of(t) == "logic" and self.ide_wanted():   # (Xcode 27.2: the IDE hands the classes out)
+            r = self.run_driven(t)
+            if r is not None:
+                return r
         listing = os.path.join(self.work, "%s.classes" % re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]))
         quiet = self.a["quiet"]
         self.a["quiet"] = True
@@ -2727,7 +2739,7 @@ class Runner:
         t0 = time.monotonic()
         self.a["_parallel_now"] = True
         try:
-            if kind_of(t) == "logic":
+            if kind_of(t) == "logic":   # (no IDE session: the classes split here, the workers at once)
                 import concurrent.futures
                 with concurrent.futures.ThreadPoolExecutor(max_workers=len(groups)) as ex:
                     runs = list(ex.map(lambda ig: self.run_target(t, worker=ig[0] + 1, classes=ig[1]), enumerate(groups)))
@@ -2735,16 +2747,30 @@ class Runner:
                 runs = self.run_on_clones(t, groups)
         finally:
             self.a["_parallel_now"] = False
+        return self.merge_workers(groups, runs, t0)
+
+    def merge_workers(self, groups, runs, t0):
+        """The parallel workers' runs (each worker's classes in groups) as the target's one result"""
+        groups = [g for g, r in zip(groups, runs) if r]
         runs = [r for r in runs if r]
         if not runs:
             return None
         res = dict(runs[0])
-        res["tests"] = sorted([x for r in runs for x in r["tests"]], key=lambda x: (x.get("started") or 0))
+        mine = [(k, x) for k, r in enumerate(runs) for x in r["tests"]]
+        mine.sort(key=lambda kx: (kx[1].get("started") or 0))
+        res["tests"] = [x for _, x in mine]
         res["attachments"] = [x for r in runs for x in r.get("attachments") or []]
         res["logs"] = [r["log"] for r in runs]
         res["rewrites"] = {k: v for r in runs for k, v in (r.get("rewrites") or {}).items()}
-        res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"], "device": r.get("device_name")}
-                          for g, r in zip(groups, runs)]
+        # each worker: its classes, its process (the action log's section per test process: its own output, its own
+        # tests, as indexes into the target's), its launch (the "Launch actions" and coverage's profile directories)
+        res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"], "device": r.get("device_name"),
+                           "session_log": r.get("session_log"), "process": r.get("process"),
+                           "started": r.get("started"), "duration": r.get("duration"), "rewrites": r.get("rewrites"),
+                           "tests": [i for i, (k, _) in enumerate(mine) if k == w]}
+                          for w, (g, r) in enumerate(zip(groups, runs))]
+        if all(r.get("launch") for r in runs):
+            res["launches"] = [r["launch"] for r in runs]
         res["duration"] = round(time.monotonic() - t0, 3)
         errs = [r["error"] for r in runs if r.get("error")]
         if errs:
@@ -2752,6 +2778,80 @@ class Runner:
         else:
             res.pop("error", None)
         res["result"] = "failed" if errs or any(x["result"] == "failed" for x in res["tests"]) else "passed"
+        return res
+
+    def run_driven(self, t):
+        """Parallel logic tests as Xcode 27.2 runs them (its scheduling.log: "Parallelization enabled; test execution
+        driven by the IDE"): xctest workers on one clone of the device ("Clone 1 of <device>"), each with an IDE session
+        of its own (host/ideagent's queue): the first one's parallelizable groups (its classes, then Swift Testing's
+        placeholder) handed out a group at a time to whichever worker is free; the next worker is asked for once the
+        groups are known (Xcode: from its worker provider), and gets none when the first one already took them all
+        (Xcode cancels it while it bootstraps: launched, no tests). The device itself stands for the clone: logic tests
+        install nothing on it. Without an IDE session (it did not open) the first worker runs the target's tests itself."""
+        import concurrent.futures
+        n = max(1, int(self.a.get("parallel_workers") or 2))
+        q = os.path.join(self.work, re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]) + ".queue")
+        shutil.rmtree(q, ignore_errors=True)
+        os.makedirs(q)
+        dev0 = self.a.get("console_device")
+        if not dev0:
+            self.a["console_device"] = "Clone 1 of %s" % self.phone
+        t0 = time.monotonic()
+        self.a["_parallel_now"] = True
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=n) as ex:
+                futs = [ex.submit(self.run_target, t, worker=1, queue=q)]
+                end = time.monotonic() + self.a["timeout"]
+                while not futs[0].done() and not os.path.exists(os.path.join(q, "groups.archive")):
+                    if time.monotonic() > end:
+                        break
+                    time.sleep(0.2)
+                try:
+                    ngroups = len([x for x in open(os.path.join(q, "groups.txt")).read().splitlines() if x.strip()])
+                except OSError:
+                    ngroups = 0
+                for i in range(2, min(n, ngroups) + 1):
+                    futs.append(ex.submit(self.run_target, t, worker=i, queue=q))
+                runs = [f.result() for f in futs]
+        finally:
+            self.a["_parallel_now"] = False
+            self.a["console_device"] = dev0
+        if not runs[0] or not runs[0].get("queue"):
+            return runs[0]   # (no IDE session after all: worker 1 ran the target's tests itself)
+        try:   # (kept beside the results: the work dir goes)
+            shutil.copyfile(os.path.join(q, "log.txt"), os.path.join(self.out, os.path.basename(q) + ".log"))
+        except OSError:
+            pass
+        given = {}   # each worker's groups, from the scheduler's log (ideagent: "<time> <pid> dispatch <group>")
+        sched = []
+        try:
+            for ln in open(os.path.join(q, "log.txt"), errors="replace"):
+                p = ln.rstrip("\n").split(" ", 3)
+                if len(p) >= 3:
+                    sched.append(p)
+                if len(p) == 4 and p[2] == "dispatch":
+                    m = re.search(r'\[\"?([^"\]]+)', p[3])
+                    given.setdefault(p[1], []).append(m.group(1) if m else p[3])
+        except OSError:
+            pass
+        groups = [[c for c in given.get(str((r or {}).get("pid")), []) if not c.startswith("__SwiftTesting")]
+                  for r in runs]
+        for r in runs[1:]:   # (a worker that ran nothing: Xcode cancelled it while it bootstrapped, so no profile)
+            if r and not r.get("tests") and r.get("pid") and self.a["coverage"]:
+                for f in glob.glob(os.path.join(self.profraw, "*-%s*.profraw" % r["pid"])):
+                    os.unlink(f)
+        for r in runs:
+            if r:
+                r["device_name"] = self.a.get("console_device") or "Clone 1 of %s" % self.phone
+        res = self.merge_workers(groups, runs, t0)
+        if res:
+            res["schedule"] = sched   # (the scheduling.log's lines: xcresult.scheduling_log())
+            try:   # (the groups as the first worker answered them, in its order)
+                res["schedule_groups"] = [x for x in open(os.path.join(q, "groups.txt"), errors="replace").read()
+                                          .splitlines() if x.strip()]
+            except OSError:
+                res["schedule_groups"] = []
+            res["driven"] = True
         return res
 
     def run_on_clones(self, t, groups):
@@ -3065,9 +3165,11 @@ class Runner:
         res["result"] = "failed" if any(x["result"] == "failed" for x in res["tests"]) or "error" in res else "passed"
         return res
 
-    def run_target(self, t, iteration=None, worker=None, classes=None, extra_env=None, rerun=None, launch=None):
+    def run_target(self, t, iteration=None, worker=None, classes=None, extra_env=None, rerun=None, launch=None,
+                   queue=None):
         """One run of a target's test process. worker / classes: a parallel worker's number and its test classes
-        (run_parallel()); extra_env: more of the test process's environment"""
+        (run_parallel()); extra_env: more of the test process's environment; queue: a parallel worker whose tests the
+        IDE hands out (run_driven())"""
         name, kind = t["_name"], kind_of(t)
         # a test plan's configuration: the target runs once per configuration; its files are named for both
         stem = "%s-%s" % (name, re.sub(r"[^A-Za-z0-9._-]+", "_", t["_config"])) if t.get("_multi") else name
@@ -3134,13 +3236,20 @@ class Runner:
                 env["X86SIM_SWT_ISSUES"] = dv(swt_issues)
                 env.update(extra_env or {})
                 env["XCTestConfigurationFilePath"], ide = self.session_config(stem, kind, lambda ide: configuration(
-                    bundle, module, only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme, opts=self.a,
-                    baseline=self.baseline(bundle), ide=ide))
+                    bundle, module, only=None if queue and ide else only or None, skip=skip, interop=interop, t=t,
+                    scheme=self.scheme, opts=self.a, baseline=self.baseline(bundle), ide=ide, driven=bool(queue)),
+                    queue=queue)
                 env["XCTestBundlePath"] = bundle
                 if ide:   # (Xcode's IDE session: the configuration comes from the IDE, the runner names the session)
                     env["XCTestSessionIdentifier"] = ide["uuid"]
                     env["XCTestConfigurationFilePath"] = ""
                     res["ide_events"], res["ide_log"] = ide["events"], ide["log"]
+                    if queue:
+                        res["queue"] = queue
+                        # (the worker's device: Xcode's clone, by its name)
+                        env["RUN_DESTINATION_DEVICE_NAME"] = self.a.get("console_device") or self.phone
+                elif queue and worker != 1:
+                    return None   # (no session for a later worker: the first one runs the tests, none here)
                 # the test process, as Xcode's action log names it (runnable: what Xcode launched)
                 res["process"], res["runnable"] = "xctest", undv(agent)
                 main_exe = undv(agent)   # (crash_site(): the process's main executable)
@@ -3247,7 +3356,9 @@ class Runner:
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as f:
                 raw = Unmarked(f)
+                ilog = res.get("ide_log") if res.get("queue") else None   # (a driven worker: told to shut down)
                 how = self.wait(parser, outf, self.a["timeout"], alive, raw, label, events=swt_events,
+                                driven=(lambda: "shutdown ->" in open(ilog, errors="replace").read()) if ilog else None,
                                 kill=(lambda: (self.spindump(pid, spin), self.simctl.request("kill", pid=pid)))
                                 if pid and pid > 0 else None,
                                 locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
@@ -3301,7 +3412,7 @@ class Runner:
                     self.simctl.request("terminate", bundle=tbid)
                 except SystemExit:
                     pass
-            if not parser.tests and how == "done":
+            if not parser.tests and how == "done" and not res.get("queue"):
                 res["note"] = "no test matched (-only-testing: Target/Class/test, the target first)"
                 print("x86sim test: %s: %s" % (name, res["note"]), file=sys.stderr)
             if not parser.tests and how == "exited" and not (extra_env or {}).get("X86SIM_XCTEST_ENUMERATE"):

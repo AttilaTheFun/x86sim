@@ -7,6 +7,8 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #include <dlfcn.h>
+#include <errno.h>
+#include <sys/stat.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -87,7 +89,9 @@ static id jsonable(id o, int depth) {
 	NSMutableDictionary *d = [NSMutableDictionary dictionaryWithObject:cls forKey:@"class"];
 	if ([cls containsString:@"TestIdentifier"]) {
 		d[@"components"] = jsonable(kv(o, @"components"), depth + 1);
-		d[@"string"] = jsonable(kv(o, @"stringRepresentation"), depth + 1);
+		// (not every identifier class has it: a class identifier's KVC lookup throws)
+		if ([o respondsToSelector:NSSelectorFromString(@"stringRepresentation")])
+			d[@"string"] = jsonable(kv(o, @"stringRepresentation"), depth + 1);
 	} else if ([o isKindOfClass:NSClassFromString(@"XCTIssue")]) {   // (XCTMutableIssue too)
 		for (NSString *k in @[@"type", @"compactDescription", @"detailedDescription", @"isDecided"])
 			d[k] = jsonable(kv(o, k), depth + 1);
@@ -185,6 +189,7 @@ static long host_request(NSString *kind, NSDictionary *req) {
 }
 
 static NSMutableArray *answers;   // (what the agent answered: kept alive for DTX)
+static void drive_queue(id runner, id config);
 
 // every message of a protocol, logged; the answers the session needs
 @interface Recorder : NSProxy
@@ -257,9 +262,12 @@ static NSMutableArray *answers;   // (what the agent answered: kept alive for DT
 	__unsafe_unretained id ret = answer;
 	if (sig.methodReturnLength)
 		[inv setReturnValue:&ret];
-	if (sel == NSSelectorFromString(@"_XCT_didFinishExecutingTestPlan"))
+	if (sel == NSSelectorFromString(@"_XCT_didFinishExecutingTestPlan") && !getenv("IDEAGENT_QUEUE"))
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ say(@"done"); exit(0); });
-	if (sel == NSSelectorFromString(@"_XCT_testRunnerReadyWithCapabilities:") && self.runnerProxy) {
+	if (sel == NSSelectorFromString(@"_XCT_testRunnerReadyWithCapabilities:") && self.runnerProxy && getenv("IDEAGENT_QUEUE")) {
+		id r = self.runnerProxy, c = self.configuration;   // (a parallel worker: the IDE drives its tests, drive_queue())
+		dispatch_async(dispatch_get_global_queue(0, 0), ^{ drive_queue(r, c); });
+	} else if (sel == NSSelectorFromString(@"_XCT_testRunnerReadyWithCapabilities:") && self.runnerProxy) {
 		id r = self.runnerProxy;
 		dispatch_async(dispatch_get_global_queue(0, 0), ^{
 			id receipt = ((id(*)(id, SEL, id))objc_msgSend)(r, NSSelectorFromString(@"_IDE_startExecutingTestPlanWithProtocolVersion:"), @36);
@@ -281,6 +289,144 @@ static void await_receipt(id receipt, NSString *what) {
 	} else {
 		say(@"%@ -> %@", what, receipt);
 	}
+}
+
+// a receipt's value, waiting up to `secs` (<= 0: no limit); *ok: it completed without an error
+static id receipt_value(id receipt, NSString *what, double secs, BOOL *ok) {
+	__block id value = nil;
+	__block BOOL good = NO;
+	if (![receipt respondsToSelector:NSSelectorFromString(@"handleCompletion:")]) {
+		say(@"%@ -> %@", what, receipt);
+		if (ok)
+			*ok = receipt != nil;
+		return receipt;
+	}
+	dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+	void (^done)(id, NSError *) = ^(id v, NSError *err) {
+		say(@"%@ -> %@: %@ %@", what, v ? NSStringFromClass([v class]) : @"nil", v, err ?: @"");
+		value = v;
+		good = err == nil;
+		dispatch_semaphore_signal(sem);
+	};
+	((void (*)(id, SEL, id))objc_msgSend)(receipt, NSSelectorFromString(@"handleCompletion:"), done);
+	long timedout = dispatch_semaphore_wait(sem, secs > 0 ? dispatch_time(DISPATCH_TIME_NOW, (int64_t)(secs * NSEC_PER_SEC))
+	                                                      : DISPATCH_TIME_FOREVER);
+	if (ok)
+		*ok = !timedout && good;
+	return value;
+}
+
+// ---- a parallel worker's tests, as Xcode's scheduler hands them out (Xcode 27.2's scheduling.log: "Parallelization
+// enabled; test execution driven by the IDE"). The workers of a target share a queue directory ($IDEAGENT_QUEUE, a
+// device path: each worker has an agent of its own, as Xcode has a session per worker):
+//   groups.archive / groups.txt  the parallelizable groups the first worker answered (_IDE_fetchParallelizableTestIdentifiers),
+//                                in dispatch order: the classes, then Swift Testing's placeholder group
+//   next                         the index of the next group to hand out
+//   log.txt                      the scheduler's lines (<time> <runner pid> <what> [<group>]), for the scheduling.log
+// A worker takes a group at a time (_IDE_executeTestsWithIdentifiersToRun:identifiersToSkip:) until none is left, then
+// is told to shut down (_IDE_shutdown); one that finished bootstrapping after the last group went out gets none.
+static int runner_pid;
+static NSString *qpath(NSString *n) { return [@(getenv("IDEAGENT_QUEUE")) stringByAppendingPathComponent:n]; }
+static void qlock(void) {
+	for (int i = 0; mkdir(qpath(@"lock").fileSystemRepresentation, 0700) != 0; i++) {
+		if (errno != EEXIST || i > 6000) {   // (10 min: a worker holding it died? go on)
+			say(@"queue lock: %s", strerror(errno));
+			return;
+		}
+		usleep(100000);
+	}
+}
+static void qunlock(void) { rmdir(qpath(@"lock").fileSystemRepresentation); }
+static void qlog(NSString *what, id group) {
+	NSString *s = [NSString stringWithFormat:@"%.6f %d %@%@\n", [[NSDate date] timeIntervalSince1970], runner_pid, what,
+	                                         group ? [@" " stringByAppendingString:[group description]] : @""];
+	FILE *f = fopen(qpath(@"log.txt").fileSystemRepresentation, "a");
+	if (f) {
+		fputs(s.UTF8String, f);
+		fclose(f);
+	}
+}
+// (declared, so that ARC counts alloc + init as it does for any init: called through a cast objc_msgSend, the
+// allocation is released once too often, which crashed the second dispatch)
+@interface NSObject (XCTTestIdentifierSetCreation)
+- (instancetype)initWithTestIdentifiers:(const id __unsafe_unretained *)ids count:(NSUInteger)n;
+@end
+static id identifier_set(NSArray *ids) {
+	Class S = NSClassFromString(@"XCTTestIdentifierSet");
+	__unsafe_unretained id buf[ids.count ?: 1];
+	for (NSUInteger i = 0; i < ids.count; i++)
+		buf[i] = ids[i];
+	return [[S alloc] initWithTestIdentifiers:buf count:ids.count];
+}
+static void drive_queue(id runner, id config) {
+	say(@"queue %s", getenv("IDEAGENT_QUEUE"));
+	// (first, as for any run: the runner is ready for testing (XCTRunnerIDESession's readyForTestingPromise, which its
+	// test worker waits for); with testsDrivenByIDE it then waits for the IDE's groups instead of running its plan)
+	id receipt = ((id(*)(id, SEL, id))objc_msgSend)(runner, NSSelectorFromString(@"_IDE_startExecutingTestPlanWithProtocolVersion:"), @36);
+	say(@"start plan sent: %@", receipt);
+	qlock();
+	NSArray *groups = nil;
+	NSData *ga = [NSData dataWithContentsOfFile:qpath(@"groups.archive")];
+	if (ga) {
+		groups = [NSKeyedUnarchiver unarchiveObjectWithData:ga];
+	} else {
+		qlog(@"fetch", nil);
+		BOOL ok = NO;
+		id got = receipt_value(((id(*)(id, SEL))objc_msgSend)(runner, NSSelectorFromString(@"_IDE_fetchParallelizableTestIdentifiers")),
+		                       @"fetchParallelizableTestIdentifiers", 120, &ok);
+		if (getenv("IDEAGENT_DEBUG"))
+			receipt_value(((id(*)(id, SEL))objc_msgSend)(runner, NSSelectorFromString(@"_IDE_fetchAllTestIdentifiers")),
+			              @"fetchAllTestIdentifiers", 60, NULL);
+		NSMutableArray *classes = [NSMutableArray array], *rest = [NSMutableArray array];
+		// (an XCTTestIdentifierSet: its identifiers, one group each, in its order, as Xcode's log lists them)
+		NSMutableArray *all = [NSMutableArray array];
+		if ([got conformsToProtocol:@protocol(NSFastEnumeration)])
+			for (id g in (id<NSFastEnumeration>)got)
+				[all addObject:g];
+		else if (got)
+			[all addObject:got];
+		for (id g in all) {
+			NSString *d = [g description];
+			[([d containsString:@", class ["] ? classes : rest) addObject:g];
+		}
+		// (Xcode 27.2 dispatches the classes by name, then the rest: Swift Testing's placeholder)
+		[classes sortUsingComparator:^NSComparisonResult(id a, id b) { return [[a description] compare:[b description]]; }];
+		groups = [classes arrayByAddingObjectsFromArray:rest];
+		[[NSKeyedArchiver archivedDataWithRootObject:groups] writeToFile:qpath(@"groups.archive") atomically:YES];
+		NSMutableString *txt = [NSMutableString string];
+		for (id g in all)
+			[txt appendFormat:@"%@\n", g];
+		[txt writeToFile:qpath(@"groups.txt") atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+		[@"0" writeToFile:qpath(@"next") atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+		qlog(ok ? @"groups" : @"groups-failed", nil);
+	}
+	qunlock();
+	say(@"queue: %lu groups", (unsigned long)groups.count);
+	id skip = nil;
+	@try { skip = [config valueForKeyPath:@"testSelection.identifiersToSkip"]; } @catch (id e) { skip = nil; }
+	if (!skip)
+		skip = identifier_set(@[]);
+	for (;;) {
+		qlock();
+		NSInteger i = [[NSString stringWithContentsOfFile:qpath(@"next") encoding:NSUTF8StringEncoding error:NULL] integerValue];
+		id g = i < (NSInteger)groups.count ? groups[i] : nil;
+		if (g)
+			[[NSString stringWithFormat:@"%ld", (long)i + 1] writeToFile:qpath(@"next") atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+		if (g)
+			qlog(@"dispatch", g);
+		qunlock();
+		if (!g)
+			break;
+		receipt_value(((id(*)(id, SEL, id, id))objc_msgSend)(runner, NSSelectorFromString(@"_IDE_executeTestsWithIdentifiersToRun:identifiersToSkip:"),
+		                                                    identifier_set(@[g]), skip),
+		              [NSString stringWithFormat:@"execute %@", g], 0, NULL);
+		qlog(@"finished", g);
+	}
+	say(@"queue: no group left");
+	qlog(@"shutdown", nil);
+	receipt_value(((id(*)(id, SEL))objc_msgSend)(runner, NSSelectorFromString(@"_IDE_shutdown")), @"shutdown", 60, NULL);
+	// (the runner ends after its shutdown: the session connection closes, which ends the agent; else here)
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ say(@"done"); exit(0); });
 }
 
 // the IDE's capabilities: Xcode's, as the configuration carries them (x86sim test: XCODE_IDE_CAPABILITIES, read from a
@@ -333,6 +479,11 @@ int main(int argc, char **argv) {
 		runner.configuration = config;
 		void (^onRunner)(id) = ^(id channel) {
 			say(@"runner channel: %@", channel);
+			// (XCTest's classes allowed in the channel's replies, as XCTest sets them up for its own channels: else a
+			// reply of an XCTest class, e.g. the parallelizable groups' XCTTestIdentifierSet, decodes as nil)
+			SEL allow = NSSelectorFromString(@"xct_setAllowedClassesForTestingProtocols");
+			if ([channel respondsToSelector:allow])
+				((void (*)(id, SEL))objc_msgSend)(channel, allow);
 			((void (*)(id, SEL, id, id))objc_msgSend)(channel, NSSelectorFromString(@"setExportedObject:queue:"), runner,
 			                                          dispatch_queue_create("runner", 0));
 			runner.runnerProxy = ((id(*)(id, SEL))objc_msgSend)(channel, NSSelectorFromString(@"remoteObjectProxy"));
@@ -379,6 +530,7 @@ int main(int argc, char **argv) {
 					usleep(100000);
 			}
 			say(@"runner pid %d", pid);
+			runner_pid = pid;
 			if (pid > 0)
 				await_receipt(((id(*)(id, SEL, id))objc_msgSend)(d2, NSSelectorFromString(@"_IDE_authorizeTestSessionWithProcessID:"), @(pid)),
 				              @"authorize");
