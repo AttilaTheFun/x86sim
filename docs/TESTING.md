@@ -215,7 +215,11 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   Xcode's 251; Swift Build on Linux has no "Build stat cache" step and runs two more each of "Generate DER
   entitlements", "Process product packaging" and "Write Entitlements-Simulated.plist"); the Swift driver's per-file
   jobs and explicit modules are timed from the files they wrote, and their compiler output is only the diagnostics
-  (Xcode keeps the whole output, the failed frontend command with it). The run destination's host record describes
+  (Xcode keeps the whole output, the failed frontend command with it). Swift Build's task metrics (each task's
+  TaskMetrics attachment: CPU times, memory, wall clock), its notes ("Using stub executor library with Swift entry
+  point.") and its tool version discovery ("Discovering version info for swiftc / clang / ld") do not reach the
+  stand-in, which drives Swift Build through sweetpad's summary of each task, so the build log has none of them.
+  The run destination's host record describes
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
   "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches
   the test processes running, so there is no "Launching suspended …" / "Resumed target process." (and llvm-profdata

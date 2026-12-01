@@ -49,6 +49,21 @@ ENTRIES = [
          reason="the Mac's separately installed Metal toolchain has no libLTO.dylib: Xcode notes it in every coverage "
                 "report; x86sim test merges with the toolchain's llvm-profdata only",
          doc="is a Mac's own"),
+    dict(id="build-task-metrics", artifact="log_build", field=r"\.attachments(\[\d+\]\.\w+)?$",
+         reason="Swift Build's per-task metrics attachments do not reach the stand-in through sweetpad",
+         doc="the build log has none of them"),
+    dict(id="build-service-notes", artifact="log_build",
+         field=r"(messages\[title=Using stub executor library with Swift entry point\.\]\.\w+|"
+               r"subsections\[title=Discovering version info for [a-z]+\]\.[\w.]+|"
+               r"subsections\[title=Create stub executor file list \(\w+\)\]\.messages|"
+               r"subsections\[title=Create build description\]\.subsections(#order)?)$",
+         reason="Swift Build's notes and tool version discovery do not reach the stand-in through sweetpad",
+         doc="the build log has none of them"),
+    dict(id="build-task-set", artifact="log_build",
+         field=r"subsections\[title=(Build stat cache for [^\]]+|Generate DER entitlements#\d|Process product packaging#\d|"
+               r"Write Entitlements-Simulated\.plist#\d)\]\.[\w.]+$|^subsections#order$",
+         reason="Swift Build on Linux has no build stat cache step and runs two more of the entitlement tasks",
+         doc="Swift Build on Linux has no \"Build stat cache\" step"),
     dict(id="launch-env-x86sim", artifact="log_action",
          field=r"\.commandInvocationDetails\.commandDetails\.env\.(DYLD_INSERT_LIBRARIES|DYLD_FRAMEWORK_PATH|DYLD_LIBRARY_PATH|"
                r"__XPC_DYLD_FRAMEWORK_PATH|__XPC_DYLD_LIBRARY_PATH|XCTestBundlePath|XCTestConfigurationFilePath|"
