@@ -212,7 +212,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   the `.xctestrun`'s attachment lifetimes, the scheme's products for symbolication and crash reports, the apps'
   bundle infos, the test time allowance, Swift Testing's interop mode: `limited` for a test plan's target), less
   what needs the session (its identifier, `reportResultsToIDE`, the capabilities, `testApplicationDependencies`:
-  with it, `XCUIApplication` asks Xcode to launch the app), and reads activities and attachments from libsimshim.
+  with it, `XCUIApplication` asks Xcode to launch the app); its results then have no activities, attachments or
+  metrics (XCTest sends those only to an IDE).
 - **Screen recordings** are made by x86Sim from the device's frame ring (`x86sim io recordVideo`, 30 fps), not by
   Xcode; the runner is told so (`-DisableDiagnosticScreenshots YES`), and XCTest then records the UI snapshot Xcode's
   run has instead of screenshots.
