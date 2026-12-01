@@ -344,14 +344,6 @@ pub fn stop(device: &Path) -> Result<()> {
     crate::instance::stop(&inst, sts.first())
 }
 
-/// The standalone viewer's systemd unit for a phone (the main phone keeps the old name)
-pub fn simview_unit(inst: &crate::instance::Instance) -> String {
-    if inst.is_default {
-        "x86sim-simview".into()
-    } else {
-        format!("x86sim-simview-{}", inst.id.strip_prefix("device-").unwrap_or(&inst.id))
-    }
-}
 
 /// A systemd user manager this process can reach (`systemd-run --user` works). Not there: a distro without systemd
 /// (Devuan, Void, Gentoo/OpenRC, MX on sysvinit, ...), or a session without one (ssh, containers, sudo -u).
@@ -408,41 +400,7 @@ fn run_simview_unit(unit: &str, env: &[(&str, String)]) -> Result<()> {
     Ok(())
 }
 
-pub fn simview_running_for(inst: &crate::instance::Instance) -> bool {
-    viewer_up(&simview_unit(inst), &inst.ring)
-}
 
-/// The standalone viewer (simview, with its console pane) for one phone: its ring, input socket and logs, on the
-/// display this process runs on (DISPLAY / WAYLAND_DISPLAY): a systemd user service, or without systemd a detached
-/// process.
-pub fn show_phone(inst: &crate::instance::Instance) -> Result<()> {
-    if simview_running_for(inst) {
-        return Ok(());
-    }
-    // the user manager's environment carries the desktop session's DISPLAY / WAYLAND_DISPLAY: override both, so the
-    // window opens where this hub is (an X-only hub, e.g. on Xvfb, gets GTK's X11 backend)
-    let display = std::env::var("DISPLAY").unwrap_or_default();
-    let wayland = std::env::var("WAYLAND_DISPLAY").unwrap_or_default();
-    let mut env = vec![("DISPLAY", display), ("WAYLAND_DISPLAY", wayland.clone())];
-    if wayland.is_empty() {
-        env.push(("GDK_BACKEND", "x11".into()));
-    }
-    if let Ok(v) = std::env::var("XDG_RUNTIME_DIR") {
-        env.push(("XDG_RUNTIME_DIR", v));
-    }
-    env.extend([
-        ("SIMVIEW_FOLLOW", "0".into()),
-        ("SIMFB_RING_LINUX", inst.ring.display().to_string()),
-        ("SIMHID_SOCKET", inst.sock.display().to_string()),
-        ("SIMULATOR_MAINSCREEN_WIDTH", inst.screen.0.to_string()),
-        ("SIMULATOR_MAINSCREEN_HEIGHT", inst.screen.1.to_string()),
-    ]);
-    if user_systemd() {
-        run_simview_unit(&simview_unit(inst), &env)
-    } else {
-        spawn_simview(&env)
-    }
-}
 
 const DEFAULT_RING: &str = "/dev/shm/x86sim-a64-simfb.ring";
 

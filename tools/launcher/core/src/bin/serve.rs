@@ -7,6 +7,7 @@ const USAGE: &str = "usage: x86sim serve [run] [--listen ADDR:PORT] [--tailscale
                     [--ts-port 443|8443|10000] [--ttl 2h] [--require-token] [--new-tokens] [--phone NAME] [--open] [--bg]
        x86sim serve status | stop [tailscale|funnel|cloudflared]
        x86sim serve link [--phone NAME] [--control] [--ttl 1h]
+       x86sim open [devices | versions | aot | settings | setup | develop | DEVICE]
 
 Serves every phone to a browser: a dashboard (live thumbnails, start / stop, share links) and each phone's screen
 (H.264 through WebCodecs, else JPEG) with touch, multi-touch, keyboard, paste and the hardware buttons.
@@ -71,6 +72,43 @@ fn main() {
     // x86sim profile: CPU profile of an app (profile.rs)
     if args.first().map(String::as_str) == Some("profile") {
         std::process::exit(x86sim_core::profile::cli(&args[1..]));
+    }
+    // x86sim open: the hub in an app window (share/app.rs), started first when it is not running; the app menu entry
+    // (install-desktop / uninstall-desktop: AppRun's commands)
+    if args.first().map(String::as_str) == Some("open") {
+        let what = args.get(1).map(String::as_str).unwrap_or("");
+        let route = match what {
+            "" | "devices" | "home" => String::new(),
+            "versions" | "ios" => "versions".into(),
+            "aot" | "pretranslate" | "pre-translate" => "aot".into(),
+            "settings" | "setup" | "develop" => what.into(),
+            "add" => String::new(),
+            d => match x86sim_core::instance::find(d) {
+                Some(i) => format!("phone/{}", share::server::pct_encode(&i.id)),
+                None => {
+                    eprintln!("x86sim open: no page or device {d:?}");
+                    std::process::exit(2)
+                }
+            },
+        };
+        match share::app::open(&route) {
+            Ok(m) => println!("x86sim: {m}"),
+            Err(e) => {
+                eprintln!("x86sim open: {e:#}");
+                std::process::exit(1)
+            }
+        }
+        return;
+    }
+    if let Some(r) = args.first().and_then(|a| x86sim_core::desktop::command(a)) {
+        match r {
+            Ok(s) => println!("x86sim: {s}"),
+            Err(e) => {
+                eprintln!("x86sim: {e:#}");
+                std::process::exit(1)
+            }
+        }
+        return;
     }
     // x86sim inspect: Web Inspector for a phone's pages (share/inspect.rs)
     if args.first().map(String::as_str) == Some("inspect") {

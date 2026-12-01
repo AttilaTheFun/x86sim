@@ -7,6 +7,7 @@
 pub mod axapi;
 pub mod netapi;
 pub mod device;
+pub mod app;
 pub mod hub;
 pub mod audio;
 /// Web Inspector routes (control role): x86sim inspect, the viewer's Inspect button

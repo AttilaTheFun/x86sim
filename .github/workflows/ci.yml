@@ -32,3 +32,15 @@ jobs:
       pack: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.appimage) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'appimage')) }}
       zstd-level: "9"
       fresh: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh }}
+  web:
+    # the hub's page: its committed build (tools/launcher/core/src/share/dist) is what its source builds
+    if: github.event.action != 'labeled' || github.event.label.name == 'appimage'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: tools/launcher/web/.node-version
+          cache: npm
+          cache-dependency-path: tools/launcher/web/package-lock.json
+      - run: build/web.sh --check

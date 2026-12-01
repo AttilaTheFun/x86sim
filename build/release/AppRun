@@ -10,7 +10,8 @@
 #   $XDG_CACHE_HOME/x86sim (default ~/.cache/x86sim): X86SIM_SCRATCH (AOT images, logs, per-boot Darling prefixes)
 #   $XDG_DATA_HOME/applications/x86sim.desktop: the app menu entry, on request (install-desktop / uninstall-desktop, or
 #     the setup page); it runs $DATA/x86sim.AppImage, a link to this AppImage re-pointed at every start
-# Usage: x86sim.AppImage [launcher|aot|mcp|dev|serve|x86sim|shell|setup-helper|install-desktop|uninstall-desktop|version] [args]
+# Usage: x86sim.AppImage [open|aot|mcp|dev|serve|x86sim|shell|setup-helper|install-desktop|uninstall-desktop|version] [args]
+# With no command (the app menu entry) it opens the hub (x86sim-serve, started when not running) in an app window.
 set -e
 HERE=$(dirname "$(readlink -f "$0")")
 S=$HERE/usr/share/x86sim
@@ -121,16 +122,17 @@ export A64_PREFIX_HEAL=0
 # ipsw and 7-Zip for the runtime download (a system copy is used only when the bundled one is missing)
 export PATH="$APP/bin:$PATH"
 B=$APP/tools/launcher/target/release
-cmd=${1:-launcher}
+cmd=${1:-open}
 case "$cmd" in
-launcher) [ $# -gt 0 ] && shift; exec "$B/x86sim-launcher" "$@" ;;
+# the hub in an app window (core share/app.rs); "launcher" was the desktop GUI's name, kept for old menu entries
+open | launcher | gui) [ $# -gt 0 ] && shift; exec "$B/x86sim-serve" open "$@" ;;
 aot) shift; exec "$B/x86sim-aot" "$@" ;;
 mcp) shift; exec "$B/x86sim-mcp" "$@" ;;
 dev) shift; exec "$B/x86sim-dev" "$@" ;;
 serve) shift; exec "$B/x86sim-serve" "$@" ;;
 x86sim) shift; exec "$APP/cli/x86sim" "$@" ;;
-install-desktop | uninstall-desktop) exec "$B/x86sim-launcher" "$cmd" ;;
+install-desktop | uninstall-desktop) exec "$B/x86sim-serve" "$cmd" ;;
 shell) shift; cd "$DATA"; exec "${SHELL:-/bin/sh}" "$@" ;;
 version) echo "x86Sim $VER (Darling $X86SIM_DARLING_ID, $mode mode)"; echo "data $DATA"; echo "cache $CACHE" ;;
-*) exec "$B/x86sim-launcher" "$@" ;;
+*) exec "$B/x86sim-serve" open "$@" ;;
 esac

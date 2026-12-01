@@ -233,22 +233,12 @@ pub fn together_partner(inst: &Instance) -> Option<Instance> {
     instance::list().into_iter().find(|i| i.udid == peer && i.id != inst.id)
 }
 
-/// The partner of a device in its phone's active pair among `all`
-pub fn partner_in<'a>(pairs: &[Pair], all: &'a [Instance], inst: &Instance) -> Option<(Pair, &'a Instance)> {
-    let p = active_pair(pairs, &inst.udid)?;
-    let peer = p.peer_of(&inst.udid)?;
-    all.iter().find(|i| i.udid == peer).map(|i| (p.clone(), i))
-}
 
 /// A watch (or iPhone) is one that can pair
 pub fn can_pair(inst: &Instance) -> bool {
     inst.platform == "watchos" || (inst.platform == "ios" && inst.model_id.starts_with("iPhone"))
 }
 
-/// Watches in no pair (a watch is in one pair at most), pool templates left out
-pub fn free_watches<'a>(pairs: &[Pair], all: &'a [Instance]) -> Vec<&'a Instance> {
-    all.iter().filter(|i| i.platform == "watchos" && !i.udid.is_empty() && !pairs.iter().any(|p| p.watch == i.udid) && !crate::pool::is_template(&i.id)).collect()
-}
 
 /// iPhones (any can take another pair), pool templates left out
 pub fn phones(all: &[Instance]) -> Vec<&Instance> {

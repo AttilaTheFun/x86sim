@@ -151,39 +151,6 @@ impl Image {
     pub fn mime(&self) -> &'static str {
         if self.bytes.starts_with(b"\x89PNG") { "image/png" } else { "image/jpeg" }
     }
-    /// Decoded to RGBA8: (width, height, pixels)
-    pub fn rgba(&self) -> Result<(u32, u32, Vec<u8>)> {
-        if self.bytes.starts_with(b"\x89PNG") {
-            let mut d = png::Decoder::new(std::io::Cursor::new(&self.bytes));
-            d.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
-            let mut r = d.read_info()?;
-            let mut buf = vec![0; r.output_buffer_size().context("png size")?];
-            let info = r.next_frame(&mut buf)?;
-            let (w, h) = (info.width, info.height);
-            let ch = match info.color_type {
-                png::ColorType::Grayscale => 1,
-                png::ColorType::GrayscaleAlpha => 2,
-                png::ColorType::Rgb => 3,
-                _ => 4,
-            };
-            let mut out = Vec::with_capacity((w * h * 4) as usize);
-            for p in buf[..(w * h) as usize * ch].chunks(ch) {
-                out.extend_from_slice(&match ch {
-                    1 => [p[0], p[0], p[0], 255],
-                    2 => [p[0], p[0], p[0], p[1]],
-                    3 => [p[0], p[1], p[2], 255],
-                    _ => [p[0], p[1], p[2], p[3]],
-                });
-            }
-            Ok((w, h, out))
-        } else {
-            let opts = zune_core::options::DecoderOptions::default().jpeg_set_out_colorspace(zune_core::colorspace::ColorSpace::RGBA);
-            let mut d = zune_jpeg::JpegDecoder::new_with_options(std::io::Cursor::new(&self.bytes), opts);
-            let px = d.decode().map_err(|e| anyhow::anyhow!("{}: {e:?}", self.name))?;
-            let info = d.info().context("jpeg info")?;
-            Ok((info.width as u32, info.height as u32, px))
-        }
-    }
 }
 
 /// A run of indices drawn with one material
