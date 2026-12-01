@@ -127,6 +127,7 @@ Linux). Each piece today, measured:
 | CoreSimulator, simctl | glue (x86Sim's device control, `xcrun simctl` stand-in) | off the phone on a Mac too |
 | `simctl diagnose` (and the `simctl_diagnostics` of a failing run's bundle) | glue (`simdevice.gather()`: Apple's layout, the runtime's own `launchctl dumpstate` in the phone, the device's logd stores as `system.logarchive`) | CoreSimulator's gathering is host-side on a Mac too; `SharedWebCredentialsState.txt` / `lsaw.csstoredump` come from CoreSimulator SPI into swcd / lsd that no runtime tool exposes (allowlist `diagnose-no-source`) |
 | the build (Swift Build via sweetpad, SwiftPM) | glue (Linux) | builds the products Apple's test tools run |
+| the build log and the build's console | Swift Build's own build events (`swbuild`'s JSON stream, kept by the fork's `swiftbuild/swbuild-events`) laid out as Xcode lays them out (`swiftbuild/buildlog.py`) | Xcode makes its log from the same build service messages; Swift Package builds (`x86sim test --spm`) are SwiftPM's native build, not yet Swift Build |
 
 What `x86sim test` (xctest.py) assumes of the phone's openurl service (`simctl.request`), to be kept when the
 device control moves (to Apple's CoreSimulatorBridge):
