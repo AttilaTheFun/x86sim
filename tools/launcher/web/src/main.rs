@@ -1,6 +1,7 @@
 //! x86Sim hub: the page x86sim-serve serves, x86Sim's only GUI (Dioxus, compiled to WebAssembly). A sidebar of pages
 //! (Devices, Versions, Pre-translate, Settings, Setup, Develop) for the server's owner, a device's page for everyone a
-//! link lets in. Keys: 1–6 the pages, n a new device, ? the list of keys. The device screen itself is engine.js.
+//! link lets in. The hub has no keys of its own: keyboard input goes to the device's screen (engine.js) and to the
+//! browser's own focus and dialog keys.
 // rsx! props need `prop: (if … { rsx!{…} } else { rsx!{} })` to parse; rustc calls the parentheses unnecessary
 #![allow(unused_parens)]
 
@@ -33,7 +34,6 @@ pub struct Hub {
     pub dialog: Signal<Option<pages::dialogs::DialogReq>>,
     /// the Share dialog: Some(device or None)
     pub share: Signal<Option<Option<String>>>,
-    pub help: Signal<bool>,
     /// bumped to read the device list again now
     pub kick: Signal<u64>,
 }
@@ -80,6 +80,7 @@ fn App() -> Element {
     let me = use_resource(|| async { api::get::<Me>("/api/me").await });
     rsx! {
         Toasts {}
+        TipLayer {}
         match &*me.read() {
             None => rsx! {},
             Some(Err(e)) => {
@@ -101,11 +102,10 @@ fn Shell(me: Me) -> Element {
         route: Signal::new(parse_route()),
         dialog: Signal::new(None),
         share: Signal::new(None),
-        help: Signal::new(false),
         kick: Signal::new(0),
     });
     HUB.with(|h| h.set(Some(hubctx)));
-    let Hub { mut phones, hub: mut hubstate, route, help, kick, .. } = hubctx;
+    let Hub { mut phones, hub: mut hubstate, route, kick, .. } = hubctx;
     let owner = me.owner;
     // the start: a ?phone= link, or a link for one device
     use_hook(|| {
@@ -193,39 +193,6 @@ fn Shell(me: Me) -> Element {
         }
         prev.set(list.iter().map(|p| (p.id.clone(), p.state.clone())).collect());
     });
-    // keys: 1–6 the pages, n a new device, ? the keys
-    use_hook(move || {
-        let cb = Closure::<dyn Fn(web_sys::KeyboardEvent)>::new(move |e: web_sys::KeyboardEvent| {
-            if e.ctrl_key() || e.meta_key() || e.alt_key() || typing(&e) {
-                return;
-            }
-            let k = e.key();
-            if k == "?" {
-                e.prevent_default();
-                let mut hp = help;
-                hp.set(true);
-                return;
-            }
-            if !owner {
-                return;
-            }
-            if let Some(n) = "123456".find(k.as_str()) {
-                if k.len() == 1 {
-                    e.prevent_default();
-                    go(&format!("#/{}", PAGES[n].0));
-                }
-            } else if k == "n" {
-                e.prevent_default();
-                if route.peek().first().is_some() {
-                    go("#/");
-                }
-                let mut d = hubctx.dialog;
-                d.set(Some(pages::dialogs::DialogReq { kind: "add", phone: None }));
-            }
-        });
-        let _ = api::window().add_event_listener_with_callback("keydown", cb.as_ref().unchecked_ref());
-        cb.forget();
-    });
     let mut nav = use_signal(|| false);
     let r = route.read().clone();
     let page = r.first().cloned().unwrap_or_default();
@@ -257,7 +224,7 @@ fn Shell(me: Me) -> Element {
                         button { class: "btn ghost icon-sm md:hidden", "aria-label": "Close", onclick: move |_| nav.set(false), Icon { name: "x" } }
                     }
                     nav { class: "flex flex-col gap-0.5 px-2",
-                        for (i, (k, label, icon)) in PAGES.iter().enumerate() {
+                        for (k, label, icon) in PAGES.iter() {
                             {
                                 let on = if k.is_empty() { page.is_empty() || page == "phone" } else { page == *k };
                                 let badge = if k.is_empty() { let n = phones.read().len(); if n > 0 { n.to_string() } else { String::new() } } else if *k == "aot" && hubstate.read().as_ref().is_some_and(|h| h.aot.building) { "•".into() } else { String::new() };
@@ -268,7 +235,6 @@ fn Shell(me: Me) -> Element {
                                         Icon { name: icon, class: "size-4" }
                                         span { class: "flex-1", "{label}" }
                                         if !badge.is_empty() { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{badge}" } }
-                                        span { class: "kbd hidden lg:inline-flex", "{i + 1}" }
                                     }
                                 }
                             }
@@ -303,9 +269,8 @@ fn Shell(me: Me) -> Element {
                         }
                     }
                 }
-                main { class: "min-h-0 flex-1 overflow-y-auto", {content} }
+                main { class: "min-h-0 flex-1 overflow-y-auto", onscroll: move |_| *TIP.write() = None, {content} }
             }
-            if help() { HelpDialog { page: page.clone(), owner } }
             if owner {
                 pages::dialogs::DeviceDialogHost {}
                 if let Some(p) = share_open { pages::share::ShareDialog { phone: p } }
@@ -315,12 +280,6 @@ fn Shell(me: Me) -> Element {
 }
 
 const PAGES: [(&str, &str, &str); 6] = [("", "Devices", "layout-grid"), ("versions", "Versions", "download"), ("aot", "Pre-translate", "zap"), ("settings", "Settings", "settings-2"), ("setup", "Setup", "wrench"), ("develop", "Develop", "hammer")];
-
-fn typing(e: &web_sys::KeyboardEvent) -> bool {
-    let Some(t) = e.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) else { return false };
-    let tag = t.tag_name();
-    matches!(tag.as_str(), "INPUT" | "TEXTAREA" | "SELECT" | "CANVAS") || t.closest("dialog,[popover]").ok().flatten().is_some() || t.get_attribute("contenteditable").is_some()
-}
 
 #[component]
 fn SidebarFoot() -> Element {
@@ -361,30 +320,6 @@ fn SidebarFoot() -> Element {
             span { class: "flex items-center gap-2 text-zinc-500 dark:text-zinc-400",
                 Dot { state: if s.running > 0 { "running" } else { "off" } }
                 if s.running > 0 { "{s.running} running · {fmt::mem(s.memory_mb)}" } else { "Nothing running" }
-            }
-            span { class: "flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400", span { class: "kbd", "?" } "keys" }
-        }
-    }
-}
-
-#[component]
-fn HelpDialog(page: String, owner: bool) -> Element {
-    let mut help = hub().help;
-    let mut rows: Vec<(&str, &str)> = vec![];
-    if owner {
-        rows.push(("1 – 6", "Devices, Versions, Pre-translate, Settings, Setup, Develop"));
-        rows.push(("n", "add a device"));
-    }
-    rows.push(("?", "this list"));
-    match page.as_str() {
-        "" => rows.extend([("←↑↓→ / hjkl", "move between devices"), ("Enter", "open the device under the cursor"), ("s", "start / stop it"), ("r", "restart it"), ("F2", "rename it"), ("Delete", "remove it (when off)")]),
-        "phone" => rows.extend([("Click the screen", "keys go to the device; click outside to get them back"), ("Alt + drag", "pinch / rotate"), ("Shift + drag", "two-finger pan"), ("Wheel", "scroll"), ("F1 – F4", "home, lock, volume"), ("Ctrl+V", "paste into the device")]),
-        _ => {}
-    }
-    rsx! {
-        Modal { title: "Keys", onclose: move |_| help.set(false),
-            div { class: "grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 pb-4 text-sm",
-                for (k, v) in rows { span { class: "kbd justify-self-start", "{k}" } span { class: "text-zinc-500 dark:text-zinc-400", "{v}" } }
             }
         }
     }

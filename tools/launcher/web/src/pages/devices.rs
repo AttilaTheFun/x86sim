@@ -1,7 +1,7 @@
 //! Devices: every device as a card (its live screen, state, memory, CPU, GPU) or a row; search, device type, sort,
-//! grid / list. The owner adds devices and has a menu per device (open, restart, own window, rename, clone, remove)
-//! and a keyboard cursor (arrows or hjkl, Enter, s, r, F2, Delete). An .app / .ipa / .xcarchive dropped on a running
-//! device installs it. The pools (x86sim pool) below, when there is one.
+//! grid / list. The owner adds devices and has a menu per device (open, restart, own window, rename, clone, remove).
+//! An .app / .ipa / .xcarchive dropped on a running device installs it. At the top, Pools: each pool (x86sim pool)
+//! and the running devices in none.
 use crate::api::{self, Phone};
 use crate::fmt;
 use crate::pages::dialogs;
@@ -59,10 +59,8 @@ pub async fn power(p: Phone, what: &'static str) {
 #[component]
 pub fn Devices() -> Element {
     let h = hub();
-    let control = h.control();
     let owner = h.owner();
     let mut pref = use_signal(load_pref);
-    let cursor = use_signal(|| None::<String>);
     let mut set = move |f: &dyn Fn(&mut Pref)| {
         let mut p = pref.write();
         f(&mut p);
@@ -83,71 +81,9 @@ pub fn Devices() -> Element {
     on.sort_by(sorter(&pr.sort));
     let mut off: Vec<Phone> = shown.iter().filter(|p| p.state == "off").cloned().collect();
     off.sort_by(if ["kind", "newest", "oldest"].contains(&pr.sort.as_str()) { sorter(&pr.sort) } else { by_name });
-    let order: Vec<Phone> = on.iter().chain(off.iter()).cloned().collect();
     let running: Vec<&Phone> = phones.iter().filter(|p| p.state == "running").collect();
     let sub = if phones.is_empty() { String::new() } else { format!("{} · {} running{}", phones.len(), running.len(), if running.is_empty() { String::new() } else { format!(" · {}", fmt::mem(running.iter().map(|p| p.memory_mb.unwrap_or(0.0)).sum())) }) };
 
-    // the keyboard cursor
-    let order_sig = use_signal(Vec::<Phone>::new);
-    let mut o2 = order_sig;
-    if *o2.peek() != order {
-        o2.set(order.clone());
-    }
-    let view = pr.view.clone();
-    let listener = use_hook(move || {
-        if !control {
-            return None;
-        }
-        let cb = Closure::<dyn Fn(web_sys::KeyboardEvent)>::new(move |e: web_sys::KeyboardEvent| {
-            let mut cursor = cursor;
-            if e.ctrl_key() || e.meta_key() || e.alt_key() {
-                return;
-            }
-            if let Some(t) = e.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) {
-                if matches!(t.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT") || t.closest("dialog,[popover]").ok().flatten().is_some() {
-                    return;
-                }
-            }
-            if hub().route.peek().first().is_some() {
-                return;
-            }
-            let order = order_sig.peek().clone();
-            let i = cursor.peek().as_ref().and_then(|c| order.iter().position(|p| &p.id == c));
-            let grid = api::window().document().and_then(|d| d.query_selector("[data-devgrid]").ok().flatten()).map(|g| g.client_width() as f64);
-            let cols = match grid { Some(w) => ((w / (card_w + 16.0)).floor() as i64).max(1), None => 1 };
-            let mut mv = |d: i64| {
-                e.prevent_default();
-                let n = (i.map(|i| i as i64 + d).unwrap_or(0)).clamp(0, order.len() as i64 - 1);
-                if let Some(p) = order.get(n as usize) {
-                    cursor.set(Some(p.id.clone()));
-                }
-            };
-            let cur = i.and_then(|i| order.get(i).cloned());
-            match e.key().as_str() {
-                "ArrowRight" | "l" => mv(1),
-                "ArrowLeft" | "h" => mv(-1),
-                "ArrowDown" | "j" => mv(cols),
-                "ArrowUp" | "k" => mv(-cols),
-                "Escape" => cursor.set(None),
-                "Enter" => if let Some(p) = cur { e.prevent_default(); go(&format!("#/phone/{}", api::enc(&p.id))); },
-                "s" => if let Some(p) = cur { e.prevent_default(); dioxus::dioxus_core::spawn_forever(power(p.clone(), if p.state == "off" { "start" } else { "stop" })); },
-                "r" => if let Some(p) = cur.filter(|p| p.state == "running") { e.prevent_default(); dioxus::dioxus_core::spawn_forever(power(p, "restart")); },
-                "F2" => if let Some(p) = cur.filter(|_| owner) { e.prevent_default(); dialogs::open("rename", Some(p)); },
-                "Delete" => if let Some(p) = cur.filter(|p| owner && p.state == "off" && !p.default) { e.prevent_default(); dialogs::open("remove", Some(p)); },
-                _ => {}
-            }
-        });
-        let _ = api::window().add_event_listener_with_callback("keydown", cb.as_ref().unchecked_ref());
-        Some(std::rc::Rc::new(cb))
-    });
-    // the listener goes with the page (its signals do)
-    use_drop(move || {
-        if let Some(cb) = &listener {
-            let _ = api::window().remove_event_listener_with_callback("keydown", cb.as_ref().as_ref().unchecked_ref());
-        }
-    });
-    let _ = view;
-    let has_pools = h.hub.read().as_ref().is_some_and(|s| s.pools);
     let kinds: Vec<(String, String, String)> = KINDS.iter().filter(|(k, _)| *k == "all" || count(k) > 0).map(|(k, t)| (k.to_string(), format!("{t} {}", count(k)), String::new())).collect();
     let grid_style = format!("repeat(auto-fill, minmax({card_w}px, 1fr))");
     rsx! {
@@ -155,11 +91,12 @@ pub fn Devices() -> Element {
             PageHeader { title: "Devices", sub,
                 if h.control() { crate::pages::limits::LimitsBadge {} }
                 if owner {
-                    Tip { text: "Add an iPhone, iPad, Apple TV, Apple Watch or Vision Pro (n)", side: "bottom",
+                    Tip { text: "Add an iPhone, iPad, Apple TV, Apple Watch or Vision Pro", side: "bottom",
                         button { class: "btn", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" }
                     }
                 }
             }
+            if owner { crate::pages::pools::Pools {} }
             div { class: "mb-5 flex flex-wrap items-center gap-2",
                 div { class: "relative w-full sm:w-64",
                     Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" }
@@ -177,17 +114,16 @@ pub fn Devices() -> Element {
                         h2 { class: "mb-2 flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400", "{title}" span { class: "text-xs", "{list.len()}" } }
                         if pr.view == "list" {
                             div { class: "card divide-y",
-                                for p in list { ListRow { key: "{p.id}", p: p.clone(), thumbs, cursor: cursor() == Some(p.id.clone()) } }
+                                for p in list { ListRow { key: "{p.id}", p: p.clone(), thumbs } }
                             }
                         } else {
                             div { "data-devgrid": "1", class: "grid gap-4", grid_template_columns: "{grid_style}",
-                                for p in list { Card { key: "{p.id}", p: p.clone(), thumbs, cursor: cursor() == Some(p.id.clone()) } }
+                                for p in list { Card { key: "{p.id}", p: p.clone(), thumbs } }
                             }
                         }
                     }
                 }
             }
-            if owner && has_pools { crate::pages::pools::Pools {} }
         }
     }
 }
@@ -321,12 +257,12 @@ impl DragFile for DragEvent {
 }
 
 #[component]
-fn Card(p: Phone, thumbs: bool, cursor: bool) -> Element {
+fn Card(p: Phone, thumbs: bool) -> Element {
     let h = hub();
     let mut over = use_signal(|| false);
     let id = p.id.clone();
     let open = move |_| go(&format!("#/phone/{}", api::enc(&id)));
-    let ring = if cursor { "ring-2 ring-zinc-400 dark:ring-zinc-500" } else if over() { "ring-2 ring-blue-600 dark:ring-blue-500" } else { "" };
+    let ring = if over() { "ring-2 ring-blue-600 dark:ring-blue-500" } else { "" };
     let stats = if p.state == "running" && p.memory_mb.unwrap_or(0.0) > 0.0 {
         format!("{} · {}% CPU{}", fmt::mem(p.memory_mb.unwrap_or(0.0)), p.cpu_pct.unwrap_or(0.0).round(), p.gpu.as_ref().map(|g| format!(" · {}", g.short)).unwrap_or_default())
     } else {
@@ -345,10 +281,10 @@ fn Card(p: Phone, thumbs: bool, cursor: bool) -> Element {
             div { class: "flex flex-col gap-1 border-t p-3",
                 div { class: "flex min-h-7 items-center gap-2",
                     Dot { state: p.state.clone() }
-                    a { href: "#/phone/{api::enc(&p.id)}", class: "min-w-0 flex-1 truncate text-sm font-semibold", title: "{p.name}", onclick: move |e| e.stop_propagation(), "{p.name}" }
+                    Tip { text: p.name.clone(), class: "min-w-0 flex-1 truncate", a { href: "#/phone/{api::enc(&p.id)}", class: "text-sm font-semibold", onclick: move |e| e.stop_propagation(), "{p.name}" } }
                     Actions { p: p.clone() }
                 }
-                div { class: "truncate text-xs text-zinc-500 dark:text-zinc-400", title: "{p.model} · {p.os}", "{p.model} · {p.os}" }
+                Tip { text: format!("{} · {}", p.model, p.os), class: "block truncate text-xs text-zinc-500 dark:text-zinc-400", "{p.model} · {p.os}" }
                 div { class: "flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 tabular-nums",
                     if !stats.is_empty() { Tip { text: gpu_tip, "{stats}" } }
                     Badges { p: p.clone() }
@@ -359,11 +295,11 @@ fn Card(p: Phone, thumbs: bool, cursor: bool) -> Element {
 }
 
 #[component]
-fn ListRow(p: Phone, thumbs: bool, cursor: bool) -> Element {
+fn ListRow(p: Phone, thumbs: bool) -> Element {
     let h = hub();
     let mut over = use_signal(|| false);
     let id = p.id.clone();
-    let bg = if cursor { "bg-zinc-100 dark:bg-zinc-800" } else if over() { "ring-2 ring-blue-600 dark:ring-blue-500" } else { "" };
+    let bg = if over() { "ring-2 ring-blue-600 dark:ring-blue-500" } else { "" };
     let up = if p.state == "running" { format!(" · {}", fmt::up(p.uptime_s)) } else { String::new() };
     let stats = if p.state == "running" && p.memory_mb.unwrap_or(0.0) > 0.0 { format!("{} · {}% CPU", fmt::mem(p.memory_mb.unwrap_or(0.0)), p.cpu_pct.unwrap_or(0.0).round()) } else { String::new() };
     let owner = h.owner();

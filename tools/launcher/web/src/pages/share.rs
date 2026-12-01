@@ -77,7 +77,7 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                         rsx! {
                                             div { key: "{url}", class: "flex items-center gap-2",
                                                 span { class: "rounded border px-1.5 py-0.5 text-[11px] text-zinc-500 dark:text-zinc-400", "{kind_label(x[\"kind\"].as_str().unwrap_or(\"\"))}" }
-                                                code { class: "min-w-0 flex-1 truncate", title: "{url}", "{url}" }
+                                                Tip { text: url.clone(), class: "min-w-0 flex-1 truncate", code { "{url}" } }
                                                 button { class: "btn outline xs", onclick: move |_| copy(u2.clone()), "Copy" }
                                             }
                                         }
@@ -108,7 +108,7 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                                         Dot { state: dot }
                                         div { class: "min-w-0 flex-1",
                                             div { class: "text-sm", "{label} " span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{scope}" } }
-                                            div { class: if tstate == "failed" { "truncate text-xs text-red-700 dark:text-red-400" } else { "truncate text-xs text-zinc-500 dark:text-zinc-400" }, title: "{sub}", "{sub}" }
+                                            div { class: if tstate == "failed" { "truncate text-xs text-red-700 dark:text-red-400" } else { "truncate text-xs text-zinc-500 dark:text-zinc-400" }, Tip { text: sub.clone(), class: "block truncate", "{sub}" } }
                                         }
                                         if let Some(u) = url { button { class: "btn ghost xs", onclick: move |_| copy(u.clone()), "Copy" } }
                                         Switch { checked: on, label: label.to_string(), disabled: (!ok && !on) || starting || any_busy, onchange: move |v| tunnel(k.clone(), v) }

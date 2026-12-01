@@ -34,3 +34,8 @@ web = ["time/wasm-bindgen"]
 # x86Sim: the focus-trap script (an asset!() that bakes its absolute source path into the binary) and the components
 # that load it (dialog, alert dialog, popover, date picker, calendar)
 focus-trap = []
+
+# x86Sim: the components left out by the focus-trap feature leave helpers unused
+[lints.rust]
+dead_code = "allow"
+deprecated = "allow"

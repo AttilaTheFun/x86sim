@@ -204,9 +204,9 @@ pub fn Pretranslate() -> Element {
                                             let name = c["name"].as_str().unwrap_or("").to_string();
                                             let reasons: Vec<String> = c["reasons"].as_array().cloned().unwrap_or_default().iter().filter_map(|r| r.as_str().map(String::from)).collect();
                                             rsx! {
-                                                tr { key: "{name}", class: "border-t hover:bg-zinc-100/40 dark:hover:bg-zinc-800/40", title: "{name}\n{reasons.join(\"\\n\")}",
+                                                tr { key: "{name}", class: "border-t hover:bg-zinc-100/40 dark:hover:bg-zinc-800/40",
                                                     td { class: "px-4 py-1.5 whitespace-nowrap", span { class: "inline-flex items-center gap-1.5", Dot { state: stt } "{t}" } }
-                                                    td { class: "max-w-64 truncate py-1.5 font-medium", "{name.rsplit('/').next().unwrap_or(&name)}" }
+                                                    td { class: "max-w-64 py-1.5 font-medium", Tip { text: format!("{name}\n{}", reasons.join("\n")), class: "block truncate", "{name.rsplit('/').next().unwrap_or(&name)}" } }
                                                     td { class: "py-1.5 pe-4 text-right tabular-nums", "{c[\"slot_mb\"].as_f64().unwrap_or(0.0):.1} MB" }
                                                     td { class: "hidden max-w-80 truncate py-1.5 pe-4 text-zinc-500 dark:text-zinc-400 sm:table-cell", "{reasons.join(\"; \")}" }
                                                 }
