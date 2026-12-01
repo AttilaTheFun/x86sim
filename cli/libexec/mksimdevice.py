@@ -20,6 +20,7 @@ import uuid
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 import x86config  # noqa: E402  (cli/lib/config.sh: repo root, Darling prefix, runtime, state dir)
+import applesim  # noqa: E402  (Apple's simulator parts from Xcode.xip)
 
 PROJECT = x86config.ROOT
 RUNTIME = x86config.get("X86SIM_RUNTIME")
@@ -481,6 +482,23 @@ def main():
         with open(os.path.join(dst, job + ".plist"), "wb") as f:
             plistlib.dump(plist, f)
 
+    # Apple's CoreSimulatorBridge (from the user's Xcode.xip, cli/lib/applesim.py) as the device's job, with its own
+    # plist as CoreSimulator adds it on a Mac: the host side (simctl's launch, install, openurl, ...) talks to its
+    # com.apple.CoreSimulator.host_support (MIG). Its program path climbs out of the runtime root as ours do, and
+    # CoreSimulatorUtilities, linked by its Mac path (/Library/Developer/PrivateFrameworks/CoreSimulator.framework/...),
+    # is found through DYLD_FRAMEWORK_PATH. X86SIM_BRIDGE=0 leaves it out.
+    bridge_plist = os.path.join(applesim.platform_dir(PLATFORM), "Library/LaunchDaemons/com.apple.CoreSimulator.bridge.plist")
+    if os.environ.get("X86SIM_BRIDGE") != "0" and os.path.isfile(bridge_plist):
+        with open(bridge_plist, "rb") as f:
+            plist = plistlib.load(f)
+        pdir = applesim.platform_dir(PLATFORM)
+        plist["ProgramArguments"][0] = "/.." * runtime_climb_depth() + darling(os.path.join(pdir, "usr/libexec/CoreSimulatorBridge"))
+        plist.setdefault("EnvironmentVariables", {})["DYLD_FRAMEWORK_PATH"] = darling(os.path.join(pdir, "Library/PrivateFrameworks"))
+        log = darling(data + "/var/log/com.apple.CoreSimulator.bridge.log")
+        plist["StandardOutPath"] = plist["StandardErrorPath"] = log
+        with open(os.path.join(daemons, "com.apple.CoreSimulator.bridge.plist"), "wb") as f:
+            plistlib.dump(plist, f)
+
     # x86Sim arm64 (Speed 26): the canonical runtime path (runtimes/<rt>/RuntimeRoot is a symlink into extracted/...), as a
     # Mac's mounted runtime has none. dyld_sim takes its simulator root as the realpath and strips only that prefix, so
     # with the symlinked root _dyld_shared_cache_contains_path("<root>/System/Library/Frameworks/WebKit.framework/WebKit")
@@ -717,10 +735,16 @@ def main():
         **({"X86SIM_AUDIO_LOG": "1"} if os.environ.get("X86SIM_AUDIO_LOG") else {}),
         **({"SIMULATOR_FRAMEBUFFER_FRAMEWORK": darling(host_path("host/simfb/SimFramebuffer.framework/SimFramebuffer"))}
            if host_path("host/simfb/SimFramebuffer.framework/SimFramebuffer") else {}),
-        # x86Sim: our SimulatorHID stand-in (host/simhid): backboardd's virtual touchscreen/buttons/keyboard,
-        # fed through <data>/simhid.sock by cli/libexec/simview.py / cli/libexec/simtouch.py. X86SIM_HID=0 leaves it out.
-        **({} if os.environ.get("X86SIM_HID") == "0" or not host_path("host/simhid/SimulatorHID.framework") else
-           {"SIMULATOR_HID_SYSTEM_MANAGER": darling(host_path("host/simhid/SimulatorHID.framework"))}),
+        # Apple's SimulatorHID (from the user's Xcode.xip, cli/lib/applesim.py): backboardd's touchscreens, buttons,
+        # keyboard, crown, game controller, ...; x86Sim's input reaches it through host/indigohid (job
+        # com.x86sim.indigohid, <data>/simhid.sock). X86SIM_HID=0 leaves it out.
+        # A device with two integrated displays (iPhone Duo) gets host/indigohid's hinge bundle instead, which runs
+        # Apple's SimulatorHID ($X86SIM_APPLE_SIMHID) and adds the hinge Apple's has no service for.
+        **({} if os.environ.get("X86SIM_HID") == "0" or not applesim.simulator_hid(PLATFORM) else
+           {"SIMULATOR_HID_SYSTEM_MANAGER": darling(host_path("host/indigohid/X86SimHinge.framework")),
+            "X86SIM_APPLE_SIMHID": darling(applesim.simulator_hid(PLATFORM))}
+           if len([d for d in disp if d.get("displayType") == "integrated"]) > 1 and host_path("host/indigohid/X86SimHinge.framework") else
+           {"SIMULATOR_HID_SYSTEM_MANAGER": darling(applesim.simulator_hid(PLATFORM))}),
     })
 
     bootstrap = {
@@ -752,7 +776,7 @@ def main():
     with open(device + "/sim.env", "w") as f:
         for k, v in env.items():
             f.write("%s=%s\n" % (k, v))
-    # the last boot's device orientation (host/simhid writes it at a rotation): the device boots upright, and a stale
+    # the last boot's device orientation (host/indigohid writes it at a rotation): the device boots upright, and a stale
     # landscape here turned screenshots and touches sideways (an iPad rebooted after landscapeRight)
     try:
         os.unlink(os.path.join(data, "orientation"))

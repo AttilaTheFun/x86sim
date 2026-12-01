@@ -6,7 +6,7 @@ and measure app-open latency frame-accurately.
                                                       time span. Run it around a tap/launch.
     simrecord.py render OUT.frames OUT.mp4 [--touches simhid.log] [--fps 60] [--label TEXT]   (SIMRECORD_CLEAN=1: no timer)
                                                       constant-fps mp4 (each output frame shows the newest ring frame
-                                                      at that wall time), touch overlay from host/simhid's log lines
+                                                      at that wall time), touch overlay from host/indigohid's log lines
                                                       ("<wall ns> simhid: touch down|move|up (x,y)", normalized), and a
                                                       timer (seconds since the first frame, or since --t0 NS).
     simrecord.py open OUT.frames T0_NS                open latency from T0 (tap/launch wall ns): first frame that

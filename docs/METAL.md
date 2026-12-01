@@ -293,7 +293,7 @@ The device name, families and limits the app sees are the client's own (MTLSimDr
   kernels), `shaders/build.sh` (compiles them on Linux with `-target air64-apple-ios26.5-simulator`),
   `shaders/probe_metallib.h` / `probe_source.h` (embedded in mtlprobe), `shaders/captured/*.wire.metallib` (what
   MTLSimImplementation actually hands the device: one metallib per specialized function, see "Shader path")
-- `host/simfb/simfb.c` (GPU-synced presents), `host/simhid/simhid.m` (touch input)
+- `host/simfb/simfb.c` (GPU-synced presents), `host/indigohid` (touch input, through Apple's SimulatorHID)
 - `linux/mtlvk/` (Cargo crate; `src/main.rs`, `conn.rs`, `proto.rs`, `gpus.rs`, `udmabuf.rs`, `bufstate.rs`,
   `hang.rs`, `memstat.rs`; `src/bin/survey.rs`, the translator survey)
 - `external/metal2vulkan` (branch `x86sim`): the translator and runtime, with our fixes
@@ -383,7 +383,7 @@ unimplemented.
 - CA renders only damaged regions into each of the 3 swapchain buffers (per-buffer damage shapes at
   `SimDisplay+0x6490`). That only works because our textures alias the surfaces' pages: what the GPU wrote last time
   is still there.
-- Checked with interaction through host/simhid: app launches, scrolling, page swipes, home button, typing,
+- Checked with interaction through x86Sim's touch input: app launches, scrolling, page swipes, home button, typing,
   repeated launch/scroll/swipe cycles.
 - Settings' row icons draw with Metal. With software rendering they stay gray placeholders (iconservicesagent has
   no Core Image context without a Metal device, see the top of this file), which is why mksimdevice.py always gives

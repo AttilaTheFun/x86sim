@@ -1,5 +1,5 @@
-"""The mouse wheel / touchpad scroll over simview's screen (cli/libexec/simview.py), passed on to host/simhid as it
-comes: simhid's "wheel" command makes it the gesture every viewer shares (host/simhid/wheel.h: a finger dragging the
+"""The mouse wheel / touchpad scroll over simview's screen (cli/libexec/simview.py), passed on to host/indigohid as it
+comes: simhid's "wheel" command makes it the gesture every viewer shares (host/indigohid/wheel.h: a finger dragging the
 content on an iPhone / iPad, the Digital Crown on an Apple Watch, the remote's arrows on an Apple TV, the pointer's
 scroll on a Vision Pro or an iPad with its mouse), the same as the launcher's viewer and the browser view.
 GTK hands discrete wheels (and X11 touchpads) over in notches (Gdk.ScrollUnit.WHEEL), Wayland touchpads in surface

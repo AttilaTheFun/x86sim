@@ -456,7 +456,7 @@ impl App {
     }
 
     /// The tools, a vertical bar right of the screen: the hardware buttons Simulator has (Home, side button, volume,
-    /// Siri), Rotate Left / Right and Shake (Inputs 2: host/simhid "rotate" / "shake"), Save Screen, the hinge of a
+    /// Siri), Rotate Left / Right and Shake (Inputs 2: host/indigohid "rotate" / "shake"), Save Screen, the hinge of a
     /// two-screen phone, gesture help. Platforms 1: an Apple TV gets a Siri Remote
     /// and an Apple Watch its Digital Crown and side button as tools (watch_tools), above the same Save Screen and help.
     fn screen_toolbar(&mut self, ui: &mut egui::Ui, id: &str, live: bool) {

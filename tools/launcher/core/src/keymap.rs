@@ -1,4 +1,4 @@
-//! Characters to keyboard presses on a US layout: HID keyboard page (0x07) usages, as host/simhid sends them.
+//! Characters to keyboard presses on a US layout: HID keyboard page (0x07) usages, as host/indigohid sends them.
 
 /// One key press for a character: the usage and whether Shift is held with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -639,7 +639,15 @@ pub fn run_installer(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: 
         anyhow::ensure!(x.is_file(), "{} is not a file", x.display());
         c.env("XCODE_XIP", x);
     }
-    let rc = stream(c, say)?;
+    let mut rc = stream(c, say)?;
+    // Apple's simulator parts the phones run (SimulatorHID, CoreSimulatorBridge): needed, so a failure fails the step
+    if let Some(x) = xip.filter(|_| rc == 0) {
+        say("== xcode: Apple's simulator parts (extract-applesim.py)");
+        if let Err(e) = crate::applesim::extract(x, say) {
+            say(&format!("Apple's simulator parts: {e:#}"));
+            rc = 1;
+        }
+    }
     // the same Xcode's 3D device models (the iPhone Duo's, for the 3D phone): a failure here fails nothing else
     if let Some(x) = xip.filter(|_| rc == 0) {
         say("== xcode: 3D device models (extract-devicemodels.py)");

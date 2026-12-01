@@ -53,7 +53,7 @@ sdks:
 
 mac:
 	build/mac-build-simhost.sh
-	build/mac-build-arm64-shims.sh simshim simaudio simfb simhid metalhostd iosurfaced mtlprobe openurl netconfig fpsim2host
+	build/mac-build-arm64-shims.sh simshim simaudio simfb indigohid metalhostd iosurfaced mtlprobe openurl netconfig fpsim2host
 
 mac-diag:
 	build/mac-build-diag.sh

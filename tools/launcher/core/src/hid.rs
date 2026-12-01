@@ -1,4 +1,4 @@
-//! Input to a phone: host/simhid's socket (<device>/data/simhid.sock), one text command per line (touch, touch2,
+//! Input to a phone: host/indigohid's socket (<device>/data/simhid.sock), one text command per line (touch, touch2,
 //! key, button, crown, usage, hinge; Inputs 2: shake, orientation, rotate, biometric, gamepad). Edge touches are marked as Apple's Simulator does (simview.py's rule: within 4% of the width of an
 //! edge; top and bottom win in the corners), so the home indicator and Control/Notification Center work.
 use std::io::Write;
@@ -23,7 +23,7 @@ pub struct HingePose {
     pub key: &'static str,
     pub label: &'static str,
     pub angle: f64,
-    /// the device orientation the pose sets (host/simhid "orientation"): every pose is held a way up (DeviceHub's
+    /// the device orientation the pose sets (host/indigohid "orientation"): every pose is held a way up (DeviceHub's
     /// Closed and Open are portrait poses; keeping a landscape turn showed the outer screen's portrait-only home
     /// screen sideways)
     pub orientation: Option<&'static str>,
@@ -36,7 +36,7 @@ pub const HINGE_POSES: [HingePose; 4] = [
     HingePose { key: "open", label: "Open", angle: 180.0, orientation: Some("portrait") },
 ];
 
-/// The hinge state CoreMotion names for an angle (host/simhid's device state: closed at 5 degrees or less, flat from 170)
+/// The hinge state CoreMotion names for an angle (host/indigohid's device state: closed at 5 degrees or less, flat from 170)
 pub fn hinge_state(deg: f64) -> &'static str {
     if deg <= 5.0 {
         "Closed"
@@ -47,7 +47,7 @@ pub fn hinge_state(deg: f64) -> &'static str {
     }
 }
 
-/// Inputs 2: how far the panel's picture is turned to stand upright for a device orientation (host/simhid's names;
+/// Inputs 2: how far the panel's picture is turned to stand upright for a device orientation (host/indigohid's names;
 /// landscapeLeft: the device's top points left, so its framebuffer is shown a quarter counterclockwise); None for
 /// faceUp / faceDown / unknown (the window keeps its last turn, as Apple's Simulator does)
 pub fn orientation_rot(o: &str) -> Option<u32> {
@@ -118,7 +118,7 @@ impl Hid {
         }
         for _ in 0..2 {
             if self.sock.is_none() {
-                // a device path too long for sun_path is a symlink to a short socket (host/simhid listen_thread)
+                // a device path too long for sun_path is a symlink to a short socket (host/indigohid listen_socket)
                 let path = std::fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
                 match UnixStream::connect(&path) {
                     Ok(mut s) => {
@@ -162,7 +162,7 @@ impl Hid {
         self.send(&format!("{pre}touch2 {phase} {x1:.5} {y1:.5} {x2:.5} {y2:.5}"));
     }
 
-    /// The mouse wheel / touchpad scroll over the screen, as the host gave it (host/simhid "wheel": the gesture, a
+    /// The mouse wheel / touchpad scroll over the screen, as the host gave it (host/indigohid "wheel": the gesture, a
     /// finger dragging the content, the crown, the TV's arrows or the pointer's scroll, is simhid's, the same for every
     /// viewer). `d`: the scroll, positive = the page scrolls down / right (content moves up / left), in `unit`;
     /// (x, y) the pointer, normalized and upright like a touch
@@ -201,7 +201,7 @@ impl Hid {
         self.hinge(pose.angle, 600);
     }
 
-    /// Platforms 1: turns an Apple Watch's Digital Crown by `delta` (positive: towards the bottom), host/simhid "crown"
+    /// Platforms 1: turns an Apple Watch's Digital Crown by `delta` (positive: towards the bottom), host/indigohid "crown"
     pub fn crown(&mut self, delta: f32) {
         self.send(&format!("crown {delta:.2} y"));
     }
@@ -216,18 +216,18 @@ impl Hid {
         self.send("key up 0x1ae 0x0c");
     }
 
-    /// Keyboard: Apple's Connect Hardware Keyboard (Shift-Cmd-K): host/simhid's hwkb (GraphicsServices' attached state)
+    /// Keyboard: Apple's Connect Hardware Keyboard (Shift-Cmd-K): host/indigohid's hwkb (GraphicsServices' attached state)
     pub fn hw_keyboard(&mut self, on: bool) {
         self.send(if on { "hwkb connect" } else { "hwkb disconnect" });
     }
 
-    /// The hardware keyboard's connection as host/simhid remembers it (<data>/hwkeyboard next to the socket)
+    /// The hardware keyboard's connection as host/indigohid remembers it (<data>/hwkeyboard next to the socket)
     pub fn hw_keyboard_connected(&self) -> bool {
         let f = self.path.parent().map(|d| d.join("hwkeyboard")).unwrap_or_default();
         !std::fs::read_to_string(f).is_ok_and(|s| s.trim() == "disconnected")
     }
 
-    /// Platforms 1: any page / usage on the buttons service (host/simhid "usage"), for buttons simhid has no name for
+    /// Platforms 1: any page / usage on the buttons service (host/indigohid "usage"), for buttons simhid has no name for
     pub fn usage(&mut self, page: u32, usage: u32, down: bool) {
         self.send(&format!("usage {page:#x} {usage:#x} {}", if down { "down" } else { "up" }));
     }
@@ -237,7 +237,7 @@ impl Hid {
     }
 
     /// Inputs 2: a hardware button held `ms` (Apple's usages per platform: home lock side volup voldown siri action wallet
-    /// playpause tv select menu back mute; host/simhid button_usage)
+    /// playpause tv select menu back mute; host/indigohid button_usage)
     pub fn press_for(&mut self, name: &str, ms: u64) {
         self.button(name, true);
         std::thread::sleep(Duration::from_millis(ms));

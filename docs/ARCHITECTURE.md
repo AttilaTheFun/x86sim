@@ -48,7 +48,7 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
  mdnsresponder.py (linux/mdnsd) <== dnssd_ipc socket ======  libsystem_dnssd in every process
  hostnet.py (linux/hostnet) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
  simview.py / fb2png.py  <== frame ring ===============    SimFramebuffer.framework (host/simfb) in backboardd
- simview.py / simtouch.py  == simhid.sock ==>                 SimulatorHID.framework (host/simhid) in backboardd
+ simview.py / simtouch.py  == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
  simaudio.py (PipeWire, tap) <== simaudio.sock ==             libsimaudio (host/simaudio) in each process
  launcher core (ax.rs: snapshot, tap, ...) == simax sockets ==> libsimax (host/simax) in every UIKit process
  lldb / x86sim profile == x86sim-dbg-<UDID>-<pid>.sock ==>    libarm64jit's GDB stub and sampler
@@ -214,9 +214,9 @@ differs from iOS:
 - **Placement and training**: `placement-24K150.txt` / `placement-24S118.txt` place every non-cache Mach-O the
   runtime ships (small enough to fit the window whole); `training-<build>.x86t` as for iOS.
 - **Input**: Apple TV has no touchscreen; tvOS takes the hardware keyboard as the remote (arrows, return = select,
-  escape = back) and the Siri Remote's buttons as consumer usages on simhid's buttons service (0x40 Back, 0x60 TV,
+  escape = back) and the Siri Remote's buttons as consumer usages on Apple's Siri Remote buttons service (0x40 Back, 0x60 TV,
   0xcd play / pause). PineBoard's system sleep is declined (simshim; WORKAROUNDS.md): there is no HDMI / CEC sink to
-  answer it, and a half-finished sleep left a TV that never woke. An Apple Watch gets simhid's Digital Crown service (`crown <delta> y`; the mouse wheel in
+  answer it, and a half-finished sleep left a TV that never woke. An Apple Watch gets Apple's Digital Crown service (`crown <delta> y`; the mouse wheel in
   simview).
 - **Device types**: `devicetypes-a64.json` entries with `"platform": "tvos"` / `"watchos"` (`x86sim device create
   --model "Apple TV 4K (3rd generation)"` takes the newest tvOS runtime). Apple TV's capabilities name its display
@@ -305,13 +305,16 @@ the ring's seq word (ring version 2), so they sleep while the screen doesn't cha
   `SIMFB_RING_IDLE_MS` (default 1500) without a new frame the slots other than the latest are given back to the
   system.
 
-## Input: simhid
+## Input: Apple's SimulatorHID and host/indigohid
 
-backboardd loads `SimulatorHID.framework` from `SIMULATOR_HID_SYSTEM_MANAGER`. Ours (`host/simhid`) adds virtual
-touchscreen, button and keyboard HID services to backboardd's event system, and per device type the Digital Crown,
-a game controller, the iPad's pointer and trackpad, biometrics and the iPhone Duo's hinge, and feeds them from
-`<device>/data/simhid.sock`, a line protocol ([protocols/SIMHID.md](protocols/SIMHID.md)) used by the launcher
-(`core/src/hid.rs`), `x86sim serve`, `simview.py` and `simtouch.py`.
+backboardd loads Apple's own `SimulatorHID.framework` (from the user's Xcode.xip, `tools/applesim`) from
+`SIMULATOR_HID_SYSTEM_MANAGER`: Apple's virtual touchscreens, buttons, keyboard, Digital Crown / Dial, game controller,
+mouse and trackpad. It registers at `IndigoHIDRegistrationPort`, which `host/indigohid` (a launchd job) holds as a
+Mac's SimulatorKit does, and gets the Indigo messages SimulatorKit would send for x86Sim's input lines from
+`<device>/data/simhid.sock` ([protocols/SIMHID.md](protocols/SIMHID.md)), used by the launcher (`core/src/hid.rs`),
+`x86sim serve`, `simview.py` and `simtouch.py`. The glue also does what the Mac's side does outside SimulatorHID
+(biometrics, Shake, StandBy, orientation, the hardware keyboard's connection); an iPhone Duo's hinge is a small bundle
+beside Apple's (`host/indigohid/hinge.m`).
 
 The hinge: `hinge <degrees> [ms]` moves the angle between 0 (closed) and 180 (flat) in reports of at least one per
 whole degree, and repeats it every 100 ms while the phone is part open, as a hinge sensor streams. CoreMotion reads
@@ -458,7 +461,7 @@ commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`
 | Flow | From | Channel | To |
 |---|---|---|---|
 | frames | backboardd (simfb) | ring in `/run/user/<uid>`, linked as `$SIMFB_RING_LINUX` | simview, fb2png, framecheck |
-| input | simview, simtouch | `<device>/data/simhid.sock` (text lines) | backboardd (simhid) |
+| input | simview, simtouch | `<device>/data/simhid.sock` (text lines) | host/indigohid -> backboardd (Apple's SimulatorHID) |
 | Metal | every Metal client | XPC `com.apple.metal.simulator[.<proc>]` | metalhostd |
 | Metal | metalhostd (vkmtl) | Unix socket `mtlvk<key>.sock` (state dir, or a shared one) + memfds | mtlvk (Vulkan) |
 | screen as text | libsimax in each UIKit process | a Unix socket per process ([SIMAX.md](protocols/SIMAX.md)) | launcher core (ax.rs): MCP, CLI |

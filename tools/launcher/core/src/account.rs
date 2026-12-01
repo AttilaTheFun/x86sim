@@ -1352,8 +1352,12 @@ pub fn get_xcode(o: &GetXcode, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
             let _ = crate::dev::save_settings(&s);
         }
     }
-    // the 3D device models (when the SDK step didn't take them already)
+    // Apple's simulator parts and the 3D device models (when the SDK step didn't take them already)
     if !o.setup_sdk {
+        say("== xcode: Apple's simulator parts (extract-applesim.py)");
+        if let Err(e) = crate::applesim::extract(&xip, say) {
+            failed.push(format!("Apple's simulator parts: {e:#}; retry: tools/applesim/extract-applesim.py {}", xip.display()));
+        }
         say("== xcode: 3D device models (extract-devicemodels.py)");
         if let Err(e) = crate::devicemodel::extract(&xip, say) {
             say(&format!("device models: {e:#} (the 3D phone keeps its own model)"));
