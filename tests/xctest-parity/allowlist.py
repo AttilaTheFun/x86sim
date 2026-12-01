@@ -44,6 +44,13 @@ ENTRIES = [
          reason="Xcode's own build activity log, index store, SDK stat cache and test results database: Swift Build "
                 "on Linux and x86sim test write none of them",
          doc="not four of Xcode's own files"),
+    dict(id="coverage-profdata-version", artifact="log_action",
+         field=r"subsections\[title=Generating coverage report\]\.(subsections\[title=Merging \d+ profiles? using llvm-profdata "
+               r"\([^)]*\)\]\.[\w.]+|subsections#order)$",
+         apple=r"llvm-profdata \(2100[\d.]*\)|^\[\]$|^\"[^\"]*\"$|^<missing>$",
+         ours=r"llvm-profdata \(\d+\.\d+\.\d+\)|^\[\]$|^\"[^\"]*\"$|^<missing>$",
+         reason="the merge step names the llvm-profdata that merged: the Linux toolchain's (21.0.0), not Xcode's (2100.x)",
+         doc="shows its own version, not Apple's"),
     dict(id="coverage-metal-toolchain", artifact="log_action",
          field=r"subsections\[title=Generating coverage report\]\.messages(\[title=Unable to load coverage tools for toolchain 'com\.apple\.dt\.toolchain\.Metal[^\]]*\]\.\w+|#order)$",
          reason="the Mac's separately installed Metal toolchain has no libLTO.dylib: Xcode notes it in every coverage "
