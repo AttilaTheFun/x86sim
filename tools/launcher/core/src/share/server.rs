@@ -28,21 +28,30 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const INDEX: &str = include_str!("web/index.html");
-const APP_JS: &str = include_str!("web/app.js");
-const APP_CSS: &str = include_str!("web/app.css");
-// the Accessibility Inspector's panel (axapi.rs)
-const AX_JS: &str = include_str!("web/axinspect.js");
-const AX_CSS: &str = include_str!("web/axinspect.css");
-const MIC_JS: &str = include_str!("web/mic.js");
-const DUO_JS: &str = include_str!("web/duo3d.js");
-const PAIR_JS: &str = include_str!("web/pairview.js");
-// the device page's panels the launcher has (device.rs)
-const PANELS_JS: &str = include_str!("web/panels.js");
-// the device page's tool icons: the launcher's Phosphor font (MIT), cut to the glyphs the page uses
-const ICONS_TTF: &[u8] = include_bytes!("web/icons.ttf");
-// the Network section (netapi.rs)
-const NET_JS: &str = include_str!("web/netpanel.js");
+// The page (tools/launcher/web, React + coss ui, built by build/web.sh into dist/): its files embedded, no Node at run
+// time, nothing from a CDN. The index carries a nonce for the page's CSP (Base UI's one <style> element).
+const INDEX: &str = include_str!("dist/index.html");
+const APP_JS: &[u8] = include_bytes!("dist/app.js");
+const APP_CSS: &[u8] = include_bytes!("dist/app.css");
+const MIC_JS: &[u8] = include_bytes!("dist/mic.js");
+const ICON_PNG: &[u8] = include_bytes!("dist/icon.png");
+
+/// A static file gzip-compressed once (a tunnel's visitors get the 0.8 MB script as 0.25 MB)
+fn gz(data: &'static [u8]) -> &'static [u8] {
+    use std::io::Write as _;
+    let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    let _ = e.write_all(data);
+    Box::leak(e.finish().unwrap_or_default().into_boxed_slice())
+}
+
+fn static_file(s: &mut TcpStream, req: &Req, ctype: &str, data: &'static [u8], packed: &'static std::sync::OnceLock<&'static [u8]>) {
+    let accepts = req.headers.get("accept-encoding").is_some_and(|a| a.split(',').any(|e| e.trim().starts_with("gzip")));
+    if accepts && data.len() > 1024 {
+        let z = packed.get_or_init(|| gz(data));
+        return respond(s, 200, ctype, &[("Content-Encoding", "gzip".to_string()), ("Vary", "Accept-Encoding".to_string())], z);
+    }
+    respond(s, 200, ctype, &[], data)
+}
 
 /// The page's build: a hash of every embedded page file. A page loaded from another build reloads itself when its
 /// socket reconnects to this one (a server restarted on new code; an open tab otherwise keeps running the old scripts)
@@ -51,7 +60,7 @@ fn web_build() -> String {
     static B: OnceLock<String> = OnceLock::new();
     B.get_or_init(|| {
         let mut h: u64 = 1469598103934665603;
-        for part in [INDEX.as_bytes(), APP_JS.as_bytes(), APP_CSS.as_bytes(), AX_JS.as_bytes(), AX_CSS.as_bytes(), MIC_JS.as_bytes(), DUO_JS.as_bytes(), PAIR_JS.as_bytes(), PANELS_JS.as_bytes(), NET_JS.as_bytes(), ICONS_TTF] {
+        for part in [INDEX.as_bytes(), APP_JS, APP_CSS, MIC_JS] {
             for b in part {
                 h = (h ^ *b as u64).wrapping_mul(1099511628211);
             }
@@ -69,7 +78,9 @@ pub struct Server {
     phones_cache: Mutex<(Option<Instant>, Value)>,
     thumbs: Mutex<HashMap<(String, u32), (Instant, Vec<u8>)>>,
     /// the device page's panels (device.rs)
-    devices: super::device::Devices,
+    pub(crate) devices: super::device::Devices,
+    /// what the page manages on this machine (hub/mod.rs)
+    pub hub: super::hub::Hub,
     started: u64,
     pub stop: AtomicBool,
 }
@@ -83,6 +94,10 @@ pub struct Req {
     pub peer: SocketAddr,
     /// our end of the connection (to find the peer's socket in /proc/net/tcp)
     pub local: SocketAddr,
+    /// a body too big to hold (an app to install, `stream_upload`): its whole length; `body` has what came with the head
+    pub big: usize,
+    /// where `stream_upload` put that body
+    pub upload: Option<std::path::PathBuf>,
 }
 
 #[derive(Clone, Debug)]
@@ -94,6 +109,9 @@ pub struct Grant {
     /// the server's owner (the main control token, or the user's own local browser): tunnels, links, status
     pub owner: bool,
 }
+
+/// An uploaded app (the hub's Install): at most this many bytes, streamed to the scratch dir
+const MAX_UPLOAD: u64 = 8 << 30;
 
 /// Request head limits (before any token is checked)
 const MAX_HEAD: u64 = 32 * 1024;
@@ -180,8 +198,21 @@ fn read_head(src: impl Read, peer: SocketAddr, local: SocketAddr) -> Option<Req>
         }
     }
     let len: usize = headers.get("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
-    if len > 256 * 1024 {
+    // an app to install (POST …/install?name=…) may be big: its body is streamed to a file once the request's token is
+    // checked (stream_upload); any other body stays under 256 KiB
+    let upload = method == "POST" && target.split('?').next().is_some_and(|p| p.ends_with("/install"));
+    if len > 256 * 1024 && !(upload && len as u64 <= MAX_UPLOAD) {
         return None;
+    }
+    if len > 256 * 1024 {
+        let have = r.buffer().len().min(len);
+        let body = r.buffer()[..have].to_vec();
+        let (path, q) = target.split_once('?').unwrap_or((&target, ""));
+        let query = q.split('&').filter(|p| !p.is_empty()).map(|p| {
+            let (k, v) = p.split_once('=').unwrap_or((p, ""));
+            (pct_decode(k), pct_decode(v))
+        });
+        return Some(Req { method, path: pct_decode(path), query: query.collect(), headers, body, peer, local, big: len, upload: None });
     }
     // the body is read past the head's limit (bytes the BufReader holds already, then the rest)
     let mut body = Vec::with_capacity(len);
@@ -198,7 +229,7 @@ fn read_head(src: impl Read, peer: SocketAddr, local: SocketAddr) -> Option<Req>
         let (k, v) = p.split_once('=').unwrap_or((p, ""));
         (pct_decode(k), pct_decode(v))
     });
-    Some(Req { method, path: pct_decode(path), query: query.collect(), headers, body, peer, local })
+    Some(Req { method, path: pct_decode(path), query: query.collect(), headers, body, peer, local, big: 0, upload: None })
 }
 
 fn respond(s: &mut TcpStream, code: u16, ctype: &str, extra: &[(&str, String)], body: &[u8]) {
@@ -227,6 +258,29 @@ fn respond(s: &mut TcpStream, code: u16, ctype: &str, extra: &[(&str, String)], 
 
 fn json_resp(s: &mut TcpStream, code: u16, v: &Value) {
     respond(s, code, "application/json", &[], v.to_string().as_bytes());
+}
+
+/// The rest of a big body into `<scratch>/upload-<random>/<name>` (the name from `?name=`, a plain file name): the
+/// path, or why not. 10 minutes at most.
+fn stream_upload(s: &mut TcpStream, req: &mut Req) -> anyhow::Result<std::path::PathBuf> {
+    let name = req.query.get("name").map(|n| n.rsplit('/').next().unwrap_or("").to_string()).unwrap_or_default();
+    anyhow::ensure!(!name.is_empty() && !name.starts_with('.') && !name.contains('\0'), "name: the file's name");
+    let dir = crate::aot::scratch().join(format!("upload-{}", &random_token()[..12]));
+    std::fs::create_dir_all(&dir)?;
+    let path = dir.join(&name);
+    let mut f = std::fs::File::create(&path)?;
+    f.write_all(&req.body)?;
+    let mut left = req.big - req.body.len();
+    let end = Instant::now() + Duration::from_secs(600);
+    let mut buf = vec![0u8; 1 << 20];
+    while left > 0 {
+        let n = Deadline { s, end }.read(&mut buf[..left.min(1 << 20)])?;
+        anyhow::ensure!(n > 0, "the upload ended early");
+        f.write_all(&buf[..n])?;
+        left -= n;
+    }
+    req.body.clear();
+    Ok(path)
 }
 
 fn answer(s: &mut TcpStream, r: super::device::Answer) {
@@ -336,6 +390,7 @@ impl Server {
             phones_cache: Mutex::new((None, Value::Null)),
             thumbs: Mutex::new(HashMap::new()),
             devices: Default::default(),
+            hub: super::hub::Hub::new(),
             started: now_s(),
             stop: AtomicBool::new(false),
         })
@@ -466,6 +521,11 @@ impl Server {
         }
     }
 
+    /// The device list changed (added, renamed, removed): the next request reads it again
+    pub fn forget_phones(&self) {
+        self.phones_cache.lock().unwrap().0 = None;
+    }
+
     /// Every phone for the page: the hub's summary plus what the page needs to draw controls
     fn phones(&self) -> Value {
         let mut c = self.phones_cache.lock().unwrap();
@@ -475,6 +535,8 @@ impl Server {
         let insts = instance::list();
         let sums = instance::summaries_unprobed(0);
         let pairs = crate::pairs::list();
+        let sts = self.devices.statuses();
+        let fetches = crate::host::fetches();
         let v: Vec<Value> = insts
             .iter()
             .map(|i| {
@@ -510,6 +572,11 @@ impl Server {
                     "pt": [(i.screen.0 as f32 / i.scale.max(1.0)).round(), (i.screen.1 as f32 / i.scale.max(1.0)).round()],
                     "pair": active, "pairs": mine,
                     "pair_pending": crate::pairs::pending(&pairs, i, on),
+                    // the hub's card: the main device can't be removed; settings changed since the boot; a version
+                    // still downloading
+                    "default": i.is_default, "build": i.build, "created": i.created,
+                    "needs_restart": on && instance::needs_restart(i, sts.iter().find(|s| s.id == i.id)),
+                    "fetch": fetches.iter().find(|f| f.build == i.build).map(|f| json!({"phase": f.phase, "pct": f.pct})),
                 })
             })
             .collect();
@@ -608,60 +675,32 @@ pub fn run(srv: Arc<Server>, listener: TcpListener) {
 
 fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
     let _ = s.set_nodelay(true);
-    let Some(req) = read_req(&mut s, peer) else { return };
+    let Some(mut req) = read_req(&mut s, peer) else { return };
     let p = req.path.clone();
     // static files: the page itself carries no data, the token check comes with the API / socket
     match p.as_str() {
         "/" | "/index.html" => {
-            let mut extra = vec![("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ws: wss:; style-src 'self'; script-src 'self'; frame-ancestors 'none'".to_string())];
+            // a fresh nonce each load: Base UI's <style> element carries it (the page passes it on, main.tsx)
+            let nonce = random_token()[..22].to_string();
+            let mut extra = vec![("Content-Security-Policy", format!("default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ws: wss:; style-src 'self' 'nonce-{nonce}'; script-src 'self' 'nonce-{nonce}'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))];
             // the token moves into a cookie (SameSite=Strict, HttpOnly) so the page's later requests carry it
             if let (Some(t), Some(_)) = (req.query.get("t"), srv.grant(&req)) {
                 let secure = req.headers.contains_key("x-forwarded-proto") || req.headers.contains_key("cf-ray") || req.headers.contains_key("tailscale-user-login");
                 extra.push(("Set-Cookie", format!("x86sim_t={t}; Path=/; HttpOnly; SameSite=Strict{}", if secure { "; Secure" } else { "" })));
             }
-            return respond(&mut s, 200, "text/html; charset=utf-8", &extra, INDEX.as_bytes());
+            let page = INDEX.replacen("<head>", &format!("<head>\n<meta name=\"csp-nonce\" content=\"{nonce}\">"), 1);
+            return respond(&mut s, 200, "text/html; charset=utf-8", &extra, page.as_bytes());
         }
-        "/app.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], APP_JS.as_bytes()),
-        "/app.css" => return respond(&mut s, 200, "text/css; charset=utf-8", &[], APP_CSS.as_bytes()),
-        "/axinspect.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], AX_JS.as_bytes()),
-
-        "/panels.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], PANELS_JS.as_bytes()),
-        "/icons.ttf" => return respond(&mut s, 200, "font/ttf", &[], ICONS_TTF),
-        // this machine's Omarchy theme as the page's CSS variables (empty without Omarchy) and its generation, for the
-        // page's Desktop look (share/theme.rs): colours only, no data
-        "/theme.css" => return respond(&mut s, 200, "text/css; charset=utf-8", &[], super::theme::css().unwrap_or_default().as_bytes()),
-        // pushed, not polled: a WebSocket (it passes every tunnel; Cloudflare's quick tunnels hold back Server-Sent
-        // Events) with the generation now, then one message per theme switch, a ping every 25 s meanwhile
-        "/ws-theme" => {
-            let Some(key) = req.headers.get("sec-websocket-key").cloned() else { return json_resp(&mut s, 400, &json!({"error": "not a websocket"})) };
-            let resp = format!("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n", super::ws::accept_key(&key));
-            if s.write_all(resp.as_bytes()).is_err() {
-                return;
-            }
-            let (mut last, mut first) = (String::new(), true);
-            loop {
-                let g = super::theme::wait_change(if first { "" } else { &last }, Duration::from_secs(25));
-                let r = if first || g != last {
-                    super::ws::write(&mut s, 1, json!({"available": !g.is_empty(), "generation": g}).to_string().as_bytes())
-                } else {
-                    super::ws::write(&mut s, 9, b"")
-                };
-                if r.is_err() || srv.stop.load(Ordering::Relaxed) {
-                    return;
-                }
-                last = g;
-                first = false;
-            }
+        "/app.js" => {
+            static P: std::sync::OnceLock<&'static [u8]> = std::sync::OnceLock::new();
+            return static_file(&mut s, &req, "text/javascript; charset=utf-8", APP_JS, &P);
         }
-        "/api/theme" => {
-            let gen = super::theme::generation();
-            return json_resp(&mut s, 200, &json!({"available": !gen.is_empty(), "generation": gen}));
+        "/app.css" => {
+            static P: std::sync::OnceLock<&'static [u8]> = std::sync::OnceLock::new();
+            return static_file(&mut s, &req, "text/css; charset=utf-8", APP_CSS, &P);
         }
-        "/netpanel.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], NET_JS.as_bytes()),
-        "/axinspect.css" => return respond(&mut s, 200, "text/css; charset=utf-8", &[], AX_CSS.as_bytes()),
-        "/mic.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], MIC_JS.as_bytes()),
-        "/duo3d.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], DUO_JS.as_bytes()),
-        "/pairview.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], PAIR_JS.as_bytes()),
+        "/mic.js" => return respond(&mut s, 200, "text/javascript; charset=utf-8", &[], MIC_JS),
+        "/icon.png" => return respond(&mut s, 200, "image/png", &[], ICON_PNG),
         "/favicon.ico" => return respond(&mut s, 204, "image/x-icon", &[], b""),
         _ => {}
     }
@@ -681,20 +720,21 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
     let control = g.role == Role::Control;
     // server-wide: tunnels, the main tokens, links. A link (however broad) never manages the server or other links
     let owner = control && g.owner;
+    // a big body (an app to install) only for the owner, streamed to a file
+    if req.big > 0 {
+        if !owner {
+            return json_resp(&mut s, 403, &json!({"error": "the server's owner only"}));
+        }
+        match stream_upload(&mut s, &mut req) {
+            Ok(p) => req.upload = Some(p),
+            Err(e) => return json_resp(&mut s, 400, &json!({"error": format!("upload: {e:#}")})),
+        }
+    }
+    // the hub: what the page manages on this machine (hub/mod.rs)
+    if let Some((code, v)) = super::hub::handle(srv, &mut req, &g, &seg) {
+        return json_resp(&mut s, code, &v);
+    }
     match (req.method.as_str(), seg.as_slice()) {
-        // the Desktop look's font (theme.css names it): this machine's monospace font, for the token's holders only
-        ("GET", ["theme-font"]) => match super::theme::mono_font().and_then(|(_, f)| std::fs::read(&f).ok().map(|b| (f, b))) {
-            Some((f, b)) => {
-                let ct = match f.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
-                    Some("otf") => "font/otf",
-                    Some("woff2") => "font/woff2",
-                    Some("woff") => "font/woff",
-                    _ => "font/ttf",
-                };
-                respond(&mut s, 200, ct, &[], &b)
-            }
-            None => json_resp(&mut s, 404, &json!({"error": "no monospace font"})),
-        },
         // Apple's iPhone Duo model for the 3D phone (duo3d.js), when this machine has it (devicemodel.rs): for the token's
         // holders only, never public (it is Apple's, from the user's own Xcode)
         ("GET", ["devicemodel", "duo"]) => match crate::devicemodel::duo_web() {
@@ -1367,6 +1407,8 @@ mod tests {
             body: vec![],
             peer: peer.parse().unwrap(),
             local: "127.0.0.1:7380".parse().unwrap(),
+            big: 0,
+            upload: None,
         }
     }
 

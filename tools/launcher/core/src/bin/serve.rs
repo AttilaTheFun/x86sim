@@ -255,6 +255,12 @@ fn run(opts: Options, phone: Option<String>, open: bool) {
     }
     let s2 = srv.clone();
     std::thread::spawn(move || share::server::run(s2, listener));
+    // the hub's upkeep (share/hub/mod.rs): pre-translate runs, a stalled first boot, the update check
+    let s3 = srv.clone();
+    std::thread::spawn(move || loop {
+        s3.hub.tick(&s3);
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    });
     for k in tunnels {
         srv.add_tunnel(k);
     }

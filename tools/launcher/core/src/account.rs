@@ -431,14 +431,14 @@ pub fn date(t: u64) -> String {
 // the sign-in
 
 /// A trusted phone number (two-factor by SMS)
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Phone {
     pub id: u64,
     pub number: String,
 }
 
 /// What a two-factor prompt is about
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct CodePrompt {
     /// "device" (pushed to the account's trusted devices), "sms" (texted to `sms_to`) or "xtool" (xtool's own sign-in)
     pub sent: String,

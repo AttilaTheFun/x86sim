@@ -1,0 +1,2 @@
+coss ui components (https://coss.com/ui, github.com/cosscom/ui, commit 106c20b), MIT: see LICENSE in this folder.
+Imports changed from @coss/ui/* to @/*; otherwise as published.

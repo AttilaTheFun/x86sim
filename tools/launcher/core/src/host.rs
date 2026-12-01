@@ -368,6 +368,80 @@ pub fn discard_download(r: &Runtime) -> Result<()> {
     Ok(())
 }
 
+// ---- what the Versions page says about a version (moved from the desktop launcher) ----
+
+/// Which devices an installed runtime is for, from its profile: "iPhone Duo only" (restrictedToDeviceTypes), "Every
+/// device but iPhone Duo" (unsupportedDeviceTypes: those have a build of their own); empty when it takes them all.
+pub fn runtime_scope(r: &Runtime) -> String {
+    let names = |ids: &[String]| ids.iter().map(|m| crate::sim::model_name(m)).collect::<Vec<_>>().join(", ");
+    if !r.restricted_to.is_empty() {
+        format!("For {} only", names(&r.restricted_to))
+    } else if !r.unsupported.is_empty() {
+        format!("Every device but {}", names(&r.unsupported))
+    } else {
+        String::new()
+    }
+}
+
+/// Which devices a build in Apple's catalogue is for. Apple's list doesn't name them (the runtime's profile does,
+/// once downloaded): a build beside a general one (alt_of) is for the devices the general build leaves out, named
+/// when that one is on this computer; the general one says a build for some devices sits beside it.
+pub fn catalogue_scope(c: &Catalogue, all: &[Catalogue], have: &[Runtime]) -> String {
+    let names = |ids: &[String]| ids.iter().map(|m| crate::sim::model_name(m)).collect::<Vec<_>>().join(", ");
+    // another release's build is named with its version ("iOS 27.0 24A434"), one of the same release by build alone
+    let other = |o: &Catalogue| if o.version == c.version { o.build.clone() } else { format!("{} {} {}", crate::sim::platform_name(&o.platform), o.version, o.build) };
+    if !c.alt_of.is_empty() {
+        match have.iter().find(|r| r.build == c.alt_of && !r.unsupported.is_empty()) {
+            Some(g) => format!("For {} only", names(&g.unsupported)),
+            None => format!("Some devices · beside {}", all.iter().find(|o| o.build == c.alt_of).map(other).unwrap_or(c.alt_of.clone())),
+        }
+    } else if let Some(o) = all.iter().filter(|o| o.alt_of == c.build).min_by_key(|o| (o.beta, o.version != c.version)) {
+        match have.iter().find(|r| r.build == o.build && !r.restricted_to.is_empty()) {
+            Some(d) => format!("Every device but {}", names(&d.restricted_to)),
+            None => format!("Most devices · {} for the rest", other(o)),
+        }
+    } else {
+        String::new()
+    }
+}
+
+/// Why a version may be missing from Apple's list (the Show betas tooltip): one that only has betas so far, and a
+/// device-only update (27.2.1). Simulator runtimes come with Xcode, so they follow Xcode's releases, not every iOS update.
+pub fn catalogue_notes(cat: &[Catalogue]) -> Vec<String> {
+    let mut out = vec![];
+    let mut beta_only = vec![];
+    for p in crate::sim::PLATFORMS {
+        let mine: Vec<&Catalogue> = cat.iter().filter(|c| c.platform == p).collect();
+        let Some(newest) = mine.iter().map(|c| ver_key(&c.version)).max() else { continue };
+        if mine.iter().filter(|c| ver_key(&c.version) == newest).all(|c| c.beta) {
+            if let Some(c) = mine.iter().find(|c| ver_key(&c.version) == newest) {
+                beta_only.push(format!("{} {}", crate::sim::platform_name(p), c.version));
+            }
+        }
+    }
+    if !beta_only.is_empty() {
+        let list = match beta_only.len() {
+            1 => beta_only[0].clone(),
+            n => format!("{} and {}", beta_only[..n - 1].join(", "), beta_only[n - 1]),
+        };
+        let verb = if beta_only.len() == 1 { "is" } else { "are" };
+        out.push(format!("{list} {verb} beta-only so far"));
+    }
+    let newest_ios = cat.iter().filter(|c| c.platform == "ios" && !c.beta).map(|c| c.version.as_str()).max_by_key(|v| ver_key(v));
+    let example = newest_ios.map(|v| {
+        let (a, b, c) = ver_key(v);
+        format!(" (iOS {a}.{b}.{})", c + 1)
+    });
+    out.push(format!("Runtimes follow Xcode releases, not phone-only updates{}", example.unwrap_or_default()));
+    out
+}
+
+/// "27.2" -> (27, 2, 0) for sorting
+pub fn ver_key(v: &str) -> (u32, u32, u32) {
+    let mut it = v.split('.').map(|x| x.parse().unwrap_or(0));
+    (it.next().unwrap_or(0), it.next().unwrap_or(0), it.next().unwrap_or(0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
