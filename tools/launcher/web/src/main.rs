@@ -249,7 +249,7 @@ fn Shell() -> Element {
     let share_open = h.share.read().clone();
     let drawer = if nav() { "translate-x-0 shadow-lg" } else { "-translate-x-full max-lg:invisible" };
     rsx! {
-        a { href: "#main", class: "sr-only z-50 rounded-md bg-white px-3 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 dark:bg-zinc-900",
+        a { href: "#content", class: "sr-only z-50 rounded-md bg-white px-3 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 dark:bg-zinc-900",
             onclick: move |e| { e.prevent_default(); spawn(async move { if let Some(m) = MAIN.peek().clone() { let _ = m.set_focus(true).await; } }); },
             "Skip to content"
         }
@@ -312,7 +312,7 @@ fn Shell() -> Element {
                         }
                     }
                 }
-                main { id: "main", tabindex: "-1", class: "min-h-0 flex-1 overflow-y-auto outline-none", "data-scroll": "1",
+                main { id: "content", tabindex: "-1", class: "min-h-0 flex-1 overflow-y-auto outline-none", "data-scroll": "1",
                     onmounted: move |e| *MAIN.write() = Some(e.data()),
                     onscroll: move |_| *TIP.write() = None,
                     Outlet::<Route> {}

@@ -211,15 +211,16 @@ fn DeviceRow(p: Phone) -> Element {
             ondrop: move |e| if owner { e.prevent_default(); over.set(false); drop_install(pd.clone(), e) },
             // the name first: it keeps 10rem and grows with the model column, which gives way before it does; its state
             // is the dot before it (green and glowing while it runs), and words for assistive technology
-            div { class: "flex min-w-40 flex-[1_0_10rem] items-center gap-2.5",
+            div { class: "flex min-w-0 flex-1 items-center gap-2.5",
                 Dot { state: p.state.clone() }
-                Tip { text: format!("{} · {} · {}", p.name, p.model, p.os), class: "min-w-0 truncate",
+                Tip { text: format!("{} · {} · {}", p.name, p.model, p.os), class: "max-w-full shrink-0 truncate",
                     Link { to: Route::phone(&p.id), class: "font-medium hover:underline", "{p.name}" }
                 }
                 SrOnly { text: format!(", {state}") }
                 Badges { p: p.clone() }
+                // its model and version beside the name, giving way first
+                span { class: "hidden min-w-0 truncate text-xs text-zinc-600 sm:block dark:text-zinc-400", "{p.model} · {p.os}" }
             }
-            span { class: "hidden min-w-0 flex-[1_1_0] truncate text-xs text-zinc-600 md:block dark:text-zinc-400", "{p.model} · {p.os}" }
             if running {
                 Tip { text: gpu_tip, class: "hidden w-32 shrink-0 truncate text-right text-xs tabular-nums text-zinc-600 lg:block dark:text-zinc-400", "{stats}" }
             } else {

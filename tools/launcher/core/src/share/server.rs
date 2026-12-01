@@ -349,6 +349,33 @@ pub fn peer_uid(peer: SocketAddr, local: SocketAddr) -> Option<u32> {
     None
 }
 
+/// A browser on the owner's own tailnet, through this machine's `tailscale serve` (not Funnel, not cloudflared): the
+/// connection is tailscaled's (its uid, which no browser on this machine has unless it runs as tailscaled's user),
+/// tailscaled's identity header names this machine's own Tailscale user (tailscaled replaces any copy a client sends),
+/// and Funnel didn't bring it (Funnel requests carry no identity and are marked)
+pub fn tailnet_owner(req: &Req) -> bool {
+    if !req.peer.ip().is_loopback() || req.headers.contains_key("tailscale-funnel-request") {
+        return false;
+    }
+    let Some(login) = req.headers.get("tailscale-user-login").filter(|l| !l.is_empty()) else { return false };
+    let Some(uid) = peer_uid(req.peer, req.local) else { return false };
+    if uid == unsafe { libc::getuid() } || !tailscaled_uids().contains(&uid) {
+        return false;
+    }
+    super::tunnel::ts_owner_login().is_some_and(|o| o.eq_ignore_ascii_case(login))
+}
+
+/// The uids tailscaled runs as (/proc)
+fn tailscaled_uids() -> Vec<u32> {
+    let Ok(dir) = std::fs::read_dir("/proc") else { return vec![] };
+    dir.flatten()
+        .filter(|e| e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit()))
+        .filter_map(|e| std::fs::read_to_string(e.path().join("status")).ok())
+        .filter(|s| s.lines().next().is_some_and(|l| l.trim_start_matches("Name:").trim() == "tailscaled"))
+        .filter_map(|s| s.lines().find(|l| l.starts_with("Uid:")).and_then(|l| l.split_whitespace().nth(1)).and_then(|u| u.parse().ok()))
+        .collect()
+}
+
 /// A plain local browser (see the module doc); who runs it is checked apart (peer_uid)
 pub fn local_trusted(req: &Req) -> bool {
     if !req.peer.ip().is_loopback() {
@@ -1618,6 +1645,10 @@ mod tests {
         // a LAN peer, a tunnel (loopback peer with forwarding headers), DNS rebinding (foreign Host), another origin
         assert!(!local_trusted(&req("192.168.1.9:5000", &[("host", "127.0.0.1:7380")])));
         assert!(!local_trusted(&req("127.0.0.1:5000", &[("host", "desktop.tail.ts.net"), ("x-forwarded-for", "100.1.2.3")])));
+        // the tailnet's owner needs tailscaled's socket and identity: never a Funnel request, never a bare header
+        assert!(!tailnet_owner(&req("127.0.0.1:5000", &[("host", "desktop.tail.ts.net"), ("tailscale-user-login", "me@example.com"), ("tailscale-funnel-request", "?1")])));
+        assert!(!tailnet_owner(&req("100.1.2.3:5000", &[("host", "desktop.tail.ts.net"), ("tailscale-user-login", "me@example.com")])));
+        assert!(!tailnet_owner(&req("127.0.0.1:5000", &[("host", "desktop.tail.ts.net")])));
         assert!(!local_trusted(&req("127.0.0.1:5000", &[("host", "abc.trycloudflare.com"), ("cf-connecting-ip", "1.2.3.4")])));
         assert!(!local_trusted(&req("127.0.0.1:5000", &[("host", "127.0.0.1:7380"), ("cf-ray", "x")])));
         assert!(!local_trusted(&req("127.0.0.1:5000", &[("host", "evil.example:7380")])));

@@ -3,9 +3,10 @@
 //! (Apple's catalogue, downloads, deleting); pre-translation; hub settings, disk use and self-update; the setup steps;
 //! the Develop toolchain; the pools; the Apple Account sign-in.
 //!
-//! Access: the server's owner only (the main control token, or the user's own local browser, see server.rs). Signing in
-//! to the Apple Account and installing Darling need the local browser itself (`local_only`): a tunnel or a share link
-//! never gets to type an Apple ID into this machine or start a root install, whatever its token.
+//! Access: the server's owner only (the main control token, or the user's own local browser, see server.rs). The Apple
+//! Account needs the local browser or the owner on their own tailnet (`account_browser`: `tailscale serve`, never Funnel
+//! or cloudflared); installing Darling needs the local browser itself (`local_browser`). A share link, Funnel or
+//! cloudflared never gets to type an Apple ID into this machine or start a root install, whatever its token.
 //!
 //! Background work (downloads, pre-translate runs, the sign-in, setup and toolchain jobs) runs in the server, so it
 //! goes on when the page is closed; the page polls `GET /api/hub/...` for its state. The automatic upkeep (pre-translate
@@ -238,6 +239,12 @@ fn local_browser(req: &Req) -> bool {
     super::server::local_trusted(req) && super::server::peer_uid(req.peer, req.local) == Some(unsafe { libc::getuid() })
 }
 
+/// Who may use the Apple Account: the local browser, or the owner on their own tailnet (`tailscale serve`; never
+/// Funnel, cloudflared or a share link: server.rs tailnet_owner)
+fn account_browser(req: &Req) -> bool {
+    local_browser(req) || super::server::tailnet_owner(req)
+}
+
 fn body(req: &Req) -> Value {
     serde_json::from_slice(&req.body).unwrap_or(Value::Null)
 }
@@ -298,6 +305,7 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
                 "setup_needed": crate::setup::needed(),
                 "hub": host::load_hub(),
                 "local": local_browser(req),
+                "account": account_browser(req),
                 "pools": !crate::pool::pools().is_empty(),
             }))
         }
@@ -783,8 +791,8 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
             });
             ok(json!({"busy": true}))
         }
-        // ---- Apple Account (this machine's browser only) ----
-        (_, ["account", ..]) if !local_browser(req) => err(403, "from this machine's own browser only"),
+        // ---- Apple Account (this machine's browser, or the owner on their tailnet) ----
+        (_, ["account", ..]) if !account_browser(req) => err(403, "from this machine's own browser or your tailnet only"),
         ("GET", ["account"]) => ok(hub.account.lock().unwrap().view()),
         ("POST", ["account", what]) => {
             let mut acc = hub.account.lock().unwrap();

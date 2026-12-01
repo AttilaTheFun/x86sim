@@ -31,7 +31,8 @@ pub fn Settings() -> Element {
     let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "Settings" } Busy { text: "Reading…" } } } };
     let hs = &v["hub"];
     let u = &v["update"];
-    let local = h.hub.read().as_ref().is_some_and(|s| s.local);
+    // the Apple Account: this machine's browser, or the owner on their tailnet
+    let account = h.hub.read().as_ref().is_some_and(|s| s.account || s.local);
     let sizes = v["sizes"].as_array().cloned().unwrap_or_default();
     let max = sizes.iter().filter_map(|s| s["bytes"].as_f64()).fold(1.0, f64::max);
     let free_gb = v["disk"]["free_gb"].as_f64().unwrap_or(0.0);
@@ -59,8 +60,8 @@ pub fn Settings() -> Element {
                 }
                 FormRow { label: "Open a device when it starts", for_id: "set-open", Switch { id: "set-open", checked: hs["open_on_start"] == true, onchange: move |b: bool| save(json!({"open_on_start": b})) } }
             }
-            if local { AccountSection {} } else {
-                Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on", "This machine's browser only" } } }
+            if account { AccountSection {} } else {
+                Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on and your tailnet", "This machine's browser or your tailnet only" } } }
             }
             Section { title: "Updates",
                 FormRow { label: "Check for updates", tip: if supported { "At start and every 6 hours" } else { "AppImage only" }, for_id: "set-upd",

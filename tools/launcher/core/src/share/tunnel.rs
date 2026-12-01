@@ -100,6 +100,23 @@ pub fn available() -> Available {
     a
 }
 
+/// The Tailscale user this machine is logged in as (its LoginName), read at most once a minute
+pub fn ts_owner_login() -> Option<String> {
+    static CACHE: Mutex<Option<(Instant, Option<String>)>> = Mutex::new(None);
+    let mut c = CACHE.lock().unwrap();
+    if let Some((t, v)) = c.as_ref() {
+        if t.elapsed() < Duration::from_secs(60) {
+            return v.clone();
+        }
+    }
+    let v = which("tailscale").and_then(|ts| Command::new(ts).args(["status", "--json"]).stderr(Stdio::null()).output().ok()).and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok()).and_then(|v| {
+        let id = v["Self"]["UserID"].as_u64()?;
+        v["User"][id.to_string()]["LoginName"].as_str().map(String::from)
+    });
+    *c = Some((Instant::now(), v.clone()));
+    v
+}
+
 /// The machine's MagicDNS name when tailscale is up and logged in
 fn ts_status(ts: &std::path::Path) -> Result<String, String> {
     let out = Command::new(ts).args(["status", "--json"]).stderr(Stdio::null()).output().map_err(|e| e.to_string())?;

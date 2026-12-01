@@ -4,8 +4,8 @@
 //! written to disk and never sent back. The two-factor code (trusted device, or an SMS) and any choice the sign-in asks
 //! for are asked for in the page, which polls the run and posts the answer.
 //!
-//! Only the user's own local browser may sign in (hub/mod.rs `local_only`): a share link, even a control one, or a
-//! tunnel never gets to type an Apple ID into this machine.
+//! Only the user's own local browser, or the owner on their own tailnet, may sign in (hub/mod.rs `account_browser`): a
+//! share link, even a control one, Funnel or cloudflared never gets to type an Apple ID into this machine.
 use crate::account::{self, CodeAnswer, CodePrompt};
 use serde_json::{json, Value};
 use std::sync::mpsc::{channel, Receiver, Sender};
