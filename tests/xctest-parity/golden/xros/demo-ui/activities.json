@@ -16,12 +16,12 @@
         "timestamp": "<T>",
         "userInfos": [
          {
-          "key": "initialDeviceOrientation",
-          "value": "0"
-         },
-         {
           "key": "scale",
           "value": "2"
+         },
+         {
+          "key": "initialDeviceOrientation",
+          "value": "0"
          },
          {
           "key": "initialInterfaceOrientation",

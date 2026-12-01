@@ -5,9 +5,9 @@ Writing result bundle at path:
 	<W>/R.xcresult
 
 <DATE> XCTestDemo[<PID>:<TID>] [plugin] AddInstanceForFactory: No factory registered for id <CFUUID <ADDR>> <UUID>
+<DATE> XCTestDemo[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
 <DATE> XCTestDemo[<PID>:<TID>] [connection] nw_socket_copy_info [C1:2] getsockopt TCP_INFO failed [102: Operation not supported on socket]
 <DATE> XCTestDemo[<PID>:<TID>] [] nw_socket_copy_info getsockopt TCP_INFO failed [102: Operation not supported on socket]
-<DATE> XCTestDemo[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
 Test Suite 'All tests' started at <DATE>.
 Test Suite 'XCTestDemoTests.xctest' started at <DATE>.
 Test Suite 'CalcTests' started at <DATE>.
@@ -89,9 +89,6 @@ Test Case '-[XCTestDemoUITests.XCTestDemoUITests testDeliberateUIFailure]' start
     t = <T>     Checking `Expect predicate `existsNoRetry == 1` for object "noSuchButton" Button`
     t = <T>         Checking existence of `"noSuchButton" Button`
     t = <T>         Capturing element debug description
-    t = <T>     Checking `Expect predicate `existsNoRetry == 1` for object "noSuchButton" Button`
-    t = <T>         Checking existence of `"noSuchButton" Button`
-    t = <T>         Capturing element debug description
     t = <T>     Checking existence of `"noSuchButton" Button`
     t = <T> Collecting debug information to assist test failure triage
     t = <T>     Requesting snapshot of accessibility hierarchy for app with pid <PID>
@@ -161,14 +158,15 @@ Test Case '-[XCTestDemoUITests.XCTestDemoUITests testTypeName]' started.
     t = <T>     Synthesize event
     t = <T>     Wait for com.x86sim.test.XCTestDemo to idle
     t = <T> Find the "greetingLabel" StaticText
+<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift:43: error: -[XCTestDemoUITests.XCTestDemoUITests testTypeName] : XCTAssertEqual failed: ("Hello!") is not equal to ("Hello, Ada!")
     t = <T> Tear Down
-Test Case '-[XCTestDemoUITests.XCTestDemoUITests testTypeName]' passed (<T> seconds).
+Test Case '-[XCTestDemoUITests.XCTestDemoUITests testTypeName]' failed (<T> seconds).
 Test Suite 'XCTestDemoUITests' failed at <DATE>.
-	 Executed 3 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+	 Executed 3 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'XCTestDemoUITests.xctest' failed at <DATE>.
-	 Executed 3 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+	 Executed 3 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds
 Test Suite 'All tests' failed at <DATE>.
-	 Executed 3 tests, with 1 failure (0 unexpected) in <T> (<T>) seconds
+	 Executed 3 tests, with 2 failures (0 unexpected) in <T> (<T>) seconds
 
 Test session results, code coverage, and logs:
 	<W>/R.xcresult

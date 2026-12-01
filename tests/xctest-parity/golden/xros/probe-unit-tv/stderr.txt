@@ -55,27 +55,27 @@ Failing tests:
 	LifecycleTests.testTeardownBlockFails()
 	ObserverTests.testObserved()
 	SkipTests.testSkipAfterFailure()
-	Attachments.attachAndFail()
 	-[Parameterized even(n:)]
 	-[Parameterized flavors(f:)]
-	-[Parameterized zipped(s:n:)]
 	-[Parameterized cartesian(s:n:)]
+	-[Parameterized zipped(s:n:)]
+	BasicsSuite.expectFails()
+	BasicsSuite.expectFails()
+	BasicsSuite.expectFails()
+	BasicsSuite.expectFails()
+	BasicsSuite.expectFails()
+	BasicsSuite.issueRecord()
+	BasicsSuite.issueRecord()
 	BasicsSuite.requireFails()
-	BasicsSuite.expectFails()
-	BasicsSuite.expectFails()
-	BasicsSuite.expectFails()
-	BasicsSuite.expectFails()
-	BasicsSuite.expectFails()
-	BasicsSuite.issueRecord()
-	BasicsSuite.issueRecord()
-	BasicsSuite.requireBool()
 	BasicsSuite.throwsError()
+	BasicsSuite.requireBool()
 	BasicsSuite.expectThrows()
 	BasicsSuite.expectThrows()
-	KnownIssues.knownMatching()
-	KnownIssues.knownNotRecorded()
 	Confirmations.neverConfirmed()
 	Confirmations.underConfirmed()
+	KnownIssues.knownNotRecorded()
+	KnownIssues.knownMatching()
+	Attachments.attachAndFail()
 	freeFunctionFails()
 
 ** TEST EXECUTE FAILED **

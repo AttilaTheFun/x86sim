@@ -500,23 +500,6 @@
    "executableLines": 15,
    "files": [
     {
-     "coveredLines": 1,
-     "executableLines": 1,
-     "functions": [
-      {
-       "coveredLines": 1,
-       "executableLines": 1,
-       "executionCount": 19,
-       "lineCoverage": 1,
-       "lineNumber": 2,
-       "name": "static Core.twice(_:)"
-      }
-     ],
-     "lineCoverage": 1,
-     "name": "Core.swift",
-     "path": "<SRC>/Sources/Core/Core.swift"
-    },
-    {
      "coveredLines": 12,
      "executableLines": 14,
      "functions": [
@@ -636,6 +619,23 @@
      "lineCoverage": 0.8571428571428571,
      "name": "GammaTests.swift",
      "path": "<SRC>/Tests/GammaTests/GammaTests.swift"
+    },
+    {
+     "coveredLines": 1,
+     "executableLines": 1,
+     "functions": [
+      {
+       "coveredLines": 1,
+       "executableLines": 1,
+       "executionCount": 19,
+       "lineCoverage": 1,
+       "lineNumber": 2,
+       "name": "static Core.twice(_:)"
+      }
+     ],
+     "lineCoverage": 1,
+     "name": "Core.swift",
+     "path": "<SRC>/Sources/Core/Core.swift"
     }
    ],
    "lineCoverage": 0.8666666666666667,

@@ -93,7 +93,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator:<PLATFORMS>/XRSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CCF4AA00C32/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002D9FC6948794/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -116,7 +116,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CCF4AA00C32/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002D9FC6948794/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -256,7 +256,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator:<PLATFORMS>/XRSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CD01FB8D9F4/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002DA000577EB1/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -279,7 +279,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CD01FB8D9F4/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002DA000577EB1/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -419,7 +419,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator:<PLATFORMS>/XRSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CD0410635DE/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002DA01D6EC9FD/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -442,7 +442,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CD0410635DE/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002DA01D6EC9FD/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -582,7 +582,7 @@
           "DYLD_INSERT_LIBRARIES": "/usr/lib/libRPAC.dylib:<RUNTIMEROOT>/usr/lib/libMainThreadChecker.dylib",
           "DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator:<PLATFORMS>/XRSimulator.platform/Developer/usr/lib",
           "IDE_CHOSEN_LOGGING_METHOD": "1",
-          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CD04F86305E/<UUID>-%p%c.profraw",
+          "LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002DA0245158E2/<UUID>-%p%c.profraw",
           "NSApplicationQuitWithoutSuddenTermination": "YES",
           "NSUnbufferedIO": "YES",
           "OS_ACTIVITY_DT_MODE": "YES",
@@ -605,7 +605,7 @@
           "__XCODE_BUILT_PRODUCTS_DIR_PATHS": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_FRAMEWORK_PATH": "<DD>/Build/Products/Debug-xrsimulator",
           "__XPC_DYLD_LIBRARY_PATH": "<DD>/Build/Products/Debug-xrsimulator",
-          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-25113-00002CD04F86305E/<UUID>-%p%c.profraw"
+          "__XPC_LLVM_PROFILE_FILE": "/var/folders/70/lng8fpvj2nxfg537x5lb9mpw0000gn/T/<UUID>-27880-00002DA0245158E2/<UUID>-%p%c.profraw"
          },
          "rest": ""
         },
@@ -871,58 +871,6 @@
          "messages": [],
          "result": "succeeded",
          "startTime": "<T>",
-         "subsections": [],
-         "testDetails": {
-          "emittedOutput": "➜ Test off() skipped: \"off on purpose\"\n​",
-          "suiteName": "First",
-          "summary": "​",
-          "testName": "same()",
-          "wasSkipped": false
-         },
-         "title": "Run test case same()"
-        },
-        {
-         "attachments": [],
-         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-         "duration": "<T>",
-         "messages": [],
-         "result": "succeeded",
-         "startTime": "<T>",
-         "subsections": [],
-         "testDetails": {
-          "emittedOutput": "◇ Test same() started.\n◇ Test structure() started.\n",
-          "suiteName": "First",
-          "summary": "◇ Test structure() started.\n",
-          "testName": "check()",
-          "wasSkipped": false
-         },
-         "title": "Run test case check()"
-        }
-       ],
-       "testDetails": {
-        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite First started.\n➜ Test off() skipped: \"off on purpose\"\n​◇ Test same() started.\n◇ Test structure() started.\n✔ Test same() passed after <T> seconds.\n",
-        "suiteName": "First",
-        "summary": "✔ Test same() passed after <T> seconds.\n",
-        "testsPassedString": "2 tests total, 2 passed",
-        "wasSkipped": false
-       },
-       "title": "Run test suite First"
-      },
-      {
-       "attachments": [],
-       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-       "duration": "<T>",
-       "messages": [],
-       "result": "succeeded",
-       "startTime": "<T>",
-       "subsections": [
-        {
-         "attachments": [],
-         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-         "duration": "<T>",
-         "messages": [],
-         "result": "succeeded",
-         "startTime": "<T>",
          "subsections": [
           {
            "attachments": [],
@@ -944,9 +892,9 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "◇ Test array() started.\n◇ Test dictionary() started.\n✔ Test gammaOnly() passed after <T> seconds.\n",
+            "emittedOutput": "◇ Test optional() started.\n◇ Test array() started.\n◇ Test dictionary() started.\n",
             "suiteName": "Inner",
-            "summary": "✔ Test gammaOnly() passed after <T> seconds.\n",
+            "summary": "◇ Test dictionary() started.\n",
             "testName": "off()",
             "wasSkipped": true
            },
@@ -961,9 +909,9 @@
            "startTime": "<T>",
            "subsections": [],
            "testDetails": {
-            "emittedOutput": "✔ Test check() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n",
+            "emittedOutput": "✘ Test check() failed after <T> seconds with 1 issue.\n✔ Test check() passed after <T> seconds.\n",
             "suiteName": "Inner",
-            "summary": "✔ Test same() passed after <T> seconds.\n",
+            "summary": "✔ Test check() passed after <T> seconds.\n",
             "testName": "same()",
             "wasSkipped": false
            },
@@ -971,7 +919,7 @@
           }
          ],
          "testDetails": {
-          "emittedOutput": "◇ Test positive(x:) started.\n◇ Test array() started.\n◇ Test dictionary() started.\n✔ Test gammaOnly() passed after <T> seconds.\n✔ Test check() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n✔ Suite First passed after <T> seconds.\n",
+          "emittedOutput": "◇ Test gammaOnly() started.\n◇ Test optional() started.\n◇ Test array() started.\n◇ Test dictionary() started.\n✘ Test check() failed after <T> seconds with 1 issue.\n✔ Test check() passed after <T> seconds.\n✔ Suite First passed after <T> seconds.\n",
           "suiteName": "Inner",
           "summary": "✔ Suite First passed after <T> seconds.\n",
           "testsPassedString": "2 tests total, 1 passed, 1 skipped",
@@ -999,13 +947,30 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "◇ Test check() started.\n◇ Test check() started.\n​",
+          "emittedOutput": "​➜ Test off() skipped: \"off on purpose\"\n​",
           "suiteName": "Second",
           "summary": "​",
           "testName": "off()",
           "wasSkipped": true
          },
          "title": "Run test case off()"
+        },
+        {
+         "attachments": [],
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
+         "messages": [],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [],
+         "testDetails": {
+          "emittedOutput": "◇ Test check() started.\n◇ Test structure() started.\n",
+          "suiteName": "Second",
+          "summary": "◇ Test structure() started.\n",
+          "testName": "same()",
+          "wasSkipped": false
+         },
+         "title": "Run test case same()"
         },
         {
          "attachments": [],
@@ -1027,36 +992,19 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "◇ Test optional() started.\n✘ Test optional() recorded an issue at GammaTests.swift:34:58: Expectation failed: v == nil\n↳ v == nil → false\n↳   v → 2\n↳     some → 2\n✘ Test optional() failed after <T> seconds with 1 issue.\n",
+          "emittedOutput": "◇ Test check() started.\n◇ Test same() started.\n✔ Test shared() passed after <T> seconds.\n",
           "suiteName": "Second",
-          "summary": "✘ Test optional() failed after <T> seconds with 1 issue.\n",
+          "summary": "✔ Test shared() passed after <T> seconds.\n",
           "testName": "check()",
           "wasSkipped": false
          },
          "title": "Run test case check()"
-        },
-        {
-         "attachments": [],
-         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-         "duration": "<T>",
-         "messages": [],
-         "result": "succeeded",
-         "startTime": "<T>",
-         "subsections": [],
-         "testDetails": {
-          "emittedOutput": "✔ Test shared() passed after <T> seconds.\n◇ Test same() started.\n",
-          "suiteName": "Second",
-          "summary": "◇ Test same() started.\n",
-          "testName": "same()",
-          "wasSkipped": false
-         },
-         "title": "Run test case same()"
         }
        ],
        "testDetails": {
-        "emittedOutput": "◇ Suite Second started.\n◇ Test positive(x:) started.\n◇ Test check() started.\n◇ Test check() started.\n​◇ Test optional() started.\n◇ Test array() started.\n◇ Test dictionary() started.\n✔ Test gammaOnly() passed after <T> seconds.\n✔ Test shared() passed after <T> seconds.\n◇ Test same() started.\n✔ Test check() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n✔ Suite First passed after <T> seconds.\n✘ Test optional() recorded an issue at GammaTests.swift:34:58: Expectation failed: v == nil\n↳ v == nil → false\n↳   v → 2\n↳     some → 2\n✘ Test optional() failed after <T> seconds with 1 issue.\n✘ Test check() failed after <T> seconds with 1 issue.\n",
+        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Second started.\n◇ Test gammaOnly() started.\n​➜ Test off() skipped: \"off on purpose\"\n​◇ Test check() started.\n◇ Test structure() started.\n◇ Test optional() started.\n◇ Test array() started.\n◇ Test dictionary() started.\n◇ Test check() started.\n◇ Test same() started.\n✔ Test shared() passed after <T> seconds.\n✘ Test check() failed after <T> seconds with 1 issue.\n✔ Test check() passed after <T> seconds.\n✔ Suite First passed after <T> seconds.\n✔ Suite Inner passed after <T> seconds.\n",
         "suiteName": "Second",
-        "summary": "✘ Test check() failed after <T> seconds with 1 issue.\n",
+        "summary": "✔ Suite Inner passed after <T> seconds.\n",
         "testsPassedString": "5 tests total, 2 passed, 2 skipped",
         "wasSkipped": false
        },
@@ -1090,9 +1038,9 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "​✘ Test array() failed after <T> seconds with 1 issue.\n✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false\n↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n",
+          "emittedOutput": "✔ Test gammaOnly() passed after <T> seconds.\n✘ Suite Second failed after <T> seconds with 1 issue.\n✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n",
           "suiteName": "Values",
-          "summary": "✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false\n↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n",
+          "summary": "✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n",
           "testName": "structure()",
           "wasSkipped": false
          },
@@ -1118,9 +1066,9 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "➜ Test off() skipped: \"inner off\"\n✔ Suite Inner passed after <T> seconds.\n✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n",
+          "emittedOutput": "​✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false\n↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test structure() failed after <T> seconds with 1 issue.\n",
           "suiteName": "Values",
-          "summary": "✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n",
+          "summary": "✘ Test structure() failed after <T> seconds with 1 issue.\n",
           "testName": "optional()",
           "wasSkipped": false
          },
@@ -1146,9 +1094,9 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "​✘ Suite Second failed after <T> seconds with 1 issue.\n✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n",
+          "emittedOutput": "◇ Test same() started.\n✔ Test same() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n",
           "suiteName": "Values",
-          "summary": "✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n",
+          "summary": "✔ Test same() passed after <T> seconds.\n",
           "testName": "array()",
           "wasSkipped": false
          },
@@ -1174,9 +1122,9 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "✔ Test same() passed after <T> seconds.\n​✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n",
+          "emittedOutput": "✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n✘ Test optional() recorded an issue at GammaTests.swift:34:58: Expectation failed: v == nil\n↳ v == nil → false\n↳   v → 2\n↳     some → 2\n✘ Test optional() failed after <T> seconds with 1 issue.\n",
           "suiteName": "Values",
-          "summary": "✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n",
+          "summary": "✘ Test optional() failed after <T> seconds with 1 issue.\n",
           "testName": "dictionary()",
           "wasSkipped": false
          },
@@ -1184,7 +1132,7 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "◇ Suite Values started.\n​➜ Test off() skipped: \"inner off\"\n​✔ Test same() passed after <T> seconds.\n✔ Suite Inner passed after <T> seconds.\n✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n✘ Suite Second failed after <T> seconds with 1 issue.\n✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n✘ Test array() failed after <T> seconds with 1 issue.\n✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false\n↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n​✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n✘ Test dictionary() recorded an issue at GammaTests.swift:33:31: Expectation failed: [\"b\": Core.twice(1)] == [\"b\": 3]\n↳ [\"b\": Core.twice(1)] == [\"b\": 3] → false\n↳   [\"b\": Core.twice(1)] → [\"b\": 2]\n",
+        "emittedOutput": "◇ Suite Values started.\n✔ Test gammaOnly() passed after <T> seconds.\n​◇ Test same() started.\n✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n✔ Test same() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n✘ Suite Second failed after <T> seconds with 1 issue.\n✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false\n↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test structure() failed after <T> seconds with 1 issue.\n✘ Test optional() recorded an issue at GammaTests.swift:34:58: Expectation failed: v == nil\n↳ v == nil → false\n↳   v → 2\n↳     some → 2\n✘ Test optional() failed after <T> seconds with 1 issue.\n✘ Test dictionary() recorded an issue at GammaTests.swift:33:31: Expectation failed: [\"b\": Core.twice(1)] == [\"b\": 3]\n↳ [\"b\": Core.twice(1)] == [\"b\": 3] → false\n↳   [\"b\": Core.twice(1)] → [\"b\": 2]\n",
         "suiteName": "Values",
         "summary": "✘ Test dictionary() recorded an issue at GammaTests.swift:33:31: Expectation failed: [\"b\": Core.twice(1)] == [\"b\": 3]\n↳ [\"b\": Core.twice(1)] == [\"b\": 3] → false\n↳   [\"b\": Core.twice(1)] → [\"b\": 2]\n",
         "testsPassedString": "4 tests total, 0 passed",
@@ -1199,10 +1147,78 @@
        "messages": [],
        "result": "succeeded",
        "startTime": "<T>",
+       "subsections": [
+        {
+         "attachments": [],
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
+         "messages": [],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [],
+         "testDetails": {
+          "emittedOutput": "✘ Test positive(x:) recorded an issue with 1 argument x → 0 at GammaTests.swift:7:50: Expectation failed: x > 0\n↳ x > 0 → false\n↳   x → 0\n​",
+          "suiteName": "First",
+          "summary": "​",
+          "testName": "check()",
+          "wasSkipped": false
+         },
+         "title": "Run test case check()"
+        },
+        {
+         "attachments": [],
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
+         "messages": [],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [],
+         "testDetails": {
+          "emittedOutput": "✔ Test same() passed after <T> seconds.\n✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n",
+          "suiteName": "First",
+          "summary": "✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n",
+          "testName": "same()",
+          "wasSkipped": false
+         },
+         "title": "Run test case same()"
+        }
+       ],
+       "testDetails": {
+        "emittedOutput": "◇ Suite First started.\n✘ Test positive(x:) recorded an issue with 1 argument x → 0 at GammaTests.swift:7:50: Expectation failed: x > 0\n↳ x > 0 → false\n↳   x → 0\n​✔ Test same() passed after <T> seconds.\n✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n✘ Test array() failed after <T> seconds with 1 issue.\n",
+        "suiteName": "First",
+        "summary": "✘ Test array() failed after <T> seconds with 1 issue.\n",
+        "testsPassedString": "2 tests total, 2 passed",
+        "wasSkipped": false
+       },
+       "title": "Run test suite First"
+      },
+      {
+       "attachments": [],
+       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+       "duration": "<T>",
+       "messages": [],
+       "result": "succeeded",
+       "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test gammaOnly() started.\n◇ Test shared() started.\n",
-        "summary": "◇ Test shared() started.\n",
+        "emittedOutput": "◇ Test shared() started.\n◇ Test positive(x:) started.\n",
+        "summary": "◇ Test positive(x:) started.\n",
+        "testName": "shared()",
+        "wasSkipped": false
+       },
+       "title": "Run test case shared()"
+      },
+      {
+       "attachments": [],
+       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+       "duration": "<T>",
+       "messages": [],
+       "result": "succeeded",
+       "startTime": "<T>",
+       "subsections": [],
+       "testDetails": {
+        "emittedOutput": "◇ Suite Inner started.\n◇ Test case passing 1 argument x → 1 to positive(x:) started.\n",
+        "summary": "◇ Test case passing 1 argument x → 1 to positive(x:) started.\n",
         "testName": "positive(x:)",
         "wasSkipped": false
        },
@@ -1228,8 +1244,8 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Suite Inner started.\n✘ Test structure() failed after <T> seconds with 1 issue.\n✘ Test positive(x:) recorded an issue with 1 argument x → 0 at GammaTests.swift:7:50: Expectation failed: x > 0\n↳ x > 0 → false\n↳   x → 0\n",
-        "summary": "✘ Test positive(x:) recorded an issue with 1 argument x → 0 at GammaTests.swift:7:50: Expectation failed: x > 0\n↳ x > 0 → false\n↳   x → 0\n",
+        "emittedOutput": "​​➜ Test off() skipped: \"inner off\"\n",
+        "summary": "➜ Test off() skipped: \"inner off\"\n",
         "testName": "positive(x:)",
         "wasSkipped": false
        },
@@ -1244,32 +1260,16 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test case passing 1 argument x → 1 to positive(x:) started.\n​",
-        "summary": "​",
+        "emittedOutput": "◇ Test case passing 1 argument x → 0 to positive(x:) started.\n◇ Test same() started.\n",
+        "summary": "◇ Test same() started.\n",
         "testName": "gammaOnly()",
         "wasSkipped": false
        },
        "title": "Run test case gammaOnly()"
-      },
-      {
-       "attachments": [],
-       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-       "duration": "<T>",
-       "messages": [],
-       "result": "succeeded",
-       "startTime": "<T>",
-       "subsections": [],
-       "testDetails": {
-        "emittedOutput": "◇ Test case passing 1 argument x → 0 to positive(x:) started.\n◇ Test same() started.\n",
-        "summary": "◇ Test same() started.\n",
-        "testName": "shared()",
-        "wasSkipped": false
-       },
-       "title": "Run test case shared()"
       }
      ],
      "testDetails": {
-      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'All tests' passed at <DATE>.\n\t Executed 0 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite First started.\n◇ Suite Second started.\n◇ Suite Values started.\n◇ Test positive(x:) started.\n◇ Test gammaOnly() started.\n◇ Test shared() started.\n◇ Suite Inner started.\n◇ Test case passing 1 argument x → 1 to positive(x:) started.\n​◇ Test case passing 1 argument x → 0 to positive(x:) started.\n◇ Test same() started.\n◇ Test check() started.\n◇ Test check() started.\n​➜ Test off() skipped: \"off on purpose\"\n​◇ Test same() started.\n◇ Test structure() started.\n◇ Test optional() started.\n◇ Test array() started.\n◇ Test dictionary() started.\n✔ Test gammaOnly() passed after <T> seconds.\n✔ Test shared() passed after <T> seconds.\n◇ Test same() started.\n​➜ Test off() skipped: \"inner off\"\n​✔ Test same() passed after <T> seconds.\n✔ Test check() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n✔ Suite First passed after <T> seconds.\n✔ Suite Inner passed after <T> seconds.\n✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n✘ Test optional() recorded an issue at GammaTests.swift:34:58: Expectation failed: v == nil\n↳ v == nil → false\n↳   v → 2\n↳     some → 2\n✘ Test optional() failed after <T> seconds with 1 issue.\n✘ Test check() failed after <T> seconds with 1 issue.\n✘ Suite Second failed after <T> seconds with 1 issue.\n✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n✘ Test array() failed after <T> seconds with 1 issue.\n✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false\n↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test structure() failed after <T> seconds with 1 issue.\n✘ Test positive(x:) recorded an issue with 1 argument x → 0 at GammaTests.swift:7:50: Expectation failed: x > 0\n↳ x > 0 → false\n↳   x → 0\n​✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n✘ Test dictionary() recorded an issue at GammaTests.swift:33:31: Expectation failed: [\"b\": Core.twice(1)] == [\"b\": 3]\n↳ [\"b\": Core.twice(1)] == [\"b\": 3] → false\n↳   [\"b\": Core.twice(1)] → [\"b\": 2]\n",
+      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'All tests' passed at <DATE>.\n\t Executed 0 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Second started.\n◇ Suite Values started.\n◇ Suite First started.\n◇ Test gammaOnly() started.\n◇ Test shared() started.\n◇ Test positive(x:) started.\n◇ Suite Inner started.\n◇ Test case passing 1 argument x → 1 to positive(x:) started.\n​◇ Test case passing 1 argument x → 0 to positive(x:) started.\n◇ Test same() started.\n​➜ Test off() skipped: \"off on purpose\"\n​◇ Test check() started.\n◇ Test structure() started.\n◇ Test optional() started.\n◇ Test array() started.\n◇ Test dictionary() started.\n◇ Test check() started.\n◇ Test same() started.\n✔ Test shared() passed after <T> seconds.\n✔ Test gammaOnly() passed after <T> seconds.\n​➜ Test off() skipped: \"inner off\"\n​◇ Test same() started.\n✘ Test check() recorded an issue at GammaTests.swift:18:26: Expectation failed: Core.twice(1) == 3\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n✘ Test positive(x:) recorded an issue with 1 argument x → 0 at GammaTests.swift:7:50: Expectation failed: x > 0\n↳ x > 0 → false\n↳   x → 0\n​✔ Test same() passed after <T> seconds.\n✘ Test array() recorded an issue at GammaTests.swift:32:26: Expectation failed: [1, 2, 3] == [Core.twice(1), 2, 4]\n↳ [1, 2, 3] == [Core.twice(1), 2, 4] → false\n↳   [Core.twice(1), 2, 4] → [2, 2, 4]\n✘ Test check() failed after <T> seconds with 1 issue.\n✔ Test check() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n✔ Test same() passed after <T> seconds.\n✘ Test array() failed after <T> seconds with 1 issue.\n✔ Suite First passed after <T> seconds.\n✔ Suite Inner passed after <T> seconds.\n✘ Suite Second failed after <T> seconds with 1 issue.\n✘ Test positive(x:) with 2 test cases failed after <T> seconds with 1 issue.\n✘ Test structure() recorded an issue at GammaTests.swift:35:30: Expectation failed: Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3)\n↳ Point(x: 1, y: Core.twice(1)) == Point(x: 1, y: 3) → false\n↳   Point(x: 1, y: Core.twice(1)) → Point(x: 1, y: 2)\n↳     x → 1\n↳     y → 2\n↳     x → 1\n↳     y → 3\n✘ Test structure() failed after <T> seconds with 1 issue.\n✘ Test optional() recorded an issue at GammaTests.swift:34:58: Expectation failed: v == nil\n↳ v == nil → false\n↳   v → 2\n↳     some → 2\n✘ Test optional() failed after <T> seconds with 1 issue.\n✘ Test dictionary() recorded an issue at GammaTests.swift:33:31: Expectation failed: [\"b\": Core.twice(1)] == [\"b\": 3]\n↳ [\"b\": Core.twice(1)] == [\"b\": 3] → false\n↳   [\"b\": Core.twice(1)] → [\"b\": 2]\n",
       "runnablePath": "<PLATFORMS>/XRSimulator.platform/Developer/Library/Xcode/Agents/xctest",
       "runnableUTI": "public.unix-executable",
       "testsPassedString": "11 tests total, 4 passed, 2 skipped",
@@ -1508,6 +1508,34 @@
            "annotations": [],
            "location": {
             "concreteTypeName": "DVTTextDocumentLocation",
+            "url": "file://<SRC>/Tests/DeltaTests/DeltaTests.swift#EndingLineNumber=28&StartingLineNumber=28"
+           },
+           "shortTitle": "Expected failure: Caught error: Oops()",
+           "title": "Expected failure: Caught error: Oops()",
+           "type": "test expected failure"
+          }
+         ],
+         "result": "succeeded",
+         "startTime": "<T>",
+         "subsections": [],
+         "testDetails": {
+          "emittedOutput": "✔ Test knownIssueIntermittent() passed after <T> seconds.\n━ Test thrown() passed after <T> seconds with 1 known issue.\n━ Test knownIssue() recorded a known issue at DeltaTests.swift:9:9: Expectation failed: Core.twice(1) == 3\n↳ twice is off by one\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n",
+          "suiteName": "Known",
+          "summary": "━ Test knownIssue() recorded a known issue at DeltaTests.swift:9:9: Expectation failed: Core.twice(1) == 3\n↳ twice is off by one\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n",
+          "testName": "thrown()",
+          "wasSkipped": false
+         },
+         "title": "Run test case thrown()"
+        },
+        {
+         "attachments": [],
+         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+         "duration": "<T>",
+         "messages": [
+          {
+           "annotations": [],
+           "location": {
+            "concreteTypeName": "DVTTextDocumentLocation",
             "url": "file://<SRC>/Tests/DeltaTests/DeltaTests.swift#EndingLineNumber=35&StartingLineNumber=35"
            },
            "shortTitle": "Expected failure: Expectation failed: Core.twice(2) == 5\nCore.twice(2) → 4",
@@ -1529,47 +1557,19 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "◇ Test knownIssueNotRecorded() started.\n━ Test partly() recorded a known issue at DeltaTests.swift:36:13: Expectation failed: Core.twice(2) == 5\n↳ Core.twice(2) == 5 → false\n↳   Core.twice(2) → 4\n✘ Test partly() recorded an issue at DeltaTests.swift:38:9: Expectation failed: Core.twice(3) == 7\n↳ Core.twice(3) == 7 → false\n↳   Core.twice(3) → 6\n✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).\n",
+          "emittedOutput": "◇ Test knownIssueNotRecorded() started.\n✘ Test partly() recorded an issue at DeltaTests.swift:38:9: Expectation failed: Core.twice(3) == 7\n↳ Core.twice(3) == 7 → false\n↳   Core.twice(3) → 6\n✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).\n✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).\n",
           "suiteName": "Known",
-          "summary": "✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).\n",
+          "summary": "✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).\n",
           "testName": "partly()",
           "wasSkipped": false
          },
          "title": "Run test case partly()"
-        },
-        {
-         "attachments": [],
-         "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-         "duration": "<T>",
-         "messages": [
-          {
-           "annotations": [],
-           "location": {
-            "concreteTypeName": "DVTTextDocumentLocation",
-            "url": "file://<SRC>/Tests/DeltaTests/DeltaTests.swift#EndingLineNumber=28&StartingLineNumber=28"
-           },
-           "shortTitle": "Expected failure: Caught error: Oops()",
-           "title": "Expected failure: Caught error: Oops()",
-           "type": "test expected failure"
-          }
-         ],
-         "result": "succeeded",
-         "startTime": "<T>",
-         "subsections": [],
-         "testDetails": {
-          "emittedOutput": "✔ Test knownIssueIntermittent() passed after <T> seconds.\n━ Test thrown() recorded a known issue at DeltaTests.swift:29:24: Caught error: Oops()\n━ Test thrown() passed after <T> seconds with 1 known issue.\n",
-          "suiteName": "Known",
-          "summary": "━ Test thrown() passed after <T> seconds with 1 known issue.\n",
-          "testName": "thrown()",
-          "wasSkipped": false
-         },
-         "title": "Run test case thrown()"
         }
        ],
        "testDetails": {
-        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Known started.\n◇ Test knownIssueNotRecorded() started.\n✔ Test knownIssueIntermittent() passed after <T> seconds.\n━ Test thrown() recorded a known issue at DeltaTests.swift:29:24: Caught error: Oops()\n━ Test thrown() passed after <T> seconds with 1 known issue.\n━ Test partly() recorded a known issue at DeltaTests.swift:36:13: Expectation failed: Core.twice(2) == 5\n↳ Core.twice(2) == 5 → false\n↳   Core.twice(2) → 4\n✘ Test partly() recorded an issue at DeltaTests.swift:38:9: Expectation failed: Core.twice(3) == 7\n↳ Core.twice(3) == 7 → false\n↳   Core.twice(3) → 6\n✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).\n✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).\n",
+        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Known started.\n◇ Test knownIssueIntermittent() started.\n✔ Test knownIssueIntermittent() passed after <T> seconds.\n◇ Test knownIssueNotRecorded() started.\n━ Test thrown() passed after <T> seconds with 1 known issue.\n━ Test knownIssue() recorded a known issue at DeltaTests.swift:9:9: Expectation failed: Core.twice(1) == 3\n↳ twice is off by one\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n✘ Test partly() recorded an issue at DeltaTests.swift:38:9: Expectation failed: Core.twice(3) == 7\n↳ Core.twice(3) == 7 → false\n↳   Core.twice(3) → 6\n✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).\n✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).\n✘ Test run with 5 tests in 1 suite failed after <T> seconds with 5 issues (including 3 known issues).\n",
         "suiteName": "Known",
-        "summary": "✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).\n",
+        "summary": "✘ Test run with 5 tests in 1 suite failed after <T> seconds with 5 issues (including 3 known issues).\n",
         "testsPassedString": "2 tests total, 0 passed, 2 expected failures",
         "wasSkipped": false
        },
@@ -1584,7 +1584,7 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test knownIssueIntermittent() started.\n◇ Test partly() started.\n",
+        "emittedOutput": "◇ Test thrown() started.\n◇ Test partly() started.\n",
         "summary": "◇ Test partly() started.\n",
         "testName": "knownIssueIntermittent()",
         "wasSkipped": false
@@ -1611,8 +1611,8 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test knownIssue() started.\n✘ Test knownIssueNotRecorded() recorded an issue at DeltaTests.swift:14:20: Known issue was not recorded\n✘ Test knownIssueNotRecorded() failed after <T> seconds with 1 issue.\n",
-        "summary": "✘ Test knownIssueNotRecorded() failed after <T> seconds with 1 issue.\n",
+        "emittedOutput": "◇ Test knownIssue() started.\n✘ Test knownIssueNotRecorded() failed after <T> seconds with 1 issue.\n━ Test thrown() recorded a known issue at DeltaTests.swift:29:24: Caught error: Oops()\n",
+        "summary": "━ Test thrown() recorded a known issue at DeltaTests.swift:29:24: Caught error: Oops()\n",
         "testName": "knownIssueNotRecorded()",
         "wasSkipped": false
        },
@@ -1638,8 +1638,8 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test thrown() started.\n━ Test knownIssue() recorded a known issue at DeltaTests.swift:9:9: Expectation failed: Core.twice(1) == 3\n↳ twice is off by one\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n━ Test knownIssue() passed after <T> seconds with 1 known issue.\n",
-        "summary": "━ Test knownIssue() passed after <T> seconds with 1 known issue.\n",
+        "emittedOutput": "✘ Test knownIssueNotRecorded() recorded an issue at DeltaTests.swift:14:20: Known issue was not recorded\n━ Test knownIssue() passed after <T> seconds with 1 known issue.\n━ Test partly() recorded a known issue at DeltaTests.swift:36:13: Expectation failed: Core.twice(2) == 5\n↳ Core.twice(2) == 5 → false\n↳   Core.twice(2) → 4\n",
+        "summary": "━ Test partly() recorded a known issue at DeltaTests.swift:36:13: Expectation failed: Core.twice(2) == 5\n↳ Core.twice(2) == 5 → false\n↳   Core.twice(2) → 4\n",
         "testName": "knownIssue()",
         "wasSkipped": false
        },
@@ -1647,7 +1647,7 @@
       }
      ],
      "testDetails": {
-      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'DeltaTests.xctest' started at <DATE>.\nTest Suite 'DeltaXCTests' started at <DATE>.\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailure]' started.\nXCTExpectFailure: matcher accepted Assertion Failure at DeltaTests.swift:45: XCTAssertEqual failed: (\"2\") is not equal to (\"3\")\nDeltaTests.swift:45: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailure]: XCTAssertEqual failed: (\"2\") is not equal to (\"3\")Reason: (known bug)\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailure]' passed (<T> seconds).\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureBlock]' started.\nXCTExpectFailure: matcher accepted Assertion Failure at DeltaTests.swift:50: failed - inside the block\nDeltaTests.swift:50: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailureBlock]: failed - inside the blockReason: (block form)\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureBlock]' passed (<T> seconds).\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureNone]' started.\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\n<SRC>/Tests/DeltaTests/DeltaTests.swift:55: error: -[DeltaTests.DeltaXCTests testExpectFailureNone] : Expected failure 'nothing fails' but none recorded\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureNone]' failed (<T> seconds).\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureThrown]' started.\nXCTExpectFailure: matcher accepted Thrown Error at DeltaTests.swift:66: failed: caught error: \"Oops()\"\nDeltaTests.swift:66: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailureThrown]: failed: caught error: \"Oops()\"Reason: (thrown on purpose)\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureThrown]' passed (<T> seconds).\nTest Suite 'DeltaXCTests' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'DeltaTests.xctest' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Known started.\n◇ Test knownIssueIntermittent() started.\n◇ Test partly() started.\n◇ Test knownIssueNotRecorded() started.\n◇ Test knownIssue() started.\n✔ Test knownIssueIntermittent() passed after <T> seconds.\n◇ Test thrown() started.\n✘ Test knownIssueNotRecorded() recorded an issue at DeltaTests.swift:14:20: Known issue was not recorded\n✘ Test knownIssueNotRecorded() failed after <T> seconds with 1 issue.\n━ Test thrown() recorded a known issue at DeltaTests.swift:29:24: Caught error: Oops()\n━ Test thrown() passed after <T> seconds with 1 known issue.\n━ Test knownIssue() recorded a known issue at DeltaTests.swift:9:9: Expectation failed: Core.twice(1) == 3\n↳ twice is off by one\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n━ Test knownIssue() passed after <T> seconds with 1 known issue.\n━ Test partly() recorded a known issue at DeltaTests.swift:36:13: Expectation failed: Core.twice(2) == 5\n↳ Core.twice(2) == 5 → false\n↳   Core.twice(2) → 4\n✘ Test partly() recorded an issue at DeltaTests.swift:38:9: Expectation failed: Core.twice(3) == 7\n↳ Core.twice(3) == 7 → false\n↳   Core.twice(3) → 6\n✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).\n✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).\n",
+      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'DeltaTests.xctest' started at <DATE>.\nTest Suite 'DeltaXCTests' started at <DATE>.\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailure]' started.\nXCTExpectFailure: matcher accepted Assertion Failure at DeltaTests.swift:45: XCTAssertEqual failed: (\"2\") is not equal to (\"3\")\nDeltaTests.swift:45: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailure]: XCTAssertEqual failed: (\"2\") is not equal to (\"3\")Reason: (known bug)\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailure]' passed (<T> seconds).\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureBlock]' started.\nXCTExpectFailure: matcher accepted Assertion Failure at DeltaTests.swift:50: failed - inside the block\nDeltaTests.swift:50: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailureBlock]: failed - inside the blockReason: (block form)\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureBlock]' passed (<T> seconds).\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureNone]' started.\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\nXCTExpectFailure: ignoring unmatched expected failure issue\n<SRC>/Tests/DeltaTests/DeltaTests.swift:55: error: -[DeltaTests.DeltaXCTests testExpectFailureNone] : Expected failure 'nothing fails' but none recorded\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureNone]' failed (<T> seconds).\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureThrown]' started.\nXCTExpectFailure: matcher accepted Thrown Error at DeltaTests.swift:66: failed: caught error: \"Oops()\"\nDeltaTests.swift:66: Expected failure in -[DeltaTests.DeltaXCTests testExpectFailureThrown]: failed: caught error: \"Oops()\"Reason: (thrown on purpose)\nTest Case '-[DeltaTests.DeltaXCTests testExpectFailureThrown]' passed (<T> seconds).\nTest Suite 'DeltaXCTests' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'DeltaTests.xctest' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' failed at <DATE>.\n\t Executed 4 tests, with 1 failure (1 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Known started.\n◇ Test knownIssueIntermittent() started.\n◇ Test thrown() started.\n✔ Test knownIssueIntermittent() passed after <T> seconds.\n◇ Test partly() started.\n◇ Test knownIssueNotRecorded() started.\n◇ Test knownIssue() started.\n✘ Test knownIssueNotRecorded() recorded an issue at DeltaTests.swift:14:20: Known issue was not recorded\n✘ Test knownIssueNotRecorded() failed after <T> seconds with 1 issue.\n━ Test thrown() recorded a known issue at DeltaTests.swift:29:24: Caught error: Oops()\n━ Test thrown() passed after <T> seconds with 1 known issue.\n━ Test knownIssue() recorded a known issue at DeltaTests.swift:9:9: Expectation failed: Core.twice(1) == 3\n↳ twice is off by one\n↳ Core.twice(1) == 3 → false\n↳   Core.twice(1) → 2\n━ Test knownIssue() passed after <T> seconds with 1 known issue.\n━ Test partly() recorded a known issue at DeltaTests.swift:36:13: Expectation failed: Core.twice(2) == 5\n↳ Core.twice(2) == 5 → false\n↳   Core.twice(2) → 4\n✘ Test partly() recorded an issue at DeltaTests.swift:38:9: Expectation failed: Core.twice(3) == 7\n↳ Core.twice(3) == 7 → false\n↳   Core.twice(3) → 6\n✘ Test partly() failed after <T> seconds with 2 issues (including 1 known issue).\n✘ Suite Known failed after <T> seconds with 3 issues (including 2 known issues).\n✘ Test run with 5 tests in 1 suite failed after <T> seconds with 5 issues (including 3 known issues).\n",
       "runnablePath": "<PLATFORMS>/XRSimulator.platform/Developer/Library/Xcode/Agents/xctest",
       "runnableUTI": "public.unix-executable",
       "testsPassedString": "6 tests total, 0 passed, 5 expected failures, 1 uncaught exception",
@@ -1843,7 +1843,7 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "◇ Test betaExtra() started.\n✔ Test betaExtra() passed after <T> seconds.\n",
+          "emittedOutput": "✔ Test betaOnly() passed after <T> seconds.\n✔ Test betaExtra() passed after <T> seconds.\n",
           "suiteName": "Common",
           "summary": "✔ Test betaExtra() passed after <T> seconds.\n",
           "testName": "betaExtra()",
@@ -1860,7 +1860,7 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "◇ Test shared() started.\n✔ Suite Common passed after <T> seconds.\n",
+          "emittedOutput": "✔ Test t() passed after <T> seconds.\n✔ Suite Common passed after <T> seconds.\n",
           "suiteName": "Common",
           "summary": "✔ Suite Common passed after <T> seconds.\n",
           "testName": "t()",
@@ -1870,9 +1870,9 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Common started.\n◇ Test betaExtra() started.\n✔ Test betaExtra() passed after <T> seconds.\n◇ Test shared() started.\n✔ Suite Common passed after <T> seconds.\n✔ Test betaOnly() passed after <T> seconds.\n",
+        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Test shared() started.\n✔ Test betaOnly() passed after <T> seconds.\n✔ Test betaExtra() passed after <T> seconds.\n✔ Test t() passed after <T> seconds.\n✔ Suite Common passed after <T> seconds.\n✔ Test run with 4 tests in 1 suite passed after <T> seconds.\n",
         "suiteName": "Common",
-        "summary": "✔ Test betaOnly() passed after <T> seconds.\n",
+        "summary": "✔ Test run with 4 tests in 1 suite passed after <T> seconds.\n",
         "testsPassedString": "2 tests total, 2 passed",
         "wasSkipped": false
        },
@@ -1887,8 +1887,8 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test betaOnly() started.\n◇ Test t() started.\n",
-        "summary": "◇ Test t() started.\n",
+        "emittedOutput": "◇ Suite Common started.\n◇ Test betaExtra() started.\n",
+        "summary": "◇ Test betaExtra() started.\n",
         "testName": "betaOnly()",
         "wasSkipped": false
        },
@@ -1903,8 +1903,8 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "✔ Test shared() passed after <T> seconds.\n✔ Test t() passed after <T> seconds.\n",
-        "summary": "✔ Test t() passed after <T> seconds.\n",
+        "emittedOutput": "◇ Test betaOnly() started.\n◇ Test t() started.\n✔ Test shared() passed after <T> seconds.\n",
+        "summary": "◇ Test t() started.\n✔ Test shared() passed after <T> seconds.\n",
         "testName": "shared()",
         "wasSkipped": false
        },
@@ -1912,7 +1912,7 @@
       }
      ],
      "testDetails": {
-      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'BetaTests.xctest' started at <DATE>.\nTest Suite 'BetaXCTests' started at <DATE>.\nTest Case '-[BetaTests.BetaXCTests testB1]' started.\nTest Case '-[BetaTests.BetaXCTests testB1]' passed (<T> seconds).\nTest Suite 'BetaXCTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SharedXCTests' started at <DATE>.\nTest Case '-[BetaTests.SharedXCTests testBetaSide]' started.\nTest Case '-[BetaTests.SharedXCTests testBetaSide]' passed (<T> seconds).\nTest Case '-[BetaTests.SharedXCTests testShared]' started.\nTest Case '-[BetaTests.SharedXCTests testShared]' passed (<T> seconds).\nTest Suite 'SharedXCTests' passed at <DATE>.\n\t Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'BetaTests.xctest' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Common started.\n◇ Test betaExtra() started.\n✔ Test betaExtra() passed after <T> seconds.\n◇ Test betaOnly() started.\n◇ Test t() started.\n◇ Test shared() started.\n✔ Test shared() passed after <T> seconds.\n✔ Test t() passed after <T> seconds.\n✔ Suite Common passed after <T> seconds.\n✔ Test betaOnly() passed after <T> seconds.\n",
+      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'BetaTests.xctest' started at <DATE>.\nTest Suite 'BetaXCTests' started at <DATE>.\nTest Case '-[BetaTests.BetaXCTests testB1]' started.\nTest Case '-[BetaTests.BetaXCTests testB1]' passed (<T> seconds).\nTest Suite 'BetaXCTests' passed at <DATE>.\n\t Executed 1 test, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SharedXCTests' started at <DATE>.\nTest Case '-[BetaTests.SharedXCTests testBetaSide]' started.\nTest Case '-[BetaTests.SharedXCTests testBetaSide]' passed (<T> seconds).\nTest Case '-[BetaTests.SharedXCTests testShared]' started.\nTest Case '-[BetaTests.SharedXCTests testShared]' passed (<T> seconds).\nTest Suite 'SharedXCTests' passed at <DATE>.\n\t Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'BetaTests.xctest' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' passed at <DATE>.\n\t Executed 3 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Test shared() started.\n◇ Suite Common started.\n◇ Test betaOnly() started.\n◇ Test betaExtra() started.\n◇ Test t() started.\n✔ Test shared() passed after <T> seconds.\n✔ Test betaOnly() passed after <T> seconds.\n✔ Test betaExtra() passed after <T> seconds.\n✔ Test t() passed after <T> seconds.\n✔ Suite Common passed after <T> seconds.\n✔ Test run with 4 tests in 1 suite passed after <T> seconds.\n",
       "runnablePath": "<PLATFORMS>/XRSimulator.platform/Developer/Library/Xcode/Agents/xctest",
       "runnableUTI": "public.unix-executable",
       "testsPassedString": "5 tests total, 5 passed",
@@ -2125,9 +2125,9 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "◇ Test other() started.\n◇ Test inSuite() started.\n",
+          "emittedOutput": "✔ Test t() passed after <T> seconds.\n✔ Test other() passed after <T> seconds.\n",
           "suiteName": "Common",
-          "summary": "◇ Test inSuite() started.\n",
+          "summary": "✔ Test other() passed after <T> seconds.\n",
           "testName": "t()",
           "wasSkipped": false
          },
@@ -2135,9 +2135,9 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Common started.\n◇ Test other() started.\n◇ Test inSuite() started.\n✔ Test other() passed after <T> seconds.\n",
+        "emittedOutput": "◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite AlphaSuite started.\n✔ Test t() passed after <T> seconds.\n✔ Test other() passed after <T> seconds.\n✔ Test inSuite() passed after <T> seconds.\n",
         "suiteName": "Common",
-        "summary": "✔ Test other() passed after <T> seconds.\n",
+        "summary": "✔ Test inSuite() passed after <T> seconds.\n",
         "testsPassedString": "1 test total, 1 passed",
         "wasSkipped": false
        },
@@ -2160,9 +2160,9 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "✔ Test alphaOnly() passed after <T> seconds.\n✔ Test labelled(x:) with 2 test cases passed after <T> seconds.\n",
+          "emittedOutput": "◇ Suite Common started.\n◇ Test t() started.\n",
           "suiteName": "AlphaSuite",
-          "summary": "✔ Test labelled(x:) with 2 test cases passed after <T> seconds.\n",
+          "summary": "◇ Test t() started.\n",
           "testName": "other()",
           "wasSkipped": false
          },
@@ -2177,9 +2177,9 @@
          "startTime": "<T>",
          "subsections": [],
          "testDetails": {
-          "emittedOutput": "✔ Test shared() passed after <T> seconds.\n✔ Test t() passed after <T> seconds.\n",
+          "emittedOutput": "✔ Suite Common passed after <T> seconds.\n◇ Test labelled(x:) started.\n",
           "suiteName": "AlphaSuite",
-          "summary": "✔ Test t() passed after <T> seconds.\n",
+          "summary": "◇ Test labelled(x:) started.\n",
           "testName": "inSuite()",
           "wasSkipped": false
          },
@@ -2187,9 +2187,9 @@
         }
        ],
        "testDetails": {
-        "emittedOutput": "◇ Suite AlphaSuite started.\n✔ Test alphaOnly() passed after <T> seconds.\n✔ Test labelled(x:) with 2 test cases passed after <T> seconds.\n✔ Test shared() passed after <T> seconds.\n✔ Test t() passed after <T> seconds.\n✔ Test inSuite() passed after <T> seconds.\n",
+        "emittedOutput": "◇ Test inSuite() started.\n◇ Test other() started.\n◇ Suite Common started.\n◇ Test t() started.\n✔ Suite Common passed after <T> seconds.\n◇ Test labelled(x:) started.\n✔ Test labelled(x:) with 2 test cases passed after <T> seconds.\n",
         "suiteName": "AlphaSuite",
-        "summary": "✔ Test inSuite() passed after <T> seconds.\n",
+        "summary": "✔ Test labelled(x:) with 2 test cases passed after <T> seconds.\n",
         "testsPassedString": "2 tests total, 2 passed",
         "wasSkipped": false
        },
@@ -2204,8 +2204,40 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test alphaOnly() started.\n◇ Test labelled(x:) started.\n",
-        "summary": "◇ Test labelled(x:) started.\n",
+        "emittedOutput": "◇ Test case passing 1 argument x → 1 to labelled(x:) started.\n◇ Test alphaOnly() started.\n​",
+        "summary": "◇ Test alphaOnly() started.\n​",
+        "testName": "labelled(x:)",
+        "wasSkipped": false
+       },
+       "title": "Run test case labelled(x:)"
+      },
+      {
+       "attachments": [],
+       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+       "duration": "<T>",
+       "messages": [],
+       "result": "succeeded",
+       "startTime": "<T>",
+       "subsections": [],
+       "testDetails": {
+        "emittedOutput": "✔ Suite AlphaSuite passed after <T> seconds.\n✔ Test shared() passed after <T> seconds.\n",
+        "summary": "✔ Test shared() passed after <T> seconds.\n",
+        "testName": "labelled(x:)",
+        "wasSkipped": false
+       },
+       "title": "Run test case labelled(x:)"
+      },
+      {
+       "attachments": [],
+       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
+       "duration": "<T>",
+       "messages": [],
+       "result": "succeeded",
+       "startTime": "<T>",
+       "subsections": [],
+       "testDetails": {
+        "emittedOutput": "◇ Test case passing 1 argument x → 2 to labelled(x:) started.\n​",
+        "summary": "​",
         "testName": "alphaOnly()",
         "wasSkipped": false
        },
@@ -2220,40 +2252,8 @@
        "startTime": "<T>",
        "subsections": [],
        "testDetails": {
-        "emittedOutput": "◇ Test shared() started.\n◇ Test case passing 1 argument x → 1 to labelled(x:) started.\n",
-        "summary": "◇ Test case passing 1 argument x → 1 to labelled(x:) started.\n",
-        "testName": "labelled(x:)",
-        "wasSkipped": false
-       },
-       "title": "Run test case labelled(x:)"
-      },
-      {
-       "attachments": [],
-       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-       "duration": "<T>",
-       "messages": [],
-       "result": "succeeded",
-       "startTime": "<T>",
-       "subsections": [],
-       "testDetails": {
-        "emittedOutput": "​◇ Test case passing 1 argument x → 2 to labelled(x:) started.\n",
-        "summary": "◇ Test case passing 1 argument x → 2 to labelled(x:) started.\n",
-        "testName": "labelled(x:)",
-        "wasSkipped": false
-       },
-       "title": "Run test case labelled(x:)"
-      },
-      {
-       "attachments": [],
-       "domainType": "com.apple.dt.IDE.UnitTestLogSection",
-       "duration": "<T>",
-       "messages": [],
-       "result": "succeeded",
-       "startTime": "<T>",
-       "subsections": [],
-       "testDetails": {
-        "emittedOutput": "​◇ Test t() started.\n",
-        "summary": "◇ Test t() started.\n",
+        "emittedOutput": "◇ Test shared() started.\n✔ Test alphaOnly() passed after <T> seconds.\n",
+        "summary": "✔ Test alphaOnly() passed after <T> seconds.\n",
         "testName": "shared()",
         "wasSkipped": false
        },
@@ -2261,7 +2261,7 @@
       }
      ],
      "testDetails": {
-      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'AlphaTests.xctest' started at <DATE>.\nTest Suite 'AlphaXCTests' started at <DATE>.\nTest Case '-[AlphaTests.AlphaXCTests testA1]' started.\nTest Case '-[AlphaTests.AlphaXCTests testA1]' passed (<T> seconds).\nTest Case '-[AlphaTests.AlphaXCTests testA2]' started.\nTest Case '-[AlphaTests.AlphaXCTests testA2]' passed (<T> seconds).\nTest Suite 'AlphaXCTests' passed at <DATE>.\n\t Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SharedXCTests' started at <DATE>.\nTest Case '-[AlphaTests.SharedXCTests testAlphaSide]' started.\nTest Case '-[AlphaTests.SharedXCTests testAlphaSide]' passed (<T> seconds).\nTest Case '-[AlphaTests.SharedXCTests testShared]' started.\nTest Case '-[AlphaTests.SharedXCTests testShared]' passed (<T> seconds).\nTest Suite 'SharedXCTests' passed at <DATE>.\n\t Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'AlphaTests.xctest' passed at <DATE>.\n\t Executed 4 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' passed at <DATE>.\n\t Executed 4 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite Common started.\n◇ Suite AlphaSuite started.\n◇ Test alphaOnly() started.\n◇ Test labelled(x:) started.\n◇ Test shared() started.\n◇ Test case passing 1 argument x → 1 to labelled(x:) started.\n​◇ Test case passing 1 argument x → 2 to labelled(x:) started.\n​◇ Test t() started.\n◇ Test other() started.\n◇ Test inSuite() started.\n✔ Test alphaOnly() passed after <T> seconds.\n✔ Test labelled(x:) with 2 test cases passed after <T> seconds.\n✔ Test shared() passed after <T> seconds.\n✔ Test t() passed after <T> seconds.\n✔ Test other() passed after <T> seconds.\n✔ Test inSuite() passed after <T> seconds.\n",
+      "emittedOutput": "Test Suite 'All tests' started at <DATE>.\nTest Suite 'AlphaTests.xctest' started at <DATE>.\nTest Suite 'AlphaXCTests' started at <DATE>.\nTest Case '-[AlphaTests.AlphaXCTests testA1]' started.\nTest Case '-[AlphaTests.AlphaXCTests testA1]' passed (<T> seconds).\nTest Case '-[AlphaTests.AlphaXCTests testA2]' started.\nTest Case '-[AlphaTests.AlphaXCTests testA2]' passed (<T> seconds).\nTest Suite 'AlphaXCTests' passed at <DATE>.\n\t Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'SharedXCTests' started at <DATE>.\nTest Case '-[AlphaTests.SharedXCTests testAlphaSide]' started.\nTest Case '-[AlphaTests.SharedXCTests testAlphaSide]' passed (<T> seconds).\nTest Case '-[AlphaTests.SharedXCTests testShared]' started.\nTest Case '-[AlphaTests.SharedXCTests testShared]' passed (<T> seconds).\nTest Suite 'SharedXCTests' passed at <DATE>.\n\t Executed 2 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'AlphaTests.xctest' passed at <DATE>.\n\t Executed 4 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\nTest Suite 'All tests' passed at <DATE>.\n\t Executed 4 tests, with 0 failures (0 unexpected) in <T> (<T>) seconds\n◇ Test run started.\n↳ Testing Library Version: 2403\n↳ Target Platform: arm64-apple-xros1.0-simulator\n◇ Suite AlphaSuite started.\n◇ Test inSuite() started.\n◇ Test other() started.\n◇ Suite Common started.\n◇ Test t() started.\n✔ Test t() passed after <T> seconds.\n✔ Test other() passed after <T> seconds.\n✔ Suite Common passed after <T> seconds.\n✔ Test inSuite() passed after <T> seconds.\n◇ Test labelled(x:) started.\n◇ Test case passing 1 argument x → 1 to labelled(x:) started.\n◇ Test alphaOnly() started.\n​✔ Suite AlphaSuite passed after <T> seconds.\n◇ Test case passing 1 argument x → 2 to labelled(x:) started.\n​◇ Test shared() started.\n✔ Test alphaOnly() passed after <T> seconds.\n✔ Test shared() passed after <T> seconds.\n✔ Test labelled(x:) with 2 test cases passed after <T> seconds.\n",
       "runnablePath": "<PLATFORMS>/XRSimulator.platform/Developer/Library/Xcode/Agents/xctest",
       "runnableUTI": "public.unix-executable",
       "testsPassedString": "7 tests total, 7 passed",

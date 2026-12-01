@@ -295,7 +295,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4383998211",
+                         "addressString": "4383441155",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoTests",
@@ -506,7 +506,7 @@
                       "associatedError": {
                        "_t": "TestAssociatedError",
                        "code": "1",
-                       "domain": "XCTestDemoTests.HostTests.(unknown context at $1054ea49c).(unknown context at $1054ea4a8).Oops",
+                       "domain": "XCTestDemoTests.HostTests.(unknown context at $10546249c).(unknown context at $1054624a8).Oops",
                        "userInfo": {
                         "_t": "SortedKeyValueArray",
                         "storage": {
@@ -528,7 +528,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4384002651",
+                         "addressString": "4383445595",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoTests",
@@ -849,7 +849,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4381301199",
+                         "addressString": "4313586127",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoLogicTests",

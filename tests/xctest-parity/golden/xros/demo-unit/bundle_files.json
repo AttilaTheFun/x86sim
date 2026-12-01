@@ -1,5 +1,6 @@
 {
  "files": [
-  "Info.plist"
+  "Info.plist",
+  "database.sqlite3"
  ]
 }

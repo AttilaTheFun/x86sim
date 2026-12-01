@@ -11,8 +11,8 @@
     "platform": "visionOS Simulator"
    },
    "expectedFailures": 0,
-   "failedTests": 5,
-   "passedTests": 10,
+   "failedTests": 6,
+   "passedTests": 9,
    "skippedTests": 1,
    "testPlanConfiguration": {
     "configurationId": "1",
@@ -22,9 +22,9 @@
  ],
  "environmentDescription": "XCTestDemo · Built with macOS 27.0",
  "expectedFailures": 0,
- "failedTests": 5,
+ "failedTests": 6,
  "finishTime": "<T>",
- "passedTests": 10,
+ "passedTests": 9,
  "result": "Failed",
  "runtimeWarnings": [],
  "skippedTests": 1,
@@ -42,7 +42,7 @@
   {
    "failureText": "Issue recorded: intentional late failure",
    "targetName": "XCTestDemoTests",
-   "testIdentifier": 9,
+   "testIdentifier": 8,
    "testIdentifierString": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
    "testIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
    "testName": "failsAfterTwentyFiveSeconds()"
@@ -70,6 +70,14 @@
    "testIdentifierString": "XCTestDemoUITests/testDeliberateUIFailure()",
    "testIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure",
    "testName": "testDeliberateUIFailure()"
+  },
+  {
+   "failureText": "XCTAssertEqual failed: (\"Hello!\") is not equal to (\"Hello, Ada!\")",
+   "targetName": "XCTestDemoUITests",
+   "testIdentifier": 16,
+   "testIdentifierString": "XCTestDemoUITests/testTypeName()",
+   "testIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testTypeName",
+   "testName": "testTypeName()"
   }
  ],
  "title": "Test - XCTestDemo",

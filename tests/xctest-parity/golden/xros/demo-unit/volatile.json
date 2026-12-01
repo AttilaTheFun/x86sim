@@ -1,20 +1,11 @@
 {
- "diagnostics": [
-  "0_Test_xctp-vision_Diagnostics/XCTestDemoTests-<UUID>-Configuration-Test Scheme Action-Iteration-1/XCTestDemoTests-<UUID>/StandardOutputAndStandardError.txt.text"
+ "bundle_files": [
+  "files[1]"
  ],
  "legacy": [
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/All%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/XCTestDemoLogicTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoLogicTests/LogicTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/XCTestDemoTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/CalcTests/testDeliberateFailure].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/XCTestDemoTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests/testDeliberateThrow].summaryRef._object.failureSummaries[0].associatedError.domain",
   "actions[0].actionResult.testsRef._object.summaries[name=Test Scheme Action].testableSummaries[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests].tests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/Selected%20tests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/XCTestDemoTests.xctest].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests].subtests[identifierURL=test://com.apple.xcode/XCTestDemo/XCTestDemoTests/HostTests/testDeliberateThrow].summaryRef._object.failureSummaries[0].sourceCodeContext.callStack[0].addressString"
- ],
- "log_action": [
-  "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].subsections[title=Run test suite Selected tests].testDetails.emittedOutput",
-  "subsections[title=Test target XCTestDemoTests].subsections[title=XCTestDemo (<PID>)].testDetails.emittedOutput"
- ],
- "stdout": [
-  "<DATE> XCTestDemo[<PID>:<TID>] [XPCErrors] non-launching port is incompatible with service identifier \"com.apple.PointerUI.pointeruid.default-service\"",
-  "<DATE> XCTestDemo[<PID>:<TID>] [assertions] failed to observe with mask <BLSXPCBacklightProxyObserverMask: <ADDR>; didUpdateToState: YES; eventsArray: YES> error:<XPC error received on message reply handler (3:BSServiceConnectionErrorDomain) \"The operation couldn’t be completed. XPC error received on message reply handler\">",
-  "<DATE> XCTestDemo[<PID>:<TID>] [plugin] AddInstanceForFactory: No factory registered for id <CFUUID <ADDR>> <UUID>"
  ]
 }

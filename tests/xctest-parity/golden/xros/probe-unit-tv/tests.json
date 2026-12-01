@@ -388,87 +388,6 @@
         {
          "children": [
           {
-           "name": "Issue recorded: fails with an attachment",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 149
-           }
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "attachAndFail()",
-         "nodeIdentifier": "Attachments/attachAndFail()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachAndFail()",
-         "nodeType": "Test Case",
-         "result": "Failed"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "attachText()",
-         "nodeIdentifier": "Attachments/attachText()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachText()",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        }
-       ],
-       "name": "Attachments",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments",
-       "nodeType": "Test Suite",
-       "result": "Failed"
-      },
-      {
-       "children": [
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "testAsyncPass()",
-         "nodeIdentifier": "AsyncTests/testAsyncPass()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests/testAsyncPass",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        },
-        {
-         "children": [
-          {
-           "name": "failed: caught error: \"ProbeError(code: 11)\"",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
-            "lineNumber": 377
-           }
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "testAsyncThrows()",
-         "nodeIdentifier": "AsyncTests/testAsyncThrows()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests/testAsyncThrows",
-         "nodeType": "Test Case",
-         "result": "Failed"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "testMainActor()",
-         "nodeIdentifier": "AsyncTests/testMainActor()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests/testMainActor",
-         "nodeType": "Test Case",
-         "result": "Passed"
-        }
-       ],
-       "name": "AsyncTests",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests",
-       "nodeType": "Test Suite",
-       "result": "Failed"
-      },
-      {
-       "children": [
-        {
-         "children": [
-          {
            "children": [
             {
              "name": "Expectation failed: n % 2 == 0\nn % 2 → 1",
@@ -579,43 +498,6 @@
           {
            "duration": "<T>",
            "durationInSeconds": "<T>",
-           "name": "\"x\", 10",
-           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)?args=2371aecddd848be073dcfce6c77a6915d4bbff323467069a408ead46ce243db8",
-           "nodeType": "Arguments",
-           "result": "Passed"
-          },
-          {
-           "children": [
-            {
-             "name": "Expectation failed: n == 10\nn → 20",
-             "nodeType": "Failure Message",
-             "sourceLocation": {
-              "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-              "lineNumber": 85
-             }
-            }
-           ],
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
-           "name": "\"y\", 20",
-           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)?args=1b15cda0564c3a69de1b91b1dbf5b9e33f67aec4e8cfeea9cbe2bd66997dda3e",
-           "nodeType": "Arguments",
-           "result": "Failed"
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "zipped(s:n:)",
-         "nodeIdentifier": "Parameterized/zipped(s:n:)",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)",
-         "nodeType": "Test Case",
-         "result": "Failed"
-        },
-        {
-         "children": [
-          {
-           "duration": "<T>",
-           "durationInSeconds": "<T>",
            "name": "\"a\", 1",
            "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=43d7a745b21edc074120e44ce3f9b2953e8aac6b882777f711570e601fe30510",
            "nodeType": "Arguments",
@@ -663,6 +545,43 @@
          "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)",
          "nodeType": "Test Case",
          "result": "Failed"
+        },
+        {
+         "children": [
+          {
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "\"x\", 10",
+           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)?args=2371aecddd848be073dcfce6c77a6915d4bbff323467069a408ead46ce243db8",
+           "nodeType": "Arguments",
+           "result": "Passed"
+          },
+          {
+           "children": [
+            {
+             "name": "Expectation failed: n == 10\nn → 20",
+             "nodeType": "Failure Message",
+             "sourceLocation": {
+              "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+              "lineNumber": 85
+             }
+            }
+           ],
+           "duration": "<T>",
+           "durationInSeconds": "<T>",
+           "name": "\"y\", 20",
+           "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)?args=1b15cda0564c3a69de1b91b1dbf5b9e33f67aec4e8cfeea9cbe2bd66997dda3e",
+           "nodeType": "Arguments",
+           "result": "Failed"
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "zipped(s:n:)",
+         "nodeIdentifier": "Parameterized/zipped(s:n:)",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)",
+         "nodeType": "Test Case",
+         "result": "Failed"
         }
        ],
        "name": "Parameterized",
@@ -675,36 +594,48 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "testEnvironment()",
-         "nodeIdentifier": "EnvironmentTests/testEnvironment()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/EnvironmentTests/testEnvironment",
+         "name": "testAsyncPass()",
+         "nodeIdentifier": "AsyncTests/testAsyncPass()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests/testAsyncPass",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        },
+        {
+         "children": [
+          {
+           "name": "failed: caught error: \"ProbeError(code: 11)\"",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/XCTestAPIProbe.swift",
+            "lineNumber": 377
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "testAsyncThrows()",
+         "nodeIdentifier": "AsyncTests/testAsyncThrows()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests/testAsyncThrows",
+         "nodeType": "Test Case",
+         "result": "Failed"
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "testMainActor()",
+         "nodeIdentifier": "AsyncTests/testMainActor()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests/testMainActor",
          "nodeType": "Test Case",
          "result": "Passed"
         }
        ],
-       "name": "EnvironmentTests",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/EnvironmentTests",
+       "name": "AsyncTests",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/AsyncTests",
        "nodeType": "Test Suite",
-       "result": "Passed"
+       "result": "Failed"
       },
       {
        "children": [
-        {
-         "children": [
-          {
-           "name": "Test skipped: not today",
-           "nodeType": "Skip Message"
-          }
-         ],
-         "name": "disabled()",
-         "nodeIdentifier": "BasicsSuite/disabled()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/disabled()",
-         "nodeType": "Test Case",
-         "result": "Skipped",
-         "tags": [
-          "fast"
-         ]
-        },
         {
          "children": [
           {
@@ -722,59 +653,17 @@
          ]
         },
         {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "withBug()",
-         "nodeIdentifier": "BasicsSuite/withBug()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "currentTest()",
-         "nodeIdentifier": "BasicsSuite/currentTest()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
          "children": [
           {
-           "name": "Expectation failed: o",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 39
-           }
+           "name": "Test skipped: not today",
+           "nodeType": "Skip Message"
           }
          ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "requireFails()",
-         "nodeIdentifier": "BasicsSuite/requireFails()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
+         "name": "disabled()",
+         "nodeIdentifier": "BasicsSuite/disabled()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/disabled()",
          "nodeType": "Test Case",
-         "result": "Failed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "A display name",
-         "nodeIdentifier": "BasicsSuite/named()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/named()",
-         "nodeType": "Test Case",
-         "result": "Passed",
+         "result": "Skipped",
          "tags": [
           "fast"
          ]
@@ -834,30 +723,6 @@
          ]
         },
         {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "passes()",
-         "nodeIdentifier": "BasicsSuite/passes()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/passes()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "withTimeLimit()",
-         "nodeIdentifier": "BasicsSuite/withTimeLimit()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
-         "nodeType": "Test Case",
-         "result": "Passed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
          "children": [
           {
            "name": "Issue recorded: recorded issue",
@@ -888,33 +753,11 @@
          ]
         },
         {
-         "children": [
-          {
-           "name": "Expectation failed: 1 > 2: required comparison",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 44
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "requireBool()",
-         "nodeIdentifier": "BasicsSuite/requireBool()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
-         "nodeType": "Test Case",
-         "result": "Failed",
-         "tags": [
-          "fast"
-         ]
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "asyncPasses()",
-         "nodeIdentifier": "BasicsSuite/asyncPasses()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
+         "name": "withTimeLimit()",
+         "nodeIdentifier": "BasicsSuite/withTimeLimit()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withTimeLimit()",
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
@@ -924,9 +767,81 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
+         "name": "passes()",
+         "nodeIdentifier": "BasicsSuite/passes()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/passes()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "children": [
+          {
+           "name": "Expectation failed: o",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 39
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "requireFails()",
+         "nodeIdentifier": "BasicsSuite/requireFails()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireFails()",
+         "nodeType": "Test Case",
+         "result": "Failed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "currentTest()",
+         "nodeIdentifier": "BasicsSuite/currentTest()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/currentTest()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "tagged()",
+         "nodeIdentifier": "BasicsSuite/tagged()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast",
+          "slow",
+          "network"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
          "name": "conditionallyOn()",
          "nodeIdentifier": "BasicsSuite/conditionallyOn()",
          "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/conditionallyOn()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "withBug()",
+         "nodeIdentifier": "BasicsSuite/withBug()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/withBug()",
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
@@ -958,14 +873,46 @@
         {
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "tagged()",
-         "nodeIdentifier": "BasicsSuite/tagged()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/tagged()",
+         "name": "A display name",
+         "nodeIdentifier": "BasicsSuite/named()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/named()",
          "nodeType": "Test Case",
          "result": "Passed",
          "tags": [
-          "slow",
-          "network",
+          "fast"
+         ]
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "asyncPasses()",
+         "nodeIdentifier": "BasicsSuite/asyncPasses()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/asyncPasses()",
+         "nodeType": "Test Case",
+         "result": "Passed",
+         "tags": [
+          "fast"
+         ]
+        },
+        {
+         "children": [
+          {
+           "name": "Expectation failed: 1 > 2: required comparison",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 44
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "requireBool()",
+         "nodeIdentifier": "BasicsSuite/requireBool()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/BasicsSuite/requireBool()",
+         "nodeType": "Test Case",
+         "result": "Failed",
+         "tags": [
           "fast"
          ]
         },
@@ -1007,6 +954,78 @@
        "tags": [
         "fast"
        ]
+      },
+      {
+       "children": [
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "testEnvironment()",
+         "nodeIdentifier": "EnvironmentTests/testEnvironment()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/EnvironmentTests/testEnvironment",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        }
+       ],
+       "name": "EnvironmentTests",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/EnvironmentTests",
+       "nodeType": "Test Suite",
+       "result": "Passed"
+      },
+      {
+       "children": [
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "confirmed()",
+         "nodeIdentifier": "Confirmations/confirmed()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/confirmed()",
+         "nodeType": "Test Case",
+         "result": "Passed"
+        },
+        {
+         "children": [
+          {
+           "name": "Issue recorded: Confirmation was confirmed 1 time, but expected to be confirmed 0 times\nmust not happen",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 119
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "neverConfirmed()",
+         "nodeIdentifier": "Confirmations/neverConfirmed()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/neverConfirmed()",
+         "nodeType": "Test Case",
+         "result": "Failed"
+        },
+        {
+         "children": [
+          {
+           "name": "Issue recorded: Confirmation was confirmed 1 time, but expected to be confirmed 3 times\ncalled once, wanted three",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 116
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "underConfirmed()",
+         "nodeIdentifier": "Confirmations/underConfirmed()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/underConfirmed()",
+         "nodeType": "Test Case",
+         "result": "Failed"
+        }
+       ],
+       "name": "Confirmations",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations",
+       "nodeType": "Test Suite",
+       "result": "Failed"
       },
       {
        "children": [
@@ -1134,19 +1153,91 @@
       {
        "children": [
         {
+         "children": [
+          {
+           "name": "SwiftTestingProbe.swift:93: Caught error: ProbeError(code: 31)",
+           "nodeType": "Expected Failure"
+          }
+         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "insideScope()",
-         "nodeIdentifier": "Scoped/insideScope()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Scoped/insideScope()",
+         "name": "knownThrown()",
+         "nodeIdentifier": "KnownIssues/knownThrown()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownThrown()",
+         "nodeType": "Test Case",
+         "result": "Expected Failure"
+        },
+        {
+         "children": [
+          {
+           "name": "Known issue was not recorded: expected but missing",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 99
+           }
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "knownNotRecorded()",
+         "nodeIdentifier": "KnownIssues/knownNotRecorded()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownNotRecorded()",
+         "nodeType": "Test Case",
+         "result": "Failed"
+        },
+        {
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "knownIntermittent()",
+         "nodeIdentifier": "KnownIssues/knownIntermittent()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownIntermittent()",
          "nodeType": "Test Case",
          "result": "Passed"
+        },
+        {
+         "children": [
+          {
+           "name": "Issue recorded: do not match",
+           "nodeType": "Failure Message",
+           "sourceLocation": {
+            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
+            "lineNumber": 104
+           }
+          },
+          {
+           "name": "SwiftTestingProbe.swift:103: Issue recorded: match me",
+           "nodeType": "Expected Failure"
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "knownMatching()",
+         "nodeIdentifier": "KnownIssues/knownMatching()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownMatching()",
+         "nodeType": "Test Case",
+         "result": "Failed"
+        },
+        {
+         "children": [
+          {
+           "name": "broken for now",
+           "nodeType": "Expected Failure"
+          }
+         ],
+         "duration": "<T>",
+         "durationInSeconds": "<T>",
+         "name": "known()",
+         "nodeIdentifier": "KnownIssues/known()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/known()",
+         "nodeType": "Test Case",
+         "result": "Expected Failure"
         }
        ],
-       "name": "Scoped",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Scoped",
+       "name": "KnownIssues",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues",
        "nodeType": "Test Suite",
-       "result": "Passed"
+       "result": "Failed"
       },
       {
        "children": [
@@ -1518,87 +1609,34 @@
         {
          "children": [
           {
-           "name": "Issue recorded: do not match",
+           "name": "Issue recorded: fails with an attachment",
            "nodeType": "Failure Message",
            "sourceLocation": {
             "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 104
-           }
-          },
-          {
-           "name": "SwiftTestingProbe.swift:103: Issue recorded: match me",
-           "nodeType": "Expected Failure"
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "knownMatching()",
-         "nodeIdentifier": "KnownIssues/knownMatching()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownMatching()",
-         "nodeType": "Test Case",
-         "result": "Failed"
-        },
-        {
-         "children": [
-          {
-           "name": "SwiftTestingProbe.swift:93: Caught error: ProbeError(code: 31)",
-           "nodeType": "Expected Failure"
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "knownThrown()",
-         "nodeIdentifier": "KnownIssues/knownThrown()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownThrown()",
-         "nodeType": "Test Case",
-         "result": "Expected Failure"
-        },
-        {
-         "children": [
-          {
-           "name": "Known issue was not recorded: expected but missing",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 99
+            "lineNumber": 149
            }
           }
          ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "knownNotRecorded()",
-         "nodeIdentifier": "KnownIssues/knownNotRecorded()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownNotRecorded()",
+         "name": "attachAndFail()",
+         "nodeIdentifier": "Attachments/attachAndFail()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachAndFail()",
          "nodeType": "Test Case",
          "result": "Failed"
         },
         {
-         "children": [
-          {
-           "name": "broken for now",
-           "nodeType": "Expected Failure"
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "known()",
-         "nodeIdentifier": "KnownIssues/known()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/known()",
-         "nodeType": "Test Case",
-         "result": "Expected Failure"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "knownIntermittent()",
-         "nodeIdentifier": "KnownIssues/knownIntermittent()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues/knownIntermittent()",
+         "name": "attachText()",
+         "nodeIdentifier": "Attachments/attachText()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments/attachText()",
          "nodeType": "Test Case",
          "result": "Passed"
         }
        ],
-       "name": "KnownIssues",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/KnownIssues",
+       "name": "Attachments",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Attachments",
        "nodeType": "Test Suite",
        "result": "Failed"
       },
@@ -1670,57 +1708,19 @@
       {
        "children": [
         {
-         "children": [
-          {
-           "name": "Issue recorded: Confirmation was confirmed 1 time, but expected to be confirmed 0 times\nmust not happen",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 119
-           }
-          }
-         ],
          "duration": "<T>",
          "durationInSeconds": "<T>",
-         "name": "neverConfirmed()",
-         "nodeIdentifier": "Confirmations/neverConfirmed()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/neverConfirmed()",
-         "nodeType": "Test Case",
-         "result": "Failed"
-        },
-        {
-         "children": [
-          {
-           "name": "Issue recorded: Confirmation was confirmed 1 time, but expected to be confirmed 3 times\ncalled once, wanted three",
-           "nodeType": "Failure Message",
-           "sourceLocation": {
-            "filePath": "<SRC>/ProbeTests/SwiftTestingProbe.swift",
-            "lineNumber": 116
-           }
-          }
-         ],
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "underConfirmed()",
-         "nodeIdentifier": "Confirmations/underConfirmed()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/underConfirmed()",
-         "nodeType": "Test Case",
-         "result": "Failed"
-        },
-        {
-         "duration": "<T>",
-         "durationInSeconds": "<T>",
-         "name": "confirmed()",
-         "nodeIdentifier": "Confirmations/confirmed()",
-         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations/confirmed()",
+         "name": "insideScope()",
+         "nodeIdentifier": "Scoped/insideScope()",
+         "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Scoped/insideScope()",
          "nodeType": "Test Case",
          "result": "Passed"
         }
        ],
-       "name": "Confirmations",
-       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Confirmations",
+       "name": "Scoped",
+       "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Scoped",
        "nodeType": "Test Suite",
-       "result": "Failed"
+       "result": "Passed"
       },
       {
        "children": [

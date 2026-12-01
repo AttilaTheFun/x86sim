@@ -656,7 +656,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4326334619",
+                         "addressString": "4390592667",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests",
@@ -670,7 +670,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4299247599",
+                         "addressString": "4363374575",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -679,7 +679,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4299247203",
+                         "addressString": "4363374179",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -688,7 +688,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4299248435",
+                         "addressString": "4363375411",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -2291,7 +2291,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4326333811",
+                         "addressString": "4390591859",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests",
@@ -2305,7 +2305,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4299247599",
+                         "addressString": "4363374575",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -2314,7 +2314,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4299247203",
+                         "addressString": "4363374179",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -2323,7 +2323,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4299248435",
+                         "addressString": "4363375411",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",

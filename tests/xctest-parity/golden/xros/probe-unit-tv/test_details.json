@@ -2362,9 +2362,9 @@
   "hasMediaAttachments": false,
   "hasPerformanceMetrics": false,
   "tags": [
-   "slow",
    "fast",
-   "network"
+   "network",
+   "slow"
   ],
   "testDescription": "Test case with 1 run",
   "testIdentifier": "BasicsSuite/tagged()",
@@ -5496,16 +5496,16 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)": {
   "arguments": [
    {
-    "value": "1"
-   },
-   {
-    "value": "2"
+    "value": "\"a\""
    },
    {
     "value": "\"b\""
    },
    {
-    "value": "\"a\""
+    "value": "2"
+   },
+   {
+    "value": "1"
    }
   ],
   "devices": [
@@ -5598,6 +5598,32 @@
        },
        {
         "details": "Swift.Int",
+        "name": "n : 1",
+        "nodeType": "Test Value"
+       }
+      ],
+      "name": "Arguments",
+      "nodeType": "Arguments"
+     }
+    ],
+    "duration": "<T>",
+    "durationInSeconds": "<T>",
+    "name": "\"b\", 1",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=825c2b5046019c3a606cedc993897d6b5a1801ebfe462b943b42e4ce5912c543",
+    "nodeType": "Arguments",
+    "result": "Passed"
+   },
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "details": "Swift.String",
+        "name": "s : \"b\"",
+        "nodeType": "Test Value"
+       },
+       {
+        "details": "Swift.Int",
         "name": "n : 2",
         "nodeType": "Test Value"
        }
@@ -5652,45 +5678,19 @@
     "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=fae6184053d3e73e58f7af42e8b4b8fd142f83a314295843c0038ce75298c2f1",
     "nodeType": "Arguments",
     "result": "Failed"
-   },
-   {
-    "children": [
-     {
-      "children": [
-       {
-        "details": "Swift.String",
-        "name": "s : \"b\"",
-        "nodeType": "Test Value"
-       },
-       {
-        "details": "Swift.Int",
-        "name": "n : 1",
-        "nodeType": "Test Value"
-       }
-      ],
-      "name": "Arguments",
-      "nodeType": "Arguments"
-     }
-    ],
-    "duration": "<T>",
-    "durationInSeconds": "<T>",
-    "name": "\"b\", 1",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/cartesian(s:n:)?args=825c2b5046019c3a606cedc993897d6b5a1801ebfe462b943b42e4ce5912c543",
-    "nodeType": "Arguments",
-    "result": "Passed"
    }
   ]
  },
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)": {
   "arguments": [
    {
+    "value": "2"
+   },
+   {
     "value": "3"
    },
    {
     "value": "4"
-   },
-   {
-    "value": "2"
    },
    {
     "value": "1"
@@ -5806,27 +5806,6 @@
       "children": [
        {
         "details": "Swift.Int",
-        "name": "n : 4",
-        "nodeType": "Test Value"
-       }
-      ],
-      "name": "Arguments",
-      "nodeType": "Arguments"
-     }
-    ],
-    "duration": "<T>",
-    "durationInSeconds": "<T>",
-    "name": "4",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
-    "nodeType": "Arguments",
-    "result": "Passed"
-   },
-   {
-    "children": [
-     {
-      "children": [
-       {
-        "details": "Swift.Int",
         "name": "n : 3",
         "nodeType": "Test Value"
        }
@@ -5876,6 +5855,27 @@
     "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
     "nodeType": "Arguments",
     "result": "Failed"
+   },
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "details": "Swift.Int",
+        "name": "n : 4",
+        "nodeType": "Test Value"
+       }
+      ],
+      "name": "Arguments",
+      "nodeType": "Arguments"
+     }
+    ],
+    "duration": "<T>",
+    "durationInSeconds": "<T>",
+    "name": "4",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/even(n:)?args=4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "nodeType": "Arguments",
+    "result": "Passed"
    }
   ]
  },
@@ -5885,10 +5885,10 @@
     "value": "flavor mint"
    },
    {
-    "value": "flavor chocolate"
+    "value": "flavor vanilla"
    },
    {
-    "value": "flavor vanilla"
+    "value": "flavor chocolate"
    }
   ],
   "devices": [
@@ -6021,16 +6021,16 @@
  "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)": {
   "arguments": [
    {
-    "value": "10"
-   },
-   {
-    "value": "20"
+    "value": "\"y\""
    },
    {
     "value": "\"x\""
    },
    {
-    "value": "\"y\""
+    "value": "10"
+   },
+   {
+    "value": "20"
    }
   ],
   "devices": [
@@ -6060,32 +6060,6 @@
   ],
   "testResult": "Failed",
   "testRuns": [
-   {
-    "children": [
-     {
-      "children": [
-       {
-        "details": "Swift.String",
-        "name": "s : \"x\"",
-        "nodeType": "Test Value"
-       },
-       {
-        "details": "Swift.Int",
-        "name": "n : 10",
-        "nodeType": "Test Value"
-       }
-      ],
-      "name": "Arguments",
-      "nodeType": "Arguments"
-     }
-    ],
-    "duration": "<T>",
-    "durationInSeconds": "<T>",
-    "name": "\"x\", 10",
-    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)?args=2371aecddd848be073dcfce6c77a6915d4bbff323467069a408ead46ce243db8",
-    "nodeType": "Arguments",
-    "result": "Passed"
-   },
    {
     "children": [
      {
@@ -6146,6 +6120,32 @@
     "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)?args=1b15cda0564c3a69de1b91b1dbf5b9e33f67aec4e8cfeea9cbe2bd66997dda3e",
     "nodeType": "Arguments",
     "result": "Failed"
+   },
+   {
+    "children": [
+     {
+      "children": [
+       {
+        "details": "Swift.String",
+        "name": "s : \"x\"",
+        "nodeType": "Test Value"
+       },
+       {
+        "details": "Swift.Int",
+        "name": "n : 10",
+        "nodeType": "Test Value"
+       }
+      ],
+      "name": "Arguments",
+      "nodeType": "Arguments"
+     }
+    ],
+    "duration": "<T>",
+    "durationInSeconds": "<T>",
+    "name": "\"x\", 10",
+    "nodeIdentifierURL": "test://com.apple.xcode/Probe/ProbeTests/Parameterized/zipped(s:n:)?args=2371aecddd848be073dcfce6c77a6915d4bbff323467069a408ead46ce243db8",
+    "nodeType": "Arguments",
+    "result": "Passed"
    }
   ]
  },

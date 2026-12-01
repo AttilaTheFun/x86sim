@@ -32,9 +32,33 @@
     "configurationName": "Test Scheme Action",
     "deviceId": "<VAR>",
     "deviceName": "xctp-vision",
-    "exportedFileName": "<UUID>.txt",
+    "exportedFileName": "<UUID>.mp4",
     "isAssociatedWithFailure": false,
-    "suggestedHumanReadableName": "Debug description for `\"noSuchButton\" Button`_0_<UUID>.txt",
+    "suggestedHumanReadableName": "Screen Recording <DATE>.mp4",
+    "timestamp": "<T>"
+   }
+  ],
+  "testIdentifier": "XCTestDemoUITests/testDeliberateUIFailure()",
+  "testIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure"
+ },
+ {
+  "attachments": [
+   {
+    "configurationName": "Test Scheme Action",
+    "deviceId": "<VAR>",
+    "deviceName": "xctp-vision",
+    "exportedFileName": "<UUID>",
+    "isAssociatedWithFailure": false,
+    "suggestedHumanReadableName": "Synthesized Event <DATE>",
+    "timestamp": "<T>"
+   },
+   {
+    "configurationName": "Test Scheme Action",
+    "deviceId": "<VAR>",
+    "deviceName": "xctp-vision",
+    "exportedFileName": "<UUID>",
+    "isAssociatedWithFailure": false,
+    "suggestedHumanReadableName": "Synthesized Event <DATE>",
     "timestamp": "<T>"
    },
    {
@@ -47,7 +71,7 @@
     "timestamp": "<T>"
    }
   ],
-  "testIdentifier": "XCTestDemoUITests/testDeliberateUIFailure()",
-  "testIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testDeliberateUIFailure"
+  "testIdentifier": "XCTestDemoUITests/testTypeName()",
+  "testIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testTypeName"
  }
 ]

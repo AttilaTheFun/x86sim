@@ -19,16 +19,16 @@
       "maxRegression": 0.1,
       "maxStandardDeviation": 10,
       "measurements": [
-       0.000622833,
-       0.000566416,
-       0.000562583,
-       0.00055625,
-       0.000556916,
-       0.000565416,
-       0.000557083,
-       0.000541333,
-       0.000544333,
-       0.000547083
+       0.000662708,
+       0.000588,
+       0.000585583,
+       0.000584291,
+       0.000584666,
+       0.0005805,
+       0.000551875,
+       0.000551541,
+       0.000554083,
+       0.000551708
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "seconds"
@@ -61,8 +61,8 @@
       "maxRegression": 0,
       "maxStandardDeviation": 10,
       "measurements": [
-       0.000168428,
-       0.00016026900000000002
+       0.000169125,
+       0.000161253
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "s"
@@ -112,9 +112,9 @@
       "maxRegression": 0,
       "maxStandardDeviation": 10,
       "measurements": [
-       0.000467605,
-       0.000449729,
-       0.00045436200000000004
+       0.000452312,
+       0.00045182,
+       0.00045571500000000004
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "s"
@@ -129,9 +129,9 @@
       "maxRegression": 0,
       "maxStandardDeviation": 10,
       "measurements": [
-       0.0012055640000000001,
-       0.001325571,
-       0.0012391020000000002
+       0.0009703060000000001,
+       0.001291992,
+       0.0015170820000000001
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "s"
@@ -163,9 +163,9 @@
       "maxRegression": 0,
       "maxStandardDeviation": 10,
       "measurements": [
-       7395.666,
-       8920.923,
-       7415.483
+       7388.6,
+       7627.631,
+       7508.801
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "kI"
@@ -180,9 +180,9 @@
       "maxRegression": 0,
       "maxStandardDeviation": 10,
       "measurements": [
-       68799.176,
-       68815.56,
-       68815.56
+       69274.312,
+       69307.08,
+       69290.696
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "kB"
@@ -197,9 +197,9 @@
       "maxRegression": 0,
       "maxStandardDeviation": 10,
       "measurements": [
-       3427.508,
-       3814.263,
-       3441.253
+       2920.205,
+       3598.791,
+       3939.225
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "kC"
@@ -232,16 +232,16 @@
       "maxRegression": 0.1,
       "maxStandardDeviation": 10,
       "measurements": [
-       0.000231625,
-       0.000167791,
-       0.00016375,
-       0.000163333,
+       0.000232125,
+       0.000164541,
        0.000163791,
-       0.000163291,
-       0.000162875,
-       0.000162916,
-       0.000162875,
-       0.000162791
+       0.000163708,
+       0.000162833,
+       0.000163041,
+       0.000163041,
+       0.000162791,
+       0.000162708,
+       0.000163
       ],
       "polarity": "prefers smaller",
       "unitOfMeasurement": "seconds"

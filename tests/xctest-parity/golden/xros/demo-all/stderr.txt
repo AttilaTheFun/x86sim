@@ -13,6 +13,7 @@ Failing tests:
 	LateSwiftTests.failsAfterTwentyFiveSeconds()
 	LogicTests.testDeliberateFailure()
 	XCTestDemoUITests.testDeliberateUIFailure()
+	XCTestDemoUITests.testTypeName()
 
 ** TEST EXECUTE FAILED **
 

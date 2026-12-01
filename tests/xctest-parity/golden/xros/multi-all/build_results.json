@@ -16,13 +16,6 @@
  "errors": [],
  "startTime": "<T>",
  "status": "succeeded",
- "warningCount": 1,
- "warnings": [
-  {
-   "className": "DVTTextDocumentLocation",
-   "issueType": "Warning",
-   "message": "Using sysroot for 'macOS 27.0' but targeting 'arm64-apple-xros1.0.0-simulator' [-Wincompatible-sysroot]",
-   "sourceURL": "file://<SRC>/Package.swift#EndingColumnNumber=0&EndingLineNumber=0&StartingColumnNumber=0&StartingLineNumber=0&Timestamp=817754542.269719"
-  }
- ]
+ "warningCount": 0,
+ "warnings": []
 }

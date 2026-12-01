@@ -363,15 +363,15 @@
         "timestamp": "<T>",
         "userInfos": [
          {
+          "key": "initialInterfaceOrientation",
+          "value": "0"
+         },
+         {
           "key": "scale",
           "value": "2"
          },
          {
           "key": "initialDeviceOrientation",
-          "value": "0"
-         },
-         {
-          "key": "initialInterfaceOrientation",
           "value": "0"
          }
         ],
@@ -432,13 +432,6 @@
         "payloadId": "<ID>",
         "timestamp": "<T>",
         "uuid": "<UUID>"
-       },
-       {
-        "lifetime": "deleteOnSuccess",
-        "name": "Debug description for `\"noSuchButton\" Button`_0_<UUID>.txt",
-        "payloadId": "<ID>",
-        "timestamp": "<T>",
-        "uuid": "<UUID>"
        }
       ],
       "childActivities": [
@@ -470,40 +463,6 @@
           "isAssociatedWithFailure": false,
           "startTime": "<T>",
           "title": "Debug description for `\"noSuchButton\" Button`"
-         }
-        ],
-        "isAssociatedWithFailure": false,
-        "startTime": "<T>",
-        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"noSuchButton\" Button`"
-       },
-       {
-        "activityType": "com.apple.dt.xctest.activity-type.internal",
-        "attachments": [
-         {
-          "lifetime": "deleteOnSuccess",
-          "name": "Debug description for `\"noSuchButton\" Button`_0_<UUID>.txt",
-          "payloadId": "<ID>",
-          "timestamp": "<T>",
-          "uuid": "<UUID>"
-         }
-        ],
-        "childActivities": [
-         {
-          "activityType": "com.apple.dt.xctest.activity-type.internal",
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Checking existence of `\"noSuchButton\" Button`"
-         },
-         {
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Debug description for `\"noSuchButton\" Button`"
-         },
-         {
-          "activityType": "com.apple.dt.xctest.activity-type.internal",
-          "isAssociatedWithFailure": false,
-          "startTime": "<T>",
-          "title": "Capturing element debug description"
          }
         ],
         "isAssociatedWithFailure": false,
@@ -858,6 +817,36 @@
     "activities": [
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "attachments": [
+       {
+        "lifetime": "deleteOnSuccess",
+        "name": "Screen Recording <DATE>.mp4",
+        "payloadId": "<ID>",
+        "timestamp": "<T>",
+        "userInfos": [
+         {
+          "key": "initialInterfaceOrientation",
+          "value": "0"
+         },
+         {
+          "key": "scale",
+          "value": "2"
+         },
+         {
+          "key": "initialDeviceOrientation",
+          "value": "0"
+         }
+        ],
+        "uuid": "<UUID>"
+       }
+      ],
+      "childActivities": [
+       {
+        "isAssociatedWithFailure": false,
+        "startTime": "<T>",
+        "title": "kXCTAttachmentScreenRecording"
+       }
+      ],
       "isAssociatedWithFailure": false,
       "startTime": "<T>",
       "title": "Start Test at <DATE>"
@@ -926,6 +915,25 @@
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "attachments": [
+       {
+        "lifetime": "deleteOnSuccess",
+        "name": "Synthesized Event <DATE>",
+        "payloadId": "<ID>",
+        "timestamp": "<T>",
+        "userInfos": [
+         {
+          "key": "DisplayID",
+          "value": "1"
+         },
+         {
+          "key": "Scale",
+          "value": "2"
+         }
+        ],
+        "uuid": "<UUID>"
+       }
+      ],
       "childActivities": [
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -955,6 +963,32 @@
        },
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
+        "attachments": [
+         {
+          "lifetime": "deleteOnSuccess",
+          "name": "Synthesized Event <DATE>",
+          "payloadId": "<ID>",
+          "timestamp": "<T>",
+          "userInfos": [
+           {
+            "key": "DisplayID",
+            "value": "1"
+           },
+           {
+            "key": "Scale",
+            "value": "2"
+           }
+          ],
+          "uuid": "<UUID>"
+         }
+        ],
+        "childActivities": [
+         {
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "kXCTAttachmentLegacySynthesizedEvent"
+         }
+        ],
         "isAssociatedWithFailure": false,
         "startTime": "<T>",
         "title": "Synthesize event"
@@ -972,6 +1006,25 @@
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",
+      "attachments": [
+       {
+        "lifetime": "deleteOnSuccess",
+        "name": "Synthesized Event <DATE>",
+        "payloadId": "<ID>",
+        "timestamp": "<T>",
+        "userInfos": [
+         {
+          "key": "DisplayID",
+          "value": "1"
+         },
+         {
+          "key": "Scale",
+          "value": "2"
+         }
+        ],
+        "uuid": "<UUID>"
+       }
+      ],
       "childActivities": [
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
@@ -1001,6 +1054,32 @@
        },
        {
         "activityType": "com.apple.dt.xctest.activity-type.internal",
+        "attachments": [
+         {
+          "lifetime": "deleteOnSuccess",
+          "name": "Synthesized Event <DATE>",
+          "payloadId": "<ID>",
+          "timestamp": "<T>",
+          "userInfos": [
+           {
+            "key": "DisplayID",
+            "value": "1"
+           },
+           {
+            "key": "Scale",
+            "value": "2"
+           }
+          ],
+          "uuid": "<UUID>"
+         }
+        ],
+        "childActivities": [
+         {
+          "isAssociatedWithFailure": false,
+          "startTime": "<T>",
+          "title": "kXCTAttachmentLegacySynthesizedEvent"
+         }
+        ],
         "isAssociatedWithFailure": false,
         "startTime": "<T>",
         "title": "Synthesize event"
@@ -1021,6 +1100,17 @@
       "isAssociatedWithFailure": false,
       "startTime": "<T>",
       "title": "Find the \"greetingLabel\" StaticText"
+     },
+     {
+      "childActivities": [
+       {
+        "isAssociatedWithFailure": false,
+        "title": "XCTestDemoUITests.testTypeName()"
+       }
+      ],
+      "isAssociatedWithFailure": true,
+      "startTime": "<T>",
+      "title": "XCTAssertEqual failed: (\"Hello!\") is not equal to (\"Hello, Ada!\")"
      },
      {
       "activityType": "com.apple.dt.xctest.activity-type.internal",

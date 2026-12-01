@@ -75,6 +75,17 @@
        "issueType": "Uncategorized",
        "message": "XCTAssertTrue failed - deliberate UI failure",
        "testCaseName": "XCTestDemoUITests.testDeliberateUIFailure()"
+      },
+      {
+       "_t": "TestFailureIssueSummary",
+       "documentLocationInCreatingWorkspace": {
+        "_t": "DocumentLocation",
+        "concreteTypeName": "DVTTextDocumentLocation",
+        "url": "file://<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift#EndingLineNumber=42&StartingLineNumber=42"
+       },
+       "issueType": "Uncategorized",
+       "message": "XCTAssertEqual failed: (\"Hello!\") is not equal to (\"Hello, Ada!\")",
+       "testCaseName": "XCTestDemoUITests.testTypeName()"
       }
      ],
      "testWarningSummaries": {
@@ -92,7 +103,7 @@
      "analyzerWarningCount": "0",
      "errorCount": "0",
      "testsCount": "16",
-     "testsFailedCount": "5",
+     "testsFailedCount": "6",
      "testsSkippedCount": "1",
      "warningCount": "0"
     },
@@ -317,7 +328,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4346478851",
+                         "addressString": "4351885571",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoTests",
@@ -528,7 +539,7 @@
                       "associatedError": {
                        "_t": "TestAssociatedError",
                        "code": "1",
-                       "domain": "XCTestDemoTests.HostTests.(unknown context at $10312249c).(unknown context at $1031224a8).Oops",
+                       "domain": "XCTestDemoTests.HostTests.(unknown context at $10364a49c).(unknown context at $10364a4a8).Oops",
                        "userInfo": {
                         "_t": "SortedKeyValueArray",
                         "storage": {
@@ -550,7 +561,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4346483291",
+                         "addressString": "4351890011",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoTests",
@@ -700,6 +711,93 @@
               "_t": "ActionTestMetadata",
               "activitySummariesCount": "0",
               "duration": "<T>",
+              "failureSummariesCount": "1",
+              "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
+              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
+              "name": "failsAfterTwentyFiveSeconds()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": [
+                 {
+                  "_t": "ActionTestFailureSummary",
+                  "attachments": {
+                   "_t": "Array"
+                  },
+                  "fileName": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                  "isPerformanceFailure": "false",
+                  "isTopLevelFailure": "true",
+                  "issueType": "Assertion Failure",
+                  "lineNumber": "13",
+                  "message": "Issue recorded: intentional late failure",
+                  "sourceCodeContext": {
+                   "_t": "SourceCodeContext",
+                   "callStack": [
+                    {
+                     "_t": "SourceCodeFrame",
+                     "addressString": "4351880535",
+                     "symbolInfo": {
+                      "_t": "SourceCodeSymbolInfo",
+                      "imageName": "XCTestDemoTests",
+                      "location": {
+                       "_t": "SourceCodeLocation",
+                       "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                       "lineNumber": "13"
+                      },
+                      "symbolName": "LateSwiftTests.failsAfterTwentyFiveSeconds()"
+                     }
+                    }
+                   ],
+                   "callStackFrames": "22",
+                   "location": {
+                    "_t": "SourceCodeLocation",
+                    "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
+                    "lineNumber": "13"
+                   }
+                  },
+                  "timestamp": "<T>",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
+                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
+                "name": "failsAfterTwentyFiveSeconds()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Failure"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
               "failureSummariesCount": "0",
               "identifier": "LateSwiftTests/completesQuickly()",
               "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/completesQuickly()",
@@ -744,93 +842,6 @@
                "_ref": "ActionTestSummary"
               },
               "testStatus": "Success"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "1",
-              "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
-              "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
-              "name": "failsAfterTwentyFiveSeconds()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": [
-                 {
-                  "_t": "ActionTestFailureSummary",
-                  "attachments": {
-                   "_t": "Array"
-                  },
-                  "fileName": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
-                  "isPerformanceFailure": "false",
-                  "isTopLevelFailure": "true",
-                  "issueType": "Assertion Failure",
-                  "lineNumber": "13",
-                  "message": "Issue recorded: intentional late failure",
-                  "sourceCodeContext": {
-                   "_t": "SourceCodeContext",
-                   "callStack": [
-                    {
-                     "_t": "SourceCodeFrame",
-                     "addressString": "4346473815",
-                     "symbolInfo": {
-                      "_t": "SourceCodeSymbolInfo",
-                      "imageName": "XCTestDemoTests",
-                      "location": {
-                       "_t": "SourceCodeLocation",
-                       "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
-                       "lineNumber": "13"
-                      },
-                      "symbolName": "LateSwiftTests.failsAfterTwentyFiveSeconds()"
-                     }
-                    }
-                   ],
-                   "callStackFrames": "22",
-                   "location": {
-                    "_t": "SourceCodeLocation",
-                    "filePath": "<SRC>/XCTestDemoTests/LateSwiftTests.swift",
-                    "lineNumber": "13"
-                   }
-                  },
-                  "timestamp": "<T>",
-                  "uuid": "<UUID>"
-                 }
-                ],
-                "identifier": "LateSwiftTests/failsAfterTwentyFiveSeconds()",
-                "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoTests/LateSwiftTests/failsAfterTwentyFiveSeconds()",
-                "name": "failsAfterTwentyFiveSeconds()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": {
-                 "_t": "Array"
-                },
-                "testStatus": "Failure",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Failure"
              }
             ],
             "tags": {
@@ -958,7 +969,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4325923279",
+                         "addressString": "4345600463",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoLogicTests",
@@ -1537,87 +1548,6 @@
                        {
                         "_t": "ActionTestActivitySummary",
                         "activityType": "com.apple.dt.xctest.activity-type.internal",
-                        "attachments": [
-                         {
-                          "_t": "ActionTestAttachment",
-                          "filename": "Debug description for `\"noSuchButton\" Button`_0_<UUID>.txt",
-                          "inActivityIdentifier": "0",
-                          "lifetime": "deleteOnSuccess",
-                          "name": "Debug description for `\"noSuchButton\" Button`",
-                          "payloadRef": {
-                           "_ref": "raw"
-                          },
-                          "payloadSize": "<VAR>",
-                          "timestamp": "<T>",
-                          "uniformTypeIdentifier": "public.plain-text",
-                          "uuid": "<UUID>"
-                         }
-                        ],
-                        "expectedFailureIDs": {
-                         "_t": "Array"
-                        },
-                        "failureSummaryIDs": {
-                         "_t": "Array"
-                        },
-                        "finish": "<DATE>",
-                        "start": "<DATE>",
-                        "subactivities": [
-                         {
-                          "_t": "ActionTestActivitySummary",
-                          "activityType": "com.apple.dt.xctest.activity-type.internal",
-                          "attachments": {
-                           "_t": "Array"
-                          },
-                          "expectedFailureIDs": {
-                           "_t": "Array"
-                          },
-                          "failureSummaryIDs": {
-                           "_t": "Array"
-                          },
-                          "finish": "<DATE>",
-                          "start": "<DATE>",
-                          "subactivities": {
-                           "_t": "Array"
-                          },
-                          "title": "Checking existence of `\"noSuchButton\" Button`",
-                          "uuid": "<UUID>",
-                          "warningSummaryIDs": {
-                           "_t": "Array"
-                          }
-                         },
-                         {
-                          "_t": "ActionTestActivitySummary",
-                          "activityType": "com.apple.dt.xctest.activity-type.internal",
-                          "attachments": {
-                           "_t": "Array"
-                          },
-                          "expectedFailureIDs": {
-                           "_t": "Array"
-                          },
-                          "failureSummaryIDs": {
-                           "_t": "Array"
-                          },
-                          "finish": "<DATE>",
-                          "start": "<DATE>",
-                          "subactivities": {
-                           "_t": "Array"
-                          },
-                          "title": "Capturing element debug description",
-                          "uuid": "<UUID>",
-                          "warningSummaryIDs": {
-                           "_t": "Array"
-                          }
-                         }
-                        ],
-                        "title": "Checking `Expect predicate `existsNoRetry == 1` for object \"noSuchButton\" Button`",
-                        "uuid": "<UUID>",
-                        "warningSummaryIDs": {
-                         "_t": "Array"
-                        }
-                       },
-                       {
-                        "_t": "ActionTestActivitySummary",
-                        "activityType": "com.apple.dt.xctest.activity-type.internal",
                         "attachments": {
                          "_t": "Array"
                         },
@@ -1768,7 +1698,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4412137627",
+                         "addressString": "4358201499",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests",
@@ -1782,7 +1712,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4376317935",
+                         "addressString": "4330524655",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -1791,7 +1721,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4376317539",
+                         "addressString": "4330524259",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -1800,7 +1730,7 @@
                         },
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4376318771",
+                         "addressString": "4330525491",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "XCTestDemoUITests-Runner",
@@ -2687,7 +2617,7 @@
                   "_t": "ActionTestMetadata",
                   "activitySummariesCount": "8",
                   "duration": "<T>",
-                  "failureSummariesCount": "0",
+                  "failureSummariesCount": "1",
                   "identifier": "XCTestDemoUITests/testTypeName()",
                   "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testTypeName",
                   "name": "testTypeName()",
@@ -2699,9 +2629,42 @@
                      {
                       "_t": "ActionTestActivitySummary",
                       "activityType": "com.apple.dt.xctest.activity-type.internal",
-                      "attachments": {
-                       "_t": "Array"
-                      },
+                      "attachments": [
+                       {
+                        "_t": "ActionTestAttachment",
+                        "filename": "kXCTAttachmentScreenRecording_0_<UUID>.mp4",
+                        "inActivityIdentifier": "0",
+                        "lifetime": "deleteOnSuccess",
+                        "name": "kXCTAttachmentScreenRecording",
+                        "payloadRef": {
+                         "_ref": "raw"
+                        },
+                        "payloadSize": "<VAR>",
+                        "timestamp": "<T>",
+                        "uniformTypeIdentifier": "public.mpeg-4",
+                        "userInfo": {
+                         "_t": "SortedKeyValueArray",
+                         "storage": [
+                          {
+                           "_t": "SortedKeyValueArrayPair",
+                           "key": "initialDeviceOrientation",
+                           "value": "0"
+                          },
+                          {
+                           "_t": "SortedKeyValueArrayPair",
+                           "key": "initialInterfaceOrientation",
+                           "value": "0"
+                          },
+                          {
+                           "_t": "SortedKeyValueArrayPair",
+                           "key": "scale",
+                           "value": "2"
+                          }
+                         ]
+                        },
+                        "uuid": "<UUID>"
+                       }
+                      ],
                       "expectedFailureIDs": {
                        "_t": "Array"
                       },
@@ -3031,9 +2994,37 @@
                        {
                         "_t": "ActionTestActivitySummary",
                         "activityType": "com.apple.dt.xctest.activity-type.internal",
-                        "attachments": {
-                         "_t": "Array"
-                        },
+                        "attachments": [
+                         {
+                          "_t": "ActionTestAttachment",
+                          "filename": "SynthesizedEvent_0_<UUID>",
+                          "inActivityIdentifier": "0",
+                          "lifetime": "deleteOnSuccess",
+                          "name": "kXCTAttachmentLegacySynthesizedEvent",
+                          "payloadRef": {
+                           "_ref": "raw"
+                          },
+                          "payloadSize": "<VAR>",
+                          "timestamp": "<T>",
+                          "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
+                          "userInfo": {
+                           "_t": "SortedKeyValueArray",
+                           "storage": [
+                            {
+                             "_t": "SortedKeyValueArrayPair",
+                             "key": "DisplayID",
+                             "value": "1"
+                            },
+                            {
+                             "_t": "SortedKeyValueArrayPair",
+                             "key": "Scale",
+                             "value": "2"
+                            }
+                           ]
+                          },
+                          "uuid": "<UUID>"
+                         }
+                        ],
                         "expectedFailureIDs": {
                          "_t": "Array"
                         },
@@ -3190,9 +3181,37 @@
                        {
                         "_t": "ActionTestActivitySummary",
                         "activityType": "com.apple.dt.xctest.activity-type.internal",
-                        "attachments": {
-                         "_t": "Array"
-                        },
+                        "attachments": [
+                         {
+                          "_t": "ActionTestAttachment",
+                          "filename": "SynthesizedEvent_0_<UUID>",
+                          "inActivityIdentifier": "0",
+                          "lifetime": "deleteOnSuccess",
+                          "name": "kXCTAttachmentLegacySynthesizedEvent",
+                          "payloadRef": {
+                           "_ref": "raw"
+                          },
+                          "payloadSize": "<VAR>",
+                          "timestamp": "<T>",
+                          "uniformTypeIdentifier": "com.apple.dt.xctest.synthesized-event-record",
+                          "userInfo": {
+                           "_t": "SortedKeyValueArray",
+                           "storage": [
+                            {
+                             "_t": "SortedKeyValueArrayPair",
+                             "key": "DisplayID",
+                             "value": "1"
+                            },
+                            {
+                             "_t": "SortedKeyValueArrayPair",
+                             "key": "Scale",
+                             "value": "2"
+                            }
+                           ]
+                          },
+                          "uuid": "<UUID>"
+                         }
+                        ],
                         "expectedFailureIDs": {
                          "_t": "Array"
                         },
@@ -3297,9 +3316,74 @@
                     "expectedFailures": {
                      "_t": "Array"
                     },
-                    "failureSummaries": {
-                     "_t": "Array"
-                    },
+                    "failureSummaries": [
+                     {
+                      "_t": "ActionTestFailureSummary",
+                      "attachments": {
+                       "_t": "Array"
+                      },
+                      "fileName": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+                      "isPerformanceFailure": "false",
+                      "isTopLevelFailure": "true",
+                      "issueType": "Assertion Failure",
+                      "lineNumber": "43",
+                      "message": "XCTAssertEqual failed: (\"Hello!\") is not equal to (\"Hello, Ada!\")",
+                      "sourceCodeContext": {
+                       "_t": "SourceCodeContext",
+                       "callStack": [
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4358200691",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests",
+                          "location": {
+                           "_t": "SourceCodeLocation",
+                           "filePath": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+                           "lineNumber": "43"
+                          },
+                          "symbolName": "XCTestDemoUITests.testTypeName()"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4330524655",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests-Runner",
+                          "symbolName": "_XCTRunnerRunTests"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4330524259",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests-Runner",
+                          "symbolName": "__46-[_XCTRunnerAppDelegate runTestsInBackground:]_block_invoke"
+                         }
+                        },
+                        {
+                         "_t": "SourceCodeFrame",
+                         "addressString": "4330525491",
+                         "symbolInfo": {
+                          "_t": "SourceCodeSymbolInfo",
+                          "imageName": "XCTestDemoUITests-Runner",
+                          "symbolName": "main"
+                         }
+                        }
+                       ],
+                       "callStackFrames": "79",
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+                        "lineNumber": "43"
+                       }
+                      },
+                      "timestamp": "<T>",
+                      "uuid": "<UUID>"
+                     }
+                    ],
                     "identifier": "XCTestDemoUITests/testTypeName()",
                     "identifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testTypeName",
                     "name": "testTypeName()",
@@ -3309,7 +3393,7 @@
                     "tags": {
                      "_t": "Array"
                     },
-                    "testStatus": "Success",
+                    "testStatus": "Failure",
                     "trackedIssues": {
                      "_t": "Array"
                     },
@@ -3319,7 +3403,7 @@
                    },
                    "_ref": "ActionTestSummary"
                   },
-                  "testStatus": "Success"
+                  "testStatus": "Failure"
                  }
                 ],
                 "tags": {
@@ -3531,6 +3615,17 @@
     "issueType": "Uncategorized",
     "message": "XCTAssertTrue failed - deliberate UI failure",
     "testCaseName": "XCTestDemoUITests.testDeliberateUIFailure()"
+   },
+   {
+    "_t": "TestFailureIssueSummary",
+    "documentLocationInCreatingWorkspace": {
+     "_t": "DocumentLocation",
+     "concreteTypeName": "DVTTextDocumentLocation",
+     "url": "file://<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift#EndingLineNumber=42&StartingLineNumber=42"
+    },
+    "issueType": "Uncategorized",
+    "message": "XCTAssertEqual failed: (\"Hello!\") is not equal to (\"Hello, Ada!\")",
+    "testCaseName": "XCTestDemoUITests.testTypeName()"
    }
   ],
   "testWarningSummaries": {
@@ -3560,7 +3655,7 @@
   "analyzerWarningCount": "0",
   "errorCount": "0",
   "testsCount": "16",
-  "testsFailedCount": "5",
+  "testsFailedCount": "6",
   "testsSkippedCount": "1",
   "warningCount": "0"
  }

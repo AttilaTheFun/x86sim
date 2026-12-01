@@ -1661,9 +1661,9 @@
         "title": "ExpectFailureTests.testExpectFailureMatcher()"
        }
       ],
-      "isAssociatedWithFailure": true,
+      "isAssociatedWithFailure": false,
       "startTime": "<T>",
-      "title": "failed - this one is not"
+      "title": "only matched issues"
      },
      {
       "childActivities": [
@@ -1672,9 +1672,9 @@
         "title": "ExpectFailureTests.testExpectFailureMatcher()"
        }
       ],
-      "isAssociatedWithFailure": false,
+      "isAssociatedWithFailure": true,
       "startTime": "<T>",
-      "title": "only matched issues"
+      "title": "failed - this one is not"
      }
     ],
     "device": {
@@ -2930,6 +2930,30 @@
     }
    },
    {
+    "activities": [],
+    "arguments": [
+     {
+      "value": "\"b\""
+     },
+     {
+      "value": "1"
+     }
+    ],
+    "device": {
+     "architecture": "arm64",
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-vision",
+     "modelName": "Apple Vision Pro",
+     "osBuildNumber": "24N120",
+     "osVersion": "27.2",
+     "platform": "visionOS Simulator"
+    },
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   },
+   {
     "activities": [
      {
       "childActivities": [
@@ -2949,30 +2973,6 @@
      },
      {
       "value": "2"
-     }
-    ],
-    "device": {
-     "architecture": "arm64",
-     "deviceId": "<VAR>",
-     "deviceName": "xctp-vision",
-     "modelName": "Apple Vision Pro",
-     "osBuildNumber": "24N120",
-     "osVersion": "27.2",
-     "platform": "visionOS Simulator"
-    },
-    "testPlanConfiguration": {
-     "configurationId": "1",
-     "configurationName": "Test Scheme Action"
-    }
-   },
-   {
-    "activities": [],
-    "arguments": [
-     {
-      "value": "\"b\""
-     },
-     {
-      "value": "1"
      }
     ],
     "device": {
@@ -3051,10 +3051,22 @@
     }
    },
    {
-    "activities": [],
+    "activities": [
+     {
+      "childActivities": [
+       {
+        "isAssociatedWithFailure": false,
+        "title": "Parameterized.even(n:)"
+       }
+      ],
+      "isAssociatedWithFailure": true,
+      "startTime": "<T>",
+      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
+     }
+    ],
     "arguments": [
      {
-      "value": "4"
+      "value": "3"
      }
     ],
     "device": {
@@ -3072,22 +3084,10 @@
     }
    },
    {
-    "activities": [
-     {
-      "childActivities": [
-       {
-        "isAssociatedWithFailure": false,
-        "title": "Parameterized.even(n:)"
-       }
-      ],
-      "isAssociatedWithFailure": true,
-      "startTime": "<T>",
-      "title": "Expectation failed: n % 2 == 0\nn % 2 → 1"
-     }
-    ],
+    "activities": [],
     "arguments": [
      {
-      "value": "3"
+      "value": "4"
      }
     ],
     "device": {
@@ -3194,30 +3194,6 @@
   "testName": "zipped(s:n:)",
   "testRuns": [
    {
-    "activities": [],
-    "arguments": [
-     {
-      "value": "\"x\""
-     },
-     {
-      "value": "10"
-     }
-    ],
-    "device": {
-     "architecture": "arm64",
-     "deviceId": "<VAR>",
-     "deviceName": "xctp-vision",
-     "modelName": "Apple Vision Pro",
-     "osBuildNumber": "24N120",
-     "osVersion": "27.2",
-     "platform": "visionOS Simulator"
-    },
-    "testPlanConfiguration": {
-     "configurationId": "1",
-     "configurationName": "Test Scheme Action"
-    }
-   },
-   {
     "activities": [
      {
       "childActivities": [
@@ -3237,6 +3213,30 @@
      },
      {
       "value": "20"
+     }
+    ],
+    "device": {
+     "architecture": "arm64",
+     "deviceId": "<VAR>",
+     "deviceName": "xctp-vision",
+     "modelName": "Apple Vision Pro",
+     "osBuildNumber": "24N120",
+     "osVersion": "27.2",
+     "platform": "visionOS Simulator"
+    },
+    "testPlanConfiguration": {
+     "configurationId": "1",
+     "configurationName": "Test Scheme Action"
+    }
+   },
+   {
+    "activities": [],
+    "arguments": [
+     {
+      "value": "\"x\""
+     },
+     {
+      "value": "10"
      }
     ],
     "device": {

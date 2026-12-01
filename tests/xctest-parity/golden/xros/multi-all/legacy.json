@@ -206,143 +206,6 @@
             "activitySummaries": {
              "_t": "Array"
             },
-            "documentation": [
-             {
-              "_t": "TestDocumentation",
-              "content": "// the same test names in two suites of this target and a nested one: Xcode tells them apart by their suite path",
-              "format": "plain"
-             },
-             {
-              "_t": "TestDocumentation",
-              "content": "// (First/same(), Second/same(), Second/Inner/same()); Second's check() fails on purpose, First's passes",
-              "format": "plain"
-             }
-            ],
-            "duration": "<T>",
-            "expectedFailures": {
-             "_t": "Array"
-            },
-            "failureSummaries": {
-             "_t": "Array"
-            },
-            "identifier": "First",
-            "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First",
-            "name": "First",
-            "subtests": [
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "First/same()",
-              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/same()",
-              "name": "same()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "First/same()",
-                "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/same()",
-                "name": "same()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": {
-                 "_t": "Array"
-                },
-                "testStatus": "Success",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Success"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "First/check()",
-              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/check()",
-              "name": "check()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "First/check()",
-                "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/check()",
-                "name": "check()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": {
-                 "_t": "Array"
-                },
-                "testStatus": "Success",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Success"
-             }
-            ],
-            "tags": {
-             "_t": "Array"
-            },
-            "trackedIssues": {
-             "_t": "Array"
-            },
-            "warningSummaries": {
-             "_t": "Array"
-            }
-           },
-           {
-            "_t": "ActionTestSummaryGroup",
-            "activitySummaries": {
-             "_t": "Array"
-            },
             "documentation": {
              "_t": "Array"
             },
@@ -560,6 +423,55 @@
               "_t": "ActionTestMetadata",
               "activitySummariesCount": "0",
               "duration": "<T>",
+              "failureSummariesCount": "0",
+              "identifier": "Second/same()",
+              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/same()",
+              "name": "same()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "Second/same()",
+                "identifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/same()",
+                "name": "same()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Success",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
               "failureSummariesCount": "1",
               "identifier": "Second/check()",
               "identifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/check()",
@@ -642,7 +554,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4330627643",
+                     "addressString": "4332479035",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "GammaTests",
@@ -686,55 +598,6 @@
                "_ref": "ActionTestSummary"
               },
               "testStatus": "Failure"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "Second/same()",
-              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/same()",
-              "name": "same()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": {
-                 "_t": "Array"
-                },
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "Second/same()",
-                "identifierURL": "test://com.apple.xcode/Multi/GammaTests/Second/same()",
-                "name": "same()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": {
-                 "_t": "Array"
-                },
-                "testStatus": "Success",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Success"
              }
             ],
             "tags": {
@@ -954,7 +817,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4330654803",
+                     "addressString": "4332506195",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "GammaTests",
@@ -1111,7 +974,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4330650935",
+                     "addressString": "4332502327",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "GammaTests",
@@ -1294,7 +1157,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4330642731",
+                     "addressString": "4332494123",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "GammaTests",
@@ -1485,7 +1348,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4330646847",
+                     "addressString": "4332498239",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "GammaTests",
@@ -1540,6 +1403,192 @@
             "warningSummaries": {
              "_t": "Array"
             }
+           },
+           {
+            "_t": "ActionTestSummaryGroup",
+            "activitySummaries": {
+             "_t": "Array"
+            },
+            "documentation": [
+             {
+              "_t": "TestDocumentation",
+              "content": "// the same test names in two suites of this target and a nested one: Xcode tells them apart by their suite path",
+              "format": "plain"
+             },
+             {
+              "_t": "TestDocumentation",
+              "content": "// (First/same(), Second/same(), Second/Inner/same()); Second's check() fails on purpose, First's passes",
+              "format": "plain"
+             }
+            ],
+            "duration": "<T>",
+            "expectedFailures": {
+             "_t": "Array"
+            },
+            "failureSummaries": {
+             "_t": "Array"
+            },
+            "identifier": "First",
+            "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First",
+            "name": "First",
+            "subtests": [
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "0",
+              "identifier": "First/check()",
+              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/check()",
+              "name": "check()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "First/check()",
+                "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/check()",
+                "name": "check()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Success",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Success"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
+              "failureSummariesCount": "0",
+              "identifier": "First/same()",
+              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/same()",
+              "name": "same()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": {
+                 "_t": "Array"
+                },
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "First/same()",
+                "identifierURL": "test://com.apple.xcode/Multi/GammaTests/First/same()",
+                "name": "same()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Success",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Success"
+             }
+            ],
+            "tags": {
+             "_t": "Array"
+            },
+            "trackedIssues": {
+             "_t": "Array"
+            },
+            "warningSummaries": {
+             "_t": "Array"
+            }
+           },
+           {
+            "_t": "ActionTestMetadata",
+            "activitySummariesCount": "0",
+            "duration": "<T>",
+            "failureSummariesCount": "0",
+            "identifier": "shared()",
+            "identifierURL": "test://com.apple.xcode/Multi/GammaTests/shared()",
+            "name": "shared()",
+            "performanceMetricsCount": "0",
+            "summaryRef": {
+             "_object": {
+              "_t": "ActionTestSummary",
+              "activitySummaries": {
+               "_t": "Array"
+              },
+              "arguments": {
+               "_t": "Array"
+              },
+              "documentation": {
+               "_t": "Array"
+              },
+              "duration": "<T>",
+              "expectedFailures": {
+               "_t": "Array"
+              },
+              "failureSummaries": {
+               "_t": "Array"
+              },
+              "identifier": "shared()",
+              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/shared()",
+              "name": "shared()",
+              "performanceMetrics": {
+               "_t": "Array"
+              },
+              "tags": {
+               "_t": "Array"
+              },
+              "testStatus": "Success",
+              "trackedIssues": {
+               "_t": "Array"
+              },
+              "warningSummaries": {
+               "_t": "Array"
+              }
+             },
+             "_ref": "ActionTestSummary"
+            },
+            "testStatus": "Success"
            },
            {
             "_t": "ActionTestMetadata",
@@ -1710,7 +1759,7 @@
                  "callStack": [
                   {
                    "_t": "SourceCodeFrame",
-                   "addressString": "4330612715",
+                   "addressString": "4332464107",
                    "symbolInfo": {
                     "_t": "SourceCodeSymbolInfo",
                     "imageName": "GammaTests",
@@ -1790,55 +1839,6 @@
               "identifier": "gammaOnly()",
               "identifierURL": "test://com.apple.xcode/Multi/GammaTests/gammaOnly()",
               "name": "gammaOnly()",
-              "performanceMetrics": {
-               "_t": "Array"
-              },
-              "tags": {
-               "_t": "Array"
-              },
-              "testStatus": "Success",
-              "trackedIssues": {
-               "_t": "Array"
-              },
-              "warningSummaries": {
-               "_t": "Array"
-              }
-             },
-             "_ref": "ActionTestSummary"
-            },
-            "testStatus": "Success"
-           },
-           {
-            "_t": "ActionTestMetadata",
-            "activitySummariesCount": "0",
-            "duration": "<T>",
-            "failureSummariesCount": "0",
-            "identifier": "shared()",
-            "identifierURL": "test://com.apple.xcode/Multi/GammaTests/shared()",
-            "name": "shared()",
-            "performanceMetricsCount": "0",
-            "summaryRef": {
-             "_object": {
-              "_t": "ActionTestSummary",
-              "activitySummaries": {
-               "_t": "Array"
-              },
-              "arguments": {
-               "_t": "Array"
-              },
-              "documentation": {
-               "_t": "Array"
-              },
-              "duration": "<T>",
-              "expectedFailures": {
-               "_t": "Array"
-              },
-              "failureSummaries": {
-               "_t": "Array"
-              },
-              "identifier": "shared()",
-              "identifierURL": "test://com.apple.xcode/Multi/GammaTests/shared()",
-              "name": "shared()",
               "performanceMetrics": {
                "_t": "Array"
               },
@@ -1972,7 +1972,7 @@
                         "callStack": [
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4314474519",
+                          "addressString": "4399622167",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
                            "imageName": "DeltaTests",
@@ -2065,7 +2065,7 @@
                         "callStack": [
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4314475107",
+                          "addressString": "4399622755",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
                            "imageName": "DeltaTests",
@@ -2079,7 +2079,7 @@
                          },
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4314474943",
+                          "addressString": "4399622591",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
                            "imageName": "DeltaTests",
@@ -2172,7 +2172,7 @@
                        "callStack": [
                         {
                          "_t": "SourceCodeFrame",
-                         "addressString": "4314475363",
+                         "addressString": "4399623011",
                          "symbolInfo": {
                           "_t": "SourceCodeSymbolInfo",
                           "imageName": "DeltaTests",
@@ -2270,7 +2270,7 @@
                         "callStack": [
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4314476027",
+                          "addressString": "4399623675",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
                            "imageName": "DeltaTests",
@@ -2284,7 +2284,7 @@
                          },
                          {
                           "_t": "SourceCodeFrame",
-                          "addressString": "4314475859",
+                          "addressString": "4399623507",
                           "symbolInfo": {
                            "_t": "SourceCodeSymbolInfo",
                            "imageName": "DeltaTests",
@@ -2391,6 +2391,123 @@
               "_t": "ActionTestMetadata",
               "activitySummariesCount": "0",
               "duration": "<T>",
+              "failureSummariesCount": "0",
+              "identifier": "Known/thrown()",
+              "identifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/thrown()",
+              "name": "thrown()",
+              "performanceMetricsCount": "0",
+              "summaryRef": {
+               "_object": {
+                "_t": "ActionTestSummary",
+                "activitySummaries": {
+                 "_t": "Array"
+                },
+                "arguments": {
+                 "_t": "Array"
+                },
+                "documentation": {
+                 "_t": "Array"
+                },
+                "duration": "<T>",
+                "expectedFailures": [
+                 {
+                  "_t": "ActionTestExpectedFailure",
+                  "failureSummary": {
+                   "_t": "ActionTestFailureSummary",
+                   "associatedError": {
+                    "_t": "TestAssociatedError",
+                    "code": "1",
+                    "domain": "Testing.ErrorSnapshot",
+                    "userInfo": {
+                     "_t": "SortedKeyValueArray",
+                     "storage": {
+                      "_t": "Array"
+                     }
+                    }
+                   },
+                   "attachments": {
+                    "_t": "Array"
+                   },
+                   "fileName": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
+                   "isPerformanceFailure": "false",
+                   "isTopLevelFailure": "false",
+                   "issueType": "Thrown Error",
+                   "lineNumber": "29",
+                   "message": "Caught error: Oops()",
+                   "sourceCodeContext": {
+                    "_t": "SourceCodeContext",
+                    "callStack": [
+                     {
+                      "_t": "SourceCodeFrame",
+                      "addressString": "4399615687",
+                      "symbolInfo": {
+                       "_t": "SourceCodeSymbolInfo",
+                       "imageName": "DeltaTests",
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
+                        "lineNumber": "30"
+                       },
+                       "symbolName": "closure #1 in Known.thrown()"
+                      }
+                     },
+                     {
+                      "_t": "SourceCodeFrame",
+                      "addressString": "4399614255",
+                      "symbolInfo": {
+                       "_t": "SourceCodeSymbolInfo",
+                       "imageName": "DeltaTests",
+                       "location": {
+                        "_t": "SourceCodeLocation",
+                        "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
+                        "lineNumber": "29"
+                       },
+                       "symbolName": "Known.thrown()"
+                      }
+                     }
+                    ],
+                    "callStackFrames": "25",
+                    "location": {
+                     "_t": "SourceCodeLocation",
+                     "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
+                     "lineNumber": "29"
+                    }
+                   },
+                   "timestamp": "<T>",
+                   "uuid": "<UUID>"
+                  },
+                  "isTopLevelFailure": "true",
+                  "uuid": "<UUID>"
+                 }
+                ],
+                "failureSummaries": {
+                 "_t": "Array"
+                },
+                "identifier": "Known/thrown()",
+                "identifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/thrown()",
+                "name": "thrown()",
+                "performanceMetrics": {
+                 "_t": "Array"
+                },
+                "tags": {
+                 "_t": "Array"
+                },
+                "testStatus": "Expected Failure",
+                "trackedIssues": {
+                 "_t": "Array"
+                },
+                "warningSummaries": {
+                 "_t": "Array"
+                }
+               },
+               "_ref": "ActionTestSummary"
+              },
+              "testStatus": "Expected Failure"
+             },
+             {
+              "_t": "ActionTestMetadata",
+              "activitySummariesCount": "0",
+              "duration": "<T>",
               "failureSummariesCount": "1",
               "identifier": "Known/partly()",
               "identifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/partly()",
@@ -2472,7 +2589,7 @@
                     "callStack": [
                      {
                       "_t": "SourceCodeFrame",
-                      "addressString": "4314470251",
+                      "addressString": "4399617899",
                       "symbolInfo": {
                        "_t": "SourceCodeSymbolInfo",
                        "imageName": "DeltaTests",
@@ -2560,7 +2677,7 @@
                    "callStack": [
                     {
                      "_t": "SourceCodeFrame",
-                     "addressString": "4314470723",
+                     "addressString": "4399618371",
                      "symbolInfo": {
                       "_t": "SourceCodeSymbolInfo",
                       "imageName": "DeltaTests",
@@ -2604,123 +2721,6 @@
                "_ref": "ActionTestSummary"
               },
               "testStatus": "Failure"
-             },
-             {
-              "_t": "ActionTestMetadata",
-              "activitySummariesCount": "0",
-              "duration": "<T>",
-              "failureSummariesCount": "0",
-              "identifier": "Known/thrown()",
-              "identifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/thrown()",
-              "name": "thrown()",
-              "performanceMetricsCount": "0",
-              "summaryRef": {
-               "_object": {
-                "_t": "ActionTestSummary",
-                "activitySummaries": {
-                 "_t": "Array"
-                },
-                "arguments": {
-                 "_t": "Array"
-                },
-                "documentation": {
-                 "_t": "Array"
-                },
-                "duration": "<T>",
-                "expectedFailures": [
-                 {
-                  "_t": "ActionTestExpectedFailure",
-                  "failureSummary": {
-                   "_t": "ActionTestFailureSummary",
-                   "associatedError": {
-                    "_t": "TestAssociatedError",
-                    "code": "1",
-                    "domain": "Testing.ErrorSnapshot",
-                    "userInfo": {
-                     "_t": "SortedKeyValueArray",
-                     "storage": {
-                      "_t": "Array"
-                     }
-                    }
-                   },
-                   "attachments": {
-                    "_t": "Array"
-                   },
-                   "fileName": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
-                   "isPerformanceFailure": "false",
-                   "isTopLevelFailure": "false",
-                   "issueType": "Thrown Error",
-                   "lineNumber": "29",
-                   "message": "Caught error: Oops()",
-                   "sourceCodeContext": {
-                    "_t": "SourceCodeContext",
-                    "callStack": [
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4314468039",
-                      "symbolInfo": {
-                       "_t": "SourceCodeSymbolInfo",
-                       "imageName": "DeltaTests",
-                       "location": {
-                        "_t": "SourceCodeLocation",
-                        "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
-                        "lineNumber": "30"
-                       },
-                       "symbolName": "closure #1 in Known.thrown()"
-                      }
-                     },
-                     {
-                      "_t": "SourceCodeFrame",
-                      "addressString": "4314466607",
-                      "symbolInfo": {
-                       "_t": "SourceCodeSymbolInfo",
-                       "imageName": "DeltaTests",
-                       "location": {
-                        "_t": "SourceCodeLocation",
-                        "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
-                        "lineNumber": "29"
-                       },
-                       "symbolName": "Known.thrown()"
-                      }
-                     }
-                    ],
-                    "callStackFrames": "25",
-                    "location": {
-                     "_t": "SourceCodeLocation",
-                     "filePath": "<SRC>/Tests/DeltaTests/DeltaTests.swift",
-                     "lineNumber": "29"
-                    }
-                   },
-                   "timestamp": "<T>",
-                   "uuid": "<UUID>"
-                  },
-                  "isTopLevelFailure": "true",
-                  "uuid": "<UUID>"
-                 }
-                ],
-                "failureSummaries": {
-                 "_t": "Array"
-                },
-                "identifier": "Known/thrown()",
-                "identifierURL": "test://com.apple.xcode/Multi/DeltaTests/Known/thrown()",
-                "name": "thrown()",
-                "performanceMetrics": {
-                 "_t": "Array"
-                },
-                "tags": {
-                 "_t": "Array"
-                },
-                "testStatus": "Expected Failure",
-                "trackedIssues": {
-                 "_t": "Array"
-                },
-                "warningSummaries": {
-                 "_t": "Array"
-                }
-               },
-               "_ref": "ActionTestSummary"
-              },
-              "testStatus": "Expected Failure"
              }
             ],
             "tags": {
@@ -2950,7 +2950,7 @@
                   "callStack": [
                    {
                     "_t": "SourceCodeFrame",
-                    "addressString": "4314455211",
+                    "addressString": "4399602859",
                     "symbolInfo": {
                      "_t": "SourceCodeSymbolInfo",
                      "imageName": "DeltaTests",
@@ -4054,55 +4054,6 @@
             "activitySummariesCount": "0",
             "duration": "<T>",
             "failureSummariesCount": "0",
-            "identifier": "alphaOnly()",
-            "identifierURL": "test://com.apple.xcode/Multi/AlphaTests/alphaOnly()",
-            "name": "alphaOnly()",
-            "performanceMetricsCount": "0",
-            "summaryRef": {
-             "_object": {
-              "_t": "ActionTestSummary",
-              "activitySummaries": {
-               "_t": "Array"
-              },
-              "arguments": {
-               "_t": "Array"
-              },
-              "documentation": {
-               "_t": "Array"
-              },
-              "duration": "<T>",
-              "expectedFailures": {
-               "_t": "Array"
-              },
-              "failureSummaries": {
-               "_t": "Array"
-              },
-              "identifier": "alphaOnly()",
-              "identifierURL": "test://com.apple.xcode/Multi/AlphaTests/alphaOnly()",
-              "name": "alphaOnly()",
-              "performanceMetrics": {
-               "_t": "Array"
-              },
-              "tags": {
-               "_t": "Array"
-              },
-              "testStatus": "Success",
-              "trackedIssues": {
-               "_t": "Array"
-              },
-              "warningSummaries": {
-               "_t": "Array"
-              }
-             },
-             "_ref": "ActionTestSummary"
-            },
-            "testStatus": "Success"
-           },
-           {
-            "_t": "ActionTestMetadata",
-            "activitySummariesCount": "0",
-            "duration": "<T>",
-            "failureSummariesCount": "0",
             "identifier": "labelled(x:)",
             "identifierURL": "test://com.apple.xcode/Multi/AlphaTests/labelled(x:)?args=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
             "name": "labelled(x:)",
@@ -4235,6 +4186,55 @@
             "activitySummariesCount": "0",
             "duration": "<T>",
             "failureSummariesCount": "0",
+            "identifier": "alphaOnly()",
+            "identifierURL": "test://com.apple.xcode/Multi/AlphaTests/alphaOnly()",
+            "name": "alphaOnly()",
+            "performanceMetricsCount": "0",
+            "summaryRef": {
+             "_object": {
+              "_t": "ActionTestSummary",
+              "activitySummaries": {
+               "_t": "Array"
+              },
+              "arguments": {
+               "_t": "Array"
+              },
+              "documentation": {
+               "_t": "Array"
+              },
+              "duration": "<T>",
+              "expectedFailures": {
+               "_t": "Array"
+              },
+              "failureSummaries": {
+               "_t": "Array"
+              },
+              "identifier": "alphaOnly()",
+              "identifierURL": "test://com.apple.xcode/Multi/AlphaTests/alphaOnly()",
+              "name": "alphaOnly()",
+              "performanceMetrics": {
+               "_t": "Array"
+              },
+              "tags": {
+               "_t": "Array"
+              },
+              "testStatus": "Success",
+              "trackedIssues": {
+               "_t": "Array"
+              },
+              "warningSummaries": {
+               "_t": "Array"
+              }
+             },
+             "_ref": "ActionTestSummary"
+            },
+            "testStatus": "Success"
+           },
+           {
+            "_t": "ActionTestMetadata",
+            "activitySummariesCount": "0",
+            "duration": "<T>",
+            "failureSummariesCount": "0",
             "identifier": "shared()",
             "identifierURL": "test://com.apple.xcode/Multi/AlphaTests/shared()",
             "name": "shared()",
@@ -4308,18 +4308,9 @@
      "testWarningSummaries": {
       "_t": "Array"
      },
-     "warningSummaries": [
-      {
-       "_t": "IssueSummary",
-       "documentLocationInCreatingWorkspace": {
-        "_t": "DocumentLocation",
-        "concreteTypeName": "DVTTextDocumentLocation",
-        "url": "file://<SRC>/Package.swift#EndingColumnNumber=0&EndingLineNumber=0&StartingColumnNumber=0&StartingLineNumber=0&Timestamp=817754542.269719"
-       },
-       "issueType": "Warning",
-       "message": "Using sysroot for 'macOS 27.0' but targeting 'arm64-apple-xros1.0.0-simulator' [-Wincompatible-sysroot]"
-      }
-     ]
+     "warningSummaries": {
+      "_t": "Array"
+     }
     },
     "logRef": {
      "_ref": "ActivityLogSection"
@@ -4331,7 +4322,7 @@
      "testsCount": "0",
      "testsFailedCount": "0",
      "testsSkippedCount": "0",
-     "warningCount": "1"
+     "warningCount": "0"
     },
     "resultName": "build",
     "status": "succeeded"
@@ -4518,18 +4509,9 @@
   "testWarningSummaries": {
    "_t": "Array"
   },
-  "warningSummaries": [
-   {
-    "_t": "IssueSummary",
-    "documentLocationInCreatingWorkspace": {
-     "_t": "DocumentLocation",
-     "concreteTypeName": "DVTTextDocumentLocation",
-     "url": "file://<SRC>/Package.swift#EndingColumnNumber=0&EndingLineNumber=0&StartingColumnNumber=0&StartingLineNumber=0&Timestamp=817754542.269719"
-    },
-    "issueType": "Warning",
-    "message": "Using sysroot for 'macOS 27.0' but targeting 'arm64-apple-xros1.0.0-simulator' [-Wincompatible-sysroot]"
-   }
-  ]
+  "warningSummaries": {
+   "_t": "Array"
+  }
  },
  "metadataRef": {
   "_object": {
@@ -4554,6 +4536,6 @@
   "testsFailedCount": "9",
   "testsSkippedCount": "2",
   "totalCoveragePercentage": "0.9732142857142857",
-  "warningCount": "1"
+  "warningCount": "0"
  }
 }

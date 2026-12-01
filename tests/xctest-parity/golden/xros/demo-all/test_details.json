@@ -890,18 +890,39 @@
     "configurationName": "Test Scheme Action"
    }
   ],
-  "testResult": "Passed",
+  "testResult": "Failed",
   "testRuns": [
    {
     "children": [
      {
+      "children": [
+       {
+        "children": [
+         {
+          "name": "XCTestDemoUITests.testTypeName()",
+          "nodeType": "Source Code Reference",
+          "sourceLocation": {
+           "filePath": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+           "lineNumber": 43
+          }
+         }
+        ],
+        "name": "XCTAssertEqual failed: (\"Hello!\") is not equal to (\"Hello, Ada!\")",
+        "nodeType": "Test Case Run",
+        "result": "Failed",
+        "sourceLocation": {
+         "filePath": "<SRC>/XCTestDemoUITests/XCTestDemoUITests.swift",
+         "lineNumber": 43
+        }
+       }
+      ],
       "duration": "<T>",
       "durationInSeconds": "<T>",
       "name": "Test Scheme Action",
       "nodeIdentifier": "1",
       "nodeIdentifierURL": "test://com.apple.xcode/XCTestDemo/XCTestDemoUITests/XCTestDemoUITests/testTypeName",
       "nodeType": "Test Plan Configuration",
-      "result": "Passed"
+      "result": "Failed"
      }
     ],
     "details": "visionOS Simulator 27.2",
@@ -910,7 +931,7 @@
     "name": "Apple Vision Pro",
     "nodeIdentifier": "<UUID>",
     "nodeType": "Device",
-    "result": "Passed"
+    "result": "Failed"
    }
   ]
  }
