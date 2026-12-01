@@ -13,27 +13,27 @@
    ]
   },
   "demo-bft-twb": {
-   "build": 5,
+   "build": 6,
    "recent": [
-    14,
-    12,
-    33
+    45,
+    39,
+    40
    ]
   },
   "demo-bft-twb-fail": {
-   "build": 4,
+   "build": 6,
    "recent": [
-    4,
-    4,
-    4
+    8,
+    39,
+    47
    ]
   },
   "demo-build-fail": {
-   "build": 5,
+   "build": 6,
    "recent": [
     5,
-    6,
-    6
+    8,
+    8
    ]
   },
   "demo-coverage": {
@@ -163,11 +163,11 @@
    ]
   },
   "demo-test-build": {
-   "build": 6,
+   "build": 5,
    "recent": [
-    14,
-    13,
-    34
+    45,
+    35,
+    44
    ]
   },
   "demo-ui": {
@@ -186,23 +186,23 @@
   },
   "multi-all": {
    "recent": [
-    14,
     13,
-    34
+    34,
+    41
    ]
   },
   "multi-sel-swt": {
    "recent": [
     11,
-    11,
-    32
+    32,
+    43
    ]
   },
   "multi-swt": {
    "recent": [
-    9,
     31,
-    19
+    19,
+    43
    ]
   },
   "probe-crash": {

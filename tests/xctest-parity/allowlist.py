@@ -86,6 +86,15 @@ ENTRIES = [
          apple=r"^<missing>$",
          reason="the simulated-entitlement tasks of the test bundles (see build-entitlements)",
          doc="gives every simulator target an `application-identifier`"),
+    dict(id="build-console-entitlements-fmt", artifact="file:fmt-*", field=r"^line \d+$", apple=r"^$",
+         ours=r"^(\[[^\]]+\] Write Auxiliary File Entitlements-Simulated\.plist(\n|$))+$",
+         reason="a CI formatter's line for each extra simulated-entitlement task (see build-entitlements)",
+         doc="gives every simulator target an `application-identifier`"),
+    dict(id="build-failed-timing-fmt", scenarios="demo-b*-fail", artifact="file:fmt-*", field=r"^line \d+$",
+         apple=r"^((\[[^\]]+\] [^\n]*|Signing [^\n]*\(in target [^\n]*\))(\n|$))*$",
+         ours=r"^((\[[^\]]+\] [^\n]*|Signing [^\n]*\(in target [^\n]*\))(\n|$))*$",
+         reason="a CI formatter's lines for the tasks a failed build ran before it stopped (see build-failed-timing)",
+         doc="so which other tasks finished first is timing"),
     dict(id="build-failed-timing", scenarios="demo-b*-fail", artifact="log_build",
          field=r"^subsections\[.+$",
          reason="a failed build stops at its first failure: which independent tasks finished before it is timing (the "
@@ -117,15 +126,6 @@ ENTRIES = [
          apple=r'^"', ours=r'^"',
          reason="each section's command is the one Swift Build on Linux ran (see build-console-commands)",
          doc="each task's command lines are the ones Swift Build on Linux ran"),
-    dict(id="build-log-tool-output", artifact="log_build", field=r"\.commandInvocationDetails\.emittedOutput$",
-         ours=r'^""$', apple=r"appintentsmetadataprocessor|appintentsnltrainingprocessor|replacing existing signature",
-         reason="what Apple's App Intents processors and codesign print on a Mac: sweetpad's Linux tools stand in for them "
-                "and print nothing",
-         doc="tools that print to the console on a Mac print nothing here"),
-    dict(id="build-console-tool-output", artifact="build_tasks", field=r"\.output$", ours=r'^""$',
-         apple=r"appintentsmetadataprocessor|appintentsnltrainingprocessor|replacing existing signature",
-         reason="what Apple's App Intents processors and codesign print on a Mac (see build-log-tool-output)",
-         doc="tools that print to the console on a Mac print nothing here"),
     dict(id="launch-env-x86sim", artifact="log_action",
          field=r"\.commandInvocationDetails\.commandDetails\.env\.(DYLD_INSERT_LIBRARIES|DYLD_FRAMEWORK_PATH|DYLD_LIBRARY_PATH|"
                r"__XPC_DYLD_FRAMEWORK_PATH|__XPC_DYLD_LIBRARY_PATH|XCTestBundlePath|XCTestConfigurationFilePath|"

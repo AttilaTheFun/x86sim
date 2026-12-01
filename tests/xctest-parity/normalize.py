@@ -231,7 +231,7 @@ TASK_HEAD = re.compile(r"^(?!(?:Command|Build|Writing|Result|Test|Testing|Failin
                        r"GatherProvisioningInputs|ExecuteExternalTool|ReadFileContents)\b)[A-Z][A-Za-z]+(?:\\ [A-Za-z]+)* \S")
 EXTERNAL_TOOL = re.compile(r"^ExecuteExternalTool ")
 # what ends a run of task blocks: xcodebuild's own steps and verdicts after the build
-STEP_HEAD = re.compile(r"^(\*\* |Testing failed:|Test session results|Testing started|Writing result bundle|"
+STEP_HEAD = re.compile(r"^(\*\* |Testing failed:|Test session results|Testing started|Writing result bundle|Result bundle written|"
                        r"Test Suite |Test Case |Build description |The following build commands failed:|"
                        r"<DATE> xcodebuild\[|\d{4}-\d\d-\d\d \d)")
 
@@ -280,7 +280,11 @@ def split_build_tasks(ls):
         while i < len(ls) and head(i):
             only_tools = only_tools and bool(EXTERNAL_TOOL.match(ls[i]))
             j = i + 1
-            while j < len(ls) and not (ls[j] == "" and boundary(j + 1)) and not (ls[j] != "" and boundary(j)):
+            def next_text(k):   # (blank lines before a step: the step's, not the task's)
+                while k < len(ls) and ls[k] == "":
+                    k += 1
+                return k
+            while j < len(ls) and not (ls[j] == "" and boundary(next_text(j))) and not (ls[j] != "" and boundary(j)):
                 j += 1
             body = ls[i + 1:j]
             n, k = 1, ls[i]

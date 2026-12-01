@@ -297,7 +297,7 @@
  },
  "PruneExplicitPrecompiledModules <DD>/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules": {
   "commands": "",
-  "output": "\n\nResult bundle written to path:\n\t<W>/R.xcresult"
+  "output": ""
  },
  "PruneExplicitPrecompiledModules <DD>/SDKExplicitPrecompiledModules": {
   "commands": "",

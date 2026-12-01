@@ -31,6 +31,10 @@ CreateBuildDescription
 Build description signature: <HASH>
 Build description path: <DD>/Build/Intermediates.noindex/XCBuildData/<HASH>.xcbuilddata
 <build tasks>
+
+Result bundle written to path:
+	<W>/R.xcresult
+
 ** TEST BUILD SUCCEEDED **
 
 Test Suite 'All tests' started at <DATE>.
