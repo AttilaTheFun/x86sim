@@ -128,6 +128,25 @@ def die(msg, code=2):
     sys.exit(code)
 
 
+class Unmarked:
+    """A test process's output without XCTest's IDE marks: in an IDE session XCTest prints XCTestOutputBarrier around
+    its lines for the IDE to order output and events; Xcode takes them out, its console and the result bundle have none"""
+    MARK = b"XCTestOutputBarrier"
+
+    def __init__(self, f):
+        self.f, self.keep = f, b""
+
+    def write(self, b):
+        d = (self.keep + b).replace(self.MARK, b"")
+        k = next((n for n in range(min(len(self.MARK) - 1, len(d)), 0, -1) if self.MARK.startswith(d[-n:])), 0)
+        self.keep = d[len(d) - k:] if k else b""
+        self.f.write(d[:len(d) - k])
+
+    def finish(self):
+        self.f.write(self.keep)
+        self.keep = b""
+
+
 def dv(p):
     """A Linux path as processes in the device see it."""
     return DV + os.path.realpath(p)
@@ -3062,11 +3081,13 @@ class Runner:
                 alive = lambda: self.simctl.pidof(bid) is not None   # noqa: E731
                 time.sleep(1)
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
-            with open(log, "wb") as raw:
+            with open(log, "wb") as f:
+                raw = Unmarked(f)
                 how = self.wait(parser, outf, self.a["timeout"], alive, raw, label, events=swt_events,
                                 kill=(lambda: (self.spindump(pid, spin), self.simctl.request("kill", pid=pid)))
                                 if pid and pid > 0 else None,
                                 locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
+                raw.finish()
             swt_read = True
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
             parser.issue_stacks(swt_issues, os.path.join(self.out, stem + ".issues.jsonl"), self.root)
