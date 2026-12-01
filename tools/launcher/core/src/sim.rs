@@ -333,9 +333,14 @@ pub fn booted_device() -> Option<PathBuf> {
 
 /// Boots a device in its own prefix / state dir / ring (crate::instance); the default device keeps the default dirs
 pub fn start(device: &Path) -> Result<u32> {
+    start_wait(device, 0)
+}
+
+/// `start`, waiting up to `wait_s` for room at a host limit (crate::limits)
+pub fn start_wait(device: &Path, wait_s: u64) -> Result<u32> {
     let inst = crate::instance::load(device);
     let others = crate::instance::Monitor::default().poll(&crate::instance::list());
-    crate::instance::start(&inst, &others)
+    crate::instance::start_wait(&inst, &others, wait_s)
 }
 
 pub fn stop(device: &Path) -> Result<()> {

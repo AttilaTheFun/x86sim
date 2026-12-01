@@ -160,8 +160,8 @@ then start only from Start / Update).
    `A64_DROP`, and runs `cli/libexec/mksimdevice.py`;
 3. stops this prefix's previous container (its own processes only, found by exact checks), then starts
    `linux/mdnsd/mdnsresponder.py`, `cli/libexec/jetsam.py` and `cli/libexec/simaudio.py`;
-4. runs `cli/libexec/arm64/boot-inner.sh` inside the systemd scope of `cli/libexec/limited.sh` (IO cap and memory cap
-   `X86SIM_MEM_MAX`; without a systemd user manager, uncapped and outside any scope), which moves this phone's Darling processes into the scope and runs `darling shell` with
+4. runs `cli/libexec/arm64/boot-inner.sh` inside the systemd scope of `cli/libexec/limited.sh` (IO cap, memory cap
+   `X86SIM_MEM_MAX`, CPU cap `X86SIM_CPU_QUOTA`, under `x86sim.slice`: docs/LIMITS.md; without a systemd user manager, uncapped and outside any scope), which moves this phone's Darling processes into the scope and runs `darling shell` with
    `host/simhost/simhost`, which execs the runtime's `launchd_sim` with the device's environment.
 
 Darling's own macOS launchd jobs that the simulator never needs at load start on demand (usernoted, the macOS

@@ -62,7 +62,7 @@ pub fn Devices() -> Element {
     let control = h.control();
     let owner = h.owner();
     let mut pref = use_signal(load_pref);
-    let mut cursor = use_signal(|| None::<String>);
+    let cursor = use_signal(|| None::<String>);
     let mut set = move |f: &dyn Fn(&mut Pref)| {
         let mut p = pref.write();
         f(&mut p);
@@ -153,6 +153,7 @@ pub fn Devices() -> Element {
     rsx! {
         Page { wide: true,
             PageHeader { title: "Devices", sub,
+                if h.control() { crate::pages::limits::LimitsBadge {} }
                 if owner {
                     Tip { text: "Add an iPhone, iPad, Apple TV, Apple Watch or Vision Pro (n)", side: "bottom",
                         button { class: "btn", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" }

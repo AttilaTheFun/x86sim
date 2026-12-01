@@ -75,6 +75,7 @@ pub fn SidePanels(phone: Option<Phone>) -> Element {
         if control && platform != "watchos" { Fold { id: "web", title: "Web Inspector", WebPanel {} } }
         Fold { id: "perf", title: "Performance", Perf {} }
         if control { Simulate { phone: phone.clone() } }
+        if control { crate::pages::limits::DeviceLimits {} }
         if h.owner() { Advanced { phone: phone.clone() } }
         Fold { id: "av", title: "Sound and stream", SoundStream {} }
         if control { Fold { id: "keys", title: "Keyboard and mouse", Keys { platform: platform.clone() } } }

@@ -8,7 +8,7 @@
 // X86SIM_SERVE: the x86sim-serve binary (default: tools/launcher/target/release, then $CARGO_TARGET_DIR/release);
 // X86SIM_BROWSER: Chrome / Chromium; X86SIM_TEST_TMP: where the private dirs go (default: the system's temp dir).
 import { spawn } from "node:child_process";
-import { mkdtempSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { mkdtempSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -22,6 +22,8 @@ if (!browser) { console.error("hub-web: no Chrome / Chromium (X86SIM_BROWSER)");
 
 const T = mkdtempSync(join(process.env.X86SIM_TEST_TMP || tmpdir(), "x86sim-hubweb-"));
 for (const d of ["root/var", "root/runtimes", "rt", "cfg", "state", "scratch", "chrome"]) mkdirSync(join(T, d), { recursive: true });
+// the repo's scripts (the host limits run cli/libexec/limits.py from the root)
+symlinkSync(join(X, "cli"), join(T, "root/cli"));
 const port = 7450 + Math.floor(Math.random() * 40);
 const procs = [];
 let failed = 0, passed = 0;
@@ -95,6 +97,7 @@ await cdp("Runtime.enable"); await cdp("Log.enable"); await cdp("Page.enable");
 await cdp("Page.navigate", { url: base + "/" });
 ok(await waitFor("document.body.innerText.includes('No devices')"), "Devices: renders (no devices)");
 ok(await waitFor("document.body.innerText.includes('Add device')"), "Devices: Add device for the owner");
+ok(await waitFor("!!document.querySelector('a.badge[href=\"#/settings\"]') && /\\d · [\\d.]+ GB · load/.test(document.querySelector('a.badge[href=\"#/settings\"]').innerText)"), "Devices: the limits badge (running · free memory · load)");
 await shot("devices");
 for (const [n, word, title] of [["2", "Versions", "No version yet"], ["3", "Pre-translate", "No version yet"], ["4", "Settings", "Apple Account"], ["5", "Setup", "This computer"], ["6", "Develop", "Develop"], ["1", "Devices", "No devices"]]) {
   await ev("document.activeElement && document.activeElement.blur()");
@@ -116,6 +119,12 @@ await ev("[...document.querySelectorAll('button')].find(b => b.textContent === '
 ok(await waitFor("document.documentElement.classList.contains('dark')"), "Settings › Appearance › Dark: the page turns dark");
 const saved = await (await fetch(base + "/api/hub/settings", { headers: h })).json();
 ok(saved.hub.appearance === "dark", "…and the setting is saved on the server");
+ok(await waitFor("document.body.innerText.includes('Devices at once')"), "Settings › Limits: the host-wide limits");
+await ev(`(() => { const i = document.querySelector('input[aria-label="Devices at once"]'); i.value = "4"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+await sleep(200);
+await ev("[...document.querySelectorAll('button')].find(b => b.textContent === 'Save' && b.closest('section') && b.closest('section').innerText.includes('Devices at once')).click()");
+ok(await waitFor("document.body.innerText.includes('Limits saved')"), "…saved");
+ok(/^X86SIM_MAX_DEVICES=4$/m.test(readFileSync(join(T, "cfg/x86sim/limits.env"), "utf8")), "…into limits.env");
 ok(await ev("!!document.querySelector('input[type=password][autocomplete=current-password]')"), "Apple Account: a password field (this machine's browser)");
 await ev("[...document.querySelectorAll('button')].find(b => b.textContent === 'Light').click()");
 ok(await waitFor("!document.documentElement.classList.contains('dark')"), "…and back to Light");

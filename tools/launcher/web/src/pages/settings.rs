@@ -88,6 +88,7 @@ pub fn Settings() -> Element {
                 if phase == "downloading" { div { class: "px-4 pb-3", Bar { value: u["progress"].as_f64() } } }
                 if let Some(e) = u["error"].as_str() { div { class: "px-4 pb-3", ErrorLine { text: e.to_string() } } }
             }
+            crate::pages::limits::LimitsSection {}
             Section { title: "This computer",
                 FormRow { label: "GPU helpers", tip: "Metal on Vulkan (mtlvk); one may serve several devices",
                     span { class: "text-sm text-muted-foreground", if gpu > 0 { "{gpu} running" } else { "None running" } }

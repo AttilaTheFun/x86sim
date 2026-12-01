@@ -159,7 +159,7 @@ else the configured one. Erase, clone and keychain reset need it.
 
 | Group | Tools |
 |---|---|
-| Devices | `phones_list` (`sim_status` is the same), `sim_devices`, `sim_add_device`, `sim_delete`, `sim_start`, `sim_stop`, `sim_restart`, `runtime_delete`, `aot_status` |
+| Devices | `phones_list` (`sim_status` is the same), `sim_devices`, `sim_add_device`, `sim_delete`, `sim_start`, `sim_stop`, `sim_restart`, `sim_limits` (host limits and a device's caps, docs/LIMITS.md), `runtime_delete`, `aot_status` |
 | Feature sets | `features_list`, `feature_get`, `feature_set`, `features_preset` |
 | Apps | `app_install` (simulator or device builds), `app_uninstall`, `app_launch` (with `args` and `env`), `app_terminate`, `app_list`, `app_state`, `app_logs` |
 | Tests | `xctest_run` (XCTest / XCUITest: an `.xctestrun` or bundles; per-test results, see [Tests](TESTING.md#tests-xctest-xcuitest)) |

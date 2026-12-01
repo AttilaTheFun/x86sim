@@ -2,6 +2,7 @@ pub mod aot;
 pub mod develop;
 pub mod devices;
 pub mod dialogs;
+pub mod limits;
 pub mod pools;
 pub mod settings;
 pub mod setup;

@@ -149,7 +149,7 @@ pub fn PhoneView(id: String) -> Element {
         ax: Signal::new(panels::AxLayer::default()),
         ax_pick: Signal::new(None),
     });
-    let View { mut engine, mut hello, mut state, mut stats, mut sound, mut mic, mut rec, .. } = view;
+    let View { mut engine, hello, state, stats, sound, mic, rec, .. } = view;
     let pair_slot: Rc<RefCell<JsValue>> = use_hook(|| Rc::new(RefCell::new(JsValue::NULL)));
     let mut pointer = use_signal(|| false);
     let mut paste = use_signal(|| false);
@@ -433,6 +433,5 @@ fn window_engine() -> Option<JsValue> {
     js_sys::Reflect::get(&api::window(), &"__x86simEngine".into()).ok().filter(|v| !v.is_undefined() && !v.is_null())
 }
 
-pub use panels::AxLayer;
 #[allow(unused_imports)]
 use fmt as _fmt;

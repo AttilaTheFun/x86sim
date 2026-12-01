@@ -1,7 +1,6 @@
 //! The server's API (share/server.rs, share/hub/mod.rs): a token from the link (`?t=`, kept for this tab and moved into
 //! the server's cookie), the X-X86sim header on every request (a page elsewhere can't post here without a preflight).
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -118,11 +117,6 @@ pub async fn get<T: DeserializeOwned>(path: &str) -> Result<T, ApiError> {
 
 pub async fn post(path: &str, body: Value) -> Result<Value, ApiError> {
     request(path, Some(&body)).await
-}
-
-pub async fn post_as<T: DeserializeOwned>(path: &str, body: Value) -> Result<T, ApiError> {
-    let v = request(path, Some(&body)).await?;
-    serde_json::from_value(v).map_err(|e| ApiError { status: 0, message: format!("{path}: {e}") })
 }
 
 /// A file to a device (an app to install): the body is the file, its name in the query; `progress` gets 0–1

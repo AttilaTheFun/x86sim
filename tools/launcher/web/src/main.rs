@@ -1,6 +1,9 @@
 //! x86Sim hub: the page x86sim-serve serves, x86Sim's only GUI (Dioxus, compiled to WebAssembly). A sidebar of pages
 //! (Devices, Versions, Pre-translate, Settings, Setup, Develop) for the server's owner, a device's page for everyone a
 //! link lets in. Keys: 1–6 the pages, n a new device, ? the list of keys. The device screen itself is engine.js.
+// rsx! props need `prop: (if … { rsx!{…} } else { rsx!{} })` to parse; rustc calls the parentheses unnecessary
+#![allow(unused_parens)]
+
 mod api;
 mod fmt;
 mod icons;

@@ -299,6 +299,13 @@ fn run() -> Result<()> {
         "sim" => {
             let dev = cfg.device.clone().ok_or_else(|| anyhow::anyhow!("no device (--device DIR)"))?;
             let sub = if args.is_empty() { "status".to_string() } else { args.remove(0) };
+            // start --wait S: at a host limit (core limits.rs) wait up to S seconds for room (default: refused at once)
+            let mut wait_s = 0;
+            if let Some(i) = args.iter().position(|a| a == "--wait") {
+                args.remove(i);
+                anyhow::ensure!(i < args.len(), "--wait SECONDS");
+                wait_s = args.remove(i).parse().map_err(|_| anyhow::anyhow!("--wait SECONDS"))?;
+            }
             // `sim stop var/device-a64-ram3` used to ignore the path and stop the --device default (the main phone)
             if matches!(sub.as_str(), "start" | "stop" | "restart") && !args.is_empty() {
                 bail!("sim {sub}: unexpected argument {:?} (the device is --device DIR)", args[0]);
@@ -317,14 +324,14 @@ fn run() -> Result<()> {
                         }
                     }
                 }
-                "start" => println!("booting (pid {})", sim::start(&dev)?),
+                "start" => println!("booting (pid {})", sim::start_wait(&dev, wait_s)?),
                 "stop" => {
                     sim::stop(&dev)?;
                     println!("stopped");
                 }
                 "restart" => println!("restarting (pid {})", sim::restart(&dev)?),
                 "show" => sim::show()?,
-                _ => bail!("sim status|start|stop|restart|show"),
+                _ => bail!("sim status|start [--wait S]|stop|restart|show"),
             }
         }
         // an installed OS version: what deleting it frees, then the delete (x86sim runtime delete; core rtdelete.rs)

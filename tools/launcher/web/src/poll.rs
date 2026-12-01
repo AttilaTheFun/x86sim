@@ -4,7 +4,6 @@ use serde::de::DeserializeOwned;
 
 pub struct Poll<T: 'static> {
     pub data: Signal<Option<T>>,
-    pub error: Signal<Option<String>>,
     kick: Signal<u64>,
 }
 
@@ -31,7 +30,6 @@ impl<T: Clone + 'static> Poll<T> {
 
 pub fn use_poll<T: DeserializeOwned + PartialEq + Clone + 'static>(path: impl Fn() -> Option<String> + 'static, ms: u32) -> Poll<T> {
     let mut data = use_signal(|| None::<T>);
-    let mut error = use_signal(|| None::<String>);
     let kick = use_signal(|| 0u64);
     let path = use_hook(move || std::rc::Rc::new(path));
     use_future(move || {
@@ -52,16 +50,11 @@ pub fn use_poll<T: DeserializeOwned + PartialEq + Clone + 'static>(path: impl Fn
                     last_kick = *kick.peek();
                     waited = 0;
                     if let Some(p) = p {
-                        match crate::api::get::<T>(&p).await {
-                            Ok(v) => {
-                                if data.peek().as_ref() != Some(&v) {
-                                    data.set(Some(v));
-                                }
-                                if error.peek().is_some() {
-                                    error.set(None);
-                                }
+                        // a failed read keeps the last answer (the next tick tries again)
+                        if let Ok(v) = crate::api::get::<T>(&p).await {
+                            if data.peek().as_ref() != Some(&v) {
+                                data.set(Some(v));
                             }
-                            Err(e) => error.set(Some(e.message)),
                         }
                     }
                 }
@@ -70,5 +63,5 @@ pub fn use_poll<T: DeserializeOwned + PartialEq + Clone + 'static>(path: impl Fn
             }
         }
     });
-    Poll { data, error, kick }
+    Poll { data, kick }
 }

@@ -39,7 +39,7 @@ fn AddDevice(onclose: EventHandler<()>) -> Element {
     let h = hub();
     let models = crate::poll::use_poll::<Vec<Value>>(|| Some("/api/hub/models".into()), 3000);
     let mut model = use_signal(String::new);
-    let mut rt = use_signal(String::new);
+    let rt = use_signal(String::new);
     let mut name = use_signal(String::new);
     let mut busy = use_signal(|| false);
     let list = models.get().unwrap_or_default();

@@ -777,6 +777,45 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             st["view_token"] = Value::Null;
             json_resp(&mut s, 200, &json!({"server": st, "streams": streams, "available": tunnel::available()}))
         }
+        // the host limits (crate::limits): their use for control links; the settings file, and changing it, the owner's
+        ("GET", ["api", "limits"]) if control => match crate::limits::status() {
+            Ok(st) => {
+                let defaults: serde_json::Map<String, Value> = crate::limits::GLOBAL.iter().map(|(k, d, t)| (k.to_string(), json!({"default": d, "tip": t}))).collect();
+                json_resp(&mut s, 200, &json!({"status": st, "config": if owner { Some(crate::limits::load_config()) } else { None }, "settings": defaults, "owner": owner}))
+            }
+            Err(e) => json_resp(&mut s, 500, &json!({"error": format!("{e:#}")})),
+        },
+        ("POST", ["api", "limits"]) if owner => {
+            let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
+            let ch: std::collections::BTreeMap<String, Option<String>> = b.as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.as_str().map(|v| v.trim().to_string()))).collect();
+            match crate::limits::save_config(&ch).and_then(|_| crate::limits::status()) {
+                Ok(st) => json_resp(&mut s, 200, &json!({"status": st, "config": crate::limits::load_config()})),
+                Err(e) => json_resp(&mut s, 400, &json!({"error": format!("{e:#}")})),
+            }
+        }
+        // a device's own caps (its launcher.json; "" = the host-wide default): read by control links, set by the owner
+        ("GET", ["api", "phones", id, "limits"]) if control && srv.visible(&g, id) => {
+            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            json_resp(&mut s, 200, &device_limits(&inst, owner))
+        }
+        ("POST", ["api", "phones", id, "limits"]) if owner => {
+            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
+            let mut set = instance::load_settings(&inst.dir);
+            for (k, f) in [("mem_max", &mut set.mem_max), ("cpu_quota", &mut set.cpu_quota), ("cpu_weight", &mut set.cpu_weight), ("io_max", &mut set.io_max), ("io_iops", &mut set.io_iops)] {
+                if let Some(v) = b[k].as_str() {
+                    let v = v.trim();
+                    if !crate::limits::valid_value(v) {
+                        return json_resp(&mut s, 400, &json!({"error": format!("{k}: {v:?} is not a size, number or percentage")}));
+                    }
+                    *f = v.to_string();
+                }
+            }
+            match instance::save_settings(&inst.dir, &set) {
+                Ok(()) => json_resp(&mut s, 200, &device_limits(&inst, owner)),
+                Err(e) => json_resp(&mut s, 500, &json!({"error": format!("{e:#}")})),
+            }
+        }
         ("GET", ["api", "phones", id, what]) if srv.visible(&g, id) => {
             let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
             match *what {
@@ -1052,6 +1091,16 @@ fn pair_action(inst: &Instance, act: &str, b: &Value) -> anyhow::Result<Value> {
     let mut out = out;
     out["restarting"] = json!(if b["apply"].as_bool() != Some(false) { pending } else { vec![] });
     Ok(out)
+}
+
+/// A device's own caps and the host-wide defaults they fall back to
+fn device_limits(inst: &instance::Instance, owner: bool) -> Value {
+    let set = instance::load_settings(&inst.dir);
+    let cfg = crate::limits::load_config();
+    let dflt = |k: &str| cfg.get(k).cloned().or_else(|| crate::limits::GLOBAL.iter().find(|g| g.0 == k).map(|g| g.1.to_string())).unwrap_or_default();
+    json!({"mem_max": set.mem_max, "cpu_quota": set.cpu_quota, "cpu_weight": set.cpu_weight, "io_max": set.io_max, "io_iops": set.io_iops,
+           "defaults": {"mem_max": dflt("X86SIM_MEM_MAX"), "cpu_quota": dflt("X86SIM_CPU_QUOTA"), "cpu_weight": dflt("X86SIM_CPU_WEIGHT"), "io_max": dflt("X86SIM_IO_MAX"), "io_iops": "4000"},
+           "owner": owner})
 }
 
 /// One viewer's socket: video out (from the shared stream), input in (control role only), phone state changes out
