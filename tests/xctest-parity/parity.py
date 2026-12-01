@@ -173,7 +173,8 @@ def destination(plat, lane="", side="apple"):
 # of its last runs, the build part apart from the test part; what was never measured gets the defaults
 DURATIONS = os.path.join(HERE, "durations.json")
 BOOT = 300          # a phone's start to its home screen (stand-in: the phone off before a build); measured ~40-120 s
-TEST_FLOOR, BUILD_FLOOR = 120, 180
+TEST_FLOOR, BUILD_FLOOR = 300, 300   # (a loaded host runs 2-4x slower; the stall check catches a real hang)
+LIMIT_FLOOR = 600
 TEST_DEFAULT, BUILD_DEFAULT = 900, 1800
 
 
@@ -191,7 +192,7 @@ def budgets(plat, s, builds, boots):
     build = d.get("build") or 0
     test = max(TEST_FLOOR, 3 * (total - build)) if total else TEST_DEFAULT
     bud = (max(BUILD_FLOOR, 3 * build) if build else BUILD_DEFAULT if total is None else 0) if builds else 0
-    return s["timeout"] or int(test + bud + (BOOT if boots else 0)), int(test)
+    return s["timeout"] or max(LIMIT_FLOOR, int(test + bud + (BOOT if boots else 0))), int(test)
 
 
 def record_durations(plat, works):

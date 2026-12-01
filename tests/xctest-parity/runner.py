@@ -54,6 +54,7 @@ def run_build(b):
 
 STALL = 90          # no progress at all for this long ends a run (a scenario may set its own: S(stall=))
 BOOTING = 300       # ... while the stand-in boots the phone (its "booting <phone>" line last)
+LAUNCHING = 240     # ... after a test target's end ("Executed N tests"): the next target's process is launched
 WRITING = 300       # ... after the bundle's path, while the result bundle is written (a failed run's diagnostics are
                     # gathered in memory for up to 120 s: simctl diagnose's files, the device's logs)
 POLL = 5
@@ -112,7 +113,8 @@ def watch(p, w, limit, stall, t0):
             continue
         line = last_line(w)
         quiet = BOOTING if re.search(r"\bbooting \S", line) else \
-            max(stall, WRITING) if re.search(r"\.xcresult/?$|^Test session results", line) else stall
+            max(stall, WRITING) if re.search(r"\.xcresult/?$|^Test session results", line) else \
+            max(stall, LAUNCHING) if re.search(r"^\s*Executed \d+ tests?,", line) else stall
         if now - since > quiet:
             return "stalled %d s at: %s" % (now - since, line[:200])
 
