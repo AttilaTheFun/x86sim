@@ -363,6 +363,9 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # looks up in every app. Without the job the lookup failed ("unable to create XPCSession for service
 # com.apple.uiintelligencesupport.agent ... No such process" in every app's and hosted test's stderr), where Apple's
 # 27.2 simulator has it loaded and not running (xcodebuild test of XCTestDemo, 2026-11-28). It does not start at boot.
+# tvOS, watchOS and visionOS too (their runtimes have the same job and service): without it the line was in every
+# app's, UI test runner's and hosted test's output there, where Apple's 27.2 simulators print nothing
+# (tests/xctest-parity, 2026-11-30).
 # akd (iOS, on demand: AuthKit's com.apple.ak.* Mach services): Sign in with Apple. ASAuthorizationAppleIDProvider's
 # request asks it (com.apple.ak.authorizationservices.xpc); without it the request failed at once with
 # ASAuthorizationError 1000 ("Connection init failed at lookup with error 3"), where Apple's 27.2 simulator shows its
@@ -466,7 +469,8 @@ TV_UI="com.apple.installcoordinationd com.apple.backboardd com.apple.Pineboard c
 	com.apple.voiced com.apple.accessibility.axassetsd com.apple.geod com.apple.mediaremoted
 	com.apple.GameController.gamecontrollerd com.apple.assetsd
 	com.apple.ctkd com.apple.syncdefaultsd com.apple.accountsd com.apple.amsaccountsd com.apple.devicecheckd com.apple.gamed
-	com.apple.linkd com.apple.backgroundassets.user com.apple.videosubscriptionsd com.apple.managedconfiguration.profiled com.apple.akd"
+	com.apple.linkd com.apple.backgroundassets.user com.apple.videosubscriptionsd com.apple.managedconfiguration.profiled com.apple.akd
+	com.apple.intelligencecontextd"
 TV_UI_SLIM="com.apple.backboardd com.apple.Pineboard com.apple.TextInput.kbd com.apple.FileCoordination"
 # corespotlightd (watchOS, on demand, sdkcov P7): the watch's Spotlight index (com.apple.spotlight.IndexAgent; no
 # searchd on watchOS). Intents keeps donated interactions there: without it INInteraction.delete(with:) /
@@ -502,7 +506,8 @@ WATCH_UI="com.apple.installcoordinationd com.apple.backboardd com.apple.Carousel
 	com.apple.accessibility.axassetsd com.apple.wcd com.apple.locationd com.apple.healthd
 	com.apple.ctkd com.apple.syncdefaultsd com.apple.accountsd com.apple.amsaccountsd com.apple.watchgesturesd com.apple.devicecheckd
 	com.apple.contactsd com.apple.calaccessd com.apple.remindd com.apple.mediaremoted com.apple.gamed
-	com.apple.linkd com.apple.telephonyutilities.callservicesd com.apple.corespotlightd com.apple.itunescloudd com.apple.shazamd com.apple.akd"
+	com.apple.linkd com.apple.telephonyutilities.callservicesd com.apple.corespotlightd com.apple.itunescloudd com.apple.shazamd com.apple.akd
+	com.apple.intelligencecontextd"
 WATCH_UI_SLIM="com.apple.backboardd com.apple.Carousel com.apple.TextInput.kbd com.apple.FileCoordination
 	com.apple.nanoregistryd com.apple.nanotimekitd"
 # Platforms 2: visionOS. SurfBoard is its SpringBoard; vhmdd (the simulator's virtual head-mounted display,
@@ -549,7 +554,8 @@ XR_UI="com.apple.togetherd com.apple.installcoordinationd com.apple.backboardd c
 	com.apple.gamed com.apple.gamesaved
 	com.apple.linkd com.apple.mediaanalysisd com.apple.mediaanalysisd.service com.apple.siriactionsd
 	com.apple.managedassetsd com.apple.eligibilityd com.apple.telephonyutilities.callservicesd com.apple.videosubscriptionsd com.apple.shazamd
-	com.apple.WebBookmarks.webbookmarksd com.apple.medialibraryd com.apple.backgroundassets.user com.apple.itunescloudd com.apple.biomed com.apple.akd"
+	com.apple.WebBookmarks.webbookmarksd com.apple.medialibraryd com.apple.backgroundassets.user com.apple.itunescloudd com.apple.biomed com.apple.akd
+	com.apple.intelligencecontextd"
 XR_UI_SLIM="com.apple.backboardd com.apple.SurfBoard com.apple.vhmdd com.apple.wakeboardd com.apple.RealityEnvironment com.apple.TextInput.kbd
 	com.apple.FileCoordination"
 # No fpsim2host on tvOS / watchOS: their FileProvider has no FPSimulatorSupportInterface (no Files app), so it exited 1
