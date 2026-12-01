@@ -235,7 +235,7 @@ def record_durations(plat, works):
 def plan_for(side, plat, scenarios, base, lane=""):
     """the runner's plan for one platform: base = that side's root dir (absolute); lane: a second Apple simulator
     ("-b": the device <name>-b, its own derived data) so that Apple's two runs go at once"""
-    builds, scens, keys = [], [], {}
+    builds, scens, keys, seen_dd = [], [], {}, set()
     side_key = lane if side == "apple" else "-oad" + stand_in_rev()
     for s in scenarios:
         f = FIXTURES[s["fixture"]]
@@ -249,6 +249,10 @@ def plan_for(side, plat, scenarios, base, lane=""):
         else:
             dd = os.path.join(base, "dd", plat, "%s-%s-%s%s" % (s["fixture"], h, bkind, side_key))
         need = None
+        # a package's derived data: emptied before the run's first scenario on it, as Apple's run starts (its golden
+        # is a first build; a build there since would make this run's an incremental one, a later scenario's too)
+        fresh_dd = f["kind"] == "package" and bkind != "fresh" and dd not in seen_dd
+        seen_dd.add(dd)
         if bkind in ("default", "cov") and f["kind"] == "project":
             key = (s["fixture"], bkind)
             if key not in keys:
@@ -276,7 +280,7 @@ def plan_for(side, plat, scenarios, base, lane=""):
                           # third-party project's tests, which may write files such as recorded snapshots)
                           copy_src=src if s["mutate"] or bkind == "fresh" and (f["kind"] == "package" or f.get("git"))
                           else None,
-                          mutate=s["mutate"]))
+                          mutate=s["mutate"], fresh_dd=dd if fresh_dd else None))
         builds_here = bkind == "fresh" or f["kind"] == "package"
         if side == "linux":
             if builds_here:

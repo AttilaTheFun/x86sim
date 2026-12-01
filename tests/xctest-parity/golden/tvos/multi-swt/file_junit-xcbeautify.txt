@@ -1,4 +1,4 @@
-<testsuites name="All tests" tests="17" failures="8">
+<testsuites name="All tests" tests="18" failures="8">
     <testsuite name="-[DeltaTests" tests="4" failures="1">
         <testcase classname="-[DeltaTests" name="DeltaXCTests testExpectFailure]" time="<T>" />
         <testcase classname="-[DeltaTests" name="DeltaXCTests testExpectFailureBlock]" time="<T>" />
@@ -7,12 +7,13 @@
         </testcase>
         <testcase classname="-[DeltaTests" name="DeltaXCTests testExpectFailureThrown]" time="<T>" />
     </testsuite>
-    <testsuite name="SwiftTesting" tests="13" failures="7">
+    <testsuite name="SwiftTesting" tests="14" failures="7">
         <testcase classname="SwiftTesting" name="check()" time="<T>" />
         <testcase classname="SwiftTesting" name="gammaOnly()" time="<T>" />
         <testcase classname="SwiftTesting" name="same()" time="<T>" />
         <testcase classname="SwiftTesting" name="same()" time="<T>" />
         <testcase classname="SwiftTesting" name="same()" time="<T>" />
+        <testcase classname="SwiftTesting" name="shared()" time="<T>" />
         <testcase classname="SwiftTesting" name="array()" time="<T>">
             <failure message="Swift testing test failed" />
         </testcase>

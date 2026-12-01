@@ -126,6 +126,8 @@ def run_scenario(s):
     shutil.rmtree(w, ignore_errors=True)
     os.makedirs(w)
     cwd = s["cwd"]
+    if s.get("fresh_dd"):   # (a package's derived data at the run's first scenario on it: emptied, as Apple's)
+        shutil.rmtree(s["fresh_dd"], ignore_errors=True)
     if s.get("copy_src"):
         cwd = os.path.join(w, "src")
         shutil.copytree(s["copy_src"], cwd, symlinks=True, ignore=shutil.ignore_patterns(".build", ".swiftpm"))
