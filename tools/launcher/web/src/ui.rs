@@ -1,7 +1,7 @@
 //! The hub's building blocks, styled with Tailwind's default palette (style.css). DioxusLabs' headless components
 //! (dioxus-primitives) where they run no JavaScript strings through eval and set no inline style, both of which the
-//! page's CSP refuses: a radio group for segmented choices, a collapsible for the device page's folds, a toolbar for
-//! the device's buttons. Native elements for the rest: a switch button, <dialog> for modals (focus trap and Esc by the
+//! page's CSP refuses: a radio group for segmented choices, a collapsible for the device page's folds; a toolbar with
+//! their toolbar's ARIA and one Tab stop for the device's buttons. Native elements for the rest: a switch button, <dialog> for modals (focus trap and Esc by the
 //! browser), <select>, <input type=range>, the popover attribute for menus. Labels, values, badges and buttons only:
 //! explanations go into tooltips (Tip), which are also the accessible descriptions of what they explain.
 //!
@@ -676,6 +676,105 @@ pub fn Range(
     }
 }
 
+// ---- toolbars ----
+
+/// A toolbar's items, for its one Tab stop (Toolbar, use_tool_item)
+#[derive(Clone, Copy)]
+struct ToolbarCtx {
+    /// the item the Tab stop is on (an index; none yet: the first)
+    cur: Signal<Option<usize>>,
+    items: Signal<std::collections::BTreeMap<usize, Rc<MountedData>>>,
+}
+
+/// A row or column of tools with one Tab stop (DioxusLabs' toolbar's ARIA, role toolbar; their ToolbarButton makes
+/// every button a Tab stop and takes no pointer or key handlers of the caller, which a held button needs): the arrow
+/// keys, Home and End move between its items (use_tool_item), Tab leaves it. `onresize`: its size changed.
+#[component]
+pub fn Toolbar(#[props(into)] label: String, #[props(default)] vertical: bool, #[props(default)] class: String, onresize: Option<EventHandler<ResizeEvent>>, children: Element) -> Element {
+    use_context_provider(|| ToolbarCtx { cur: Signal::new(None), items: Signal::new(Default::default()) });
+    rsx! {
+        div { role: "toolbar", "aria-label": "{label}", "aria-orientation": if vertical { "vertical" } else { "horizontal" }, class: "{class}",
+            onresize: move |e| if let Some(f) = onresize { f.call(e) },
+            {children}
+        }
+    }
+}
+
+/// An item of the Toolbar around it (none, or `index` None: a plain control): its tabindex, and the handlers that move
+/// the Tab stop and the focus. Its focusable element takes `onmounted`, `onfocus` and `onkeydown` from here.
+#[derive(Clone, Copy)]
+pub struct ToolItem {
+    ctx: Option<ToolbarCtx>,
+    index: usize,
+    me: Signal<Option<Rc<MountedData>>>,
+}
+
+pub fn use_tool_item(index: Option<usize>) -> ToolItem {
+    let ctx = index.and(try_use_context::<ToolbarCtx>());
+    let me = use_signal(|| None::<Rc<MountedData>>);
+    let mut at = use_signal(|| None::<usize>);
+    // (re)registered under its index once it is there
+    use_effect(use_reactive!(|index| {
+        let (Some(mut c), Some(m)) = (ctx, me()) else { return };
+        if let Some(old) = *at.peek() {
+            c.items.write().remove(&old);
+        }
+        if let Some(i) = index {
+            c.items.write().insert(i, m);
+            at.set(Some(i));
+        }
+    }));
+    use_drop(move || {
+        if let (Some(mut c), Some(i)) = (ctx, *at.peek()) {
+            c.items.write().remove(&i);
+        }
+    });
+    ToolItem { ctx, index: index.unwrap_or(0), me }
+}
+
+impl ToolItem {
+    /// "0" for the toolbar's Tab stop, "-1" for its other items; None outside a toolbar
+    pub fn tabindex(&self) -> Option<&'static str> {
+        let c = self.ctx?;
+        let items = c.items.read();
+        let cur = (*c.cur.read()).filter(|i| items.contains_key(i)).or_else(|| items.keys().next().copied());
+        Some(if cur.is_none_or(|i| i == self.index) { "0" } else { "-1" })
+    }
+    pub fn mounted(&self, e: MountedEvent) {
+        let mut me = self.me;
+        me.set(Some(e.data()));
+    }
+    pub fn focused(&self) {
+        if let Some(mut c) = self.ctx {
+            if *c.cur.peek() != Some(self.index) {
+                c.cur.set(Some(self.index));
+            }
+        }
+    }
+    /// The arrow keys, Home and End: the focus to another item (true: the key was the toolbar's)
+    pub fn key(&self, e: &KeyboardEvent) -> bool {
+        let Some(mut c) = self.ctx else { return false };
+        let keys: Vec<usize> = c.items.peek().keys().copied().collect();
+        let n = keys.len();
+        let Some(pos) = keys.iter().position(|k| *k == self.index) else { return false };
+        let to = match e.key() {
+            Key::ArrowDown | Key::ArrowRight => keys[(pos + 1) % n],
+            Key::ArrowUp | Key::ArrowLeft => keys[(pos + n - 1) % n],
+            Key::Home => keys[0],
+            Key::End => keys[n - 1],
+            _ => return false,
+        };
+        e.prevent_default();
+        c.cur.set(Some(to));
+        if let Some(m) = c.items.peek().get(&to).cloned() {
+            spawn(async move {
+                let _ = m.set_focus(true).await;
+            });
+        }
+        true
+    }
+}
+
 // ---- folds ----
 
 fn folds_get(id: &str) -> Option<bool> {
@@ -689,6 +788,10 @@ fn folds_set(id: &str, open: bool) {
     v[id] = serde_json::Value::Bool(open);
     let _ = s.set_item("x86sim.folds", &v.to_string());
 }
+
+/// The heading level of the Folds inside (a group of folds under its own h2 gives 3)
+#[derive(Clone, Copy)]
+pub struct FoldLevel(pub u8);
 
 /// A fold of the device page's side panel (DioxusLabs' collapsible; its trigger inside an h2, as in an accordion, so
 /// the folds are headings to jump between): open or closed as it was left (this browser); its body is only there
@@ -706,28 +809,34 @@ pub fn Fold(
     always: bool,
     #[props(default)] default_open: bool,
     onopen: Option<EventHandler<bool>>,
+    /// the trigger's accessible name, when its title alone is ambiguous on the page (it starts with the title)
+    #[props(default, into)]
+    label: String,
     children: Element,
 ) -> Element {
     use dioxus_primitives::collapsible::{Collapsible, CollapsibleContent, CollapsibleTrigger};
     let mut open = use_signal(|| folds_get(id).unwrap_or(default_open));
+    let level = try_use_context::<FoldLevel>().map(|l| l.0).unwrap_or(2);
     use_hook(move || {
         if let Some(f) = onopen {
             f.call(*open.peek());
         }
     });
     let chev = if open() { "rotate-90" } else { "" };
+    let trigger = rsx! {
+        CollapsibleTrigger { class: "fold-trigger flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800/60",
+            "aria-label": if label.is_empty() { None } else { Some(label.clone()) },
+            Icon { name: "chevron-right", class: "size-4 text-zinc-600 motion-safe:transition-transform dark:text-zinc-400 {chev}" }
+            span { class: "shrink-0", "{title}" }
+            span { class: "min-w-0 flex-1 text-right text-xs font-normal text-zinc-600 dark:text-zinc-400", "data-fold-sum": "1",
+                if always || !open() { Tip { text: summary_tip.clone(), class: "block truncate", "{summary}" } }
+            }
+        }
+    };
     rsx! {
         Collapsible { class: "fold border-b", "data-fold": id, open: Some(open()),
             on_open_change: move |v: bool| { open.set(v); folds_set(id, v); if let Some(f) = onopen { f.call(v) } },
-            h2 { class: "text-sm font-medium",
-                CollapsibleTrigger { class: "fold-trigger flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800/60",
-                    Icon { name: "chevron-right", class: "size-4 text-zinc-600 motion-safe:transition-transform dark:text-zinc-400 {chev}" }
-                    span { class: "shrink-0", "{title}" }
-                    span { class: "min-w-0 flex-1 text-right text-xs font-normal text-zinc-600 dark:text-zinc-400", "data-fold-sum": "1",
-                        if always || !open() { Tip { text: summary_tip.clone(), class: "block truncate", "{summary}" } }
-                    }
-                }
-            }
+            if level == 3 { h3 { class: "text-sm font-medium", {trigger} } } else { h2 { class: "text-sm font-medium", {trigger} } }
             if open() { CollapsibleContent { class: "flex flex-col gap-3 px-4 pt-1 pb-4", {children} } }
         }
     }
@@ -829,9 +938,16 @@ pub fn MenuButton(
     text: String,
     #[props(default = "btn ghost icon-xs".to_string(), into)] class: String,
     #[props(default, into)] tip: String,
+    /// the tooltip's side
+    #[props(default)]
+    side: &'static str,
+    /// its place in the Toolbar around it (one Tab stop, arrow keys)
+    #[props(default)]
+    index: Option<usize>,
     children: Element,
 ) -> Element {
     let id = use_id("menu");
+    let tool = use_tool_item(index);
     // where it opens: under the pointer's click (or the button), then kept inside the window
     let mut pos = use_signal(|| (8.0f64, 8.0f64));
     let mut open = use_signal(|| false);
@@ -861,9 +977,12 @@ pub fn MenuButton(
     };
     let label_attr = if text.is_empty() || label != text { Some(label.clone()) } else { None };
     rsx! {
-        Tip { text: tip,
+        Tip { text: tip, side,
             button { class: "{class}", r#type: "button", "aria-label": label_attr, "aria-haspopup": "menu", "aria-expanded": "{open()}", "aria-controls": "{id}",
-                popovertarget: "{id}",
+                popovertarget: "{id}", tabindex: tool.tabindex(),
+                onmounted: move |e| tool.mounted(e),
+                onfocus: move |_| tool.focused(),
+                onkeydown: move |e| { tool.key(&e); },
                 onclick: move |e: MouseEvent| {
                     let c = e.client_coordinates();
                     // a key's click has no pointer: under the button

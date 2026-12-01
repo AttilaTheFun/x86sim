@@ -51,7 +51,7 @@ canvas.screen.readonly { cursor: default; }
 .screenwrap .overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
   color: #fff; background: rgb(0 0 0 / 0.55); border-radius: var(--sr); padding: 20px; pointer-events: none;
-  font-size: 13px; line-height: 1.3;
+  font-size: 14px; line-height: 1.3;
 }
 .screenwrap .overlay[hidden] { display: none; }
 /* the Duo drawn in 3D: the overlay is its label only (a backdrop would cover the drawn device's own edges) */

@@ -107,7 +107,8 @@ fn Develop() -> Element {
 fn Phone(id: String) -> Element {
     let name = crate::hub().phone(&id).map(|p| p.name).unwrap_or_else(|| id.clone());
     rsx! {
-        phone::PhoneView { key: "{id}", id: id.clone() }
+        // a one-item list: its key makes another device a new page (dioxus compares keys only in lists)
+        for k in [id.clone()] { phone::PhoneView { key: "{k}", id: k.clone() } }
         document::Title { "{name} · x86Sim" }
     }
 }

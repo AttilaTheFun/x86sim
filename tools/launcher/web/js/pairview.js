@@ -4,7 +4,9 @@
 // constructs window.X86simPairView; the device's engine (engine.js) sizes both screens at one scale through it.
 "use strict";
 class PairView {
-  // o: { el, canvas, overlay, tools, partner: {id, platform, corner, pt, screen}, control, onResize }
+  // o: { el, canvas, overlay, tools, partner: {id, platform, corner, pt, screen}, control, onResize, onScreen }
+  // onScreen(state): connecting | live | reconnecting | off (the page draws the overlay and says it); without it, the
+  // overlay's text here
   constructor(o) {
     this.o = o;
     this.p = o.partner;
@@ -33,9 +35,19 @@ class PairView {
       const r = c.getBoundingClientRect(), [x, y] = norm(e);
       this.send({ t: "wheel", ...window.x86simWheelOf(e), x, y, w: r.width, h: r.height });
     }, { passive: false });
-    requestAnimationFrame(() => { o.onResize(); this.connect(); });
+    this.screen = "";
+    this.setScreen("connecting");
+    requestAnimationFrame(() => { if (!this.alive) return; o.onResize(); this.connect(); });
     // a much wider drawing asks for a sharper stream
     this.iv = setInterval(() => { const w = this.wantW(); if (this.connW && Math.abs(w - this.connW) / this.connW > 0.33) this.connect(); }, 2000);
+  }
+  setScreen(s) {
+    if (s === this.screen || !this.alive) return;
+    this.screen = s;
+    if (this.o.onScreen) return this.o.onScreen(s);
+    const t = { connecting: "Connecting…", reconnecting: "Reconnecting…", off: "Off" }[s];
+    this.o.overlay.hidden = !t;
+    if (t) this.o.overlay.textContent = t;
   }
   send(m) { if (this.o.control && this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   pt() { return this.p.pt; }
@@ -57,7 +69,7 @@ class PairView {
       if (c.width !== bm.width || c.height !== bm.height) { c.width = bm.width; c.height = bm.height; }
       this.ctx.drawImage(bm, 0, 0);
       bm.close();
-      this.o.overlay.hidden = true;
+      this.setScreen("live");
     }).catch(() => {}).finally(() => { this.busy = false; if (this.pending) { const d = this.pending; this.pending = null; this.onJpeg(d); } });
   }
   connect() {
@@ -71,15 +83,14 @@ class PairView {
     ws.onmessage = (ev) => {
       if (typeof ev.data === "string") {
         const m = JSON.parse(ev.data);
-        if (m.t === "state" && !m.running) { this.o.overlay.hidden = false; this.o.overlay.textContent = "Off"; }
+        if (m.t === "state") { if (!m.running) this.setScreen("off"); else if (this.screen !== "live") this.setScreen("connecting"); }
         return;
       }
       if (new DataView(ev.data).getUint8(0) === 2) this.onJpeg(new Uint8Array(ev.data, 14));
     };
     ws.onclose = () => {
       if (!this.alive) return;
-      this.o.overlay.hidden = false;
-      this.o.overlay.textContent = "Reconnecting…";
+      this.setScreen("reconnecting");
       setTimeout(() => this.connect(), Math.min(5000, 500 * 2 ** this.retry++));
     };
   }

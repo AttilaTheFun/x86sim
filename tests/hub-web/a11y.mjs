@@ -79,7 +79,8 @@ const cdp = (method, params = {}) => new Promise((r) => { const n = ++id; waitin
 const ev = async (expr) => { const r = await cdp("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error("page: " + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text)); return r.result?.result?.value; };
 const waitFor = async (expr, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr).catch(() => false)) return true; await sleep(100); } return false; };
 const KEYS = { Tab: 9, Escape: 27, Enter: 13 };
-const key = async (k, mods = 0) => { for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", { type, key: k, code: k, modifiers: mods, windowsVirtualKeyCode: KEYS[k] || 0 }); };
+// Enter with its text, as a real key gives it (a button acts on it)
+const key = async (k, mods = 0) => { for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", { type, key: k, code: k, modifiers: mods, windowsVirtualKeyCode: KEYS[k] || 0, ...(k === "Enter" && type === "keyDown" ? { text: "\r" } : {}) }); };
 const vp = (w, h) => cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 const theme = (t) => cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: t }, { name: "prefers-reduced-motion", value: "no-preference" }] });
 const shot = async (name) => { if (!shots) return; mkdirSync(shots, { recursive: true }); const r = await cdp("Page.captureScreenshot", { format: "png" }); writeFileSync(join(shots, name + ".png"), Buffer.from(r.result.data, "base64")); };
@@ -332,6 +333,103 @@ if (!only || only.some((p) => "menu-device".startsWith(p) || p.startsWith("menu"
     await sleep(200);
     ok(await ev(`document.activeElement === (${opener})`), "menu: Esc closes it, focus back on its button");
   }
+}
+// the device page (no device runs here: the screen's "running" is the engine's own message, played into it)
+if (!only || only.some((p) => p.startsWith("device"))) {
+  await theme("light");
+  await vp(1280, 860);
+  await go("/?nodesync#/phone/device-a64-f-iphone", "!!window.__x86simEngine && document.body.innerText.includes('f-iphone')");
+  await sleep(500);
+  const t0 = await tree();
+  const scr = t0.find((n) => n.name === "f-iphone screen");
+  ok(!!scr && scr.role === "image" && /Off/.test(scr.desc), `device: an off screen is an image named for its device, described by its state (${scr ? scr.role + ' "' + scr.desc + '"' : "none"}) (1.1.1, 4.1.2)`);
+  ok(await ev("document.querySelector('canvas.screen').tabIndex === -1"), "device: an off screen is no Tab stop (it takes no keys)");
+  ok(t0.some((n) => n.role === "status" && /f-iphone screen: Off/.test(n.name || "")) || (await ev("[...document.querySelectorAll('[role=status]')].some(s => /f-iphone screen: Off/.test(s.textContent))")), "device: a status region says the screen's state (4.1.3)");
+  ok(t0.some((n) => n.role === "button" && n.name === "Start f-iphone"), "device: Start over the off screen");
+  ok(t0.some((n) => n.role === "heading" && n.level === 1 && n.name === "f-iphone"), "device: its name is the page's h1");
+  ok(["Inspect", "Device", "This browser"].every((g) => t0.some((n) => n.role === "heading" && n.level === 2 && n.name === g)) && t0.some((n) => n.role === "heading" && n.level === 3 && /Logs/.test(n.name)), "device: the folds in three groups (h2), each fold an h3");
+  // the toolbar: one Tab stop, arrow keys between its tools
+  ok(await ev(`(() => { const b = [...document.querySelectorAll('[role=toolbar][aria-label="Device tools"]')].find(b => b.getClientRects().length); return b && [...b.querySelectorAll('button, a[href]')].filter(x => x.tabIndex === 0).length === 1; })()`), "device: the tools are one toolbar with one Tab stop");
+  await ev(`[...document.querySelectorAll('[role=toolbar][aria-label="Device tools"]')].find(b => b.getClientRects().length).querySelector('[tabindex="0"]').focus()`);
+  const first = await ev("document.activeElement.getAttribute('aria-label')");
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await sleep(150);
+  const second = await ev("document.activeElement.getAttribute('aria-label')");
+  ok(first === "Home" && second === "Lock: the side button", `device: Down moves along the toolbar (${first} → ${second})`);
+  ok(t0.filter((n) => n.role === "button" && n.focusable && /^(Home|Volume up)$/.test(n.name)).length >= 2, "device: hardware buttons stay focusable while the device is off (aria-disabled)");
+  ok(await ev("[...document.querySelectorAll('button[aria-label=Home]')].every(b => b.getAttribute('aria-disabled') === 'true')"), "…and say they don't work now");
+  ok(!(await ev("[...document.querySelectorAll('[role=toolbar] button, [role=toolbar] a')].some(b => /share/i.test(b.getAttribute('aria-label') || ''))")), "device: no Share tool (the header has Share)");
+  ok(await ev("!![...document.querySelectorAll('button[aria-pressed]')].find(b => b.getAttribute('aria-label') === 'Send Tab to the device') && !document.querySelector('button[aria-label=\"Rotate left\"][aria-pressed]')"), "device: toggles say pressed or not, actions don't (4.1.2)");
+  // the header's More menu: the Devices row's device actions
+  await ev("document.querySelector('header button[aria-haspopup=menu]').focus()");
+  await key("Enter");
+  ok(await waitFor("(() => { const m = [...document.querySelectorAll('.menu')].find(m => m.matches(':popover-open')); return m && ['Open in own window', 'Rename…', 'Clone…', 'Erase…', 'Remove…'].every(t => [...m.querySelectorAll('[role=menuitem]')].some(b => b.textContent.trim() === t)); })()"), "device: the header's More menu: own window, rename, clone, erase, remove");
+  await key("Escape");
+  ok(!(await ev("[...document.querySelectorAll('[data-fold] button')].some(b => /^(Clone…|Erase…|Rename…|Remove device…)$/.test(b.textContent.trim()))")), "…and not in the folds");
+  // More tools: the rare ones, named
+  await ev("[...document.querySelectorAll('button[aria-haspopup=menu]')].find(b => b.getAttribute('aria-label') === 'More tools' && b.getClientRects().length).click()");
+  ok(await waitFor("(() => { const m = [...document.querySelectorAll('.menu')].find(m => m.matches(':popover-open')); return m && ['Siri', 'Action button', 'Shake', 'Screenshot with marks'].every(t => m.textContent.includes(t)); })()"), "device: More tools: Siri, Action button, Shake, Screenshot with marks");
+  await key("Escape");
+  // the device runs: the screen takes keys, but Tab leaves it; Send Tab sends it until the screen loses the focus
+  await ev("window.__sent = []; (() => { const e = window.__x86simEngine; const o = e.send.bind(e); e.send = (m) => { window.__sent.push(m); o(m); }; e.onText({ t: 'state', running: true }); })()");
+  ok(await waitFor("document.querySelector('canvas.screen').getAttribute('role') === 'application' && document.querySelector('canvas.screen').tabIndex === 0"), "device: a running screen is an application, a Tab stop");
+  const t1 = await tree();
+  const scr1 = t1.find((n) => n.name === "f-iphone screen");
+  ok(!!scr1 && /Tab leaves the screen/.test(scr1.desc), `…its description says how keys work ("${scr1?.desc}")`);
+  await ev("document.querySelector('canvas.screen').focus()");
+  await sleep(100);
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "a", code: "KeyA", windowsVirtualKeyCode: 65 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "a", code: "KeyA", windowsVirtualKeyCode: 65 });
+  ok(await waitFor("window.__sent.some(m => m.t === 'key' && m.u === 4 && m.d)", 2000), "device: a letter goes to the device");
+  await key("Tab");
+  await sleep(100);
+  ok(await ev("document.activeElement !== document.querySelector('canvas.screen') && !window.__sent.some(m => m.t === 'key' && m.u === 0x2b)"), "device: Tab leaves the screen, not sent (2.1.2)");
+  await ev("document.querySelector('canvas.screen').focus()");
+  await key("Tab", 8);
+  await sleep(100);
+  ok(await ev("document.activeElement !== document.querySelector('canvas.screen')"), "device: Shift+Tab leaves it too");
+  await ev("[...document.querySelectorAll('button[aria-label=\"Send Tab to the device\"]')].find(b => b.getClientRects().length).click()");
+  ok(await waitFor("document.activeElement === document.querySelector('canvas.screen') && [...document.querySelectorAll('button[aria-label=\"Send Tab to the device\"]')].some(b => b.getAttribute('aria-pressed') === 'true')"), "device: Send Tab: on, the focus on the screen");
+  ok((await tree()).some((n) => n.name === "f-iphone screen" && /F6 leaves the screen/.test(n.desc)), "…its description says how to leave");
+  await key("Tab");
+  await sleep(100);
+  ok(await ev("document.activeElement === document.querySelector('canvas.screen') && window.__sent.some(m => m.t === 'key' && m.u === 0x2b && m.d)"), "…Tab goes to the device");
+  await ev("document.querySelector('canvas.screen').blur()");
+  ok(await waitFor("[...document.querySelectorAll('button[aria-label=\"Send Tab to the device\"]')].every(b => b.getAttribute('aria-pressed') === 'false')"), "…off once the screen loses the focus");
+  // hardware buttons: Enter or Space held, an accessibility press (a click without a pointer) a short press
+  await ev("window.__sent = []; [...document.querySelectorAll('button[aria-label=Home]')].find(b => b.getClientRects().length).focus()");
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(50);
+  const downOnly = await ev("window.__sent.filter(m => m.t === 'button').map(m => m.n + ':' + m.d).join(' ')");
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(50);
+  ok(downOnly === "home:true" && (await ev("window.__sent.filter(m => m.t === 'button').map(m => m.n + ':' + m.d).join(' ')")) === "home:true home:false", "device: Home held while Enter is down (2.1.1)");
+  await ev("window.__sent = []");
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
+  await sleep(50);
+  ok((await ev("window.__sent.filter(m => m.t === 'button').length")) === 2, "…and while Space is down");
+  await ev("window.__sent = []; [...document.querySelectorAll('button[aria-label=\"Volume up\"]')].find(b => b.getClientRects().length).click()");
+  await sleep(50);
+  ok((await ev("window.__sent.filter(m => m.t === 'button').map(m => m.n + ':' + m.d).join(' ')")) === "volup:true volup:false", "device: an accessibility press (click, no pointer) is a short press (4.1.2)");
+  // the device stops: its screen takes no keys again
+  await ev("window.__x86simEngine.onText({ t: 'state', running: false }); window.__sent = []");
+  ok(await waitFor("document.querySelector('canvas.screen').getAttribute('role') === 'img'"), "device: stopped, the screen is an image again");
+  await ev("document.querySelector('canvas.screen').focus()");
+  await sleep(100);
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "a", code: "KeyA", windowsVirtualKeyCode: 65 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "a", code: "KeyA", windowsVirtualKeyCode: 65 });
+  ok((await ev("window.__sent.filter(m => m.t === 'key').length")) === 0, "…and sends no keys");
+  // a device whose version isn't here: Get it, in the header and over the screen
+  await ev("document.querySelector('canvas.screen').__mark = 1");
+  await go("/?nodesync#/phone/device-a64-f-duo", "document.body.innerText.includes('f-duo')");
+  ok(await waitFor("document.querySelector('canvas.screen').__mark !== 1 && window.__x86simEngine?.o.id === 'device-a64-f-duo'"), "device: another device's page is a new page (its own screen and engine)");
+  ok(await waitFor("document.activeElement?.tagName === 'H1' && document.activeElement.textContent === 'f-duo'"), "…its name takes the focus (2.4.3)");
+  await sleep(500);
+  const t2 = await tree();
+  ok(t2.some((n) => n.role === "button" && /^Get iOS/.test(n.name)) && t2.some((n) => n.role === "button" && /^Get iOS .* for f-duo$/.test(n.name)), "device: a version not downloaded: Get it (header and screen)");
+  await shot("device-not-downloaded");
 }
 // toasts are announced
 if (!only || only.some((p) => p.startsWith("toast"))) {
