@@ -211,19 +211,25 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   run has instead of screenshots.
 - **Result bundles**: tests, attachments and targets carry the times they really ran (`started` in `results.json`,
   from `libsimshim` and `libsimswt`). The build action is "not requested" in `test-without-building`; after the
-  `xcodebuild` stand-in's `test` it is the build's, and the build log has Xcode's sections for the same build (XCTestDemo: 256 against
-  Xcode's 251; Swift Build on Linux has no "Build stat cache" step and runs two more each of "Generate DER
-  entitlements", "Process product packaging" and "Write Entitlements-Simulated.plist"); the Swift driver's per-file
-  jobs and explicit modules are timed from the files they wrote, and their compiler output is only the diagnostics
-  (Xcode keeps the whole output, the failed frontend command with it). Swift Build's task metrics (each task's
-  TaskMetrics attachment: CPU times, memory, wall clock), its notes ("Using stub executor library with Swift entry
-  point.") and its tool version discovery ("Discovering version info for swiftc / clang / ld") do not reach the
-  stand-in, which drives Swift Build through sweetpad's summary of each task, so the build log has none of them.
-  The console shows the same tasks as Xcode's (each task's line, its command, its output) in the order Swift Build
-  finished them, but each task's command lines are the ones Swift Build on Linux ran (the Linux toolchain's `swiftc`
-  and `clang` with the Darwin SDK's resource directory, `ld64.lld`, sweetpad's `derq`), and tools that print to the
-  console on a Mac print nothing here (the App Intents processors' log lines, `codesign`'s "replacing existing
-  signature").
+  `xcodebuild` stand-in's `test` it is the build's. Its build log and the build's console are made the way Xcode
+  makes them, from Swift Build's own build events (sweetpad runs Swift Build's `swbuild`, which reports every task,
+  its output, diagnostics and metrics; `swiftbuild/swbuild-events` keeps them): the same tasks with their titles,
+  targets, command lines, output (the compiler's whole output, the failed frontend command with it), notes,
+  diagnostics, locations, TaskMetrics attachments and results, nested as Xcode nests them, and the failed commands in
+  the order they failed. What differs is what Swift Build on Linux does differently, not how it is reported:
+  - each task's command lines are the ones Swift Build on Linux ran (the Linux toolchain's `swiftc` and `clang` with
+    the Darwin SDK's resource directory, `ld64.lld`, sweetpad's `derq` and `codesign`), and the build description's
+    tool queries name those tools; the linker is LLVM's `ld.lld`, which Swift Build asks for its version with `-v`
+    after `-version_details` (ld64's own JSON answer) fails: "Discovering version info for ld.lld" twice where Xcode
+    has "… for ld" once. Answering as ld64 would make Swift Build plan its links for ld64;
+  - no "Build stat cache" step (`ClangStatCache`): Swift Build plans it only when clang has Apple's `vfsstatcache`
+    feature (`-ivfsstatcache`), which swift.org's clang does not have;
+  - "Write Entitlements-Simulated.plist", "Process product packaging" and "Generate DER entitlements" also for the
+    test bundles that are not UI-test runners (XCTestDemo: two more each): the build's provisioning answers come from
+    `swbuild`'s own planning delegate, which gives every simulator target an `application-identifier`; Xcode's gives
+    test bundles none;
+  - tools that print to the console on a Mac print nothing here (the App Intents processors' log lines, `codesign`'s
+    "replacing existing signature"): sweetpad's Linux tools stand in for them.
   The run destination's host record describes
   the Linux machine (the environment reads `XCTestDemo`, not `XCTestDemo · Built with macOS …`). In the action log,
   "Launch actions" and "Generating coverage report" have Xcode's steps and notes but two: x86sim test launches

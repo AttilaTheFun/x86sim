@@ -49,33 +49,43 @@ ENTRIES = [
          reason="the Mac's separately installed Metal toolchain has no libLTO.dylib: Xcode notes it in every coverage "
                 "report; x86sim test merges with the toolchain's llvm-profdata only",
          doc="is a Mac's own"),
-    dict(id="build-task-metrics", artifact="log_build", field=r"\.attachments(\[\d+\]\.\w+)?$",
-         reason="Swift Build's per-task metrics attachments do not reach the stand-in through sweetpad",
-         doc="the build log has none of them"),
-    dict(id="build-service-notes", artifact="log_build",
-         field=r"(messages\[title=Using stub executor library with Swift entry point\.\]\.\w+|"
-               r"subsections\[title=Discovering version info for [a-z]+\]\.[\w.]+|"
-               r"subsections\[title=Create stub executor file list \(\w+\)\]\.messages|"
-               r"subsections\[title=Create build description\]\.subsections(#order)?)$",
-         reason="Swift Build's notes and tool version discovery do not reach the stand-in through sweetpad",
-         doc="the build log has none of them"),
-    dict(id="build-task-set", artifact="log_build",
-         field=r"subsections\[title=(Build stat cache for [^\]]+|Generate DER entitlements#\d|Process product packaging#\d|"
-               r"Write Entitlements-Simulated\.plist#\d)\]\.[\w.]+$|^subsections#order$",
-         reason="Swift Build on Linux has no build stat cache step and runs two more of the entitlement tasks",
-         doc="Swift Build on Linux has no \"Build stat cache\" step"),
-    dict(id="build-console-task-set", artifact="build_tasks",
-         field=r"^(ClangStatCache |ExecuteExternalTool )[^\n]*\.(commands|output)$",
-         ours=r"^<missing>$",
-         reason="the console's tasks: no build stat cache step, no tool version discovery (see build-task-set, "
-                "build-service-notes)",
-         doc="Swift Build on Linux has no \"Build stat cache\" step"),
+    dict(id="build-linker-discovery", artifact="log_build",
+         field=r"^subsections\[title=Create build description\]\.subsections\[title=Discovering version info for "
+               r"(ld|ld\.lld(#1)?)\]\.[\w.\[\]]+$",
+         reason="Swift Build asks the linker for its version: ld64 answers -version_details (\"… for ld\", once); LLVM's "
+                "ld.lld refuses it and is asked -v next (\"… for ld.lld\", twice)",
+         doc="\"Discovering version info for ld.lld\" twice where Xcode has \"… for ld\" once"),
+    dict(id="build-tool-queries", artifact="build_tasks", field=r"^ExecuteExternalTool \S+ ",
+         reason="the build description's tool queries name the tools Swift Build on Linux runs (the Linux toolchain's "
+                "swiftc, clang, ld.lld), the task's first line being its command",
+         doc="the build description's tool queries name those tools"),
+    dict(id="build-tool-queries-log", artifact="log_build",
+         field=r"^subsections\[title=Create build description\]\.subsections\[title=Discovering version info for "
+               r"(swiftc|clang)\]\.commandInvocationDetails\.commandDetails$",
+         reason="the build description's tool queries name the tools Swift Build on Linux runs",
+         doc="the build description's tool queries name those tools"),
+    dict(id="build-stat-cache", artifact="log_build",
+         field=r"^subsections\[title=Build stat cache for [^\]]+\]\.[\w.\[\]]+$", ours=r"^<missing>$",
+         reason="Swift Build plans ClangStatCache only for a clang with Apple's vfsstatcache feature (-ivfsstatcache), "
+                "which swift.org's clang does not have",
+         doc="no \"Build stat cache\" step (`ClangStatCache`)"),
+    dict(id="build-console-stat-cache", artifact="build_tasks", field=r"^ClangStatCache \S", ours=r"^<missing>$",
+         reason="no ClangStatCache task (see build-stat-cache)",
+         doc="no \"Build stat cache\" step (`ClangStatCache`)"),
+    dict(id="build-entitlements", artifact="log_build",
+         field=r"^subsections\[title=(Write Entitlements-Simulated\.plist|Process product packaging|Generate DER entitlements)"
+               r" @[^\]]+\]\.[\w.\[\]]+$",
+         apple=r"^<missing>$",
+         reason="swbuild's own planning delegate (sweetpad builds through it) gives every simulator target an "
+                "application-identifier, so Swift Build writes simulated entitlements for test bundles too; Xcode's "
+                "provisioning gives them none",
+         doc="gives every simulator target an `application-identifier`"),
     dict(id="build-console-entitlements", artifact="build_tasks",
          field=r"^(WriteAuxiliaryFile \S*/Entitlements-Simulated\.plist|ProcessProductPackaging (\"\"|'') \S*-Simulated\.xcent|"
                r"ProcessProductPackagingDER \S*-Simulated\.xcent \S*-Simulated\.xcent\.der) \(in target [^\n]*\.(commands|output)$",
          apple=r"^<missing>$",
-         reason="Swift Build on Linux runs the simulated-entitlement tasks for two more targets than Xcode",
-         doc="runs two more each of \"Generate DER"),
+         reason="the simulated-entitlement tasks of the test bundles (see build-entitlements)",
+         doc="gives every simulator target an `application-identifier`"),
     dict(id="build-console-commands", artifact="build_tasks", field=r"\.commands$", apple=r'^"', ours=r'^"',
          reason="each task's command is the one Swift Build on Linux ran: the Linux toolchain's swiftc / clang, "
                 "ld64.lld, sweetpad's tools, the Darwin SDK bundle's resource directory",
@@ -85,16 +95,13 @@ ENTRIES = [
          reason="each section's command is the one Swift Build on Linux ran (see build-console-commands)",
          doc="each task's command lines are the ones Swift Build on Linux ran"),
     dict(id="build-log-tool-output", artifact="log_build", field=r"\.commandInvocationDetails\.emittedOutput$",
-         ours=r'^""$',
-         apple=r"appintentsmetadataprocessor|appintentsnltrainingprocessor|replacing existing signature|"
-               r"Using stub executor library",
-         reason="what the App Intents processors and codesign print on a Mac do not reach the stand-in",
+         ours=r'^""$', apple=r"appintentsmetadataprocessor|appintentsnltrainingprocessor|replacing existing signature",
+         reason="what Apple's App Intents processors and codesign print on a Mac: sweetpad's Linux tools stand in for them "
+                "and print nothing",
          doc="tools that print to the console on a Mac print nothing here"),
     dict(id="build-console-tool-output", artifact="build_tasks", field=r"\.output$", ours=r'^""$',
-         apple=r"appintentsmetadataprocessor|appintentsnltrainingprocessor|replacing existing signature|"
-               r"Using stub executor library",
-         reason="what the App Intents processors and codesign print on a Mac, and Swift Build's notes, do not reach "
-                "the stand-in",
+         apple=r"appintentsmetadataprocessor|appintentsnltrainingprocessor|replacing existing signature",
+         reason="what Apple's App Intents processors and codesign print on a Mac (see build-log-tool-output)",
          doc="tools that print to the console on a Mac print nothing here"),
     dict(id="launch-env-x86sim", artifact="log_action",
          field=r"\.commandInvocationDetails\.commandDetails\.env\.(DYLD_INSERT_LIBRARIES|DYLD_FRAMEWORK_PATH|DYLD_LIBRARY_PATH|"
