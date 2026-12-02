@@ -28,6 +28,7 @@ const DEVICE_TOOLS: &[&str] = &[
     "sim_timezone", "sim_keychain_reset", "sim_screenshot", "sim_record_video", "sim_processes", "sim_documents", "net_capture", "net_log",
     "net_request", "net_mock", "web_targets", "web_eval", "web_console", "web_dom", "web_network", "xctest_run", "profile_start", "profile_stop",
     "file_upload_url",
+    "sim_env",
 ];
 
 /// Arguments that are paths on this machine, per tool
