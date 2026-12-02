@@ -1102,16 +1102,19 @@ DYLD_INTERPOSE(shim_xpc_connection_enable_sim2host_4sim, xpc_connection_enable_s
 // /private/var/tmp/x86sim-<name>.log. Off by default: DT mode also streams to diagnosticd (see X86SIM_NODT).
 static void shim_quiet_os_log(void)
 {
-	// x86Sim: no logd and no diagnosticd here. Processes that launchd starts get OS_ACTIVITY_MODE=disable from
-	// cli/libexec/mksimdevice.py, but apps and extensions that SpringBoard/RunningBoard start don't, and their os_log
-	// looked up com.apple.diagnosticd for every message (Spotlight and the Maps widget: ~45,000 failed lookups in
-	// a few minutes, darlingserver at 90% CPU and launchd_sim at 40%, the UI stalled). libtrace reads the
-	// variable at its first log call, after this constructor.
-	// x86Sim: installed apps (and their extensions: data/Containers/Bundle/Application/...) log as on Apple's simulator,
-	// into their firehose buffer, which logd drains into the device's data/var/db/diagnostics (logd and logd_helper
-	// are boot-a64.sh MIN jobs). OSLogStore(scope: .currentProcessIdentifier) reads them back from there through
-	// OSLog's OSLogService; with os_log disabled it found nothing (tests/apps/sdkcov func:OSLog). The runtime's own
-	// apps and extensions stay quiet (their volume under the JIT, see above).
+	// x86Sim: every process logs as in Apple's simulator: into its firehose buffer, which the runtime's logd drains into
+	// the device's data/var/db/diagnostics and diagnosticd streams live (logd, logd_helper and diagnosticd are
+	// boot-a64.sh MIN jobs on every platform). Readers: OSLogStore (tests/apps/sdkcov func:OSLog), `log stream` in the
+	// phone, and testmanagerd's signpost listener: XCTApplicationLaunchMetric measures a launch from SpringBoard's
+	// com.apple.FrontBoard / com.apple.app_launch_measurement AppLaunch intervals (begun in SpringBoard, ended in the
+	// app), so with SpringBoard quiet it recorded nothing.
+	// X86SIM_OS_LOG=off (boot-a64.sh writes /private/var/tmp/x86sim-os-log-off; apps that RunningBoard starts don't
+	// get our environment) brings back the old quiet mode: os_log off everywhere but in installed apps (and their
+	// extensions: data/Containers/Bundle/Application/...). libtrace reads OS_ACTIVITY_MODE at its first log call,
+	// after this constructor. (Before logd and diagnosticd were jobs, each message of a process with os_log on looked
+	// up com.apple.diagnosticd: ~45,000 failed lookups in a few minutes, the reason for the quiet mode.)
+	if (access("/private/var/tmp/x86sim-os-log-off", F_OK) != 0)
+		return;
 	char exe[1024];
 	uint32_t exelen = sizeof exe;
 	if (_NSGetExecutablePath(exe, &exelen) == 0 && strstr(exe, "/Containers/Bundle/Application/"))

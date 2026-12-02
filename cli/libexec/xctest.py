@@ -2620,7 +2620,7 @@ class Runner:
             self.ide_failed("no agent at %s" % agent)
             return None
         if not getattr(self, "_tm_sock", None):
-            self._tm_sock = self.testmanagerd_socket()
+            self._tm_sock = self.testmanagerd_socket(wait=45.0)   # (over 10 s right after the test app's install on a loaded host)
             if not self._tm_sock:
                 self.ide_failed("testmanagerd has no socket: TESTMANAGERD_SIM_SOCK")
                 return None

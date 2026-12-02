@@ -443,9 +443,12 @@ def main():
             # x86Sim: "all,-label" keeps DT mode (os_log in the job's log) for that label only
             if ("-" + job) in nodt or (job not in nodt and "all" not in nodt):
                 plist.setdefault("EnvironmentVariables", {})["OS_ACTIVITY_DT_MODE"] = "1"
-            else:
-                # no logd here either: without this libtrace streams to diagnosticd anyway
+            elif os.environ.get("X86SIM_OS_LOG") == "off":
+                # X86SIM_OS_LOG=off: os_log off in every job (before the live log: nothing logged, nothing to stream)
                 plist.setdefault("EnvironmentVariables", {})["OS_ACTIVITY_MODE"] = "disable"
+            # x86Sim: otherwise os_log on, as in Apple's simulator: each job logs into its firehose buffer, the
+            # runtime's logd stores it and diagnosticd streams it live (`log stream` in the phone; testmanagerd's
+            # signpost listener, which XCTApplicationLaunchMetric reads SpringBoard's AppLaunch intervals from)
         # x86Sim arm64: assistantd is Apple's plist (Speed 26). Speed 13 kept only com.apple.assistant.dictation; on
         # iOS 27.2 the keyboard's dictation availability check also asks com.apple.assistant.settings, and each failed
         # lookup posted "availability changed": the keyboard dock re-checked, the app's main thread spun (~75% CPU),
