@@ -14,6 +14,11 @@
 //! checked before use: its size, the xar table of contents' checksum, Apple's signature on it (the certificate chain
 //! in the file up to Apple Root CA, pinned by fingerprint; openssl), and the archived checksum of its content.
 //!
+//! Renewal (opt-in, "renew on its own"): Apple ends the web session after about a day and has no way to extend it
+//! (a GrandSlam token doesn't open developer downloads: measured 2026-12-01). With the user's consent the password is
+//! kept in the Secret Service keyring (never in a file), and an ended session is signed in again with it, without a
+//! prompt: only while this computer is trusted (no two-factor code); after that one sign-in with a code.
+//!
 //! Signing (xtool) can't take these cookies: Apple's developer services want a GrandSlam token that needs anisette
 //! data. So `login` can also drive xtool's own password sign-in once, with the user's consent, from the same entry of
 //! the password (and a second code if Apple asks for one): one sign-in for the user.
@@ -37,6 +42,8 @@ const DOWNLOAD_HOST: &str = "https://download.developer.apple.com";
 const UA: &str = "Mozilla/5.0 (X11; Linux x86_64) x86Sim";
 /// the keyring item's attributes (secret-tool)
 const SECRET_ATTRS: [&str; 2] = ["service", "x86sim-apple-account"];
+/// the saved password's (renewal; keyring only)
+const PASSWORD_ATTRS: [&str; 2] = ["service", "x86sim-apple-account-password"];
 /// Apple Root CA (the root of the certificate chain that signs Xcode.xip), SHA-256 of its DER
 const APPLE_ROOT_CA_SHA256: &str = "b0b1730ecbc7ff4505142c49f1295e6eda6bcaed7e2c68c5be91b5a11001f024";
 /// How long a two-factor prompt waits for the code
@@ -67,6 +74,9 @@ pub struct Meta {
     pub signed_in: u64,
     /// until when Apple skips two-factor for this computer (the trust cookie's expiry), seconds since the epoch
     pub trusted_until: u64,
+    /// renewal is on: the password is in the keyring
+    #[serde(default)]
+    pub renew: bool,
 }
 
 fn config_dir() -> PathBuf {
@@ -160,14 +170,108 @@ pub fn load_meta() -> Option<Meta> {
 
 fn save(s: &Session) -> Result<Meta> {
     let store = store_session(s)?;
-    let m = Meta { apple_id: s.apple_id.clone(), name: String::new(), store: store.into(), signed_in: s.signed_in, trusted_until: trust_expiry(&s.cookies) };
+    // renewal stays as it was for the same Apple ID
+    let renew = load_meta().is_some_and(|m| m.renew && m.apple_id.eq_ignore_ascii_case(&s.apple_id));
+    let m = Meta { apple_id: s.apple_id.clone(), name: String::new(), store: store.into(), signed_in: s.signed_in, trusted_until: trust_expiry(&s.cookies), renew };
     write_private(&meta_path(), &serde_json::to_vec_pretty(&m)?)?;
     Ok(m)
 }
 
-/// Forgets the session (keyring item, file and the status file)
+// ---------------------------------------------------------------------------------------------------------------
+// renewal: the password in the keyring (opt-in)
+
+/// A Secret Service keyring to keep the password in (renewal needs one: a password never goes to a file)
+pub fn keyring_available() -> bool {
+    secret_tool().is_some() && load_meta().is_none_or(|m| m.store == "keyring")
+}
+
+fn save_password(apple_id: &str, password: &str) -> Result<()> {
+    let st = secret_tool().context("renewal needs the Secret Service keyring (secret-tool, org.freedesktop.secrets)")?;
+    let mut ch = Command::new(st)
+        .args(["store", "--label", "x86Sim Apple Account password"])
+        .args(PASSWORD_ATTRS)
+        .args(["account", &apple_id.to_lowercase()])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    if let Some(mut i) = ch.stdin.take() {
+        i.write_all(password.as_bytes())?;
+    }
+    let o = ch.wait_with_output()?;
+    anyhow::ensure!(o.status.success(), "the keyring didn't keep the password: {}", String::from_utf8_lossy(&o.stderr).trim());
+    Ok(())
+}
+
+fn load_password(apple_id: &str) -> Option<String> {
+    let o = Command::new(secret_tool()?).arg("lookup").args(PASSWORD_ATTRS).args(["account", &apple_id.to_lowercase()]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    (o.status.success() && !o.stdout.is_empty()).then(|| String::from_utf8(o.stdout).ok()).flatten()
+}
+
+fn forget_password() {
+    if let Some(st) = secret_tool() {
+        let _ = Command::new(st).arg("clear").args(PASSWORD_ATTRS).stdin(Stdio::null()).stderr(Stdio::null()).status();
+    }
+}
+
+fn set_meta_renew(on: bool) -> Result<()> {
+    if let Some(mut m) = load_meta() {
+        m.renew = on;
+        write_private(&meta_path(), &serde_json::to_vec_pretty(&m)?)?;
+    }
+    Ok(())
+}
+
+/// Renewal on or off. Off forgets the password; on needs it (a sign-in with `remember`), so here only off is done.
+pub fn set_renew(on: bool) -> Result<()> {
+    anyhow::ensure!(!on, "renewal starts with a sign-in (the password is asked for once)");
+    forget_password();
+    set_meta_renew(false)
+}
+
+/// Renewal is on for the signed-in Apple ID
+pub fn renews() -> bool {
+    load_meta().is_some_and(|m| m.renew)
+}
+
+thread_local!(static RENEWING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// A sign-in nobody watches: a two-factor code or a choice ends it
+struct Quiet;
+
+impl Ask for Quiet {
+    fn say(&mut self, line: &str) {
+        eprintln!("apple account renewal: {line}");
+    }
+    fn code(&mut self, _: &CodePrompt) -> Result<CodeAnswer> {
+        bail!("Apple wants a two-factor code: sign in once (renewal goes on after it)")
+    }
+    fn choose(&mut self, title: &str, _: &[String]) -> Result<usize> {
+        bail!("Apple asks something ({title}): sign in once")
+    }
+}
+
+/// Signs in again with the kept password once Apple has ended the session (renewal on). No prompt: only while this
+/// computer is trusted; a code needed (or a wrong password, the password changed) ends it with the reason.
+pub fn renew() -> Result<()> {
+    let m = load_meta().filter(|m| m.renew).context("renewal is off")?;
+    anyhow::ensure!(m.trusted_until > now(), "Apple wants a two-factor code again: sign in once (renewal goes on after it)");
+    let mut pw = load_password(&m.apple_id).context("the saved password is gone from the keyring: sign in again")?;
+    RENEWING.with(|r| r.set(true));
+    let r = login_inner(&m.apple_id, &pw, false, &mut Quiet);
+    RENEWING.with(|r| r.set(false));
+    unsafe {
+        for b in pw.as_mut_vec().iter_mut() {
+            std::ptr::write_volatile(b, 0);
+        }
+    }
+    r.map(|_| ())
+}
+
+/// Forgets the session (keyring item, file and the status file) and a saved password
 pub fn logout() -> Result<bool> {
     let had = load_meta().is_some() || load_session().is_some();
+    forget_password();
     if let Some(st) = secret_tool() {
         let _ = Command::new(st).arg("clear").args(SECRET_ATTRS).stdin(Stdio::null()).stderr(Stdio::null()).status();
     }
@@ -474,8 +578,29 @@ fn auth_headers<'a>(key: &'a str, sess: &'a (String, String)) -> Vec<(&'a str, &
 
 /// Signs in with the Apple ID and password (two-factor through `ask`), keeps the session and returns its status.
 /// `password` is wiped before this returns. With `xtool`, xtool's own sign-in (signing) runs with the same password.
-pub fn login(apple_id: &str, password: &mut String, xtool: bool, ask: &mut dyn Ask) -> Result<Status> {
-    let r = login_inner(apple_id.trim(), password, xtool, ask);
+/// `remember`: Some(true) keeps the password in the keyring for renewal, Some(false) forgets a kept one, None leaves
+/// renewal as it was.
+pub fn login(apple_id: &str, password: &mut String, xtool: bool, remember: Option<bool>, ask: &mut dyn Ask) -> Result<Status> {
+    let mut r = login_inner(apple_id.trim(), password, xtool, ask);
+    if r.is_ok() {
+        match remember {
+            Some(true) => {
+                let kept = save_password(apple_id.trim(), password).and_then(|_| set_meta_renew(true));
+                match kept {
+                    Ok(()) => {
+                        ask.say("Password kept in the Secret Service keyring: the sign-in renews on its own");
+                        r = status(false);
+                    }
+                    Err(e) => ask.say(&format!("Signed in, but renewal is off: {e:#}")),
+                }
+            }
+            Some(false) => {
+                forget_password();
+                let _ = set_meta_renew(false);
+            }
+            None => {}
+        }
+    }
     // never keep the password around
     unsafe {
         for b in password.as_mut_vec().iter_mut() {
@@ -806,6 +931,12 @@ pub struct Status {
     pub trusted_until: String,
     /// what to do when (renewal)
     pub renew: String,
+    /// renewal is on (the password is in the keyring)
+    pub renews: bool,
+    /// a keyring is there to keep the password in
+    pub keyring: bool,
+    /// why the last renewal didn't work ("" when it did or none ran)
+    pub renew_error: String,
 }
 
 /// The account's state; `live` asks Apple whether the session still works and what it can download
@@ -817,6 +948,7 @@ pub fn status(live: bool) -> Result<Status> {
         None => "xtool not signed in (x86sim account login --signing)".into(),
     };
     let Some(m) = load_meta() else {
+        st.keyring = keyring_available();
         st.renew = "not signed in: x86sim account login".into();
         st.downloads = "needs a sign-in".into();
         return Ok(st);
@@ -848,6 +980,15 @@ pub fn status(live: bool) -> Result<Status> {
             Ok(Listing::Unexpected(code)) => format!("unexpected answer from developer.apple.com (HTTP {code})"),
             Err(e) => format!("{e:#}"),
         };
+        // renewal: sign in again with the kept password (once; not inside a renewal's own sign-in)
+        if st.expired && m.renew && !RENEWING.with(|r| r.get()) {
+            drop(http);
+            match renew() {
+                Ok(()) => return status(true),
+                Err(e) => st.renew_error = format!("{e:#}"),
+            }
+            return Ok(finish(st, &m));
+        }
         let ok = !st.expired;
         st.session_ok = Some(ok);
         // keep refreshed cookies
@@ -859,13 +1000,26 @@ pub fn status(live: bool) -> Result<Status> {
     } else {
         st.downloads = "not checked (x86sim account status checks it)".into();
     }
+    Ok(finish(st, &m))
+}
+
+/// The status's renewal facts and line
+fn finish(mut st: Status, m: &Meta) -> Status {
+    st.renews = m.renew;
+    st.keyring = keyring_available();
+    if st.expired {
+        st.session_ok = Some(false);
+    }
     st.renew = match (st.session_ok, m.trusted_until) {
+        _ if m.renew && !st.renew_error.is_empty() => format!("renewal failed: {}", st.renew_error),
+        (_, t) if m.renew && t > now() => format!("renews on its own (no code until {})", date(t)),
+        _ if m.renew => "renews on its own once signed in with a two-factor code again".into(),
         (Some(false), t) if t > now() => format!("sign-in expired: sign in again (password only, no code until {})", date(t)),
         (Some(false), _) => "sign-in expired: sign in again (password and a two-factor code)".into(),
         (_, t) if t > now() => format!("Apple ends web sessions after a while (often a day or so): signing in again then needs the password only, no code until {}", date(t)),
         _ => "Apple ends web sessions after a while (often a day or so): sign in again then".into(),
     };
-    Ok(st)
+    st
 }
 
 /// developer.apple.com's answer to listDownloads
@@ -1016,10 +1170,23 @@ fn list_with(http: &Http) -> Result<Vec<Release>> {
     Ok(out)
 }
 
-/// The Xcode releases the account can download, newest first
-pub fn list_xcodes() -> Result<Vec<Release>> {
+/// The session and what it can download; an ended session is renewed first when renewal is on
+fn listed() -> Result<(Session, Http, Result<Vec<Release>>)> {
     let (s, http) = session_http()?;
     let r = list_with(&http);
+    if r.as_ref().err().is_some_and(|e| e.is::<SessionExpired>()) && renews() {
+        drop(http);
+        renew()?;
+        let (s, http) = session_http()?;
+        let r = list_with(&http);
+        return Ok((s, http, r));
+    }
+    Ok((s, http, r))
+}
+
+/// The Xcode releases the account can download, newest first
+pub fn list_xcodes() -> Result<Vec<Release>> {
+    let (s, http, r) = listed()?;
     keep_cookies(s, &http, r.is_ok());
     r
 }
@@ -1063,9 +1230,9 @@ fn gb(b: u64) -> String {
 
 /// Downloads the release into DIR (resuming a .part left there), checks it and returns the .xip's path
 pub fn download_xcode(version: Option<&str>, dir: &Path, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
-    let (s, http) = session_http()?;
     say("== xcode: sign-in");
-    let all = list_with(&http)?;
+    let (s, http, all) = listed()?;
+    let all = all?;
     keep_cookies(s.clone(), &http, true);
     let rel = pick_release(&all, version)?;
     let file = rel.path.rsplit('/').next().unwrap_or("Xcode.xip").to_string();
