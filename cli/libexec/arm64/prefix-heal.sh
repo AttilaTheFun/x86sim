@@ -20,7 +20,14 @@
 # after a darlingserver change and installed without it makes every container's darlingserver abort in its first
 # calls (2026-11-27: upstream's mach_sq calls shifted the numbers; InterruptExit::processCall abort, "Timed out
 # waiting for shellspawn in container" on every boot).
-# Usage: prefix-heal.sh <prefix dir>        (A64_PREFIX_HEAL=0 in boot-a64.sh: skip)
+# Never older (2026-12-02): every checkout heals from its OWN build, and the shared install serves them all, so a boot
+# from a checkout whose Darling build is older than the install (the main checkout's was built 11-29, before the long
+# AF_UNIX path fix) put the old pieces back and XCTest lost its IDE session. A build output now replaces an installed
+# piece only when it is newer (mtime; copies keep the build's mtime, so an installed piece dates from its build).
+# libsystem_kernel and darlingserver move together (the RPC table): darlingserver follows libsystem_kernel's choice.
+# A device prefix's own copy follows the install root's piece, whichever won.
+# Usage: prefix-heal.sh <prefix dir>        (A64_PREFIX_HEAL=0 in boot-a64.sh: skip; =force: install the build even
+# when it is older, e.g. to try an older Darling)
 X=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}
 P=$1
 B=$X/external/darling/build
@@ -32,8 +39,8 @@ src/external/libsystem/libSystem.B.dylib usr/lib/libSystem.B.dylib
 src/external/libkqueue/libkqueue_sim.dylib usr/lib/darling/libkqueue_sim.dylib platform
 src/external/darlingserver/darlingserver ../../bin/darlingserver host
 "
-install1() {  # <src> <dst>
-	mkdir -p "$(dirname "$2")" && cp "$1" "$2.heal.$$" && mv -f "$2.heal.$$" "$2" && echo "  prefix-heal: installed $2"
+install1() {  # <src> <dst>   (keeps <src>'s mtime: the age check below compares build times)
+	mkdir -p "$(dirname "$2")" && cp "$1" "$2.heal.$$" && touch -r "$1" "$2.heal.$$" && mv -f "$2.heal.$$" "$2" && echo "  prefix-heal: installed $2"
 }
 RPC=$X/external/darling/src/external/darlingserver/scripts/generate-rpc-wrappers.py
 DS=$B/src/external/darlingserver/darlingserver
@@ -47,11 +54,18 @@ echo "$MANIFEST" | while read -r src dst opt; do
 	if [ ! -f "$B/$src" ]; then echo "  prefix-heal: no build output $src (not built?)"; continue; fi
 	f=$B/$src
 	if [ "$opt" = platform ]; then
-		f=$TMPD/$(basename "$src"); cp "$B/$src" "$f" && python3 -I "$X/tools/debug/set_macho_platform.py" "$f" >/dev/null || continue
+		f=$TMPD/$(basename "$src"); cp "$B/$src" "$f" && python3 -I "$X/tools/debug/set_macho_platform.py" "$f" >/dev/null \
+			&& touch -r "$B/$src" "$f" || continue
 	fi
-	cmp -s "$f" "$I/$dst" || install1 "$f" "$I/$dst"
+	if ! cmp -s "$f" "$I/$dst"; then
+		if [ ! -f "$I/$dst" ] || [ "$f" -nt "$I/$dst" ] || [ "${A64_PREFIX_HEAL:-1}" = force ]; then new=1; else new=0; fi
+		[ "$opt" = host ] && [ -n "${kern_new:-}" ] && new=$kern_new
+		case $dst in */libsystem_kernel.dylib) kern_new=$new ;; esac
+		if [ "$new" = 1 ]; then install1 "$f" "$I/$dst"
+		else echo "  prefix-heal: kept the installed $(basename "$dst") (newer than this checkout's build)"; fi
+	fi
 	[ "$opt" = host ] && continue
-	if [ -n "$P" ] && [ -f "$P/$dst" ] && ! cmp -s "$f" "$P/$dst"; then install1 "$f" "$P/$dst"; fi
+	if [ -n "$P" ] && [ -f "$P/$dst" ] && [ -f "$I/$dst" ] && ! cmp -s "$I/$dst" "$P/$dst"; then install1 "$I/$dst" "$P/$dst"; fi
 done
 rm -rf "$TMPD"
 exit 0
