@@ -317,10 +317,18 @@ fn post(srv: &Arc<Server>, mut s: TcpStream, req: &Req, g: Grant, sid: Option<St
                 out.push(json!({"jsonrpc": "2.0", "id": m["id"], "result": upload_url(&worker, &base, &m["params"]["arguments"])}));
                 continue;
             }
+            let m = &default_paths(m);
             match p.send(m) {
                 Ok(Some(mut v)) => {
                     if m["method"] == "tools/list" {
                         if let Some(t) = v["result"]["tools"].as_array_mut() {
+                            for t in t.iter_mut().filter(|t| OUT_TOOLS.iter().any(|(n, _)| t["name"] == *n)) {
+                                if let Some(r) = t["inputSchema"]["required"].as_array_mut() {
+                                    r.retain(|x| x != "path");
+                                }
+                                let d = t["description"].as_str().unwrap_or("").to_string();
+                                t["description"] = json!(format!("{d} path is optional here: without it the file goes to the x86Sim machine's scratch folder; the answer has a download link."));
+                            }
                             t.push(upload_tool());
                         }
                     } else if m["method"] == "tools/call" {
@@ -405,6 +413,32 @@ fn reap(srv: &Arc<Server>) {
 // ---- files: download links for what a tool wrote, upload URLs for what a tool reads ----
 
 const UPLOAD_TOOL: &str = "file_upload_url";
+
+/// Tools that write a file at `path` (required on stdio) and its extension: over HTTP the path is ours to pick
+const OUT_TOOLS: [(&str, &str); 2] = [("sim_screenshot", "png"), ("sim_record_video", "mp4")];
+
+/// A tools/call of an OUT_TOOLS tool without a path gets one in the scratch dir (sim_record_video: when it records,
+/// not for stop / status)
+fn default_paths(m: &Value) -> Value {
+    let name = m["params"]["name"].as_str().unwrap_or("");
+    let Some((_, ext)) = OUT_TOOLS.iter().find(|(n, _)| *n == name).filter(|_| m["method"] == "tools/call") else { return m.clone() };
+    let a = &m["params"]["arguments"];
+    let records = name != "sim_record_video" || matches!(a["action"].as_str(), None | Some("start"));
+    if !records || a["path"].as_str().is_some_and(|p| !p.is_empty()) {
+        return m.clone();
+    }
+    let phone: String = a["phone"].as_str().unwrap_or("device").chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
+    let path = crate::aot::scratch().join("mcp-out").join(format!("{phone}-{}-{}.{ext}", super::now_s(), &super::random_token()[..6]));
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let mut m = m.clone();
+    if !m["params"]["arguments"].is_object() {
+        m["params"]["arguments"] = json!({});
+    }
+    m["params"]["arguments"]["path"] = json!(path);
+    m
+}
 
 fn upload_tool() -> Value {
     json!({"name": UPLOAD_TOOL, "description": "Send a file from your machine to the x86Sim machine (this server is remote): answers a one-time upload URL and the path the file will have there. Upload with `curl -T <file> '<url>'` (PUT; POST with the file as the body works too; up to 8 GB), then pass the path to the tool that takes a file (app_install, sim_addmedia, sim_documents, xctest_run, ...). The URL works for 1 hour. Files the other tools write there (videos, screenshots, profiles, diagnostics, test results) come with download links in their answers.",
