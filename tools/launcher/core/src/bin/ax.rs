@@ -13,6 +13,9 @@ mod ax_gpu;
 // ---- the Files app's On My iPhone (x86sim documents) ----
 #[path = "ax_parts/documents.rs"]
 mod ax_documents;
+// ---- screen compare against a baseline PNG (x86sim compare) ----
+#[path = "ax_parts/compare.rs"]
+mod ax_compare;
 // ---- a device's translator settings (x86sim translator) ----
 #[path = "ax_parts/translator.rs"]
 mod ax_translator;
@@ -78,6 +81,9 @@ const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
   action NAME [TARGET] [--dir up|down|left|right|next|previous] [--name CUSTOM]
                                        an accessibility action: activate increment decrement scroll escape magic_tap
                                        custom
+  compare BASELINE.png [--image P] [--tolerance N] [--threshold 0.1%|N] [--mask X,Y,W,H] [--mask-element T]
+          [--diff D.png] [--record-missing] [--json]
+                                       the screen against a baseline PNG (compare --help); exit 1 when it differs
 {NET}
 {GPU}
 {TRANSLATOR}
@@ -118,6 +124,11 @@ fn run() -> Result<()> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     // net: options of its own (x86sim net ...)
     let first = if matches!(args.first().map(String::as_str), Some("--phone" | "-p")) { 2 } else { 0 };
+    if args.get(first).map(String::as_str) == Some("compare") {
+        let phone = (first == 2).then(|| args[1].clone());
+        let rest = args.split_off(first + 1);
+        return ax_compare::run(|| pick(phone.as_deref()), rest);
+    }
     if args.get(first).map(String::as_str) == Some("net") {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);

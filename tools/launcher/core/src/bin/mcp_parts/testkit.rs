@@ -1,9 +1,9 @@
 //! x86sim-mcp: test setup tools. sim_env (a device's test environment in one call: cli/libexec/simenv.py, which runs
-//! the ui / locale / timezone / status_bar / location / privacy / keychain commands).
+//! the ui / locale / timezone / status_bar / location / privacy / keychain commands), screen_compare (core compare.rs).
 //! Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks `call()`.
 use serde_json::{json, Value};
 use std::process::{Command, Stdio};
-use x86sim_core::{aot::repo_root, instance};
+use x86sim_core::{aot::repo_root, compare, instance};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     let onoff = json!({"type": "boolean"});
@@ -23,6 +23,17 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                    "keychain_reset": {"type": "boolean"},
                    "restart": {"type": "boolean"},
                    "dry_run": {"type": "boolean"}}}}),
+        json!({"name": "screen_compare", "description": "Compare the device's screen (upright, full size) or a PNG (image) against a baseline PNG: a pixel is changed when R, G or B differs by more than tolerance (0-255, default 8); pass when the changed pixels are at most threshold (\"0.1%\" of the pixels compared, the default, or a pixel count such as \"200\"). masks: rectangles [x, y, w, h] in the baseline's pixels left out; mask_elements: elements of the screen now (@ref, id:..., text, e.g. a timestamp label) left out; the status bar's clock is best fixed with sim_env status_bar.time. diff: a PNG path for the baseline in grey with changes red and masks blue. record_missing: when the baseline does not exist yet, save this screen as it and pass. Answers pass, changed / compared pixels, the box around the changes; sizes that differ fail with the reason.",
+               "inputSchema": {"type": "object", "properties": {
+                   "phone": phone,
+                   "baseline": {"type": "string", "description": "absolute path of the baseline PNG"},
+                   "image": {"type": "string", "description": "compare this PNG instead of the screen"},
+                   "tolerance": {"type": "integer", "minimum": 0, "maximum": 255},
+                   "threshold": {"type": ["string", "number"]},
+                   "masks": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4}},
+                   "mask_elements": {"type": "array", "items": {"type": "string"}},
+                   "diff": {"type": "string"},
+                   "record_missing": {"type": "boolean"}}, "required": ["baseline"]}}),
     ]
 }
 
@@ -64,10 +75,50 @@ fn sim_env(inst: &instance::Instance, a: &Value) -> anyhow::Result<Value> {
     }
 }
 
+fn screen_compare(inst: Option<&instance::Instance>, a: &Value) -> anyhow::Result<Value> {
+    let path = |k: &str| -> anyhow::Result<Option<std::path::PathBuf>> {
+        match a[k].as_str().filter(|s| !s.is_empty()) {
+            None => Ok(None),
+            Some(s) => {
+                let p = std::path::PathBuf::from(s);
+                anyhow::ensure!(p.is_absolute(), "{k}: an absolute path on this machine");
+                Ok(Some(p))
+            }
+        }
+    };
+    let mut o = compare::Opts { baseline: path("baseline")?.ok_or_else(|| anyhow::anyhow!("baseline: the baseline PNG's path"))?, image: path("image")?, diff: path("diff")?, record_missing: a["record_missing"].as_bool().unwrap_or(false), ..Default::default() };
+    if let Some(t) = a["tolerance"].as_u64() {
+        anyhow::ensure!(t <= 255, "tolerance {t}: 0 .. 255");
+        o.tolerance = t as u8;
+    }
+    match &a["threshold"] {
+        Value::String(s) => o.threshold = compare::Threshold::parse(s)?,
+        Value::Number(n) => o.threshold = compare::Threshold::Pixels(n.as_u64().ok_or_else(|| anyhow::anyhow!("threshold {n}: a pixel count or \"0.1%\""))?),
+        _ => {}
+    }
+    for m in a["masks"].as_array().into_iter().flatten() {
+        let v: Vec<u32> = m.as_array().map(|r| r.iter().filter_map(|x| x.as_u64().map(|x| x as u32)).collect()).unwrap_or_default();
+        anyhow::ensure!(v.len() == 4, "masks: [x, y, w, h] each, in the baseline's pixels");
+        o.masks.push([v[0], v[1], v[2], v[3]]);
+    }
+    o.mask_elements = a["mask_elements"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
+    let r = compare::compare(inst, &o)?;
+    let mut v = serde_json::to_value(&r)?;
+    v["text"] = json!(r.text());
+    if let Some(i) = inst {
+        v["phone"] = json!(i.name);
+    }
+    Ok(v)
+}
+
 /// Some(result) for the tools of this module, None for others
 pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> Option<anyhow::Result<Value>> {
     match name {
         "sim_env" => Some(phone().and_then(|i| sim_env(&i, a))),
+        "screen_compare" => {
+            let needs = a["image"].as_str().is_none_or(str::is_empty) || a["mask_elements"].as_array().is_some_and(|m| !m.is_empty());
+            Some(if needs { phone().and_then(|i| screen_compare(Some(&i), a)) } else { screen_compare(None, a) })
+        }
         _ => None,
     }
 }

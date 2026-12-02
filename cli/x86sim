@@ -216,6 +216,11 @@ Apps (as xcrun simctl install/uninstall/launch)
                        the Files app's On My iPhone (the device's local File Provider storage): what it holds, copy
                        files or folders into it, delete one (names match in any Unicode normalization; MCP
                        sim_documents)
+  compare [PHONE] BASELINE.png [--image SHOT.png] [--tolerance N] [--threshold 0.1%|PIXELS] [--mask X,Y,W,H]...
+          [--mask-element TARGET]... [--diff DIFF.png] [--record-missing] [--json]
+                       the screen (or a PNG) against a baseline: per-pixel tolerance, a changed-pixel threshold, masks
+                       (rectangles, or elements such as a timestamp); a diff image; exit 0 pass, 1 fail
+                       (MCP screen_compare; compare --help)
   net [PHONE] capture APP on|off [--relaunch] | log [APP] [--filter F] [--since S] [--follow S] | show ID | clear
   net [PHONE] mock add URL [--status N] [--body B|--body-file F] [--latency MS] [--fail KIND] | mock list|remove ID|clear
                        an app's network traffic (URLSession requests with headers, bodies, timings; other stacks as
@@ -402,6 +407,12 @@ case $c in
 		if [ $# -ge 1 ] && case $1 in show|list|ls|set|unset|rm|clear|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		ax translator "$@" ;;
+	compare)
+		# screen compare (x86sim-ax compare, core compare.rs); a leading <device> as for gpu
+		. "$X/cli/lib/pickdevice.sh"
+		if [ $# -ge 2 ] && case $1 in -*|*.png|*.PNG) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
+		export X86SIM_DEVICE
+		ax compare "$@" ;;
 	documents|docs)
 		# the Files app's On My iPhone (x86sim-ax documents, core documents.rs); a leading <device> as for gpu
 		. "$X/cli/lib/pickdevice.sh"
