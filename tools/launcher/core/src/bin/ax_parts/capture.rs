@@ -47,6 +47,10 @@ fn print(v: &serde_json::Value, json: bool, text: String) {
 
 /// `args`: what follows `capture`; `inst`: the device (index needs none)
 pub fn run(inst: impl FnOnce() -> Result<instance::Instance>, mut args: Vec<String>) -> Result<()> {
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!("usage: x86sim capture [PHONE] ...\n{USAGE}");
+        return Ok(());
+    }
     let json = flag(&mut args, "--json");
     match args.first().map(String::as_str) {
         Some("index") => {
