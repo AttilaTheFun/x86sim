@@ -80,8 +80,8 @@ devices cannot swap whatever this setting says, until that is lifted
 (`sudo systemctl set-property user.slice MemorySwapMax=infinity`).
 
 **KSM.** Devices share identical memory pages through KSM (`x86sim pool ksm on`, see [USAGE.md](USAGE.md#device-pool)).
-ksmd scans 1000 pages every 20 ms while devices boot. Once they are up, 100 pages a scan keeps merging going for far
-less CPU: with eight devices ksmd went from 0.15-0.3 of a core to 0.02-0.05. `pool up` slows it after the last boot
+ksmd scans 1000 pages every 20 ms while devices boot. Once they are up, little of their memory changes, and 100 pages a
+scan keeps merging going for about a tenth of ksmd's CPU (not measured on x86Sim's own hosts yet). `pool up` slows it after the last boot
 when it may write the setting, and otherwise says to run `x86sim pool ksm idle` (sudo); `pool ksm boot` sets 1000 again.
 `X86SIM_KSM_IDLE_SCAN` changes the idle rate.
 
