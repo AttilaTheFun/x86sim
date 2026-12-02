@@ -126,6 +126,9 @@ fn run() -> Result<()> {
                 st.training_files,
                 st.hot_blocks
             );
+            if let Some(w) = &st.coverage_low {
+                println!("warning: {w}");
+            }
             let need = st.stale + st.missing;
             if need > 0 {
                 println!("{need} of {} chunks need rebuilding (x86sim-aot update)", st.total);

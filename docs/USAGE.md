@@ -36,7 +36,10 @@ Its pages:
   listed, and a running one has to be stopped first.
 - **Pre-translate**: build or update the ahead-of-time image for a runtime (picked from a list grouped by platform),
   and see what it takes on disk. While the hub is in use (a page of it open in the last 10 minutes) it keeps the
-  images up to date by itself (Options > Automatic off: only when you press Start or Update).
+  images up to date by itself (Options > Automatic off: only when you press Start or Update). A chunk whose build
+  failed because of the host (no socket, no disk space, Darling gone) is retried by the next update, and an update
+  where many chunks failed keeps the previous image rather than a much smaller one. `x86sim-aot status` and
+  `x86sim check` warn when an image holds far fewer chunks than it should; a boot then updates it.
 - **Settings**: appearance (System, Dark or Light), the Apple Account sign-in
   ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account); in this machine's own browser only), updates (AppImage), GPU
   helpers and disk use.
