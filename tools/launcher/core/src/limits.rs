@@ -19,7 +19,7 @@ pub const EXIT_LIMIT: i32 = 3;
 const CLAIM_TTL_S: u64 = 120;
 
 /// Host-wide settings (limits.env): name, default, what it is (tooltips, MCP)
-pub const GLOBAL: [(&str, &str, &str); 9] = [
+pub const GLOBAL: [(&str, &str, &str); 10] = [
     ("X86SIM_MAX_DEVICES", "0", "Devices running at once, from every entry point (0 = no limit)"),
     ("X86SIM_COUNT_WATCHES", "1", "A running Apple Watch counts toward the device limit (1) or not (0)"),
     ("X86SIM_MIN_FREE_MEM", "3G", "Free memory (MemAvailable) a boot needs, e.g. 5G (0 = off)"),
@@ -29,6 +29,7 @@ pub const GLOBAL: [(&str, &str, &str); 9] = [
     ("X86SIM_CPU_QUOTA", "", "Default CPU cap of each device (CPUQuota), e.g. 400% = four cores (empty = none)"),
     ("X86SIM_CPU_WEIGHT", "40", "Default CPU weight of each device (desktop apps: 100)"),
     ("X86SIM_IO_MAX", "40M", "Default disk read/write cap of each device, bytes/s (0 = no scope at all)"),
+    ("X86SIM_DEVICE_SWAP", "auto", "May devices swap: auto (only when every active swap is zram), on, off"),
 ];
 
 fn script() -> PathBuf {

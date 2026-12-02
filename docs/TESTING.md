@@ -454,3 +454,91 @@ SwiftUI text the contrast comes from the pixels alone, and clipping is not seen.
 Per platform: Apple TV and Apple Watch get no touch-target check (the focus engine, the watch's own sizes), Vision
 Pro checks 60 pt and no contrast (a window's place in the room is not known), and its frames are each window's own
 points, so the viewer's inspector lists the elements instead of outlining them on the screen.
+
+## Test setup: environment, screen compare, saved devices
+
+These start a test run from a known device and check what its screen shows. In CI they work with the GitHub Action
+([CI.md](CI.md)).
+
+### One command for the device's environment
+
+`x86sim env` sets appearance, text size, contrast and motion, language and region, time zone, status bar, location,
+permissions and the keychain in one go. Each setting runs the command that already sets it (`ui`, `locale`,
+`timezone`, `status_bar`, `location`, `privacy`, `keychain`), so the results are the same.
+
+```sh
+x86sim env QA --appearance dark --content-size large --language fr-CA,en --locale fr_CA --timezone Europe/Paris \
+  --status-bar time=9:41,batteryLevel=100,batteryState=charged --location 48.8584,2.2945 \
+  --grant photos=com.example.app --keychain-reset
+x86sim env QA --file test-env.toml --restart      # the same keys in a file (JSON or TOML)
+x86sim env QA show                                # what the device has now
+```
+
+```toml
+appearance = "dark"
+content_size = "large"
+languages = ["fr-CA", "en"]
+locale = "fr_CA"
+timezone = "Europe/Paris"
+keychain_reset = true
+location = [48.8584, 2.2945]
+[status_bar]
+time = "9:41"
+batteryLevel = 100
+[[privacy]]
+action = "grant"
+service = "photos"
+bundle_id = "com.example.app"
+```
+
+- On a device that is off, appearance, text size, language, time zone and the keychain are written for its next boot.
+  The status bar, location and permissions need it running; they are reported as failed (exit 1), the rest still run.
+- The time zone applies at the next boot, the language at each app's next start. `--restart` restarts a running device
+  at the end when one of them changed.
+- The clock cannot be set, as with Apple's `simctl`. `--status-bar time=9:41` changes only the time the bar shows.
+- `--dry-run` lists the commands. MCP: `sim_env`.
+
+### Compare the screen with a baseline
+
+`x86sim compare` checks the screen (or a PNG) against a baseline PNG.
+
+```sh
+x86sim compare QA baselines/home.png --record-missing          # first run: saves the screen as the baseline
+x86sim compare QA baselines/home.png --tolerance 8 --threshold 0.1% \
+  --mask 0,0,804,110 --mask-element "Last updated" --diff out/home-diff.png
+```
+
+- A pixel has changed when R, G or B differs by more than `--tolerance` (0-255, default 8). The check passes when
+  the changed pixels are at most `--threshold`: a percentage of the pixels compared (default `0.1%`) or a count.
+- Masks are left out: `--mask X,Y,W,H` in the baseline's pixels, and `--mask-element TARGET` for an element on the
+  screen now (`@e3`, `id:...`, its text). Fix the status bar's clock with `x86sim env --status-bar time=9:41`, or mask
+  the bar with a rectangle: the home screen does not list it as elements.
+- `--diff` writes the baseline in grey, changed pixels in red and masked areas in blue.
+- The screen is taken upright at full size. Make baselines with `--record-missing` on the same model and fidelity: a
+  different size fails with the reason.
+- `--image SHOT.png` compares a file instead of the screen (no device needed unless you mask elements).
+- Exit 0: pass. 1: fail. 2: an error, such as a missing baseline. MCP: `screen_compare`.
+
+### Saved devices
+
+A saved state keeps a device's apps, data and settings under a name, so later devices start from it. It is a copy of
+the device folder made while the device is off, in `var/saved/`. On btrfs or XFS the copy is a reflink: it uses no
+extra disk until the files change. On other file systems each save and each device made from it is a full copy
+(`saved list --sizes` shows the size).
+
+```sh
+x86sim stop QA && x86sim saved save QA logged-in       # keep QA's state as "logged-in"
+x86sim saved list
+x86sim saved restore logged-in QA2                     # a new device QA2 from it (its own paths and UDID)
+x86sim saved restore logged-in QA2 --replace           # QA2 back to the saved state (QA2 off)
+x86sim pool up 3 --from logged-in --pool ui            # a pool whose devices are copies of it
+x86sim test --from-saved logged-in --xctestrun App.xctestrun   # a fresh device for this run, deleted after
+x86sim saved delete logged-in
+```
+
+- Save a device after it has reached its home screen once: devices made from it skip the first boot's work.
+- `test --from-saved` makes a device, boots it, runs `x86sim test` with the other arguments, then stops and deletes
+  it (`--keep-device` keeps it). The exit status is the tests'.
+- `pool up --from` makes the pool's template from the saved state and takes its model. A pool made from one state
+  is not switched to another: `pool down --delete` first.
+- MCP: `sim_saved` (save, list, delete, restore).

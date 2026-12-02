@@ -44,6 +44,9 @@ mod mcp_gpu;
 mod mcp_documents;
 #[path = "mcp_parts/hostcheck.rs"]
 mod mcp_hostcheck;
+// ---- test setup: sim_env, screen_compare ----
+#[path = "mcp_parts/testkit.rs"]
+mod mcp_testkit;
 // ---- a device's translator settings: sim_translator ----
 #[path = "mcp_parts/translator.rs"]
 mod mcp_translator;
@@ -174,6 +177,10 @@ fn tools() -> Value {
     // ---- network capture ----
     if let Value::Array(v) = &mut t {
         v.extend(mcp_net::tools(&phone));
+    }
+    // ---- test setup ----
+    if let Value::Array(v) = &mut t {
+        v.extend(mcp_testkit::tools(&phone));
     }
     // ---- agent actions, round 2 ----
     if let Value::Array(v) = &mut t {
@@ -380,6 +387,9 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
     }
     if let Some(r) = mcp_net::call(name, a, &|| phone_of(a, &cfg)) {
         return r.map(|(t, v)| Answer::Text(t, v));
+    }
+    if let Some(r) = mcp_testkit::call(name, a, &|| phone_of(a, &cfg)) {
+        return r.map(Answer::Json);
     }
     if let Some(r) = mcp_devices::call(name, a, &|| phone_of(a, &cfg)) {
         return r.map(Answer::Json);
@@ -724,12 +734,12 @@ fn annotate(tools: &mut Value) {
     ];
     const DESTRUCTIVE: &[&str] = &[
         "sim_delete", "sim_erase", "runtime_delete", "app_uninstall", "sim_keychain_reset", "sim_stop", "sim_restart", "app_terminate", "sim_unpair",
-        "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel",
+        "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel", "sim_saved",
     ];
     const IDEMPOTENT: &[&str] = &[
         "feature_set", "features_preset", "sim_location", "sim_privacy", "sim_ui", "sim_status_bar", "sim_locale", "sim_timezone", "sim_orientation",
         "sim_gpu", "sim_translator", "set_value", "sim_fidelity", "sim_logverbose", "sim_limits", "sim_pair_set", "sim_stop", "app_terminate",
-        "sim_delete", "sim_erase", "app_uninstall",
+        "sim_delete", "sim_erase", "app_uninstall", "sim_env",
     ];
     const OPEN_WORLD: &[&str] = &["open_url", "app_install", "web_eval", "share_start", "share_link", "dev_setup", "sim_push"];
     for t in tools.as_array_mut().into_iter().flatten() {

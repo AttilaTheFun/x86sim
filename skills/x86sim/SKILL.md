@@ -167,6 +167,11 @@ x86sim --phone qa io recordVideo --secs 10 out.mp4
 x86sim --phone qa record start out.mp4         # in the background (at most 300 s, --max S); record stop finishes it
 ```
 
+To check pixels against a known-good image, compare instead of looking: `x86sim compare qa base.png --record-missing`
+saves the baseline the first time and then answers PASS / FAIL with the changed pixels (`--mask X,Y,W,H`,
+`--mask-element TARGET`, `--diff out.png`; MCP `screen_compare`). `x86sim env qa --appearance dark --status-bar
+time=9:41 ...` (MCP `sim_env`) puts the device in a known setup first.
+
 Without a divisor the PNG is full device pixels, while snapshot coordinates are points. The MCP `screenshot` tool
 returns points by default; `marks=true` / `marks=actionable` (and `ocr=true` for the whole screen's text) answer the
 marked image with the snapshot's text, `target=@e7` the crop. When working from an image, ask for marks: each tag is

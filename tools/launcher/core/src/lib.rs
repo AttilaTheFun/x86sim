@@ -35,6 +35,8 @@ pub mod health;
 pub mod hid;
 pub mod host;
 pub mod hostcheck;
+/// Screen compare: a device's screen or a PNG against a baseline, with tolerance, threshold and masks
+pub mod compare;
 pub mod hot;
 pub mod instance;
 pub mod jitconf;

@@ -66,6 +66,18 @@ Devices
                        serve and MCP restart booted devices for it)
   pair_set PAIR --together on|off
                        start / stop the pair's watch and iPhone together (default on)
+  env [PHONE] [--file ENV.json|ENV.toml] [--appearance dark] [--content-size S] [--language fr-CA,en] [--locale L]
+      [--timezone Z] [--status-bar K=V,...] [--location LAT,LON] [--grant SERVICE=BUNDLEID]... [--keychain-reset]
+      [--restart] [--dry-run] [--json] | env [PHONE] show
+                       a test run's known setup in one command: the ui, locale, timezone, status_bar, location,
+                       privacy and keychain commands above, in an order that works (simenv.py; MCP sim_env). The clock
+                       cannot be set (nor in Apple's simctl): status_bar --time changes only the time shown
+  saved save PHONE NAME [--replace] | saved list [--json] | saved delete NAME
+  saved restore NAME NEWPHONE [--replace] | saved test NAME [test args...]
+                       saved device states (var/saved, reflink copies): keep an off device's apps, data and settings
+                       under a name, make devices from it again (--replace: back to the saved state), run x86sim test
+                       on a fresh device made from it (x86sim test --from-saved NAME ...); pool up --from NAME
+                       (saved.py; MCP sim_saved)
   fidelity [fast|high] fast: a 3x iPhone drawn at 2x (fewer pixels) + Reduce Transparency and Reduce Motion; high:
                        native scale, every effect (the scale applies at the next boot)
 
@@ -217,6 +229,11 @@ Apps (as xcrun simctl install/uninstall/launch)
   capture [PHONE] ring start [--secs 12] [--fps 8] | ring stop | ring status | ring dump OUT.mp4
                        the frame keeper: the device's last seconds of screen in memory, for the video
   capture index DIR    index.html and summary.md over a folder of captures
+  compare [PHONE] BASELINE.png [--image SHOT.png] [--tolerance N] [--threshold 0.1%|PIXELS] [--mask X,Y,W,H]...
+          [--mask-element TARGET]... [--diff DIFF.png] [--record-missing] [--json]
+                       the screen (or a PNG) against a baseline: per-pixel tolerance, a changed-pixel threshold, masks
+                       (rectangles, or elements such as a timestamp); a diff image; exit 0 pass, 1 fail
+                       (MCP screen_compare; compare --help)
   net [PHONE] capture APP on|off [--relaunch] | log [APP] [--filter F] [--since S] [--follow S] | show ID | clear
   net [PHONE] mock add URL [--status N] [--body B|--body-file F] [--latency MS] [--fail KIND] | mock list|remove ID|clear
                        an app's network traffic (URLSession requests with headers, bodies, timings; other stacks as
@@ -409,6 +426,12 @@ case $c in
 		if [ $# -ge 1 ] && case $1 in ring|index|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		ax capture "$@" ;;
+	compare)
+		# screen compare (x86sim-ax compare, core compare.rs); a leading <device> as for gpu
+		. "$X/cli/lib/pickdevice.sh"
+		if [ $# -ge 2 ] && case $1 in -*|*.png|*.PNG) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
+		export X86SIM_DEVICE
+		ax compare "$@" ;;
 	documents|docs)
 		# the Files app's On My iPhone (x86sim-ax documents, core documents.rs); a leading <device> as for gpu
 		. "$X/cli/lib/pickdevice.sh"
@@ -454,6 +477,14 @@ case $c in
 		[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
 		exec "$b" check "$@" ;;
 	test|xctest)
+		# --from-saved NAME: on a fresh device made from a saved state, deleted afterwards (saved.py test)
+		for ((_i = 1; _i < $#; _i++)); do
+			if [ "${!_i}" = --from-saved ]; then
+				_j=$((_i + 1)); _n=${!_j}
+				set -- "${@:1:_i-1}" "${@:_j+1}"
+				exec python3 "$L/saved.py" test "$_n" "$@"
+			fi
+		done
 		# XCTest / XCUITest bundles (xctest.py); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 2 ] && case $1 in -*|*.xctestrun|fetch-platform) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
@@ -502,6 +533,13 @@ case $c in
 			[ "${_picked:-}" = 1 ] || { echo "x86sim $c: no device ${1:-} (x86sim device list)" >&2; exit 2; } ;;
 		esac
 		exec python3 "$L/devctl.py" "$c" "$@" ;;
+	env)
+		# a device's test environment in one command (simenv.py): a leading <device> as for ui
+		. "$X/cli/lib/pickdevice.sh"
+		if [ $# -ge 1 ] && case $1 in -*|show|help) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
+		export X86SIM_DEVICE
+		exec python3 "$L/simenv.py" "$@" ;;
+	saved) exec python3 "$L/saved.py" "$@" ;;
 	appinfo|install_app_data|icloud_sync|getenv|upgrade)
 		# simctl's <device> first, always (Apple's "Invalid device: X", exit 148, when it names none)
 		. "$X/cli/lib/pickdevice.sh"

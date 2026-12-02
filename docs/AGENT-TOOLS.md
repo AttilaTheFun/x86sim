@@ -125,6 +125,9 @@ GPUs and sets a device's, `sim_translator` a device's translator settings (per p
 memory, CPU, how its last run ended), `app_launch` fails with the reason when the app did not start or died at once
 (dyld's halts, abort reasons), and `app_terminate signal=kill` ends an app as a crash would.
 `sim_record_video action=start|stop|status` records the screen in the background.
+`sim_env` sets a device's test environment in one call (appearance, text size, language, time zone, status bar,
+location, permissions, keychain), `screen_compare` checks the screen against a baseline PNG (tolerance, threshold,
+masks, a diff image), and `sim_saved` saves a device's state and makes devices from it ([TESTING.md](TESTING.md#test-setup-environment-screen-compare-saved-devices)).
 
 There is no MCP tool for the Apple Account sign-in: agents never get the user's credentials. `x86sim account` and the
 launcher's Settings do that ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account)).

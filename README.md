@@ -116,6 +116,9 @@ See [Building and shipping apps](docs/BUILDING-APPS.md).
 - **Everything `simctl` does**: push notifications, location and routes, dark mode, Dynamic Type, status bar
   overrides for clean screenshots, Face ID, screen recording, and more.
 
+- **In CI**: a GitHub Action boots devices on Linux runners ([CI](docs/CI.md)), with the same steps for GitLab CI and self-hosted
+  machines. Set a device's environment in one command, compare screens with baselines, and start from saved devices.
+
 See [Testing](docs/TESTING.md) and [Debugging, profiling and Web Inspector](docs/DEBUGGING.md).
 
 ### Share any device by link
