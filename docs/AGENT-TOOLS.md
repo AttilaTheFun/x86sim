@@ -118,11 +118,16 @@ formats and what capture changes for an app: [protocols/NET.md](protocols/NET.md
 ### Devices, apps and GPUs
 
 `phones_list` lists every device with its state, whether it reached the home screen, whether it hangs, and the GPU
-it renders on (`gpu_name`). `sim_add_device` / `sim_delete` create and delete devices, `sim_gpu` lists the host's
+it renders on (`gpu_name`). At the home screen it also gives `input` ("ready", or why touches can't arrive) and
+`backboardd` (running or not); a device whose input socket is down or whose backboardd is gone is `unresponsive`,
+with the reason in `hung_reason`. `sim_add_device` / `sim_delete` create and delete devices, `sim_gpu` lists the host's
 GPUs and sets a device's, `sim_translator` a device's translator settings (per program; [DEBUGGING.md](DEBUGGING.md#translator-settings-per-device)). `app_state` says what an app is doing (running, pid, foreground / background / suspended,
 memory, CPU, how its last run ended), `app_launch` fails with the reason when the app did not start or died at once
 (dyld's halts, abort reasons), and `app_terminate signal=kill` ends an app as a crash would.
 `sim_record_video action=start|stop|status` records the screen in the background.
+`sim_env` sets a device's test environment in one call (appearance, text size, language, time zone, status bar,
+location, permissions, keychain), `screen_compare` checks the screen against a baseline PNG (tolerance, threshold,
+masks, a diff image), and `sim_saved` saves a device's state and makes devices from it ([TESTING.md](TESTING.md#test-setup-environment-screen-compare-saved-devices)).
 
 There is no MCP tool for the Apple Account sign-in: agents never get the user's credentials. `x86sim account` and the
 launcher's Settings do that ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account)).
@@ -235,13 +240,13 @@ their recent calls.
 | Device services (as simctl) | `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `sim_appinfo`, `sim_getenv`, `sim_install_app_data` (an .xcappdata into the app's container), `sim_logverbose`, `sim_upgrade` (a newer OS version), `sim_diagnose` (an archive for a bug report) |
 | Watch pairing (as simctl) | `sim_pair` (phone, watch: the pair's UUID; no watch: a new one made for the phone; booted devices restart to pair unless `apply=false`; `together`), `sim_unpair`, `sim_pair_activate` (pair: its UUID or a device of it), `sim_pair_set` (together: start / stop both, default on), `sim_pairs` (simctl list pairs, plus together and restart_pending) |
 | Settings (as simctl) | `sim_ui`, `sim_status_bar`, `sim_pasteboard`, `sim_keychain_reset`, `sim_locale`, `sim_timezone`, `sim_fidelity`, `sim_gpu`, `sim_translator`, `sim_erase`, `sim_clone` |
-| Capture | `sim_screenshot` (a PNG file), `sim_record_video` |
+| Capture | `sim_screenshot` (a PNG file), `sim_record_video`, `sim_capture` (screen, last seconds of video, snapshot, app log and state in one folder; [Captures](TESTING.md#captures-on-failure)) |
 | Pool | `pool_status`, `phone_take` (`paired_watch: true`: an iPhone and its paired watch, both booted; answers `watch`), `phone_release` (the watch goes back with its phone) |
 | Sharing | `share_start`, `share_stop`, `share_status`, `share_link` (they return the URLs) |
 | Web content | `web_targets`, `web_eval`, `web_console`, `web_dom`, `web_network` (Safari's pages and inspectable WKWebViews, see [Web Inspector](DEBUGGING.md#web-inspector)) |
 | Develop | `dev_status`, `dev_setup`, `dev_setup_cancel`, `dev_new`, `dev_projects`, `dev_build`, `dev_run`, `dev_test`, `dev_reload`, `dev_device`, `dev_ship`, `dev_convert` |
 
-118 tools in all (`tools/list` of `x86sim-mcp`, with the watch pairing tools).
+119 tools in all (`tools/list` of `x86sim-mcp`, with the watch pairing tools).
 
 ### A WatchConnectivity app end to end
 

@@ -377,6 +377,11 @@ pub struct Status {
     pub image_mb: u64,
     pub process_room_mb: u64,
     pub room_low: bool,
+    /// chunks in the image on disk (0: none), and a warning when that is far fewer than the plan wants
+    #[serde(default)]
+    pub image_chunks: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage_low: Option<String>,
     pub chunks: Vec<ChunkStatus>,
 }
 
@@ -825,6 +830,8 @@ impl Plan {
             image_mb: 0,
             process_room_mb: 0,
             room_low: false,
+            image_chunks: 0,
+            coverage_low: None,
             chunks: vec![],
         };
         if let Some(code) = st.image_present.then(|| image_code_bytes(&p.jc.join(&self.image_name))).flatten() {
@@ -863,6 +870,24 @@ impl Plan {
             });
         }
         st.total = st.chunks.len();
+        st.image_chunks = m.image.as_ref().filter(|i| st.image_present && i.file == self.image_name).map(|i| i.chunks).unwrap_or(0);
+        // chunks with real training (32+ hot blocks, as chunk_state counts an empty build a fault) are expected in the
+        // image, except those an up-to-date build left out on purpose (evicted past the room limit, empty); the rest
+        // are rightly empty and have no file
+        let trained = st
+            .chunks
+            .iter()
+            .filter(|c| c.hot_blocks >= 32)
+            .filter(|c| !(c.state == "up-to-date" && m.chunks.get(&c.name).is_some_and(|r| r.file.is_none())))
+            .count();
+        if st.image_present && image_coverage_low(st.image_chunks, trained) {
+            st.coverage_low = Some(format!(
+                "the image holds {} chunks of the {} with training: phones translate the rest live (slower); x86sim-aot update builds them{}",
+                st.image_chunks,
+                trained,
+                if st.failed > 0 { format!(" ({} recorded as failed: update --force retries them)", st.failed) } else { String::new() }
+            ));
+        }
         // AOT cache 1: and no chunk was built after the image (an update that failed after building some chunks left
         // the image without them while the count still matched: "up to date", so they never reached it)
         let recs = self.built_records(&m);
@@ -900,6 +925,11 @@ fn chunk_state(p: &Paths, m: &Manifest, c: &PlanChunk) -> (String, Vec<String>) 
         // under this key with its error; a new key (file, slot or translator changed) or --force retries it
         if r.state == "failed" {
             let why = r.error.as_deref().unwrap_or("builder error");
+            // recorded by an older update for a reason of the host, not of the chunk (a home on a FUSE mount where
+            // Darling could not bind its sockets left 1233 chunks "failed" and the image a fifth of its size): retried
+            if host_error(why) {
+                return ("stale".into(), vec![format!("failed for a host reason, retried: {why}")]);
+            }
             return ("failed".into(), vec![format!("build failed: {why}"), format!("retry: x86sim-aot update --only '{}' --force", c.src.name)]);
         }
         if r.state == "conflict" {
@@ -1101,7 +1131,32 @@ fn build_failed_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mu
     if reached.len() < failed.len() {
         eprintln!("x86sim-aot: {} of them were never started (their builder stopped first): left stale, the next update builds them", failed.len() - reached.len());
     }
-    record_failed(p, &pl, &reached, &r.failed_why)?;
+    // A failure that says the host is at fault (sockets, disk, a Darling container that went away), or one that hit
+    // many chunks at once, is not the chunks': recorded as failed they were skipped by every later update, and boot's
+    // upkeep assembled an image of 337 of 1720 chunks that ran phones at half speed until `update --force`. Those stay
+    // stale (the next update retries them); only an isolated chunk failure is recorded.
+    let (host, own) = split_host_failures(&reached, &r.failed_why, r.chunks_done);
+    if !host.is_empty() {
+        eprintln!("x86sim-aot: {} chunk(s) failed for a reason of the host, not of the chunk ({}): left stale, the next update retries them", host.len(), host_reason(&host, &r.failed_why));
+    }
+    record_failed(p, &pl, &own, &r.failed_why)?;
+    // and a much smaller image does not replace a good one: phones keep the previous image (its chunks still match
+    // their libraries unless they changed) until an update builds the rest
+    let man = p.load_manifest();
+    let new_chunks = pl.built_records(&man).len();
+    if let Some(old) = man.image.as_ref().filter(|i| i.file == name && p.jc.join(&i.file).exists()) {
+        if !opts.force && shrinks_too_much(old.chunks, new_chunks) {
+            let mut r = r;
+            r.message = format!(
+                "kept the image of {} chunks: this update would leave {} ({} failed: {}); run the update again (x86sim-aot update), or --force to build it anyway",
+                old.chunks, new_chunks, failed.len(), host_reason(&failed, &r.failed_why)
+            );
+            eprintln!("x86sim-aot: {}", r.message);
+            r.failed = failed;
+            let _ = write_json(&p.progress(), &r);
+            return Ok(r);
+        }
+    }
     let a = BuildOpts { workers: opts.workers, cancel: opts.cancel.clone(), assemble_only: true, ..Default::default() };
     let mut r2 = build_once(p, cfg, &a, on_progress)?;
     if r2.state == "done" {
@@ -1141,6 +1196,55 @@ fn record_failed(p: &Paths, pl: &Plan, failed: &[String], why: &BTreeMap<String,
         );
     }
     write_json(&p.manifest(), &man)
+}
+
+/// Error text that names the host, not the chunk: the builder could not reach Darling, its sockets or the disk.
+pub fn host_error(why: &str) -> bool {
+    const HOST: &[&str] = &[
+        "cross-device link",
+        "error connecting",
+        "shellspawn",
+        "no space left",
+        "too many open files",
+        "failed to create socket",
+        "connection refused",
+        "connection reset",
+        "read-only file system",
+        "disk quota",
+        "cannot allocate memory",
+        "out of memory",
+        "transport endpoint",
+        "darlingserver",
+        "address already in use",
+    ];
+    let w = why.to_ascii_lowercase();
+    HOST.iter().any(|h| w.contains(h))
+}
+
+/// Of the chunks a builder failed on: those whose failure the host caused, and the rest (the chunks' own). Past a few
+/// failures, a failure that hit a quarter of what was tried or more is the host's too, whatever it says.
+fn split_host_failures(reached: &[String], why: &BTreeMap<String, String>, done: usize) -> (Vec<String>, Vec<String>) {
+    let mass = reached.len() > 8 && reached.len() * 4 >= reached.len() + done;
+    reached.iter().cloned().partition(|n| mass || why.get(n).is_some_and(|w| host_error(w)))
+}
+
+/// The most common reason among `names` (for a one-line message)
+fn host_reason(names: &[String], why: &BTreeMap<String, String>) -> String {
+    let mut count: BTreeMap<&str, usize> = BTreeMap::new();
+    for n in names {
+        *count.entry(why.get(n).map(String::as_str).unwrap_or("its builder stopped")).or_default() += 1;
+    }
+    count.into_iter().max_by_key(|(_, c)| *c).map(|(w, _)| w.chars().take(160).collect()).unwrap_or_default()
+}
+
+/// An image of `new` chunks would replace one of `old`: too small to be an improvement (under three quarters)
+fn shrinks_too_much(old: usize, new: usize) -> bool {
+    old >= 8 && new * 4 < old * 3
+}
+
+/// The image on disk holds far fewer chunks than the plan wants (under 60%): phones translate the rest live
+pub fn image_coverage_low(image_chunks: usize, total: usize) -> bool {
+    total >= 8 && image_chunks * 5 < total * 3
 }
 
 fn short_list(v: &[String]) -> String {
@@ -2439,6 +2543,36 @@ mod tests {
         write_json(&p.manifest(), &m).unwrap();
         record_failed(&p, &pl, std::slice::from_ref(&c.src.name), &why).unwrap();
         assert_eq!(p.load_manifest().chunks[&c.src.name].state, "built");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn host_failures_stay_stale_and_never_shrink_the_image() {
+        // the host's errors (a FUSE home where Darling could not bind sockets) are not recorded against the chunk
+        assert!(host_error("bind: Invalid cross-device link"));
+        assert!(host_error("Error connecting to shellspawn"));
+        assert!(!host_error("entries: block 0x1234 out of slot"));
+        let names: Vec<String> = (0..20).map(|i| format!("c{i}")).collect();
+        let mut why: BTreeMap<String, String> = names.iter().map(|n| (n.clone(), "entries".to_string())).collect();
+        why.insert("c0".into(), "socket: Invalid cross-device link".into());
+        // two failures among many finished chunks: only the host one is the host's
+        let (host, own) = split_host_failures(&names[..2], &why, 500);
+        assert_eq!((host, own), (vec!["c0".to_string()], vec!["c1".to_string()]));
+        // 20 of 60 tried failed at once: the host's, whatever they say
+        let (host, own) = split_host_failures(&names, &why, 40);
+        assert_eq!((host.len(), own.len()), (20, 0));
+        assert!(shrinks_too_much(1720, 337) && !shrinks_too_much(1720, 1700) && !shrinks_too_much(4, 1));
+        assert!(image_coverage_low(337, 1720) && !image_coverage_low(1600, 1720));
+        // a record an older update wrote for a host error reads as stale: the next update retries it
+        let d = std::env::temp_dir().join(format!("aot-hostfail-test-{}", std::process::id()));
+        let p = Paths::new(&d);
+        std::fs::create_dir_all(p.chunks()).unwrap();
+        let src = Source { name: "/usr/lib/libfoo.dylib".into(), kind: Kind::Cache, ident: "u.1".into(), addr: 0x1_8000_0000, ranges: vec![], code_bytes: 0 };
+        let c = PlanChunk { key: "k1".into(), src, hot: vec![], est_hot: 0, est_full: 0, want: 1 << 20, feature: None, placed_path: None, foreign: false };
+        let mut m = Manifest::default();
+        m.chunks.insert(c.src.name.clone(), ChunkRec { name: c.src.name.clone(), key: "k1".into(), state: "failed".into(), error: Some("bind: Invalid cross-device link".into()), ..Default::default() });
+        let (state, reasons) = chunk_state(&p, &m, &c);
+        assert_eq!(state, "stale", "{reasons:?}");
         std::fs::remove_dir_all(&d).ok();
     }
 

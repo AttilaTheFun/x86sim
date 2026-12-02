@@ -161,6 +161,8 @@ fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
             let st = plan.status(&p);
             if st.translator_mismatch.is_some() {
                 item(name, Level::Warn, format!("{}, AOT image not usable by the installed translator", r.build), "Reinstall the translator: linux/arm64jit/install.sh")
+            } else if let Some(w) = st.coverage_low.as_ref().filter(|_| st.image_present) {
+                item(name, Level::Warn, format!("{}, AOT image small: {w}", r.build), format!("Update it: x86sim-aot --jc {} update", r.jc.display()))
             } else if st.image_present && st.image_current {
                 item(name, Level::Ok, format!("{}, AOT image current ({} chunks)", r.build, st.total), "")
             } else if st.image_present {

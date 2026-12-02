@@ -36,7 +36,10 @@ Its pages:
   listed, and a running one has to be stopped first.
 - **Pre-translate**: build or update the ahead-of-time image for a runtime (picked from a list grouped by platform),
   and see what it takes on disk. While the hub is in use (a page of it open in the last 10 minutes) it keeps the
-  images up to date by itself (Options > Automatic off: only when you press Start or Update).
+  images up to date by itself (Options > Automatic off: only when you press Start or Update). A chunk whose build
+  failed because of the host (no socket, no disk space, Darling gone) is retried by the next update, and an update
+  where many chunks failed keeps the previous image rather than a much smaller one. `x86sim-aot status` and
+  `x86sim check` warn when an image holds far fewer chunks than it should; a boot then updates it.
 - **Settings**: appearance (System, Dark or Light), the Apple Account sign-in
   ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account); in this machine's own browser only), updates (AppImage), GPU
   helpers and disk use.
@@ -168,6 +171,7 @@ For agents and CI, a pool keeps devices booted at their home screen; a caller ta
 ```sh
 x86sim pool up 3 --model "iPhone 17 Pro"      # pool-1..pool-3, booted one at a time while memory allows
 x86sim pool up 1 --pool wc --watch           # wc-1 with a paired watch wc-1-watch (--watch-model M)
+x86sim pool up 4 --pool ui --from logged-in  # copies of a saved device state (x86sim saved; docs/TESTING.md)
 phone=$(x86sim pool take --ttl 900 --hold-parent)   # a free booted device, held by this shell, at most 15 min
 x86sim install "$phone" MyApp.ipa && x86sim launch "$phone" com.example.myapp
 x86sim pool release "$phone"                  # reset in the background, then free again
@@ -183,13 +187,19 @@ x86sim pool down --delete
 - **Hung devices**: a device whose SpringBoard stops answering (its simax reader, asked on SpringBoard's main
   thread, silent for 3 checks in a row over 10 s or more) shows `hung` in `pool status` and `"hung": true` in MCP
   `phones_list`; it is not handed out, and a free one is restarted (an `apps` reset of a hung device restarts it).
+- **Input**: a device counts as booted only once its input answers too (host/indigohid's socket, Apple's
+  SimulatorHID registered; `x86sim wait home` waits for it as well). The boot watch restarts a device whose input
+  has not come up 60 s after its home screen (`A64_INPUT_WAIT`), once per 10 minutes.
 - **Fast creation**: members are clones of `<pool>-template`, a device of the pool's model booted once and stopped,
   copied with `cp --reflink=auto` (instant and sharing disk on btrfs / XFS) and given their own paths and UDID.
 - **Memory**: `pool up` boots a device only while available memory stays above a reserve (3 GB, `--reserve-mb`)
   after the measured cost of one device; it stops short rather than risk the out-of-memory killer (`--force`).
 - **KSM**: pool devices opt in to kernel same-page merging (`PR_SET_MEMORY_MERGE`, no root). KSM itself is off
   until root turns it on: `x86sim pool ksm` shows the two commands, `x86sim pool ksm on` runs them with sudo on a
-  terminal, in the open.
+  terminal, in the open. Once the devices are up, `x86sim pool ksm idle` slows ksmd's scan (100 pages instead of
+  1000: far less CPU, merging goes on); `pool up` says when to ([LIMITS.md](LIMITS.md#many-devices-on-one-host)).
+- **From a saved state**: `pool up --from NAME` makes the template from a saved device state (`x86sim saved save`),
+  with its apps, data and settings.
 - **Paired watches**: `pool up --watch` gives each member a paired watch (`<pool>-<n>-watch`, cloned from
   `<pool>-watch-template`: the phone's watchOS version, the newest model). `pool take --paired-watch` (MCP
   `phone_take paired_watch=true`) hands out a phone whose watch is booted too, and prints the watch on a second line;

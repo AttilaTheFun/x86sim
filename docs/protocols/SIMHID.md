@@ -69,6 +69,16 @@ Socket: $SIMHID_SOCKET (default <SIMULATOR_SHARED_RESOURCES_DIRECTORY>/simhid.so
 clients, one text command per line. A path too long for sun_path (104 bytes, Darling's /Volumes/SystemRoot included)
 is a symlink to /run/user/<uid>/x86sim-simhid-<SIMULATOR_UDID>.sock (next to the frame ring); clients resolve it
 before connecting (Linux's own limit is 108):
+  ping                           readiness probe, answered at once with one line: "pong hid=1" once Apple's
+                                 SimulatorHID (in backboardd) has registered its port and the touch settle time has
+                                 passed, "pong hid=0" before. The boot watch, phones_list and the pool use it (core
+                                 health.rs)
+Touches are dropped (logged "touch dropped") while no SimulatorHID is registered and for SIMHID_TOUCH_SETTLE_MS
+(default 5000) after a registration: SimulatorHID files a touchscreen only once backboardd's display is up, and an
+event for a target it does not know yet is an uncaught exception that aborts backboardd ("Encountered HID event with
+unexpected target 50"). Touch clients sending while backboardd restarted aborted each new one that way, until the phone
+had no input. Keys and buttons still wait up to 10 s for a registration. A new SimulatorHID gets its digitizers before
+any client's message.
   touch down|move|up <x> <y> [edge]   x, y normalized to the display (0..1, origin top left); edge (on down, kept
                                  for the whole touch): none|top|left|bottom|right, a touch that begins at that screen
                                  edge (system gestures: home indicator, Control/Notification Center)

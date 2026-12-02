@@ -3,7 +3,7 @@
 # The sudo password is never configured here: scripts that need root read SUDO_PASS from the environment
 # (or use a cached sudo).
 : "${X86SIM_ROOT:?X86SIM_ROOT must be set}"
-_x86sim_keys="X86SIM_ARCH X86SIM_PREFIX X86SIM_RUNTIME X86SIM_DEVICE X86SIM_STATE X86SIM_SCRATCH X86SIM_MTLVK X86SIM_MAC X86SIM_FM_RELAY X86SIM_SCREENS X86SIM_BOOT_SECS X86SIM_DPREFIX X86SIM_DARLING_BUILD X86SIM_METAL MTLVK_DEVICE VK_ICD_FILENAMES MESA_VK_DEVICE_SELECT DISPLAY X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD X86SIM_TOTAL_MEM_MAX X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS"
+_x86sim_keys="X86SIM_ARCH X86SIM_PREFIX X86SIM_RUNTIME X86SIM_DEVICE X86SIM_STATE X86SIM_SCRATCH X86SIM_MTLVK X86SIM_MAC X86SIM_FM_RELAY X86SIM_SCREENS X86SIM_BOOT_SECS X86SIM_DPREFIX X86SIM_DARLING_BUILD X86SIM_METAL MTLVK_DEVICE VK_ICD_FILENAMES MESA_VK_DEVICE_SELECT DISPLAY X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD X86SIM_TOTAL_MEM_MAX X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS X86SIM_DEVICE_SWAP"
 # limit values an earlier config.sh exported only because limits.env (or x86sim.env) had them, not the caller: dropped,
 # so a long-lived parent (the hub's x86sim-serve) never freezes them and a saved change applies to the next command.
 # A value the caller set differs from the recorded one and is kept.
@@ -13,7 +13,7 @@ for _kv in ${X86SIM_LIMITS_FROM_FILE:-}; do
 	if [ "$_v" = "${_kv#*=}" ]; then unset "$_k"; fi
 done
 unset X86SIM_LIMITS_FROM_FILE
-_x86sim_lim_keys="X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD X86SIM_TOTAL_MEM_MAX X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS"
+_x86sim_lim_keys="X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD X86SIM_TOTAL_MEM_MAX X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS X86SIM_DEVICE_SWAP"
 _x86sim_saved=""
 for _k in $_x86sim_keys; do
 	eval "_v=\${$_k+set}"
@@ -26,6 +26,19 @@ if [ -f "$_lim" ]; then . "$_lim"; fi
 _cfg=${X86SIM_CONFIG:-$X86SIM_ROOT/x86sim.env}
 if [ -f "$_cfg" ]; then . "$_cfg"; fi
 for _k in $_x86sim_saved; do eval "$_k=\$_x86sim_env_$_k"; done
+# Open files: a systemd user manager (Ubuntu's default) or a login shell starts processes with a soft limit of 1024.
+# Darling keeps each thread's darlingserver socket at the top of the soft limit (mldr's socket bitmap, at most 16384
+# numbers) and other descriptors at 1000 and up, so with 1024 a process with a few dozen threads ran out (launchd_sim
+# aborted, "Failed to create socket"). Raise the soft limit to the hard one (at most 65536) for everything started from
+# here: darlingserver passes it on to every phone process.
+_nof=$(ulimit -H -n 2>/dev/null)
+case $_nof in unlimited) _nof=65536 ;; ''|*[!0-9]*) _nof= ;; esac
+if [ -n "$_nof" ]; then
+	[ "$_nof" -gt 65536 ] && _nof=65536
+	_cur=$(ulimit -S -n 2>/dev/null)
+	case $_cur in ''|*[!0-9]*) ;; *) [ "$_cur" -lt "$_nof" ] && ulimit -S -n "$_nof" 2>/dev/null ;; esac
+fi
+unset _nof _cur
 : "${X86SIM_PREFIX:=$X86SIM_ROOT/darling-prefix}"
 : "${X86SIM_ARCH:=arm64}"
 : "${X86SIM_RUNTIME:=$X86SIM_ROOT/runtimes/ios-27.2-24B8117-arm64/RuntimeRoot}"
@@ -48,7 +61,7 @@ fi
 export X86SIM_ARCH X86SIM_ROOT X86SIM_PREFIX X86SIM_RUNTIME X86SIM_DEVICE X86SIM_STATE X86SIM_SCRATCH X86SIM_MTLVK X86SIM_MAC X86SIM_FM_RELAY \
 	X86SIM_SCREENS X86SIM_BOOT_SECS X86SIM_DPREFIX X86SIM_DARLING_BUILD
 # the resource limits (limits.py; a device's scope: limited.sh) when set here or in limits.env
-for _k in X86SIM_METAL MTLVK_DEVICE VK_ICD_FILENAMES MESA_VK_DEVICE_SELECT X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS X86SIM_TOTAL_MEM_MAX X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD; do eval "if [ -n \"\${$_k+x}\" ]; then export $_k; fi"; done
+for _k in X86SIM_METAL MTLVK_DEVICE VK_ICD_FILENAMES MESA_VK_DEVICE_SELECT X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS X86SIM_TOTAL_MEM_MAX X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD X86SIM_DEVICE_SWAP; do eval "if [ -n \"\${$_k+x}\" ]; then export $_k; fi"; done
 # which of them came from the files, not the caller (see the top)
 X86SIM_LIMITS_FROM_FILE=""
 for _k in $_x86sim_lim_keys; do

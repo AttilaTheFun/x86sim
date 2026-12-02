@@ -11,9 +11,12 @@ smoke test. Samples a 118x256 grid of the frame.
     framecheck.py app [ref.json]        exit 0 if the frame looks like a light-mode app page (> 60% bright) and,
                                         with ref.json (from `stats`), differs from that frame (mean abs diff > 20)
     framecheck.py wait home|app <secs> [ref.json]
-                                        poll every 2 s until the check passes (exit 1 on timeout)"""
-import json, os, sys, time
+                                        poll every 2 s until the check passes (exit 1 on timeout); `wait home` also
+                                        waits for the device's input (simhid.sock answers `ping` with SimulatorHID
+                                        registered, docs/protocols/SIMHID.md): a home screen with dead input is no use"""
+import json, os, socket, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 import fbring
 
 GW, GH = 118, 256
@@ -86,6 +89,55 @@ def check(kind, ref=None):
     return ok, json.dumps({k: round(v, 3) if isinstance(v, float) else v for k, v in st.items()})
 
 
+def input_state(timeout=2.0):
+    """The device's input: "ready", "no SimulatorHID" (socket up, Apple's SimulatorHID not registered), "down: why",
+    "none" (no input socket and no input job log: X86SIM_HID=0 or Apple's SimulatorHID not installed)"""
+    import x86config
+    data = x86config.data()
+    sock = os.path.join(data, "simhid.sock")
+    log = os.path.join(data, "var/log/x86sim-indigohid.log")
+    if not os.path.lexists(sock):
+        return "none" if not os.path.exists(log) or os.environ.get("X86SIM_HID") == "0" else "down: no input socket"
+    s = socket.socket(socket.AF_UNIX)
+    s.settimeout(timeout)
+    try:
+        s.connect(os.path.realpath(sock))
+        s.sendall(b"ping\n")
+        reply = s.recv(64).decode(errors="replace").strip()
+    except socket.timeout:
+        reply = ""
+    except OSError as e:
+        return f"down: {e.strerror or e}"
+    finally:
+        s.close()
+    if reply == "pong hid=1":
+        return "ready"
+    if reply == "pong hid=0":
+        return "no SimulatorHID"
+    # an input job from before `ping`: its log says whether SimulatorHID registered after its last start; no log at
+    # all: a phone booted before the input job (simhid inside backboardd), which answers nothing
+    if not os.path.exists(log):
+        return "ready"
+    try:
+        text = open(log).read()
+        tail = text[text.rfind("indigohid: "):]
+        reg = max(tail.rfind("SimulatorHID registered"), tail.rfind("SimulatorHID's port from the last run"))
+        # and its port did not go away after (sends fail, "message dropped": backboardd died and none came back)
+        if reg >= 0 and "message dropped" not in tail[reg:]:
+            return "ready"
+    except OSError:
+        pass
+    return "down: no answer"
+
+
+def wait_input(until):
+    while True:
+        st = input_state()
+        if st in ("ready", "none") or time.time() > until:
+            return st
+        time.sleep(1)
+
+
 def main():
     global _RING
     a = sys.argv[1:]
@@ -103,6 +155,12 @@ def main():
         end = time.time() + secs
         while True:
             ok, info = check(kind, ref)
+            if ok and kind == "home":
+                # its input too, for the rest of the time (at least 30 s: it comes up with backboardd, before home)
+                inp = wait_input(max(end, time.time() + 30))
+                if inp not in ("ready", "none"):
+                    print(f"{info}; input {inp}")
+                    return 1
             if ok or time.time() > end:
                 print(info)
                 return 0 if ok else 1

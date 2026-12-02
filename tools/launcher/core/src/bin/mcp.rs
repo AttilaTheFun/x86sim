@@ -44,11 +44,17 @@ mod mcp_gpu;
 mod mcp_documents;
 #[path = "mcp_parts/hostcheck.rs"]
 mod mcp_hostcheck;
+// ---- test setup: sim_env, screen_compare ----
+#[path = "mcp_parts/testkit.rs"]
+mod mcp_testkit;
 // ---- a device's translator settings: sim_translator ----
 #[path = "mcp_parts/translator.rs"]
 mod mcp_translator;
 #[path = "mcp_parts/targets.rs"]
 mod mcp_targets;
+// ---- capture bundles and the frame keeper: sim_capture ----
+#[path = "mcp_parts/capture.rs"]
+mod mcp_capture;
 
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
@@ -172,6 +178,10 @@ fn tools() -> Value {
     if let Value::Array(v) = &mut t {
         v.extend(mcp_net::tools(&phone));
     }
+    // ---- test setup ----
+    if let Value::Array(v) = &mut t {
+        v.extend(mcp_testkit::tools(&phone));
+    }
     // ---- agent actions, round 2 ----
     if let Value::Array(v) = &mut t {
         v.iter_mut().for_each(mcp_actions::extend_wait_for);
@@ -183,6 +193,7 @@ fn tools() -> Value {
         v.extend(mcp_devices::tools(&phone));
         v.extend(mcp_gpu::tools(&phone));
         v.extend(mcp_translator::tools(&phone));
+        v.extend(mcp_capture::tools(&phone));
         v.extend(mcp_documents::tools(&phone));
         v.extend(mcp_hostcheck::tools());
         v.iter_mut().for_each(mcp_targets::extend_role);
@@ -377,10 +388,16 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
     if let Some(r) = mcp_net::call(name, a, &|| phone_of(a, &cfg)) {
         return r.map(|(t, v)| Answer::Text(t, v));
     }
+    if let Some(r) = mcp_testkit::call(name, a, &|| phone_of(a, &cfg)) {
+        return r.map(Answer::Json);
+    }
     if let Some(r) = mcp_devices::call(name, a, &|| phone_of(a, &cfg)) {
         return r.map(Answer::Json);
     }
     if let Some(r) = mcp_gpu::call(name, a, &|| phone_of(a, &cfg)) {
+        return r.map(Answer::Json);
+    }
+    if let Some(r) = mcp_capture::call(name, a, &|| phone_of(a, &cfg)) {
         return r.map(Answer::Json);
     }
     if let Some(r) = mcp_translator::call(name, a, &|| phone_of(a, &cfg)) {
@@ -717,12 +734,12 @@ fn annotate(tools: &mut Value) {
     ];
     const DESTRUCTIVE: &[&str] = &[
         "sim_delete", "sim_erase", "runtime_delete", "app_uninstall", "sim_keychain_reset", "sim_stop", "sim_restart", "app_terminate", "sim_unpair",
-        "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel",
+        "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel", "sim_saved",
     ];
     const IDEMPOTENT: &[&str] = &[
         "feature_set", "features_preset", "sim_location", "sim_privacy", "sim_ui", "sim_status_bar", "sim_locale", "sim_timezone", "sim_orientation",
         "sim_gpu", "sim_translator", "set_value", "sim_fidelity", "sim_logverbose", "sim_limits", "sim_pair_set", "sim_stop", "app_terminate",
-        "sim_delete", "sim_erase", "app_uninstall",
+        "sim_delete", "sim_erase", "app_uninstall", "sim_env",
     ];
     const OPEN_WORLD: &[&str] = &["open_url", "app_install", "web_eval", "share_start", "share_link", "dev_setup", "sim_push"];
     for t in tools.as_array_mut().into_iter().flatten() {
