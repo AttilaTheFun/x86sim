@@ -231,6 +231,10 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
     toolchain's; the linker is LLVM's `ld.lld`, which Swift Build asks for its version with `-v`
     after `-version_details` (ld64's own JSON answer) fails: "Discovering version info for ld.lld" twice where Xcode
     has "… for ld" once. Answering as ld64 would make Swift Build plan its links for ld64;
+  - a module's Swift files are split into as many batch compile jobs as the machine has cores (`swiftc -j8` on the
+    Mac the parity goldens come from, the host's count here), so which files share a "Compiling A.swift, B.swift"
+    task, and its "Discovering Swift tasks after …" step, follows the machine (Xcode on a Mac with this host's cores
+    groups them as here); Swift Build on Linux takes no setting for it;
   - no "Build stat cache" step (`ClangStatCache`): Swift Build plans it only when clang has Apple's `vfsstatcache`
     feature (`-ivfsstatcache`), which swift.org's clang does not have;
   - the simulated entitlements (the app's, a UI-test runner's) name no team: Xcode prefixes the identifiers with the

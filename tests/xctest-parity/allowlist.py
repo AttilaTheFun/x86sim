@@ -57,6 +57,16 @@ ENTRIES = [
          reason="the Mac's separately installed Metal toolchain has no libLTO.dylib: Xcode notes it in every coverage "
                 "report; x86sim test merges with the toolchain's llvm-profdata only",
          doc="is a Mac's own"),
+    dict(id="build-compile-jobs", artifact="log_build",
+         field=r"^subsections\[title=(Compiling [^\]]*\.swift[^\]]*|Discovering Swift tasks after '(Compiling|Emitting) [^\]]*|"
+               r"Compiling Swift module [^\]]*)\]",
+         reason="the Swift driver splits a module's files into as many batch jobs as the machine has cores (Xcode's "
+                "swiftc -j8 on the reference Mac, -j<cores> here): which files share a compile task differs",
+         doc="split into as many batch compile jobs as the machine has cores"),
+    dict(id="build-console-compile-jobs", artifact="build_tasks",
+         field=r"^(SwiftCompile|SwiftDriverJobDiscovery) normal \S+ (Compiling|Emitting) ",
+         reason="the batch compile tasks of the build-compile-jobs entry, as the console lists them",
+         doc="split into as many batch compile jobs as the machine has cores"),
     dict(id="build-linker-discovery", artifact="log_build",
          field=r"^subsections\[title=Create build description\]\.subsections\[title=Discovering version info for "
                r"(ld|ld\.lld(#1)?)\]\.[\w.\[\]]+$",

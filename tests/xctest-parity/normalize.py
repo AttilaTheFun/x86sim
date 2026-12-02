@@ -74,6 +74,10 @@ VAR_KEYS = {
 
 # masks applied before each side's path tokens (they name a path inside a root that has its own token, <HOME>)
 PRE_MASKS = [
+    # the device's data folder (a simulator app's container, NSTemporaryDirectory, ... as the test sees them): Apple's
+    # CoreSimulator device under the Mac user's Library, x86Sim's device folder on Linux
+    ("device-data", re.compile(r"(?:/Users/[^/\s\"']+|<HOME>)/Library/Developer/CoreSimulator/Devices/[0-9A-Fa-f-]{36}/data(?=[/\s\"']|$)"), "<DEVICEDATA>"),
+    ("device-data-x86sim", re.compile(r"(?:/Volumes/SystemRoot)?/[^\s\"':]*?/var/device-a64(?:-[A-Za-z0-9._-]+)?/data(?=[/\s\"']|$)"), "<DEVICEDATA>"),
     # an x86Sim process's view of a host path (/Volumes/SystemRoot/<path>): the same path a simulator process on a
     # Mac sees as is
     ("guest-host-path", re.compile(r"/Volumes/SystemRoot(?=/(?:home|srv|tmp|Users)/)"), ""),
