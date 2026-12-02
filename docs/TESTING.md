@@ -200,6 +200,14 @@ and exit status, the products, every view of the result bundle, CI formatters' o
 
 What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (none of it changes a test's result):
 
+- **Result stream (`-resultStreamPath`).** Xcode appends each event to the file as it happens; `x86sim test` writes
+  the same events, in Xcode's order, from the result bundle once the run ends, so a tool that follows the file sees
+  them all at the end. Its lines differ where the action log does (the host record, the launch's environment and
+  notes, coverage's tools). Xcode gets the tests' start / end / issue events from the test process in batches, so
+  where they fall among the log's events is timing (Apple's own runs differ by platform); `x86sim test` places them
+  as Xcode 27.2 does for the fixtures on iOS (a failed test's end after the next test's first line, a suite of
+  sub-millisecond tests' events together).
+
 - **IDE session (default; `X86SIM_XCTEST_IDE=0` turns it off).** Xcode hands the test process its configuration
   over its IDE session with the phone's `testmanagerd`, and builds the result bundle from what XCTest sends it there.
   `x86sim test` does the same: `host/ideagent` (Apple's DTX and XCTest classes, run in the
