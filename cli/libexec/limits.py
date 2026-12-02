@@ -9,6 +9,7 @@ Host-wide limits (x86sim.env, ~/.config/x86sim/limits.env, or the environment; c
                          plain number (0 = off)
   X86SIM_TOTAL_MEM_MAX   memory for all devices together: MemoryMax of x86sim.slice, the parent of every device's
                          systemd scope (cli/libexec/limited.sh; empty = none)
+  X86SIM_DEVICE_SWAP     auto | on | off: may devices swap (auto: only when every active swap is zram; limited.sh)
 Per device (its launcher.json, the environment, else the host-wide value of the same name; limited.sh applies them):
   X86SIM_MEM_MAX (mem_max), X86SIM_CPU_QUOTA (cpu_quota, e.g. 400%), X86SIM_CPU_WEIGHT (cpu_weight),
   X86SIM_IO_MAX (io_max), X86SIM_IO_IOPS (io_iops)
@@ -44,12 +45,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "lib"))
 import x86config  # noqa: E402
 
 GLOBAL_KEYS = ("X86SIM_MAX_DEVICES", "X86SIM_COUNT_WATCHES", "X86SIM_MIN_FREE_MEM", "X86SIM_MAX_LOAD",
-               "X86SIM_TOTAL_MEM_MAX")
+               "X86SIM_TOTAL_MEM_MAX", "X86SIM_DEVICE_SWAP")
 # launcher.json field -> variable (limited.sh / boot-a64.sh)
 DEVICE_KEYS = (("mem_max", "X86SIM_MEM_MAX"), ("cpu_quota", "X86SIM_CPU_QUOTA"), ("cpu_weight", "X86SIM_CPU_WEIGHT"),
                ("io_max", "X86SIM_IO_MAX"), ("io_iops", "X86SIM_IO_IOPS"))
 DEFAULTS = {"X86SIM_MAX_DEVICES": "0", "X86SIM_COUNT_WATCHES": "1", "X86SIM_MIN_FREE_MEM": "3G",
-            "X86SIM_MAX_LOAD": "2x", "X86SIM_TOTAL_MEM_MAX": "",
+            "X86SIM_MAX_LOAD": "2x", "X86SIM_TOTAL_MEM_MAX": "", "X86SIM_DEVICE_SWAP": "auto",
             "X86SIM_MEM_MAX": "12G", "X86SIM_CPU_QUOTA": "", "X86SIM_CPU_WEIGHT": "40", "X86SIM_IO_MAX": "40M",
             "X86SIM_IO_IOPS": "4000"}
 EXIT_LIMIT = 3
@@ -322,6 +323,31 @@ def slice_status():
     return {"memory_current": num(kv.get("MemoryCurrent", "")), "memory_max": num(kv.get("MemoryMax", ""))}
 
 
+def swaps():
+    """active swap devices from /proc/swaps: [(name, is_zram)]"""
+    try:
+        lines = open("/proc/swaps").read().splitlines()[1:]
+    except OSError:
+        return []
+    return [(l.split()[0], l.split()[0].startswith("/dev/zram")) for l in lines if l.split()]
+
+
+def device_swap(setting):
+    """(devices may swap, why) for X86SIM_DEVICE_SWAP auto|on|off (limited.sh decides the same way)"""
+    v = (setting or "auto").strip().lower()
+    if v in ("on", "yes", "1", "true"):
+        return True, "on"
+    if v in ("off", "no", "0", "false"):
+        return False, "off"
+    sw = swaps()
+    if not sw:
+        return False, "auto: no swap"
+    disk = [n for n, z in sw if not z]
+    if disk:
+        return False, "auto: disk swap %s active (zram only lets devices swap)" % ", ".join(disk)
+    return True, "auto: zram only"
+
+
 def status():
     lim = limits()
     d = state_dir()
@@ -333,6 +359,8 @@ def status():
             "max_devices": lim["max_devices"], "count_watches": lim["count_watches"],
             "min_free_mb": round(lim["min_free_mb"]), "max_load": round(lim["max_load"], 1),
             "total_mem_max": lim["total_mem_max"],
+            "device_swap": device_swap(lim["raw"].get("X86SIM_DEVICE_SWAP"))[0],
+            "device_swap_why": device_swap(lim["raw"].get("X86SIM_DEVICE_SWAP"))[1],
             "settings": lim["raw"],
         },
         "usage": {
@@ -512,6 +540,7 @@ def main(argv):
     sl = U["slice"]
     cur = "%.1f GB" % (sl["memory_current"] / 2**30) if sl.get("memory_current") else "-"
     print("all devs   %s used / %s (x86sim.slice)" % (cur, L["total_mem_max"] or "no cap"))
+    print("swap       devices %s (X86SIM_DEVICE_SWAP %s)" % ("may swap" if L.get("device_swap") else "do not swap", L.get("device_swap_why", "")))
     print("boot now   %s" % ("yes" if st["can_boot"] else "no: " + "; ".join(st["reasons"])))
     return 0
 

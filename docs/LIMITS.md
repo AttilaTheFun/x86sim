@@ -17,6 +17,7 @@ Set once for the whole machine, in `~/.config/x86sim/limits.env` (`x86sim limits
 | `X86SIM_MIN_FREE_MEM` | `3G` | A boot starts only while `MemAvailable` is at least this (`0`: off) |
 | `X86SIM_MAX_LOAD` | `2x` | A boot starts only while the 1-minute load average is under this: `2x` = twice the CPU count, or a plain number (`0`: off) |
 | `X86SIM_TOTAL_MEM_MAX` | none | Memory for all devices together: `MemoryMax` of `x86sim.slice`, the parent of every device's scope. Set again at each boot, so a change reaches the devices already running |
+| `X86SIM_DEVICE_SWAP` | `auto` | May devices swap (`MemorySwapMax` of each scope and of the slice): `auto` = only when every active swap device is zram, `on`, `off` ([Many devices on one host](#many-devices-on-one-host)) |
 
 Sizes are systemd's: `512M`, `5G`; a plain number is MB for `X86SIM_MIN_FREE_MEM`.
 
@@ -35,7 +36,7 @@ the device's next start.
 
 | Field (`launcher.json`) | Variable | Default | systemd property |
 |---|---|---|---|
-| `mem_max` | `X86SIM_MEM_MAX` | `12G` | `MemoryMax` (and `MemorySwapMax=0`); `infinity`: none |
+| `mem_max` | `X86SIM_MEM_MAX` | `12G` | `MemoryMax`; `infinity`: none. `MemorySwapMax` follows `X86SIM_DEVICE_SWAP` |
 | `cpu_quota` | `X86SIM_CPU_QUOTA` | none | `CPUQuota`, e.g. `400%` = four cores |
 | `cpu_weight` | `X86SIM_CPU_WEIGHT` | `40` | `CPUWeight` (desktop apps: 100) |
 | `io_max` | `X86SIM_IO_MAX` | `40M` | `IOReadBandwidthMax` / `IOWriteBandwidthMax` (`0`: no scope at all) |
@@ -53,7 +54,30 @@ caps and `X86SIM_TOTAL_MEM_MAX` are not applied (a warning says so); the host-wi
 
 ## Many devices on one host
 
-KSM lets more devices fit. x86Sim never turns it on by itself; it needs root.
+Two host settings let more devices fit. x86Sim never changes them on its own; both need root.
+
+**Swap on zram.** Devices never swapped (`MemorySwapMax=0`): swap on a disk made a device that hit it crawl, every
+touch waiting on page-ins. zram is swap in compressed RAM, and device memory compresses about 4:1 with zstd. Without
+it the out-of-memory killer took devices while zram swap was still free; with zram at half of RAM, 10-12 devices fit
+in 16 GB. So `X86SIM_DEVICE_SWAP=auto` (the default) lets devices swap only when every active swap device is zram. With
+any disk swap active they don't, as before; `on` allows it anyway, `off` never. `x86sim limits` shows which applies
+and why.
+
+To add zram (Fedora and others ship it already; check `swapon --show`), with systemd's zram-generator:
+
+```sh
+sudo tee /etc/systemd/zram-generator.conf <<'CONF'
+[zram0]
+zram-size = ram / 2
+compression-algorithm = zstd
+swap-priority = 100
+CONF
+sudo systemctl daemon-reload && sudo systemctl start systemd-zram-setup@zram0.service
+```
+
+Some cloud images forbid swap to user services (`memory.swap.max=0` on `user.slice`, set again at every boot): there
+devices cannot swap whatever this setting says, until that is lifted
+(`sudo systemctl set-property user.slice MemorySwapMax=infinity`).
 
 **KSM.** Devices share identical memory pages through KSM (`x86sim pool ksm on`, see [USAGE.md](USAGE.md#device-pool)).
 ksmd scans 1000 pages every 20 ms while devices boot. Once they are up, 100 pages a scan keeps merging going for far
