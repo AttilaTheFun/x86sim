@@ -234,6 +234,7 @@ x86sim serve --cloudflared --cf-tunnel NAME --cf-host phones.example.com   # a n
 x86sim serve --listen 0.0.0.0:7380  # the LAN, plain HTTP
 x86sim serve status | stop | stop cloudflared
 x86sim serve link --phone work --ttl 2h          # a view-only link; --control to drive
+x86sim serve link --agent --ttl 1d               # MCP at <address>/mcp for an AI agent elsewhere (AGENT-TOOLS.md)
 ```
 
 It listens on loopback unless told otherwise and has no TLS of its own: remote access goes through Tailscale or
@@ -243,6 +244,9 @@ restarts of the server; `x86sim serve --bg` runs it as its own systemd user serv
 or the button beside a device's screen) makes links, turns tunnels on and off and revokes links. Signing in to the
 Apple Account and installing Darling work only in this machine's own browser, whatever token a request carries. Tailscale must be logged in, with Serve (and Funnel) enabled for the tailnet; `x86sim serve` shows
 the admin link when they are not.
+
+AI agents on other machines get the MCP tools at `/mcp` of the same addresses, with the owner token or an agent link
+(`x86sim serve link --agent`) as `Authorization: Bearer`: see [MCP over HTTP](AGENT-TOOLS.md#from-another-machine-mcp-over-http).
 
 ## NixOS and containers
 

@@ -87,6 +87,8 @@ pub struct Server {
     pub(crate) devices: super::device::Devices,
     /// what the page manages on this machine (hub/mod.rs)
     pub hub: super::hub::Hub,
+    /// MCP sessions over HTTP (/mcp, mcphttp.rs)
+    pub mcp: super::mcphttp::Sessions,
     started: u64,
     pub stop: AtomicBool,
 }
@@ -114,6 +116,8 @@ pub struct Grant {
     pub expires: Option<u64>,
     /// the server's owner (the main control token, or the user's own local browser): tunnels, links, status
     pub owner: bool,
+    /// an agent link (`x86sim serve link --agent`): MCP at /mcp (mcphttp.rs), as the owner
+    pub agent: bool,
 }
 
 /// An uploaded app (the hub's Install): at most this many bytes, streamed to the scratch dir
@@ -395,6 +399,9 @@ pub fn local_trusted(req: &Req) -> bool {
     }
 }
 
+/// An agent link's whole label starts so (mint adds "link:")
+const AGENT_LINK: &str = "link:agent:";
+
 fn ct_eq(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
@@ -424,6 +431,7 @@ impl Server {
             thumbs: Mutex::new(HashMap::new()),
             devices: Default::default(),
             hub: super::hub::Hub::new(),
+            mcp: Default::default(),
             started: now_s(),
             stop: AtomicBool::new(false),
         })
@@ -438,14 +446,14 @@ impl Server {
             let mut toks = self.tokens.lock().unwrap();
             toks.retain(|r| r.expires.is_none_or(|e| e > now) || r.label == "control" || r.label == "view");
             match toks.iter().find(|r| ct_eq(&r.token, &t)) {
-                Some(r) if r.expires.is_none_or(|e| e > now) => return Some(Grant { role: r.role, phone: r.phone.clone(), token: Some(t), expires: r.expires, owner: r.label == "control" }),
+                Some(r) if r.expires.is_none_or(|e| e > now) => return Some(Grant { role: r.role, phone: r.phone.clone(), token: Some(t), expires: r.expires, owner: r.label == "control", agent: r.label.starts_with(AGENT_LINK) }),
                 _ if !from_cookie => return None,
                 _ => {}
             }
         }
         // only the user running the server: another user's process on this machine is refused
         if !self.opts.require_token && local_trusted(req) && peer_uid(req.peer, req.local) == Some(unsafe { libc::getuid() }) {
-            return Some(Grant { role: Role::Control, phone: None, token: None, expires: None, owner: true });
+            return Some(Grant { role: Role::Control, phone: None, token: None, expires: None, owner: true, agent: false });
         }
         None
     }
@@ -583,6 +591,7 @@ impl Server {
     }
 
     pub fn shutdown(&self) {
+        self.mcp.end_all();
         for mut t in self.tunnels.lock().unwrap().drain(..) {
             // one tailscaled had before us stays for the next server
             t.detach();
@@ -790,6 +799,10 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         }
         _ => {}
     }
+    // MCP for agents elsewhere (mcphttp.rs): its own token rules, no X-X86sim header (an MCP client sends none)
+    if p == "/mcp" {
+        return super::mcphttp::handle(srv, s, req);
+    }
     let Some(g) = srv.grant(&req) else {
         return json_resp(&mut s, 401, &json!({"error": "a token is needed: open the link x86sim serve printed (…?t=…)"}));
     };
@@ -990,12 +1003,23 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         }
         ("GET", ["api", "links"]) if owner => {
             let toks = srv.tokens.lock().unwrap();
-            let v: Vec<Value> = toks.iter().filter(|r| r.label.starts_with("link:")).map(|r| json!({"id": &r.token[..6], "role": r.role, "phone": r.phone, "expires": r.expires, "label": r.label})).collect();
+            // an agent link (MCP) shows as one
+            let v: Vec<Value> = toks
+                .iter()
+                .filter(|r| r.label.starts_with("link:"))
+                .map(|r| json!({"id": &r.token[..6], "role": if r.label.starts_with(AGENT_LINK) { json!("agent") } else { json!(r.role) }, "phone": r.phone, "expires": r.expires, "label": r.label}))
+                .collect();
             json_resp(&mut s, 200, &Value::Array(v))
         }
         ("POST", ["api", "links"]) if owner => {
             let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
-            let role = if b["role"].as_str() == Some("control") { Role::Control } else { Role::View };
+            let role = if matches!(b["role"].as_str(), Some("control" | "agent")) { Role::Control } else { Role::View };
+            // an agent link: MCP at /mcp for every device, as the owner (mcphttp.rs); never limited to one device, which
+            // its tools could not keep to
+            let agent = b["role"].as_str() == Some("agent");
+            if agent && (g.phone.is_some() || b["phone"].as_str().is_some_and(|p| !p.is_empty())) {
+                return json_resp(&mut s, 400, &json!({"error": "an agent link is for every device: no phone"}));
+            }
             // a phone named by its name or folder is stored as its id (what visible() compares with)
             let phone = match g.phone.clone().or_else(|| b["phone"].as_str().filter(|p| !p.is_empty()).map(String::from)) {
                 Some(p) => match instance::find(&p) {
@@ -1010,7 +1034,14 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 (Some(t), Some(e)) => Some(t.min(e.saturating_sub(now_s()))),
                 (t, _) => t,
             };
-            let r = srv.mint(role, phone.clone(), ttl, b["label"].as_str().unwrap_or(""));
+            let label = b["label"].as_str().unwrap_or("");
+            if agent {
+                let r = srv.mint(role, None, ttl, &format!("{}{label}", super::mcphttp::AGENT_LABEL));
+                let st = srv.state();
+                let urls: Vec<Value> = super::mcp_urls(&st).into_iter().map(|(kind, reach, url)| json!({"kind": kind, "reach": reach, "url": url})).collect();
+                return json_resp(&mut s, 200, &json!({"role": "agent", "phone": null, "expires": r.expires, "token": r.token, "urls": urls}));
+            }
+            let r = srv.mint(role, phone.clone(), ttl, label);
             json_resp(&mut s, 200, &json!({"role": r.role, "phone": r.phone, "expires": r.expires, "token": r.token, "urls": srv.urls_for(&r.token, phone.as_deref())}))
         }
         ("POST", ["api", "links", "revoke"]) if owner => {
@@ -1573,6 +1604,48 @@ mod tests {
         (srv, port)
     }
 
+    /// A POST to /mcp as a tunnel's request (a forwarding header: never the local owner): its status
+    fn mcp_post(port: u16, headers: &[(&str, &str)], body: &str) -> u16 {
+        let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let h: String = headers.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
+        write!(c, "POST /mcp HTTP/1.1\r\nHost: box.tail.ts.net\r\nX-Forwarded-For: 100.64.0.9\r\nContent-Type: application/json\r\n{h}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        let mut out = String::new();
+        c.read_to_string(&mut out).unwrap();
+        out.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0)
+    }
+
+    #[test]
+    fn mcp_is_the_owners_and_agent_links_only() {
+        let (srv, port) = test_server();
+        let main = srv.state().control_token;
+        let view = srv.state().view_token;
+        let ping = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+        let bearer = |t: &str| format!("Bearer {t}");
+        // an agent link: every device, never one
+        let (code, _) = http(port, "POST", "/api/links", Some(&main), r#"{"role":"agent","phone":"x"}"#);
+        assert_eq!(code, 400);
+        let (code, v) = http(port, "POST", "/api/links", Some(&main), r#"{"role":"agent","ttl_s":600}"#);
+        assert_eq!((code, v["role"].as_str()), (200, Some("agent")));
+        assert!(v["urls"][0]["url"].as_str().is_some_and(|u| u.ends_with("/mcp")), "{v}");
+        let agent = v["token"].as_str().unwrap().to_string();
+        let wide = srv.mint(Role::Control, None, Some(600), "w").token;
+        // no token, the cookie alone, view and control links: no
+        assert_eq!(mcp_post(port, &[], ping), 401);
+        assert_eq!(mcp_post(port, &[("Cookie", &format!("x86sim_t={main}"))], ping), 401);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&view))], ping), 403);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&wide))], ping), 403);
+        // a web page elsewhere, even with the token
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&main)), ("Origin", "https://evil.example")], ping), 403);
+        // the owner and the agent link get in (no session yet: 400), not as a form post
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&main))], ping), 400);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent))], ping), 400);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent)), ("Origin", "https://box.tail.ts.net")], ping), 400);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent)), ("Mcp-Session-Id", "nope")], ping), 404);
+        // revoked: out
+        http(port, "POST", "/api/links/revoke", Some(&main), &json!({"id": &agent[..6]}).to_string());
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent))], ping), 401);
+    }
+
     #[test]
     fn links_are_scoped_to_what_they_allow() {
         let (srv, port) = test_server();
@@ -1608,7 +1681,7 @@ mod tests {
             r.query.insert("t".into(), other.token.clone());
             r
         }).unwrap()));
-        let g = Grant { role: Role::View, phone: None, token: Some(other.token.clone()), expires: other.expires, owner: false };
+        let g = Grant { role: Role::View, phone: None, token: Some(other.token.clone()), expires: other.expires, owner: false, agent: false };
         let (code, v) = http(port, "POST", "/api/links/revoke", Some(&main), &json!({"id": &other.token[..6]}).to_string());
         assert_eq!((code, v["revoked"].as_u64()), (200, Some(1)));
         // an open session of the revoked link ends at its next check (session() polls still_valid)

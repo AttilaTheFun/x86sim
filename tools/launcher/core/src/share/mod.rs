@@ -12,6 +12,8 @@ pub mod hub;
 pub mod audio;
 /// Web Inspector routes (control role): x86sim inspect, the viewer's Inspect button
 pub mod inspect;
+/// MCP over HTTP at /mcp for agents elsewhere (the owner's token or an agent link)
+pub mod mcphttp;
 pub mod server;
 pub mod tunnel;
 pub mod video;
@@ -180,6 +182,28 @@ pub fn urls(st: &State, token: &str, phone: Option<&str>) -> Vec<(String, String
         v.push((kind.to_string(), reach.to_string(), format!("{base}{q}")));
     }
     v
+}
+
+/// The MCP endpoint's URLs (/mcp): every tunnel that is up, then the listen address. (kind, reach, url); the token goes
+/// in `Authorization: Bearer`, not the URL
+pub fn mcp_urls(st: &State) -> Vec<(String, String, String)> {
+    let mut v = vec![];
+    for t in &st.tunnels {
+        if let (Some(u), "up") = (&t.url, t.state.as_str()) {
+            v.push((t.kind.name().to_string(), t.reach.to_string(), format!("{}/mcp", u.trim_end_matches('/'))));
+        }
+    }
+    for (kind, base) in listen_urls(&st.listen, st.port) {
+        let reach = if kind == "local" { "this machine" } else { "network" };
+        v.push((kind.to_string(), reach.to_string(), format!("{base}mcp")));
+    }
+    v
+}
+
+/// A new agent link (MCP at /mcp, every device, as the owner) expiring after ttl_s: its token and URLs
+pub fn agent_link(ttl_s: u64, label: &str) -> Result<Value> {
+    let st = status().context("x86sim serve is not running (x86sim serve --bg, or the MCP tool share_start)")?;
+    api(&st, "POST", "/api/links", Some(json!({"role": "agent", "ttl_s": ttl_s, "label": label})))
 }
 
 /// "local" http://127.0.0.1:port/ always; "lan" URLs for an address other than loopback
@@ -466,8 +490,8 @@ pub fn mcp_tools() -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"phone": phone, "tailscale": {"type": "boolean"}, "funnel": {"type": "boolean"}, "cloudflared": {"type": "boolean"}, "listen": {"type": "string", "description": "address:port, default 127.0.0.1:7380 (0.0.0.0:7380: the LAN, plain HTTP: browsers then fall back to JPEG)"}, "ttl": {"type": "string", "description": "the tokens expire after this (e.g. 2h, 30m); default when the server stops"}}}}),
         json!({"name": "share_stop", "description": "Stop sharing: the web server, its tunnels and every link.", "inputSchema": {"type": "object", "properties": {"tunnel": {"type": "string", "enum": ["tailscale", "funnel", "cloudflared"], "description": "stop only this tunnel, keep the server"}}}}),
         json!({"name": "share_status", "description": "Whether devices are shared: server, tunnels with their URLs and state, which tunnels are available here (tailscale logged in, cloudflared installed), open streams and viewers.", "inputSchema": {"type": "object", "properties": {}}}),
-        json!({"name": "share_link", "description": "A new link with its own expiring token: role view (watch only, the default) or control, limited to one device or not (a device in its iPhone's active watch pair: the link shows both, the watch beside the phone). Returns its URLs (every tunnel that is up, then local).",
-               "inputSchema": {"type": "object", "properties": {"phone": phone, "role": {"type": "string", "enum": ["view", "control"]}, "ttl": {"type": "string", "description": "default 1h, at most 30d"}}}}),
+        json!({"name": "share_link", "description": "A new link with its own expiring token: role view (watch only, the default) or control, limited to one device or not (a device in its iPhone's active watch pair: the link shows both, the watch beside the phone); or agent: MCP over HTTP (these tools, at <address>/mcp with Authorization: Bearer <token>) for an AI agent on another machine, every device, acting on this machine as its user (never limited to a device). Returns its URLs (every tunnel that is up, then local) and token.",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "role": {"type": "string", "enum": ["view", "control", "agent"]}, "ttl": {"type": "string", "description": "default 1h, at most 30d"}}}}),
     ]
 }
 
@@ -525,8 +549,12 @@ pub fn mcp_call(name: &str, a: &Value) -> Option<Result<Value>> {
             None => Ok(json!({"running": false, "available": tunnel::available()})),
         })(),
         "share_link" => (|| {
-            let role = if a["role"].as_str() == Some("control") { Role::Control } else { Role::View };
             let ttl = a["ttl"].as_str().and_then(parse_duration).unwrap_or(3600);
+            if a["role"].as_str() == Some("agent") {
+                anyhow::ensure!(phone_id(a)?.is_none(), "an agent link is for every device: no phone");
+                return agent_link(ttl, "");
+            }
+            let role = if a["role"].as_str() == Some("control") { Role::Control } else { Role::View };
             link(phone_id(a)?.as_deref(), role, ttl)
         })(),
         _ => return None,

@@ -15,7 +15,7 @@ fn kind_label(k: &str) -> &str {
 }
 
 fn role_label(r: &str) -> &'static str {
-    if r == "control" { "Watch and drive" } else { "Watch only" }
+    match r { "control" => "Watch and drive", "agent" => "AI agent (MCP)", _ => "Watch only" }
 }
 
 #[component]

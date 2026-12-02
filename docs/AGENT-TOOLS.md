@@ -157,6 +157,26 @@ claude mcp add x86sim -- /path/to/x86sim-mcp               # built from source (
 Tools that act on a device take `phone` (a name, a folder or a path); without it they use the only running device,
 else the configured one. Erase, clone and keychain reset need it.
 
+### From another machine (MCP over HTTP)
+
+`x86sim serve` also answers MCP at `/mcp` ([Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http)),
+over the same ways in as the hub: Tailscale (`--tailscale`, `--funnel`), cloudflared or the LAN. Each MCP session is its
+own `x86sim-mcp` process, so every tool works the same, and `phone_take` leases end with the session (DELETE, 30 min
+without a request, or the token revoked).
+
+```sh
+x86sim serve --bg --tailscale
+x86sim serve link --agent --ttl 1d             # prints the /mcp URLs, the token and the command below
+claude mcp add --transport http x86sim https://box.tailnet.ts.net/mcp --header "Authorization: Bearer <token>"
+```
+
+The tools act on the serving machine as its user: they build, install and read and write its files (`path`
+arguments are paths there). So only the server's owner token and agent links get in; view and control links don't.
+An agent link (`serve link --agent`, MCP `share_link role=agent`, at most 30 days) is for every device, shows in the
+hub's Share as "AI agent (MCP)" and is revoked there. Give it only to agents you would let run commands as you. The
+token goes in `Authorization: Bearer`; the browser's cookie is not taken, and a request from a web page on another
+origin is refused.
+
 | Group | Tools |
 |---|---|
 | Devices | `phones_list` (`sim_status` is the same), `sim_devices`, `sim_add_device`, `sim_delete`, `sim_start`, `sim_stop`, `sim_restart`, `sim_limits` (host limits and a device's caps, docs/LIMITS.md), `runtime_delete`, `aot_status` |

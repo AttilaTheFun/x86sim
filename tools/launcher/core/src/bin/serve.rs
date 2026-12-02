@@ -1,4 +1,5 @@
 //! x86sim-serve: watch and drive x86Sim's phones from a browser (x86sim_core::share). `x86sim serve` runs it.
+use serde_json::Value;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use x86sim_core::share::{self, Kind, Options, Role};
@@ -7,6 +8,7 @@ const USAGE: &str = "usage: x86sim serve [run] [--listen ADDR:PORT] [--tailscale
                     [--ts-port 443|8443|10000] [--ttl 2h] [--require-token] [--new-tokens] [--phone NAME] [--open] [--bg]
        x86sim serve status | stop [tailscale|funnel|cloudflared]
        x86sim serve link [--phone NAME] [--control] [--ttl 1h]
+       x86sim serve link --agent [--ttl 1d] [--label NAME]
        x86sim open [devices | versions | aot | settings | setup | develop | DEVICE]
 
 Serves every phone to a browser: a dashboard (live thumbnails, start / stop, share links) and each phone's screen
@@ -16,7 +18,9 @@ Serves every phone to a browser: a dashboard (live thumbnails, start / stop, sha
   --cloudflared a public https://*.trycloudflare.com quick tunnel; with --cf-tunnel/--cf-host a named tunnel you set up
   --ttl         the printed links stop working after this (s, m, h, d)
   --bg          run in the background (stop with `x86sim serve stop`)
-Anything not from this machine's own browser needs the token in the link; view links (--view in `link`) only watch.";
+Anything not from this machine's own browser needs the token in the link; view links (--view in `link`) only watch.
+MCP for AI agents elsewhere is at <address>/mcp (Streamable HTTP) with `Authorization: Bearer <token>`: the main control
+token or an agent link's (`link --agent`, revocable, at most 30 days). Either acts on this machine as you do.";
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
@@ -46,6 +50,10 @@ fn print_urls_r(st: &share::State, phone: Option<&str>, redact: bool) {
     }
     println!("view only:");
     for (k, _, u) in &view {
+        println!("  {k:12} {u}");
+    }
+    println!("MCP for agents (Authorization: Bearer <the control token>, or x86sim serve link --agent):");
+    for (k, _, u) in share::mcp_urls(st) {
         println!("  {k:12} {u}");
     }
     if let Some(e) = st.expires {
@@ -117,6 +125,7 @@ fn main() {
     let mut opts = Options::default();
     let (mut bg, mut open, mut phone, mut sub, mut role, mut link_ttl) = (false, false, None::<String>, None::<String>, Role::View, 3600u64);
     let mut stop_what = None;
+    let (mut agent, mut label) = (false, String::new());
     let mut i = 0;
     let need = |i: usize| -> String {
         args.get(i + 1).cloned().unwrap_or_else(|| {
@@ -177,6 +186,11 @@ fn main() {
             }
             "--control" => role = Role::Control,
             "--view" => role = Role::View,
+            "--agent" => agent = true,
+            "--label" => {
+                label = need(i);
+                i += 1;
+            }
             "--bg" | "--background" => bg = true,
             "--open" => open = true,
             "-h" | "--help" | "help" => {
@@ -228,6 +242,30 @@ fn main() {
             match r {
                 Ok(true) => println!("x86sim serve: stopped"),
                 Ok(false) => println!("x86sim serve: not running"),
+                Err(e) => {
+                    eprintln!("x86sim serve: {e:#}");
+                    std::process::exit(1)
+                }
+            }
+        }
+        Some("link") if agent => {
+            if phone_id.is_some() {
+                eprintln!("x86sim serve: an agent link is for every device (no --phone)");
+                std::process::exit(2);
+            }
+            match share::agent_link(link_ttl, &label) {
+                Ok(v) => {
+                    let tok = v["token"].as_str().unwrap_or("");
+                    let urls: Vec<&Value> = v["urls"].as_array().into_iter().flatten().collect();
+                    for u in &urls {
+                        println!("{:12} {}", u["kind"].as_str().unwrap_or(""), u["url"].as_str().unwrap_or(""));
+                    }
+                    println!("token        {tok}");
+                    println!("agent link (MCP, every device, as you), expires in {} min; revoke it in the hub's Share (id {})", link_ttl / 60, &tok[..6.min(tok.len())]);
+                    if let Some(u) = urls.first().and_then(|u| u["url"].as_str()) {
+                        println!("\nclaude mcp add --transport http x86sim {u} --header \"Authorization: Bearer {tok}\"");
+                    }
+                }
                 Err(e) => {
                     eprintln!("x86sim serve: {e:#}");
                     std::process::exit(1)
