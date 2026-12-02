@@ -528,16 +528,17 @@ def xcode_app_env(products, scheme, coverage=False):
 
 
 def configuration(bundle, module, target_path=None, target_bid=None, target_args=(), target_env=None, ui=False,
-                  only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None, ide=False):
+                  only=None, skip=(), interop=2, t=None, scheme=None, opts=None, baseline=None, ide=False, driven=False):
     """The XCTestConfiguration Xcode 27.2 hands a test process in `xcodebuild test-without-building` (read on the Mac
     from XCTestConfiguration.activeTestConfiguration), less what only its IDE session has (reportResultsToIDE,
     sessionIdentifier, IDECapabilities, testApplicationDependencies). t: the .xctestrun target (attachment
     lifetimes); scheme: Runner.scheme_info() (the project's name and the scheme's products: crash report emphasis,
     symbolication, the apps' bundle infos), None for none. ide: for an IDE session (X86SIM_XCTEST_IDE, host/ideagent):
-    what Xcode's has too (results to the IDE, its capabilities, the scheme's apps)."""
+    what Xcode's has too (results to the IDE, its capabilities, the scheme's apps). driven: a parallel worker's, whose
+    tests the IDE hands out a group at a time (testsDrivenByIDE; host/ideagent's queue)."""
     t, scheme, opts = t or {}, scheme or {}, opts or {}
     rep = repetition(opts, t)
-    to_run = identifier_set(only) if only else None
+    to_run = identifier_set(only) if only is not None else None   # ([]: none)
     sel = Obj(["XCTTestSelection", "NSObject"], {
         "IdentifiersToRun": to_run, "IdentifiersToSkip": identifier_set(skip, skip=True),
         # a test plan target's Swift Testing tags (selectedTags / skippedTags: the .xctestrun's OnlyTestingTags /
@@ -602,7 +603,7 @@ def configuration(bundle, module, target_path=None, target_bid=None, target_args
         "testExecutionOrdering": 1 if (t or {}).get("TestExecutionOrdering") == "random" else 0,
         "testIdentifiersToRun": to_run, "testInstructionsSet": None,
         "testInteropMode": interop, "testSelection": sel, "testTimeoutsEnabled": bool(opts["timeouts"] if opts.get("timeouts") is not None else t.get("TestTimeoutsEnabled")),
-        "testsDrivenByIDE": False, "testsMustRunOnMainThread": ui, "traceCollectionEnabled_v2": None,
+        "testsDrivenByIDE": bool(driven and ide), "testsMustRunOnMainThread": ui, "traceCollectionEnabled_v2": None,
         "treatMissingBaselinesAsFailures": False,
         "userAttachmentLifetime": LIFETIMES.get(t.get("UserAttachmentLifetime"), 1),
     }
@@ -1584,6 +1585,22 @@ def symbol_names(binary, offsets):
 R_DUMP_FRAME = re.compile(r"^arm64host:\s+#\d+\s+0x[0-9a-f]+\s+(/.+?)\+0x([0-9a-f]+)(?:\s|$)")   # (paths with spaces)
 
 
+def crash_dump(lines):
+    """The translator's last crash dump in a process's output: (its "guest exception" / "no guest handler" line, the
+    dump's lines). The dump comes between the translator's "signal N" line and that last line; older translators
+    printed it after the line. (None, []) without one."""
+    end = max((i for i, l in enumerate(lines) if "guest exception" in l or "no guest handler" in l), default=None)
+    if end is None:
+        return None, []
+    start = max((i for i in range(max(0, end - 400), end) if R_DUMP_SIGNAL.match(lines[i])), default=None)
+    body = lines[start:end] if start is not None and any(R_DUMP_ANY.match(x) for x in lines[start:end]) \
+        else lines[end + 1:end + 300]
+    return lines[end], body
+
+
+R_DUMP_SIGNAL = re.compile(r"^arm64host: signal \d+")
+
+
 def crash_site(log, main_exe):
     """The frame Xcode 27.2 names in a crashed test's failure ("Crash: <process> at <frame>"), from the translator's
     stack dump in the test process's output: the first frame in the process's main executable, else the first outside
@@ -1594,10 +1611,10 @@ def crash_site(log, main_exe):
         lines = open(log, errors="replace").read().splitlines()
     except (OSError, TypeError):
         return None
-    start = max((i for i, l in enumerate(lines) if "guest exception" in l or "no guest handler" in l), default=None)
-    if start is None:
+    head, body = crash_dump(lines)
+    if head is None:
         return None
-    frames = [(m.group(1), int(m.group(2), 16)) for m in (R_DUMP_FRAME.match(l) for l in lines[start:start + 200]) if m]
+    frames = [(m.group(1), int(m.group(2), 16)) for m in (R_DUMP_FRAME.match(l) for l in body) if m]
     main = os.path.realpath(main_exe) if main_exe and os.path.exists(main_exe) else None
 
     def is_main(p):   # (an app's: the installed copy, "<App>.app/<executable>")
@@ -1675,10 +1692,9 @@ def crash_ips(log, proc, pid, proc_path, runtime_root, os_version, model_code):
         lines = open(log, errors="replace").read().splitlines()
     except (OSError, TypeError):
         return None
-    start = max((i for i, l in enumerate(lines) if "guest exception" in l or "no guest handler" in l), default=None)
-    if start is None:
+    head, body = crash_dump(lines)
+    if head is None:
         return None
-    head = lines[start]
     m = re.search(r"\(insn ([0-9a-f]{8})\)", head)
     brk = bool(m and m.group(1)[:3] == "d42")   # (brk: Swift's traps, as fatalError / a failed precondition)
     exc = {"type": "EXC_BREAKPOINT", "signal": "SIGTRAP"} if brk else \
@@ -1703,7 +1719,7 @@ def crash_ips(log, proc, pid, proc_path, runtime_root, os_version, model_code):
         return i
     pc = re.search(r" at pc 0x([0-9a-f]+) (?:(/.+?)\+0x([0-9a-f]+)|(cache))", head)   # (the crashing frame: its pc)
     dump = (["arm64host:   #-1 0x%s %s" % (pc.group(1), "cache" if pc.group(4) else "%s+0x%s" % (pc.group(2), pc.group(3)))]
-            if pc else []) + lines[start + 1:start + 300]
+            if pc else []) + body
     for l in dump:
         m = R_DUMP_ANY.match(l)
         if not m:
@@ -1935,6 +1951,7 @@ class Parser:
         self.last_fail = None
         self.on_start = self.on_end = None   # UI tests' screen recording: called with the test at its start / end
         self.rewrites = {}   # output lines as the console showed them instead (a thrown error's file:line)
+        self.seen = {}   # (class, name) -> when its start line was read (a hung test's start: no IDE record ends it)
 
     def test(self, cls, name):
         k = (cls, name)
@@ -1950,6 +1967,7 @@ class Parser:
         m = R_CASE_START.match(l)
         if m:
             self.current = self.test(m.group(1), m.group(2))
+            self.seen.setdefault((m.group(1), m.group(2)), time.time())
             if m.group(3):   # a repetition (-test-iterations, -retry-tests-on-failure, -run-tests-until-failure)
                 self.iteration(self.current, int(m.group(3)), int(m.group(4)))
             self.last_fail = None
@@ -2484,16 +2502,22 @@ class Runner:
     DONE_GRACE = 20      # s after XCTest's top suite ended with no Swift Testing run: an app that stays up
     RUN_END_GRACE = 2    # s after Swift Testing's runs ended: their last lines
 
-    def session_config(self, stem, kind, make):
+    def session_config(self, stem, kind, make, queue=None):
         """The test process's configuration file (make(ide) -> its archive) and its IDE session (ide_session()) or
         None. An IDE session gets Xcode's configuration for one (configuration(ide=True)); with one, XCUIApplication
         has the IDE launch its app (IdeLaunches)."""
         want = self.ide_wanted()
         path = self.write_config(stem, make(want))
-        ide = self.ide_session(stem, path) if want else None
+        ide = self.ide_session(stem, path, queue) if want else None
         if want and not ide:
             path = self.write_config(stem, make(False))
         return path, ide
+
+    def restart_note(self):
+        """xcodebuild's note on a relaunch (run_relaunching()), once, if one is waiting"""
+        note, self._restart_note = getattr(self, "_restart_note", None), None
+        if note:
+            print(note, flush=True)
 
     def ide_wanted(self):
         """An IDE session, as Xcode runs tests (default; X86SIM_XCTEST_IDE=0: none, the configuration file and
@@ -2512,11 +2536,11 @@ class Runner:
         elif not self.a["xcodebuild"] or self.a["verbose"]:
             print(msg, file=sys.stderr)
 
-    def ide_session(self, stem, config):
+    def ide_session(self, stem, config, queue=None):
         """X86SIM_XCTEST_IDE=1: Xcode's IDE session with the device's testmanagerd (host/ideagent: Apple's DTX and
         XCTest classes in the phone, over testmanagerd's TESTMANAGERD_SIM_SOCK socket): the agent is started and its
         session opened; {"uuid", "events" (its JSON lines: every message XCTest sends the IDE), "pidfile" (the runner's
-        pid goes there)}, or None"""
+        pid goes there)}, or None. queue: a parallel worker's (run_driven(): the workers' shared queue directory)"""
         if not self.ide_wanted():
             return None
         agent = os.environ.get("X86SIM_IDEAGENT") or os.path.join(ROOT, "host", "ideagent", "arm64" if self.plat == "ios"
@@ -2557,7 +2581,9 @@ class Runner:
         fw = ":".join(dv(os.path.join(self.pdev, x)) for x in ("Library/Frameworks", "Library/PrivateFrameworks"))
         self.simctl.check(self.simctl.request(
             "spawn", path=dv(agent), args=[self._tm_sock, sid, dv(core), config if config.startswith(DV) else dv(config), "--pidfile", dv(pidfile)],
-            env={"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events), "IDEAGENT_LAUNCH": dv(ldir)},
+            env=dict({"DYLD_FRAMEWORK_PATH": fw, "IDEAGENT_EVENTS": dv(events), "IDEAGENT_LAUNCH": dv(ldir)},
+                     **({"IDEAGENT_QUEUE": dv(queue)} if queue else {}),
+                     **({"IDEAGENT_DEBUG": "1"} if os.environ.get("IDEAGENT_DEBUG") else {})),
             stdout=os.path.relpath(alog, self.data)),
             "spawn IDE agent")
         end = time.monotonic() + 30
@@ -2574,11 +2600,14 @@ class Runner:
         self.ide_failed("the session did not open: %s" % os.path.join(self.out, os.path.basename(alog)))
         return None
 
-    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None):  # noqa: C901
+    def wait(self, parser, outf, timeout, alive, raw, label=None, kill=None, locate=None, events=None,  # noqa: C901
+             driven=None):
         """Follow the test process's output file until XCTest's top suite ended and the process is gone, the process
         ended, or the time is up. Returns 'done', 'exited' or 'timeout'. XCTest runs a target's Swift Testing tests
         after its own (issue #99): once Swift Testing's run started (`events`, libsimswt, or its console lines when
-        libsimswt is not there: issue #114), the run is done only when every run that started has ended."""
+        libsimswt is not there: issue #114), the run is done only when every run that started has ended. driven: a
+        parallel worker's (the IDE hands it its tests): no top suite ends; done when the IDE told it to shut down and it
+        ended (driven() true), else it crashed ("exited")."""
         pos, buf = 0, b""
         start = time.monotonic()
         end = start + timeout
@@ -2631,6 +2660,8 @@ class Runner:
                         except (SystemExit, RuntimeError, OSError):
                             pass
                     own = parser.line(s)
+                    if own:
+                        self.restart_note()
                     if (self.a.get("multi") or self.a.get("_parallel_now")) and xb:
                         # xcodebuild on several destinations: a line per suite start and test end, on the device
                         if not quiet and own:
@@ -2657,10 +2688,12 @@ class Runner:
                     if now - gone_since > 1.5:   # its last writes are in the file
                         if not b:
                             swt.poll()   # (a process gone during Swift Testing's run crashed: "exited")
+                            if driven:
+                                return "done" if driven() else "exited"
                             return "done" if parser.done and not swt.running() else "exited"
                 else:
                     gone_since = None
-            if done_at:
+            if done_at and not driven:
                 swt.poll()
                 if swt.running():
                     done_at = now   # Swift Testing's run after XCTest's (no limit but the target's timeout)
@@ -2699,6 +2732,10 @@ class Runner:
             return None
         if sel[0]:   # a selection of tests: they run as chosen, in one process
             return self.run_target(t)
+        if kind_of(t) == "logic" and self.ide_wanted():   # (Xcode 27.2: the IDE hands the classes out)
+            r = self.run_driven(t)
+            if r is not None:
+                return r
         listing = os.path.join(self.work, "%s.classes" % re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]))
         quiet = self.a["quiet"]
         self.a["quiet"] = True
@@ -2727,7 +2764,7 @@ class Runner:
         t0 = time.monotonic()
         self.a["_parallel_now"] = True
         try:
-            if kind_of(t) == "logic":
+            if kind_of(t) == "logic":   # (no IDE session: the classes split here, the workers at once)
                 import concurrent.futures
                 with concurrent.futures.ThreadPoolExecutor(max_workers=len(groups)) as ex:
                     runs = list(ex.map(lambda ig: self.run_target(t, worker=ig[0] + 1, classes=ig[1]), enumerate(groups)))
@@ -2735,16 +2772,30 @@ class Runner:
                 runs = self.run_on_clones(t, groups)
         finally:
             self.a["_parallel_now"] = False
+        return self.merge_workers(groups, runs, t0)
+
+    def merge_workers(self, groups, runs, t0):
+        """The parallel workers' runs (each worker's classes in groups) as the target's one result"""
+        groups = [g for g, r in zip(groups, runs) if r]
         runs = [r for r in runs if r]
         if not runs:
             return None
         res = dict(runs[0])
-        res["tests"] = sorted([x for r in runs for x in r["tests"]], key=lambda x: (x.get("started") or 0))
+        mine = [(k, x) for k, r in enumerate(runs) for x in r["tests"]]
+        mine.sort(key=lambda kx: (kx[1].get("started") or 0))
+        res["tests"] = [x for _, x in mine]
         res["attachments"] = [x for r in runs for x in r.get("attachments") or []]
         res["logs"] = [r["log"] for r in runs]
         res["rewrites"] = {k: v for r in runs for k, v in (r.get("rewrites") or {}).items()}
-        res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"], "device": r.get("device_name")}
-                          for g, r in zip(groups, runs)]
+        # each worker: its classes, its process (the action log's section per test process: its own output, its own
+        # tests, as indexes into the target's), its launch (the "Launch actions" and coverage's profile directories)
+        res["workers"] = [{"classes": g, "pid": r.get("pid"), "log": r["log"], "device": r.get("device_name"),
+                           "session_log": r.get("session_log"), "process": r.get("process"),
+                           "started": r.get("started"), "duration": r.get("duration"), "rewrites": r.get("rewrites"),
+                           "tests": [i for i, (k, _) in enumerate(mine) if k == w]}
+                          for w, (g, r) in enumerate(zip(groups, runs))]
+        if all(r.get("launch") for r in runs):
+            res["launches"] = [r["launch"] for r in runs]
         res["duration"] = round(time.monotonic() - t0, 3)
         errs = [r["error"] for r in runs if r.get("error")]
         if errs:
@@ -2752,6 +2803,80 @@ class Runner:
         else:
             res.pop("error", None)
         res["result"] = "failed" if errs or any(x["result"] == "failed" for x in res["tests"]) else "passed"
+        return res
+
+    def run_driven(self, t):
+        """Parallel logic tests as Xcode 27.2 runs them (its scheduling.log: "Parallelization enabled; test execution
+        driven by the IDE"): xctest workers on one clone of the device ("Clone 1 of <device>"), each with an IDE session
+        of its own (host/ideagent's queue): the first one's parallelizable groups (its classes, then Swift Testing's
+        placeholder) handed out a group at a time to whichever worker is free; the next worker is asked for once the
+        groups are known (Xcode: from its worker provider), and gets none when the first one already took them all
+        (Xcode cancels it while it bootstraps: launched, no tests). The device itself stands for the clone: logic tests
+        install nothing on it. Without an IDE session (it did not open) the first worker runs the target's tests itself."""
+        import concurrent.futures
+        n = max(1, int(self.a.get("parallel_workers") or 2))
+        q = os.path.join(self.work, re.sub(r"[^A-Za-z0-9._-]+", "_", t["_name"]) + ".queue")
+        shutil.rmtree(q, ignore_errors=True)
+        os.makedirs(q)
+        dev0 = self.a.get("console_device")
+        if not dev0:
+            self.a["console_device"] = "Clone 1 of %s" % self.phone
+        t0 = time.monotonic()
+        self.a["_parallel_now"] = True
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=n) as ex:
+                futs = [ex.submit(self.run_target, t, worker=1, queue=q)]
+                end = time.monotonic() + self.a["timeout"]
+                while not futs[0].done() and not os.path.exists(os.path.join(q, "groups.archive")):
+                    if time.monotonic() > end:
+                        break
+                    time.sleep(0.2)
+                try:
+                    ngroups = len([x for x in open(os.path.join(q, "groups.txt")).read().splitlines() if x.strip()])
+                except OSError:
+                    ngroups = 0
+                for i in range(2, min(n, ngroups) + 1):
+                    futs.append(ex.submit(self.run_target, t, worker=i, queue=q))
+                runs = [f.result() for f in futs]
+        finally:
+            self.a["_parallel_now"] = False
+            self.a["console_device"] = dev0
+        if not runs[0] or not runs[0].get("queue"):
+            return runs[0]   # (no IDE session after all: worker 1 ran the target's tests itself)
+        try:   # (kept beside the results: the work dir goes)
+            shutil.copyfile(os.path.join(q, "log.txt"), os.path.join(self.out, os.path.basename(q) + ".log"))
+        except OSError:
+            pass
+        given = {}   # each worker's groups, from the scheduler's log (ideagent: "<time> <pid> dispatch <group>")
+        sched = []
+        try:
+            for ln in open(os.path.join(q, "log.txt"), errors="replace"):
+                p = ln.rstrip("\n").split(" ", 3)
+                if len(p) >= 3:
+                    sched.append(p)
+                if len(p) == 4 and p[2] == "dispatch":
+                    m = re.search(r'\[\"?([^"\]]+)', p[3])
+                    given.setdefault(p[1], []).append(m.group(1) if m else p[3])
+        except OSError:
+            pass
+        groups = [[c for c in given.get(str((r or {}).get("pid")), []) if not c.startswith("__SwiftTesting")]
+                  for r in runs]
+        for r in runs[1:]:   # (a worker that ran nothing: Xcode cancelled it while it bootstrapped, so no profile)
+            if r and not r.get("tests") and r.get("pid") and self.a["coverage"]:
+                for f in glob.glob(os.path.join(self.profraw, "*-%s*.profraw" % r["pid"])):
+                    os.unlink(f)
+        for r in runs:
+            if r:
+                r["device_name"] = self.a.get("console_device") or "Clone 1 of %s" % self.phone
+        res = self.merge_workers(groups, runs, t0)
+        if res:
+            res["schedule"] = sched   # (the scheduling.log's lines: xcresult.scheduling_log())
+            try:   # (the groups as the first worker answered them, in its order)
+                res["schedule_groups"] = [x for x in open(os.path.join(q, "groups.txt"), errors="replace").read()
+                                          .splitlines() if x.strip()]
+            except OSError:
+                res["schedule_groups"] = []
+            res["driven"] = True
         return res
 
     def run_on_clones(self, t, groups):
@@ -2971,16 +3096,21 @@ class Runner:
                 m = re.match(r"^-\[(\S+) (\S+)\]$", p)
                 if m and "%s %s" % (m.group(1).split(".")[-1], m.group(2)) not in done:
                     left.append("%s/%s" % (m.group(1).split(".")[-1], m.group(2)))
-            if not left:
-                break
+            if not left and not r.get("hung"):
+                break   # (after a hang Xcode relaunches even with no test left: its process runs none, Xcode 27.2)
             if not self.a["quiet"]:
                 if r.get("hung") and self.a["xcodebuild"]:   # (xcodebuild's note after a test timeout)
                     print("\n\n*** If you believe this error represents a bug, please attach the result bundle at %s\n"
                           % (os.path.abspath(self.a["result_bundle"]) if self.a.get("result_bundle") else self.out),
                           flush=True)
-                print("\nRestarting after unexpected exit, crash, or test timeout; summary will include totals from "
-                      "previous launches.\n", flush=True)
-            r = self.run_target(t, rerun=left, launch=len(runs), **kw)
+                # (printed as the relaunched process's tests begin: what it logs at its launch comes first, Xcode 27.2)
+                self._restart_note = ("\nRestarting after unexpected exit, crash, or test timeout; summary will "
+                                      "include totals from previous launches.\n")
+            # (Xcode relaunches with the run's own selection, the tests that ran skipped: a suite whose tests all ran
+            # still starts and ends, empty, Xcode 27.2's probe-hang)
+            ran = sorted({"%s/%s" % (x["class"].split(".")[-1], x["name"]) for q in runs for x in q["tests"]})
+            r = self.run_target(t, rerun=left, rerun_skip=ran, launch=len(runs), **kw)
+            self.restart_note()
             if r:
                 runs.append(r)
         if len(runs) < 2:
@@ -2991,6 +3121,7 @@ class Runner:
         res["logs"] = [q["log"] for q in runs]
         res["rewrites"] = {k: v for q in runs for k, v in (q.get("rewrites") or {}).items()}
         res["launches"] = [q.get("launch") for q in runs if q.get("launch")]
+        res["relaunched"] = True   # (one process section of the launches' joined output: xcresult.output())
         res["attachments"] = [x for q in runs for x in q.get("attachments") or []]
         res["duration"] = round(sum(float(q.get("duration") or 0) for q in runs), 3)
         res.pop("crashed", None)
@@ -3061,13 +3192,19 @@ class Runner:
         res["tests"] = [tests[k] for k in order]
         res["duration"] = round(sum(r["duration"] for r in runs), 3)
         res["logs"] = [r["log"] for r in runs]
+        # each run as Xcode 27.2 keeps it: a launch, a "Test target" section and an Iteration-N diagnostics folder
+        res["launches"] = [r["launch"] for r in runs if r.get("launch")]
+        res["runs"] = [{k: r.get(k) for k in ("log", "pid", "session_log", "process", "started", "duration",
+                                              "rewrites", "tests", "launch", "attachments")} for r in runs]
         res["rewrites"] = {k: v for r in runs for k, v in (r.get("rewrites") or {}).items()}
         res["result"] = "failed" if any(x["result"] == "failed" for x in res["tests"]) or "error" in res else "passed"
         return res
 
-    def run_target(self, t, iteration=None, worker=None, classes=None, extra_env=None, rerun=None, launch=None):
+    def run_target(self, t, iteration=None, worker=None, classes=None, extra_env=None, rerun=None, launch=None,
+                   queue=None, rerun_skip=None):
         """One run of a target's test process. worker / classes: a parallel worker's number and its test classes
-        (run_parallel()); extra_env: more of the test process's environment"""
+        (run_parallel()); extra_env: more of the test process's environment; queue: a parallel worker whose tests the
+        IDE hands out (run_driven())"""
         name, kind = t["_name"], kind_of(t)
         # a test plan's configuration: the target runs once per configuration; its files are named for both
         stem = "%s-%s" % (name, re.sub(r"[^A-Za-z0-9._-]+", "_", t["_config"])) if t.get("_multi") else name
@@ -3080,7 +3217,9 @@ class Runner:
         sel = selection(t, self.a["only"], self.a["skip"], self.names, bool(self.a["xcodebuild"]))
         if sel is not None and classes is not None:
             sel = (list(classes), sel[1])
-        if sel is not None and rerun is not None:
+        if sel is not None and rerun_skip is not None:
+            sel = (sel[0], list(sel[1]) + list(rerun_skip))   # a relaunch: the selection, the tests that ran skipped
+        elif sel is not None and rerun is not None:
             sel = (list(rerun), [])   # a relaunch after a crash: the tests that did not run yet
         res = {"name": name, "kind": kind, "result": "failed", "tests": [], "duration": 0.0, "log": None}
         if t.get("_config"):
@@ -3093,6 +3232,8 @@ class Runner:
         if sel is None:
             return None
         only, skip = sel
+        # (the tests to run: a relaunch with none left runs none, an empty selection; else the selection, or all)
+        want = [] if rerun is not None and not rerun and rerun_skip is None else (only or None)
         t0 = time.monotonic()
         t_wall = time.time()
         res["started"] = round(t_wall, 3)   # the target's real start, for its result bundle's times
@@ -3134,13 +3275,20 @@ class Runner:
                 env["X86SIM_SWT_ISSUES"] = dv(swt_issues)
                 env.update(extra_env or {})
                 env["XCTestConfigurationFilePath"], ide = self.session_config(stem, kind, lambda ide: configuration(
-                    bundle, module, only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme, opts=self.a,
-                    baseline=self.baseline(bundle), ide=ide))
+                    bundle, module, only=None if queue and ide else want, skip=skip, interop=interop, t=t,
+                    scheme=self.scheme, opts=self.a, baseline=self.baseline(bundle), ide=ide, driven=bool(queue)),
+                    queue=queue)
                 env["XCTestBundlePath"] = bundle
                 if ide:   # (Xcode's IDE session: the configuration comes from the IDE, the runner names the session)
                     env["XCTestSessionIdentifier"] = ide["uuid"]
                     env["XCTestConfigurationFilePath"] = ""
                     res["ide_events"], res["ide_log"] = ide["events"], ide["log"]
+                    if queue:
+                        res["queue"] = queue
+                        # (the worker's device: Xcode's clone, by its name)
+                        env["RUN_DESTINATION_DEVICE_NAME"] = self.a.get("console_device") or self.phone
+                elif queue and worker != 1:
+                    return None   # (no session for a later worker: the first one runs the tests, none here)
                 # the test process, as Xcode's action log names it (runnable: what Xcode launched)
                 res["process"], res["runnable"] = "xctest", undv(agent)
                 main_exe = undv(agent)   # (crash_site(): the process's main executable)
@@ -3200,11 +3348,11 @@ class Runner:
                     targs = [self.subst(x, host) for x in t.get("UITargetAppCommandLineArguments", [])]
                     mk = lambda ide: configuration(   # noqa: E731
                         bundle, module, target_path=tpath, target_bid=tbid, target_args=targs, target_env=tenv, ui=True,
-                        only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme, opts=self.a,
+                        only=want, skip=skip, interop=interop, t=t, scheme=self.scheme, opts=self.a,
                         baseline=self.baseline(bundle), ide=ide)
                 else:
                     mk = lambda ide: configuration(   # noqa: E731
-                        bundle, module, only=only or None, skip=skip, interop=interop, t=t, scheme=self.scheme,
+                        bundle, module, only=want, skip=skip, interop=interop, t=t, scheme=self.scheme,
                         opts=self.a, baseline=self.baseline(bundle), ide=ide)
                 env["XCTestConfigurationFilePath"], ide = self.session_config(stem, kind, mk)
                 env["XCTestBundlePath"] = bundle
@@ -3247,7 +3395,9 @@ class Runner:
             label = "%s - %s (%s)" % (self.a.get("console_device") or self.phone, res.get("process") or name, pid)
             with open(log, "wb") as f:
                 raw = Unmarked(f)
+                ilog = res.get("ide_log") if res.get("queue") else None   # (a driven worker: told to shut down)
                 how = self.wait(parser, outf, self.a["timeout"], alive, raw, label, events=swt_events,
+                                driven=(lambda: "shutdown ->" in open(ilog, errors="replace").read()) if ilog else None,
                                 kill=(lambda: (self.spindump(pid, spin), self.simctl.request("kill", pid=pid)))
                                 if pid and pid > 0 else None,
                                 locate=lambda c, n, x=False: self.throw_site(swt_issues, c, n, x))
@@ -3278,6 +3428,18 @@ class Runner:
                     res["crashed"] = True
                     if hung:
                         res["hung"] = hung
+                        for x in parser.tests:   # (the hung test: its time until it was stopped; its failure has no
+                            for f in x.get("failures") or []:   # file, as a crash's: line 1, Xcode 27.2)
+                                if (f.get("message") or "").startswith("Test exceeded execution time allowance"):
+                                    f["crash"] = True
+                                    x["_stopped"] = time.time()   # (its duration: below, once its start is known)
+                    else:   # (Xcode 27.2 keeps the crash's failure with its error: the operation's, the message)
+                        for x in parser.tests:
+                            for f in x.get("failures") or []:
+                                if (f.get("message") or "").startswith("Crash: ") and not f.get("error"):
+                                    f["crash"] = True
+                                    f["error"] = {"domain": "XCTHTestOperationCoordinatorErrorDomain", "code": 5,
+                                                  "userInfo": {"NSLocalizedDescription": f["message"]}}
                 try:
                     with open(os.path.join(att, "planned.txt")) as f:
                         res["planned"] = [ln.strip() for ln in f if ln.strip()]
@@ -3301,7 +3463,7 @@ class Runner:
                     self.simctl.request("terminate", bundle=tbid)
                 except SystemExit:
                     pass
-            if not parser.tests and how == "done":
+            if not parser.tests and how == "done" and not res.get("queue") and rerun is None:
                 res["note"] = "no test matched (-only-testing: Target/Class/test, the target first)"
                 print("x86sim test: %s: %s" % (name, res["note"]), file=sys.stderr)
             if not parser.tests and how == "exited" and not (extra_env or {}).get("X86SIM_XCTEST_ENUMERATE"):
@@ -3310,6 +3472,14 @@ class Runner:
                 proc = res.get("process") or "xctest"
                 sf = {"name": "%s (%s) encountered an error" % (proc, pid if pid and pid > 0 else 0),
                       "message": "The test runner crashed before establishing connection: %s" % proc, "time": time.time()}
+                try:   # (it called exit(): libsimshim kept its status; Xcode's error from its launch, Xcode 27.2)
+                    with open(os.path.join(att, "exit-%s" % pid)) as f:
+                        code = int(f.read().strip())
+                    sf["message"] = "The test runner exited with code %d before establishing connection." % code
+                    sf["error"] = {"domain": "XCTHTestOperationCoordinatorErrorDomain", "code": 5,
+                                   "userInfo": {"NSLocalizedDescription": sf["message"]}}
+                except (OSError, ValueError):
+                    pass
                 res["system_failure"] = sf
                 parser.tests.append({"class": "System Failures", "name": sf["name"], "identifier": sf["name"],
                                      "result": "failed", "duration": 0.0, "system": True, "started": sf["time"],
@@ -3375,15 +3545,19 @@ class Runner:
         res["attachments"] = self.attachments(att, parser.tests)
         hung_t = next((x for x in parser.tests if any((f.get("message") or "").startswith("Test exceeded execution time")
                                                       for f in x.get("failures") or [])), None)
+        stopped = hung_t.pop("_stopped", None) if hung_t else None
+        began = hung_t.get("started") or parser.seen.get((hung_t["class"], hung_t["name"])) if hung_t else None
+        if hung_t and hung_t.get("duration") is None and stopped and began:
+            hung_t["duration"] = round(max(0.0, stopped - float(began)), 3)   # (until it was stopped)
         if hung_t and os.path.exists(spin):   # Xcode's spindump of a test past its allowance, on its failure
             d = os.path.join(self.out, "attachments", "%s.%s" % (hung_t["class"].split(".")[-1], hung_t["name"]))
             os.makedirs(d, exist_ok=True)
-            nm = "%s-Spindump_0_%s.txt" % (time.strftime("%Y-%m-%d %H%M%S +0000", time.gmtime(os.path.getmtime(spin))),
-                                           str(uuid.uuid4()).upper())
+            # (named "<time>-Spindump.txt", its file "<time>-Spindump_0_<activity uuid>.txt", as Xcode 27.2's)
+            nm = "%s-Spindump.txt" % time.strftime("%Y-%m-%d %H%M%S +0000", time.gmtime(os.path.getmtime(spin)))
             dst = os.path.join(d, nm)
             shutil.move(spin, dst)
             hung_t.setdefault("attachments", []).append({"name": nm, "path": dst, "type": "public.plain-text",
-                                                         "from": "issue", "lifetime": "keepAlways", "original_name": True})
+                                                         "from": "issue", "lifetime": "keepAlways"})
         crashed = next((x for x in parser.tests if any((f.get("message") or "").startswith("Crash: ")
                                                        for f in x.get("failures") or [])), None)
         if crashed and res.get("crashed"):   # Xcode's crash report of it, attached to its failure

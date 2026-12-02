@@ -250,6 +250,10 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   installed beside it, which has no libLTO.dylib, is a Mac's own), and a Swift Testing test's summary is its own last line
   (Xcode's, as Swift Testing runs tests in parallel, is often another test's). How often a UI test's "Waiting …" activity re-checks before it times out
   depends on timing, so a slow host can record a different count than Apple's.
+- **Durations**: a test's time is how long it ran here. One thing shows in a result bundle: a test's first failure
+  takes about 1.6 s on a Mac (Xcode 27.2's first issue in a test process; a few ms here), so xcresulttool's "Longest
+  Test Runs" insight, which reports runs more than three standard deviations above the mean, names that run on a Mac
+  and none here.
 - **Call stacks** of issues in a result bundle: the test's own frames (function, `file:line`) are Xcode's; below them
   the stack has more frames here than on a Mac (x86Sim's thread start and libsimshim's XCTest hooks are among them),
   and every frame's address is this run's.

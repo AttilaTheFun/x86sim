@@ -69,6 +69,9 @@ VAR_KEYS = {
     # an attachment's byte size: its content is compared on its own (text masked, else its hash), and a text one's size
     # moves with the widths of the process ids and addresses in it
     "payloadSize",
+    # a call stack frame's address in its process (failureSummaries' sourceCodeContext.callStack, in decimal): where
+    # the image was loaded, which moves with each process's layout (Apple's two runs agree only when the slide did)
+    "addressString",
 }
 
 
@@ -353,7 +356,7 @@ DIAG_TEXT = re.compile(r"(^|/)(StandardOutputAndStandardError[^/]*\.txt|scheduli
 def diagnostics_view(d, ctx):
     if not isinstance(d, dict) or "_error" in d:
         return mask_json(d, ctx)
-    out = {}
+    out, texts = {}, {}
     for path, ent in d.items():
         p = mask_text(path, ctx)
         if "/simctl_diagnostics/" in "/" + p:   # (simctl diagnose's dump: its layout, 3 levels deep)
@@ -364,9 +367,15 @@ def diagnostics_view(d, ctx):
             out[head + "simctl_diagnostics/" + "/".join(parts[:2]) + ("/..." if len(parts) > 2 else "")] = "file"
             continue
         if DIAG_TEXT.search(path) and "text" in ent:
-            out[p] = {"text": "\n".join(canonical_races(drop_noise(mask_text(ent["text"], ctx)).split("\n")))}
+            texts.setdefault(p, []).append(
+                "\n".join(canonical_races(drop_noise(mask_text(ent["text"], ctx)).split("\n"))))
         else:
             out[p] = "file"
+    # files whose names differ only in what is masked (parallel workers' <Target>-<UUID> folders, one per worker): each
+    # kept, in the order of their text (the masked names say nothing of which is which)
+    for p, ts in texts.items():
+        for k, t in enumerate(sorted(ts)):
+            out[p if k == 0 else "%s#%d" % (p, k + 1)] = {"text": t}
     return out
 
 

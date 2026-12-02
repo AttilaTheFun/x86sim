@@ -331,6 +331,28 @@ static void xct_app_output(void)
 		unsetenv("OS_ACTIVITY_MODE");
 }
 
+// A test process that ends with exit(): its status in <dir>/exit-<pid>. Xcode learns a test runner's exit status from
+// its launch ("The test runner exited with code 3 before establishing connection."); an app launched through the
+// phone's launchd ends unseen here otherwise (a crash: the host sees the process gone, with no status).
+#define XCT_INTERPOSE(_replacement, _replacee) \
+	__attribute__((used)) static struct { const void* replacement; const void* replacee; } _interpose_##_replacee \
+	__attribute__((section("__DATA,__interpose"))) = { (const void*) (unsigned long) &_replacement, (const void*) (unsigned long) &_replacee };
+static void xct_exit(int code) __attribute__((noreturn));
+static void xct_exit(int code)
+{
+	if (xct_dir) {
+		char p[1200];
+		snprintf(p, sizeof p, "%s/exit-%d", xct_dir, getpid());
+		int fd = open(p, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+		if (fd >= 0) {
+			dprintf(fd, "%d\n", code);
+			close(fd);
+		}
+	}
+	exit(code);   // (the real one: an image's own calls are not interposed)
+}
+XCT_INTERPOSE(xct_exit, exit)
+
 __attribute__((constructor)) static void xct_init(void)
 {
 	xct_app_output();
