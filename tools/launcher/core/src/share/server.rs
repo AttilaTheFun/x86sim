@@ -1653,6 +1653,12 @@ mod tests {
         assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent))], ping), 400);
         assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent)), ("Origin", "https://box.tail.ts.net")], ping), 400);
         assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent)), ("Mcp-Session-Id", "nope")], ping), 404);
+        // a file link needs no token (its capability is the key): an unknown one is simply not there
+        let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(c, "GET /mcp/files/0123/x.mp4 HTTP/1.1\r\nHost: box.tail.ts.net\r\nX-Forwarded-For: 100.64.0.9\r\nConnection: close\r\n\r\n").unwrap();
+        let mut out = String::new();
+        c.read_to_string(&mut out).unwrap();
+        assert!(out.starts_with("HTTP/1.1 404"), "{out}");
         // revoked: out
         http(port, "POST", "/api/links/revoke", Some(&main), &json!({"id": &agent[..6]}).to_string());
         assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent))], ping), 401);

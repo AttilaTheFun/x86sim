@@ -203,6 +203,10 @@ fn origin_ok(req: &Req) -> bool {
 }
 
 pub fn handle(srv: &Arc<Server>, mut s: TcpStream, mut req: Req) {
+    // a file link: its capability is the key (an agent's curl sends no header)
+    if req.path != "/mcp" {
+        return files(srv, s, req);
+    }
     if !origin_ok(&req) {
         return reply(&mut s, 403, &[], Some(&json!({"error": "Origin not allowed"})));
     }
@@ -215,9 +219,6 @@ pub fn handle(srv: &Arc<Server>, mut s: TcpStream, mut req: Req) {
         return reply(&mut s, 403, &[], Some(&json!({"error": "MCP needs the server's owner token or an agent link (x86sim serve link --agent); view and control links can't"})));
     }
     let sessions = &srv.mcp;
-    if req.path != "/mcp" {
-        return files(srv, s, req);
-    }
     if !sessions.reaper.swap(true, std::sync::atomic::Ordering::Relaxed) {
         let srv = srv.clone();
         std::thread::spawn(move || reap(&srv));
