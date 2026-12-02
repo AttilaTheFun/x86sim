@@ -87,6 +87,8 @@ pub struct Server {
     pub(crate) devices: super::device::Devices,
     /// what the page manages on this machine (hub/mod.rs)
     pub hub: super::hub::Hub,
+    /// MCP sessions over HTTP (/mcp, mcphttp.rs)
+    pub mcp: super::mcphttp::Sessions,
     started: u64,
     pub stop: AtomicBool,
 }
@@ -114,10 +116,12 @@ pub struct Grant {
     pub expires: Option<u64>,
     /// the server's owner (the main control token, or the user's own local browser): tunnels, links, status
     pub owner: bool,
+    /// an agent link (`x86sim serve link --agent [--devices]`, an OAuth client): MCP at /mcp (mcphttp/)
+    pub agent: Option<super::AgentKind>,
 }
 
 /// An uploaded app (the hub's Install): at most this many bytes, streamed to the scratch dir
-const MAX_UPLOAD: u64 = 8 << 30;
+pub(super) const MAX_UPLOAD: u64 = 8 << 30;
 
 /// Request head limits (before any token is checked)
 const MAX_HEAD: u64 = 32 * 1024;
@@ -128,9 +132,9 @@ const MAX_CONNS: usize = 128;
 const MAX_CONNS_PEER: usize = 24;
 
 /// A reader that gives up at a deadline (a socket read timeout alone is per read: a byte every 14 s kept a thread)
-struct Deadline<'a> {
-    s: &'a TcpStream,
-    end: Instant,
+pub(super) struct Deadline<'a> {
+    pub(super) s: &'a TcpStream,
+    pub(super) end: Instant,
 }
 
 impl Read for Deadline<'_> {
@@ -206,7 +210,9 @@ fn read_head(src: impl Read, peer: SocketAddr, local: SocketAddr) -> Option<Req>
     let len: usize = headers.get("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
     // an app to install (POST …/install?name=…) may be big: its body is streamed to a file once the request's token is
     // checked (stream_upload); any other body stays under 256 KiB
-    let upload = method == "POST" && target.split('?').next().is_some_and(|p| p.ends_with("/install"));
+    // (and a file an MCP agent sends, PUT or POST /mcp/upload/<capability>: mcphttp.rs)
+    let upload = (method == "POST" && target.split('?').next().is_some_and(|p| p.ends_with("/install")))
+        || (matches!(method.as_str(), "PUT" | "POST") && target.starts_with("/mcp/upload/"));
     if len > 256 * 1024 && !(upload && len as u64 <= MAX_UPLOAD) {
         return None;
     }
@@ -294,6 +300,21 @@ fn answer(s: &mut TcpStream, r: super::device::Answer) {
         Ok(v) => json_resp(s, 200, &v),
         Err((code, e)) => json_resp(s, code, &json!({"error": e})),
     }
+}
+
+/// A form field (application/x-www-form-urlencoded: '+' is a space)
+pub(super) fn pct_decode_form(s: &str) -> String {
+    pct_decode(s)
+}
+
+/// A file: URL's path decoded ('+' stays a '+')
+pub(super) fn pct_decode_path(s: &str) -> String {
+    pct_decode(&s.replace('+', "%2B"))
+}
+
+/// A Tailscale name (served over HTTPS by tailscale serve / funnel)
+pub(super) fn host_is_ts_net(h: &str) -> bool {
+    host_only(h).to_ascii_lowercase().ends_with(".ts.net")
 }
 
 fn host_only(h: &str) -> &str {
@@ -395,6 +416,28 @@ pub fn local_trusted(req: &Req) -> bool {
     }
 }
 
+/// An agent link's whole label starts so (mint adds "link:"): full, devices-only
+const AGENT_LINK: &str = "link:agent:";
+const AGENT_DEVICES_LINK: &str = "link:agent-devices:";
+
+/// What a link's label makes it: an agent link of a kind, or none
+fn agent_kind(label: &str) -> Option<super::AgentKind> {
+    if label.starts_with(AGENT_LINK) {
+        Some(super::AgentKind::Full)
+    } else if label.starts_with(AGENT_DEVICES_LINK) {
+        Some(super::AgentKind::Devices)
+    } else {
+        None
+    }
+}
+
+/// A request a browser didn't send from another site: Sec-Fetch-Site same-origin or none (typed, bookmarked) or
+/// absent (not a browser), and an Origin, if any, of its own Host
+pub fn not_cross_site(req: &Req) -> bool {
+    let site_ok = req.headers.get("sec-fetch-site").is_none_or(|v| v == "same-origin" || v == "none");
+    site_ok && super::mcphttp::origin_ok(req)
+}
+
 fn ct_eq(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
@@ -424,6 +467,7 @@ impl Server {
             thumbs: Mutex::new(HashMap::new()),
             devices: Default::default(),
             hub: super::hub::Hub::new(),
+            mcp: Default::default(),
             started: now_s(),
             stop: AtomicBool::new(false),
         })
@@ -438,14 +482,23 @@ impl Server {
             let mut toks = self.tokens.lock().unwrap();
             toks.retain(|r| r.expires.is_none_or(|e| e > now) || r.label == "control" || r.label == "view");
             match toks.iter().find(|r| ct_eq(&r.token, &t)) {
-                Some(r) if r.expires.is_none_or(|e| e > now) => return Some(Grant { role: r.role, phone: r.phone.clone(), token: Some(t), expires: r.expires, owner: r.label == "control" }),
+                Some(r) if r.expires.is_none_or(|e| e > now) => return Some(Grant { role: r.role, phone: r.phone.clone(), token: Some(t), expires: r.expires, owner: r.label == "control", agent: agent_kind(&r.label) }),
                 _ if !from_cookie => return None,
                 _ => {}
             }
         }
         // only the user running the server: another user's process on this machine is refused
         if !self.opts.require_token && local_trusted(req) && peer_uid(req.peer, req.local) == Some(unsafe { libc::getuid() }) {
-            return Some(Grant { role: Role::Control, phone: None, token: None, expires: None, owner: true });
+            return Some(Grant { role: Role::Control, phone: None, token: None, expires: None, owner: true, agent: None });
+        }
+        // the owner on their own tailnet (tailscale serve brings who it is), from a client that is not a web page
+        // elsewhere: a browser says where a request comes from (Sec-Fetch-Site, Origin), other clients send neither
+        if !self.opts.require_token && tailnet_owner(req) && not_cross_site(req) {
+            return Some(Grant { role: Role::Control, phone: None, token: None, expires: None, owner: true, agent: None });
+        }
+        // the owner signed in through Cloudflare Access in front of a named tunnel (identity.rs)
+        if !self.opts.require_token && not_cross_site(req) && super::identity::cf_access_owner(&self.opts, req) {
+            return Some(Grant { role: Role::Control, phone: None, token: None, expires: None, owner: true, agent: None });
         }
         None
     }
@@ -583,6 +636,7 @@ impl Server {
     }
 
     pub fn shutdown(&self) {
+        self.mcp.end_all();
         for mut t in self.tunnels.lock().unwrap().drain(..) {
             // one tailscaled had before us stays for the next server
             t.detach();
@@ -671,7 +725,12 @@ impl Server {
         me["pair"]["peer"].as_str().map(String::from)
     }
 
-    fn mint(&self, role: Role, phone: Option<String>, ttl_s: Option<u64>, label: &str) -> TokenRec {
+    /// A link's label without "link:" (who an MCP session is)
+    pub fn link_label(&self, token: &str) -> Option<String> {
+        self.tokens.lock().unwrap().iter().find(|r| ct_eq(&r.token, token)).map(|r| r.label.trim_start_matches("link:").to_string())
+    }
+
+    pub(crate) fn mint(&self, role: Role, phone: Option<String>, ttl_s: Option<u64>, label: &str) -> TokenRec {
         let r = TokenRec { token: random_token(), role, phone, expires: ttl_s.map(|t| now_s().saturating_add(t)), label: format!("link:{label}") };
         self.tokens.lock().unwrap().push(r.clone());
         self.write_state();
@@ -789,6 +848,14 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             return respond(&mut s, 200, content_type(p), &[], data);
         }
         _ => {}
+    }
+    // MCP for agents elsewhere (mcphttp/): its own token rules, no X-X86sim header (an MCP client sends none)
+    if p == "/mcp" || p.starts_with("/mcp/") {
+        return super::mcphttp::handle(srv, s, req);
+    }
+    // OAuth for MCP clients that sign in (claude.ai, ChatGPT ...): discovery, registration, consent, tokens
+    if p.starts_with("/.well-known/oauth-") || p.starts_with("/oauth/") {
+        return super::mcphttp::oauth::handle(srv, s, req);
     }
     let Some(g) = srv.grant(&req) else {
         return json_resp(&mut s, 401, &json!({"error": "a token is needed: open the link x86sim serve printed (…?t=…)"}));
@@ -988,14 +1055,58 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 Err(e) => json_resp(&mut s, 400, &json!({"error": format!("{e:#}")})),
             }
         }
+        // MCP over HTTP: the sessions now and the audit log's tail (mcphttp/)
+        ("GET", ["api", "mcp", "sessions"]) if owner => json_resp(&mut s, 200, &Value::Array(srv.mcp.list())),
+        ("GET", ["api", "mcp", "audit"]) if owner => {
+            let n = req.query.get("n").and_then(|n| n.parse().ok()).unwrap_or(200usize).min(2000);
+            json_resp(&mut s, 200, &json!({"entries": super::mcphttp::audit::tail(n), "path": super::mcphttp::audit::path()}))
+        }
+        // new main tokens (links stay): what the old ones opened ends
+        ("POST", ["api", "tokens", "rotate"]) if owner => {
+            let old: Vec<String> = {
+                let mut toks = srv.tokens.lock().unwrap();
+                let mut old = vec![];
+                for r in toks.iter_mut().filter(|r| r.label == "control" || r.label == "view") {
+                    old.push(std::mem::replace(&mut r.token, random_token()));
+                }
+                old
+            };
+            for t in &old {
+                srv.mcp.end_token(t);
+            }
+            srv.write_state();
+            json_resp(&mut s, 200, &json!({"rotated": old.len()}))
+        }
         ("GET", ["api", "links"]) if owner => {
             let toks = srv.tokens.lock().unwrap();
-            let v: Vec<Value> = toks.iter().filter(|r| r.label.starts_with("link:")).map(|r| json!({"id": &r.token[..6], "role": r.role, "phone": r.phone, "expires": r.expires, "label": r.label})).collect();
+            // an agent link (MCP) shows as one
+            let v: Vec<Value> = toks
+                .iter()
+                .filter(|r| r.label.starts_with("link:"))
+                .map(|r| {
+                    let role = match agent_kind(&r.label) {
+                        Some(super::AgentKind::Full) => json!("agent"),
+                        Some(super::AgentKind::Devices) => json!("agent-devices"),
+                        None => json!(r.role),
+                    };
+                    json!({"id": &r.token[..6], "role": role, "phone": r.phone, "expires": r.expires, "label": r.label})
+                })
+                .collect();
             json_resp(&mut s, 200, &Value::Array(v))
         }
         ("POST", ["api", "links"]) if owner => {
             let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
-            let role = if b["role"].as_str() == Some("control") { Role::Control } else { Role::View };
+            let role = if matches!(b["role"].as_str(), Some("control" | "agent" | "agent-devices")) { Role::Control } else { Role::View };
+            // an agent link: MCP at /mcp. Full: every device and tool, as the owner (never limited to a device, which
+            // its tools could not keep to); devices-only (mcphttp/scope.rs): the device tools, optionally one device
+            let agent = match b["role"].as_str() {
+                Some("agent") => Some(super::AgentKind::Full),
+                Some("agent-devices") => Some(super::AgentKind::Devices),
+                _ => None,
+            };
+            if agent == Some(super::AgentKind::Full) && (g.phone.is_some() || b["phone"].as_str().is_some_and(|p| !p.is_empty())) {
+                return json_resp(&mut s, 400, &json!({"error": "a full agent link is for every device: no phone (a devices-only link can be limited to one)"}));
+            }
             // a phone named by its name or folder is stored as its id (what visible() compares with)
             let phone = match g.phone.clone().or_else(|| b["phone"].as_str().filter(|p| !p.is_empty()).map(String::from)) {
                 Some(p) => match instance::find(&p) {
@@ -1010,7 +1121,18 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 (Some(t), Some(e)) => Some(t.min(e.saturating_sub(now_s()))),
                 (t, _) => t,
             };
-            let r = srv.mint(role, phone.clone(), ttl, b["label"].as_str().unwrap_or(""));
+            let label = b["label"].as_str().unwrap_or("");
+            if let Some(k) = agent {
+                let (pre, name) = match k {
+                    super::AgentKind::Full => (super::mcphttp::AGENT_LABEL, "agent"),
+                    super::AgentKind::Devices => (super::mcphttp::AGENT_DEVICES_LABEL, "agent-devices"),
+                };
+                let r = srv.mint(role, phone.clone(), ttl, &format!("{pre}{label}"));
+                let st = srv.state();
+                let urls: Vec<Value> = super::mcp_urls(&st).into_iter().map(|(kind, reach, url)| json!({"kind": kind, "reach": reach, "url": url})).collect();
+                return json_resp(&mut s, 200, &json!({"role": name, "phone": r.phone, "expires": r.expires, "token": r.token, "urls": urls}));
+            }
+            let r = srv.mint(role, phone.clone(), ttl, label);
             json_resp(&mut s, 200, &json!({"role": r.role, "phone": r.phone, "expires": r.expires, "token": r.token, "urls": srv.urls_for(&r.token, phone.as_deref())}))
         }
         ("POST", ["api", "links", "revoke"]) if owner => {
@@ -1022,9 +1144,15 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             }
             let mut toks = srv.tokens.lock().unwrap();
             let before = toks.len();
-            toks.retain(|r| !(r.label.starts_with("link:") && (r.token.starts_with(id) || id == "all")));
+            let gone: Vec<String> = toks.iter().filter(|r| r.label.starts_with("link:") && (r.token.starts_with(id) || id == "all")).map(|r| r.token.clone()).collect();
+            toks.retain(|r| !gone.contains(&r.token));
             let n = before - toks.len();
             drop(toks);
+            // an agent link's MCP sessions end now, not at the next sweep
+            for t in &gone {
+                srv.mcp.end_token(t);
+            }
+            super::mcphttp::oauth::forget_tokens(&gone);
             srv.write_state();
             json_resp(&mut s, 200, &json!({"revoked": n}))
         }
@@ -1573,6 +1701,109 @@ mod tests {
         (srv, port)
     }
 
+    /// A POST to /mcp as a tunnel's request (a forwarding header: never the local owner): its status
+    fn mcp_post(port: u16, headers: &[(&str, &str)], body: &str) -> u16 {
+        let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let h: String = headers.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
+        write!(c, "POST /mcp HTTP/1.1\r\nHost: box.tail.ts.net\r\nX-Forwarded-For: 100.64.0.9\r\nContent-Type: application/json\r\n{h}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        let mut out = String::new();
+        c.read_to_string(&mut out).unwrap();
+        out.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0)
+    }
+
+    #[test]
+    fn mcp_is_the_owners_and_agent_links_only() {
+        let (srv, port) = test_server();
+        let main = srv.state().control_token;
+        let view = srv.state().view_token;
+        let ping = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+        let bearer = |t: &str| format!("Bearer {t}");
+        // an agent link: every device, never one
+        let (code, _) = http(port, "POST", "/api/links", Some(&main), r#"{"role":"agent","phone":"x"}"#);
+        assert_eq!(code, 400);
+        let (code, v) = http(port, "POST", "/api/links", Some(&main), r#"{"role":"agent","ttl_s":600}"#);
+        assert_eq!((code, v["role"].as_str()), (200, Some("agent")));
+        assert!(v["urls"][0]["url"].as_str().is_some_and(|u| u.ends_with("/mcp")), "{v}");
+        let agent = v["token"].as_str().unwrap().to_string();
+        let wide = srv.mint(Role::Control, None, Some(600), "w").token;
+        // no token, the cookie alone, view and control links: no
+        assert_eq!(mcp_post(port, &[], ping), 401);
+        assert_eq!(mcp_post(port, &[("Cookie", &format!("x86sim_t={main}"))], ping), 401);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&view))], ping), 403);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&wide))], ping), 403);
+        // a web page elsewhere, even with the token
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&main)), ("Origin", "https://evil.example")], ping), 403);
+        // the owner and the agent link get in (no session yet: 400), not as a form post
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&main))], ping), 400);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent))], ping), 400);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent)), ("Origin", "https://box.tail.ts.net")], ping), 400);
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent)), ("Mcp-Session-Id", "nope")], ping), 404);
+        // a file link needs no token (its capability is the key): an unknown one is simply not there
+        let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(c, "GET /mcp/files/0123/x.mp4 HTTP/1.1\r\nHost: box.tail.ts.net\r\nX-Forwarded-For: 100.64.0.9\r\nConnection: close\r\n\r\n").unwrap();
+        let mut out = String::new();
+        c.read_to_string(&mut out).unwrap();
+        assert!(out.starts_with("HTTP/1.1 404"), "{out}");
+        // revoked: out
+        http(port, "POST", "/api/links/revoke", Some(&main), &json!({"id": &agent[..6]}).to_string());
+        assert_eq!(mcp_post(port, &[("Authorization", &bearer(&agent))], ping), 401);
+    }
+
+    /// A raw request to a test server: (status, headers and body as text)
+    fn raw(port: u16, head: &str, body: &str) -> (u16, String) {
+        let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(c, "{head}\r\nHost: box.tail.ts.net\r\nX-Forwarded-For: 100.64.0.9\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        let mut out = String::new();
+        c.read_to_string(&mut out).unwrap();
+        (out.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0), out)
+    }
+
+    #[test]
+    fn oauth_clients_get_agent_links_the_owner_approves() {
+        use base64::Engine;
+        use sha2::Digest;
+        let (srv, port) = test_server();
+        let main = srv.state().control_token;
+        // discovery: /mcp says where, the metadata names the endpoints
+        let (code, out) = raw(port, "POST /mcp HTTP/1.1\r\nContent-Type: application/json", "{}");
+        assert_eq!(code, 401);
+        assert!(out.contains("resource_metadata=\"https://box.tail.ts.net/.well-known/oauth-protected-resource\""), "{out}");
+        let (_, out) = raw(port, "GET /.well-known/oauth-authorization-server HTTP/1.1", "");
+        assert!(out.contains("\"token_endpoint\":\"https://box.tail.ts.net/oauth/token\""), "{out}");
+        // registration: https or loopback redirects only
+        assert_eq!(raw(port, "POST /oauth/register HTTP/1.1\r\nContent-Type: application/json", r#"{"redirect_uris":["http://evil.example/cb"]}"#).0, 400);
+        let (code, out) = raw(port, "POST /oauth/register HTTP/1.1\r\nContent-Type: application/json", r#"{"redirect_uris":["https://client.example/cb"],"client_name":"Test client"}"#);
+        assert_eq!(code, 201);
+        let reg: Value = serde_json::from_str(out.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+        let cid = reg["client_id"].as_str().unwrap().to_string();
+        // authorize: the browser goes to the hub's consent page
+        let verifier = "a".repeat(50);
+        let challenge = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(sha2::Sha256::digest(verifier.as_bytes()));
+        let (code, out) = raw(port, &format!("GET /oauth/authorize?response_type=code&client_id={cid}&redirect_uri=https%3A%2F%2Fclient.example%2Fcb&code_challenge={challenge}&code_challenge_method=S256&state=xyz&scope=mcp%3Adevices HTTP/1.1"), "");
+        assert_eq!(code, 302);
+        let id = out.split("Location: /#/oauth/").nth(1).unwrap().split("\r\n").next().unwrap().to_string();
+        // only the owner sees and answers it
+        assert_eq!(raw(port, &format!("GET /oauth/request/{id} HTTP/1.1"), "").0, 403);
+        let (code, v) = http(port, "GET", &format!("/oauth/request/{id}"), Some(&main), "");
+        assert_eq!((code, v["client"].as_str(), v["scope"].as_str()), (200, Some("Test client"), Some("mcp:devices")));
+        let (code, v) = http(port, "POST", "/oauth/approve", Some(&main), &json!({"id": id, "scope": "mcp:devices", "ttl_s": 600}).to_string());
+        assert_eq!(code, 200);
+        let back = v["redirect"].as_str().unwrap();
+        assert!(back.starts_with("https://client.example/cb?code=") && back.contains("state=xyz"), "{back}");
+        let auth_code = back.split("code=").nth(1).unwrap().split('&').next().unwrap();
+        // the code: once, with the verifier
+        let form = |v: &str| format!("grant_type=authorization_code&code={auth_code}&client_id={cid}&redirect_uri=https%3A%2F%2Fclient.example%2Fcb&code_verifier={v}");
+        let (code, out) = raw(port, "POST /oauth/token HTTP/1.1\r\nContent-Type: application/x-www-form-urlencoded", &form(&verifier));
+        assert_eq!(code, 200, "{out}");
+        let tok: Value = serde_json::from_str(out.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+        let access = tok["access_token"].as_str().unwrap().to_string();
+        assert_eq!(raw(port, "POST /oauth/token HTTP/1.1\r\nContent-Type: application/x-www-form-urlencoded", &form(&verifier)).0, 400);
+        // the token is a devices-only agent link: /mcp lets it in (no session yet: 400)
+        assert_eq!(mcp_post(port, &[("Authorization", &format!("Bearer {access}"))], r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#), 400);
+        let (_, links) = http(port, "GET", "/api/links", Some(&main), "");
+        assert!(links.as_array().unwrap().iter().any(|l| l["role"] == "agent-devices" && l["label"].as_str().is_some_and(|x| x.contains("Test client"))), "{links}");
+    }
+
     #[test]
     fn links_are_scoped_to_what_they_allow() {
         let (srv, port) = test_server();
@@ -1608,7 +1839,7 @@ mod tests {
             r.query.insert("t".into(), other.token.clone());
             r
         }).unwrap()));
-        let g = Grant { role: Role::View, phone: None, token: Some(other.token.clone()), expires: other.expires, owner: false };
+        let g = Grant { role: Role::View, phone: None, token: Some(other.token.clone()), expires: other.expires, owner: false, agent: None };
         let (code, v) = http(port, "POST", "/api/links/revoke", Some(&main), &json!({"id": &other.token[..6]}).to_string());
         assert_eq!((code, v["revoked"].as_u64()), (200, Some(1)));
         // an open session of the revoked link ends at its next check (session() polls still_valid)

@@ -94,7 +94,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
         for v in a["only_test_configuration"].as_array().into_iter().flatten().filter_map(|v| v.as_str()) {
             c.arg("--only-test-configuration").arg(v);
         }
-        let out = c.current_dir(repo_root()).stdin(Stdio::null()).output()?;
+        let out = x86sim_core::cancel::output(c.current_dir(repo_root()).stdin(Stdio::null()))?;
         let text = String::from_utf8_lossy(&out.stdout);
         let err = String::from_utf8_lossy(&out.stderr);
         match serde_json::from_str::<Value>(text.trim()) {

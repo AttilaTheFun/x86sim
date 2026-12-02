@@ -704,9 +704,94 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
     }))
 }
 
+/// What every MCP client gets in initialize: how to use these tools well (shown to the model by most clients)
+const INSTRUCTIONS: &str = "x86Sim runs iPhone, iPad, Apple TV, Apple Watch and Vision Pro simulators on Linux. Each tool that acts on a device takes `phone` (its name; default: the only running device). Start with phones_list. To get a device of your own when several agents share this machine, phone_take one from the pool (it is reset and given back when you phone_release it or your session ends) and pass its name as `phone`. Read the screen with snapshot (every element with a ref: tap / type / scroll by ref, cheaper than screenshots); use screenshot to see pixels. batch runs a known flow in one call; wait_for / expect wait for a state instead of sleeping. app_install takes a simulator or device build (also an http(s) URL); app_logs gives the crash report and log of an app. Long calls report progress and can be cancelled. Tools marked read-only change nothing.";
+
+/// MCP tool annotations: which tools only read, which destroy something, which ask the same twice to the same end
+fn annotate(tools: &mut Value) {
+    const READ_ONLY: &[&str] = &[
+        "phones_list", "sim_status", "features_list", "feature_get", "sim_devices", "aot_status", "snapshot", "screenshot", "wait_for", "expect",
+        "app_list", "app_state", "app_logs", "ax_inspect", "ax_audit", "sim_processes", "pool_status", "net_log", "net_request", "web_targets",
+        "web_console", "web_dom", "web_network", "share_status", "sim_appinfo", "sim_getenv", "sim_pairs", "host_check", "dev_status", "dev_projects",
+        "sim_screenshot", "sim_diagnose",
+    ];
+    const DESTRUCTIVE: &[&str] = &[
+        "sim_delete", "sim_erase", "runtime_delete", "app_uninstall", "sim_keychain_reset", "sim_stop", "sim_restart", "app_terminate", "sim_unpair",
+        "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel",
+    ];
+    const IDEMPOTENT: &[&str] = &[
+        "feature_set", "features_preset", "sim_location", "sim_privacy", "sim_ui", "sim_status_bar", "sim_locale", "sim_timezone", "sim_orientation",
+        "sim_gpu", "sim_translator", "set_value", "sim_fidelity", "sim_logverbose", "sim_limits", "sim_pair_set", "sim_stop", "app_terminate",
+        "sim_delete", "sim_erase", "app_uninstall",
+    ];
+    const OPEN_WORLD: &[&str] = &["open_url", "app_install", "web_eval", "share_start", "share_link", "dev_setup", "sim_push"];
+    for t in tools.as_array_mut().into_iter().flatten() {
+        let n = t["name"].as_str().unwrap_or("").to_string();
+        let ro = READ_ONLY.contains(&n.as_str());
+        let mut a = json!({"readOnlyHint": ro});
+        if !ro {
+            a["destructiveHint"] = json!(DESTRUCTIVE.contains(&n.as_str()));
+            a["idempotentHint"] = json!(IDEMPOTENT.contains(&n.as_str()));
+        }
+        a["openWorldHint"] = json!(OPEN_WORLD.contains(&n.as_str()));
+        t["annotations"] = a;
+    }
+}
+
+/// One tools/call's result (an error is a result with isError, as MCP wants)
+fn call_result(name: &str, args: &Value) -> Value {
+    if let Some(e) = unknown_args(name, args) {
+        return json!({"content": [{"type": "text", "text": e}], "isError": true});
+    }
+    // a panic in a tool (a bug, a malformed input that slipped through) is that call's error: the server goes on, with
+    // the pool leases its process holds
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(name, args))).unwrap_or_else(|p| {
+        let m = p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_default();
+        Err(anyhow::anyhow!("{name}: internal error (panic: {m})"))
+    });
+    match r {
+        Ok(Answer::Json(v)) => json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v}),
+        Ok(Answer::Text(t, None)) => json!({"content": [{"type": "text", "text": t}]}),
+        Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": v}),
+        Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
+        Ok(Answer::Parts(p)) => json!({"content": p}),
+        Err(e) => {
+            // an error on a phone whose SpringBoard is stuck: say so, and how to restart it
+            let mut t = format!("{e:#}");
+            if let Some(h) = x86sim_core::liveness::unresponsive_hint(args["phone"].as_str().or(args["device"].as_str()), &t) {
+                t = format!("{t}\n{h}");
+            }
+            json!({"content": [{"type": "text", "text": t}], "isError": true})
+        }
+    }
+}
+
+type Out = std::sync::Arc<std::sync::Mutex<std::io::Stdout>>;
+
+fn write_msg(out: &Out, v: &Value) {
+    let mut o = out.lock().unwrap();
+    let _ = writeln!(o, "{v}");
+    let _ = o.flush();
+}
+
+/// Calls run at once, each on its own thread; calls on the same device take turns (in the order they came), so an
+/// agent's parallel snapshot and tap on two devices don't wait for each other while two taps on one device never
+/// interleave. notifications/cancelled ends a call's waits and the commands it runs, and its answer is not sent.
+/// A call with a progressToken gets notifications/progress every 5 s while it runs.
 fn main() {
+    use std::collections::HashMap;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    let out: Out = Arc::new(Mutex::new(std::io::stdout()));
+    let inflight: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>> = Default::default();
+    let turns: Arc<Mutex<HashMap<String, Arc<Mutex<()>>>>> = Default::default();
+    let mut tools = all_tools();
+    annotate(&mut tools);
+    let with_phone: std::collections::HashSet<String> =
+        tools.as_array().into_iter().flatten().filter(|t| t["inputSchema"]["properties"].get("phone").is_some()).filter_map(|t| t["name"].as_str().map(String::from)).collect();
+    let tools = Arc::new(tools);
+    let with_phone = Arc::new(with_phone);
     let stdin = std::io::stdin();
-    let mut out = std::io::stdout();
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
         let Ok(req) = serde_json::from_str::<Value>(&line) else { continue };
@@ -716,42 +801,60 @@ fn main() {
             "initialize" => Ok(json!({
                 "protocolVersion": req["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "x86sim", "version": x86sim_core::setup::version()}
+                "serverInfo": {"name": "x86sim", "version": x86sim_core::setup::version()},
+                "instructions": INSTRUCTIONS
             })),
             "ping" => Ok(json!({})),
-            "tools/list" => {
-                // ---- Develop (omarchy-apple-dev): dev_* tools, x86sim_core::dev ----
-                Ok(json!({"tools": all_tools()}))
+            "tools/list" => Ok(json!({"tools": *tools})),
+            "notifications/cancelled" => {
+                if let Some(f) = inflight.lock().unwrap().get(&req["params"]["requestId"].to_string()) {
+                    f.store(true, Ordering::Relaxed);
+                }
+                continue;
             }
             "tools/call" => {
-                let name = req["params"]["name"].as_str().unwrap_or("");
+                let Some(id) = id else { continue };
+                let name = req["params"]["name"].as_str().unwrap_or("").to_string();
                 let args = req["params"].get("arguments").cloned().unwrap_or(json!({}));
-                if let Some(e) = unknown_args(name, &args) {
-                    let _ = writeln!(out, "{}", json!({"jsonrpc": "2.0", "id": id, "result": {"content": [{"type": "text", "text": e}], "isError": true}}));
-                    let _ = out.flush();
-                    continue;
-                }
-                // a panic in a tool (a bug, a malformed input that slipped through) is that call's error: the server
-                // goes on, with the pool leases its process holds
-                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(name, &args))).unwrap_or_else(|p| {
-                    let m = p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_default();
-                    Err(anyhow::anyhow!("{name}: internal error (panic: {m})"))
-                });
-                Ok(match r {
-                    Ok(Answer::Json(v)) => json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v}),
-                    Ok(Answer::Text(t, None)) => json!({"content": [{"type": "text", "text": t}]}),
-                    Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": v}),
-                    Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
-                    Ok(Answer::Parts(p)) => json!({"content": p}),
-                    Err(e) => {
-                        // an error on a phone whose SpringBoard is stuck: say so, and how to restart it
-                        let mut t = format!("{e:#}");
-                        if let Some(h) = x86sim_core::liveness::unresponsive_hint(args["phone"].as_str().or(args["device"].as_str()), &t) {
-                            t = format!("{t}\n{h}");
-                        }
-                        json!({"content": [{"type": "text", "text": t}], "isError": true})
+                let flag = Arc::new(AtomicBool::new(false));
+                inflight.lock().unwrap().insert(id.to_string(), flag.clone());
+                let token = req["params"]["_meta"]["progressToken"].clone();
+                let (out, inflight, turns, with_phone) = (out.clone(), inflight.clone(), turns.clone(), with_phone.clone());
+                std::thread::spawn(move || {
+                    x86sim_core::cancel::set(Some(flag.clone()));
+                    let done = Arc::new(AtomicBool::new(false));
+                    if !token.is_null() {
+                        let (out, done, token) = (out.clone(), done.clone(), token.clone());
+                        std::thread::spawn(move || {
+                            let t0 = std::time::Instant::now();
+                            loop {
+                                for _ in 0..50 {
+                                    if done.load(Ordering::Relaxed) {
+                                        return;
+                                    }
+                                    std::thread::sleep(std::time::Duration::from_millis(100));
+                                }
+                                let s = t0.elapsed().as_secs();
+                                write_msg(&out, &json!({"jsonrpc": "2.0", "method": "notifications/progress", "params": {"progressToken": token, "progress": s, "message": format!("running for {s} s")}}));
+                            }
+                        });
                     }
-                })
+                    // the device's turn (tools without a device go at once)
+                    let turn = with_phone.contains(&name).then(|| {
+                        let key = args["phone"].as_str().or(args["device"].as_str()).unwrap_or("").to_string();
+                        turns.lock().unwrap().entry(key).or_default().clone()
+                    });
+                    let guard = turn.as_ref().map(|m| m.lock().unwrap_or_else(|e| e.into_inner()));
+                    let r = if flag.load(Ordering::Relaxed) { json!({"content": [{"type": "text", "text": "cancelled"}], "isError": true}) } else { call_result(&name, &args) };
+                    drop(guard);
+                    done.store(true, Ordering::Relaxed);
+                    inflight.lock().unwrap().remove(&id.to_string());
+                    // a cancelled call answers nothing (the client stopped waiting)
+                    if !flag.load(Ordering::Relaxed) {
+                        write_msg(&out, &json!({"jsonrpc": "2.0", "id": id, "result": r}));
+                    }
+                });
+                continue;
             }
             m if m.starts_with("notifications/") => continue,
             _ => Err((-32601, format!("method not found: {method}"))),
@@ -761,8 +864,11 @@ fn main() {
             Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
             Err((c, m)) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": c, "message": m}}),
         };
-        let _ = writeln!(out, "{resp}");
-        let _ = out.flush();
+        write_msg(&out, &resp);
+    }
+    // stdin closed: the calls under way still answer (a client that sent its last request and closed), then we end
+    while !inflight.lock().unwrap().is_empty() {
+        std::thread::sleep(std::time::Duration::from_millis(50));
     }
 }
 

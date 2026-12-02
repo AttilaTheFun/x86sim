@@ -28,6 +28,8 @@ pub enum Route {
         Develop {},
         #[route("/phone/:id")]
         Phone { id: String },
+        #[route("/oauth/:id")]
+        OAuth { id: String },
         #[route("/:..rest")]
         Elsewhere { rest: Vec<String> },
 }
@@ -42,6 +44,7 @@ impl Route {
             Route::Settings {} => "Settings".into(),
             Route::Setup {} => "Setup".into(),
             Route::Develop {} => "Develop".into(),
+            Route::OAuth { .. } => "Connect an agent".into(),
             Route::Phone { id } => crate::hub().phone(id).map(|p| p.name).unwrap_or_else(|| id.clone()),
         }
     }
@@ -82,6 +85,19 @@ fn Devices() -> Element {
 fn Elsewhere(rest: Vec<String>) -> Element {
     let _ = rest;
     rsx! { DevicesPage {} }
+}
+/// An MCP client's sign-in waiting for the owner (core share/mcphttp/oauth.rs); anyone else signs in as the owner first
+#[component]
+fn OAuth(id: String) -> Element {
+    if !crate::hub().owner() {
+        return rsx! {
+            document::Title { "Connect an agent · x86Sim" }
+            main { class: "grid place-items-center p-8 text-center",
+                div { h1 { class: "text-base font-semibold", "Owner sign-in" } pages::oauth::SignIn {} }
+            }
+        };
+    }
+    rsx! { pages::oauth::Consent { id } }
 }
 #[component]
 fn Versions() -> Element {

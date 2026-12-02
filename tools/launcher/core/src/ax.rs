@@ -2393,7 +2393,7 @@ pub fn wait_for(inst: &Instance, target: &str, gone: bool, timeout: Duration) ->
         }
         // the next frame (or a second: a change in a process that draws nothing new is rare but possible)
         ring.wait(seq, left.min(Duration::from_secs(1)));
-        std::thread::sleep(Duration::from_millis(60).min(left));
+        crate::cancel::sleep(Duration::from_millis(60).min(left))?;
     }
 }
 
