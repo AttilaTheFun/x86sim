@@ -3420,9 +3420,11 @@ class Runner:
                     # its DisableDiagnosticScreenshots default (the same policy's screenshotsDisabled) does the same.
                     args += ["-DisableDiagnosticScreenshots", "YES"]
                 t_launch = time.time()
+                # (a UI-test runner in the background, as Xcode 27.2 starts it: never shown, so the app under test
+                # coming forward does not snapshot it; tvOS's snapshot of a shown scene fails, logged by the runner)
                 r = self.simctl.check(self.simctl.request("launch", timeout=50, bundle=bid, env=env,
                                                           args=args, stdout=rel, stderr=rel,
-                                                          terminate=True), "launch")
+                                                          terminate=True, **({"suspended": True} if kind == "ui" else {})), "launch")
                 pid = r.get("pid")
                 if ide:
                     with open(ide["pidfile"], "w") as f:

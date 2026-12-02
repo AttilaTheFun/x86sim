@@ -312,6 +312,10 @@ static NSDictionary* bridgeLaunch(NSDictionary* q) {
 	if (q[@"stderr"]) o[@"stderr"] = devPath(q[@"stderr"]);
 	BOOL waits = [q[@"waitForDebugger"] boolValue];
 	if (waits) o[@"wait_for_debugger"] = @YES;
+	// x86Sim: in the background (FrontBoard's activate-suspended launch): Xcode 27.2 starts a UI-test runner that way,
+	// its scene created inactive and never shown (PineBoard: "[Create Inactive]", running-active-NotVisible), so the
+	// app under test coming forward never snapshots it (tvOS's snapshot of a foreground scene fails, logged by the app)
+	if ([q[@"suspended"] boolValue]) o[@"activate_suspended"] = @YES;
 #if TARGET_OS_VISION
 	// (visionOS: the Bridge's own terminate of the running copy blocks it as its terminate_app does, above: every
 	// request after it went unanswered, first of all the launch, x86sim test's hosted test apps among them; the
