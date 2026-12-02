@@ -4,8 +4,8 @@
 //! written to disk and never sent back. The two-factor code (trusted device, or an SMS) and any choice the sign-in asks
 //! for are asked for in the page, which polls the run and posts the answer.
 //!
-//! Only the user's own local browser may sign in (hub/mod.rs `local_only`): a share link, even a control one, or a
-//! tunnel never gets to type an Apple ID into this machine.
+//! Only the user's own local browser, or the owner on their own tailnet, may sign in (hub/mod.rs `account_browser`): a
+//! share link, even a control one, Funnel or cloudflared never gets to type an Apple ID into this machine.
 use crate::account::{self, CodeAnswer, CodePrompt};
 use serde_json::{json, Value};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -137,7 +137,7 @@ impl Account {
     }
 
     /// Starts a sign-in. `password` is taken (wiped here once the thread has its copy moved in).
-    pub fn login(&mut self, apple_id: &str, password: &mut String, signing: bool, signing_only: bool) -> Result<(), String> {
+    pub fn login(&mut self, apple_id: &str, password: &mut String, signing: bool, signing_only: bool, remember: Option<bool>) -> Result<(), String> {
         if self.run.as_ref().is_some_and(|r| r.lock().unwrap().done.is_none()) {
             return Err("a sign-in is already running".into());
         }
@@ -155,7 +155,7 @@ impl Account {
         let mut ask = WebAsk { run: run.clone(), code_rx, choice_rx };
         let st = self.status.clone();
         std::thread::spawn(move || {
-            let r = if signing_only { account::login_signing(&id, &mut pw, &mut ask).map(|_| None) } else { account::login(&id, &mut pw, signing, &mut ask).map(Some) };
+            let r = if signing_only { account::login_signing(&id, &mut pw, &mut ask).map(|_| None) } else { account::login(&id, &mut pw, signing, remember, &mut ask).map(Some) };
             wipe(&mut pw);
             let mut g = run.lock().unwrap();
             g.done = Some(match r {
@@ -194,6 +194,13 @@ impl Account {
             self.code_tx = None;
             self.choice_tx = None;
         }
+    }
+
+    /// Renewal off: the kept password forgotten (on needs a sign-in with `remember`)
+    pub fn renew_off(&mut self) -> Result<(), String> {
+        account::set_renew(false).map_err(|e| format!("{e:#}"))?;
+        self.refresh(false);
+        Ok(())
     }
 
     pub fn logout(&mut self) -> Result<(), String> {

@@ -35,3 +35,8 @@
   `kill <pid>`. Never `pkill -f`/`killall`: a pattern also matches your own shell's command line (which contains the
   pattern) and kills it, and it can hit the user's processes (another phone, a running build).
 - To stop a phone, use its own stop (`x86sim` / the MCP `sim_stop phone=<name>`), not a signal to Darling processes.
+
+## The hub's web UI
+
+- Any change to tools/launcher/web (the hub page) follows .claude/skills/hub-ui/SKILL.md: accessible to people and
+  AI agents (WCAG 2.2 AA, checked by tests/hub-web/a11y.mjs), Tailwind defaults, strict CSP, conventional Dioxus.

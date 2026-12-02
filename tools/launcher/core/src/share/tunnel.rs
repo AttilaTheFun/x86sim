@@ -45,6 +45,9 @@ pub struct TunnelInfo {
     pub reach: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pid: Option<u32>,
+    /// tailscaled had it before this server started (ts_existing): it outlives the server, only turning it off ends it
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub adopted: bool,
 }
 
 /// The settings a named cloudflared tunnel needs (else a quick tunnel)
@@ -100,6 +103,23 @@ pub fn available() -> Available {
     a
 }
 
+/// The Tailscale user this machine is logged in as (its LoginName), read at most once a minute
+pub fn ts_owner_login() -> Option<String> {
+    static CACHE: Mutex<Option<(Instant, Option<String>)>> = Mutex::new(None);
+    let mut c = CACHE.lock().unwrap();
+    if let Some((t, v)) = c.as_ref() {
+        if t.elapsed() < Duration::from_secs(60) {
+            return v.clone();
+        }
+    }
+    let v = which("tailscale").and_then(|ts| Command::new(ts).args(["status", "--json"]).stderr(Stdio::null()).output().ok()).and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok()).and_then(|v| {
+        let id = v["Self"]["UserID"].as_u64()?;
+        v["User"][id.to_string()]["LoginName"].as_str().map(String::from)
+    });
+    *c = Some((Instant::now(), v.clone()));
+    v
+}
+
 /// The machine's MagicDNS name when tailscale is up and logged in
 fn ts_status(ts: &std::path::Path) -> Result<String, String> {
     let out = Command::new(ts).args(["status", "--json"]).stderr(Stdio::null()).output().map_err(|e| e.to_string())?;
@@ -123,7 +143,7 @@ fn ts_free_port(ts: &std::path::Path) -> u16 {
 impl Tunnel {
     pub fn start(kind: Kind, local_port: u16, ts_port: Option<u16>, named: Option<CfNamed>) -> Tunnel {
         let reach = if kind == Kind::Tailscale { "tailnet" } else { "public" };
-        let info = Arc::new(Mutex::new(TunnelInfo { kind: kind.clone(), state: "starting".into(), url: None, error: None, reach: reach.into(), pid: None }));
+        let info = Arc::new(Mutex::new(TunnelInfo { kind: kind.clone(), state: "starting".into(), url: None, error: None, reach: reach.into(), pid: None, adopted: false }));
         let mut t = Tunnel { info: info.clone(), child: None, ts_port: None };
         let fail = |e: String| {
             let mut i = info.lock().unwrap();
@@ -304,7 +324,44 @@ fn quick_url(line: &str) -> Option<String> {
     (u.ends_with(".trycloudflare.com") && u != "https://api.trycloudflare.com").then(|| u.to_string())
 }
 
+/// The `tailscale serve` / `funnel` mappings already in tailscaled that point at this server (`local_port`): made by an
+/// earlier server, `x86sim serve --tunnel`, or by hand (tailscaled keeps them across restarts). (kind, HTTPS port, URL)
+pub fn ts_existing(local_port: u16) -> Vec<(Kind, u16, String)> {
+    let Some(ts) = which("tailscale") else { return vec![] };
+    let Ok(o) = Command::new(ts).args(["serve", "status", "--json"]).stdin(Stdio::null()).stderr(Stdio::null()).output() else { return vec![] };
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_default();
+    let targets = [format!("http://127.0.0.1:{local_port}"), format!("http://localhost:{local_port}")];
+    let mut out = vec![];
+    for (hostport, web) in v["Web"].as_object().into_iter().flatten() {
+        let proxy = web["Handlers"]["/"]["Proxy"].as_str().unwrap_or("").trim_end_matches('/');
+        if !targets.iter().any(|t| t == proxy) {
+            continue;
+        }
+        let Some((host, port)) = hostport.rsplit_once(':') else { continue };
+        let Ok(port) = port.parse::<u16>() else { continue };
+        let kind = if v["AllowFunnel"][hostport.as_str()] == true { Kind::Funnel } else { Kind::Tailscale };
+        let url = if port == 443 { format!("https://{host}") } else { format!("https://{host}:{port}") };
+        out.push((kind, port, url));
+    }
+    out.sort_by_key(|(_, p, _)| *p);
+    out
+}
+
 impl Tunnel {
+    /// A mapping tailscaled already has for this server (ts_existing), shown and turned off like one started here
+    pub fn adopt(kind: Kind, port: u16, url: String) -> Tunnel {
+        let reach = if kind == Kind::Tailscale { "tailnet" } else { "public" };
+        let info = Arc::new(Mutex::new(TunnelInfo { kind, state: "up".into(), url: Some(url), error: None, reach: reach.into(), pid: None, adopted: true }));
+        Tunnel { info, child: None, ts_port: Some(port) }
+    }
+
+    /// Lets an adopted mapping outlive this server (shutdown): it stays in tailscaled
+    pub fn detach(&mut self) {
+        if self.info.lock().unwrap().adopted {
+            self.ts_port = None;
+        }
+    }
+
     pub fn ts_port(&self) -> Option<u16> {
         self.ts_port
     }

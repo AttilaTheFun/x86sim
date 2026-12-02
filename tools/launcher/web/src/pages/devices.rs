@@ -1,13 +1,15 @@
 //! Devices: search, device type (with counts) and sort over every device, then the groups: each pool (pools.rs),
 //! Standalone (running, in no pool) and Offline (off, in no pool), one row per device with its state, values and
-//! actions (Start / Stop, Open, and the owner's menu: restart, own window, rename, clone, erase, remove). An .app /
-//! .ipa / .xcarchive dropped on a running device's row installs it. A link viewer (no pools) sees Running and Offline.
+//! actions (Start / Stop, Open, "Get <version>" for a version not on this computer, and the owner's menu: restart, own
+//! window, rename, clone, erase, remove). An .app / .ipa / .xcarchive dropped on a running device's row installs it.
+//! A link viewer (no pools) sees Running and Offline. Rows are list items whose controls name their device ("Start
+//! f-iphone"), so assistive technology and agents can tell them apart.
 use crate::api::{self, Phone};
 use crate::fmt;
 use crate::pages::dialogs;
 use crate::pages::pools::Group;
 use crate::ui::*;
-use crate::{go, hub};
+use crate::{go, hub, Route};
 use dioxus::prelude::*;
 use serde_json::json;
 
@@ -60,6 +62,15 @@ pub async fn power(p: Phone, what: &'static str) {
     hub().reload();
 }
 
+/// Downloads a device's version (its build) onto this computer
+pub async fn fetch_version(build: String, label: String) {
+    match api::post("/api/hub/runtimes/fetch", json!({"build": build, "label": label})).await {
+        Ok(_) => toast(format!("Downloading {label}")),
+        Err(e) => toast_err(e),
+    }
+    hub().reload();
+}
+
 #[component]
 pub fn Devices() -> Element {
     let h = hub();
@@ -76,6 +87,7 @@ pub fn Devices() -> Element {
     let pool_list = if owner { pools.get().unwrap_or_default() } else { vec![] };
     let pooled = crate::pages::pools::pooled(&pool_list);
     let phones = h.phones.read().clone();
+    let loaded = (h.loaded)();
     let pr = pref();
     // search first: the type counts are of what it leaves, across every group
     let q = pr.q.trim().to_lowercase();
@@ -94,31 +106,66 @@ pub fn Devices() -> Element {
     let running: Vec<&Phone> = phones.iter().filter(|p| p.state == "running").collect();
     let sub = if phones.is_empty() { String::new() } else { format!("{} · {} running{}", phones.len(), running.len(), if running.is_empty() { String::new() } else { format!(" · {}", fmt::mem(running.iter().map(|p| p.memory_mb.unwrap_or(0.0)).sum())) }) };
     let kinds: Vec<(String, String, String)> = KINDS.iter().filter(|(k, _)| *k == "all" || count(k) > 0).map(|(k, t)| (k.to_string(), format!("{t} {}", count(k)), String::new())).collect();
+    let kind_items: Vec<PickItem> = KINDS.iter().filter(|(k, _)| *k == "all" || count(k) > 0).map(|(k, t)| PickItem::new(*k, format!("{t} ({})", count(k)))).collect();
     let nothing = !phones.is_empty() && on.is_empty() && off.is_empty() && shown_pools == 0;
+    // versions some devices need and this computer hasn't got: one line each, with its download
+    let mut missing: Vec<(String, String, usize)> = vec![];
+    for p in phones.iter().filter(|p| !p.installed && p.fetch.is_none() && !p.build.is_empty()) {
+        match missing.iter_mut().find(|m| m.0 == p.build) {
+            Some(m) => m.2 += 1,
+            None => missing.push((p.build.clone(), format!("{} ({})", p.os, p.build), 1)),
+        }
+    }
+    let n_shown = on.len() + off.len() + pool_rows;
     rsx! {
         Page { wide: true,
             PageHeader { title: "Devices", sub,
                 if h.control() { crate::pages::limits::LimitsBadge {} }
                 if owner {
                     Tip { text: "Add an iPhone, iPad, Apple TV, Apple Watch or Vision Pro", side: "bottom",
-                        button { class: "btn", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" }
+                        button { class: "btn", r#type: "button", "aria-haspopup": "dialog", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" }
+                    }
+                }
+            }
+            if owner {
+                for (build, os, n) in missing {
+                    div { key: "{build}", class: "mb-3",
+                        ErrorLine { text: format!("{os} is not on this computer · {n} {}", if n == 1 { "device" } else { "devices" }),
+                            action: rsx! {
+                                button { class: "btn outline sm", r#type: "button",
+                                    onclick: { let (b, o) = (build.clone(), os.clone()); move |_| { spawn(fetch_version(b.clone(), o.clone())); } },
+                                    Icon { name: "download" } "Download {os}"
+                                }
+                            }
+                        }
                     }
                 }
             }
             if !phones.is_empty() || !pool_list.is_empty() {
-                div { class: "mb-5 flex flex-wrap items-center gap-2",
+                div { class: "mb-5 flex flex-wrap items-center gap-2", role: "search", "aria-label": "Devices",
                     div { class: "relative w-full sm:w-64",
-                        Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" }
-                        input { class: "input sm ps-8", r#type: "search", placeholder: "Search name or model", "aria-label": "Search devices", value: "{pr.q}", oninput: move |e| set(&|p| p.q = e.value()) }
+                        Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-600 dark:text-zinc-400" }
+                        input { class: "input ps-8", r#type: "search", placeholder: "Search name or model…", "aria-label": "Search devices", autocomplete: "off", spellcheck: "false", value: "{pr.q}", oninput: move |e| set(&|p| p.q = e.value()) }
                     }
-                    Seg { items: kinds, value: kind.clone(), label: "Device type", onchange: move |k: String| set(&|p| p.kind = k.clone()) }
-                    div { class: "grow" }
-                    Pick { items: SORTS.iter().map(|(v, l)| PickItem::new(*v, *l)).collect(), value: pr.sort.clone(), label: "Sort", onchange: move |s: String| set(&|p| p.sort = s.clone()) }
+                    // the device type: a segmented choice, a drop-down on a phone's width
+                    div { class: "hidden sm:block", Seg { items: kinds, value: kind.clone(), label: "Device type", onchange: move |k: String| set(&|p| p.kind = k.clone()) } }
+                    div { class: "min-w-0 flex-1 sm:hidden", Pick { items: kind_items, value: kind.clone(), label: "Device type", class: "w-full min-w-0", onchange: move |k: String| set(&|p| p.kind = k.clone()) } }
+                    div { class: "hidden grow sm:block" }
+                    div { class: "min-w-0 flex-1 sm:flex-none", Pick { items: SORTS.iter().map(|(v, l)| PickItem::new(*v, format!("Sort: {l}"))).collect(), value: pr.sort.clone(), label: "Sort", class: "w-full min-w-0 sm:w-auto", onchange: move |s: String| set(&|p| p.sort = s.clone()) } }
+                    if filtering { SrOnly { text: format!("{n_shown} {}", if n_shown == 1 { "device" } else { "devices" }), live: true } }
                 }
             }
-            if phones.is_empty() { Empty { text: "No devices" } }
+            if !loaded {
+                Skeleton { rows: 4 }
+            } else if phones.is_empty() {
+                section { class: "card", "aria-label": "Devices",
+                    Empty { text: "No devices",
+                        action: (if owner { rsx! { button { class: "btn", r#type: "button", onclick: move |_| dialogs::open("add", None), Icon { name: "plus" } "Add device" } } } else { rsx! {} })
+                    }
+                }
+            }
             if nothing {
-                div { class: "flex flex-col items-center gap-2 py-16 text-sm text-zinc-500 dark:text-zinc-400", "data-empty": "1",
+                div { class: "flex flex-col items-center gap-2 py-16 text-sm text-zinc-600 dark:text-zinc-400", "data-empty": "1",
                     Icon { name: "search", class: "size-6" }
                     "No matches"
                 }
@@ -128,14 +175,12 @@ pub fn Devices() -> Element {
                     crate::pages::pools::PoolGroups { list: pool_list.clone(), visible: visible.clone(), filtering, order: order.clone(), acted: move |_| pools.reload() }
                 }
                 if !on.is_empty() {
-                    Group { title: if owner { "Standalone" } else { "Running" },
-                        actions: rsx! { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{on.len()}" } },
+                    Group { title: if owner { "Standalone" } else { "Running" }, count: on.len(),
                         for p in on { DeviceRow { key: "{p.id}", p: p.clone() } }
                     }
                 }
                 if !off.is_empty() {
-                    Group { title: "Offline",
-                        actions: rsx! { span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{off.len()}" } },
+                    Group { title: "Offline", count: off.len(),
                         for p in off { DeviceRow { key: "{p.id}", p: p.clone() } }
                     }
                 }
@@ -144,31 +189,43 @@ pub fn Devices() -> Element {
     }
 }
 
-/// A device in no pool: state, name, model · OS, values (memory, CPU, GPU) while it runs, badges, and its actions.
-/// An app file dropped on it installs it (owner).
+/// A device in no pool: state, name (its model and version beside it from md up), values (memory, CPU, GPU) while it
+/// runs, badges, and its actions. An app file dropped on it installs it (owner).
 #[component]
 fn DeviceRow(p: Phone) -> Element {
     let h = hub();
     let owner = h.owner();
     let mut over = use_signal(|| false);
-    let id = p.id.clone();
     let running = p.state == "running";
     let mem = p.memory_mb.unwrap_or(0.0);
     let ring = if over() { "ring-2 ring-inset ring-blue-600 dark:ring-blue-500" } else { "" };
     let pd = p.clone();
+    // memory and CPU while it runs (its GPU in the tooltip)
+    let stats = [(mem > 0.0).then(|| fmt::mem(mem)), running.then(|| format!("{}% CPU", p.cpu_pct.unwrap_or(0.0).round()))].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    let gpu_tip = p.gpu.as_ref().map(|g| format!("GPU {}", g.name)).unwrap_or_default();
+    let state = crate::fmt::state_label(&p.state);
     rsx! {
-        div { class: "flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm {ring}", "data-device": "{p.id}",
+        li { class: "flex min-h-11 items-center gap-3 px-4 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/40 {ring}", "data-device": "{p.id}",
             ondragover: move |e| if owner { e.prevent_default(); over.set(true) },
             ondragleave: move |_| over.set(false),
             ondrop: move |e| if owner { e.prevent_default(); over.set(false); drop_install(pd.clone(), e) },
-            Dot { state: p.state.clone() }
-            Tip { text: p.name.clone(), class: "min-w-0 flex-1 truncate", a { class: "font-medium", href: "#/phone/{api::enc(&id)}", "{p.name}" } }
-            Badges { p: p.clone() }
-            span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{p.model} · {p.os}" }
-            if mem > 0.0 { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{fmt::mem(mem)}" } }
-            if running { span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{p.cpu_pct.unwrap_or(0.0).round()}% CPU" } }
-            if running { if let Some(g) = p.gpu.clone() { Tip { text: g.name.clone(), class: "text-xs text-zinc-500 dark:text-zinc-400", "{g.short}" } } }
-            DeviceState { state: p.state.clone() }
+            // the name first: it keeps 10rem and grows with the model column, which gives way before it does; its state
+            // is the dot before it (green and glowing while it runs), and words for assistive technology
+            div { class: "flex min-w-0 flex-1 items-center gap-2.5",
+                Dot { state: p.state.clone() }
+                Tip { text: format!("{} · {} · {}", p.name, p.model, p.os), class: "max-w-full shrink-0 truncate",
+                    Link { to: Route::phone(&p.id), class: "font-medium hover:underline", "{p.name}" }
+                }
+                SrOnly { text: format!(", {state}") }
+                Badges { p: p.clone() }
+                // its model and version beside the name, giving way first
+                span { class: "hidden min-w-0 truncate text-xs text-zinc-600 sm:block dark:text-zinc-400", "{p.model} · {p.os}" }
+            }
+            if running {
+                Tip { text: gpu_tip, class: "hidden w-32 shrink-0 truncate text-right text-xs tabular-nums text-zinc-600 lg:block dark:text-zinc-400", "{stats}" }
+            } else {
+                span { class: "hidden w-32 shrink-0 lg:block" }
+            }
             Actions { p: p.clone() }
         }
     }
@@ -184,12 +241,17 @@ fn Badges(p: Phone) -> Element {
     });
     rsx! {
         if let Some(pr) = &p.pair {
-            Badge { tone: "outline", tip: format!("Paired with {}{}", pr.peer_name, if p.pair_pending { " · restart pending" } else { "" }), "⇄ {pr.peer_name}" }
+            Badge { tone: "outline", tip: format!("Paired with {}{}", pr.peer_name, if p.pair_pending { " · restart pending" } else { "" }),
+                Icon { name: "arrow-left-right", class: "size-3" }
+                span { class: "sr-only", "Paired with " }
+                // the name beside the icon from sm up (a phone's width keeps the device's own name)
+                span { class: "sr-only sm:not-sr-only", "{pr.peer_name}" }
+            }
         } else if !p.pairs.is_empty() {
-            Badge { tone: "outline", tip: "Paired, not active", "⇄ Inactive" }
+            Badge { tone: "outline", tip: "Paired, not active", Icon { name: "arrow-left-right", class: "size-3" } "Inactive" }
         }
         if p.needs_restart { Badge { tone: "warning", tip: "Settings changed: restart to apply", "Restart to apply" } }
-        if let Some(f) = fetch { Badge { tone: "info", "{f}" } } else if !p.installed { Badge { tone: "warning", tip: "Its version is not on this computer", "Not installed" } }
+        if let Some(f) = fetch { Badge { tone: "info", "{f}" } }
     }
 }
 
@@ -197,34 +259,42 @@ fn Badges(p: Phone) -> Element {
 fn Actions(p: Phone) -> Element {
     let h = hub();
     let control = h.control();
-    let menu = format!("m-{}", p.id);
-    let (p1, p2, p3, p4, p5, p6, p7, p8) = (p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone());
+    let owner = h.owner();
+    let (p1, p2, p4, p5, p6, p7, p8) = (p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone());
     let off = p.state == "off";
+    let name = p.name.clone();
+    let id = p.id.clone();
+    let id2 = p.id.clone();
+    let stop_first = if off { "" } else { "Stop it first" };
     rsx! {
-        div { class: "flex items-center gap-1", onclick: move |e| e.stop_propagation(),
+        div { class: "flex w-36 shrink-0 items-center justify-end gap-1", onclick: move |e| e.stop_propagation(),
             if p.live() {
-                Tip { text: "Open its screen", a { class: "btn outline xs", href: "#/phone/{api::enc(&p.id)}", "Open" } }
+                Tip { text: "Open its screen", Link { to: Route::phone(&p.id), class: "btn outline xs", "aria-label": "Open {name}", "Open" } }
             }
             if control && off && p.installed {
-                Tip { text: "Start this device", button { class: "btn outline xs", onclick: move |_| { spawn(power(p1.clone(), "start")); }, Icon { name: "play" } "Start" } }
+                Tip { text: "Start this device", button { class: "btn outline xs", r#type: "button", "aria-label": "Start {name}", onclick: move |_| { spawn(power(p1.clone(), "start")); }, Icon { name: "play" } "Start" } }
+            }
+            if owner && off && !p.installed && p.fetch.is_none() && !p.build.is_empty() {
+                Tip { text: "Download {p.os} onto this computer",
+                    button { class: "btn outline xs", r#type: "button", "aria-label": "Get {p.os} for {name}",
+                        onclick: { let (b, o) = (p.build.clone(), p.os.clone()); move |_| { spawn(fetch_version(b.clone(), o.clone())); } },
+                        Icon { name: "download" } "Get {p.os}"
+                    }
+                }
             }
             if control && p.live() {
-                Tip { text: "Shut this device down; its apps and data are kept", button { class: "btn outline xs", disabled: p.state == "stopping", onclick: move |_| { spawn(power(p2.clone(), "stop")); }, Icon { name: "square" } "Stop" } }
+                Tip { text: "Shut this device down; its apps and data are kept", button { class: "btn outline xs", r#type: "button", "aria-label": "Stop {name}", disabled: p.state == "stopping", onclick: move |_| { spawn(power(p2.clone(), "stop")); }, Icon { name: "square" } "Stop" } }
             }
-            if h.owner() {
-                button { class: "btn ghost icon-xs", "aria-label": "More", popovertarget: "{menu}",
-                    onclick: { let m = menu.clone(); move |e: MouseEvent| { let c = e.client_coordinates(); place_menu(&m, c.x, c.y); } },
-                    Icon { name: "ellipsis" }
-                }
-                div { id: "{menu}", class: "menu", popover: "auto",
-                    button { onclick: { let m = menu.clone(); move |_| { hide_menu(&m); go(&format!("#/phone/{}", api::enc(&p3.id))); } }, "Open" }
-                    if p.state == "running" { button { onclick: { let m = menu.clone(); move |_| { hide_menu(&m); spawn(power(p4.clone(), "restart")); } }, "Restart" } }
-                    button { onclick: { let m = menu.clone(); let id = p.id.clone(); move |_| { hide_menu(&m); let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id)), &format!("x86sim-{id}"), "popup,width=520,height=980"); } }, "Open in own window" }
-                    hr {}
-                    button { onclick: { let m = menu.clone(); move |_| { hide_menu(&m); dialogs::open("rename", Some(p5.clone())); } }, "Rename…" }
-                    button { disabled: !off, onclick: { let m = menu.clone(); move |_| { hide_menu(&m); dialogs::open("clone", Some(p6.clone())); } }, "Clone…" }
-                    button { disabled: !off, onclick: { let m = menu.clone(); move |_| { hide_menu(&m); dialogs::open("erase", Some(p8.clone())); } }, "Erase…" }
-                    button { class: "danger", disabled: !off || p.default, onclick: { let m = menu.clone(); move |_| { hide_menu(&m); dialogs::open("remove", Some(p7.clone())); } }, "Remove…" }
+            if owner {
+                MenuButton { label: "More for {name}",
+                    MenuItem { onclick: move |_| go(Route::phone(&id)), "Open" }
+                    if p.state == "running" { MenuItem { onclick: move |_| { spawn(power(p4.clone(), "restart")); }, "Restart" } }
+                    MenuItem { onclick: move |_| { let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id2)), &format!("x86sim-{id2}"), "popup,width=520,height=980"); }, "Open in own window" }
+                    MenuSep {}
+                    MenuItem { onclick: move |_| dialogs::open("rename", Some(p5.clone())), "Rename…" }
+                    MenuItem { disabled: !off, tip: stop_first, onclick: move |_| dialogs::open("clone", Some(p6.clone())), "Clone…" }
+                    MenuItem { disabled: !off, tip: stop_first, onclick: move |_| dialogs::open("erase", Some(p8.clone())), "Erase…" }
+                    MenuItem { danger: true, disabled: !off || p.default, tip: if p.default { "The main device stays" } else { stop_first }, onclick: move |_| dialogs::open("remove", Some(p7.clone())), "Remove…" }
                 }
             }
         }
@@ -233,8 +303,10 @@ fn Actions(p: Phone) -> Element {
 
 /// Dropping an app file on a running device installs it (owner only)
 fn drop_install(p: Phone, e: DragEvent) {
+    use dioxus::html::HasFileData;
+    use dioxus::web::WebFileExt;
     // the browser's File behind the drop
-    let Some(wf) = e.as_web_event_file(0) else { return };
+    let Some(wf) = e.files().first().and_then(|f| f.get_web_file()) else { return };
     let name = wf.name();
     if p.state != "running" {
         return toast_kind(format!("Start {} first", p.name), "warning");
@@ -250,15 +322,4 @@ fn drop_install(p: Phone, e: DragEvent) {
             Err(e) => toast_err(e),
         }
     });
-}
-
-trait DragFile {
-    fn as_web_event_file(&self, i: u32) -> Option<web_sys::File>;
-}
-impl DragFile for DragEvent {
-    fn as_web_event_file(&self, i: u32) -> Option<web_sys::File> {
-        use dioxus::web::WebEventExt;
-        let de: web_sys::DragEvent = self.as_web_event();
-        de.data_transfer()?.files()?.get(i)
-    }
 }

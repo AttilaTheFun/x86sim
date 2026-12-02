@@ -10,15 +10,19 @@ const USAGE: &str = "usage: x86sim account <command> [args]
   status [--json] [--offline]
                        the Apple ID signed in, what it can do (developer downloads, signing with xtool) and when it
                        needs renewing; asks Apple whether the session still works (--offline: don't)
-  login [APPLE_ID] [--signing | --signing-only] [--password-file FILE]
-                       sign in: Apple ID, password (asked without echo; never stored) and a two-factor code (from
+  login [APPLE_ID] [--signing | --signing-only] [--renew | --no-renew] [--password-file FILE]
+                       sign in: Apple ID, password (asked without echo; not stored unless --renew) and a two-factor code (from
                        your trusted devices, or type `sms` for a text message). The session goes into the Secret
                        Service keyring (else a 0600 file in ~/.config/x86sim). --signing also signs xtool in with the
                        same password (device builds, installs: x86sim dev device / ship), once; an xtool already
                        signed in with this Apple ID is kept. --signing-only: only xtool's sign-in.
                        Two-factor codes are read from the terminal, or from stdin when it is not one.
+                       --renew keeps the password in the Secret Service keyring (never a file) so an ended session
+                       signs in again on its own (no code while this computer is trusted); --no-renew forgets it.
+  renew                sign in again now with the password kept for renewal (login --renew), without a prompt: it
+                       stops if Apple asks for a two-factor code (then sign in once with login)
   logout [--keep-signing]
-                       forget the session; xtool's sign-in too unless --keep-signing
+                       forget the session and a kept password; xtool's sign-in too unless --keep-signing
   download-xcode [VERSION] [--list] [--dir DIR] [--no-setup] [--no-devicetypes] [--update-devicetypes] [--delete-xip]
                        download Xcode.xip (default: the dev toolchain's Xcode, its newest release; VERSION: 27.2,
                        27, \"27.3 beta 2\") into DIR (default: your download folder; resumes a .part), check Apple's
@@ -174,6 +178,8 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "login" => {
             let signing = take_flag(&mut args, "--signing");
             let signing_only = take_flag(&mut args, "--signing-only");
+            // renewal: keep the password in the keyring (--renew), or forget a kept one (--no-renew)
+            let remember = if take_flag(&mut args, "--renew") { Some(true) } else if take_flag(&mut args, "--no-renew") { Some(false) } else { None };
             let pwfile = take_opt(&mut args, "--password-file");
             let id = match args.first().filter(|a| !a.starts_with('-')) {
                 Some(a) => a.clone(),
@@ -191,8 +197,14 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             if signing {
                 println!("--signing: xtool gets the same password once, for its own sign-in with Apple (it talks to Apple's developer services as a Mac would, using a third-party anisette service for the device identity; the password goes only to Apple)");
             }
-            let s = account::login(&id, &mut pw, signing, &mut Term)?;
+            let s = account::login(&id, &mut pw, signing, remember, &mut Term)?;
             print_status(&s);
+            Ok(ExitCode::SUCCESS)
+        }
+        "renew" => {
+            // a background-style renewal now: the kept password, no prompt (a code request stops it)
+            account::renew()?;
+            print_status(&account::status(true)?);
             Ok(ExitCode::SUCCESS)
         }
         "logout" => {

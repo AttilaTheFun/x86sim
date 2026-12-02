@@ -1,5 +1,5 @@
-//! Settings: the hub (appearance, live previews, open on start, card size), the Apple Account, updates, this computer
-//! (GPU helpers, disk use). The Apple ID and password go to this machine's own server only (core share/hub/account.rs):
+//! Settings: the hub (appearance, open on start), the Apple Account, updates, limits, remote access (tunnels), this
+//! computer (GPU helpers, disk use). The Apple ID and password go to this machine's own server only (core share/hub/account.rs):
 //! the section shows only in this machine's browser.
 use crate::api;
 use crate::fmt;
@@ -31,7 +31,8 @@ pub fn Settings() -> Element {
     let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "Settings" } Busy { text: "Reading…" } } } };
     let hs = &v["hub"];
     let u = &v["update"];
-    let local = h.hub.read().as_ref().is_some_and(|s| s.local);
+    // the Apple Account: this machine's browser, or the owner on their tailnet
+    let account = h.hub.read().as_ref().is_some_and(|s| s.account || s.local);
     let sizes = v["sizes"].as_array().cloned().unwrap_or_default();
     let max = sizes.iter().filter_map(|s| s["bytes"].as_f64()).fold(1.0, f64::max);
     let free_gb = v["disk"]["free_gb"].as_f64().unwrap_or(0.0);
@@ -57,14 +58,14 @@ pub fn Settings() -> Element {
                 FormRow { label: "Appearance", tip: "System follows the desktop's light or dark setting",
                     Seg { items: seg_items(&[("system", "System"), ("dark", "Dark"), ("light", "Light")]), value: hs["appearance"].as_str().unwrap_or("system").to_string(), label: "Appearance", onchange: move |a: String| save(json!({"appearance": a})) }
                 }
-                FormRow { label: "Open a device when it starts", Switch { checked: hs["open_on_start"] == true, label: "Open a device when it starts", onchange: move |b: bool| save(json!({"open_on_start": b})) } }
+                FormRow { label: "Open a device when it starts", for_id: "set-open", Switch { id: "set-open", checked: hs["open_on_start"] == true, onchange: move |b: bool| save(json!({"open_on_start": b})) } }
             }
-            if local { AccountSection {} } else {
-                Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on", "This machine's browser only" } } }
+            if account { AccountSection {} } else {
+                Section { title: "Apple Account", div { class: "px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400", Tip { text: "Apple ID sign-in stays on the machine x86Sim runs on and your tailnet", "This machine's browser or your tailnet only" } } }
             }
             Section { title: "Updates",
-                FormRow { label: "Check for updates", tip: if supported { "At start and every 6 hours" } else { "AppImage only" },
-                    Switch { checked: hs["check_updates"] == true, disabled: !supported, label: "Check for updates", onchange: move |b: bool| save(json!({"check_updates": b})) }
+                FormRow { label: "Check for updates", tip: if supported { "At start and every 6 hours" } else { "AppImage only" }, for_id: "set-upd",
+                    Switch { id: "set-upd", checked: hs["check_updates"] == true, disabled: !supported, onchange: move |b: bool| save(json!({"check_updates": b})) }
                 }
                 if supported {
                     FormRow { label: "Channel", tip: "Pre-release adds test builds, which may break things",
@@ -72,40 +73,43 @@ pub fn Settings() -> Element {
                     }
                 }
                 FormRow { label: "Version",
-                    span { class: "text-sm text-zinc-500 dark:text-zinc-400", "{vline}" }
+                    span { class: "text-sm text-zinc-600 dark:text-zinc-400", role: "status", "{vline}" }
                     if supported {
-                        if phase == "available" { Tip { text: "Replaces this AppImage; devices and data stay", button { class: "btn sm", onclick: move |_| upd("download"), Icon { name: "download" } "Update to {tag}" } } }
-                        else if phase == "ready" { Tip { text: "Restarts x86Sim; running devices keep running", button { class: "btn sm", onclick: move |_| upd("restart"), Icon { name: "refresh-cw" } "Restart for {tag}" } } }
-                        else { Tip { text: "Look for a newer release now", button { class: "btn outline sm", disabled: phase == "checking" || phase == "downloading", onclick: move |_| upd("check"), "Check now" } } }
+                        if phase == "available" { Tip { text: "Replaces this AppImage; devices and data stay", button { class: "btn sm", r#type: "button", onclick: move |_| upd("download"), Icon { name: "download" } "Update to {tag}" } } }
+                        else if phase == "ready" { Tip { text: "Restarts x86Sim; running devices keep running", button { class: "btn sm", r#type: "button", onclick: move |_| upd("restart"), Icon { name: "refresh-cw" } "Restart for {tag}" } } }
+                        else { Tip { text: "Look for a newer release now", button { class: "btn outline sm", r#type: "button", "aria-label": "Check for updates now", disabled: phase == "checking" || phase == "downloading", onclick: move |_| upd("check"), Icon { name: "refresh-cw" } "Check now" } } }
                     }
                 }
-                if phase == "downloading" { div { class: "px-4 pb-3", Bar { value: u["progress"].as_f64() } } }
+                if phase == "downloading" { div { class: "px-4 pb-3", Bar { value: u["progress"].as_f64(), label: "Downloading {tag}" } } }
                 if let Some(e) = u["error"].as_str() { div { class: "px-4 pb-3", ErrorLine { text: e.to_string() } } }
             }
             crate::pages::limits::LimitsSection {}
+            crate::pages::share::RemoteAccess {}
             Section { title: "This computer",
                 FormRow { label: "GPU helpers", tip: "Metal on Vulkan (mtlvk); one may serve several devices",
-                    span { class: "text-sm text-zinc-500 dark:text-zinc-400", if gpu > 0 { "{gpu} running" } else { "None running" } }
+                    span { class: "text-sm text-zinc-600 dark:text-zinc-400", if gpu > 0 { "{gpu} running" } else { "None running" } }
                 }
                 FormRow { label: "Disk use", tip: v["disk"]["path"].as_str().unwrap_or("").to_string(),
-                    span { class: "text-sm text-zinc-500 dark:text-zinc-400", "{free} free" }
+                    span { class: "text-sm tabular-nums text-zinc-600 dark:text-zinc-400", "{free} free" }
                     Tip { text: "Size of each cache and device",
-                        button { class: "btn outline sm", disabled: measuring, onclick: move |_| { spawn(async move { let _ = api::post("/api/hub/measure", json!({})).await; data.reload(); }); }, Icon { name: "hard-drive" } if measuring { "Measuring…" } else { "Measure" } }
+                        button { class: "btn outline sm", r#type: "button", "aria-label": "Measure disk use", disabled: measuring, onclick: move |_| { spawn(async move { let _ = api::post("/api/hub/measure", json!({})).await; data.reload(); }); }, Icon { name: "hard-drive" } if measuring { "Measuring…" } else { "Measure" } }
                     }
                 }
                 if !sizes.is_empty() {
-                    div { class: "flex flex-col gap-1.5 px-4 pt-1 pb-4",
+                    ul { class: "flex flex-col gap-1.5 px-4 pt-1 pb-4", "aria-label": "Disk use",
                         for s in sizes {
                             {
                                 let b = s["bytes"].as_f64().unwrap_or(0.0);
                                 let w = format!("{:.1}%", (b / max * 100.0).max(1.0));
                                 rsx! {
-                                    Tip { key: "{s[\"path\"].as_str().unwrap_or(\"\")}", text: s["path"].as_str().unwrap_or("").to_string(), class: "block",
-                                        div { class: "grid grid-cols-[minmax(0,10rem)_7rem_1fr_4.5rem] items-center gap-3 text-xs",
-                                            span { class: "truncate font-medium", "{s[\"name\"].as_str().unwrap_or(\"\")}" }
-                                            span { class: "text-zinc-500 dark:text-zinc-400", "{s[\"what\"].as_str().unwrap_or(\"\")}" }
-                                            span { class: "h-1 rounded bg-zinc-100 dark:bg-zinc-800", span { class: "block h-1 rounded bg-zinc-900 dark:bg-zinc-50", width: "{w}" } }
-                                            span { class: "text-right tabular-nums text-zinc-500 dark:text-zinc-400", "{fmt::gb(b)}" }
+                                    li { key: "{s[\"path\"].as_str().unwrap_or(\"\")}",
+                                        Tip { text: s["path"].as_str().unwrap_or("").to_string(), class: "block",
+                                            div { class: "grid grid-cols-[minmax(0,10rem)_7rem_1fr_4.5rem] items-center gap-3 text-xs",
+                                                span { class: "truncate font-medium", "{s[\"name\"].as_str().unwrap_or(\"\")}" }
+                                                span { class: "text-zinc-600 dark:text-zinc-400", "{s[\"what\"].as_str().unwrap_or(\"\")}" }
+                                                span { class: "h-1 rounded bg-zinc-100 dark:bg-zinc-800", "aria-hidden": "true", span { class: "block h-1 rounded bg-zinc-900 dark:bg-zinc-50", width: "{w}" } }
+                                                span { class: "text-right tabular-nums text-zinc-600 dark:text-zinc-400", "{fmt::gb(b)}" }
+                                            }
                                         }
                                     }
                                 }
@@ -125,6 +129,9 @@ pub fn AccountSection() -> Element {
     let mut id = use_signal(|| None::<String>);
     let mut pw = use_signal(String::new);
     let mut signing = use_signal(|| false);
+    // renewal: keep the password in the keyring (None: as it is now); the form also shows to turn it on
+    let mut remember = use_signal(|| None::<bool>);
+    let mut want_form = use_signal(|| false);
     let mut code = use_signal(String::new);
     let post = move |what: &'static str, body: Value| { spawn(async move {
         match api::post(&format!("/api/hub/account/{what}"), body).await {
@@ -153,7 +160,11 @@ pub fn AccountSection() -> Element {
     let signing_ok = s.as_ref().is_some_and(|s| s["signing_ok"] == true);
     let run = v["run"].clone();
     let busy_run = run.is_object() && run["done"].is_null();
-    let show_form = (!signed_in || expired || (s.is_some() && !signing_ok)) && !busy_run;
+    let renews = s.as_ref().is_some_and(|s| s["renews"] == true);
+    let keyring = st["keyring"] == true;
+    let renew_error = s.as_ref().and_then(|s| s["renew_error"].as_str()).filter(|e| !e.is_empty()).map(String::from);
+    let renew_on = remember().unwrap_or(renews);
+    let show_form = (!signed_in || expired || (s.is_some() && !signing_ok) || want_form()) && !busy_run;
     let apple_id = id().unwrap_or_else(|| v["apple_id"].as_str().unwrap_or("").to_string());
     let a2 = apple_id.clone();
     let mut login = move |only: bool| {
@@ -161,7 +172,8 @@ pub fn AccountSection() -> Element {
         if a.is_empty() || pw().is_empty() { return; }
         let p = pw();
         pw.set(String::new());
-        post("login", json!({"apple_id": a, "password": p, "signing": signing(), "signing_only": only}));
+        post("login", json!({"apple_id": a, "password": p, "signing": signing(), "signing_only": only, "remember": remember().unwrap_or(renews)}));
+        want_form.set(false);
     };
     let mut l2 = login.clone();
     let prompt = run["waiting"]["code"].clone();
@@ -178,27 +190,42 @@ pub fn AccountSection() -> Element {
         }
     };
     let mut v2 = verify.clone();
+    // what the sign-in is doing, for a screen reader (the visible line changes in place)
+    let announce = if prompt.is_object() {
+        if prompt["retry"] == true { "Wrong code. ".to_string() + &what } else { what.clone() }
+    } else if choice.is_object() {
+        choice["title"].as_str().unwrap_or("").to_string()
+    } else if let Some(e) = run["error"].as_str() {
+        e.to_string()
+    } else if run.is_object() {
+        run["last"].as_str().unwrap_or("Contacting Apple…").to_string()
+    } else {
+        String::new()
+    };
+    let retry = prompt["retry"] == true;
     rsx! {
         Section { title: "Apple Account",
-            actions: rsx! { Tip { text: "Ask Apple whether the session still works", button { class: "btn ghost xs", disabled: v["checking"] == true, onclick: move |_| post("check", json!({})), Icon { name: "refresh-cw" } "Check" } } },
+            actions: rsx! { Tip { text: "Ask Apple whether the session still works", button { class: "btn outline sm", r#type: "button", "aria-label": "Check the Apple Account", disabled: v["checking"] == true, onclick: move |_| post("check", json!({})), Icon { name: "refresh-cw" } "Check" } } },
+            SrOnly { text: announce, live: true }
             if run.is_object() {
                 Row { icon: "log-in", title: "Signing in", detail: run["last"].as_str().unwrap_or("Contacting Apple…").to_string(),
-                    trailing: (if !run["done"].is_null() { rsx! { button { class: "btn ghost xs", onclick: move |_| post("dismiss", json!({})), "Close" } } } else { rsx! {} }),
+                    trailing: (if !run["done"].is_null() { rsx! { button { class: "btn outline xs", r#type: "button", "aria-label": "Close the sign-in", onclick: move |_| post("dismiss", json!({})), "Close" } } } else { rsx! {} }),
                     below: (if prompt.is_object() {
                         rsx! {
                             div { class: "flex flex-col gap-2",
-                                if prompt["retry"] == true { span { class: "text-xs text-red-700 dark:text-red-400", "Wrong code" } }
-                                span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{what}" }
+                                if retry { span { id: "acct-code-err", class: "text-xs text-red-700 dark:text-red-400", "Wrong code" } }
+                                label { id: "acct-code-what", r#for: "acct-code", class: "text-xs text-zinc-600 dark:text-zinc-400", "{what}" }
                                 div { class: "flex flex-wrap items-center gap-2",
-                                    input { class: "input w-40 text-center font-mono tracking-[0.4em]", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "{len}", placeholder: "{\"0\".repeat(len as usize)}", autofocus: true, "aria-label": "Code",
+                                    input { id: "acct-code", class: "input w-40 text-center font-mono tracking-[0.4em]", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "{len}", placeholder: "{\"0\".repeat(len as usize)}", autofocus: true,
+                                        "aria-invalid": "{retry}", "aria-describedby": if retry { Some("acct-code-err") } else { None },
                                         value: "{code}",
                                         oninput: move |e| { let c: String = e.value().chars().filter(|c| c.is_ascii_digit()).collect(); let full = c.len() as u64 == len; code.set(c); if full { v2() } },
                                         onkeydown: move |e| if e.key() == Key::Enter { verify() } }
-                                    button { class: "btn sm", disabled: code().trim().is_empty(), onclick: move |_| { let c = code().trim().to_string(); code.set(String::new()); post("code", json!({"code": c})); }, "Verify" }
+                                    button { class: "btn sm", r#type: "button", disabled: code().trim().is_empty(), onclick: move |_| { let c = code().trim().to_string(); code.set(String::new()); post("code", json!({"code": c})); }, "Verify" }
                                 }
                                 if sent != "xtool" && !phones.is_empty() {
-                                    div { class: "flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400", "Text it to"
-                                        for ph in phones { { let pid = ph["id"].as_u64().unwrap_or(0); rsx! { button { key: "{pid}", class: "btn ghost xs", onclick: move |_| post("code", json!({"sms": pid})), "{ph[\"number\"].as_str().unwrap_or(\"\")}" } } } }
+                                    div { class: "flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400", role: "group", "aria-label": "Text the code to", "Text it to"
+                                        for ph in phones { { let pid = ph["id"].as_u64().unwrap_or(0); let num = ph["number"].as_str().unwrap_or("").to_string(); rsx! { button { key: "{pid}", class: "btn outline xs", r#type: "button", "aria-label": "Text the code to {num}", onclick: move |_| post("code", json!({"sms": pid})), "{num}" } } } }
                                     }
                                 }
                             }
@@ -206,13 +233,13 @@ pub fn AccountSection() -> Element {
                     } else if choice.is_object() {
                         rsx! {
                             div { class: "flex flex-col gap-2",
-                                span { class: "text-xs text-zinc-500 dark:text-zinc-400", "{choice[\"title\"].as_str().unwrap_or(\"\")}" }
-                                div { class: "flex flex-wrap gap-2",
-                                    for (i, o) in choice["options"].as_array().cloned().unwrap_or_default().into_iter().enumerate() { button { key: "{i}", class: "btn outline sm", onclick: move |_| post("choice", json!({"i": i})), "{o.as_str().unwrap_or(\"\")}" } }
+                                span { class: "text-xs text-zinc-600 dark:text-zinc-400", "{choice[\"title\"].as_str().unwrap_or(\"\")}" }
+                                div { class: "flex flex-wrap gap-2", role: "group", "aria-label": "{choice[\"title\"].as_str().unwrap_or(\"\")}",
+                                    for (i, o) in choice["options"].as_array().cloned().unwrap_or_default().into_iter().enumerate() { button { key: "{i}", class: "btn outline sm", r#type: "button", onclick: move |_| post("choice", json!({"i": i})), "{o.as_str().unwrap_or(\"\")}" } }
                                 }
                             }
                         }
-                    } else if run["done"].is_null() { rsx! { Bar { value: None } } }
+                    } else if run["done"].is_null() { rsx! { Bar { value: None, label: "Signing in" } } }
                     else if let Some(e) = run["error"].as_str() { rsx! { ErrorLine { text: e.to_string() } } }
                     else { rsx! {} })
                 }
@@ -224,7 +251,7 @@ pub fn AccountSection() -> Element {
                     tip: if s["store"] == "keyring" { "Kept in the Secret Service keyring" } else { "Kept in a 0600 file in ~/.config/x86sim" },
                     trailing: rsx! {
                         if s["expired"] == true { Badge { tone: "warning", "Expired" } }
-                        Tip { text: "Forgets the session; xtool's sign-in stays", button { class: "btn outline sm", onclick: move |_| post("logout", json!({})), "Sign out" } }
+                        Tip { text: "Forgets the session; xtool's sign-in stays", button { class: "btn outline sm", r#type: "button", onclick: move |_| post("logout", json!({})), "Sign out" } }
                     }
                 }
                 Row { icon: "download", title: "Developer downloads",
@@ -233,22 +260,39 @@ pub fn AccountSection() -> Element {
                 Row { icon: "hammer", title: "Signing (xtool)", detail: s["signing_line"].as_str().unwrap_or("").to_string(), tip: s["signing"].as_str().unwrap_or("").to_string(),
                     trailing: rsx! { Badge { tone: if signing_ok { "success" } else { "warning" }, if signing_ok { "Ready" } else { "Off" } } }
                 }
-                Row { icon: "clock", title: "Renewal", tip: "Apple ends sign-ins after a while, often a day",
-                    detail: match s["trusted_until"].as_str().filter(|t| !t.is_empty()) { Some(t) => format!("No code until {t}"), None => "Password and code".into() }
+                Row { icon: "clock", title: "Renewal",
+                    tip: if renews { "The password is in the Secret Service keyring: when Apple ends the session (about daily) the hub signs in again. A two-factor code is needed again once this computer's trust runs out" } else { "Apple ends sign-ins after about a day · On its own: keeps the password in the Secret Service keyring and signs in again" },
+                    detail: match (renews, s["trusted_until"].as_str().filter(|t| !t.is_empty())) {
+                        (true, Some(t)) => format!("On its own · No code until {t}"),
+                        (true, None) => "On its own · Needs a sign-in with a code".into(),
+                        (false, Some(t)) => format!("By hand · No code until {t}"),
+                        (false, None) => "By hand · Password and code".into(),
+                    },
+                    trailing: rsx! {
+                        Tip { text: if keyring { "" } else { "Needs the Secret Service keyring" },
+                            Switch { checked: renews || want_form(), label: "Renewal", disabled: !keyring,
+                                onchange: move |on: bool| if on { remember.set(Some(true)); want_form.set(true) } else { remember.set(Some(false)); want_form.set(false); post("renew", json!({"on": false})) } }
+                        }
+                    },
+                    below: (if let Some(e) = renew_error.clone() { rsx! { ErrorLine { text: format!("Renewal: {e}") } } } else { rsx! {} })
                 }
             } else if st.is_null() { div { class: "px-4 py-3", Busy { text: "Checking the Apple Account…" } } }
             if show_form {
                 form { autocomplete: "on", onsubmit: move |e| { e.prevent_default(); login(false) },
-                    FormRow { label: "Apple ID", tip: "Any free Apple ID",
-                        input { class: "input w-64", r#type: "email", name: "username", autocomplete: "username", placeholder: "you@example.com", value: "{apple_id}", oninput: move |e| id.set(Some(e.value())) }
+                    FormRow { label: "Apple ID", tip: "Any free Apple ID", for_id: "acct-id",
+                        input { id: "acct-id", class: "input w-64", r#type: "email", name: "username", spellcheck: "false", required: true, autocomplete: "username", placeholder: "you@example.com", value: "{apple_id}", oninput: move |e| id.set(Some(e.value())) }
                     }
-                    FormRow { label: "Password", tip: "Sent only to this machine's x86Sim, which turns it into Apple's SRP proof; never stored or logged",
-                        input { class: "input w-64", r#type: "password", name: "password", autocomplete: "current-password", value: "{pw}", oninput: move |e| pw.set(e.value()) }
+                    FormRow { label: "Password", tip: "Sent only to this machine's x86Sim, which turns it into Apple's SRP proof; never stored or logged", for_id: "acct-pw",
+                        input { id: "acct-pw", class: "input w-64", r#type: "password", required: true, name: "password", autocomplete: "current-password", value: "{pw}", oninput: move |e| pw.set(e.value()) }
                     }
-                    FormRow { label: "Also sign in for signing", tip: "xtool's own sign-in for device builds; uses a third-party anisette service",
-                        Switch { checked: signing(), label: "Also sign in for signing", onchange: move |b| signing.set(b) }
+                    FormRow { label: "Also sign in for signing", tip: "xtool's own sign-in for device builds; uses a third-party anisette service", for_id: "acct-sign",
+                        Switch { id: "acct-sign", checked: signing(), onchange: move |b| signing.set(b) }
                     }
-                    FormRow { label: "",
+                    FormRow { label: "Renew on its own", for_id: "acct-renew",
+                        tip: if keyring { "Keeps the password in the Secret Service keyring and signs in again when Apple ends the session (about daily) · Off: the password is never stored" } else { "Needs the Secret Service keyring (the password never goes to a file)" },
+                        Switch { id: "acct-renew", checked: renew_on, disabled: !keyring, onchange: move |b| remember.set(Some(b)) }
+                    }
+                    div { class: "flex flex-wrap items-center justify-end gap-2 px-4 py-2.5",
                         if signed_in && !expired { button { class: "btn outline", r#type: "button", disabled: pw().is_empty() || apple_id.trim().is_empty(), onclick: move |_| l2(true), "Sign in xtool only" } }
                         button { class: "btn", r#type: "submit", disabled: pw().is_empty() || apple_id.trim().is_empty(), Icon { name: "log-in" } if expired { "Sign in again" } else { "Sign in" } }
                     }

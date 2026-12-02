@@ -72,6 +72,14 @@ class Engine {
   timers = [];
   lastW = 0;
   drawnN = 0;
+  // the screen's state for the page (o.onScreen): connecting | live | reconnecting | off | expired
+  screen = "";
+  // Tab goes to the device (the page's Send Tab tool) until the screen loses the focus; otherwise Tab leaves it
+  sendTab = false;
+  // the tool column's width (the page's onresize, setToolsWidth); null: o.toolsWidth()
+  toolsW = null;
+  // the partner's view beside this screen (setPair); null: o.pair()
+  pairView = null;
 
   constructor(o) {
     this.o = o;
@@ -96,8 +104,32 @@ class Engine {
       this.lastW = w;
     }, 2000));
     window.__x86simEngine = this;
+    this.setScreen("connecting");
     this.connect();
   }
+
+  // a callback of the page's, never after close (its closures are gone with the page)
+  emit(name, ...a) { if (this.alive && this.o[name]) return this.o[name](...a); }
+  // the screen's state: the page draws the overlay and says it (o.onScreen); without onScreen, the overlay's text here
+  setScreen(s) {
+    if (s === this.screen) return;
+    this.screen = s;
+    if (this.o.onScreen) { this.emit("onScreen", s); return; }
+    const t = { connecting: "Connecting…", reconnecting: "Reconnecting…", off: "Off", expired: "This link has expired." }[s];
+    this.o.overlay.hidden = !t;
+    if (t) this.o.overlay.textContent = t;
+  }
+  running() { return !!this.lastState?.running; }
+  // the screen's role, name, description and tab stop (the page sets them on the flat canvas): the 3D one takes them too
+  setA11y(a) {
+    this.a11y = a;
+    const c = this.duo?.canvas;
+    if (c) for (const [k, v] of Object.entries(a)) v == null || v === "" ? c.removeAttribute(k) : c.setAttribute(k, v);
+  }
+  setSendTab(on) { this.sendTab = !!on; }
+  setToolsWidth(w) { this.toolsW = w; this.fit(); }
+  setPair(pv) { this.pairView = pv || null; this.fit(); }
+  pair() { return this.pairView || (this.o.pair ? this.o.pair() : null); }
 
   setPhone(p) {
     const first = !this.phoneInfo;
@@ -117,8 +149,8 @@ class Engine {
   // ---- sizing: the canvas keeps the stream's aspect inside the stage
   fit() {
     const { stage, canvas, wrap } = this.o;
-    const tw = this.o.toolsWidth();
-    const pv = this.o.pair();
+    const tw = this.toolsW ?? (this.o.toolsWidth ? this.o.toolsWidth() : 0);
+    const pv = this.pair();
     if (this.duo) {
       wrap.style.removeProperty("--sr");
       const r = stage.getBoundingClientRect(), cs = getComputedStyle(stage);
@@ -158,7 +190,7 @@ class Engine {
     const info = { ...this.phoneInfo, ...this.info };
     const scr = info?.screen || [1206, 2622];
     const aspect = this.fw && this.fh ? this.fw / this.fh : scr[0] / scr[1];
-    const pv = this.o.pair();
+    const pv = this.pair();
     const pw = pv && pv.el.offsetWidth ? pv.el.offsetWidth + 14 : 0;
     const css = Math.min(r.width - 24 - pw, (r.height - 24) * aspect) * (window.devicePixelRatio || 1);
     const cap = [540, 900, 1400][this.quality] ?? 900;
@@ -179,7 +211,7 @@ class Engine {
       line += `\nsound ${this.aCodec} ${(net + q + out).toFixed(0)} ms (net ${net.toFixed(0)}, queue ${q.toFixed(0)}, out ${out.toFixed(0)})` + (this.aLost || this.aUnder ? ` · ${this.aLost} dropped, ${this.aUnder} gaps` : "");
       window.__x86simSound = { net, queue: q, out, codec: this.aCodec, lost: this.aLost, gaps: this.aUnder };
     }
-    this.o.onStats(line);
+    this.emit("onStats", line);
     this.frames = 0; this.bytes = 0; this.lat = []; this.aLat = [];
   }
 
@@ -197,7 +229,7 @@ class Engine {
     this.setSize(w, hh);
     this.ctx2d.drawImage(src, 0, 0, w, hh);
     this.frames++;
-    this.o.overlay.hidden = true;
+    this.setScreen("live");
     window.__x86simLat = { arrive, drawn: performance.now(), n: ++this.drawnN };
   }
   newDecoder() {
@@ -218,7 +250,7 @@ class Engine {
         if (!this.dec || this.dec.state === "closed") this.newDecoder();
         const cfg = { codec: c, optimizeForLatency: true, codedWidth: w, codedHeight: hh };
         const sup = await VideoDecoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
-        if (!sup.supported) { this.o.toast("This browser can't decode H.264: using JPEG"); this.codec = "jpeg"; return this.connect(); }
+        if (!sup.supported) { this.emit("toast", "This browser can't decode H.264: using JPEG"); this.codec = "jpeg"; return this.connect(); }
         this.dec.configure(cfg);
         this.decCodec = c;
       }
@@ -258,7 +290,7 @@ class Engine {
     }
     this.soundOn = true; this.nextT = 0;
     this.send({ t: "audio", on: true, codec: this.aCodec });
-    this.o.onAudio(this.soundOn, !!this.mic);
+    this.emit("onAudio", this.soundOn, !!this.mic);
   }
   soundStop() {
     this.soundOn = false;
@@ -267,7 +299,7 @@ class Engine {
     this.adec = null;
     if (this.actx) this.actx.close().catch(() => {});
     this.actx = null; this.gain = null;
-    this.o.onAudio(this.soundOn, !!this.mic);
+    this.emit("onAudio", this.soundOn, !!this.mic);
   }
   schedule(planes, n) {
     const actx = this.actx;
@@ -323,13 +355,13 @@ class Engine {
       };
       ctx.createMediaStreamSource(stream).connect(node);
       this.mic = { stream, ctx, node };
-    } catch (e) { this.o.toast("Microphone: " + (e.message || e.name)); this.mic = null; }
-    this.o.onAudio(this.soundOn, !!this.mic);
+    } catch (e) { this.emit("toast", "Microphone: " + (e.message || e.name)); this.mic = null; }
+    this.emit("onAudio", this.soundOn, !!this.mic);
   }
   micStop() {
     if (this.mic) { this.mic.stream.getTracks().forEach((t) => t.stop()); this.mic.ctx.close().catch(() => {}); this.mic = null; }
     this.send({ t: "mic", on: false });
-    this.o.onAudio(this.soundOn, !!this.mic);
+    this.emit("onAudio", this.soundOn, !!this.mic);
   }
 
   // ---- the socket
@@ -361,8 +393,7 @@ class Engine {
     };
     ws.onclose = () => {
       if (!this.alive) return;
-      this.o.overlay.hidden = false;
-      this.o.overlay.textContent = "Reconnecting…";
+      this.setScreen("reconnecting");
       setTimeout(() => this.connect(), Math.min(5000, 500 * 2 ** this.retry++));
     };
   }
@@ -375,19 +406,19 @@ class Engine {
       this.o.wrap.classList.toggle("watch", m.platform === "watchos");
       this.o.wrap.classList.toggle("tv", m.platform === "tvos" || m.platform === "xros");
       if (m.two_screens && this.duoOK && !this.duo) this.startDuo();
-      this.o.onHello(this.info);
+      this.emit("onHello", this.info);
       this.fit();
     } else if (m.t === "state") {
       this.lastState = m;
       if (this.duo) this.duo.state(m);
       if (m.hinge != null) for (const f of this.hingeSyncs) f(Number(m.hinge), m.orientation);
-      if (!m.running) { this.o.overlay.hidden = false; this.o.overlay.textContent = "Off"; }
-      this.o.onState(m);
+      if (!m.running) { this.setScreen("off"); this.releaseAll(); }
+      else if (this.screen !== "live") this.setScreen("connecting");
+      this.emit("onState", m);
     } else if (m.t === "expired") {
+      this.setScreen("expired");
       this.alive = false;
-      this.o.overlay.hidden = false;
-      this.o.overlay.textContent = "This link has expired.";
-    } else if (m.t === "error") this.o.toast(m.error);
+    } else if (m.t === "error") this.emit("toast", m.error);
   }
 
   // ---- the 3D phone (duo3d.js) in place of the flat canvas
@@ -398,10 +429,11 @@ class Engine {
       this.duoLoading = false;
       if (this.duo || !this.alive) return;
       if (!model) { this.duoOK = false; this.connect(); return; }
+      // the 3D screen is named and described as the flat one it replaces (setA11y)
       this.duo = window.Duo3D.create({
-        model, control: this.o.control, send: (x) => this.send(x),
-        onFrame: (w, hh, s) => { this.frames++; this.o.overlay.hidden = true; if (s === "inner" || !this.fw) { this.fw = w; this.fh = hh; } window.__x86simLat = { arrive: performance.now(), drawn: performance.now(), n: ++this.drawnN }; },
-        onNoH264: () => { this.o.toast("This browser can't decode H.264: using JPEG"); this.codec = "jpeg"; this.connect(); },
+        model, control: this.o.control, a11y: this.a11y, send: (x) => this.send(x),
+        onFrame: (w, hh, s) => { this.frames++; this.setScreen("live"); if (s === "inner" || !this.fw) { this.fw = w; this.fh = hh; } window.__x86simLat = { arrive: performance.now(), drawn: performance.now(), n: ++this.drawnN }; },
+        onNoH264: () => { this.emit("toast", "This browser can't decode H.264: using JPEG"); this.codec = "jpeg"; this.connect(); },
         onLost: () => { this.duo.close(); this.duo = null; this.o.canvas.hidden = false; this.connect(); },
       });
       if (!this.duo) return;
@@ -423,7 +455,7 @@ class Engine {
     if (this.rec) { this.rec.stop(); return; }
     const types = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
     const type = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-    if (!type) return this.o.toast("This browser can't record");
+    if (!type) return this.emit("toast", "This browser can't record");
     const stream = this.screenCanvas().captureStream(30);
     const rec = (this.rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 }));
     this.chunks = [];
@@ -436,10 +468,10 @@ class Engine {
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       this.rec = null;
-      this.o.onRec(false);
+      this.emit("onRec", false);
     };
     rec.start(1000);
-    this.o.onRec(true);
+    this.emit("onRec", true);
   }
 
   typeText(s) { if (s) { this.releaseMods(); this.send({ t: "text", s }); } }
@@ -552,9 +584,11 @@ class Engine {
     this.bindKeys(canvas);
   }
 
-  // ---- keys: physical keys while the screen has focus; Ctrl / Cmd become the phone's Command key. In the app window
+  // ---- keys: physical keys while the screen has focus and the device runs; Ctrl / Cmd become the phone's Command key.
+  // Tab and Shift+Tab leave the screen like any element (WCAG 2.1.2: no keyboard trap) unless Send Tab is on (the
+  // page's tool), which lasts until the screen loses the focus. A device that is off takes no keys. In the app window
   // (x86sim open) the browser keeps no shortcut of its own, so Ctrl+W, Ctrl+T, F11 and the like reach the device too;
-  // Keyboard Lock asks for the rest where the browser allows it (fullscreen).
+  // Keyboard Lock asks for the rest where the browser allows it (fullscreen), while the device runs.
   syncMods(e) {
     const want = new Set();
     if (e.ctrlKey || e.metaKey) want.add(0xe3);
@@ -567,8 +601,10 @@ class Engine {
   }
   releaseMods() { for (const u of [0xe3, 0xe1, 0xe2]) if (this.held.has(u)) { this.held.delete(u); this.send({ t: "key", u, d: false }); } }
   releaseAll = () => { for (const u of this.held) this.send({ t: "key", u, d: false }); this.held.clear(); };
+  // F6 stays the browser's while Send Tab is on: it moves the focus out of the page (the screen says so)
+  takesKey(e) { return this.o.control && this.running() && (e.code !== "Tab" || this.sendTab) && !(this.sendTab && e.code === "F6"); }
   onKeyDown = (e) => {
-    if (!this.o.control) return;
+    if (!this.takesKey(e)) return;
     if ((e.ctrlKey || e.metaKey) && e.code === "KeyV" && !e.shiftKey) return; // the paste event types the clipboard
     const fk = (this.isTv() ? FKEYS_TV : FKEYS)[e.code];
     if (fk) { e.preventDefault(); if (!e.repeat) this.send({ t: "button", n: fk, d: true }); return; }
@@ -584,6 +620,7 @@ class Engine {
   };
   onKeyUp = (e) => {
     if (!this.o.control) return;
+    if (e.code === "Tab" && !this.held.has(0x2b)) return;
     const fk = (this.isTv() ? FKEYS_TV : FKEYS)[e.code];
     if (fk) { this.send({ t: "button", n: fk, d: false }); return; }
     const u = hidUsage(e.code);
@@ -594,12 +631,14 @@ class Engine {
     el.addEventListener("keydown", this.onKeyDown);
     el.addEventListener("keyup", this.onKeyUp);
     el.addEventListener("blur", this.releaseAll);
+    // Send Tab ends with the focus (a click elsewhere, or Tab itself once it is off)
+    el.addEventListener("blur", () => { if (this.sendTab) { this.sendTab = false; this.emit("onSendTab", false); } });
     // Keyboard Lock: the system's shortcuts to the page while the screen has focus (Chromium, where allowed)
-    el.addEventListener("focus", () => { navigator.keyboard?.lock?.().catch?.(() => {}); });
+    el.addEventListener("focus", () => { if (this.o.control && this.running()) navigator.keyboard?.lock?.().catch?.(() => {}); });
     el.addEventListener("blur", () => { navigator.keyboard?.unlock?.(); });
   }
   onPaste = (e) => {
-    if (!this.o.control) return;
+    if (!this.o.control || !this.running()) return;
     const a = document.activeElement;
     if (a !== this.o.canvas && !(this.duo && a === this.duo.canvas)) return;
     e.preventDefault();

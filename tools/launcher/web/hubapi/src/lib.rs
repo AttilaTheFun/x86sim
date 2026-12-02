@@ -153,5 +153,8 @@ pub struct HubState {
     pub setup_needed: bool,
     pub hub: HubSettings,
     pub local: bool,
+    /// the Apple Account may be used here: the local browser, or the owner on their tailnet
+    #[serde(default)]
+    pub account: bool,
     pub pools: bool,
 }

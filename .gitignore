@@ -44,6 +44,7 @@ core.[0-9]*
 !/host/simshim/diag/arm64/lib*.dylib
 !/host/simfb/SimFramebuffer.framework/
 !/host/simfb/arm64/SimFramebuffer.framework/
+!/host/indigohid/arm64/X86SimHinge.framework/
 # Platforms 1: the tvOS and watchOS builds of the same (X86SIM_PLATFORM=tvos|watchos build/mac-build-arm64-shims.sh)
 !/host/simaudio/arm64-tvos/libsimaudio.dylib
 !/host/simaudio/arm64-watchos/libsimaudio.dylib

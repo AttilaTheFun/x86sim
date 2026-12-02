@@ -13,7 +13,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-dioxus = { version = "=0.7.10", default-features = false, features = ["web", "macro", "html", "signals", "hooks", "launch", "mounted"] }
+dioxus = { version = "=0.7.10", default-features = false, features = ["web", "macro", "html", "signals", "hooks", "launch", "mounted", "router", "document"] }
 x86sim-hubapi = { path = "hubapi" }
 # DioxusLabs' headless components (MIT OR Apache-2.0; not on crates.io), vendored at one commit (vendor/dioxus-components,
 # README.x86sim.md has the changes). Only the ones that run no JavaScript strings through document::eval and set no

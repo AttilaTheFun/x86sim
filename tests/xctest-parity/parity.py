@@ -235,7 +235,7 @@ def record_durations(plat, works):
 def plan_for(side, plat, scenarios, base, lane=""):
     """the runner's plan for one platform: base = that side's root dir (absolute); lane: a second Apple simulator
     ("-b": the device <name>-b, its own derived data) so that Apple's two runs go at once"""
-    builds, scens, keys = [], [], {}
+    builds, scens, keys, seen_dd = [], [], {}, set()
     side_key = lane if side == "apple" else "-oad" + stand_in_rev()
     for s in scenarios:
         f = FIXTURES[s["fixture"]]
@@ -249,6 +249,10 @@ def plan_for(side, plat, scenarios, base, lane=""):
         else:
             dd = os.path.join(base, "dd", plat, "%s-%s-%s%s" % (s["fixture"], h, bkind, side_key))
         need = None
+        # a package's derived data: emptied before the run's first scenario on it, as Apple's run starts (its golden
+        # is a first build; a build there since would make this run's an incremental one, a later scenario's too)
+        fresh_dd = f["kind"] == "package" and bkind != "fresh" and dd not in seen_dd
+        seen_dd.add(dd)
         if bkind in ("default", "cov") and f["kind"] == "project":
             key = (s["fixture"], bkind)
             if key not in keys:
@@ -276,7 +280,7 @@ def plan_for(side, plat, scenarios, base, lane=""):
                           # third-party project's tests, which may write files such as recorded snapshots)
                           copy_src=src if s["mutate"] or bkind == "fresh" and (f["kind"] == "package" or f.get("git"))
                           else None,
-                          mutate=s["mutate"]))
+                          mutate=s["mutate"], fresh_dd=dd if fresh_dd else None))
         builds_here = bkind == "fresh" or f["kind"] == "package"
         if side == "linux":
             if builds_here:
@@ -682,7 +686,8 @@ def build_store(plat, scens, home, b1, local1):
         subprocess.run(["rsync", "-a", "--delete", "--exclude", "database.sqlite3*",
                         "%s:%s/run/%s/%s/R.xcresult" % (MAC, b1, plat, sid), dst + "/"], check=False)
     info = ST.build(local1, plat, sids, os.path.join(SCR_BASE, "store"), os.path.join(GOLDEN, plat), {"home": home, "base": b1})
-    say("reference store: %s (%.1f MB; publish it where $XCTPARITY_STORE_URL points)" % (info["file"], info["size"] / 1e6))
+    say("reference store: %s (%.1f MB; publish it: gh release upload store -R x86sim/xctparity-store <it>)"
+        % (info["file"], info["size"] / 1e6))
 
 
 def lane_rename(plat, lane):
@@ -866,7 +871,7 @@ def self_check(plat, scens, dev):
     import collect
     root, info = ST.ensure(os.path.join(GOLDEN, plat), os.path.join(SCR_BASE, "store"))
     if not root:
-        say("self-check: no reference store here (golden/%s/store.json; $XCTPARITY_STORE_URL): skipped" % plat)
+        say("self-check: no reference store (golden/%s/store.json; not here nor fetched): skipped" % plat)
         return None
     want = [s for s in scens if os.path.isdir(os.path.join(root, s["id"], "R.xcresult"))]
     if args_quick_limit[0]:

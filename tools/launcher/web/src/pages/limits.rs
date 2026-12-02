@@ -32,15 +32,15 @@ fn gb(mb: f64) -> String {
     format!("{:.1} GB", mb / 1024.0)
 }
 
-/// "2/3 · 6.1 GB · load 12.0" and its tooltip, from limits.py's status
+/// "2 of 3 · 6.1 GB free · load 12.0" and its tooltip, from limits.py's status
 fn summary(st: &Value) -> (String, String) {
     let (l, u) = (&st["limits"], &st["usage"]);
     let max = l["max_devices"].as_u64().unwrap_or(0);
     let n = u["devices"].as_u64().unwrap_or(0);
     let free = u["mem_available_mb"].as_f64().unwrap_or(0.0);
     let load = u["load1"].as_f64().unwrap_or(0.0);
-    let of = if max > 0 { format!("/{max}") } else { String::new() };
-    let text = format!("{n}{of} · {} · load {load:.1}", gb(free));
+    let of = if max > 0 { format!(" of {max}") } else { String::new() };
+    let text = format!("{n}{of} running · {} free · load {load:.1}", gb(free));
     let mut tip = vec![
         format!("Devices running {n}{}{}", if max > 0 { format!(" of {max}") } else { String::new() }, if l["count_watches"] == false { " (watches not counted)" } else { "" }),
         format!("Free memory {}{}", gb(free), l["min_free_mb"].as_f64().filter(|m| *m > 0.0).map(|m| format!(", boot needs {}", gb(m))).unwrap_or_default()),
@@ -66,7 +66,7 @@ pub fn LimitsBadge() -> Element {
     rsx! {
         Tip { text: tip, side: "bottom",
             if owner {
-                a { class: "badge {tone} tabular-nums", href: "#/settings", "aria-label": "Limits", Icon { name: "gauge", class: "size-3.5" } "{text}" }
+                Link { class: "badge {tone} tabular-nums hover:underline", to: crate::Route::Settings {}, Icon { name: "gauge", class: "size-3.5" } "{text}" span { class: "sr-only", " · Limits" } }
             } else {
                 span { class: "badge {tone} tabular-nums", Icon { name: "gauge", class: "size-3.5" } "{text}" }
             }
@@ -107,28 +107,30 @@ pub fn LimitsSection() -> Element {
     rsx! {
         Section { title: "Limits",
             actions: rsx! {
-                Tip { text: tip, span { class: "text-xs text-zinc-500 dark:text-zinc-400 tabular-nums", "{text}" } }
+                Tip { text: tip, span { class: "text-xs text-zinc-600 dark:text-zinc-400 tabular-nums", "{text}" } }
                 Tip { text: "~/.config/x86sim/limits.env · x86sim.env and the environment override it",
-                    button { class: "btn sm", disabled: !dirty || saving(), onclick: save, "Save" }
+                    button { class: if dirty { "btn sm" } else { "btn outline sm" }, r#type: "button", "aria-label": "Save limits", disabled: !dirty || saving(), onclick: save, "Save" }
                 }
             },
             for (k, label) in LABELS {
                 {
                     let d = &settings[k];
                     let tip = format!("{} · {k}", d["tip"].as_str().unwrap_or(""));
-                    let ph = d["default"].as_str().filter(|s| !s.is_empty()).unwrap_or("none").to_string();
+                    // "0" devices at once is no limit
+                    let ph = d["default"].as_str().filter(|s| !s.is_empty() && !(k == "X86SIM_MAX_DEVICES" && *s == "0")).unwrap_or("none").to_string();
                     let cur = value(k);
+                    let fid = format!("lim-{}", k.to_lowercase());
+                    // counts and plain numbers: a number keyboard on a phone
+                    let numeric = matches!(k, "X86SIM_MAX_DEVICES" | "X86SIM_CPU_WEIGHT");
                     rsx! {
-                        FormRow { key: "{k}", label, tip,
+                        FormRow { key: "{k}", label, tip, for_id: fid.clone(),
                             if k == "X86SIM_COUNT_WATCHES" {
-                                select { class: "input w-40", "aria-label": label,
-                                    onchange: move |e| { draft.write().insert(k.to_string(), e.value()); },
-                                    option { value: "", selected: cur.is_empty(), "Default (yes)" }
-                                    option { value: "1", selected: cur == "1", "Yes" }
-                                    option { value: "0", selected: cur == "0", "No" }
-                                }
+                                Pick { id: fid.clone(), class: "w-40",
+                                    items: vec![PickItem::new("", "Default (yes)"), PickItem::new("1", "Yes"), PickItem::new("0", "No")],
+                                    value: cur.clone(), onchange: move |v: String| { draft.write().insert(k.to_string(), v); } }
                             } else {
-                                input { class: "input w-40 font-mono", spellcheck: "false", "aria-label": label, placeholder: "{ph}", value: "{cur}",
+                                input { id: "{fid}", class: "input w-40 tabular-nums", spellcheck: "false", autocomplete: "off", placeholder: "{ph}", value: "{cur}",
+                                    inputmode: if numeric { "numeric" } else { "text" },
                                     oninput: move |e| { draft.write().insert(k.to_string(), e.value()); } }
                             }
                         }
@@ -173,9 +175,9 @@ pub fn DeviceLimits() -> Element {
                         let cur = draft.read().get(k).cloned().unwrap_or_else(|| d[k].as_str().unwrap_or("").to_string());
                         let ph = d["defaults"][k].as_str().filter(|s| !s.is_empty()).unwrap_or("none").to_string();
                         rsx! {
-                            Tip { key: "{k}", text: tip, class: "flex items-center gap-3 text-sm",
-                                span { class: "w-28 shrink-0", "{label}" }
-                                input { class: "input min-w-0 flex-1 font-mono", spellcheck: "false", "aria-label": label, placeholder: "{ph}", value: "{cur}", disabled: !owner,
+                            div { key: "{k}", class: "flex items-center gap-3 text-sm",
+                                Tip { text: tip, class: "w-28 shrink-0", label { r#for: "dlim-{k}", "{label}" } }
+                                input { id: "dlim-{k}", class: "input sm min-w-0 flex-1 tabular-nums", spellcheck: "false", autocomplete: "off", placeholder: "{ph}", value: "{cur}", disabled: !owner,
                                     oninput: move |e| { draft.write().insert(k.to_string(), e.value()); } }
                             }
                         }
@@ -183,7 +185,7 @@ pub fn DeviceLimits() -> Element {
                 }
                 if owner {
                     div { class: "flex justify-end",
-                        Tip { text: "Applies at next start", button { class: "btn sm", disabled: !dirty, onclick: save, "Save" } }
+                        Tip { text: "Applies at next start", button { class: if dirty { "btn sm" } else { "btn outline sm" }, r#type: "button", "aria-label": "Save device limits", disabled: !dirty, onclick: save, "Save" } }
                     }
                 }
             }

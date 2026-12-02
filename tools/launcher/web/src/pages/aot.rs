@@ -25,7 +25,7 @@ pub fn Pretranslate() -> Element {
     let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "Pre-translate" } Busy { text: "Reading…" } } } };
     let versions = v["versions"].as_array().cloned().unwrap_or_default();
     if versions.is_empty() {
-        return rsx! { Page { PageHeader { title: "Pre-translate" } Section { Empty { text: "No version yet" } } } };
+        return rsx! { Page { PageHeader { title: "Pre-translate" } Section { Empty { text: "No version yet", action: rsx! { Link { class: "btn outline sm", to: crate::Route::Versions {}, Icon { name: "download" } "Get a version" } } } } } };
     }
     let st = &v["status"];
     let s = if st.is_object() && st["error"].is_null() { Some(st.clone()) } else { None };
@@ -42,7 +42,7 @@ pub fn Pretranslate() -> Element {
     let (head, line, tone) = if building {
         ("Pre-translating", if ptotal > 0 { format!("{done} of {ptotal} parts done") } else { "Getting ready…".into() }, "text-blue-600 dark:text-blue-500")
     } else if s.is_some() && total == 0 {
-        ("Nothing to translate yet", "Start a device first".into(), "text-zinc-500 dark:text-zinc-400")
+        ("Nothing to translate yet", "Start a device first".into(), "text-zinc-600 dark:text-zinc-400")
     } else if s.is_some() && current && need == 0 {
         ("Ready", format!("{total} parts"), "text-green-600 dark:text-green-500")
     } else if s.is_some() && need == 0 {
@@ -50,17 +50,17 @@ pub fn Pretranslate() -> Element {
     } else if s.is_some() && !auto && present {
         ("Out of date", format!("{need} of {total} parts to redo"), "text-amber-500")
     } else if s.is_some() && !auto {
-        ("Not translated", format!("{total} parts to translate"), "text-zinc-500 dark:text-zinc-400")
+        ("Not translated", format!("{total} parts to translate"), "text-zinc-600 dark:text-zinc-400")
     } else if s.is_some() && paused {
         ("Paused", if present { format!("{need} of {total} parts to redo") } else { format!("{total} parts to translate") }, "text-amber-500")
     } else if s.is_some() && present {
-        ("Update queued", format!("{need} of {total} parts to redo"), "text-zinc-500 dark:text-zinc-400")
+        ("Update queued", format!("{need} of {total} parts to redo"), "text-zinc-600 dark:text-zinc-400")
     } else if s.is_some() {
-        ("Queued", format!("{total} parts to translate"), "text-zinc-500 dark:text-zinc-400")
+        ("Queued", format!("{total} parts to translate"), "text-zinc-600 dark:text-zinc-400")
     } else if st["error"].is_string() {
         ("Couldn't check", String::new(), "text-red-600 dark:text-red-500")
     } else {
-        ("Checking…", String::new(), "text-zinc-500 dark:text-zinc-400")
+        ("Checking…", String::new(), "text-zinc-600 dark:text-zinc-400")
     };
     let empty = s.is_some() && total == 0;
     let resumable = pstate == "cancelled" || pstate == "error";
@@ -107,36 +107,36 @@ pub fn Pretranslate() -> Element {
             PageHeader { title: "Pre-translate" }
             div { class: "mb-4 flex flex-wrap items-center gap-2",
                 Tip { text: "Version to pre-translate", Pick { items: vitems, value: root.clone(), disabled: building, label: "Version", class: "min-w-56", onchange: move |r| post("select", json!({"root": r})) } }
-                span { class: "ms-2 text-sm text-zinc-500 dark:text-zinc-400", "Apps from" }
-                Tip { text: "Which device's apps and feature choices to follow", Pick { items: ditems, value: device.clone(), label: "Apps from", class: "min-w-44", onchange: move |d| post("select", json!({"root": r2.clone(), "device": d})) } }
+                label { r#for: "aot-from", class: "ms-2 text-sm text-zinc-600 dark:text-zinc-400", "Apps from" }
+                Tip { text: "Which device's apps and feature choices to follow", Pick { id: "aot-from", items: ditems, value: device.clone(), class: "min-w-44", onchange: move |d| post("select", json!({"root": r2.clone(), "device": d})) } }
             }
-            section { class: "card mb-3 p-4",
+            section { class: "card mb-3 p-4", "aria-labelledby": "aot-head", "aria-busy": "{building}",
                 div { class: "flex flex-wrap items-center gap-3",
-                    div { class: "grid size-9 place-items-center rounded-lg border bg-zinc-100 dark:bg-zinc-800", Icon { name: "zap", class: "size-4 {tone}" } }
-                    div { class: "min-w-0 flex-1",
-                        div { class: "text-sm font-semibold", "{head}" }
-                        if !line.is_empty() { div { class: "text-xs text-zinc-500 dark:text-zinc-400", "{line}" } }
+                    div { class: "grid size-8 place-items-center rounded-lg border bg-zinc-100 dark:bg-zinc-800", Icon { name: "zap", class: "size-4 {tone}" } }
+                    div { class: "min-w-0 flex-1", role: "status",
+                        h2 { id: "aot-head", class: "text-sm font-semibold", "{head}" }
+                        if !line.is_empty() { div { class: "text-xs text-zinc-600 dark:text-zinc-400", "{line}" } }
                     }
-                    if v["checking"] == true { Busy {} } else { Tip { text: "Check again", button { class: "btn ghost icon-sm", "aria-label": "Check again", onclick: move |_| post("refresh", json!({})), Icon { name: "refresh-cw" } } } }
+                    if v["checking"] == true { Busy { text: "Checking…" } } else { Tip { text: "Look at what changed", button { class: "btn outline", r#type: "button", onclick: move |_| post("refresh", json!({})), Icon { name: "refresh-cw" } "Check again" } } }
                     if building {
                         Tip { text: if !v["external"].is_null() { "Stop the run started elsewhere" } else if !auto { "Stop this run" } else { "Automatic runs pause until the hub restarts" },
-                            button { class: "btn outline", onclick: move |_| post("cancel", json!({})), Icon { name: "x" } "Cancel" }
+                            button { class: "btn outline", r#type: "button", "aria-label": "Cancel pre-translating", onclick: move |_| post("cancel", json!({})), Icon { name: "x" } "Cancel" }
                         }
                     } else {
-                        Tip { text: "Translate every part again, from scratch", button { class: "btn outline", disabled: empty, onclick: move |_| confirm.set(true), "Redo all" } }
-                        Tip { text: tip, button { class: "btn", disabled: !can, onclick: move |_| post("start", json!({"full": false})), Icon { name: icon } "{label}" } }
+                        Tip { text: "Translate every part again, from scratch", button { class: "btn outline", r#type: "button", "aria-expanded": "{confirm()}", disabled: empty, onclick: move |_| confirm.set(true), "Redo all" } }
+                        Tip { text: tip, button { class: "btn", r#type: "button", disabled: !can, onclick: move |_| post("start", json!({"full": false})), Icon { name: icon } "{label}" } }
                     }
                 }
                 if confirm() && !building {
-                    div { class: "mt-3 flex flex-wrap items-center gap-2 rounded-lg border bg-zinc-100 dark:bg-zinc-800 p-2.5 text-sm",
+                    div { class: "mt-3 flex flex-wrap items-center gap-2 rounded-lg border bg-zinc-100 p-2.5 text-sm dark:bg-zinc-800", role: "group", "aria-label": "Redo all",
                         Tip { text: format!("Takes a while on {ncores} cores"), class: "flex-1", "Redo all {total} parts?" }
-                        button { class: "btn ghost sm", onclick: move |_| confirm.set(false), "Cancel" }
-                        Tip { text: "Start over now", button { class: "btn sm", onclick: move |_| { confirm.set(false); post("start", json!({"full": true})); }, "Redo all" } }
+                        button { class: "btn ghost sm", r#type: "button", autofocus: true, onclick: move |_| confirm.set(false), "Keep" }
+                        Tip { text: "Start over now", button { class: "btn sm", r#type: "button", onclick: move |_| { confirm.set(false); post("start", json!({"full": true})); }, "Redo all" } }
                     }
                 }
                 if !message.is_empty() { div { class: "mt-2", ErrorLine { text: message } } }
                 if !building && pstate == "done" {
-                    div { class: "mt-3 flex items-center gap-2 border-t pt-3 text-xs text-zinc-500 dark:text-zinc-400",
+                    div { class: "mt-3 flex items-center gap-2 border-t pt-3 text-xs text-zinc-600 dark:text-zinc-400",
                         Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" }
                         Tip { text: pmsg.clone(), class: "flex-1", "{last_run}" }
                         span { "{fmt::ago(updated)}" }
@@ -145,34 +145,34 @@ pub fn Pretranslate() -> Element {
                     div { class: "mt-4 flex flex-col gap-2",
                         div { class: "flex items-baseline gap-3",
                             span { class: "text-lg font-semibold tabular-nums", "{(frac * 100.0).round()}%" }
-                            span { class: "flex-1 text-xs text-zinc-500 dark:text-zinc-400", match pstate.as_str() { "planning" => "Looking at what changed…".to_string(), "assembling" => "Putting it together…".to_string(), _ => format!("{done} of {ptotal} parts") } }
+                            span { class: "flex-1 text-xs text-zinc-600 dark:text-zinc-400", match pstate.as_str() { "planning" => "Looking at what changed…".to_string(), "assembling" => "Putting it together…".to_string(), _ => format!("{done} of {ptotal} parts") } }
                             Tip { text: if building { String::new() } else { pmsg.clone() },
-                                span { class: "text-xs text-zinc-500 dark:text-zinc-400",
+                                span { class: "text-xs text-zinc-600 dark:text-zinc-400",
                                     if building { if let Some(e) = eta { "about {fmt::secs(e)} left" } else { "{fmt::secs(elapsed)} so far" } }
                                     else if pstate == "cancelled" { "Stopped {fmt::ago(updated)}" } else { "Failed {fmt::ago(updated)}" }
                                 }
                             }
                         }
-                        Bar { value: Some(frac) }
-                        if building && !current_parts.is_empty() { Tip { text: current_parts.join("\n"), class: "truncate text-xs text-zinc-500 dark:text-zinc-400", "Working on {current_parts.iter().map(|c| c.rsplit('/').next().unwrap_or(c)).collect::<Vec<_>>().join(\", \")}" } }
+                        Bar { value: Some(frac), label: "Pre-translating" }
+                        if building && !current_parts.is_empty() { Tip { text: current_parts.join("\n"), class: "truncate text-xs text-zinc-600 dark:text-zinc-400", "Working on {current_parts.iter().map(|c| c.rsplit('/').next().unwrap_or(c)).collect::<Vec<_>>().join(\", \")}" } }
                         if !building && pstate == "error" && !pmsg.is_empty() { ErrorLine { text: pmsg.clone() } }
                     }
                 }
             }
             if let Some(e) = st["error"].as_str() { Section { div { class: "p-4", ErrorLine { text: e.to_string() } } } }
             else if total > 0 {
-                Tip { text: if n("dropped") > 0 { format!("{} more parts get ready on first use", n("dropped")) } else { String::new() }, class: "mb-6 block text-xs text-zinc-500 dark:text-zinc-400", "{fmt::mem(s.as_ref().and_then(|s| s[\"translated_mb\"].as_f64()).unwrap_or(0.0))} translated" }
+                Tip { text: if n("dropped") > 0 { format!("{} more parts get ready on first use", n("dropped")) } else { String::new() }, class: "mb-6 block text-xs text-zinc-600 dark:text-zinc-400", "{fmt::mem(s.as_ref().and_then(|s| s[\"translated_mb\"].as_f64()).unwrap_or(0.0))} translated" }
             }
             Section { title: "Options",
                 FormRow { label: "How much", tip: "Common and More follow what devices use; Everything covers it all",
-                    Seg { items: seg_items(&[("hot", "Common"), ("loaded", "More"), ("all", "Everything")]), value: v["scope"].as_str().unwrap_or("hot").to_string(), disabled: building, onchange: move |sc: String| post("options", json!({"scope": sc})) }
+                    Seg { items: seg_items(&[("hot", "Common"), ("loaded", "More"), ("all", "Everything")]), value: v["scope"].as_str().unwrap_or("hot").to_string(), disabled: building, label: "How much", onchange: move |sc: String| post("options", json!({"scope": sc})) }
                 }
                 FormRow { label: "Speed", tip: "CPU cores",
-                    span { class: "w-16 text-right text-sm tabular-nums", "{ncores} cores" }
-                    Range { class: "w-48", min: 1.0, max: max_cores, value: ncores, disabled: building, label: "CPU cores", oninput: move |c| cores.set(Some(c)), onchange: move |c: f64| { cores.set(None); post("options", json!({"cores": c as u64})); } }
+                    span { class: "w-16 text-right text-sm tabular-nums", "aria-hidden": "true", "{ncores} cores" }
+                    Range { class: "w-48", min: 1.0, max: max_cores, value: ncores, disabled: building, label: "Speed", valuetext: "{ncores} cores", oninput: move |c| cores.set(Some(c)), onchange: move |c: f64| { cores.set(None); post("options", json!({"cores": c as u64})); } }
                 }
                 FormRow { label: "Automatic", tip: "Update on its own after a device stops and every 30 min, while the hub is open · Off: only when you press Start or Update",
-                    Switch { checked: auto, label: "Automatic", onchange: move |on: bool| { spawn(async move { if let Err(e) = api::post("/api/hub/settings", json!({"aot_auto": on})).await { toast_err(e) } data.reload(); }); } }
+                    Switch { checked: auto, label: "Automatic pre-translating", onchange: move |on: bool| { spawn(async move { if let Err(e) = api::post("/api/hub/settings", json!({"aot_auto": on})).await { toast_err(e) } data.reload(); }); } }
                 }
                 FormRow { label: "Skip turned-off features",
                     Switch { checked: v["follow_features"] == true, disabled: building, label: "Skip turned-off features", onchange: move |f: bool| post("options", json!({"follow_features": f})) }
@@ -182,21 +182,22 @@ pub fn Pretranslate() -> Element {
                 Section { title: "Parts",
                     actions: rsx! {
                         div { class: "flex flex-wrap items-center gap-3",
-                            label { class: "flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400", "Only what needs work" Switch { checked: attention(), label: "Only what needs work", onchange: move |b| attention.set(b) } }
-                            div { class: "relative w-52",
-                                Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" }
-                                input { class: "input sm ps-7", placeholder: "Search", value: "{q}", oninput: move |e| q.set(e.value()) }
+                            span { class: "flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400", label { r#for: "aot-attn", "Only what needs work" } Switch { id: "aot-attn", checked: attention(), onchange: move |b| attention.set(b) } }
+                            div { class: "relative w-52", role: "search",
+                                Icon { name: "search", class: "pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-zinc-600 dark:text-zinc-400" }
+                                input { class: "input sm ps-7", r#type: "search", "aria-label": "Search parts", autocomplete: "off", spellcheck: "false", placeholder: "Search…", value: "{q}", oninput: move |e| q.set(e.value()) }
                             }
                         }
                     },
                     if chunks.is_empty() {
-                        div { class: "flex items-center gap-2 p-4 text-sm text-zinc-500 dark:text-zinc-400",
+                        div { class: "flex items-center gap-2 p-4 text-sm text-zinc-600 dark:text-zinc-400",
                             if attention() && q().is_empty() { Icon { name: "circle-check", class: "size-4 text-green-600 dark:text-green-500" } "Everything is ready" } else { "Nothing matches" }
                         }
                     } else {
-                        div { class: "max-h-[60vh] overflow-y-auto",
+                        div { class: "max-h-[60vh] overflow-y-auto", tabindex: "0", role: "region", "aria-label": "Parts",
                             table { class: "w-full text-xs",
-                                thead { class: "sticky top-0 bg-white dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400", tr { th { class: "px-4 py-2 text-left font-medium", "status" } th { class: "py-2 text-left font-medium", "name" } th { class: "py-2 pe-4 text-right font-medium", "size" } th { class: "hidden py-2 text-left font-medium sm:table-cell", "note" } } }
+                                caption { class: "sr-only", "Parts of the pre-translated image" }
+                                thead { class: "sticky top-0 bg-white text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400", tr { th { scope: "col", class: "px-4 py-2 text-left font-medium", "Status" } th { scope: "col", class: "py-2 text-left font-medium", "Name" } th { scope: "col", class: "py-2 pe-4 text-right font-medium", "Size" } th { scope: "col", class: "hidden py-2 text-left font-medium sm:table-cell", "Note" } } }
                                 tbody {
                                     for c in chunks.into_iter().take(400) {
                                         {
@@ -208,7 +209,7 @@ pub fn Pretranslate() -> Element {
                                                     td { class: "px-4 py-1.5 whitespace-nowrap", span { class: "inline-flex items-center gap-1.5", Dot { state: stt } "{t}" } }
                                                     td { class: "max-w-64 py-1.5 font-medium", Tip { text: format!("{name}\n{}", reasons.join("\n")), class: "block truncate", "{name.rsplit('/').next().unwrap_or(&name)}" } }
                                                     td { class: "py-1.5 pe-4 text-right tabular-nums", "{c[\"slot_mb\"].as_f64().unwrap_or(0.0):.1} MB" }
-                                                    td { class: "hidden max-w-80 truncate py-1.5 pe-4 text-zinc-500 dark:text-zinc-400 sm:table-cell", "{reasons.join(\"; \")}" }
+                                                    td { class: "hidden max-w-80 truncate py-1.5 pe-4 text-zinc-600 dark:text-zinc-400 sm:table-cell", "{reasons.join(\"; \")}" }
                                                 }
                                             }
                                         }
