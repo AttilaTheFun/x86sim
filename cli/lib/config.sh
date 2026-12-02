@@ -4,6 +4,16 @@
 # (or use a cached sudo).
 : "${X86SIM_ROOT:?X86SIM_ROOT must be set}"
 _x86sim_keys="X86SIM_ARCH X86SIM_PREFIX X86SIM_RUNTIME X86SIM_DEVICE X86SIM_STATE X86SIM_SCRATCH X86SIM_MTLVK X86SIM_MAC X86SIM_FM_RELAY X86SIM_SCREENS X86SIM_BOOT_SECS X86SIM_DPREFIX X86SIM_DARLING_BUILD X86SIM_METAL MTLVK_DEVICE VK_ICD_FILENAMES MESA_VK_DEVICE_SELECT DISPLAY X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD X86SIM_TOTAL_MEM_MAX X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS"
+# limit values an earlier config.sh exported only because limits.env (or x86sim.env) had them, not the caller: dropped,
+# so a long-lived parent (the hub's x86sim-serve) never freezes them and a saved change applies to the next command.
+# A value the caller set differs from the recorded one and is kept.
+for _kv in ${X86SIM_LIMITS_FROM_FILE:-}; do
+	_k=${_kv%%=*}
+	eval "_v=\${$_k-}"
+	if [ "$_v" = "${_kv#*=}" ]; then unset "$_k"; fi
+done
+unset X86SIM_LIMITS_FROM_FILE
+_x86sim_lim_keys="X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD X86SIM_TOTAL_MEM_MAX X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS"
 _x86sim_saved=""
 for _k in $_x86sim_keys; do
 	eval "_v=\${$_k+set}"
@@ -39,6 +49,13 @@ export X86SIM_ARCH X86SIM_ROOT X86SIM_PREFIX X86SIM_RUNTIME X86SIM_DEVICE X86SIM
 	X86SIM_SCREENS X86SIM_BOOT_SECS X86SIM_DPREFIX X86SIM_DARLING_BUILD
 # the resource limits (limits.py; a device's scope: limited.sh) when set here or in limits.env
 for _k in X86SIM_METAL MTLVK_DEVICE VK_ICD_FILENAMES MESA_VK_DEVICE_SELECT X86SIM_MEM_MAX X86SIM_CPU_QUOTA X86SIM_CPU_WEIGHT X86SIM_IO_MAX X86SIM_IO_IOPS X86SIM_TOTAL_MEM_MAX X86SIM_MAX_DEVICES X86SIM_COUNT_WATCHES X86SIM_MIN_FREE_MEM X86SIM_MAX_LOAD; do eval "if [ -n \"\${$_k+x}\" ]; then export $_k; fi"; done
+# which of them came from the files, not the caller (see the top)
+X86SIM_LIMITS_FROM_FILE=""
+for _k in $_x86sim_lim_keys; do
+	case " $_x86sim_saved " in *" $_k "*) continue ;; esac
+	eval "if [ -n \"\${$_k+x}\" ]; then X86SIM_LIMITS_FROM_FILE=\"\$X86SIM_LIMITS_FROM_FILE $_k=\$$_k\"; fi"
+done
+export X86SIM_LIMITS_FROM_FILE
 # the chosen device's frame ring unless the caller chose one: the /dev/shm link boot-a64.sh makes for that device
 # (var/device-a64 -> x86sim-a64-simfb.ring, var/device-a64-<name> -> x86sim-a64-<name>-simfb.ring, as mksimdevice.py and
 # the launcher's ring_for). A fixed default made screenshot / wait / fps read the main phone's ring for every device.
@@ -51,7 +68,7 @@ X86SIM_DARLING="$X86SIM_PREFIX/bin/darling"
 X86SIM_DVIEW=/Volumes/SystemRoot   # Linux / as seen inside Darling
 mkdir -p "$X86SIM_STATE" "$X86SIM_SCRATCH" 2>/dev/null
 export X86SIM_DARLING X86SIM_DVIEW
-unset _k _v _cfg _lim _x86sim_saved _x86sim_keys
+unset _k _v _kv _cfg _lim _x86sim_saved _x86sim_keys _x86sim_lim_keys
 # run a command as root: SUDO_PASS from the environment, else sudo's own prompt on a terminal, else only a cached
 # sudo (sudo -n: an unattended empty or wrong password, repeated, trips faillock)
 x86sim_sudo() {
