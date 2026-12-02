@@ -1947,7 +1947,10 @@ class FailureCaptures:
     results.json): the device's frame keeper (core capture.rs) holds its last seconds of screen while the tests run;
     each failed XCTest test gets a capture bundle in DIR/<Class>.<test>[-<device>][-N]/ (screen, those seconds as
     video, the accessibility snapshot, the app's crash report and log, device and app state, the test's log so far),
-    taken one after another in a thread so the tests' output is read on; DIR/index.html and summary.md list them."""
+    taken one after another in a thread so the tests' output is read on; DIR/index.html and summary.md list them.
+    It starts at the test's first failure line (a UI test's app is still on screen then; XCUITest closes it before
+    the test ends), or at its end for a failure with no such line (a crash); a test that does not end failed (a
+    retry that passed) has its bundle removed."""
 
     def __init__(self, runner, d):
         self.r, self.dir = runner, os.path.abspath(d)
@@ -1955,6 +1958,8 @@ class FailureCaptures:
         self.ax = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ax")
         self.started_keeper = False
         self.jobs, self.taken = [], []
+        self.n = 0
+        self.started = {}   # id(test) -> its job (a list: [..., dir once taken, discarded])
         self.lock = threading.Lock()
         self.thread = None
         self.app = None   # the app the target's tests drive (UI tests) or are hosted in, set by run_target()
@@ -1972,22 +1977,42 @@ class FailureCaptures:
             print("x86sim test: no video in failure captures: %s" % (r.stderr.strip() or r.stdout.strip()),
                   file=sys.stderr)
 
+    def ended(self, t, log=None):
+        """A test ended: failed with no capture yet, one now; not failed, its capture is dropped"""
+        job = self.started.pop(id(t), None)
+        if t["result"] == "failed":
+            if job is None:
+                self.failed(t, log)
+                self.started.pop(id(t), None)
+            return
+        if job is not None:
+            with self.lock:
+                job[7] = True   # (discarded: removed when taken, or not taken)
+                if job[6]:
+                    shutil.rmtree(job[6], ignore_errors=True)
+                    if job[6] in self.taken:
+                        self.taken.remove(job[6])
+
     def failed(self, t, log=None):
         """A test failed: its bundle is taken in the capture thread (now, or after the ones before it)"""
-        if not self.ax:
+        if not self.ax or id(t) in self.started:
             return
         label = "-[%s %s]" % (t["class"], t["name"])
         note = "\n".join("%s:%s: %s" % (f.get("file") or "<unknown>", f.get("line") or 0, f.get("message") or "")
                          for f in t.get("failures") or []) or "failed"
         snap_log = None
         if log and os.path.exists(log):   # the test's output so far (the file grows on)
-            snap_log = os.path.join(self.dir, ".log-%d-%s.log" % (len(self.taken) + len(self.jobs), os.getpid()))
+            self.n += 1
+            snap_log = os.path.join(self.dir, ".log-%d-%s" % (self.n, os.getpid()), "test.log")
             try:
+                os.makedirs(os.path.dirname(snap_log), exist_ok=True)
                 shutil.copyfile(log, snap_log)
             except OSError:
                 snap_log = None
+        job = [t["class"].split(".")[-1], t["name"], label, note, self.app, snap_log, None, False]
+        self.started[id(t)] = job
         with self.lock:
-            self.jobs.append((t["class"].split(".")[-1], t["name"], label, note, self.app, snap_log))
+            self.jobs.append(job)
             if not self.thread or not self.thread.is_alive():
                 self.thread = threading.Thread(target=self.work, daemon=True)
                 self.thread.start()
@@ -1997,7 +2022,12 @@ class FailureCaptures:
             with self.lock:
                 if not self.jobs:
                     return
-                cls, name, label, note, app, log = self.jobs.pop(0)
+                job = self.jobs.pop(0)
+                cls, name, label, note, app, log, _, discarded = job
+            if discarded:
+                if log:
+                    shutil.rmtree(os.path.dirname(log), ignore_errors=True)
+                continue
             base = re.sub(r"[^A-Za-z0-9._-]+", "_", "%s.%s" % (cls, name))
             d = os.path.join(self.dir, base)
             for k in range(1, 100):   # (a name taken: by another device's capture of it, or a repetition)
@@ -2015,19 +2045,19 @@ class FailureCaptures:
             try:
                 r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
                 ok = r.returncode == 0
-                if log and os.path.exists(os.path.join(d, os.path.basename(log))):
-                    os.replace(os.path.join(d, os.path.basename(log)), os.path.join(d, "test.log"))
             except subprocess.TimeoutExpired:
                 ok, r = False, None
             if log:
-                try:
-                    os.unlink(log)
-                except OSError:
-                    pass
+                shutil.rmtree(os.path.dirname(log), ignore_errors=True)
             if not ok:
                 print("x86sim test: capture of %s failed: %s" % (label, r.stderr.strip()[-300:] if r else "timed out"),
                       file=sys.stderr)
-            self.taken.append(d)
+            with self.lock:
+                job[6] = d
+                if job[7]:   # (the test passed after all while it was taken)
+                    shutil.rmtree(d, ignore_errors=True)
+                else:
+                    self.taken.append(d)
 
     def finish(self):
         """Waits for the captures still being taken (bounded), writes the index, stops the keeper it started"""
@@ -2098,6 +2128,7 @@ class Parser:
         self.done = False
         self.last_fail = None
         self.on_start = self.on_end = None   # UI tests' screen recording: called with the test at its start / end
+        self.on_fail = None   # --capture-on-failure: called with a test at its first failure
         self.rewrites = {}   # output lines as the console showed them instead (a thrown error's file:line)
         self.seen = {}   # (class, name) -> when its start line was read (a hung test's start: no IDE record ends it)
 
@@ -2140,6 +2171,8 @@ class Parser:
                 f["file"], f["line"] = None, None
             t["failures"].append(f)
             self.last_fail = f
+            if self.on_fail and len(t["failures"]) == 1:
+                self.on_fail(t)
             return True
         m = R_XFAIL.match(l)
         if m:
@@ -3401,9 +3434,9 @@ class Runner:
             def on_end(t, prev=prev_end):
                 if prev:
                     prev(t)
-                if t["result"] == "failed":
-                    caps.failed(t, outf)
+                caps.ended(t, outf)
             parser.on_end = on_end
+            parser.on_fail = lambda t: caps.failed(t, outf)
         log = os.path.join(self.out, stem + ".log")
         res["log"] = log
         # issue #50: libsimshim (simshim_xct.c) writes every XCTest attachment of the test process here
