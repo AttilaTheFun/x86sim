@@ -8,6 +8,11 @@
 // entry points AudioToolbox/AVFAudio use) and presents one output and one input device. Their IO
 // thread runs the clients' IOProcs on a clock and moves PCM over a Unix socket to cli/libexec/simaudio.py on Linux,
 // which plays it on PipeWire/PulseAudio (pw-cat) and records the microphone from there.
+// It is the whole HAL of the process: nothing falls through to CoreAudio's own HAL client (HALC), which has no server
+// here and answered every call with "[AMCP] HALC_ProxyObjectMap::_CreateSystemObject: there is no system object" (once a
+// second, its retry) and no objects. Callers inside the dyld shared cache reach these replacements too: every CoreAudio
+// export another cache image uses (all of them public HAL API, the deprecated AudioDevice/AudioHardware*Property ones
+// included) has patch-table entries, and dyld rebinds those uses to an inserted library's __interpose tuples.
 //
 // Socket: $X86SIM_AUDIO_SOCKET (Darling path). Per stream one connection: a 16-byte header
 //   "x86A" | u32 direction (0 output, 1 input) | u32 sample rate | u32 channels
@@ -61,6 +66,7 @@ enum { kSys = 1, kOutDev = 0x5801, kInDev = 0x5802, kOutStream = 0x5803, kInStre
 #define ERR_UNSUP FCC("unop")
 #define ERR_ILLEGAL FCC("nope")
 #define ERR_NOTRUNNING FCC("stop")
+#define ERR_DEV FCC("!dev")
 #define TS_SAMPLE 1
 #define TS_HOST 2
 #define TS_RATE 4
@@ -90,11 +96,38 @@ extern OSStatus AudioDeviceTranslateTime(AudioObjectID, const AudioTimeStamp*, A
 extern OSStatus AudioDeviceGetNearestStartTime(AudioObjectID, AudioTimeStamp*, UInt32) W;
 extern OSStatus AudioHardwareCreateAggregateDevice(CFDictionaryRef, AudioObjectID*) W;
 extern OSStatus AudioHardwareDestroyAggregateDevice(AudioObjectID) W;
+// the deprecated API (AudioToolbox, CoreMedia, ... in the cache still call some of it)
+extern OSStatus AudioDeviceGetProperty(AudioObjectID, UInt32, Boolean, UInt32, UInt32*, void*) W;
+extern OSStatus AudioDeviceGetPropertyInfo(AudioObjectID, UInt32, Boolean, UInt32, UInt32*, Boolean*) W;
+extern OSStatus AudioDeviceSetProperty(AudioObjectID, const AudioTimeStamp*, UInt32, Boolean, UInt32, UInt32, const void*) W;
+extern OSStatus AudioHardwareGetProperty(UInt32, UInt32*, void*) W;
+extern OSStatus AudioHardwareGetPropertyInfo(UInt32, UInt32*, Boolean*) W;
+extern OSStatus AudioHardwareSetProperty(UInt32, UInt32, const void*) W;
+extern OSStatus AudioDeviceAddPropertyListener(AudioObjectID, UInt32, Boolean, UInt32, void*, void*) W;
+extern OSStatus AudioDeviceRemovePropertyListener(AudioObjectID, UInt32, Boolean, UInt32, void*) W;
+extern OSStatus AudioHardwareAddPropertyListener(UInt32, void*, void*) W;
+extern OSStatus AudioHardwareRemovePropertyListener(UInt32, void*) W;
+extern OSStatus AudioDeviceAddIOProc(AudioObjectID, AudioDeviceIOProc, void*) W;
+extern OSStatus AudioDeviceRemoveIOProc(AudioObjectID, AudioDeviceIOProc) W;
+extern OSStatus AudioDeviceDuck(AudioObjectID, float, const AudioTimeStamp*, float) W;
+extern OSStatus AudioHardwareUnload(void) W;
 
 static int logon;
 #define LOG(...) do { if (logon) { fprintf(stderr, "simaudio[%d]: ", getpid()); fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } } while (0)
 static const char* fcc(UInt32 v, char* b) { for (int i = 0; i < 4; i++) { char c = (char)(v >> (24 - 8 * i)); b[i] = c >= 32 && c < 127 ? c : '.'; } b[4] = 0; return b; }
 
+// The HAL client's start, as CoreAudio's own does it at the first HAL call of a process (HALSystem::InitializeDevices ->
+// Create_HALC_ShellPlugIn): the shell plug-in registers its instance with CFPlugInAddInstanceForFactory, passing the
+// HAL plug-in *type* UUID (F8BB1C28-BAE8-11D6-9C31-00039315CD46), for which no factory exists, so CoreFoundation logs
+// "[plugin] AddInstanceForFactory: No factory registered for id ..." in every process that uses audio on Apple's
+// simulator. CoreAudio's HAL client is never started here (it has no server), so this is that one call of its start.
+static pthread_once_t halonce = PTHREAD_ONCE_INIT;
+static void halstart(void) {
+	CFUUIDRef t = CFUUIDGetConstantUUIDWithBytes(NULL, 0xF8, 0xBB, 0x1C, 0x28, 0xBA, 0xE8, 0x11, 0xD6, 0x9C, 0x31, 0x00, 0x03,
+		0x93, 0x15, 0xCD, 0x46);
+	CFPlugInAddInstanceForFactory(t);
+}
+#define HAL() pthread_once(&halonce, halstart)
 static int ours(AudioObjectID o) { return o == kOutDev || o == kInDev || o == kOutStream || o == kInStream || o == kOutAgg || o == kInAgg || o == kIOAgg; }
 // a device object: one of ours, or the aggregate over it (my_CreateAggregateDevice)
 static int isagg(AudioObjectID o) { return o == kOutAgg || o == kInAgg || o == kIOAgg; }
@@ -112,10 +145,11 @@ struct dev {
 	float* ring; size_t ringcap, ringr, ringw;   // input: frames read from Linux
 	pthread_mutex_t lock;
 	float volume; int mute;
+	float appvol; int appmute;    // the process's own volume / mute ('appv' / 'appm', AudioSession sets it from sim_volume)
 };
 static struct dev devs[2] = {
-	{ kOutDev, kOutStream, 0, 2, 48000, 512, .sock = -1, .lock = PTHREAD_MUTEX_INITIALIZER, .volume = 1 },
-	{ kInDev, kInStream, 1, 1, 48000, 512, .sock = -1, .lock = PTHREAD_MUTEX_INITIALIZER, .volume = 1 },
+	{ kOutDev, kOutStream, 0, 2, 48000, 512, .sock = -1, .lock = PTHREAD_MUTEX_INITIALIZER, .volume = 1, .appvol = 1 },
+	{ kInDev, kInStream, 1, 1, 48000, 512, .sock = -1, .lock = PTHREAD_MUTEX_INITIALIZER, .volume = 1, .appvol = 1 },
 };
 static struct dev* devof(AudioObjectID o) {
 	if (o == kOutDev || o == kOutStream || o == kOutAgg || o == kIOAgg) return &devs[0];
@@ -308,7 +342,7 @@ static void* iothread(void* arg) {
 		if (!d->input) {
 			if (d->sock < 0) d->sock = connect_linux(d);
 			if (d->sock >= 0) {
-				float g = d->mute ? 0 : d->volume;
+				float g = d->mute || d->appmute ? 0 : d->volume * d->appvol;
 				if (g != 1) for (size_t k = 0; k < need; k++) mix[k] *= g;
 				ssize_t w = write(d->sock, mix, need * 4);
 				if (w < 0 && errno != EAGAIN) { close(d->sock); d->sock = -1; }
@@ -367,6 +401,10 @@ static AudioObjectID uid_device(CFStringRef u) {
 	if (!u || CFGetTypeID(u) != CFStringGetTypeID()) return 0;
 	if (CFEqual(u, CFSTR("x86sim-output"))) return kOutDev;
 	if (CFEqual(u, CFSTR("x86sim-input"))) return kInDev;
+	// the output UID CoreSimulator gives the device (com.apple.coresimulator.audio.plist -> audiosettings.plist:
+	// sim_output_device_uid); a Mac's HAL has it as its built-in speaker. Its sim_input_device_uid,
+	// "__sim__hostUseSystemDefaultDeviceUID", is no device there either (AudioSession then takes the default).
+	if (CFEqual(u, CFSTR("BuiltInSpeakerDevice"))) return kOutDev;
 	AudioObjectID r = 0;
 	pthread_mutex_lock(&agglock);
 	for (int i = 0; i < 3 && !r; i++) {
@@ -401,9 +439,7 @@ static OSStatus getprop(AudioObjectID obj, const AudioObjectPropertyAddress* a, 
 			if (*ioSize < sizeof(*t)) return ERR_SIZE;
 			if (!t->in || t->insz < sizeof(CFStringRef) || !t->out || t->outsz < sizeof(AudioObjectID)) return ERR_ILLEGAL;
 			CFStringRef u = *(CFStringRef*)t->in;
-			AudioObjectID r = uid_device(u);
-			if (!r) return -1;  // not ours: the real HAL
-			*(AudioObjectID*)t->out = r; *ioSize = sizeof(*t); return 0;
+			*(AudioObjectID*)t->out = uid_device(u); *ioSize = sizeof(*t); return 0;   // unknown: kAudioObjectUnknown
 		}
 		case FCC("clas"): PUT(UInt32, FCC("asys"));
 		case FCC("bcls"): PUT(UInt32, FCC("aobj"));
@@ -413,8 +449,8 @@ static OSStatus getprop(AudioObjectID obj, const AudioObjectPropertyAddress* a, 
 		case FCC("lnam"): PUTCF("x86sim audio");
 		case FCC("lmak"): PUTCF("x86sim");
 		}
-		{ char b[5]; LOG("system: property %s not ours", fcc(sel, b)); }
-		return -1;  // not ours: let the real HAL answer
+		{ char b[5]; LOG("system: unknown property %s", fcc(sel, b)); }
+		return ERR_UNKNOWN;
 	}
 	struct dev* d = devof(obj);
 	char b[5];
@@ -561,7 +597,8 @@ static OSStatus getprop(AudioObjectID obj, const AudioObjectPropertyAddress* a, 
 		memcpy(out, l, sizeof(l)); *ioSize = sizeof(l); return 0;
 	}
 	case FCC("jack"): PUT(UInt32, 1);
-	case FCC("appm"): PUT(UInt32, 0);
+	case FCC("appm"): PUT(UInt32, (UInt32)d->appmute);
+	case FCC("appv"): PUT(float, d->appvol);   // kAudioDevicePropertyProcessVolumeScalar (1.0 on a Mac's HAL)
 	case FCC("oswg"): {
 		os_workgroup_t wg = dev_workgroup(d->input);
 		if (!wg) break;
@@ -574,56 +611,62 @@ static OSStatus getprop(AudioObjectID obj, const AudioObjectPropertyAddress* a, 
 }
 
 static OSStatus my_GetPropertyData(AudioObjectID o, const AudioObjectPropertyAddress* a, UInt32 qs, const void* q, UInt32* sz, void* out) {
+	HAL();
 	if ((ours(o) || o == kSys) && a && sz && out) {
 		OSStatus r = getprop(o, a, qs, q, sz, out);
-		if (logon > 1) { char b[5], c[5], e[5]; LOG("get %x %s %s el %u -> %s", o, fcc(a->mSelector, b), fcc(a->mScope, c), a->mElement, r == -1 ? "HAL" : fcc((UInt32)r, e)); }
-		if (r != -1) return r;
+		if (logon > 1) { char b[5], c[5], e[5]; LOG("get %x %s %s el %u -> %s", o, fcc(a->mSelector, b), fcc(a->mScope, c), a->mElement, r ? fcc((UInt32)r, e) : "ok"); }
+		return r;
 	}
-	return AudioObjectGetPropertyData ? AudioObjectGetPropertyData(o, a, qs, q, sz, out) : ERR_OBJ;
+	if (!a || !sz || !out) return ERR_ILLEGAL;
+	return ERR_OBJ;   // no such object (kAudioHardwareBadObjectError, as a Mac's HAL answers)
 }
 
 static OSStatus my_GetPropertyDataSize(AudioObjectID o, const AudioObjectPropertyAddress* a, UInt32 qs, const void* q, UInt32* sz) {
+	HAL();
 	if (o == kSys && a && sz && a->mSelector == FCC("duid")) { *sz = sizeof(struct { void* i; UInt32 is; void* o; UInt32 os; }); return 0; }
 	if ((ours(o) || o == kSys) && a && sz) {
 		char tmp[1024]; UInt32 n = sizeof(tmp);
 		OSStatus r = getprop(o, a, qs, q, &n, tmp);
-		if (r != -1) {
-			if (r == 0) {
-				*sz = n;
-				// CFString results were created for nothing
-				UInt32 s = a->mSelector;
-				if (s == FCC("lnam") || s == FCC("lmak") || s == FCC("lmod") || s == FCC("uid ") || s == FCC("muid") ||
-					s == FCC("acom") || s == FCC("grup") || s == FCC("amst") || s == FCC("apcd")) CFRelease(*(CFTypeRef*)tmp);
-				if (s == FCC("oswg")) os_release(*(os_workgroup_t*)tmp);
-			}
-			return r;
+		if (r == 0) {
+			*sz = n;
+			// CFString results were created for nothing
+			UInt32 s = a->mSelector;
+			if (s == FCC("lnam") || s == FCC("lmak") || s == FCC("lmod") || s == FCC("uid ") || s == FCC("muid") ||
+				s == FCC("acom") || s == FCC("grup") || s == FCC("amst") || s == FCC("apcd")) CFRelease(*(CFTypeRef*)tmp);
+			if (s == FCC("oswg")) os_release(*(os_workgroup_t*)tmp);
 		}
+		return r;
 	}
-	return AudioObjectGetPropertyDataSize ? AudioObjectGetPropertyDataSize(o, a, qs, q, sz) : ERR_OBJ;
+	if (!a || !sz) return ERR_ILLEGAL;
+	return ERR_OBJ;
 }
 
 static Boolean my_HasProperty(AudioObjectID o, const AudioObjectPropertyAddress* a) {
+	HAL();
 	if ((ours(o) || o == kSys) && a) {
 		UInt32 sz; if (my_GetPropertyDataSize(o, a, 0, NULL, &sz) == 0) return 1;
-		if (ours(o)) return 0;
 	}
-	return AudioObjectHasProperty ? AudioObjectHasProperty(o, a) : 0;
+	return 0;
 }
 
 static OSStatus my_IsPropertySettable(AudioObjectID o, const AudioObjectPropertyAddress* a, Boolean* s) {
+	HAL();
 	if (ours(o) && a && s) {
 		UInt32 sel = a->mSelector;
 		*s = sel == FCC("nsrt") || sel == FCC("fsiz") || sel == FCC("volm") || sel == FCC("vmvc") || sel == FCC("mute") ||
-			sel == FCC("sfmt") || sel == FCC("pft ");
+			sel == FCC("sfmt") || sel == FCC("pft ") || sel == FCC("appv") || sel == FCC("appm");
 		return 0;
 	}
-	return AudioObjectIsPropertySettable ? AudioObjectIsPropertySettable(o, a, s) : ERR_OBJ;
+	if (o == kSys && a && s) { *s = 0; return 0; }
+	return a && s ? ERR_OBJ : ERR_ILLEGAL;
 }
 
 static OSStatus my_SetPropertyData(AudioObjectID o, const AudioObjectPropertyAddress* a, UInt32 qs, const void* q, UInt32 sz, const void* data) {
+	HAL();
 	if (!(ours(o) && a && data)) {
 		if (o == kSys && a) { char b[5]; LOG("set system %s ignored", fcc(a->mSelector, b)); return 0; }
-		return AudioObjectSetPropertyData ? AudioObjectSetPropertyData(o, a, qs, q, sz, data) : ERR_OBJ;
+		{ char b[5]; LOG("set %x %s: no such object", o, a ? fcc(a->mSelector, b) : "?"); }
+		return a && data ? ERR_OBJ : ERR_ILLEGAL;
 	}
 	struct dev* d = devof(o); char b[5];
 	LOG("set %x %s", o, fcc(a->mSelector, b));
@@ -652,7 +695,14 @@ static OSStatus my_SetPropertyData(AudioObjectID o, const AudioObjectPropertyAdd
 	}
 	case FCC("volm"): case FCC("vmvc"): d->volume = sz >= 4 ? *(const float*)data : 1; return 0;
 	case FCC("mute"): d->mute = sz >= 4 ? (int)*(const UInt32*)data : 0; return 0;
-	case FCC("oink"): case FCC("dch2"): case FCC("appm"): return 0;
+	case FCC("appv"): {   // the process's volume (AudioSession: sim_volume / ringer on the output device)
+		float v = sz >= 4 ? *(const float*)data : 1;
+		d->appvol = v < 0 ? 0 : v > 1 ? 1 : v;
+		notify(d->id, FCC("appv"), a->mScope);
+		return 0;
+	}
+	case FCC("appm"): d->appmute = sz >= 4 ? (int)*(const UInt32*)data : 0; notify(d->id, FCC("appm"), a->mScope); return 0;
+	case FCC("oink"): case FCC("dch2"): return 0;
 	case FCC("srnd"): return 0;  // Platforms 2: AUHAL sets the preferred layout on an aggregate (ours: stereo/mono as is)
 	}
 	return ERR_UNSUP;
@@ -684,35 +734,40 @@ static OSStatus removelistener(AudioObjectID o, const AudioObjectPropertyAddress
 	pthread_mutex_unlock(&llock);
 	return 0;
 }
-// x86Sim: system-object listeners are recorded as well (default device changes come from us), and still passed on
-// so the HAL's own bookkeeping is unchanged
+// listeners on our objects and the system object (default device changes come from us); any other object does not
+// exist (as a Mac's HAL: kAudioHardwareBadObjectError)
+static OSStatus listen_ok(AudioObjectID o, const void* a, const void* fn) {
+	if (!a || !fn) return ERR_ILLEGAL;
+	return ours(o) || o == kSys ? 0 : ERR_OBJ;
+}
 static OSStatus my_AddPropertyListener(AudioObjectID o, const AudioObjectPropertyAddress* a, AudioObjectPropertyListenerProc p, void* d) {
-	if (a && (ours(o) || o == kSys)) { addlistener(o, a, p, d, NULL, NULL); if (ours(o)) return 0; }
-	return AudioObjectAddPropertyListener ? AudioObjectAddPropertyListener(o, a, p, d) : 0;
+	HAL();
+	OSStatus r = listen_ok(o, a, (const void*)p);
+	return r ? r : addlistener(o, a, p, d, NULL, NULL);
 }
 static OSStatus my_AddPropertyListenerInternal(AudioObjectID o, const AudioObjectPropertyAddress* a, AudioObjectPropertyListenerProc p, void* d, uintptr_t x) {
-	if (a && (ours(o) || o == kSys)) { addlistener(o, a, p, d, NULL, NULL); if (ours(o)) return 0; }
-	return AudioObjectAddPropertyListenerInternal ? AudioObjectAddPropertyListenerInternal(o, a, p, d, x) : 0;
+	HAL();
+	return my_AddPropertyListener(o, a, p, d);
 }
 static OSStatus my_RemovePropertyListener(AudioObjectID o, const AudioObjectPropertyAddress* a, AudioObjectPropertyListenerProc p, void* d) {
-	if (a && (ours(o) || o == kSys)) { removelistener(o, a, p, d, NULL); if (ours(o)) return 0; }
-	return AudioObjectRemovePropertyListener ? AudioObjectRemovePropertyListener(o, a, p, d) : 0;
+	HAL();
+	OSStatus r = listen_ok(o, a, (const void*)p);
+	return r ? r : removelistener(o, a, p, d, NULL);
 }
 static OSStatus my_AddPropertyListenerBlock(AudioObjectID o, const AudioObjectPropertyAddress* a, dispatch_queue_t q, AudioObjectPropertyListenerBlock b) {
-	if (a && b && ours(o)) return addlistener(o, a, NULL, NULL, b, q);
-	return AudioObjectAddPropertyListenerBlock ? AudioObjectAddPropertyListenerBlock(o, a, q, b) : 0;
+	HAL();
+	OSStatus r = listen_ok(o, a, (const void*)b);
+	return r ? r : addlistener(o, a, NULL, NULL, b, q);
 }
 static OSStatus my_RemovePropertyListenerBlock(AudioObjectID o, const AudioObjectPropertyAddress* a, dispatch_queue_t q, AudioObjectPropertyListenerBlock b) {
-	if (a && ours(o)) return removelistener(o, a, NULL, NULL, b);
-	return AudioObjectRemovePropertyListenerBlock ? AudioObjectRemovePropertyListenerBlock(o, a, q, b) : 0;
+	HAL();
+	OSStatus r = listen_ok(o, a, (const void*)b);
+	return r ? r : removelistener(o, a, NULL, NULL, b);
 }
-static Boolean my_ObjectExists(AudioObjectID o) {
-	if (ours(o)) return 1;
-	return AudioObjectExists ? AudioObjectExists(o) : 0;
-}
+static Boolean my_ObjectExists(AudioObjectID o) { HAL(); return ours(o) || o == kSys; }
 static void my_ObjectShow(AudioObjectID o) {
-	if (ours(o)) { fprintf(stderr, "x86sim audio object %x\n", o); return; }
-	if (AudioObjectShow) AudioObjectShow(o);
+	HAL();
+	if (ours(o) || o == kSys) fprintf(stderr, "x86sim audio object %x\n", o);
 }
 
 // ---- IOProcs ----
@@ -738,15 +793,18 @@ static struct ioproc* findproc(struct dev* d, AudioDeviceIOProcID id) {
 	return NULL;
 }
 static OSStatus my_CreateIOProcID(AudioObjectID o, AudioDeviceIOProc p, void* data, AudioDeviceIOProcID* out) {
+	HAL();
 	if (ours(o) && (devof(o)->id == o || isagg(o))) { if (!p || !out) return ERR_ILLEGAL; return newproc(devof(o), p, data, NULL, NULL, out, o == kIOAgg); }
-	return AudioDeviceCreateIOProcID ? AudioDeviceCreateIOProcID(o, p, data, out) : ERR_OBJ;
+	return ERR_DEV;
 }
 static OSStatus my_CreateIOProcIDWithBlock(AudioDeviceIOProcID* out, AudioObjectID o, dispatch_queue_t q, AudioDeviceIOBlock b) {
+	HAL();
 	if (ours(o) && (devof(o)->id == o || isagg(o))) { if (!b || !out) return ERR_ILLEGAL; return newproc(devof(o), NULL, NULL, b, q, out, o == kIOAgg); }
-	return AudioDeviceCreateIOProcIDWithBlock ? AudioDeviceCreateIOProcIDWithBlock(out, o, q, b) : ERR_OBJ;
+	return ERR_DEV;
 }
 static OSStatus my_DestroyIOProcID(AudioObjectID o, AudioDeviceIOProcID id) {
-	if (!ours(o)) return AudioDeviceDestroyIOProcID ? AudioDeviceDestroyIOProcID(o, id) : ERR_OBJ;
+	HAL();
+	if (!ours(o)) return ERR_DEV;
 	struct dev* d = devof(o); struct ioproc* p = findproc(d, id);
 	if (!p) return ERR_ILLEGAL;
 	if (p->running) { p->running = 0; if (!anyduplex(d)) capture_stop(); if (!anyrunning(d)) dev_stop(d); }
@@ -757,7 +815,8 @@ static OSStatus my_DestroyIOProcID(AudioObjectID o, AudioDeviceIOProcID id) {
 	return 0;
 }
 static OSStatus my_Start(AudioObjectID o, AudioDeviceIOProcID id) {
-	if (!ours(o)) return AudioDeviceStart ? AudioDeviceStart(o, id) : ERR_OBJ;
+	HAL();
+	if (!ours(o)) return ERR_DEV;
 	struct dev* d = devof(o);
 	LOG("device %x: start %p", o, (void*)id);
 	if (id) { struct ioproc* p = findproc(d, id); if (!p) return ERR_ILLEGAL; p->running = 1; if (p->duplex) capture_start(); }
@@ -765,13 +824,15 @@ static OSStatus my_Start(AudioObjectID o, AudioDeviceIOProcID id) {
 	return 0;
 }
 static OSStatus my_StartAtTime(AudioObjectID o, AudioDeviceIOProcID id, AudioTimeStamp* t, UInt32 flags) {
-	if (!ours(o)) return AudioDeviceStartAtTime ? AudioDeviceStartAtTime(o, id, t, flags) : ERR_OBJ;
+	HAL();
+	if (!ours(o)) return ERR_DEV;
 	OSStatus r = my_Start(o, id);
 	if (r == 0 && t) { struct dev* d = devof(o); stamp(d, d->sample0, t); }
 	return r;
 }
 static OSStatus my_Stop(AudioObjectID o, AudioDeviceIOProcID id) {
-	if (!ours(o)) return AudioDeviceStop ? AudioDeviceStop(o, id) : ERR_OBJ;
+	HAL();
+	if (!ours(o)) return ERR_DEV;
 	struct dev* d = devof(o);
 	LOG("device %x: stop %p", o, (void*)id);
 	if (id) { struct ioproc* p = findproc(d, id); if (p) p->running = 0; }
@@ -783,14 +844,16 @@ static double cursample(struct dev* d) {
 	return d->sample0 + (double)(mach_absolute_time() - d->t0) / ticks_per_sec * d->rate;
 }
 static OSStatus my_GetCurrentTime(AudioObjectID o, AudioTimeStamp* t) {
-	if (!ours(o)) return AudioDeviceGetCurrentTime ? AudioDeviceGetCurrentTime(o, t) : ERR_OBJ;
+	HAL();
+	if (!ours(o)) return ERR_DEV;
 	struct dev* d = devof(o);
 	if (!d->threadrun) return ERR_NOTRUNNING;
 	stamp(d, cursample(d), t);
 	return 0;
 }
 static OSStatus my_TranslateTime(AudioObjectID o, const AudioTimeStamp* in, AudioTimeStamp* out) {
-	if (!ours(o)) return AudioDeviceTranslateTime ? AudioDeviceTranslateTime(o, in, out) : ERR_OBJ;
+	HAL();
+	if (!ours(o)) return ERR_DEV;
 	struct dev* d = devof(o);
 	if (!d->threadrun) return ERR_NOTRUNNING;
 	double s;
@@ -801,7 +864,8 @@ static OSStatus my_TranslateTime(AudioObjectID o, const AudioTimeStamp* in, Audi
 	return 0;
 }
 static OSStatus my_GetNearestStartTime(AudioObjectID o, AudioTimeStamp* t, UInt32 flags) {
-	if (!ours(o)) return AudioDeviceGetNearestStartTime ? AudioDeviceGetNearestStartTime(o, t, flags) : ERR_OBJ;
+	HAL();
+	if (!ours(o)) return ERR_DEV;
 	struct dev* d = devof(o);
 	if (!d->threadrun) return ERR_NOTRUNNING;
 	double s = cursample(d); double f = d->frames;
@@ -815,6 +879,7 @@ static OSStatus my_GetNearestStartTime(AudioObjectID o, AudioTimeStamp* t, UInt3
 // output channels; both: the duplex aggregate kIOAgg, see capture_start): its own ID, class and UID, the device as its sub-device (AggregateDevice.mm refused the device
 // itself: "tried to add itself in an aggregate", no child devices, and after 10 tries AURemoteIO had 0 ch at 0 Hz).
 static OSStatus my_CreateAggregateDevice(CFDictionaryRef desc, AudioObjectID* out) {
+	HAL();
 	if (logon) { LOG("CreateAggregateDevice:"); CFShow(desc); }
 	if (!desc || !out) return ERR_ILLEGAL;
 	int wantOut = 0, wantIn = 0, ours = 0, other = 0;
@@ -848,9 +913,66 @@ static OSStatus my_CreateAggregateDevice(CFDictionaryRef desc, AudioObjectID* ou
 	return 0;
 }
 static OSStatus my_DestroyAggregateDevice(AudioObjectID o) {
+	HAL();
 	if (o == kOutDev || o == kInDev || isagg(o)) return 0;  // (kIOAgg included)
-	return AudioHardwareDestroyAggregateDevice ? AudioHardwareDestroyAggregateDevice(o) : ERR_OBJ;
+	return ERR_DEV;
 }
+
+// ---- the deprecated API, as CoreAudio maps it onto the AudioObject one ----
+static AudioObjectPropertyAddress devaddr(UInt32 ch, Boolean in, UInt32 prop) {
+	AudioObjectPropertyAddress a = { prop, in ? FCC("inpt") : FCC("outp"), ch };
+	return a;
+}
+static OSStatus my_DeviceGetProperty(AudioObjectID o, UInt32 ch, Boolean in, UInt32 prop, UInt32* sz, void* out) {
+	HAL();
+	AudioObjectPropertyAddress a = devaddr(ch, in, prop);
+	return my_GetPropertyData(o, &a, 0, NULL, sz, out);
+}
+static OSStatus my_DeviceGetPropertyInfo(AudioObjectID o, UInt32 ch, Boolean in, UInt32 prop, UInt32* sz, Boolean* w) {
+	HAL();
+	AudioObjectPropertyAddress a = devaddr(ch, in, prop);
+	OSStatus r = 0;
+	if (sz) r = my_GetPropertyDataSize(o, &a, 0, NULL, sz);
+	if (!r && w) r = my_IsPropertySettable(o, &a, w);
+	return r;
+}
+static OSStatus my_DeviceSetProperty(AudioObjectID o, const AudioTimeStamp* when, UInt32 ch, Boolean in, UInt32 prop, UInt32 sz, const void* data) {
+	HAL();
+	AudioObjectPropertyAddress a = devaddr(ch, in, prop);
+	return my_SetPropertyData(o, &a, 0, NULL, sz, data);
+}
+static OSStatus my_HardwareGetProperty(UInt32 prop, UInt32* sz, void* out) {
+	HAL();
+	AudioObjectPropertyAddress a = { prop, FCC("glob"), 0 };
+	return my_GetPropertyData(kSys, &a, 0, NULL, sz, out);
+}
+static OSStatus my_HardwareGetPropertyInfo(UInt32 prop, UInt32* sz, Boolean* w) {
+	HAL();
+	AudioObjectPropertyAddress a = { prop, FCC("glob"), 0 };
+	OSStatus r = 0;
+	if (sz) r = my_GetPropertyDataSize(kSys, &a, 0, NULL, sz);
+	if (!r && w) r = my_IsPropertySettable(kSys, &a, w);
+	return r;
+}
+static OSStatus my_HardwareSetProperty(UInt32 prop, UInt32 sz, const void* data) {
+	HAL();
+	AudioObjectPropertyAddress a = { prop, FCC("glob"), 0 };
+	return my_SetPropertyData(kSys, &a, 0, NULL, sz, data);
+}
+// the old-style property listeners: accepted on our objects (nothing a client must hear changes through them)
+static OSStatus my_DeviceAddPropertyListener(AudioObjectID o, UInt32 ch, Boolean in, UInt32 prop, void* p, void* d) { HAL(); return ours(o) ? 0 : ERR_DEV; }
+static OSStatus my_DeviceRemovePropertyListener(AudioObjectID o, UInt32 ch, Boolean in, UInt32 prop, void* p) { HAL(); return ours(o) ? 0 : ERR_DEV; }
+static OSStatus my_HardwareAddPropertyListener(UInt32 prop, void* p, void* d) { HAL(); return 0; }
+static OSStatus my_HardwareRemovePropertyListener(UInt32 prop, void* p) { HAL(); return 0; }
+// AudioDeviceAddIOProc: the IOProc is its own ID (findproc matches it)
+static OSStatus my_DeviceAddIOProc(AudioObjectID o, AudioDeviceIOProc p, void* data) {
+	HAL();
+	AudioDeviceIOProcID id;
+	return my_CreateIOProcID(o, p, data, &id);
+}
+static OSStatus my_DeviceRemoveIOProc(AudioObjectID o, AudioDeviceIOProc p) { HAL(); return my_DestroyIOProcID(o, (AudioDeviceIOProcID)p); }
+static OSStatus my_DeviceDuck(AudioObjectID o, float level, const AudioTimeStamp* start, float ramp) { HAL(); return ours(o) ? 0 : ERR_DEV; }
+static OSStatus my_HardwareUnload(void) { HAL(); return 0; }
 
 __attribute__((constructor)) static void init(void) {
 	logon = getenv("X86SIM_AUDIO_LOG") ? atoi(getenv("X86SIM_AUDIO_LOG")) ?: 1 : 0;  // 2: every property read too
@@ -882,3 +1004,17 @@ INTERPOSE(my_TranslateTime, AudioDeviceTranslateTime);
 INTERPOSE(my_GetNearestStartTime, AudioDeviceGetNearestStartTime);
 INTERPOSE(my_CreateAggregateDevice, AudioHardwareCreateAggregateDevice);
 INTERPOSE(my_DestroyAggregateDevice, AudioHardwareDestroyAggregateDevice);
+INTERPOSE(my_DeviceGetProperty, AudioDeviceGetProperty);
+INTERPOSE(my_DeviceGetPropertyInfo, AudioDeviceGetPropertyInfo);
+INTERPOSE(my_DeviceSetProperty, AudioDeviceSetProperty);
+INTERPOSE(my_HardwareGetProperty, AudioHardwareGetProperty);
+INTERPOSE(my_HardwareGetPropertyInfo, AudioHardwareGetPropertyInfo);
+INTERPOSE(my_HardwareSetProperty, AudioHardwareSetProperty);
+INTERPOSE(my_DeviceAddPropertyListener, AudioDeviceAddPropertyListener);
+INTERPOSE(my_DeviceRemovePropertyListener, AudioDeviceRemovePropertyListener);
+INTERPOSE(my_HardwareAddPropertyListener, AudioHardwareAddPropertyListener);
+INTERPOSE(my_HardwareRemovePropertyListener, AudioHardwareRemovePropertyListener);
+INTERPOSE(my_DeviceAddIOProc, AudioDeviceAddIOProc);
+INTERPOSE(my_DeviceRemoveIOProc, AudioDeviceRemoveIOProc);
+INTERPOSE(my_DeviceDuck, AudioDeviceDuck);
+INTERPOSE(my_HardwareUnload, AudioHardwareUnload);

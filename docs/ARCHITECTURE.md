@@ -387,6 +387,15 @@ without a socket (the output drops the PCM on its clock, the input reads silence
 simulator always has an output device: AVPlayer refuses items with audio (CoreMediaErrorDomain -12746) when there is
 none (see [WORKAROUNDS.md](WORKAROUNDS.md)).
 
+libsimaudio is the process's whole HAL: nothing falls through to CoreAudio's HAL client (HALC), which has no server
+in the phone. The dyld shared cache's own callers (AudioSession, AudioToolbox, CoreMedia, PHASE, WebKit, ...) reach it
+too: the CoreAudio exports they use are all public HAL API (the deprecated `AudioDevice/AudioHardware*Property` ones
+included), and dyld rebinds their uses through the cache's patch table to an inserted library's interposers. As
+CoreSimulator does, the device gets `SIMULATOR_AUDIO_SETTINGS_PATH` (audiosettings.plist) and
+`SIMULATOR_AUDIO_DEVICES_PLIST_PATH` (com.apple.coresimulator.audio.plist, the device UIDs Apple's
+CoreSimulatorBridge copies into audiosettings.plist); AudioSession resolves `sim_output_device_uid`
+(`BuiltInSpeakerDevice`, a Mac's speaker) to the output device and sets the process volume (`appv`) on it.
+
 ## Debugging, profiling and web inspection
 
 The app's arm64 code runs translated, so no debugserver can see it. libarm64jit carries a GDB remote stub
