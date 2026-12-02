@@ -25,7 +25,9 @@ pub mod checkbox;
 pub mod collapsible;
 mod collection;
 pub mod color_picker;
+#[cfg(feature = "time")]
 pub mod combobox;
+#[cfg(feature = "time")]
 pub mod context_menu;
 #[cfg(feature = "focus-trap")]
 pub mod date_picker;
@@ -47,6 +49,7 @@ mod portal;
 pub mod progress;
 pub mod radio_group;
 pub mod scroll_area;
+#[cfg(feature = "time")]
 pub mod select;
 mod selectable;
 mod selection;
@@ -55,6 +58,7 @@ pub mod slider;
 pub mod switch;
 pub mod tabs;
 pub mod tag_group;
+#[cfg(feature = "time")]
 pub mod toast;
 pub mod toggle;
 pub mod toggle_group;

@@ -152,7 +152,7 @@ pub fn status() -> Option<State> {
         return Some(st);
     }
     for t in &st.tunnels {
-        if matches!(t.kind, Kind::Tailscale | Kind::Funnel) && t.state == "up" {
+        if matches!(t.kind, Kind::Tailscale | Kind::Funnel) && t.state == "up" && !t.adopted {
             if let Some(port) = t.url.as_deref().and_then(|u| u.rsplit_once(':')).and_then(|(_, p)| p.parse().ok()).or(Some(443)) {
                 tunnel::ts_off(t.kind == Kind::Funnel, port);
             }
@@ -552,7 +552,7 @@ mod tests {
         let st = State {
             port: 7380,
             listen: "127.0.0.1:7380".into(),
-            tunnels: vec![tunnel::TunnelInfo { kind: Kind::Tailscale, state: "up".into(), url: Some("https://box.tail.ts.net".into()), error: None, reach: "tailnet".into(), pid: None }],
+            tunnels: vec![tunnel::TunnelInfo { kind: Kind::Tailscale, state: "up".into(), url: Some("https://box.tail.ts.net".into()), error: None, reach: "tailnet".into(), pid: None, adopted: false }],
             ..Default::default()
         };
         let u = urls(&st, "abc", Some("device-a64-x"));

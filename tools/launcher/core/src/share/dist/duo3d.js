@@ -253,11 +253,13 @@ void main() {
 
   // ---- one phone's view
   // opts: model (load()'s), control (touches go to the phone), send(obj), codec ("h264" | "jpeg"), onFrame(w, h) (an
-  // inner or outer picture shown), onNoH264() (this browser can't decode the stream)
+  // inner or outer picture shown), onNoH264() (this browser can't decode the stream), a11y (the flat screen's role,
+  // name and description, which this canvas takes over: assistive technology reads it as the same device screen)
   function create(opts) {
     const canvas = document.createElement("canvas");
     canvas.className = "duo3d";
     canvas.tabIndex = opts.control ? 0 : -1;
+    for (const [k, v] of Object.entries(opts.a11y || {})) if (v != null && v !== "") canvas.setAttribute(k, v);
     const shadow = document.createElement("div");
     shadow.className = "duoshadow";
     const el = document.createElement("div");

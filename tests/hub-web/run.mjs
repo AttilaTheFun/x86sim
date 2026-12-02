@@ -115,14 +115,14 @@ await vp(1280, 860);
 await cdp("Page.navigate", { url: base + "/" });
 ok(await waitFor("document.body.innerText.includes('logtest')"), "Devices: renders (the fake device)");
 ok(await waitFor("document.body.innerText.includes('Add device')"), "Devices: Add device for the owner");
-ok(await waitFor("!!document.querySelector('a.badge[href=\"#/settings\"]') && /\\d · [\\d.]+ GB · load/.test(document.querySelector('a.badge[href=\"#/settings\"]').innerText)"), "Devices: the limits badge (running · free memory · load)");
+ok(await waitFor("!!document.querySelector('a.badge[href$=\"#/settings\"]') && /\\d( of \\d+)? running · [\\d.]+ GB free · load/.test(document.querySelector('a.badge[href=\"/#/settings\"], a.badge[href$=\"#/settings\"]').innerText)"), "Devices: the limits badge (running · free memory · load)");
 ok(!(await ev("!!document.querySelector('[data-pool-group]:not([data-pool-group=Offline]):not([data-pool-group=Standalone])')")), "Devices: no pool, no pool group");
 ok(await ev("!document.querySelector('[data-devgrid]') && !document.querySelector('[aria-label=\"View\"]') && !document.querySelector('canvas, img[src*=thumb]')"), "Devices: no cards, no grid / list toggle, no screen pictures");
 ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"Offline\"]'); return !!g && !!g.querySelector('[data-device=\"device-a64-logtest\"]') && g.innerText.includes('logtest'); })()"), "Devices: a device that is off is a row of the Offline group");
-ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 1')"), "…the type tabs count it");
+ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] [role=radio]')].some(b => b.querySelector('[aria-hidden]')?.textContent === '1' && b.textContent.startsWith('All'))"), "…the type tabs count it (a count beside the name)");
 ok(await ev("(() => { const f = document.querySelector('input[aria-label=\"Search devices\"]'), g = document.querySelector('[data-groups]'); return !!(f.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING); })()"), "…search, types and sort above the groups");
 // the row's menu: everything the card's menu had, and erase
-await ev("document.querySelector('[data-device=\"device-a64-logtest\"] button[aria-label=More]').click()");
+await ev("document.querySelector('[data-device=\"device-a64-logtest\"] button[aria-haspopup=menu]').click()");
 ok(await waitFor("(() => { const m = [...document.querySelectorAll('.menu')].find(m => m.matches(':popover-open')); return m && ['Open', 'Open in own window', 'Rename…', 'Clone…', 'Erase…', 'Remove…'].every(t => [...m.querySelectorAll('button')].some(b => b.innerText.trim() === t)); })()"), "Offline row menu: open, own window, rename, clone, erase, remove");
 await ev("[...[...document.querySelectorAll('.menu')].find(m => m.matches(':popover-open')).querySelectorAll('button')].find(b => b.innerText.trim() === 'Rename…').click()");
 ok(await waitFor("[...document.querySelectorAll('dialog[open]')].some(d => d.innerText.includes('Rename'))"), "…Rename opens its dialog");
@@ -150,7 +150,7 @@ ok(await waitFor("!document.querySelector('dialog[open]')"), "Esc closes the dia
 mkdirSync(join(T, "root/var/pool"), { recursive: true });
 writeFileSync(join(T, "root/var/pool/testpool.json"), JSON.stringify({ pool: "testpool", model: "iPhone 17 Pro", cost_mb: 2000, members: {} }));
 ok(await waitFor("!!document.querySelector('[data-groups] [data-pool-group=\"testpool\"]')", 15000), "Pools: a pool shows as a group");
-ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"] h3'); return g && g.innerText.trim() === 'testpool'; })()"), "…titled by its name alone");
+ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"] h2'); return g && g.innerText.trim() === 'testpool'; })()"), "…titled by its name alone");
 ok(await ev("(() => { const gs = [...document.querySelectorAll('[data-groups] [data-pool-group]')].map(g => g.getAttribute('data-pool-group')); return gs.indexOf('testpool') >= 0 && gs.indexOf('testpool') < gs.indexOf('Offline') && !document.body.innerText.includes('Pool testpool'); })()"), "…before Standalone and Offline");
 ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"]'); return /iPhone 17 Pro · 0 devices · \\d+ free · [\\d.]+ (GB|MB) each/.test(g.innerText) && [...g.querySelectorAll('button')].some(b => b.innerText.includes('Add')); })()"), "…with its model, count, free and memory each, and Add");
 await shot("devices-pools");
@@ -159,7 +159,7 @@ const search = async (t) => ev(`(() => { const i = document.querySelector('input
 await search("zzzz");
 ok(await waitFor("!document.querySelector('[data-groups] [data-pool-group]') && !!document.querySelector('[data-empty]')"), "Search: nothing matches, no group, an empty state");
 ok(await ev("!/[a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,}/i.test(document.querySelector('[data-empty]').innerText)"), "…with no sentence");
-ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] button')].some(b => b.innerText.trim() === 'All 0')"), "…and the type counts follow the search");
+ok(await ev("[...document.querySelectorAll('[aria-label=\"Device type\"] [role=radio]')].some(b => b.querySelector('[aria-hidden]')?.textContent === '0' && b.textContent.startsWith('All'))"), "…and the type counts follow the search");
 await search("logt");
 ok(await waitFor("!!document.querySelector('[data-pool-group=\"Offline\"] [data-device=\"device-a64-logtest\"]') && !document.querySelector('[data-pool-group=\"testpool\"]')"), "Search: a match keeps its group; a pool with no match is hidden");
 await search("");
@@ -283,7 +283,7 @@ ok(await waitFor("document.documentElement.classList.contains('dark')"), "Settin
 const saved = await (await fetch(base + "/api/hub/settings", { headers: h })).json();
 ok(saved.hub.appearance === "dark", "…and the setting is saved on the server");
 ok(await waitFor("document.body.innerText.includes('Devices at once')"), "Settings › Limits: the host-wide limits");
-await ev(`(() => { const i = document.querySelector('input[aria-label="Devices at once"]'); i.value = "4"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+await ev(`(() => { const i = [...document.querySelectorAll('label')].find(l => l.textContent === 'Devices at once').control; i.value = "4"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
 await sleep(200);
 await ev("[...document.querySelectorAll('button')].find(b => b.textContent === 'Save' && b.closest('section') && b.closest('section').innerText.includes('Devices at once')).click()");
 ok(await waitFor("document.body.innerText.includes('Limits saved')"), "…saved");
