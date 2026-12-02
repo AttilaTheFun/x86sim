@@ -157,6 +157,69 @@ claude mcp add x86sim -- /path/to/x86sim-mcp               # built from source (
 Tools that act on a device take `phone` (a name, a folder or a path); without it they use the only running device,
 else the configured one. Erase, clone and keychain reset need it.
 
+Calls run at once: an agent's parallel calls don't wait for each other, except that calls on the same device take
+turns. A call with a `progressToken` gets a progress note every 5 s; `notifications/cancelled` stops a call's waits
+and the commands it started (a build, a test run). `initialize` answers how to use the tools (`instructions`), and every
+tool says whether it only reads, destroys something or can be repeated safely (`annotations`), so a client can
+approve the read-only ones by itself.
+
+### From another machine (MCP over HTTP)
+
+`x86sim serve` also answers MCP at `/mcp` ([Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http)),
+over the same ways in as the hub: Tailscale (`--tailscale`, `--funnel`), cloudflared or the LAN. Each MCP session is its
+own `x86sim-mcp` process, so every tool works the same, and `phone_take` leases end with the session.
+
+```sh
+x86sim serve --bg --tailscale
+x86sim serve link --agent --ttl 1d             # prints the /mcp URLs, the token and the command below
+claude mcp add --transport http x86sim https://box.tailnet.ts.net/mcp --header "Authorization: Bearer <token>"
+```
+
+**Which agents get in.** The tools act on the serving machine as its user: they build, install, and read and write its
+files (`path` arguments are paths there). View and control links can't use them. These can:
+
+| Who | How | What it may do |
+|---|---|---|
+| You | the owner token, this machine, your own tailnet (`--tailscale`), or Cloudflare Access (below) | everything |
+| A full agent link | `serve link --agent`, MCP `share_link role=agent`, the hub's Share › Agent: everything | everything, as you |
+| A devices-only agent link | `serve link --agent --devices [--phone NAME]`, `share_link role=agent-devices`, Share › Agent: devices | the device and app tools; no builds, lldb, sharing, host settings or host files; optionally one device (and its paired watch) |
+| An MCP client that signs in | OAuth (below): you approve it in the hub | devices only or everything, as you pick |
+
+A devices-only session sees only its tools; a path it passes must be one it uploaded (`file_upload_url`) or a tool
+wrote for it, and its download links cover only those and its devices' own folders. Agent links last at most 30 days,
+show in the hub's Share with their name, and are revoked there; revoking one ends its sessions at once. Give a full
+link only to an agent you would let run commands as you. The token goes in `Authorization: Bearer`; the browser's
+cookie is not taken, and a request from a web page on another site is refused.
+
+**OAuth (claude.ai, Claude's apps, ChatGPT, any client that signs in).** Add `https://<your address>/mcp` as a custom
+connector. `/mcp` points the client to this server's OAuth endpoints (MCP authorization: protected-resource and
+authorization-server metadata, dynamic client registration, PKCE); the client opens the hub's **Connect** page in
+your browser, which shows the client and where it returns to, and you pick devices only (optionally one device) or
+everything and how long (1 day to 30 days), then Allow or Deny. A browser that isn't yours signs in with the owner
+token first. The access token is an agent link like the others (no refresh token: when it expires the client asks
+again). The address must be reachable by the client's servers: for claude.ai or ChatGPT that is a public one
+(`--funnel`, `--cloudflared`).
+
+**Files.** A tool's answer gets a download link for each file it names (`sim_record_video`'s MP4, `sim_screenshot`'s
+PNG, `profile_stop`'s profile, `sim_diagnose`'s archive, an `.xcresult` as `.tar.gz`): `curl -fsSLO <url>`, for an hour
+while the session lives. Over HTTP `sim_screenshot` and `sim_record_video` don't need `path` (the file goes to the
+scratch folder). The other way, `file_upload_url {name}` (HTTP only) answers a one-time upload URL and the path the file
+will have: `curl -T MyApp.ipa '<url>'`, then pass the path to `app_install`, `sim_addmedia`, `sim_documents`,
+`xctest_run`... The link itself is the key, so it needs no header; keep it to yourself. Uploads and outputs are
+removed after a day.
+
+**Sessions.** Answers come as SSE with event ids: a client that lost its connection (a tunnel's hiccup in the middle of
+a 10-minute test run) asks again with `GET /mcp` and `Last-Event-ID` and gets the rest, for 10 minutes after the call
+ended. A session ends on `DELETE`, when its token is revoked or expires, after 5 minutes without a request while it
+holds no pool device and runs no call (clients that never say goodbye), and after 30 minutes in any case.
+
+**Audit.** Every call over HTTP (who, which tool and device, ok or the error, how long; never the arguments) and every
+session's start and end go to `~/.local/state/x86sim/mcp-audit.log`; the hub's Share shows the agents connected and
+their recent calls.
+
+**Without Tailscale or a tunnel.** `x86sim-mcp` speaks stdio, so SSH carries it too:
+`claude mcp add x86sim -- ssh you@host /path/to/x86sim-*.AppImage mcp`.
+
 | Group | Tools |
 |---|---|
 | Devices | `phones_list` (`sim_status` is the same), `sim_devices`, `sim_add_device`, `sim_delete`, `sim_start`, `sim_stop`, `sim_restart`, `sim_limits` (host limits and a device's caps, docs/LIMITS.md), `runtime_delete`, `aot_status` |

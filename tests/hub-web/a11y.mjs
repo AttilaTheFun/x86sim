@@ -355,8 +355,26 @@ ok((await tree()).some((n) => /install\.sh/.test(n.desc + " " + n.name)), "aot: 
 // dialogs and menus (owner, 1280)
 await go("/#/", "document.body.innerText.includes('Add device')");
 await dialogCheck("dialog-add-device", "[...document.querySelectorAll('main button')].find(b => b.textContent.includes('Add device'))");
+// an agent link in the list (its kind and name read out)
+await fetch(`${base}/api/links`, { method: "POST", headers: { "X-X86sim": "1", "Content-Type": "application/json" }, body: JSON.stringify({ role: "agent-devices", ttl_s: 600, label: "a11y" }) });
 await go("/#/", "document.body.innerText.includes('Share')");
 await dialogCheck("dialog-share", "[...document.querySelectorAll('header button')].find(b => b.textContent.includes('Share'))");
+// an MCP client's sign-in waiting for the owner: the consent page (core share/mcphttp/oauth.rs)
+{
+  const reg = await (await fetch(`${base}/oauth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ redirect_uris: ["https://client.example/cb"], client_name: "A11y client" }) })).json();
+  const q = new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: "https://client.example/cb", code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", code_challenge_method: "S256", state: "s", scope: "mcp:devices" });
+  const r = await fetch(`${base}/oauth/authorize?${q}`, { redirect: "manual" });
+  const to = r.headers.get("location") || "";
+  ok(to.startsWith("/#/oauth/"), "oauth: authorize sends the browser to the hub's consent page", to);
+  for (const [th, w, h] of [["light", 1280, 860], ["dark", 1280, 860], ["light", 390, 844]]) {
+    await theme(th);
+    await vp(w, h);
+    await go(to, "document.body.innerText.includes('Allow A11y client')");
+    await checkState(`${th}-${w}-oauth`, { title: "Connect an agent", reflow: w < 500, narrow: w < 1024 });
+  }
+  await theme("light");
+  await vp(1280, 860);
+}
 if (!only || only.some((p) => "menu-device".startsWith(p) || p.startsWith("menu"))) {
   await go("/#/", "document.body.innerText.includes('f-iphone')");
   const opener = "document.querySelector('[data-device=\"device-a64-f-iphone\"] button[aria-haspopup]')";

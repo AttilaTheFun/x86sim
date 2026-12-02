@@ -111,6 +111,19 @@ fn check_name(pool: &str) -> Result<()> {
     Ok(())
 }
 
+/// How many pool devices the process `pid` holds now (every pool; an MCP session's process: share/mcphttp)
+pub fn leases_held_by(pid: u32) -> usize {
+    let start = proc_start(pid);
+    std::fs::read_dir(dir())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .filter_map(|e| std::fs::read(e.path()).ok().and_then(|b| serde_json::from_slice::<State>(&b).ok()))
+        .map(|st| st.members.values().filter_map(|m| m.lease.as_ref()).filter(|l| l.holder_pid == Some(pid) && (l.holder_start.is_none() || l.holder_start == start)).count())
+        .sum()
+}
+
 /// Start time of a process (clock ticks since boot), None if it is gone
 pub fn proc_start(pid: u32) -> Option<u64> {
     let s = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
