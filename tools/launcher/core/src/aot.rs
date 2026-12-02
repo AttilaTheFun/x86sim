@@ -1949,18 +1949,29 @@ fn free_test_prefix(prefix: &Path, grace: std::time::Duration) -> Result<Option<
     )))
 }
 
-/// Waits until the first builder's container is up (.init.pid names a running darlingserver of the prefix), the
-/// builder exits, or `max` passes; the other builders then join that container instead of racing its start.
+/// Waits until the first builder's container is up (.init.pid names a running darlingserver of the prefix and its
+/// launchd has made var/run/shellspawn.sock), the builder exits, or `max` passes; the other builders then join that
+/// container instead of racing its start. A builder that joined before shellspawn.sock existed ("Error connecting to
+/// shellspawn") exited at once: on a rootless prefix all but the first builder did, and the image was assembled
+/// without the ~1000 chunks they held (UIKitCore, libobjc, Foundation...).
 fn wait_test_prefix_up(prefix: &Path, first: &mut Child, max: std::time::Duration) {
     let t0 = std::time::Instant::now();
     std::thread::sleep(std::time::Duration::from_millis(200));
     while t0.elapsed() < max {
-        if init_pid(prefix).is_some_and(|ip| prefix_servers(prefix).contains(&ip)) || !matches!(first.try_wait(), Ok(None)) {
+        let up = init_pid(prefix).is_some_and(|ip| prefix_servers(prefix).contains(&ip)) && shellspawn_up(prefix);
+        if up || !matches!(first.try_wait(), Ok(None)) {
             return;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
     eprintln!("x86sim-aot: the first builder's container of {} was not up after {} s: starting the others anyway", prefix.display(), max.as_secs());
+}
+
+/// whether the prefix's running container has made its shellspawn.sock: one at least as new as its .init.pid (a socket
+/// an earlier container left stays on disk)
+fn shellspawn_up(prefix: &Path) -> bool {
+    let mtime = |n: &str| std::fs::metadata(prefix.join(n)).and_then(|m| m.modified()).ok();
+    matches!((mtime("var/run/shellspawn.sock"), mtime(".init.pid")), (Some(s), Some(i)) if s >= i)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
