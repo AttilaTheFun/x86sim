@@ -146,8 +146,8 @@ it and check the result.
 claude mcp add x86sim -- /path/to/x86sim-*.AppImage mcp
 ```
 
-An agent on another machine reaches the same tools over HTTP through `x86sim serve` (Tailscale, cloudflared) with an
-agent link: [MCP over HTTP](docs/AGENT-TOOLS.md#from-another-machine-mcp-over-http).
+An agent on another machine reaches the same tools over HTTP through `x86sim serve` (Tailscale, cloudflared), with an
+agent link or by signing in with OAuth (claude.ai, ChatGPT): [MCP over HTTP](docs/AGENT-TOOLS.md#from-another-machine-mcp-over-http).
 
 Agents that work from a shell can use the skill file in [skills/x86sim/SKILL.md](skills/x86sim/SKILL.md). See
 [x86Sim for AI agents](docs/AGENT-TOOLS.md).

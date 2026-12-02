@@ -365,4 +365,6 @@ end; it stops at the first failing step (an expect's FAIL too) unless `stop_on_e
 
 An agent on another machine uses the same tools over HTTP: `x86sim serve --bg --tailscale`, then `x86sim serve link
 --agent --ttl 1d` prints the `/mcp` URL and a token (`claude mcp add --transport http x86sim <url> --header
-"Authorization: Bearer <token>"`). Such a link acts on this machine as its user: make one only when the user asks.
+"Authorization: Bearer <token>"`). Such a link acts on this machine as its user: make one only when the user asks, and
+prefer `--agent --devices [--phone NAME]` (device tools only). Over HTTP, files a tool writes come with download links
+and `file_upload_url` sends files the other way. Calls run in parallel (same device: in turn) and can be cancelled.

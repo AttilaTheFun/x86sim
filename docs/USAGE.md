@@ -235,6 +235,8 @@ x86sim serve --listen 0.0.0.0:7380  # the LAN, plain HTTP
 x86sim serve status | stop | stop cloudflared
 x86sim serve link --phone work --ttl 2h          # a view-only link; --control to drive
 x86sim serve link --agent --ttl 1d               # MCP at <address>/mcp for an AI agent elsewhere (AGENT-TOOLS.md)
+x86sim serve link --agent --devices --phone qa   # the same, the device tools only, one device
+x86sim serve rotate                              # new main tokens (links stay)
 ```
 
 It listens on loopback unless told otherwise and has no TLS of its own: remote access goes through Tailscale or
@@ -245,8 +247,15 @@ or the button beside a device's screen) makes links, turns tunnels on and off an
 Apple Account and installing Darling work only in this machine's own browser, whatever token a request carries. Tailscale must be logged in, with Serve (and Funnel) enabled for the tailnet; `x86sim serve` shows
 the admin link when they are not.
 
+**Signing in without a token.** On your own tailnet (`--tailscale`, not Funnel) you are the owner by your Tailscale
+login: no token. Behind a named cloudflared tunnel you can put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/)
+(Google, GitHub, one-time PIN ...) and tell the server who you are: `x86sim serve --cloudflared --cf-tunnel NAME
+--cf-host phones.example.com --cf-access-team TEAM --cf-access-aud AUD --cf-access-email you@example.com`; it checks
+Access's signed token on each request against your team's keys. Either way a request a web page on another site makes
+from your browser is refused. Elsewhere, a page without a token asks for the owner token.
+
 AI agents on other machines get the MCP tools at `/mcp` of the same addresses, with the owner token or an agent link
-(`x86sim serve link --agent`) as `Authorization: Bearer`: see [MCP over HTTP](AGENT-TOOLS.md#from-another-machine-mcp-over-http).
+(`x86sim serve link --agent`) as `Authorization: Bearer`, or by signing in with OAuth (claude.ai, ChatGPT): see [MCP over HTTP](AGENT-TOOLS.md#from-another-machine-mcp-over-http).
 
 ## NixOS and containers
 
