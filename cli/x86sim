@@ -216,7 +216,8 @@ Apps (as xcrun simctl install/uninstall/launch)
                        connections) and mock answers, without a proxy (host/simnet, docs/protocols/NET.md)
   xcresulttool ARGS...  Apple's xcresulttool (as xcrun xcresulttool; from your Xcode.xip, run in a booted device: no Mac)
   spawn [--env K=V] [--timeout S] PROGRAM [args...]
-                       run a simulator binary in the device (as simctl spawn): its output, its exit status
+                       run a simulator binary in the device (as simctl spawn): its output, its exit status. PROGRAM:
+                       a file here, or the runtime's (a path in it, or a name in its PATH: spawn log stream)
   appinfo DEVICE BUNDLEID
                        the installed app's information as simctl prints it (bundle, containers, names, versions, type)
   install_app_data DEVICE PATH.xcappdata

@@ -602,7 +602,8 @@ def record(a):
 
 def cmd_spawn(a):
     """Inputs 2: x86sim spawn [--env K=V]... [--timeout S] PROGRAM [args...]: run a simulator binary inside the device
-    (as simctl spawn), print its output and exit with its status. The program is copied into the device's tmp."""
+    (as simctl spawn), print its output and exit with its status. A program file here is copied into the device's tmp;
+    otherwise PROGRAM is the runtime's (a path in its root, or a name in its PATH, e.g. `x86sim spawn log stream`)."""
     env, timeout = {}, 120
     while a and a[0].startswith("--"):
         if a[0] == "--env":
@@ -616,6 +617,19 @@ def cmd_spawn(a):
     for k, v in os.environ.items():   # as simctl: SIMCTL_CHILD_NAME=value -> NAME=value
         if k.startswith("SIMCTL_CHILD_"):
             env.setdefault(k[len("SIMCTL_CHILD_"):], v)
+    if not os.path.isfile(a[0]):
+        # as simctl spawn: the simulator's own program (`x86sim spawn log stream`: the runtime's log, which streams
+        # live from the phone's diagnosticd)
+        root = ""
+        with open(os.path.join(x86config.device(), "sim.env")) as f:
+            for ln in f:
+                if ln.startswith("SIMULATOR_ROOT="):
+                    root = ln.split("=", 1)[1].rstrip("\n")
+        path = runtime_program(root, a[0])
+        if not path:
+            die("x86sim spawn: no %s here or in the simulator" % a[0], 2)
+        st = run_in_device(path, a[1:], env, timeout, lambda b: (sys.stdout.write(b.decode(errors="replace")), sys.stdout.flush()))
+        sys.exit(1 if st is None else (st >> 8) & 0xff if st & 0x7f == 0 else 128 + (st & 0x7f))
     rid = uuid.uuid4().hex[:8]
     prog = os.path.join(DATA, "tmp", "x86sim-spawn-%s-%s" % (rid, os.path.basename(a[0])))
     shutil.copy(a[0], prog)
@@ -629,6 +643,16 @@ def cmd_spawn(a):
         except OSError:
             pass
     sys.exit(1 if st is None else (st >> 8) & 0xff if st & 0x7f == 0 else 128 + (st & 0x7f))
+
+
+def runtime_program(root, prog):
+    """simctl spawn's program in the simulator: a path in its root (the runtime, sim.env's SIMULATOR_ROOT, a Darling
+    /Volumes/SystemRoot path), or a name looked up in its PATH; the device path, None when there is none"""
+    if not root.startswith("/Volumes/SystemRoot/"):
+        return None
+    cands = [prog] if prog.startswith("/") else ["%s/%s" % (d, prog) for d in ("/usr/bin", "/bin", "/usr/sbin", "/sbin")]
+    found = [c for c in cands if "/../" not in c + "/" and os.path.isfile(root[len("/Volumes/SystemRoot"):] + c)]
+    return root + found[0] if found else None
 
 
 def run_in_device(path, args, env=None, timeout=120, out=None):

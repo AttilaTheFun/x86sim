@@ -18,6 +18,8 @@ Rows:
   7  darwinup: -n prints the arguments; an unknown platform: Apple's "Unable to find rootPaths" + NSPOSIXErrorDomain 2
   8  diagnose --no-archive --all-logs on the fake devices: the folder has each device's device.plist, sim.env and logs,
      the crash reports, x86Sim's host logs
+  9  spawn's program in the simulator (runtime_program): a name in the runtime's PATH (`spawn log stream`), a path in
+     the runtime's root, nothing for a missing one, a ".." path or a root outside Darling's view
 """
 import json, os, plistlib, shutil, subprocess, sys, tempfile, threading, time, unittest, uuid
 
@@ -66,6 +68,25 @@ sys.path.insert(0, LIBEXEC)
 
 
 class Format(unittest.TestCase):
+    def test_spawn_runtime_program(self):
+        import simctl
+        r = tempfile.mkdtemp(prefix="spawnrt-", dir=os.path.expanduser("~/scratch") if os.path.isdir(os.path.expanduser("~/scratch")) else None)
+        try:
+            for p in ("usr/bin/log", "bin/launchctl", "usr/libexec/testmanagerd"):
+                os.makedirs(os.path.dirname(os.path.join(r, p)), exist_ok=True)
+                open(os.path.join(r, p), "w").close()
+            root = "/Volumes/SystemRoot" + r
+            self.assertEqual(simctl.runtime_program(root, "log"), root + "/usr/bin/log")
+            self.assertEqual(simctl.runtime_program(root, "launchctl"), root + "/bin/launchctl")
+            self.assertEqual(simctl.runtime_program(root, "/usr/libexec/testmanagerd"), root + "/usr/libexec/testmanagerd")
+            self.assertIsNone(simctl.runtime_program(root, "testmanagerd"))      # (not in PATH)
+            self.assertIsNone(simctl.runtime_program(root, "nosuch"))
+            self.assertIsNone(simctl.runtime_program(root, "/usr/bin/../libexec/testmanagerd"))
+            self.assertIsNone(simctl.runtime_program(r, "log"))                  # (not a Darling path)
+            self.assertIsNone(simctl.runtime_program("", "log"))
+        finally:
+            shutil.rmtree(r, ignore_errors=True)
+
     def test_nsdesc_websheet(self):
         import simctl
         d = {"ApplicationType": "System", "Bundle": "file:///r/iOS%2027.2.simruntime/RuntimeRoot/Applications/WebSheet.app/",
