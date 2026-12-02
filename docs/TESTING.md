@@ -196,6 +196,37 @@ deliberate failure) and checks every result against Apple's simulator; `tests/ap
 `tests/xctest-parity` compares everything at once with Apple's own outputs, field by field: xcodebuild's console
 and exit status, the products, every view of the result bundle, CI formatters' output (README.md, INVENTORY.md).
 
+### Several devices at once (shards)
+
+x86Sim's own, not Xcode's (Xcode spreads a run over clones of one device: `--parallel-testing`, kept as Xcode does
+it). `--shards N` spreads one run over N devices that already run: the pool's (`x86sim pool up`, leased for the run and
+given back after it) or, with `--shard-on PHONE` (repeatable), running devices you name. No clone boots.
+
+```sh
+x86sim pool up 3
+x86sim test --xctestrun F.xctestrun --shards 3 --out ci/tests --junit junit.xml
+x86sim test --spm MyPackage --shard-on qa1 --shard-on qa2 --shard-recover 1 --shard-rerun-failed 2
+```
+
+- The tests are listed once (`--enumerate-tests` on the first device). Whole classes (`--shard-by class`, the
+  default; Swift Testing: top-level suites and free functions) or whole test targets (`--shard-by target`) are dealt
+  to the devices, the largest first, to even out the tests per device.
+- Each device runs its share as its own `x86sim test` (`--only-testing` of its classes, the run's other options as
+  given), all at once. Its console and results are in `<out>/shard-<k>/`.
+- A share whose device stopped, that gave no result, or that ran past `--shard-timeout` (default `--timeout` + 300 s)
+  is an infrastructure failure, not failed tests. With `--shard-recover N` it runs again, up to N times, on a fresh
+  device (the pool's next one; a named device is restarted). Each retry is printed as an infrastructure retry and
+  listed in `shards.json`. Without it, or when the retries run out, the share could not run: its tests are listed as
+  not run and the exit status is 1.
+- `--shard-rerun-failed N`: failed tests run again on their own, up to N times. A test that passes then is flaky: it
+  counts as passed in the merged result (`"flaky": true`, its first failure in `flaky_failures`) and is listed under
+  `flaky` in `shards.json`.
+- One merged result in `<out>`: `results.json` and `junit.xml` as a single run's, `--json`, `--junit` and
+  `--result-bundle` of it, and `shards.json` (the plan, devices, every attempt, infrastructure retries, tests not run,
+  reruns, flaky tests). Default `<out>`: `$X86SIM_SCRATCH/xctest/shards-<time>/`.
+- Exit status: 0 every test passed (flaky ones too), 1 a test failed or a share could not run, 2 nothing ran.
+- The plan, the retries and the merge are tested without a phone: `python3 tests/cli/test_xcshard.py`.
+
 ### Captures on failure
 
 `--capture-on-failure DIR` (x86Sim's own; nothing of it goes into the result bundle, `results.json` or the console

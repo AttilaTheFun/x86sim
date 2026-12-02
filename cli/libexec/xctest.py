@@ -110,6 +110,13 @@ Options:
                           for $X86SIM_TEST_START_SILENCE s (300) after its launch is ended at once
   --no-screen-recording   UI tests: no screen recording of each test (by default, as Xcode: a failed test keeps one,
                           attachments/<Class>.<test>/Screen_Recording.mp4)
+  --shards N | --shard-on PHONE [--shard-by class|target] [--shard-recover N] [--shard-rerun-failed N]
+                          x86Sim's own (xcshard.py): the run spread over N pool devices (or the running devices
+                          named), whole classes per device, run at once, one merged result (results.json, junit.xml,
+                          --result-bundle) and shards.json; --shard-recover: a share whose device died or hung runs
+                          again on a fresh device (an infrastructure retry, reported as one); --shard-rerun-failed:
+                          failed tests run again, those that pass are reported flaky. Exit 0 / 1 (a test failed or
+                          a share could not run) / 2 (nothing ran). `x86sim test --shards 1 --help` for the rest
   --capture-on-failure DIR
                           x86Sim's own (Xcode has none; nothing of it goes into the result bundle or results.json):
                           keep the device's last 12 s of screen while the tests run, and for each failed XCTest test
@@ -4821,6 +4828,9 @@ def main(argv):
     ORIG_ARGV = list(argv)
     if argv and argv[0] == "fetch-platform":
         return fetch_platform(argv[1:])
+    if any(x.split("=", 1)[0] in ("--shards", "--shard-on") for x in argv):
+        import xcshard   # one run spread over several running devices (x86Sim's own: xcshard.py)
+        return xcshard.main(argv)
     a = parse(argv)
     if os.environ.get("X86SIM_XCODEBUILD_PACKAGE") and not a.get("spm_project"):
         # (the stand-in's package built by Swift Build, its test bundles run: the package names the bundle's project)
