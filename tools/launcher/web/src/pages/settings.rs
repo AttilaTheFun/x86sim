@@ -254,14 +254,7 @@ pub fn AccountSection() -> Element {
         // the sign-in: a card of its own under the account's state
         // the sign-in's progress (code, choice, error) takes the form's place in the same card: it never moves
         if show_form || run.is_object() {
-            // its buttons in the title row (as Limits' Save), tied to the form by its id: no footer row of its own
             Section { title: if expired { "Sign in again" } else { "Sign in" },
-                actions: rsx! {
-                    if show_form { div { class: "flex flex-wrap items-center gap-2",
-                        if signed_in && !expired { button { class: "btn outline sm", r#type: "button", disabled: pw().is_empty() || apple_id.trim().is_empty(), onclick: move |_| l2(true), "Sign in xtool only" } }
-                        button { class: "btn sm", r#type: "submit", form: "acct-form", disabled: pw().is_empty() || apple_id.trim().is_empty(), Icon { name: "log-in" } if expired { "Sign in again" } else { "Sign in" } }
-                    } }
-                },
             if run.is_object() {
                 Row { icon: "log-in", title: "Signing in", detail: run["last"].as_str().unwrap_or("Contacting Apple…").to_string(),
                     trailing: (if !run["done"].is_null() { rsx! { button { class: "btn outline xs", r#type: "button", "aria-label": "Close the sign-in", onclick: move |_| post("dismiss", json!({})), "Close" } } } else { rsx! {} }),
@@ -310,6 +303,11 @@ pub fn AccountSection() -> Element {
                     FormRow { label: "Renew on its own", for_id: "acct-renew",
                         tip: if keyring { "Keeps the password in the Secret Service keyring and signs in again when Apple ends the session (about daily) · Off: the password is never stored" } else { "Needs the Secret Service keyring (the password never goes to a file)" },
                         Switch { id: "acct-renew", checked: renew_on, disabled: !keyring, onchange: move |b| remember.set(Some(b)) }
+                    }
+                    // its buttons after the fields, where Enter and Tab lead
+                    div { class: "flex flex-wrap items-center justify-end gap-2 px-4 py-3",
+                        if signed_in && !expired { button { class: "btn outline sm", r#type: "button", disabled: pw().is_empty() || apple_id.trim().is_empty(), onclick: move |_| l2(true), "Sign in xtool only" } }
+                        button { class: "btn sm", r#type: "submit", disabled: pw().is_empty() || apple_id.trim().is_empty(), Icon { name: "log-in" } if expired { "Sign in again" } else { "Sign in" } }
                     }
                 } }
             }
