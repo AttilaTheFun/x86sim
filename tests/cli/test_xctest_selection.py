@@ -678,6 +678,7 @@ class UIActivities(unittest.TestCase):
                 os.rename(files[os.path.splitext(os.path.basename(a["path"]))[0]], a["path"])
             w = xcresult.Writer.__new__(xcresult.Writer)
             w.st, w.project, w.issues = xcresult.Store(os.path.join(d, "b.xcresult")), "P", []
+            w.s = {}   # (the run's summary: what the screen recording's info reads, the platform)
             objs = []
             put = w.st.obj
             w.st.obj = lambda o: objs.append(o) or put(o)
