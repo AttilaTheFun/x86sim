@@ -147,6 +147,14 @@ into its own slot. The hub runs the same update by itself (while a page of it is
 change and every 30 min (Pre-translate > Options > Automatic, or `X86SIM_NO_AUTO_AOT=1`, turns that off: runs
 then start only from Start / Update).
 
+The launcher names images and chunks itself (core `key.rs`), so it must key them as the installed translator looks them
+up. libarm64jit says how in its `x86sim_a64_key_scheme` symbol (2: codegen, flags, placement and host CPU features;
+a library from before that symbol counts as 2 when it has `Jit::HostFeatures`, else 1), which `key.rs` reads from the
+installed file without running it. When it differs from `KEY_SCHEME`, no process can use any image: `x86sim-aot status`
+says so instead of "current" (exit 2, `translator_mismatch` in `--json`), `update` / `build` refuse, `boot-a64.sh` warns
+at once (`x86sim-aot translator`), and `x86sim check` and the hub's Pre-translate page show it. Bump both together with
+every change to what a key holds.
+
 ## Booting: boot-a64.sh, simhost and launchd_sim
 
 `cli/libexec/arm64/boot-a64.sh` boots one device (`A64_DEVICE`, default `var/device-a64`; its iOS version is

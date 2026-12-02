@@ -33,6 +33,8 @@ pub fn Pretranslate() -> Element {
     let (total, need, upd) = (n("total"), n("stale") + n("missing"), n("up_to_date"));
     let present = s.as_ref().is_some_and(|s| s["image_present"] == true);
     let current = s.as_ref().is_some_and(|s| s["image_current"] == true);
+    // the installed translator can't use the image x86sim-aot names (key.rs translator_mismatch): nothing to run here
+    let mismatch = v["translator_mismatch"].as_str().map(String::from);
     let building = v["building"] == true;
     let auto = v["auto"] == true;
     let paused = v["paused"] == true;
@@ -41,6 +43,8 @@ pub fn Pretranslate() -> Element {
     let (done, ptotal) = (p["chunks_done"].as_u64().unwrap_or(0), p["chunks_total"].as_u64().unwrap_or(0));
     let (head, line, tone) = if building {
         ("Pre-translating", if ptotal > 0 { format!("{done} of {ptotal} parts done") } else { "Getting ready…".into() }, "text-blue-600 dark:text-blue-500")
+    } else if mismatch.is_some() {
+        ("Translator outdated", "Not in use".into(), "text-red-600 dark:text-red-500")
     } else if s.is_some() && total == 0 {
         ("Nothing to translate yet", "Start a device first".into(), "text-zinc-600 dark:text-zinc-400")
     } else if s.is_some() && current && need == 0 {
@@ -64,7 +68,9 @@ pub fn Pretranslate() -> Element {
     };
     let empty = s.is_some() && total == 0;
     let resumable = pstate == "cancelled" || pstate == "error";
-    let (label, icon, tip) = if empty {
+    let (label, icon, tip) = if mismatch.is_some() {
+        ("Start", "zap", "Reinstall the translator first")
+    } else if empty {
         ("Start", "zap", "Nothing to translate yet")
     } else if resumable && need > 0 {
         ("Continue", "play", "Pick up where the last run stopped")
@@ -77,7 +83,7 @@ pub fn Pretranslate() -> Element {
     } else {
         ("Start", "zap", "Translate now")
     };
-    let can = !empty && (need > 0 || (s.is_some() && !current));
+    let can = mismatch.is_none() && !empty && (need > 0 || (s.is_some() && !current));
     let several = versions.iter().map(|x| x["platform"].as_str().unwrap_or("")).collect::<std::collections::HashSet<_>>().len() > 1;
     let vitems: Vec<PickItem> = versions.iter().map(|x| PickItem { value: x["root"].as_str().unwrap_or("").into(), label: x["label"].as_str().unwrap_or("").into(), group: if several { platform(x["platform"].as_str().unwrap_or("")).into() } else { String::new() }, ..Default::default() }).collect();
     let root = v["root"].as_str().unwrap_or("").to_string();
@@ -115,7 +121,9 @@ pub fn Pretranslate() -> Element {
                     div { class: "grid size-8 place-items-center rounded-lg border bg-zinc-100 dark:bg-zinc-800", Icon { name: "zap", class: "size-4 {tone}" } }
                     div { class: "min-w-0 flex-1", role: "status",
                         h2 { id: "aot-head", class: "text-sm font-semibold", "{head}" }
-                        if !line.is_empty() { div { class: "text-xs text-zinc-600 dark:text-zinc-400", "{line}" } }
+                        if let Some(m) = mismatch.clone() {
+                            Tip { text: m, class: "text-xs text-zinc-600 dark:text-zinc-400", "{line}" }
+                        } else if !line.is_empty() { div { class: "text-xs text-zinc-600 dark:text-zinc-400", "{line}" } }
                     }
                     if v["checking"] == true { Busy { text: "Checking…" } } else { Tip { text: "Look at what changed", button { class: "btn outline", r#type: "button", onclick: move |_| post("refresh", json!({})), Icon { name: "refresh-cw" } "Check again" } } }
                     if building {
@@ -123,7 +131,7 @@ pub fn Pretranslate() -> Element {
                             button { class: "btn outline", r#type: "button", "aria-label": "Cancel pre-translating", onclick: move |_| post("cancel", json!({})), Icon { name: "x" } "Cancel" }
                         }
                     } else {
-                        Tip { text: "Translate every part again, from scratch", button { class: "btn outline", r#type: "button", "aria-expanded": "{confirm()}", disabled: empty, onclick: move |_| confirm.set(true), "Redo all" } }
+                        Tip { text: "Translate every part again, from scratch", button { class: "btn outline", r#type: "button", "aria-expanded": "{confirm()}", disabled: empty || mismatch.is_some(), onclick: move |_| confirm.set(true), "Redo all" } }
                         Tip { text: tip, button { class: "btn", r#type: "button", disabled: !can, onclick: move |_| post("start", json!({"full": false})), Icon { name: icon } "{label}" } }
                     }
                 }

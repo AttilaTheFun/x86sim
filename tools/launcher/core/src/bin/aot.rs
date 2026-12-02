@@ -1,6 +1,9 @@
 //! x86sim-aot: the chunked AOT image, feature toggles and sim control from the command line.
 //!
-//!   x86sim-aot [--jc DIR] status [--json] [--all]       per-chunk state: up to date / stale (why) / missing
+//!   x86sim-aot [--jc DIR] status [--json] [--all]       per-chunk state: up to date / stale (why) / missing; exit 2
+//!                                                        when the installed translator can't use the image
+//!   x86sim-aot translator [--json]                      can the installed translator use the images x86sim-aot names
+//!                                                        (one line; exit 2 when not; boot-a64.sh logs it)
 //!   x86sim-aot [--jc DIR] update [--workers N]          rebuild only stale and missing chunks, then assemble
 //!   x86sim-aot [--jc DIR] build [--full] [--workers N] [--only NAME]
 //!   x86sim-aot [--jc DIR] measure [--workers N]         every chunk of the scope, unlimited, sizes only
@@ -77,10 +80,31 @@ fn run() -> Result<()> {
             let st = aot::plan(&p, &cfg)?.status(&p);
             if json {
                 println!("{}", serde_json::to_string_pretty(&st)?);
+                if st.translator_mismatch.is_some() {
+                    std::process::exit(2);
+                }
                 return Ok(());
             }
             println!("translator codegen {:#x} (from {:?})", st.codegen, st.codegen_source);
-            println!("image {} ({})", st.image, if st.image_current { "current" } else if st.image_present { "present, not current" } else { "missing" });
+            if let Some(why) = &st.translator_mismatch {
+                println!("translator mismatch: {why}");
+            }
+            if let Some(why) = &st.translator_behind {
+                println!("translator note: {why}");
+            }
+            println!(
+                "image {} ({})",
+                st.image,
+                if st.image_current {
+                    "current"
+                } else if st.translator_mismatch.is_some() {
+                    if st.image_present { "present, not usable by the installed translator" } else { "missing" }
+                } else if st.image_present {
+                    "present, not current"
+                } else {
+                    "missing"
+                }
+            );
             if st.image_mb > 0 {
                 println!(
                     "image code {} MB: {} MB of each process's code cache left for its own code{}",
@@ -108,6 +132,9 @@ fn run() -> Result<()> {
             }
             for c in st.chunks.iter().filter(|c| all || c.state != "up-to-date") {
                 println!("  {:10} {:6.1} MB  {}{}", c.state, c.slot_mb, c.name, if c.reasons.is_empty() { String::new() } else { format!("  [{}]", c.reasons.join("; ")) });
+            }
+            if st.translator_mismatch.is_some() {
+                std::process::exit(2);
             }
         }
         "build" | "update" | "measure" => {
@@ -254,6 +281,33 @@ fn run() -> Result<()> {
                     println!("preset {name} (restart the sim to apply)");
                 }
                 _ => bail!("features list|get|set|preset"),
+            }
+        }
+        "translator" => {
+            // cheap (the library's symbol table only, no plan): boot-a64.sh logs this line before the phone starts
+            let (f, why, behind) = (x86sim_core::key::translator_facts(), x86sim_core::key::translator_mismatch(), x86sim_core::key::translator_behind_source());
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "path": x86sim_core::key::translator(),
+                        "codegen": f.codegen,
+                        "key_scheme": f.key_scheme,
+                        "expected_key_scheme": x86sim_core::key::KEY_SCHEME,
+                        "usable": why.is_none(),
+                        "mismatch": why,
+                        "behind": behind,
+                    }))?
+                );
+            } else if let Some(w) = &why {
+                println!("translator mismatch: {w}");
+            } else if f.key_scheme.is_none() {
+                println!("translator: {} not readable", x86sim_core::key::translator().display());
+            } else {
+                println!("translator ok (codegen {:#x}, cache key kind {}){}", f.codegen.unwrap_or(0), f.key_scheme.unwrap_or(0), behind.map(|b| format!("; note: {b}")).unwrap_or_default());
+            }
+            if why.is_some() {
+                std::process::exit(2);
             }
         }
         "check" => {

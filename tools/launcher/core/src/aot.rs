@@ -362,6 +362,16 @@ pub struct Status {
     /// the installed translator's codegen version (and where it was read): keys and the image name follow it
     pub codegen: u64,
     pub codegen_source: key::CodegenSource,
+    /// what the installed translator puts in a cache key (key::TranslatorFacts; None: not readable) and what this
+    /// program's image and chunk names hold (key::KEY_SCHEME)
+    pub translator_key_scheme: Option<u64>,
+    pub key_scheme: u64,
+    /// the installed translator can't use the image this program names (image_current is false then): why, with the fix
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translator_mismatch: Option<String>,
+    /// the installed translator is older than the checkout's source (a note: it still uses its own images)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translator_behind: Option<String>,
     /// MB of code in the image on disk (0: none) and what that leaves each process's code cache for its own code;
     /// room_low: under FULL_LIVE_ROOM_MB (busy apps continue in the overflow region; a full build trims the image)
     pub image_mb: u64,
@@ -808,6 +818,10 @@ impl Plan {
             hot_blocks: self.hot.total,
             codegen: key::codegen_info().0,
             codegen_source: key::codegen_info().1,
+            translator_key_scheme: key::translator_facts().key_scheme,
+            key_scheme: key::KEY_SCHEME,
+            translator_mismatch: key::translator_mismatch(),
+            translator_behind: key::translator_behind_source(),
             image_mb: 0,
             process_room_mb: 0,
             room_low: false,
@@ -852,7 +866,11 @@ impl Plan {
         // AOT cache 1: and no chunk was built after the image (an update that failed after building some chunks left
         // the image without them while the count still matched: "up to date", so they never reached it)
         let recs = self.built_records(&m);
+        // and only if the installed translator keys images as this program names them: a translator from before the host
+        // CPU features went into the key (a663a2dd) never found the image every app install re-keyed, while this said
+        // "current" (2026-12-01: no process of any phone booted from main mapped an image)
         st.image_current = st.image_present
+            && st.translator_mismatch.is_none()
             && st.stale == 0
             && st.missing == 0
             && m.image.as_ref().is_some_and(|i| i.file == self.image_name && i.chunks == recs.len() && recs.iter().all(|r| r.built_at <= i.built_at));
@@ -1017,6 +1035,10 @@ fn write_entries(path: &Path, c: &PlanChunk, statics: &[u64]) -> Result<()> {
 /// (a fresh pool): every update adds constants, so a long-lived image eventually fills it, and the launcher's
 /// automatic update then failed for good ("the constant pool is nearly full: run a full rebuild").
 pub fn build(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn FnMut(&Progress)) -> Result<Progress> {
+    // an image the installed translator can't look up is no use to any phone: say why instead of building it
+    if let Some(why) = key::translator_mismatch() {
+        bail!("{why}");
+    }
     let _lock = Lock::acquire(&jc_lock_path(p), "the AOT cache")?;
     let r = build_locked(p, cfg, opts, on_progress)?;
     // AOT cache 1: every finished update collects what no image, placement or phone uses any more (appcache.rs)

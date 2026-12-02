@@ -164,8 +164,9 @@ impl Aot {
         let done = self.auto_result.lock().unwrap().take();
         if let Some((rt, st)) = done {
             self.auto_checking = false;
-            // no image yet, a stale one, or translated parts not yet put together
-            if st.is_some_and(|s| s.total > 0 && (!s.image_current || s.stale + s.missing > 0)) {
+            // no image yet, a stale one, or translated parts not yet put together (not while the installed translator
+            // can't use any image: the run would only fail, every 30 min; the page says why)
+            if st.is_some_and(|s| s.total > 0 && s.translator_mismatch.is_none() && (!s.image_current || s.stale + s.missing > 0)) {
                 self.select(rt, None);
                 self.start_build(false);
                 return;
@@ -336,6 +337,9 @@ impl Aot {
             "auto": !self.auto_off,
             "paused": self.auto_paused,
             "built": self.manifest_exists(),
+            // the installed translator can't use any image x86sim-aot names (key.rs; its symbols, cached by the file's
+            // stamp: a reinstall shows without a re-check, and it shows when no version could be planned too)
+            "translator_mismatch": crate::key::translator_mismatch(),
         })
     }
 }

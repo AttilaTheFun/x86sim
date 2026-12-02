@@ -1277,6 +1277,12 @@ fi
 # X86SIM_AOT_AUTOUPDATE=1 does that for a partly stale one too (=0: never).
 AOTBIN=$X/tools/launcher/target/release/x86sim-aot
 if [ -x "$AOTBIN" ]; then
+	# The installed translator must key its cache as x86sim-aot names the image (core key.rs KEY_SCHEME): one from
+	# before the host CPU features went into the key left every process of every phone without an image (all code
+	# translated live) while `x86sim-aot status` said "current". Said here, at once (the symbol table only, ~10 ms);
+	# the status 90 s in, x86sim check and the hub's Pre-translate page say it too.
+	TL_RC=0; TL_LINE=$("$AOTBIN" translator 2>/dev/null) || TL_RC=$?
+	[ "$TL_RC" = 2 ] && echo "boot-a64: NO AOT IMAGE for this phone's processes: ${TL_LINE#translator mismatch: }" >&2
 	# Launch 1: and only once the phone is idle (its scope used under half a core over 5 s; at most 5 min more): the
 	# check reads the image, its index and every training profile (~7 CPU s, ~10 s, GBs of IO, ~0.6 GB RSS) and landed in
 	# the middle of any app opened ~1.5 min after boot.
