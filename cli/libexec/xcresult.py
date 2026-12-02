@@ -1542,9 +1542,11 @@ class Writer:
             if files:
                 outer, inner = self.diag_dirs(t)
                 sched = self.scheduling_log(t)
+                inners = [(inner, ("dir", self.st.directory(files)))]
+                if t.get("driven") and len(t.get("workers") or []) > 1:
+                    inners = self.worker_diagnostics(t, inner)
                 ents.append((outer, ("dir", self.st.directory(
-                    [(inner, ("dir", self.st.directory(files)))] +
-                    ([("scheduling.log", ("file", self.st.put(sched.encode())))] if sched else [])))))
+                    inners + ([("scheduling.log", ("file", self.st.put(sched.encode())))] if sched else [])))))
         # a test action whose build failed (Xcode 27.2): per target it would have run, <Target>-<UUID>-Configuration-
         # Test Scheme Action-Iteration-1/scheduling.log saying the run was cancelled; no simctl diagnostics
         for name in self.s.get("cancelled_targets") or []:
@@ -1647,6 +1649,26 @@ class Writer:
         out.append("%s: Finished executing tests (cancelled: No)" % ts(float(t.get("started") or self.t0) +
                                                                        float(t.get("duration") or 0)))
         return "\n".join(out) + "\n"
+
+    def worker_diagnostics(self, t, inner):
+        """Parallel workers' diagnostics folders (<Target>-<UUID>, one per worker, Xcode 27.2): each its session log
+        and its output; a worker Xcode cancelled while it bootstrapped (no tests) has xcodebuild's note as its output"""
+        out = []
+        tests = t.get("tests") or []
+        for k, w in enumerate(t["workers"]):
+            name = inner if k == 0 else "%s-%s" % (t["name"], uid("diag-run", self.s.get("out"), t["name"],
+                                                                  t.get("configuration"), "worker", k))
+            files = []
+            if w.get("session_log") and os.path.isfile(w["session_log"]):
+                oid, _ = self.st.file(w["session_log"])
+                files.append((self.session_name(dict(t, started=w.get("started") or t.get("started"))), ("file", oid)))
+            ran = [i for i in w.get("tests") or [] if i < len(tests)]
+            text = (self.output_of(w.get("log"), w.get("rewrites") or {}) if ran or k == 0 else
+                    "\n\n*** If you believe this error represents a bug, please attach the result bundle at %s\n\n"
+                    % self.final)
+            files.append(("StandardOutputAndStandardError.txt", ("file", self.st.put(text.encode()))))
+            out.append((name, ("dir", self.st.directory(files))))
+        return out
 
     def driven_schedule(self, t, ts):
         """scheduling.log of parallel workers the IDE drives (x86sim test's run_driven(): host/ideagent's queue log,
