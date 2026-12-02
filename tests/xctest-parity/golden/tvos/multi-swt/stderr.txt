@@ -3,11 +3,11 @@
 <DATE> xcodebuild[<PID>:<TID>] [MT] IDETestOperationsObserverDebug: <T> sec, +<T> sec -- start
 <DATE> xcodebuild[<PID>:<TID>] [MT] IDETestOperationsObserverDebug: <T> sec, +<T> sec -- end
 Failing tests:
+	Second.check()
+	Values.structure()
+	Values.optional()
 	Values.array()
 	Values.dictionary()
-	Values.optional()
-	Values.structure()
-	Second.check()
 	positive(x:)
 	DeltaXCTests.testExpectFailureNone()
 	Known.partly()

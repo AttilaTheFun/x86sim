@@ -69,6 +69,9 @@ VAR_KEYS = {
     # an attachment's byte size: its content is compared on its own (text masked, else its hash), and a text one's size
     # moves with the widths of the process ids and addresses in it
     "payloadSize",
+    # a call stack frame's address in its process (failureSummaries' sourceCodeContext.callStack, in decimal): where
+    # the image was loaded, which moves with each process's layout (Apple's two runs agree only when the slide did)
+    "addressString",
 }
 
 
