@@ -222,5 +222,42 @@ class Race(Base):
             self.assertEqual(len(claims), 1)
 
 
+class Scan(unittest.TestCase):
+    """running_devices on a fake /proc: a phone is a darlingserver that hosts launchd_sim"""
+
+    def setUp(self):
+        base = os.path.join(os.path.expanduser("~"), "scratch")
+        os.makedirs(base, exist_ok=True)
+        self.proc = tempfile.mkdtemp(prefix="limits-proc-", dir=base)
+
+    def tearDown(self):
+        shutil.rmtree(self.proc, ignore_errors=True)
+
+    def p(self, pid, ppid, comm, env=None):
+        d = os.path.join(self.proc, str(pid))
+        os.makedirs(d)
+        with open(os.path.join(d, "comm"), "w") as f:
+            f.write(comm + "\n")
+        with open(os.path.join(d, "stat"), "w") as f:
+            f.write("%d (%s) S %d 0 0\n" % (pid, comm, ppid))
+        with open(os.path.join(d, "environ"), "wb") as f:
+            f.write(b"".join(("%s=%s\0" % kv).encode() for kv in (env or {}).items()))
+
+    def test_only_phones_count(self):
+        os.environ.pop("X86SIM_LIMITS_SCAN", None)
+        # a phone: darlingserver -> launchd -> launchd_sim
+        self.p(10, 1, "darlingserver", {"X86SIM_DEVICE": "/v/device-a64-phone"})
+        self.p(11, 10, "launchd")
+        self.p(12, 11, "launchd_sim")
+        # a private prefix started from a device's shell: names the device, hosts no launchd_sim (not a phone)
+        self.p(20, 1, "darlingserver", {"X86SIM_DEVICE": "/v/device-a64"})
+        self.p(21, 20, "launchd")
+        self.p(22, 21, "shellspawn")
+        # an AOT builder prefix: names no device
+        self.p(30, 1, "darlingserver")
+        self.p(31, 30, "launchd_sim")
+        self.assertEqual(limits.running_devices(self.proc), {os.path.realpath("/v/device-a64-phone"): 10})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

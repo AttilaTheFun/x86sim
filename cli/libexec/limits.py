@@ -120,9 +120,9 @@ def proc_start(pid):
     return int(rest[19])
 
 
-def _environ(pid):
+def _environ(pid, proc="/proc"):
     try:
-        with open("/proc/%d/environ" % pid, "rb") as f:
+        with open(os.path.join(proc, str(pid), "environ"), "rb") as f:
             raw = f.read()
     except OSError:
         return {}
@@ -137,23 +137,44 @@ def is_watch(device):
         return False
 
 
-def running_devices():
-    """{real device path: darlingserver pid} of every running device on this host (any checkout)"""
+def running_devices(proc="/proc"):
+    """{real device path: darlingserver pid} of every running device on this host (any checkout).
+
+    A device runs when its darlingserver hosts the runtime's launchd_sim, the rule the hub uses: a darlingserver
+    that only names a device in its environment (an AOT builder's or another private prefix started from a device's
+    shell inherits X86SIM_DEVICE) is not a phone. A phone still booting, before launchd_sim, is counted by its claim."""
     out = {}
     if os.environ.get("X86SIM_LIMITS_SCAN", "1") == "0":   # tests: claims only
         return out
-    for e in os.listdir("/proc"):
+    comm, children = {}, {}
+    for e in os.listdir(proc):
         if not e.isdigit():
             continue
         try:
-            with open("/proc/%s/comm" % e) as f:
-                if f.read().strip() != "darlingserver":
-                    continue
-        except OSError:
+            with open(os.path.join(proc, e, "comm")) as f:
+                c = f.read().strip()
+            with open(os.path.join(proc, e, "stat")) as f:
+                ppid = int(f.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
             continue
-        dev = _environ(int(e)).get("X86SIM_DEVICE")
-        if dev:   # a device's container (AOT builders' and other prefixes name no device)
-            out[os.path.realpath(dev)] = int(e)
+        comm[int(e)] = c
+        children.setdefault(ppid, []).append(int(e))
+
+    def hosts_phone(pid):
+        work = list(children.get(pid, ()))
+        while work:
+            p = work.pop()
+            if comm.get(p) == "launchd_sim":
+                return True
+            work.extend(children.get(p, ()))
+        return False
+
+    for pid, c in comm.items():
+        if c != "darlingserver":
+            continue
+        dev = _environ(pid, proc).get("X86SIM_DEVICE")
+        if dev and hosts_phone(pid):
+            out[os.path.realpath(dev)] = pid
     return out
 
 
