@@ -51,6 +51,8 @@ TEXT_MASKS = [
     ("build-description", re.compile(r"(Build description signature: |XCBuildData/)[0-9a-f]{32}"), r"\1<HASH>"),
     ("explicit-module-hash", re.compile(r"(ExplicitPrecompiledModules/[\w+]+)-[0-9A-Z]{10,30}(\.(?:pcm|swiftmodule))"),
      r"\1-<HASH>\2"),
+    # a result stream's durations (-resultStreamPath: each event one line of JSON, values as strings)
+    ("stream-duration", re.compile(r'("duration":\{"_type":\{"_name":"Double"\},"_value":")[^"]*"'), r'\1<T>"'),
     # memory addresses (object descriptions, crash frames)
     ("address", re.compile(r"0x[0-9a-fA-F]{5,16}"), "<ADDR>"),
 ]
@@ -428,6 +430,23 @@ def split_commands(sec):
             split_commands(x)
 
 
+# a result stream's events that Xcode gets from the test process in batches: where they fall among the log's events
+# is timing (Apple's own runs put them in different places on each platform)
+STREAM_ASYNC = ("testStarted", "testFinished", "testSuiteStarted", "testSuiteFinished", "issueEmitted",
+                "advisoryMessage")
+
+
+def stream_events(ls):
+    """a result stream's lines: the log's events in order, then the test events (as a sorted set: see STREAM_ASYNC)"""
+    keep, moved = [], []
+    for ln in ls:
+        m = re.match(r'\{"_type":\{"_name":"StreamedEvent"\},"name":\{"_type":\{"_name":"String"\},"_value":"(\w+)"', ln)
+        if m and m.group(1) == "advisoryMessage" and ln in moved:
+            continue   # (progress notes: how many is timing, even between Apple's own runs)
+        (moved if m and m.group(1) in STREAM_ASYNC else keep).append(ln)
+    return keep + sorted(moved)
+
+
 def normalize(raw, ctx):
     """raw: {"exit": int, "stdout": str, "stderr": str, "files": {name: text}, "collected": {...} | None}"""
     ctx = prepare(ctx)
@@ -443,7 +462,10 @@ def normalize(raw, ctx):
     if tasks:
         out["build_tasks"] = tasks
     for name, text in sorted((raw.get("files") or {}).items()):
-        out["file:" + name] = sort_formatted_tasks(lines(text, ctx)) if name.startswith("fmt-") else lines(text, ctx)
+        if name.endswith("stream.json") and text:   # (a result stream's JSON writes "/" as "\/": the paths' masks see "/")
+            text = text.replace("\\/", "/")
+        out["file:" + name] = sort_formatted_tasks(lines(text, ctx)) if name.startswith("fmt-") else \
+            stream_events(lines(text, ctx)) if name.endswith("stream.json") else lines(text, ctx)
     if raw.get("products") is not None:
         out["products"] = mask_json(raw["products"], ctx)
         dd = out["products"].get("derived_data") if isinstance(out["products"], dict) else None

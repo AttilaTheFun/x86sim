@@ -57,6 +57,8 @@ Options:
   --result-bundle B.xcresult
                           also write an Xcode result bundle (what xcodebuild -resultBundlePath writes; xcresulttool,
                           xccov and CI tools read it): results, failures, attachments, coverage with --coverage
+  --result-stream FILE    with --result-bundle: also its result stream (what xcodebuild -resultStreamPath writes,
+                          one event per line), written when the run ends
   --xcodebuild ACTION     end as xcodebuild ACTION (test / test-without-building) does: its closing lines (the
                           result bundle, "Failing tests:" as it names them, ** TEST [EXECUTE ]SUCCEEDED / FAILED **)
   --also-on PHONE         run the same tests on another device too (repeatable: xcodebuild test with several
@@ -4539,7 +4541,7 @@ def fetch_platform(args):
 def parse(argv):
     a = {"xctestrun": None, "products": None, "app": None, "bundles": [], "runner": None, "spm": None, "only": [],
          "skip": [], "targets": [], "platform": None, "out": None, "json": None, "junit": None, "timeout": float(os.environ.get("X86SIM_TEST_TIMEOUT") or 1800),
-         "verbose": False, "quiet": False, "coverage": False, "no_recording": False, "result_bundle": None,
+         "verbose": False, "quiet": False, "coverage": False, "no_recording": False, "result_bundle": None, "result_stream": None,
          "built": False, "build_log": None, "xcodebuild": None, "start_error": None, "start_title": None,
          "iterations": None, "retry": False, "until_failure": False, "timeouts": None, "default_allowance": None,
          "max_allowance": None, "only_config": [], "skip_config": [], "more_phones": [], "multi": False, "relaunch": False,
@@ -4652,6 +4654,8 @@ def parse(argv):
             a["start_title"] = val()
         elif k == "--result-bundle":
             a["result_bundle"] = val()
+        elif k == "--result-stream":
+            a["result_stream"] = os.path.abspath(val())
         elif k == "--timeout":
             a["timeout"] = float(val())
         elif k == "--verbose":
@@ -4728,6 +4732,8 @@ def main(argv):
         x86config._cfg = None
     summaries = [r[0] for r in results]
     s = summaries[0]
+    if a["result_stream"] and len(summaries) == 1:
+        s["result_stream"] = a["result_stream"]   # (xcodebuild -resultStreamPath: written with the bundle)
     if a["result_bundle"]:
         import xcresult
         try:

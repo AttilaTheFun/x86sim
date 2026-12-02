@@ -788,6 +788,10 @@ class Writer:
         self.di = device_info(summary)
         self.t0 = float(summary["started_unix"]) if summary.get("started_unix") else parse_time(summary.get("started"))
         self.issues = []
+        # what -resultStreamPath's events say (xcstream.py): the tests' summaries by identifier, the suites' by name
+        self.stream_tests, self.stream_groups = {}, {}
+        self.stream_log = self.stream_meta = self.stream_record = self.stream_action = self.stream_build = None
+        self.stream_action_index = 0
 
     def screen_scale(self):
         """the device's screen scale (its sim.env), 3 when unknown"""
@@ -1050,16 +1054,20 @@ class Writer:
                  summary=S(t["display_name"]) if swift and t.get("display_name") else None, documentation=[],
                  trackedIssues=[], tags=test_tags(t.get("tags")) if swift else [], repetitionPolicySummary=reps)
         ref = self.st.obj(summ)
-        return O("ActionTestMetadata", name=S(name), identifier=S(ident), identifierURL=S(url),
+        meta = O("ActionTestMetadata", name=S(name), identifier=S(ident), identifierURL=S(url),
                  testStatus=S(status), duration=D(dur), summaryRef=Ref(ref, "ActionTestSummary"),
-                 performanceMetricsCount=I(len(perf)), failureSummariesCount=I(len(fails)), activitySummariesCount=I(len(acts))), dur
+                 performanceMetricsCount=I(len(perf)), failureSummariesCount=I(len(fails)), activitySummariesCount=I(len(acts)))
+        self.__dict__.setdefault("stream_tests", {}).setdefault(ident, meta)
+        return meta, dur
 
     def group(self, target, ident, name, subtests, dur, traits=None):
         traits = traits or {}
-        return O("ActionTestSummaryGroup", name=S(name), identifier=S(ident), identifierURL=S(self.url(target, *ident.split("/"))),
+        g = O("ActionTestSummaryGroup", name=S(name), identifier=S(ident), identifierURL=S(self.url(target, *ident.split("/"))),
                  duration=D(dur), subtests=subtests, failureSummaries=[], warningSummaries=[], expectedFailures=[],
                  activitySummaries=[], summary=S(traits["display"]) if traits.get("display") else None, documentation=[],
                  trackedIssues=[], tags=test_tags(traits.get("tags")))
+        self.__dict__.setdefault("stream_groups", {}).setdefault(name, g)
+        return g
 
     def testable(self, target, start):
         skips = skip_locations(target.get("logs") or target.get("log"))
@@ -1892,11 +1900,12 @@ class Writer:
                       startTime=T(self.t0), duration=D(0.0), result=S("succeeded"), subsections=[], messages=[],
                       attachments=[])]
         msg = "Testing cancelled because the build failed."
-        log_ref = self.st.obj(O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
-                                title=S("Test %s" % self.scheme), startTime=T(self.t0), duration=D(end - self.t0),
-                                result=S("succeeded"), subsections=logs, attachments=[],
-                                messages=[O("ActivityLogMessage", type=S("error"), title=S(msg), shortTitle=S(msg),
-                                            annotations=[])] if cancelled else []))
+        self.stream_log = O("ActivityLogSection", domainType=S("com.apple.dt.unit.cocoaUnitTest"),
+                            title=S("Test %s" % self.scheme), startTime=T(self.t0), duration=D(end - self.t0),
+                            result=S("succeeded"), subsections=logs, attachments=[],
+                            messages=[O("ActivityLogMessage", type=S("error"), title=S(msg), shortTitle=S(msg),
+                                        annotations=[])] if cancelled else [])
+        log_ref = self.st.obj(self.stream_log)
         diag = self.diagnostics()
         all_tests = [x for t in targets for x in t.get("tests") or []]
         c = s.get("counts") or {}
@@ -1981,11 +1990,14 @@ class Writer:
                          testPlanName=S(self.plan)))
         rec = records[-1]
         ws = os.path.join(self.source, self.project + ".xcodeproj") if self.source else self.project + ".xcodeproj"
-        meta = self.st.obj(O("ActionsInvocationMetadata", creatingWorkspaceFilePath=S(ws),
+        self.stream_meta = O("ActionsInvocationMetadata", creatingWorkspaceFilePath=S(ws),
                              uniqueIdentifier=S(uid("run", s.get("out"), s.get("started"))),
                              schemeIdentifier=O("EntityIdentifier", entityName=S(self.scheme),
                                                 containerName=S("%s project" % self.project), entityType=S("scheme"),
-                                                sharedState=S("shared"))))
+                                                sharedState=S("shared")))
+        meta = self.st.obj(self.stream_meta)
+        self.stream_record, self.stream_action_index = rec, len(records) - 1
+        self.stream_action, self.stream_build = action, rec.f.get("buildResult")
         top = metrics(errors=len(b_err) + len(a_err), warnings=len(b_warn))
         top.f["totalCoveragePercentage"] = D(pct)
         iss = issues(self.issues, b_err + a_err, b_warn)
@@ -2360,7 +2372,11 @@ def write(summary, bundle_path, products_root=None):
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
     try:
-        root = Writer(summary, tmp, products_root, os.path.abspath(bundle_path.rstrip("/"))).write()
+        w = Writer(summary, tmp, products_root, os.path.abspath(bundle_path.rstrip("/")))
+        root = w.write()
+        if summary.get("result_stream") and w.stream_record is not None:   # xcodebuild -resultStreamPath
+            import xcstream
+            xcstream.write(w, root, summary["result_stream"])
         info = {"dateCreated": datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0),
                 "directoryImportMode": "concurrent", "externalLocations": [], "rootId": {"hash": root},
                 "storage": {"backend": "fileBacked2", "compression": "standard"}, "version": {"major": 3, "minor": 60}}

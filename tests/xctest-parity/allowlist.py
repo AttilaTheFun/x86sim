@@ -174,6 +174,28 @@ ENTRIES = [
          apple=r'^"', ours=r'^"',
          reason="each section's command is the one Swift Build on Linux ran (see build-console-commands)",
          doc="each task's command lines are the ones Swift Build on Linux ran"),
+    # -resultStreamPath: the same differences as the action log's, each a line of the stream
+    dict(id="stream-host-record", artifact="file:stream.json",
+         apple=r'^\{"_type":\{"_name":"StreamedEvent"\},"name":\{"_type":\{"_name":"String"\},"_value":"actionStarted"\}',
+         ours=r'^\{"_type":\{"_name":"StreamedEvent"\},"name":\{"_type":\{"_name":"String"\},"_value":"actionStarted"\}',
+         reason="the action's run destination names the host, the Linux machine (see host-record)",
+         doc="The run destination's host record describes the Linux machine"),
+    dict(id="stream-coverage-metal-toolchain", artifact="file:stream.json",
+         apple=r"^[^\n]*\"_value\":\"logMessageEmitted\"[^\n]*Unable to load coverage tools for toolchain 'com\.apple\.dt\.toolchain\.Metal[^\n]*$",
+         ours=r"^$", reason="see coverage-metal-toolchain", doc="is a Mac's own"),
+    dict(id="stream-launch-running", artifact="file:stream.json",
+         apple=r"^([^\n]*\"_value\":\"logMessageEmitted\"[^\n]*(Launching suspended and the launcher is responsible for "
+               r"resuming\.|Resumed target process\.)[^\n]*\n?)+$",
+         ours=r"^$", reason="see launch-running", doc="x86sim test launches the test processes running"),
+    dict(id="stream-launch-env", artifact="file:stream.json",
+         apple=r'^[^\n]*"_value":"logSectionCreated"[^\n]*"commandDetails":\{"_type":\{"_name":"String"\},"_value":"Environment variables:\\n[^\n]*$',
+         ours=r'^[^\n]*"_value":"logSectionCreated"[^\n]*"commandDetails":\{"_type":\{"_name":"String"\},"_value":"Environment variables:\\n[^\n]*$',
+         reason="the test process's launch section: its environment (see launch-env-x86sim)",
+         doc="Where the environment differs from Xcode's launch"),
+    dict(id="stream-profdata-version", artifact="file:stream.json",
+         apple=r"^[^\n]*\"_value\":\"logSectionCreated\"[^\n]*Merging \d+ profiles? using llvm-profdata \(2100[\d.]*\)[^\n]*$",
+         ours=r"^[^\n]*\"_value\":\"logSectionCreated\"[^\n]*Merging \d+ profiles? using llvm-profdata \(\d+\.\d+\.\d+\)[^\n]*$",
+         reason="see coverage-profdata-version", doc="shows its own version, not Apple's"),
     dict(id="launch-env-x86sim", artifact="log_action",
          field=r"\.commandInvocationDetails\.commandDetails\.env\.(DYLD_INSERT_LIBRARIES|DYLD_FRAMEWORK_PATH|DYLD_LIBRARY_PATH|"
                r"__XPC_DYLD_FRAMEWORK_PATH|__XPC_DYLD_LIBRARY_PATH|XCTestBundlePath|XCTestConfigurationFilePath|"
