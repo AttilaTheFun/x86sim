@@ -121,7 +121,7 @@ pub struct Grant {
 }
 
 /// An uploaded app (the hub's Install): at most this many bytes, streamed to the scratch dir
-const MAX_UPLOAD: u64 = 8 << 30;
+pub(super) const MAX_UPLOAD: u64 = 8 << 30;
 
 /// Request head limits (before any token is checked)
 const MAX_HEAD: u64 = 32 * 1024;
@@ -132,9 +132,9 @@ const MAX_CONNS: usize = 128;
 const MAX_CONNS_PEER: usize = 24;
 
 /// A reader that gives up at a deadline (a socket read timeout alone is per read: a byte every 14 s kept a thread)
-struct Deadline<'a> {
-    s: &'a TcpStream,
-    end: Instant,
+pub(super) struct Deadline<'a> {
+    pub(super) s: &'a TcpStream,
+    pub(super) end: Instant,
 }
 
 impl Read for Deadline<'_> {
@@ -210,7 +210,9 @@ fn read_head(src: impl Read, peer: SocketAddr, local: SocketAddr) -> Option<Req>
     let len: usize = headers.get("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
     // an app to install (POST …/install?name=…) may be big: its body is streamed to a file once the request's token is
     // checked (stream_upload); any other body stays under 256 KiB
-    let upload = method == "POST" && target.split('?').next().is_some_and(|p| p.ends_with("/install"));
+    // (and a file an MCP agent sends, PUT or POST /mcp/upload/<capability>: mcphttp.rs)
+    let upload = (method == "POST" && target.split('?').next().is_some_and(|p| p.ends_with("/install")))
+        || (matches!(method.as_str(), "PUT" | "POST") && target.starts_with("/mcp/upload/"));
     if len > 256 * 1024 && !(upload && len as u64 <= MAX_UPLOAD) {
         return None;
     }
@@ -298,6 +300,16 @@ fn answer(s: &mut TcpStream, r: super::device::Answer) {
         Ok(v) => json_resp(s, 200, &v),
         Err((code, e)) => json_resp(s, code, &json!({"error": e})),
     }
+}
+
+/// A file: URL's path decoded ('+' stays a '+')
+pub(super) fn pct_decode_path(s: &str) -> String {
+    pct_decode(&s.replace('+', "%2B"))
+}
+
+/// A Tailscale name (served over HTTPS by tailscale serve / funnel)
+pub(super) fn host_is_ts_net(h: &str) -> bool {
+    host_only(h).to_ascii_lowercase().ends_with(".ts.net")
 }
 
 fn host_only(h: &str) -> &str {
@@ -800,7 +812,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         _ => {}
     }
     // MCP for agents elsewhere (mcphttp.rs): its own token rules, no X-X86sim header (an MCP client sends none)
-    if p == "/mcp" {
+    if p == "/mcp" || p.starts_with("/mcp/") {
         return super::mcphttp::handle(srv, s, req);
     }
     let Some(g) = srv.grant(&req) else {

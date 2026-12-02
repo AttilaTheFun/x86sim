@@ -5,6 +5,13 @@
 //! `Mcp-Session-Id` header: pool leases (phone_take) end with the session, as they do with a stdio client. A session
 //! ends on DELETE, after IDLE without a request, when its token is revoked or expires, or when the server stops.
 //!
+//! Files: a tool's answer names files on this machine (sim_record_video's MP4, sim_screenshot's PNG, profile_stop's
+//! profile, sim_diagnose's archive, xctest_run's .xcresult): each gets a download link in the answer (GET
+//! /mcp/files/<capability>/<name>, a folder as .tar.gz, for FILE_TTL while the session lives), so an agent elsewhere
+//! can fetch it. The other way, the tool file_upload_url (only over HTTP) gives an upload URL (PUT or POST
+//! /mcp/upload/<capability>, once) and the path the file will have here, for the tools that take a path
+//! (sim_addmedia, sim_documents, app_install, xctest_run, ...). The capability in the URL is the key: no header.
+//!
 //! Access: the tools act on this machine as its user (files, builds, installs), so only the server's owner (the main
 //! control token, or the user's own local client) and agent links (`x86sim serve link --agent`: their own expiring,
 //! revocable token, every device) get in; view and control links don't. The token comes as `Authorization: Bearer`
@@ -25,6 +32,13 @@ const IDLE: Duration = Duration::from_secs(30 * 60);
 const MAX_SESSIONS: usize = 16;
 /// An SSE comment this often while a tool runs: a tunnel's proxy closes a quiet response (cloudflared after 100 s)
 const KEEPALIVE: Duration = Duration::from_secs(15);
+
+/// How long a download or upload link works (and never past its session)
+const FILE_TTL: Duration = Duration::from_secs(3600);
+/// Download links in one answer at most
+const MAX_LINKS: usize = 20;
+/// Folders given as .tar.gz (bundles a tool writes); other folders are not offered
+const BUNDLES: [&str; 7] = [".xcresult", ".app", ".xcarchive", ".dSYM", ".trace", ".appex", ".framework"];
 
 /// The agent links' label (after the "link:" every link has)
 pub const AGENT_LABEL: &str = "agent:";
@@ -70,8 +84,17 @@ impl Proc {
     }
 }
 
+/// A file offered for download, or a path an upload may write once
+struct FileEntry {
+    path: std::path::PathBuf,
+    expires: Instant,
+    upload: bool,
+}
+
 struct Session {
     grant: Grant,
+    /// download and upload capabilities of this session
+    files: Mutex<HashMap<String, FileEntry>>,
     /// the process's pid, to end it while a call holds `proc`
     pid: u32,
     proc: Mutex<Proc>,
@@ -192,6 +215,9 @@ pub fn handle(srv: &Arc<Server>, mut s: TcpStream, mut req: Req) {
         return reply(&mut s, 403, &[], Some(&json!({"error": "MCP needs the server's owner token or an agent link (x86sim serve link --agent); view and control links can't"})));
     }
     let sessions = &srv.mcp;
+    if req.path != "/mcp" {
+        return files(srv, s, req);
+    }
     if !sessions.reaper.swap(true, std::sync::atomic::Ordering::Relaxed) {
         let srv = srv.clone();
         std::thread::spawn(move || reap(&srv));
@@ -246,7 +272,7 @@ fn post(srv: &Arc<Server>, mut s: TcpStream, req: &Req, g: Grant, sid: Option<St
                 Err(e) => return reply(&mut s, 500, &[], Some(&rpc_error(msgs[0]["id"].clone(), -32603, &e))),
             };
             let id = super::random_token();
-            let x = Arc::new(Session { grant: g.clone(), pid: p.child.id(), proc: Mutex::new(p), last: Mutex::new(Instant::now()) });
+            let x = Arc::new(Session { grant: g.clone(), files: Mutex::new(HashMap::new()), pid: p.child.id(), proc: Mutex::new(p), last: Mutex::new(Instant::now()) });
             sessions.map.lock().unwrap().insert(id.clone(), x.clone());
             eprintln!("x86sim serve: MCP session {} started ({})", &id[..6], who(&g));
             (x, Some(id))
@@ -280,12 +306,27 @@ fn post(srv: &Arc<Server>, mut s: TcpStream, req: &Req, g: Grant, sid: Option<St
     // the answers come from a thread: this one keeps a tunnel's proxy from closing a quiet response
     let (tx, rx) = mpsc::channel::<Value>();
     let worker = sess.clone();
+    let base = public_base(req);
     std::thread::spawn(move || {
         let mut p = worker.proc.lock().unwrap();
         let mut out = vec![];
         for m in &msgs {
+            // file_upload_url is this bridge's own tool
+            if m["method"] == "tools/call" && m["params"]["name"] == UPLOAD_TOOL {
+                out.push(json!({"jsonrpc": "2.0", "id": m["id"], "result": upload_url(&worker, &base, &m["params"]["arguments"])}));
+                continue;
+            }
             match p.send(m) {
-                Ok(Some(v)) => out.push(v),
+                Ok(Some(mut v)) => {
+                    if m["method"] == "tools/list" {
+                        if let Some(t) = v["result"]["tools"].as_array_mut() {
+                            t.push(upload_tool());
+                        }
+                    } else if m["method"] == "tools/call" {
+                        offer_files(&worker, &base, &mut v["result"]);
+                    }
+                    out.push(v)
+                }
                 Ok(None) => {}
                 Err(e) => out.push(rpc_error(m.get("id").cloned().unwrap_or(Value::Null), -32603, &e)),
             }
@@ -357,5 +398,251 @@ fn reap(srv: &Arc<Server>) {
                 std::thread::spawn(move || x.proc.lock().unwrap().end());
             }
         }
+    }
+}
+
+// ---- files: download links for what a tool wrote, upload URLs for what a tool reads ----
+
+const UPLOAD_TOOL: &str = "file_upload_url";
+
+fn upload_tool() -> Value {
+    json!({"name": UPLOAD_TOOL, "description": "Send a file from your machine to the x86Sim machine (this server is remote): answers a one-time upload URL and the path the file will have there. Upload with `curl -T <file> '<url>'` (PUT; POST with the file as the body works too; up to 8 GB), then pass the path to the tool that takes a file (app_install, sim_addmedia, sim_documents, xctest_run, ...). The URL works for 1 hour. Files the other tools write there (videos, screenshots, profiles, diagnostics, test results) come with download links in their answers.",
+           "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "the file's name, with its extension (e.g. MyApp.ipa, clip.mp4)"}}, "required": ["name"]}})
+}
+
+/// The address the agent reached us at (a tunnel's https host, or the listen address)
+fn public_base(req: &Req) -> String {
+    let host = req.headers.get("host").cloned().unwrap_or_else(|| req.local.to_string());
+    let https = req.headers.get("x-forwarded-proto").is_some_and(|p| p.eq_ignore_ascii_case("https"))
+        || ["cf-ray", "tailscale-user-login", "tailscale-funnel-request"].iter().any(|h| req.headers.contains_key(*h))
+        || super::server::host_is_ts_net(&host);
+    format!("{}://{host}", if https { "https" } else { "http" })
+}
+
+fn upload_url(sess: &Session, base: &str, a: &Value) -> Value {
+    let name = a["name"].as_str().unwrap_or("").rsplit('/').next().unwrap_or("").to_string();
+    if name.is_empty() || name.starts_with('.') || name.contains('\0') || name.contains('\\') {
+        return json!({"content": [{"type": "text", "text": "name: the file's name with its extension (no folders)"}], "isError": true});
+    }
+    let path = crate::aot::scratch().join(format!("mcp-upload-{}", &super::random_token()[..12])).join(&name);
+    let cap = super::random_token();
+    sess.files.lock().unwrap().insert(cap.clone(), FileEntry { path: path.clone(), expires: Instant::now() + FILE_TTL, upload: true });
+    let url = format!("{base}/mcp/upload/{cap}/{}", super::server::pct_encode(&name));
+    let v = json!({"url": url, "path": path, "curl": format!("curl -fsS -T '{}' '{url}'", name), "expires_s": FILE_TTL.as_secs()});
+    json!({"content": [{"type": "text", "text": format!("Upload with:\n  curl -fsS -T <your file> '{url}'\nThen use this path on the x86Sim machine:\n  {}", path.display())}], "structuredContent": v})
+}
+
+/// Absolute paths named in a tool's answer: its structured answer's strings, and path-like words of its text
+fn paths_in(result: &Value) -> Vec<String> {
+    fn walk(v: &Value, out: &mut Vec<String>) {
+        match v {
+            Value::String(s) if s.starts_with('/') && !s.contains('\n') => out.push(s.clone()),
+            Value::String(s) if s.starts_with("file:///") => out.push(super::server::pct_decode_path(&s[7..])),
+            Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+            Value::Object(o) => o.values().for_each(|x| walk(x, out)),
+            _ => {}
+        }
+    }
+    let mut out = vec![];
+    walk(&result["structuredContent"], &mut out);
+    for c in result["content"].as_array().into_iter().flatten().filter(|c| c["type"] == "text") {
+        let t = c["text"].as_str().unwrap_or("");
+        // a JSON answer's text is its structured answer again; else words that start with /
+        match serde_json::from_str::<Value>(t) {
+            Ok(v) if v.is_object() || v.is_array() => walk(&v, &mut out),
+            _ => {
+                for w in t.split(|c: char| c.is_whitespace() || "\"'<>|,;()[]{}`".contains(c)) {
+                    let w = w.trim_end_matches(['.', ':']);
+                    if w.len() > 1 && w.starts_with('/') {
+                        out.push(w.to_string());
+                    }
+                }
+            }
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    out.retain(|p| seen.insert(p.clone()));
+    out
+}
+
+/// What may be downloaded: a file, or a bundle folder; never /proc, /sys, /dev
+fn offerable(p: &std::path::Path) -> Option<(bool, u64)> {
+    if ["/proc", "/sys", "/dev", "/run"].iter().any(|r| p.starts_with(r)) {
+        return None;
+    }
+    let m = std::fs::metadata(p).ok()?;
+    if m.is_file() {
+        return Some((false, m.len()));
+    }
+    let n = p.file_name()?.to_string_lossy().to_string();
+    (m.is_dir() && BUNDLES.iter().any(|b| n.ends_with(b))).then_some((true, 0))
+}
+
+/// The answer gains a download link for each file it names (text, and `downloads` in its structured answer)
+fn offer_files(sess: &Session, base: &str, result: &mut Value) {
+    if result.get("isError").and_then(Value::as_bool) == Some(true) {
+        return;
+    }
+    let mut links = vec![];
+    for p in paths_in(result) {
+        if links.len() >= MAX_LINKS {
+            break;
+        }
+        let path = std::path::PathBuf::from(&p);
+        let Some((dir, size)) = offerable(&path) else { continue };
+        let mut name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        if dir {
+            name.push_str(".tar.gz");
+        }
+        let cap = super::random_token();
+        sess.files.lock().unwrap().insert(cap.clone(), FileEntry { path: path.clone(), expires: Instant::now() + FILE_TTL, upload: false });
+        let url = format!("{base}/mcp/files/{cap}/{}", super::server::pct_encode(&name));
+        links.push(json!({"path": p, "url": url, "size": if dir { Value::Null } else { json!(size) }, "folder": dir}));
+    }
+    if links.is_empty() {
+        return;
+    }
+    let mut t = String::from("Files on the x86Sim machine, to download (curl -fsSLO <url>; links work for 1 hour; a folder comes as .tar.gz):");
+    for l in &links {
+        t.push_str(&format!("\n  {}\n    {}", l["path"].as_str().unwrap_or(""), l["url"].as_str().unwrap_or("")));
+    }
+    if let Some(c) = result["content"].as_array_mut() {
+        c.push(json!({"type": "text", "text": t}));
+    }
+    if let Some(o) = result["structuredContent"].as_object_mut() {
+        o.insert("downloads".into(), Value::Array(links));
+    }
+}
+
+fn mime(name: &str) -> &'static str {
+    match name.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "mp4" => "video/mp4",
+        "mov" => "video/quicktime",
+        "json" => "application/json",
+        "zip" => "application/zip",
+        "gz" | "tgz" => "application/gzip",
+        "txt" | "log" | "ips" | "crash" => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+/// The session and entry behind a capability (a session whose token still works; the entry not expired)
+fn find(srv: &Arc<Server>, cap: &str, upload: bool) -> Option<(Arc<Session>, std::path::PathBuf)> {
+    let m = srv.mcp.map.lock().unwrap();
+    for x in m.values() {
+        let mut f = x.files.lock().unwrap();
+        f.retain(|_, e| e.expires > Instant::now());
+        if let Some(e) = f.get(cap).filter(|e| e.upload == upload) {
+            if srv.still_valid(&x.grant) {
+                return Some((x.clone(), e.path.clone()));
+            }
+        }
+    }
+    None
+}
+
+/// GET /mcp/files/<cap>/<name>, PUT or POST /mcp/upload/<cap>/<name>
+fn files(srv: &Arc<Server>, mut s: TcpStream, req: Req) {
+    let seg: Vec<&str> = req.path.trim_matches('/').split('/').collect();
+    let (kind, cap) = match seg.as_slice() {
+        ["mcp", k @ ("files" | "upload"), cap, ..] => (*k, cap.to_string()),
+        _ => return reply(&mut s, 404, &[], Some(&json!({"error": "not found"}))),
+    };
+    let not_found = |s: &mut TcpStream| reply(s, 404, &[], Some(&json!({"error": "no such file link (expired, used, or its session ended)"})));
+    match (kind, req.method.as_str()) {
+        ("files", "GET" | "HEAD") => {
+            let Some((_, path)) = find(srv, &cap, false) else { return not_found(&mut s) };
+            let Some((dir, size)) = offerable(&path) else { return not_found(&mut s) };
+            let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+            let _ = s.set_write_timeout(Some(Duration::from_secs(60)));
+            let head = req.method == "HEAD";
+            let disp = |n: &str| format!("attachment; filename=\"{}\"", n.replace(['"', '\\', '\r', '\n'], "_"));
+            if !dir {
+                let Ok(mut f) = std::fs::File::open(&path) else { return not_found(&mut s) };
+                let h = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {size}\r\nContent-Disposition: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n",
+                    mime(&name),
+                    disp(&name)
+                );
+                if s.write_all(h.as_bytes()).is_ok() && !head {
+                    let _ = std::io::copy(&mut f, &mut s);
+                }
+                return;
+            }
+            // a bundle folder: tar's gzip stream as it comes (no length: the connection's end ends it)
+            let tgz = format!("{name}.tar.gz");
+            let h = format!("HTTP/1.1 200 OK\r\nContent-Type: application/gzip\r\nContent-Disposition: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n", disp(&tgz));
+            if s.write_all(h.as_bytes()).is_err() || head {
+                return;
+            }
+            let parent = path.parent().unwrap_or(std::path::Path::new("/"));
+            let Ok(mut tar) = Command::new("tar").arg("-C").arg(parent).arg("-czf").arg("-").arg("--").arg(&name).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return };
+            let ok = tar.stdout.take().map(|mut o| std::io::copy(&mut o, &mut s).is_ok()).unwrap_or(false);
+            if !ok {
+                // the client went away: our own tar child, by its pid
+                let _ = tar.kill();
+            }
+            let _ = tar.wait();
+        }
+        ("upload", "PUT" | "POST") => {
+            let Some((sess, path)) = find(srv, &cap, true) else { return not_found(&mut s) };
+            // once: the link is spent before the body is read
+            sess.files.lock().unwrap().remove(&cap);
+            let len = if req.big > 0 { req.big } else { req.body.len() };
+            if !req.headers.contains_key("content-length") {
+                return reply(&mut s, 400, &[], Some(&json!({"error": "Content-Length needed (curl -T sends it)"})));
+            }
+            let r = (|| -> std::io::Result<u64> {
+                if let Some(d) = path.parent() {
+                    std::fs::create_dir_all(d)?;
+                }
+                let mut f = std::fs::File::create(&path)?;
+                f.write_all(&req.body)?;
+                let mut left = len.saturating_sub(req.body.len());
+                let end = Instant::now() + Duration::from_secs(30 * 60);
+                let mut buf = vec![0u8; 1 << 20];
+                while left > 0 {
+                    let n = std::io::Read::read(&mut super::server::Deadline { s: &s, end }, &mut buf[..left.min(1 << 20)])?;
+                    if n == 0 {
+                        return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "the upload ended early"));
+                    }
+                    f.write_all(&buf[..n])?;
+                    left -= n;
+                }
+                Ok(len as u64)
+            })();
+            match r {
+                Ok(n) => {
+                    eprintln!("x86sim serve: MCP upload {} ({n} bytes)", path.display());
+                    reply(&mut s, 200, &[], Some(&json!({"path": path, "size": n})))
+                }
+                Err(e) => {
+                    let _ = std::fs::remove_file(&path);
+                    reply(&mut s, 400, &[], Some(&json!({"error": format!("upload: {e}")})))
+                }
+            }
+        }
+        _ => reply(&mut s, 405, &[("Allow", if kind == "files" { "GET, HEAD" } else { "PUT, POST" }.into())], None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paths_in_answers() {
+        let r = json!({"content": [{"type": "text", "text": "saved to /tmp/a b/x.png\nrecording: /home/u/v.mp4, 3 s."}], "structuredContent": {"path": "/s/one.mp4", "n": [{"p": "/s/two"}], "u": "file:///s/three%20x"}});
+        let mut p = paths_in(&r);
+        p.sort();
+        assert_eq!(p, ["/home/u/v.mp4", "/s/one.mp4", "/s/three x", "/s/two", "/tmp/a"]);
+        assert!(offerable(std::path::Path::new("/proc/self/status")).is_none());
+        assert!(offerable(std::path::Path::new("/usr")).is_none());
+        let d = std::env::temp_dir().join(format!("x86sim-t-{}.xcresult", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        assert_eq!(offerable(&d), Some((true, 0)));
+        let _ = std::fs::remove_dir(&d);
     }
 }
