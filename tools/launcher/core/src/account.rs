@@ -17,7 +17,10 @@
 //! Renewal (opt-in, "renew on its own"): Apple ends the web session after about a day and has no way to extend it
 //! (a GrandSlam token doesn't open developer downloads: measured 2026-12-01). With the user's consent the password is
 //! kept in the Secret Service keyring (never in a file), and an ended session is signed in again with it, without a
-//! prompt: only while this computer is trusted (no two-factor code); after that one sign-in with a code.
+//! prompt: only while this computer is trusted (no two-factor code); after that one sign-in with a code. Trusted means
+//! Apple's trust token from the last two-factor sign-in (X-Apple-TwoSV-Trust-Token), sent back as `trustTokens`. A
+//! renewal that meets a code request stops there (asking Apple for the code's options makes it send one to the user's
+//! devices) and pauses renewal until a sign-in by hand.
 //!
 //! Signing (xtool) can't take these cookies: Apple's developer services want a GrandSlam token that needs anisette
 //! data. So `login` can also drive xtool's own password sign-in once, with the user's consent, from the same entry of
@@ -62,6 +65,10 @@ pub struct Session {
     pub signed_in: u64,
     pub name: String,
     pub provider: String,
+    /// Apple's two-factor trust token (the X-Apple-TwoSV-Trust-Token header of /2sv/trust after a code): sent back as
+    /// `trustTokens` in later sign-ins, it is what lets them skip the code (the DES cookie alone doesn't)
+    #[serde(default)]
+    pub trust_token: String,
 }
 
 /// The non-secret part of the session, kept beside it so status needs no keyring unlock
@@ -77,6 +84,10 @@ pub struct Meta {
     /// renewal is on: the password is in the keyring
     #[serde(default)]
     pub renew: bool,
+    /// a renewal met Apple asking for a two-factor code: no more background tries (each would make Apple send one to
+    /// the user's devices) until a sign-in by hand
+    #[serde(default)]
+    pub renew_paused: bool,
 }
 
 fn config_dir() -> PathBuf {
@@ -171,8 +182,10 @@ pub fn load_meta() -> Option<Meta> {
 fn save(s: &Session) -> Result<Meta> {
     let store = store_session(s)?;
     // renewal stays as it was for the same Apple ID
-    let renew = load_meta().is_some_and(|m| m.renew && m.apple_id.eq_ignore_ascii_case(&s.apple_id));
-    let m = Meta { apple_id: s.apple_id.clone(), name: String::new(), store: store.into(), signed_in: s.signed_in, trusted_until: trust_expiry(&s.cookies), renew };
+    let old = load_meta().filter(|m| m.apple_id.eq_ignore_ascii_case(&s.apple_id));
+    let renew = old.as_ref().is_some_and(|m| m.renew);
+    let renew_paused = old.as_ref().is_some_and(|m| m.renew_paused);
+    let m = Meta { apple_id: s.apple_id.clone(), name: String::new(), store: store.into(), signed_in: s.signed_in, trusted_until: trust_expiry(&s.cookies), renew, renew_paused };
     write_private(&meta_path(), &serde_json::to_vec_pretty(&m)?)?;
     Ok(m)
 }
@@ -217,6 +230,7 @@ fn forget_password() {
 fn set_meta_renew(on: bool) -> Result<()> {
     if let Some(mut m) = load_meta() {
         m.renew = on;
+        m.renew_paused = false;
         write_private(&meta_path(), &serde_json::to_vec_pretty(&m)?)?;
     }
     Ok(())
@@ -235,6 +249,9 @@ pub fn renews() -> bool {
 }
 
 thread_local!(static RENEWING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// Why a renewal stops: Apple asks for a two-factor code (a background sign-in never asks for one)
+const NEEDS_CODE: &str = "Apple wants a two-factor code: sign in once (renewal goes on after it)";
 
 /// A sign-in nobody watches: a two-factor code or a choice ends it
 struct Quiet;
@@ -255,11 +272,19 @@ impl Ask for Quiet {
 /// computer is trusted; a code needed (or a wrong password, the password changed) ends it with the reason.
 pub fn renew() -> Result<()> {
     let m = load_meta().filter(|m| m.renew).context("renewal is off")?;
-    anyhow::ensure!(m.trusted_until > now(), "Apple wants a two-factor code again: sign in once (renewal goes on after it)");
+    anyhow::ensure!(!m.renew_paused, "{NEEDS_CODE}");
+    anyhow::ensure!(m.trusted_until > now(), "{NEEDS_CODE}");
     let mut pw = load_password(&m.apple_id).context("the saved password is gone from the keyring: sign in again")?;
     RENEWING.with(|r| r.set(true));
-    let r = login_inner(&m.apple_id, &pw, false, &mut Quiet);
+    let r = login_inner(&m.apple_id, &pw, false, false, &mut Quiet);
     RENEWING.with(|r| r.set(false));
+    // Apple wants a code: pause (another try would only make Apple send one again)
+    if r.as_ref().err().is_some_and(|e| e.to_string() == NEEDS_CODE) {
+        if let Some(mut m) = load_meta() {
+            m.renew_paused = true;
+            let _ = write_private(&meta_path(), &serde_json::to_vec_pretty(&m)?);
+        }
+    }
     unsafe {
         for b in pw.as_mut_vec().iter_mut() {
             std::ptr::write_volatile(b, 0);
@@ -581,8 +606,13 @@ fn auth_headers<'a>(key: &'a str, sess: &'a (String, String)) -> Vec<(&'a str, &
 /// `remember`: Some(true) keeps the password in the keyring for renewal, Some(false) forgets a kept one, None leaves
 /// renewal as it was.
 pub fn login(apple_id: &str, password: &mut String, xtool: bool, remember: Option<bool>, ask: &mut dyn Ask) -> Result<Status> {
-    let mut r = login_inner(apple_id.trim(), password, xtool, ask);
+    let mut r = login_inner(apple_id.trim(), password, xtool, true, ask);
     if r.is_ok() {
+        // a sign-in by hand: background renewal may try again
+        if let Some(mut m) = load_meta().filter(|m| m.renew_paused) {
+            m.renew_paused = false;
+            let _ = write_private(&meta_path(), &serde_json::to_vec_pretty(&m).unwrap_or_default());
+        }
         match remember {
             Some(true) => {
                 let kept = save_password(apple_id.trim(), password).and_then(|_| set_meta_renew(true));
@@ -611,11 +641,16 @@ pub fn login(apple_id: &str, password: &mut String, xtool: bool, remember: Optio
     r
 }
 
-fn login_inner(apple_id: &str, password: &str, xtool: bool, ask: &mut dyn Ask) -> Result<Status> {
+/// `interactive`: a person answers (a two-factor code can be asked for); else Apple asking for one ends it (NEEDS_CODE)
+/// before anything that makes Apple send a code
+fn login_inner(apple_id: &str, password: &str, xtool: bool, interactive: bool, ask: &mut dyn Ask) -> Result<Status> {
     anyhow::ensure!(!apple_id.is_empty(), "no Apple ID given");
     anyhow::ensure!(!password.is_empty(), "no password given");
-    // the old session's cookies: Apple's "trusted browser" cookie skips two-factor while it lasts
-    let old = load_session().filter(|s| s.apple_id.eq_ignore_ascii_case(apple_id)).map(|s| s.cookies).unwrap_or_default();
+    // the old session: its cookies and Apple's trust token (with which a trusted computer skips two-factor)
+    let prev = load_session().filter(|s| s.apple_id.eq_ignore_ascii_case(apple_id));
+    let old = prev.as_ref().map(|s| s.cookies.clone()).unwrap_or_default();
+    let old_trust = prev.as_ref().map(|s| s.trust_token.clone()).unwrap_or_default();
+    let trust_tokens: Vec<&str> = if old_trust.is_empty() { vec![] } else { vec![old_trust.as_str()] };
     let http = Http::new(&old)?;
     ask.say("Contacting Apple…");
     let key = widget_key(&http)?;
@@ -652,14 +687,20 @@ fn login_inner(apple_id: &str, password: &str, xtool: bool, ask: &mut dyn Ask) -
         "POST",
         &format!("{IDMSA}/signin/complete?isRememberMeEnabled=true"),
         &hs,
-        Some(serde_json::to_vec(&json!({"accountName": apple_id, "rememberMe": true, "m1": B64.encode(&m1), "c": c, "m2": B64.encode(&m2)}))?.as_slice()),
+        Some(serde_json::to_vec(&json!({"accountName": apple_id, "rememberMe": true, "m1": B64.encode(&m1), "c": c, "m2": B64.encode(&m2), "trustTokens": trust_tokens}))?.as_slice()),
     )?;
+    let mut trust = old_trust.clone();
     match done.status {
         200 => ask.say("Signed in (this computer is still trusted: no code needed)"),
+        // two-factor: only with a person to type the code (asking Apple for the options makes it send one)
+        409 if !interactive => bail!("{NEEDS_CODE}"),
         409 => {
             let sess = (done.header("X-Apple-ID-Session-Id").unwrap_or("").to_string(), done.header("scnt").unwrap_or("").to_string());
             anyhow::ensure!(!sess.0.is_empty(), "Apple asked for two-factor authentication but sent no session");
-            two_factor(&http, &key, &sess, ask)?;
+            let t = two_factor(&http, &key, &sess, ask)?;
+            if !t.is_empty() {
+                trust = t;
+            }
         }
         412 => bail!(
             "Apple wants something acknowledged on this account first (new terms, a privacy notice or a security upgrade): sign in once at https://appleid.apple.com or https://developer.apple.com/account in a browser, then try again"
@@ -669,7 +710,7 @@ fn login_inner(apple_id: &str, password: &str, xtool: bool, ask: &mut dyn Ask) -
     // who it is (App Store Connect's session; a plain Apple ID without a developer account still gets one)
     // (the person's and team's names are not kept: nothing here needs them and they aren't ours to show)
     let _ = http.req("GET", &format!("{OLYMPUS}/session"), &[("Accept", "application/json")], None)?;
-    let s = Session { apple_id: apple_id.to_string(), cookies: http.cookies(), signed_in: now(), name: String::new(), provider: String::new() };
+    let s = Session { apple_id: apple_id.to_string(), cookies: http.cookies(), signed_in: now(), name: String::new(), provider: String::new(), trust_token: trust };
     drop(http);
     let m = save(&s)?;
     ask.say(&format!("Session kept in the {}", if m.store == "keyring" { "Secret Service keyring" } else { "0600 file ~/.config/x86sim/apple-account.session (no keyring found)" }));
@@ -731,7 +772,8 @@ fn sign_in_error(r: &Resp, apple_id: &str) -> String {
     }
 }
 
-fn two_factor(http: &Http, key: &str, sess: &(String, String), ask: &mut dyn Ask) -> Result<()> {
+/// Two-factor: the code, then "trust this computer"; returns Apple's trust token (X-Apple-TwoSV-Trust-Token, "" if none)
+fn two_factor(http: &Http, key: &str, sess: &(String, String), ask: &mut dyn Ask) -> Result<String> {
     let opts = http.req("GET", IDMSA, &auth_headers(key, sess), None)?;
     let v = opts.json();
     if v.pointer("/securityCode/securityCodeLocked").and_then(|x| x.as_bool()) == Some(true) || v.pointer("/securityCode/tooManyCodesSent").and_then(|x| x.as_bool()) == Some(true) {
@@ -801,8 +843,9 @@ fn two_factor(http: &Http, key: &str, sess: &(String, String), ask: &mut dyn Ask
     if t.status >= 300 {
         bail!("Apple took the code but didn't finish the sign-in (HTTP {}): {}", t.status, t.apple_message());
     }
-    ask.say("Two-factor authentication done");
-    Ok(())
+    let token = t.header("X-Apple-TwoSV-Trust-Token").unwrap_or("").to_string();
+    ask.say(if token.is_empty() { "Two-factor authentication done" } else { "Two-factor authentication done · this computer is trusted" });
+    Ok(token)
 }
 
 /// A code prompt that waits on a channel (the launcher's sign-in form answers it); gives up after CODE_TIMEOUT

@@ -19,6 +19,8 @@ const USAGE: &str = "usage: x86sim account <command> [args]
                        Two-factor codes are read from the terminal, or from stdin when it is not one.
                        --renew keeps the password in the Secret Service keyring (never a file) so an ended session
                        signs in again on its own (no code while this computer is trusted); --no-renew forgets it.
+  renew                sign in again now with the password kept for renewal (login --renew), without a prompt: it
+                       stops if Apple asks for a two-factor code (then sign in once with login)
   logout [--keep-signing]
                        forget the session and a kept password; xtool's sign-in too unless --keep-signing
   download-xcode [VERSION] [--list] [--dir DIR] [--no-setup] [--no-devicetypes] [--update-devicetypes] [--delete-xip]
@@ -197,6 +199,12 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             }
             let s = account::login(&id, &mut pw, signing, remember, &mut Term)?;
             print_status(&s);
+            Ok(ExitCode::SUCCESS)
+        }
+        "renew" => {
+            // a background-style renewal now: the kept password, no prompt (a code request stops it)
+            account::renew()?;
+            print_status(&account::status(true)?);
             Ok(ExitCode::SUCCESS)
         }
         "logout" => {
