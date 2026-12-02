@@ -668,7 +668,7 @@ fn login_inner(apple_id: &str, password: &str, xtool: bool, interactive: bool, a
         Some(serde_json::to_vec(&json!({"a": B64.encode(srp.a_bytes()), "accountName": apple_id, "protocols": ["s2k", "s2k_fo"]}))?.as_slice()),
     )?;
     if init.status != 200 {
-        bail!("{}", sign_in_error(&init, apple_id));
+        bail!("{}", sign_in_error(&init, apple_id, "init"));
     }
     let v = init.json();
     let field = |k: &str| v.get(k).and_then(|x| x.as_str()).map(String::from).with_context(|| format!("Apple's sign-in answer had no {k}"));
@@ -705,7 +705,7 @@ fn login_inner(apple_id: &str, password: &str, xtool: bool, interactive: bool, a
         412 => bail!(
             "Apple wants something acknowledged on this account first (new terms, a privacy notice or a security upgrade): sign in once at https://appleid.apple.com or https://developer.apple.com/account in a browser, then try again"
         ),
-        _ => bail!("{}", sign_in_error(&done, apple_id)),
+        _ => bail!("{}", sign_in_error(&done, apple_id, "complete")),
     }
     // who it is (App Store Connect's session; a plain Apple ID without a developer account still gets one)
     // (the person's and team's names are not kept: nothing here needs them and they aren't ours to show)
@@ -764,8 +764,26 @@ fn widget_key(http: &Http) -> Result<String> {
     cfg.json().get("authServiceKey").and_then(|v| v.as_str()).map(String::from).with_context(|| format!("couldn't find Apple's sign-in key (developer.apple.com/account HTTP {}, App Store Connect HTTP {})", page.status, cfg.status))
 }
 
-fn sign_in_error(r: &Resp, apple_id: &str) -> String {
-    let msg = r.apple_message();
+/// `step`: which of Apple's sign-in requests answered (init: the SRP start, complete: the proof)
+fn sign_in_error(r: &Resp, apple_id: &str, step: &str) -> String {
+    let mut msg = r.apple_message();
+    if msg.is_empty() {
+        // an answer without Apple's error fields: its first line, so the failure can be told apart
+        let body = String::from_utf8_lossy(&r.body);
+        let flat: String = body.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(240).collect();
+        eprintln!("apple account: sign-in {step}: HTTP {}: {flat}", r.status);
+        // a web page (Apple's 503 and other front-end errors): its title, not its markup
+        let page_title = body.find("<title>").and_then(|i| body[i + 7..].split("</title>").next()).map(|t| t.trim().to_string());
+        msg = match page_title {
+            Some(t) if !t.is_empty() => format!("{step}: {t}"),
+            _ if flat.is_empty() => format!("{step}, empty answer"),
+            _ if flat.starts_with('<') => format!("{step}, a web page"),
+            _ => format!("{step}: {flat}"),
+        };
+    }
+    if r.status == 503 || r.status == 429 {
+        return format!("Apple is turning sign-ins away for now (HTTP {}, often a limit on sign-ins from this address after several tries): wait a while (up to about an hour), then sign in again", r.status);
+    }
     let code = r.apple_code();
     match (r.status, code.as_str()) {
         (401, _) | (_, "-20101") => format!("wrong Apple ID or password for {apple_id}{}", if msg.is_empty() { String::new() } else { format!(" (Apple: {msg})") }),
