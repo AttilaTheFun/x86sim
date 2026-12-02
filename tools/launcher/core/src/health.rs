@@ -104,7 +104,9 @@ fn log_says_registered(log: &Path) -> bool {
     let Ok(text) = std::fs::read_to_string(log) else { return false };
     let last_start = text.rfind("indigohid: ").unwrap_or(0);
     let tail = &text[last_start..];
-    tail.contains("SimulatorHID registered") || tail.contains("SimulatorHID's port from the last run")
+    let reg = tail.rfind("SimulatorHID registered").max(tail.rfind("SimulatorHID's port from the last run"));
+    // and its port did not go away after (backboardd died and no new one registered: "message dropped")
+    reg.is_some_and(|r| !tail[r..].contains("message dropped"))
 }
 
 /// Waits up to `max` for the phone's input; returns the last state seen.
@@ -164,6 +166,8 @@ mod tests {
         assert!(!log_says_registered(&log));
         std::fs::write(&log, "1 indigohid: iPhone (iOS)\n2 listening\n3 SimulatorHID registered (port 0xc03)\n").unwrap();
         assert!(log_says_registered(&log));
+        std::fs::write(&log, "1 indigohid: iPhone (iOS)\n2 SimulatorHID registered (port 0xc03)\n3 send to SimulatorHID: 0x10000003\n4 no SimulatorHID registered: message dropped\n").unwrap();
+        assert!(!log_says_registered(&log));
         std::fs::remove_dir_all(&t).unwrap();
     }
 }

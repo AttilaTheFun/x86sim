@@ -121,7 +121,9 @@ def input_state(timeout=2.0):
     try:
         text = open(log).read()
         tail = text[text.rfind("indigohid: "):]
-        if "SimulatorHID registered" in tail or "SimulatorHID's port from the last run" in tail:
+        reg = max(tail.rfind("SimulatorHID registered"), tail.rfind("SimulatorHID's port from the last run"))
+        # and its port did not go away after (sends fail, "message dropped": backboardd died and none came back)
+        if reg >= 0 and "message dropped" not in tail[reg:]:
             return "ready"
     except OSError:
         pass
