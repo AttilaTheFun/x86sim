@@ -118,7 +118,7 @@ pub fn Pretranslate() -> Element {
             }
             section { class: "card mb-3 p-4", "aria-labelledby": "aot-head", "aria-busy": "{building}",
                 div { class: "flex flex-wrap items-center gap-3",
-                    div { class: "grid size-8 place-items-center rounded-lg border bg-zinc-100 dark:bg-zinc-800", Icon { name: "zap", class: "size-4 {tone}" } }
+                    Icon { name: "zap", class: "size-4 shrink-0 {tone}" }
                     div { class: "min-w-0 flex-1", role: "status",
                         h2 { id: "aot-head", class: "text-sm font-semibold", "{head}" }
                         if let Some(m) = mismatch.clone() {
@@ -167,7 +167,7 @@ pub fn Pretranslate() -> Element {
                     }
                 }
             }
-            if let Some(e) = st["error"].as_str() { Section { div { class: "p-4", ErrorLine { text: e.to_string() } } } }
+            if let Some(e) = st["error"].as_str() { div { class: "mb-6", Notice { tone: "error", text: e.to_string(), mono: true } } }
             else if total > 0 {
                 Tip { text: if n("dropped") > 0 { format!("{} more parts get ready on first use", n("dropped")) } else { String::new() }, class: "mb-6 block text-xs text-zinc-600 dark:text-zinc-400", "{fmt::mem(s.as_ref().and_then(|s| s[\"translated_mb\"].as_f64()).unwrap_or(0.0))} translated" }
             }

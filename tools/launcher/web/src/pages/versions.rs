@@ -95,7 +95,7 @@ pub fn Versions() -> Element {
                         let (r1, r2) = (r.clone(), r.clone());
                         let total = r["total_gb"].as_f64();
                         rsx! {
-                            Row { key: "{r[\"dir\"].as_str().unwrap_or(\"\")}", item: true, icon: "layers", title: r["title"].as_str().unwrap_or("").to_string(), detail,
+                            Row { key: "{r[\"dir\"].as_str().unwrap_or(\"\")}", item: true, title: r["title"].as_str().unwrap_or("").to_string(), detail,
                                 trailing: rsx! {
                                     if fetch.is_none() && !present { Badge { tone: "warning", if partial.is_some() { "Stopped" } else { "Files missing" } } }
                                     if present {

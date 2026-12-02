@@ -104,7 +104,7 @@ pub fn Devices() -> Element {
     let on: Vec<Phone> = shown.iter().filter(|p| p.state != "off" && !pooled.contains(&p.id)).cloned().collect();
     let off: Vec<Phone> = shown.iter().filter(|p| p.state == "off" && !pooled.contains(&p.id)).cloned().collect();
     let running: Vec<&Phone> = phones.iter().filter(|p| p.state == "running").collect();
-    let sub = if phones.is_empty() { String::new() } else { format!("{} · {} running{}", phones.len(), running.len(), if running.is_empty() { String::new() } else { format!(" · {}", fmt::mem(running.iter().map(|p| p.memory_mb.unwrap_or(0.0)).sum())) }) };
+    let sub = if phones.is_empty() { String::new() } else { format!("{} devices · {} running{}", phones.len(), running.len(), if running.is_empty() { String::new() } else { format!(" · {}", fmt::mem(running.iter().map(|p| p.memory_mb.unwrap_or(0.0)).sum())) }) };
     let kinds: Vec<(String, String, String)> = KINDS.iter().filter(|(k, _)| *k == "all" || count(k) > 0).map(|(k, t)| (k.to_string(), format!("{t} {}", count(k)), String::new())).collect();
     let kind_items: Vec<PickItem> = KINDS.iter().filter(|(k, _)| *k == "all" || count(k) > 0).map(|(k, t)| PickItem::new(*k, format!("{t} ({})", count(k)))).collect();
     let nothing = !phones.is_empty() && on.is_empty() && off.is_empty() && shown_pools == 0;
@@ -130,7 +130,7 @@ pub fn Devices() -> Element {
             if owner {
                 for (build, os, n) in missing {
                     div { key: "{build}", class: "mb-3",
-                        ErrorLine { text: format!("{os} is not on this computer · {n} {}", if n == 1 { "device" } else { "devices" }),
+                        Notice { tone: "warning", text: format!("{os} is missing · {n} {} it", if n == 1 { "device needs" } else { "devices need" }),
                             action: rsx! {
                                 button { class: "btn outline sm", r#type: "button",
                                     onclick: { let (b, o) = (build.clone(), os.clone()); move |_| { spawn(fetch_version(b.clone(), o.clone())); } },
@@ -211,15 +211,16 @@ fn DeviceRow(p: Phone) -> Element {
             ondrop: move |e| if owner { e.prevent_default(); over.set(false); drop_install(pd.clone(), e) },
             // the name first: it keeps 10rem and grows with the model column, which gives way before it does; its state
             // is the dot before it (green and glowing while it runs), and words for assistive technology
-            div { class: "flex min-w-0 flex-1 items-center gap-2.5",
+            div { class: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 sm:flex-nowrap",
                 Dot { state: p.state.clone() }
                 Tip { text: format!("{} · {} · {}", p.name, p.model, p.os), class: "max-w-full shrink-0 truncate",
                     Link { to: Route::phone(&p.id), class: "font-medium hover:underline", "{p.name}" }
                 }
                 SrOnly { text: format!(", {state}") }
                 Badges { p: p.clone() }
-                // its model and version beside the name, giving way first
-                span { class: "hidden min-w-0 truncate text-xs text-zinc-600 sm:block dark:text-zinc-400", "{p.model} · {p.os}" }
+                // its model and version beside the name, giving way first; on a phone's width a line of its own under the
+                // name (lined up with it past the dot)
+                span { class: "block min-w-0 basis-full truncate ps-[1.125rem] text-xs text-zinc-600 sm:basis-auto sm:ps-0 dark:text-zinc-400", "{p.model} · {p.os}" }
             }
             if running {
                 Tip { text: gpu_tip, class: "hidden w-32 shrink-0 truncate text-right text-xs tabular-nums text-zinc-600 lg:block dark:text-zinc-400", "{stats}" }
