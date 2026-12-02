@@ -191,6 +191,8 @@ class Driver:
             infra = None
             if status == "timeout":
                 infra = "hung: ran past the share's time limit"
+            elif status == "device-stopped":
+                infra = "the device stopped during the share"
             elif not self.devices.alive(dev):
                 infra = "the device stopped during the share"
             elif s is None:
@@ -278,16 +280,20 @@ class NamedDevices:
         return dev if self.wait_home(dev, since) else None
 
     def wait_home(self, dev, since, secs=300):
-        """Its home screen came up after `since` (the boot's marker, instance.rs home_marker), within secs"""
-        m = os.path.join(dev, ".home-reached")
-        end = time.time() + secs
+        """SpringBoard answers an accessibility snapshot within secs of the start (the boot's .home-reached marker is
+        written once per device, at its first boot only), then a few seconds more for the services it starts"""
+        ax = os.path.join(self.root, "tools/launcher/target/release/x86sim-ax")
+        end = since + secs
         while time.time() < end:
             try:
-                if os.path.getmtime(m) >= since and device_running(dev):
+                r = subprocess.run([ax, "--phone", dev, "snapshot", "--json"], capture_output=True, text=True, timeout=20)
+                if r.returncode == 0 and '"com.apple.springboard"' in r.stdout and device_running(dev):
+                    time.sleep(5)
                     return True
-            except OSError:
+            except subprocess.TimeoutExpired:
                 pass
-            time.sleep(2)
+            time.sleep(3)
+        self.say("%s: no home screen %d s after its start" % (name_of(dev), secs))
         return False
 
     def release(self, dev):
@@ -354,11 +360,26 @@ def opt_values(argv, name):
 
 class ChildRunner:
     """A share as `x86sim test` in its own process on its device (its own process group, ended by its pid when it
-    runs past the limit)"""
+    runs past the limit, or when its device has been gone for DEAD_GRACE s: a test process on a stopped device never
+    ends by itself, x86sim test would wait out its start silence and time limits)"""
+    DEAD_GRACE = 10
 
-    def __init__(self, base, out, timeout):
+    def __init__(self, base, out, timeout, alive=None):
         self.base, self.out, self.timeout = base, out, timeout
+        self.alive = alive or device_running
         self.script = os.path.join(HERE, "xctest.py")
+
+    @staticmethod
+    def end(p):
+        try:
+            os.killpg(p.pid, signal.SIGTERM)   # (its own group: the share's processes, nothing else)
+            p.wait(timeout=20)
+        except (subprocess.TimeoutExpired, ProcessLookupError):
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.wait()
 
     def __call__(self, k, attempt, dev, args):
         d = os.path.join(self.out, "shard-%d" % k + ("-retry%d" % (attempt - 1) if attempt > 1 else ""))
@@ -368,20 +389,27 @@ class ChildRunner:
         with open(os.path.join(d, "console.log"), "w") as log:
             p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                  env=dict(os.environ, X86SIM_DEVICE=dev), start_new_session=True)
-            try:
-                p.wait(timeout=self.timeout)
-                status = "ok"
-            except subprocess.TimeoutExpired:
-                status = "timeout"
+            end = time.monotonic() + self.timeout
+            gone = None
+            status = "ok"
+            while True:
                 try:
-                    os.killpg(p.pid, signal.SIGTERM)   # (its own group: the share's processes, nothing else)
-                    p.wait(timeout=20)
-                except (subprocess.TimeoutExpired, ProcessLookupError):
-                    try:
-                        os.killpg(p.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    p.wait()
+                    p.wait(timeout=2)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                now = time.monotonic()
+                if now > end:
+                    status = "timeout"
+                elif not self.alive(dev):
+                    gone = gone or now
+                    if now - gone > self.DEAD_GRACE:
+                        status = "device-stopped"
+                else:
+                    gone = None
+                if status != "ok":
+                    self.end(p)
+                    break
         try:
             with open(js) as f:
                 s = json.load(f)
@@ -520,7 +548,7 @@ def main(argv):
                                                        len(s), "targets" if sa["by"] == "target" else "classes"))
         # (the run's own --only-testing: each share's tests replace it; --skip-testing stays)
         base_run = [x for x in strip_args(base, {"--only-testing"}) if not x.startswith("-only-testing:")]
-        runner = ChildRunner(base_run + ["--quiet"], out, sa["timeout"] or ta["timeout"] + 300)
+        runner = ChildRunner(base_run + ["--quiet"], out, sa["timeout"] or ta["timeout"] + 300, provider.alive)
         drv = Driver(runner, provider, sa["recover"], say)
         t0 = time.time()
         results = drv.run(shares, lambda s: share_args(s, exact), taken[:len(shares)])

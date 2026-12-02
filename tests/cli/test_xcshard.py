@@ -8,7 +8,8 @@ merge, flaky reruns and the exit status, with a fake runner and fake devices. Of
   4  merge: one target from its shares' parts, counts again, failed when a part failed, wall time = the longest part
   5  a device that dies under its share: with --shard-recover 1 the share runs again on the replacement and its
      result counts (the attempt is listed as an infrastructure retry); without it the share could not run
-  6  a share that hangs (runner timeout) is infrastructure too; no replacement device: could not run
+  6  a share that hangs (runner timeout) is infrastructure too; no replacement device: could not run; a share's
+     process on a device that stopped is ended after a short grace (a real child process)
   7  reruns: a failed test that passes again is flaky (passed, first failure kept); one that fails again stays failed
   8  exit status: 0 passed (flaky too), 1 failed or a share not run, 2 nothing ran
   9  main(): enumeration, plan over two named devices, children's results merged into results.json / junit.xml /
@@ -16,7 +17,7 @@ merge, flaky reruns and the exit status, with a fake runner and fake devices. Of
 
     python3 tests/cli/test_xcshard.py
 """
-import json, os, shutil, sys, tempfile, unittest
+import json, os, shutil, sys, tempfile, time, unittest
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -161,6 +162,22 @@ class Run(unittest.TestCase):
         self.assertEqual(xcshard.exit_status(xcshard.merge([summ({})]), []), 2)
 
 
+class Child(unittest.TestCase):
+    def test_6b_child_on_a_stopped_device(self):
+        """a share whose device is gone is ended (by its process group) after the grace, not waited out"""
+        out = tempfile.mkdtemp()
+        script = os.path.join(out, "hang.py")
+        with open(script, "w") as f:
+            f.write("import time\ntime.sleep(60)\n")
+        r = xcshard.ChildRunner([], out, 60, alive=lambda d: False)
+        r.script, r.DEAD_GRACE = script, 0
+        t0 = time.monotonic()
+        s, status = r(1, 1, "/dev/x", [])
+        self.assertEqual((s, status), (None, "device-stopped"))
+        self.assertLess(time.monotonic() - t0, 15)
+        shutil.rmtree(out)
+
+
 class Main(unittest.TestCase):
     def test_9_main(self):
         out = tempfile.mkdtemp()
@@ -168,7 +185,7 @@ class Main(unittest.TestCase):
         calls = []
 
         class FakeChild:
-            def __init__(self, base, outdir, timeout):
+            def __init__(self, base, outdir, timeout, alive=None):
                 self.base = base
 
             def __call__(self, k, attempt, dev, args):
