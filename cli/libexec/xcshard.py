@@ -20,7 +20,7 @@ Exit status: 0 every test passed (flaky ones too), 1 a test failed or a share co
 
 The plan, the run loop and the merge take their runner and devices as arguments (tests/cli/test_xcshard.py drives
 them with fakes, no phone)."""
-import json, os, re, signal, subprocess, sys, tempfile, threading, time
+import json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -390,6 +390,24 @@ class ChildRunner:
         return (s if isinstance(s, dict) else None), status
 
 
+def spm_prebuilt(ta, base, dev, out):
+    """--spm: the package built here once (its bundle linked per test target: xctest.spm_targets), and copies of those
+    bundles run by the shares (--test-bundle): shares building or relinking in the same .build at once would replace
+    each other's bundles under their running tests"""
+    import xctest
+    plat, _ = xctest.device_platform(dev)
+    _, targets = xctest.spm_targets(dict(ta), plat)
+    dst = os.path.join(out, ".spm-bundles")
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(dst)
+    args = []
+    for t in targets:
+        c = os.path.join(dst, os.path.basename(t["TestBundlePath"].rstrip("/")))
+        subprocess.run(["cp", "-a", "--reflink=auto", t["TestBundlePath"], c], check=True)
+        args += ["--test-bundle", c]
+    return strip_args(base, {"--spm"}) + args
+
+
 def enumerate_tests(base, dev, work):
     """The run's enabled tests (Target/Class/test() identifiers), listed on dev"""
     out = os.path.join(work, "enumeration.json")
@@ -479,6 +497,9 @@ def main(argv):
             die("no device to run on", 2)
         taken.append(first)
         work = tempfile.mkdtemp(prefix=".plan-", dir=out)
+        if ta["spm"]:
+            say("Building %s" % ta["spm"])
+            base = spm_prebuilt(ta, base, first, out)
         say("Listing the tests on %s" % name_of(first))
         ids = enumerate_tests(strip_args(base, {"--capture-on-failure"}), first, work)
         if not ids:
