@@ -256,7 +256,7 @@ fn Shell() -> Element {
         div { class: "flex h-full",
             if owner {
                 aside { id: "pages", "aria-label": "x86Sim",
-                    class: "fixed inset-y-0 left-0 z-40 flex w-56 shrink-0 flex-col border-r bg-zinc-50 text-zinc-700 motion-safe:transition-[transform,visibility] lg:visible lg:static lg:translate-x-0 lg:shadow-none dark:bg-zinc-900 dark:text-zinc-300 {drawer}",
+                    class: "fixed inset-y-0 left-0 z-40 flex w-56 shrink-0 flex-col border-r bg-zinc-50 text-zinc-700 motion-safe:transition-[transform,visibility] lg:visible lg:relative lg:translate-x-0 lg:shadow-none dark:bg-zinc-900 dark:text-zinc-300 {drawer}",
                     onkeydown: move |e| if e.key() == Key::Escape && nav() { e.stop_propagation(); close_nav(true) },
                     div { class: "flex h-12 items-center gap-2 px-4",
                         img { src: "icon.png", alt: "", width: "20", height: "20", class: "size-5 rounded" }
@@ -312,7 +312,7 @@ fn Shell() -> Element {
                         }
                     }
                 }
-                main { id: "content", tabindex: "-1", class: "min-h-0 flex-1 overflow-y-auto outline-none", "data-scroll": "1",
+                main { id: "content", tabindex: "-1", class: "relative min-h-0 flex-1 overflow-y-auto outline-none", "data-scroll": "1",
                     onmounted: move |e| *MAIN.write() = Some(e.data()),
                     onscroll: move |_| *TIP.write() = None,
                     Outlet::<Route> {}

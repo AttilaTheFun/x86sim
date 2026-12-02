@@ -15,6 +15,11 @@
   html, body, #main {
     height: 100%;
   }
+  /* the shell never scrolls as a whole: the page area (main, positioned, so it also holds the sr-only text's
+     absolute boxes) and the sidebar scroll on their own */
+  html, body {
+    overflow: hidden;
+  }
   /* native controls (selects, scrollbars) follow Settings › Appearance, not only the system */
   html { color-scheme: light; }
   html.dark { color-scheme: dark; }

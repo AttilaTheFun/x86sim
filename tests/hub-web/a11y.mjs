@@ -40,6 +40,15 @@ for (const rt of ["ios-27.2-24B8117-arm64", "tvos-27.2-24K150-arm64", "watchos-2
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "dyld_sim_shared_cache_arm64"), "");
 }
+// enough devices that the Devices page is taller than the window (the page area scrolls, the shell doesn't)
+for (let i = 0; i < 30; i++) {
+  const d = join(T, "root/var", `device-a64-many${String(i).padStart(2, "0")}`);
+  mkdirSync(join(d, "data/var/log"), { recursive: true });
+  writeFileSync(join(d, "sim.env"), `SIMULATOR_UDID=00000000-0000-4000-8000-${String(0xe000 + i).padStart(12, "0")}\nSIMULATOR_MODEL_IDENTIFIER=iPhone18,1\n`);
+  writeFileSync(join(d, "name"), `many${String(i).padStart(2, "0")}\n`);
+  writeFileSync(join(d, "model"), "iPhone 17 Pro\n");
+  writeFileSync(join(d, "runtime"), "ios-27.2-24B8117-arm64\n");
+}
 // one that is not (the Duo's runtime): a "Not installed" row
 const port = 7600 + Math.floor(Math.random() * 60);
 const procs = [];
@@ -247,6 +256,11 @@ async function checkState(name, o = {}) {
   const tg = await ev("__a11y.targets()");
   ok(tg.length === 0, `${name}: targets 24 × 24 px or spaced (2.5.8)`, tg);
   if (o.reflow) { const r = await ev("__a11y.reflow()"); ok(r.length === 0, `${name}: no horizontal scroll, nothing cut off (1.4.10)`, r); }
+  if (!o.dialog) {
+    // the shell holds still: only its page area and sidebar scroll (one scroll bar, nothing past the shell)
+    const docH = await ev("Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - innerHeight");
+    ok(docH <= 1, `${name}: the page itself doesn't scroll (only its page area does)`, docH > 1 ? [`${docH}px past the window`] : []);
+  }
   if (o.tab !== false) await tabWalk(name, o);
 }
 
