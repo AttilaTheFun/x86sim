@@ -1364,7 +1364,11 @@ def swift_testing_results(lines):
 
     def traits(snap):
         name = snap.get("displayName")
-        return {"display": name if name else None, "tags": sorted({x.lstrip(".") for x in snap.get("tags") or []})}
+        # (.bug(...) traits: Xcode's tracked issues; the test's comments, a bug's title among them: its documentation)
+        bugs = [{"id": b.get("id"), "url": b.get("url"), "title": b.get("title")}
+                for b in snap.get("associatedBugs") or [] if isinstance(b, dict)]
+        return {"display": name if name else None, "tags": sorted({x.lstrip(".") for x in snap.get("tags") or []}),
+                "bugs": bugs, "comments": [c for c in snap.get("comments") or [] if isinstance(c, str) and c]}
     for ln in lines:
         try:
             d = json.loads(ln)
@@ -1398,6 +1402,10 @@ def swift_testing_results(lines):
                 t["display_name"] = tr["display"]
             if tr["tags"]:
                 t["tags"] = tr["tags"]
+            if tr["bugs"]:
+                t["bugs"] = tr["bugs"]
+            if tr["comments"]:
+                t["comments"] = tr["comments"]
             for c in snap.get("testCases") or []:
                 ids = (c.get("id") or {}).get("argIDs")
                 if ids:
