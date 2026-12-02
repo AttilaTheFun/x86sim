@@ -13,7 +13,7 @@ Build your app, run it, test it, debug it and ship it, without leaving Linux.
 
 [**Download**](https://github.com/x86sim/x86sim/releases/latest) · [Quick start](#quick-start) · [What you can do](#what-you-can-do) · [For AI agents](#for-ai-agents) · [Documentation](#documentation) · [vs Apple's Simulator](docs/PARITY.md)
 
-<img src="docs/screens/hero.webp" alt="x86Sim on Linux: an iPhone, an iPad, the dual-screen iPhone Duo, an Apple TV, an Apple Watch and an Apple Vision Pro running side by side" width="100%">
+<img src="docs/screens/hero.webp" alt="x86Sim on Linux: an iPhone 17 Pro running iOS 27.2 at its home screen, with its controls, memory, CPU and tools beside it" width="100%">
 
 </div>
 
@@ -21,10 +21,10 @@ Build your app, run it, test it, debug it and ship it, without leaving Linux.
 
 Apple ships its device simulators for Macs only. **x86Sim runs those same simulators, unmodified, on Linux.**
 
-One download gives you a desktop app that fetches iOS straight from Apple, sets itself up, and boots a real
-simulated iPhone on your screen: the same home screen, the same Settings, Safari, Photos, Maps and Files, the same
-system frameworks your app links against. Then add an iPad, an Apple TV, an Apple Watch or an Apple Vision Pro, and
-run them all at once.
+One download gives you x86Sim's hub, in a window of its own or any browser tab. It fetches iOS straight from Apple,
+sets itself up, and boots a real simulated iPhone: the same home screen, the same Settings, Safari, Photos, Maps and
+Files, the same system frameworks your app links against. Then add an iPad, an Apple TV, an Apple Watch or an Apple
+Vision Pro, and run them all at once.
 
 - **No Mac.** Everything runs on your Linux PC, including building apps.
 - **No Apple ID to get started.** The simulators download from Apple's public catalogue, the one Xcode reads.
@@ -34,7 +34,10 @@ run them all at once.
 - **Free and open source**, GPL-3.0-or-later.
 
 <div align="center">
-<img src="docs/screens/demo.webp" alt="x86Sim in use: opening an iPhone, using Settings and Safari, and folding the iPhone Duo" width="100%">
+<a href="docs/screens/demo.mp4"><picture>
+<source srcset="docs/screens/demo.avif" type="image/avif">
+<img src="docs/screens/demo.webp" alt="x86Sim in use: opening an iPhone and using Maps and Settings, unfolding the iPhone Duo in 3D, and moving through an Apple TV with its Siri Remote" width="100%">
+</picture></a>
 </div>
 
 ## Quick start
@@ -58,15 +61,15 @@ then choose **Add device**.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screens/iphone.webp" alt="An iPhone running in x86Sim next to its controls, memory and CPU figures"></td>
-<td width="50%"><img src="docs/screens/ipad.webp" alt="An iPad running in x86Sim"></td>
+<td width="50%"><img src="docs/screens/iphone.webp" alt="An iPhone running Apple Maps in x86Sim, with its live memory and CPU use per process"></td>
+<td width="50%"><img src="docs/screens/ipad.webp" alt="An iPad Pro in landscape running Apple Maps over Manhattan in x86Sim"></td>
 </tr>
 <tr>
 <td valign="top"><b>Run real iOS.</b> Every device boots to its home screen with Apple's stock apps. Click to tap, drag to swipe, type on your keyboard, paste from your Linux clipboard.</td>
 <td valign="top"><b>85 device models.</b> iPhone 11 to iPhone 18 Pro Max, every current iPad, Apple TV 4K, Apple Watch and Apple Vision Pro. Run several at once; each has its own apps and data.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screens/duo.webp" alt="The dual-screen iPhone Duo as a 3D model, half open, in x86Sim"></td>
+<td width="50%"><img src="docs/screens/duo.webp" alt="The dual-screen iPhone Duo in 3D, half open, its inner screen live, with the hinge controls beside it"></td>
 <td width="50%"><img src="docs/screens/vision-pro.webp" alt="An Apple Vision Pro running in x86Sim, showing its Home View in a room"></td>
 </tr>
 <tr>
@@ -74,8 +77,8 @@ then choose **Add device**.
 <td valign="top"><b>Apple Vision Pro on your desktop.</b> Look and pinch with the mouse, open the Home View with the Digital Crown, and run visionOS apps in a rendered room.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screens/apple-tv.webp" alt="An Apple TV running in x86Sim with its Siri Remote on screen"></td>
-<td width="50%"><img src="docs/screens/apple-watch.webp" alt="An Apple Watch running in x86Sim"></td>
+<td width="50%"><img src="docs/screens/apple-tv.webp" alt="An Apple TV running tvOS Settings in x86Sim, with its Siri Remote beside it"></td>
+<td width="50%"><img src="docs/screens/apple-watch.webp" alt="An Apple Watch Ultra showing its app grid in x86Sim"></td>
 </tr>
 <tr>
 <td valign="top"><b>Apple TV</b>, with a Siri Remote on screen and your arrow keys.</td>
@@ -115,12 +118,12 @@ See [Building and shipping apps](docs/BUILDING-APPS.md).
 
 See [Testing](docs/TESTING.md) and [Debugging, profiling and Web Inspector](docs/DEBUGGING.md).
 
-### Open any device in a browser
+### Share any device by link
 
-<img src="docs/screens/browser.webp" alt="An x86Sim iPhone streamed into a web browser, with touch, keyboard and device buttons" width="100%">
+<img src="docs/screens/browser.webp" alt="An x86Sim iPhone shared by link and opened watch-only in another browser, showing Safari with live CPU and memory figures" width="100%">
 
-`x86sim serve` puts every device in a browser tab with live video, sound, touch and keyboard. Share a link with a
-teammate, a designer or a client over Tailscale or a Cloudflare tunnel: view-only, or with full control. It works
+The hub runs in your browser, so every device is a tab with live video, sound, touch and keyboard. Send a link to a
+teammate, a designer or a client over Tailscale or a Cloudflare tunnel: watch-only, or with full control. It works
 from a phone's browser too, with real multi-touch.
 
 ## For AI agents
