@@ -2598,7 +2598,9 @@ class Runner:
             self.simctl.check(self.simctl.request(
                 "spawn", timeout=60, path=dv(lc), args=["getenv", "TESTMANAGERD_SIM_SOCK"], env={},
                 stdout=os.path.relpath(os.path.join(self.work, "tmsock.txt"), self.data)), "spawn launchctl")
-            for _ in range(100):
+            # (up to 45 s, done when launchctl exits: 0.3-0.5 s on an idle phone, but more than 10 s, the old limit, right
+            # after the test app's install on a loaded host, and the whole run then went without an IDE session)
+            for _ in range(450):
                 if os.path.exists(os.path.join(self.work, "tmsock.txt.exit")):
                     break
                 time.sleep(0.1)
