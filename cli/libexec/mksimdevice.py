@@ -642,15 +642,31 @@ def main():
     # CoreSimulator's audio settings (SIMULATOR_AUDIO_SETTINGS_PATH, every device process's environment on a Mac): the
     # device's output / input device, ringer and volume, as Apple's simulator writes them at boot. Without it visionOS's
     # audio printed "CoreSimulator failed to supply SIMULATOR_AUDIO_SETTINGS_PATH; volume and mute will not work." in
-    # every app and test process (tests/xctest-parity), where Apple's prints nothing
+    # every app and test process (tests/xctest-parity), where Apple's prints nothing.
+    # CoreSimulator also gives the devices it picked in a second file (SIMULATOR_AUDIO_DEVICES_PLIST_PATH,
+    # data/var/run/com.apple.coresimulator.audio.plist; values as Apple's 27.2 simulator writes them): Apple's
+    # CoreSimulatorBridge (AudioNotificationManager) rewrites audiosettings.plist at start from its own ringer/volume plus
+    # that file's UIDs. Without it the bridge left ringer and volume only, AudioSession printed "Failed to get
+    # sim_input_device_uid from audio settings." and set the process volume on device 0
+    audio_uids = {"sim_input_device_uid": "__sim__hostUseSystemDefaultDeviceUID", "sim_output_device_uid": "BuiltInSpeakerDevice"}
+    audio_devices = os.path.join(data, "var/run/com.apple.coresimulator.audio.plist")
+    os.makedirs(os.path.dirname(audio_devices), exist_ok=True)
+    with open(audio_devices, "wb") as f:
+        plistlib.dump({**audio_uids, "useHostDefaultInputDevice": True, "useHostDefaultOutputDevice": True}, f)
     audio_settings = os.path.join(data, "var/run/simulatoraudio/audiosettings.plist")
-    if not os.path.exists(audio_settings):
-        os.makedirs(os.path.dirname(audio_settings), exist_ok=True)
-        with open(audio_settings, "wb") as f:
-            plistlib.dump({"sim_input_device_uid": "__sim__hostUseSystemDefaultDeviceUID",
-                           "sim_output_device_uid": "BuiltInSpeakerDevice", "sim_ringer_state": 1, "sim_volume": 60}, f)
+    try:
+        with open(audio_settings, "rb") as f:
+            settings = plistlib.load(f)
+    except (OSError, plistlib.InvalidFileException, ValueError):
+        settings = {}
+    # the ringer and volume the device had (the bridge writes them as they change); the UIDs as CoreSimulator gives them
+    settings = {"sim_ringer_state": 1, "sim_volume": 60, **(settings if isinstance(settings, dict) else {}), **audio_uids}
+    os.makedirs(os.path.dirname(audio_settings), exist_ok=True)
+    with open(audio_settings, "wb") as f:
+        plistlib.dump(settings, f)
     child_defaults = {
         "SIMULATOR_AUDIO_SETTINGS_PATH": darling(audio_settings),
+        "SIMULATOR_AUDIO_DEVICES_PLIST_PATH": darling(audio_devices),
         # X86SIM_INSERT: extra ':'-separated dylibs (host paths) for diagnostics
         # simshim: stand-ins for host services (host/simshim/compat/simshim.c)
         # simaudio: the audio devices (host/simaudio; heard on the host with X86SIM_AUDIO=1, in x86sim serve's page)

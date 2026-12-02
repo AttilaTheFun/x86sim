@@ -87,8 +87,11 @@ required parts.
 - App toolchains that do not build on Linux yet: Bazel `rules_apple` workspaces and Unreal Engine iOS projects
   (`x86sim dev build` names the reason; external/omarchy-apple-dev has the notes).
 - Audio: host/simaudio (in-process HAL stand-in, in every process: silent devices by default) +
-  cli/libexec/simaudio.py (PipeWire), heard on the host with `X86SIM_AUDIO=1` and in `x86sim serve`'s page. A faithful version would
-  answer coreaudiod's MIG protocol on `com.apple.audio.audiohald`.
+  cli/libexec/simaudio.py (PipeWire), heard on the host with `X86SIM_AUDIO=1` and in `x86sim serve`'s page. On a Mac the
+  simulator's CoreAudio is a HAL client of the host's coreaudiod (`com.apple.audio.audiohald`, a private MIG protocol
+  with shared-memory IO); libsimaudio answers the whole public HAL API in the process instead (callers inside the dyld
+  cache included: every CoreAudio export they use is public HAL API, rebound by dyld's patch table), so CoreAudio's own
+  HAL client never starts.
 - Done since this list was started: the software keyboard toggle and Connect Hardware Keyboard (`x86sim keyboard`,
   Apple's Cmd-K / Shift-Cmd-K), clipboard sync (`x86sim pbcopy|pbpaste --host`, `pbsync`), rotation (`x86sim
   rotate`), the home swipe from the bottom edge (`x86sim swipe home`), the scroll wheel and touchpad in every viewer (one
