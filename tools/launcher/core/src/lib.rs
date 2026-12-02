@@ -11,6 +11,8 @@ pub mod axact;
 pub mod axaudit;
 pub mod axinspect;
 pub mod bootwatch;
+// ---- captures: a device's screen, last seconds, snapshot and logs in one folder (x86sim capture, sim_capture) ----
+pub mod capture;
 pub mod appcache;
 pub mod apps;
 pub mod appstate;

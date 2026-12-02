@@ -210,6 +210,13 @@ Apps (as xcrun simctl install/uninstall/launch)
                        the Files app's On My iPhone (the device's local File Provider storage): what it holds, copy
                        files or folders into it, delete one (names match in any Unicode normalization; MCP
                        sim_documents)
+  capture [PHONE] [--out DIR] [--app BUNDLEID] [--label T] [--note T] [--attach FILE]...
+                       one folder with the screen, the last seconds of video (with the frame keeper), the
+                       accessibility snapshot, the app's crash report and log, device and app state, summary.md and
+                       index.html (docs/TESTING.md "Captures"; MCP sim_capture)
+  capture [PHONE] ring start [--secs 12] [--fps 8] | ring stop | ring status | ring dump OUT.mp4
+                       the frame keeper: the device's last seconds of screen in memory, for the video
+  capture index DIR    index.html and summary.md over a folder of captures
   net [PHONE] capture APP on|off [--relaunch] | log [APP] [--filter F] [--since S] [--follow S] | show ID | clear
   net [PHONE] mock add URL [--status N] [--body B|--body-file F] [--latency MS] [--fail KIND] | mock list|remove ID|clear
                        an app's network traffic (URLSession requests with headers, bodies, timings; other stacks as
@@ -396,6 +403,12 @@ case $c in
 		if [ $# -ge 1 ] && case $1 in show|list|ls|set|unset|rm|clear|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		ax translator "$@" ;;
+	capture)
+		# capture bundles and the frame keeper (x86sim-ax capture, core capture.rs); a leading <device> as for gpu
+		. "$X/cli/lib/pickdevice.sh"
+		if [ $# -ge 1 ] && case $1 in ring|index|-*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
+		export X86SIM_DEVICE
+		ax capture "$@" ;;
 	documents|docs)
 		# the Files app's On My iPhone (x86sim-ax documents, core documents.rs); a leading <device> as for gpu
 		. "$X/cli/lib/pickdevice.sh"

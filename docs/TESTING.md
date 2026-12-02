@@ -196,6 +196,71 @@ deliberate failure) and checks every result against Apple's simulator; `tests/ap
 `tests/xctest-parity` compares everything at once with Apple's own outputs, field by field: xcodebuild's console
 and exit status, the products, every view of the result bundle, CI formatters' output (README.md, INVENTORY.md).
 
+### Several devices at once (shards)
+
+x86Sim's own, not Xcode's (Xcode spreads a run over clones of one device: `--parallel-testing`, kept as Xcode does
+it). `--shards N` spreads one run over N devices that already run: the pool's (`x86sim pool up`, leased for the run and
+given back after it) or, with `--shard-on PHONE` (repeatable), running devices you name. No clone boots.
+
+```sh
+x86sim pool up 3
+x86sim test --xctestrun F.xctestrun --shards 3 --out ci/tests --junit junit.xml
+x86sim test --spm MyPackage --shard-on qa1 --shard-on qa2 --shard-recover 1 --shard-rerun-failed 2
+```
+
+- The tests are listed once (`--enumerate-tests` on the first device). Whole classes (`--shard-by class`, the
+  default; Swift Testing: top-level suites and free functions) or whole test targets (`--shard-by target`) are dealt
+  to the devices, the largest first, to even out the tests per device.
+- Each device runs its share as its own `x86sim test` (`--only-testing` of its classes, the run's other options as
+  given), all at once. Its console and results are in `<out>/shard-<k>/`.
+- A share whose device stopped, that gave no result, or that ran past `--shard-timeout` (default `--timeout` + 300 s)
+  is an infrastructure failure, not failed tests. With `--shard-recover N` it runs again, up to N times, on a fresh
+  device (the pool's next one; a named device is restarted). Each retry is printed as an infrastructure retry and
+  listed in `shards.json`. Without it, or when the retries run out, the share could not run: its tests are listed as
+  not run and the exit status is 1.
+- `--shard-rerun-failed N`: failed tests run again on their own, up to N times. A test that passes then is flaky: it
+  counts as passed in the merged result (`"flaky": true`, its first failure in `flaky_failures`) and is listed under
+  `flaky` in `shards.json`.
+- One merged result in `<out>`: `results.json` and `junit.xml` as a single run's, `--json`, `--junit` and
+  `--result-bundle` of it, and `shards.json` (the plan, devices, every attempt, infrastructure retries, tests not run,
+  reruns, flaky tests). Default `<out>`: `$X86SIM_SCRATCH/xctest/shards-<time>/`.
+- Exit status: 0 every test passed (flaky ones too), 1 a test failed or a share could not run, 2 nothing ran.
+- The plan, the retries and the merge are tested without a phone: `python3 tests/cli/test_xcshard.py`.
+
+### Captures on failure
+
+`--capture-on-failure DIR` (x86Sim's own; nothing of it goes into the result bundle, `results.json` or the console
+lines Xcode prints) keeps the device's last 12 s of screen in memory while the tests run and, for each failed XCTest
+test, writes `DIR/<Class>.<test>/` (another device's capture of the same test: `-<device>` added):
+
+| File | What |
+|------|------|
+| `screen.png` | the screen when the test failed, upright |
+| `video.mp4` | its last seconds (8 frames a second, half size; JPEG frames in `video.frames/` without ffmpeg) |
+| `ax.txt`, `ax.json` | the accessibility snapshot (as `x86sim snapshot`) |
+| `app.log` | the app's crash report and os_log (as `x86sim logs --app`): the app a UI test drives, or the tests' host app |
+| `state.json` | the device (model, OS, state, memory) and the app's state (running, pid, last exit) |
+| `test.log` | the test process's output up to the failure |
+| `capture.json`, `summary.md`, `index.html` | what is there, the failure message, what could not be captured and why |
+
+A capture starts at the test's first failure line, while a UI test's app is still on screen (XCUITest closes it
+before the test ends); a failure without one (a crash) is captured at the test's end, and a test that ends not
+failed (a retry passed) has its capture removed. `DIR/index.html` and `DIR/summary.md` list the captures. With
+`--shards`, every device writes into the same `DIR`.
+Swift Testing's failures are not captured yet (they end after XCTest's run, from its event file).
+
+The same bundle at any time, from a test driver or by hand:
+
+```sh
+x86sim capture qa ring start              # keep qa's last 12 s of screen (--secs, --fps; ends after 1 h or at stop)
+x86sim capture qa --app com.example.MyApp --label "login hangs" --out bug-123
+x86sim capture qa ring dump last.mp4      # only the video
+x86sim capture qa ring stop
+```
+
+The MCP tool `sim_capture` does the same (`action`: capture, ring_start, ring_stop, ring_status). The frame keeper
+reads the screen only when it changes, at most 8 times a second, and keeps about 1 MB a second of screen. `tests/ax/capture_e2e.py --phone NAME` checks `sim_capture` through MCP on a running phone.
+
 ### Differences from Xcode
 
 What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (none of it changes a test's result):

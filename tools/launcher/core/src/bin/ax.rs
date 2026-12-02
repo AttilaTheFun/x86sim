@@ -16,6 +16,9 @@ mod ax_documents;
 // ---- a device's translator settings (x86sim translator) ----
 #[path = "ax_parts/translator.rs"]
 mod ax_translator;
+// ---- capture bundles and the frame keeper (x86sim capture) ----
+#[path = "ax_parts/capture.rs"]
+mod ax_capture;
 
 const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
   snapshot [--json] [--all] [--diff] [--ocr]
@@ -82,6 +85,7 @@ const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
 {GPU}
 {TRANSLATOR}
 {DOCUMENTS}
+{CAPTURE}
 Actions print what they did and the screen after it (--after diff: only changes, --after none: nothing; --json).
 The phone: --phone NAME (name, folder or path), else $X86SIM_DEVICE, else the only running phone.";
 
@@ -127,6 +131,11 @@ fn run() -> Result<()> {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
         return ax_documents::run(&pick(phone.as_deref())?, rest);
+    }
+    if args.get(first).map(String::as_str) == Some("capture") {
+        let phone = (first == 2).then(|| args[1].clone());
+        let rest = args.split_off(first + 1);
+        return ax_capture::run(|| pick(phone.as_deref()), rest);
     }
     if args.get(first).map(String::as_str) == Some("translator") {
         let phone = (first == 2).then(|| args[1].clone());
@@ -217,7 +226,7 @@ fn run() -> Result<()> {
         None => None,
     };
     if args.is_empty() || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-        println!("{}", USAGE.replace("{NET}", ax_net::USAGE).replace("{GPU}", ax_gpu::USAGE).replace("{TRANSLATOR}", ax_translator::USAGE).replace("{DOCUMENTS}", ax_documents::USAGE).replace("{PS}", x86sim_core::procs::USAGE));
+        println!("{}", USAGE.replace("{NET}", ax_net::USAGE).replace("{GPU}", ax_gpu::USAGE).replace("{TRANSLATOR}", ax_translator::USAGE).replace("{DOCUMENTS}", ax_documents::USAGE).replace("{CAPTURE}", ax_capture::USAGE).replace("{PS}", x86sim_core::procs::USAGE));
         return Ok(());
     }
     // device-delete NAME [--stop] [--privileged] (cli/x86sim device delete): the device named, never a default one
