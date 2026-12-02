@@ -70,6 +70,12 @@ pub fn ring_status(inst: &Instance) -> Value {
 pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life: f64) -> Result<Value> {
     let st = ring_status(inst);
     if st["running"] == true {
+        // one more owner: the keeper runs until every owner it has is gone (a share's run ending while the next
+        // one starts does not end it under the new one)
+        let st = match owner {
+            Some(o) => ask(inst, &json!({"op": "adopt", "pid": o}), Duration::from_secs(3)).unwrap_or(st),
+            None => st,
+        };
         return Ok(json!({"phone": inst.name, "running": true, "started": false, "keeper": st}));
     }
     let _ = std::fs::remove_file(sock_path(inst));   // a dead keeper's socket: nobody answers it
@@ -117,8 +123,13 @@ pub fn ring_stop(inst: &Instance) -> Result<Value> {
 
 /// The keeper's frames as an MP4 at `path` (its last `secs`, default all it keeps)
 pub fn ring_dump(inst: &Instance, path: &Path, secs: Option<f64>) -> Result<Value> {
+    ring_dump_until(inst, path, secs, None)
+}
+
+/// The same, the video ending at `until` (unix seconds; default now)
+pub fn ring_dump_until(inst: &Instance, path: &Path, secs: Option<f64>, until: Option<f64>) -> Result<Value> {
     let path = std::path::absolute(path)?;
-    ask(inst, &json!({"op": "dump", "path": path, "secs": secs}), Duration::from_secs(60))
+    ask(inst, &json!({"op": "dump", "path": path, "secs": secs, "until": until}), Duration::from_secs(60))
 }
 
 #[derive(Clone)]
@@ -140,18 +151,20 @@ pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life:
     let _ = std::fs::remove_file(&sock);
     let listener = UnixListener::bind(&sock).with_context(|| format!("binding {}", sock.display()))?;
     let frames: Arc<Mutex<VecDeque<Kept>>> = Arc::new(Mutex::new(VecDeque::new()));
+    // the processes it runs for (none: until stopped or max_life); it ends when every one of them has exited
+    let owners: Arc<Mutex<Vec<u32>>> = Arc::new(Mutex::new(owner.into_iter().collect()));
     let stop = Arc::new(AtomicBool::new(false));
     let started = now();
     // scaled to about points (a 3x phone's frame at a third of its pixels is 30 MB a minute in JPEG; half is readable)
     let div = if inst.scale >= 2.0 { 2 } else { 1 };
     {
-        let (frames, stop, inst, sock) = (frames.clone(), stop.clone(), inst.clone(), sock.clone());
+        let (frames, stop, inst, sock, owners) = (frames.clone(), stop.clone(), inst.clone(), sock.clone(), owners.clone());
         std::thread::spawn(move || {
             for c in listener.incoming() {
                 let Ok(c) = c else { continue };
-                let (fr, st, ins) = (frames.clone(), stop.clone(), inst.clone());
+                let (fr, st, ins, ow) = (frames.clone(), stop.clone(), inst.clone(), owners.clone());
                 std::thread::spawn(move || {
-                    let _ = answer(c, &fr, &st, &ins, secs, fps, started);
+                    let _ = answer(c, &fr, &st, &ins, &ow, secs, fps, started);
                 });
                 if stop.load(Ordering::Relaxed) {
                     break;
@@ -170,9 +183,12 @@ pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life:
             eprintln!("frame keeper: max life reached");
             break;
         }
-        if let Some(o) = owner {
-            if unsafe { libc::kill(o as i32, 0) } != 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) {
-                eprintln!("frame keeper: owner {o} exited");
+        {
+            let mut ow = owners.lock().unwrap();
+            let had = !ow.is_empty();
+            ow.retain(|&o| !(unsafe { libc::kill(o as i32, 0) } != 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)));
+            if had && ow.is_empty() {
+                eprintln!("frame keeper: its owners exited");
                 break;
             }
         }
@@ -208,7 +224,8 @@ pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life:
     Ok(())
 }
 
-fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst: &Instance, secs: f64, fps: f64, started: f64) -> Result<()> {
+#[allow(clippy::too_many_arguments)]
+fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst: &Instance, owners: &Mutex<Vec<u32>>, secs: f64, fps: f64, started: f64) -> Result<()> {
     c.set_read_timeout(Some(Duration::from_secs(5)))?;
     let mut line = String::new();
     BufReader::new(c.try_clone()?).read_line(&mut line)?;
@@ -221,9 +238,18 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
     let bytes: usize = snap.iter().map(|k| k.jpeg.len()).sum();
     let base = json!({"phone": inst.name, "running": true, "pid": std::process::id(), "secs": secs, "fps": fps,
                       "frames": snap.len(), "span_s": (span * 10.0).round() / 10.0, "kept_kb": bytes / 1024,
-                      "since": started});
+                      "since": started, "owners": *owners.lock().unwrap()});
     let ans = match req["op"].as_str() {
         Some("status") => base,
+        Some("adopt") => {
+            if let Some(p) = req["pid"].as_u64() {
+                let mut ow = owners.lock().unwrap();
+                if !ow.is_empty() && !ow.contains(&(p as u32)) {
+                    ow.push(p as u32);   // (a keeper with no owner runs until stopped: it stays so)
+                }
+            }
+            base
+        }
         Some("stop") => {
             stop.store(true, Ordering::Relaxed);
             // (the accept loop ends at its next connection: this one)
@@ -232,7 +258,7 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
         }
         Some("dump") => {
             let path = PathBuf::from(req["path"].as_str().unwrap_or(""));
-            match dump(&snap, &path, req["secs"].as_f64().unwrap_or(secs), fps) {
+            match dump(&snap, &path, req["secs"].as_f64().unwrap_or(secs), fps, req["until"].as_f64()) {
                 Ok(v) => v,
                 Err(e) => json!({"error": format!("{e:#}")}),
             }
@@ -245,14 +271,19 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
 }
 
 /// The kept frames of the last `secs` as a constant-rate MP4 (each tick shows the newest frame at that time)
-fn dump(snap: &[Kept], path: &Path, secs: f64, fps: f64) -> Result<Value> {
+fn dump(snap: &[Kept], path: &Path, secs: f64, fps: f64, until: Option<f64>) -> Result<Value> {
     if !path.is_absolute() || path.as_os_str().is_empty() {
         bail!("dump: an absolute path, not {path:?}");
     }
+    // frames up to `until` (the newest before it shows the screen then)
+    let snap: Vec<Kept> = match until {
+        Some(u) if snap.first().is_some_and(|f| f.t <= u) => snap.iter().filter(|k| k.t <= u).cloned().collect(),
+        _ => snap.to_vec(),
+    };
     let Some(last) = snap.last() else { bail!("no frames kept yet (the screen has not been read)") };
     // one size: the newest frame's (a turn of the screen changes it; ffmpeg's stream has one)
     let snap: Vec<&Kept> = snap.iter().filter(|k| k.w == last.w && k.h == last.h).collect();
-    let t1 = now().max(last.t);
+    let t1 = until.unwrap_or_else(now).max(last.t);
     let t0 = (t1 - secs).max(snap[0].t);
     let n = (((t1 - t0) * fps).ceil() as usize).max(1);
     let mut ticks: Vec<&Kept> = Vec::with_capacity(n);
@@ -348,14 +379,6 @@ pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Value> {
         std::fs::write(dir.join("screen.png"), png)?;
         Ok(json!({"file": "screen.png", "width": w, "height": h}))
     })());
-    put("video", (|| {
-        let st = ring_status(inst);
-        if st["running"] != true {
-            bail!("no frame keeper ran on this device (x86sim capture ring start, or x86sim test --capture-on-failure)");
-        }
-        let v = ring_dump(inst, &dir.join("video.mp4"), o.secs)?;
-        Ok(if v["path"].is_string() { json!({"file": "video.mp4", "secs": v["secs"], "frames": v["distinct"]}) } else { json!({"dir": "video.frames", "frames": v["frames"], "note": v["note"]}) })
-    })());
     let snap = ax::snapshot(inst, SnapOpts { timeout_ms: 3000, ..Default::default() });
     let front = snap.as_ref().ok().and_then(|s| s.front.first().cloned()).filter(|b| b != "com.apple.springboard" && !b.is_empty());
     put("accessibility", snap.as_ref().map_err(|e| anyhow!("{e:#}")).and_then(|s| {
@@ -363,6 +386,15 @@ pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Value> {
         std::fs::write(dir.join("ax.json"), serde_json::to_vec_pretty(s)?)?;
         Ok(json!({"file": "ax.txt", "json": "ax.json", "elements": s.elements.len(), "front": s.front}))
     }));
+    put("video", (|| {
+        let st = ring_status(inst);
+        if st["running"] != true {
+            bail!("no frame keeper ran on this device (x86sim capture ring start, or x86sim test --capture-on-failure)");
+        }
+        // (the seconds up to the bundle's start: the moment it is about, not the snapshot's time after it)
+        let v = ring_dump_until(inst, &dir.join("video.mp4"), o.secs, Some(t_start))?;
+        Ok(if v["path"].is_string() { json!({"file": "video.mp4", "secs": v["secs"], "frames": v["distinct"]}) } else { json!({"dir": "video.frames", "frames": v["frames"], "note": v["note"]}) })
+    })());
     let app = o.app.clone().filter(|a| !a.is_empty()).or(front);
     put("state", (|| {
         let sum = instance::summaries_unprobed(0).into_iter().find(|s| s.id == inst.id);
@@ -526,7 +558,7 @@ mod tests {
 
     #[test]
     fn dump_needs_frames_and_an_absolute_path() {
-        assert!(dump(&[], Path::new("/x/v.mp4"), 12.0, 8.0).is_err());
-        assert!(dump(&[kept(1.0, 1)], Path::new("v.mp4"), 12.0, 8.0).is_err());
+        assert!(dump(&[], Path::new("/x/v.mp4"), 12.0, 8.0, None).is_err());
+        assert!(dump(&[kept(1.0, 1)], Path::new("v.mp4"), 12.0, 8.0, None).is_err());
     }
 }
