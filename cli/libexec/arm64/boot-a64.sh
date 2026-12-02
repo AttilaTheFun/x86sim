@@ -1311,10 +1311,12 @@ if [ -x "$AOTBIN" ]; then
 	 # few app chunks it rebuilt, so the image is "present" but nearly empty) or with no image at all, every process
 	 # translated nearly everything itself, far more CPU and RAM per phone, until someone pressed Pre-translate (the
 	 # launcher does it on its own, a headless phone never did). That is rebuilt by default, niced like the check;
-	 # X86SIM_AOT_AUTOUPDATE=1 also updates a partly stale image (as before), =0 never.
+	 # X86SIM_AOT_AUTOUPDATE=1 also updates a partly stale image (as before), =0 never. An image that holds far fewer
+	 # chunks than the plan wants ("warning: the image holds", after an update where the host failed the builders)
+	 # is rebuilt by default too.
 	 au=${X86SIM_AOT_AUTOUPDATE:-translator}
 	 if { [ "$au" = 1 ] && grep -q "need rebuilding" "$ST/aot-status.txt"; } ||
-	    { [ "$au" = translator ] && grep -qE '^image .* \(missing\)$|\[translator update' "$ST/aot-status.txt"; }; then
+	    { [ "$au" = translator ] && grep -qE '^image .* \(missing\)$|\[translator update|^warning: the image holds' "$ST/aot-status.txt"; }; then
 		nice -n 19 ionice -c 3 "$AOTBIN" --jc "$JC" --device "$D" update --workers 2 > "$ST/aot-update.log" 2>&1
 	 fi) < /dev/null > /dev/null 2>&1 &
 fi

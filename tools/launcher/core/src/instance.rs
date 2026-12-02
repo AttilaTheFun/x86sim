@@ -335,6 +335,12 @@ pub struct Summary {
     /// why the device can't boot on its runtime (Instance::unavailable)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unavailable: Option<String>,
+    /// at home: its input (health.rs): "ready", or what is wrong ("down: ...", "none: ..."); None: not checked
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
+    /// at home: its backboardd runs (Apple's launchd_sim restarts it at once when it dies); None: not checked
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub backboardd: Option<bool>,
 }
 
 /// Every phone's state; samples CPU over `sample_ms` (0: memory and state only). Probes each phone's SpringBoard
@@ -363,13 +369,15 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
         st = m.poll(&insts);
     }
     // SpringBoard liveness of the phones at their home screen, in parallel (a stuck one costs one probe timeout)
-    let live: Vec<Option<crate::liveness::Liveness>> = std::thread::scope(|sc| {
+    // and their input (health.rs), probed beside it
+    type Probe = (crate::liveness::Liveness, crate::health::InputState);
+    let live: Vec<Option<Probe>> = std::thread::scope(|sc| {
         let hs: Vec<_> = insts
             .iter()
             .zip(&st)
             .map(|(i, s)| {
                 let boot = s.boot_time.filter(|_| probe && s.phase == Phase::Running && s.home);
-                sc.spawn(move || boot.map(|b| crate::liveness::check(i, b)))
+                sc.spawn(move || boot.map(|b| (crate::liveness::check(i, b), crate::health::input(i))))
             })
             .collect();
         hs.into_iter().map(|h| h.join().ok().flatten()).collect()
@@ -378,14 +386,36 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
         .iter()
         .zip(st)
         .zip(live)
-        .map(|((i, s), l)| Summary {
+        .map(|((i, s), p)| {
+            let (l, input) = match p {
+                Some((l, inp)) => (Some(l), Some(inp)),
+                None => (None, None),
+            };
+            // past home, a phone without backboardd (Apple's launchd_sim starts it again at once) or whose input is
+            // definitely down (no socket, nothing listening, SimulatorHID gone) can't be used: unresponsive
+            let settled = s.uptime_s.is_some_and(|u| u > 60.0);
+            let bbd = (probe && s.phase == Phase::Running && s.home).then(|| crate::health::has_backboardd(&s.procs));
+            let stuck = if !settled {
+                None
+            } else if bbd == Some(false) {
+                Some("backboardd is not running (the screen and input are dead)".to_string())
+            } else {
+                input.as_ref().filter(|st| matches!(st, crate::health::InputState::NoHid) || matches!(st, crate::health::InputState::Down(w) if !w.contains("did not answer"))).map(|st| format!("input {}", st.describe()))
+            };
+            let hung = l.as_ref().is_some_and(|l| l.hung) || stuck.is_some();
+            let hung_reason = match (&stuck, l.as_ref()) {
+                (Some(w), _) => w.clone(),
+                (None, Some(l)) => l.why.clone(),
+                (None, None) => String::new(),
+            };
+            Summary {
             id: i.id.clone(),
             name: i.name.clone(),
             model: i.model.clone(),
             ios: i.ios.clone(),
             installed: i.runtime_present,
             // processes running, SpringBoard stuck (liveness): not "running", whatever the processes say
-            state: if l.as_ref().is_some_and(|l| l.hung) { "unresponsive".into() } else { format!("{:?}", s.phase).to_lowercase() },
+            state: if hung { "unresponsive".into() } else { format!("{:?}", s.phase).to_lowercase() },
             home: s.home,
             memory_mb: (s.pss_mb * 10.0).round() / 10.0,
             gpu_memory_mb: s.gpu.as_ref().map(|g| (g.pss_mb * 10.0).round() / 10.0),
@@ -399,10 +429,12 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
             uptime_s: s.uptime_s.map(|u| u.round()),
             path: i.dir.clone(),
             responsive: l.as_ref().and_then(|l| l.responsive),
-            hung: l.as_ref().is_some_and(|l| l.hung),
-            hung_reason: l.map(|l| l.why).unwrap_or_default(),
+            hung,
+            hung_reason,
             unavailable: i.unavailable.clone(),
-        })
+            input: input.map(|st| st.describe()),
+            backboardd: bbd,
+        }})
         .collect()
 }
 

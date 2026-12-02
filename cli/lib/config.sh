@@ -26,6 +26,19 @@ if [ -f "$_lim" ]; then . "$_lim"; fi
 _cfg=${X86SIM_CONFIG:-$X86SIM_ROOT/x86sim.env}
 if [ -f "$_cfg" ]; then . "$_cfg"; fi
 for _k in $_x86sim_saved; do eval "$_k=\$_x86sim_env_$_k"; done
+# Open files: a systemd user manager (Ubuntu's default) or a login shell starts processes with a soft limit of 1024.
+# Darling keeps each thread's darlingserver socket at the top of the soft limit (mldr's socket bitmap, at most 16384
+# numbers) and other descriptors at 1000 and up, so with 1024 a process with a few dozen threads ran out (launchd_sim
+# aborted, "Failed to create socket"). Raise the soft limit to the hard one (at most 65536) for everything started from
+# here: darlingserver passes it on to every phone process.
+_nof=$(ulimit -H -n 2>/dev/null)
+case $_nof in unlimited) _nof=65536 ;; ''|*[!0-9]*) _nof= ;; esac
+if [ -n "$_nof" ]; then
+	[ "$_nof" -gt 65536 ] && _nof=65536
+	_cur=$(ulimit -S -n 2>/dev/null)
+	case $_cur in ''|*[!0-9]*) ;; *) [ "$_cur" -lt "$_nof" ] && ulimit -S -n "$_nof" 2>/dev/null ;; esac
+fi
+unset _nof _cur
 : "${X86SIM_PREFIX:=$X86SIM_ROOT/darling-prefix}"
 : "${X86SIM_ARCH:=arm64}"
 : "${X86SIM_RUNTIME:=$X86SIM_ROOT/runtimes/ios-27.2-24B8117-arm64/RuntimeRoot}"

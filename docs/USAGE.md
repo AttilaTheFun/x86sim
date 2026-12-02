@@ -36,7 +36,10 @@ Its pages:
   listed, and a running one has to be stopped first.
 - **Pre-translate**: build or update the ahead-of-time image for a runtime (picked from a list grouped by platform),
   and see what it takes on disk. While the hub is in use (a page of it open in the last 10 minutes) it keeps the
-  images up to date by itself (Options > Automatic off: only when you press Start or Update).
+  images up to date by itself (Options > Automatic off: only when you press Start or Update). A chunk whose build
+  failed because of the host (no socket, no disk space, Darling gone) is retried by the next update, and an update
+  where many chunks failed keeps the previous image rather than a much smaller one. `x86sim-aot status` and
+  `x86sim check` warn when an image holds far fewer chunks than it should; a boot then updates it.
 - **Settings**: appearance (System, Dark or Light), the Apple Account sign-in
   ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account); in this machine's own browser only), updates (AppImage), GPU
   helpers and disk use.
@@ -183,6 +186,9 @@ x86sim pool down --delete
 - **Hung devices**: a device whose SpringBoard stops answering (its simax reader, asked on SpringBoard's main
   thread, silent for 3 checks in a row over 10 s or more) shows `hung` in `pool status` and `"hung": true` in MCP
   `phones_list`; it is not handed out, and a free one is restarted (an `apps` reset of a hung device restarts it).
+- **Input**: a device counts as booted only once its input answers too (host/indigohid's socket, Apple's
+  SimulatorHID registered; `x86sim wait home` waits for it as well). The boot watch restarts a device whose input
+  has not come up 60 s after its home screen (`A64_INPUT_WAIT`), once per 10 minutes.
 - **Fast creation**: members are clones of `<pool>-template`, a device of the pool's model booted once and stopped,
   copied with `cp --reflink=auto` (instant and sharing disk on btrfs / XFS) and given their own paths and UDID.
 - **Memory**: `pool up` boots a device only while available memory stays above a reserve (3 GB, `--reserve-mb`)
