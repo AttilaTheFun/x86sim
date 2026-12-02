@@ -152,7 +152,7 @@ writeFileSync(join(T, "root/var/pool/testpool.json"), JSON.stringify({ pool: "te
 ok(await waitFor("!!document.querySelector('[data-groups] [data-pool-group=\"testpool\"]')", 15000), "Pools: a pool shows as a group");
 ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"] h2'); return g && g.innerText.trim() === 'testpool'; })()"), "…titled by its name alone");
 ok(await ev("(() => { const gs = [...document.querySelectorAll('[data-groups] [data-pool-group]')].map(g => g.getAttribute('data-pool-group')); return gs.indexOf('testpool') >= 0 && gs.indexOf('testpool') < gs.indexOf('Offline') && !document.body.innerText.includes('Pool testpool'); })()"), "…before Standalone and Offline");
-ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"]'); return /iPhone 17 Pro · 0 devices · \\d+ free · [\\d.]+ (GB|MB) each/.test(g.innerText) && [...g.querySelectorAll('button')].some(b => b.innerText.includes('Add')); })()"), "…with its model, count, free and memory each, and Add");
+ok(await ev("(() => { const g = document.querySelector('[data-pool-group=\"testpool\"]'); return g.innerText.includes('iPhone 17 Pro') && !/devices ·|free ·/.test(g.innerText) && [...g.querySelectorAll('button')].some(b => b.innerText.includes('Add')); })()"), "…with its model (an empty pool: no free / each facts, its count beside its title), and Add");
 await shot("devices-pools");
 // the filters act on every group: a search that matches nothing hides them all (an empty pool too) and says so
 const search = async (t) => ev(`(() => { const i = document.querySelector('input[aria-label="Search devices"]'); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);

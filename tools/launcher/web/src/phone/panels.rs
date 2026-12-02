@@ -117,20 +117,18 @@ fn Overview() -> Element {
     let d = detail_ctx()();
     let on = !d.is_null() && d["phase"] != "Off";
     let g = if on && d["gpu"].is_object() { Some(d["gpu"].clone()) } else { None };
-    let tile = |l: &str, v: String| rsx! { div { class: "rounded-lg border bg-white px-3 py-2 dark:bg-zinc-900", dt { class: "text-xs muted", "{l}" } dd { class: "text-sm font-semibold tabular-nums", "{v}" } } };
     let mem = if on && d["memory_mb"].as_f64().unwrap_or(0.0) > 0.0 { fmt::mem(d["memory_mb"].as_f64().unwrap_or(0.0)) } else { "–".into() };
     let cpu = if on { d["cpu_pct"].as_f64().map(|c| format!("{}%", c.round())).unwrap_or("–".into()) } else { "–".into() };
     let up = if on { fmt::up(d["uptime_s"].as_f64()) } else { "–".into() };
-    let gline = g.as_ref().map(|g| format!("+ {} GPU helper{}{}", fmt::mem(g["memory_mb"].as_f64().unwrap_or(0.0)), g["short"].as_str().map(|s| format!(" · {s}")).unwrap_or_default(), if g["users"].as_u64().unwrap_or(1) > 1 { format!(" · {} devices", g["users"]) } else { String::new() })).unwrap_or_default();
+    let gline = g.as_ref().map(|g| format!("{}{}{}", fmt::mem(g["memory_mb"].as_f64().unwrap_or(0.0)), g["short"].as_str().map(|s| format!(" · {s}")).unwrap_or_default(), if g["users"].as_u64().unwrap_or(1) > 1 { format!(" · {} devices", g["users"]) } else { String::new() })).unwrap_or_default();
+    let gtip = g.as_ref().map(|g| format!("{}mtlvk runs every Metal call on Vulkan. It is not in this device's memory.", g["name"].as_str().map(|n| format!("{n}{}\n", g["driver"].as_str().map(|d| format!(" · {d}")).unwrap_or_default())).unwrap_or_default())).unwrap_or_default();
     rsx! {
         div { class: "flex flex-col gap-2 border-b p-4",
-            if on { dl { class: "grid grid-cols-3 gap-2", {tile("Memory", mem)} {tile("CPU", cpu)} {tile("Up for", up)} } }
-            if let Some(g) = g.clone() {
-                Tip { text: format!("{}mtlvk runs every Metal call on Vulkan. It is not in this device's memory.", g["name"].as_str().map(|n| format!("{n}{}\n", g["driver"].as_str().map(|d| format!(" · {d}")).unwrap_or_default())).unwrap_or_default()), class: "self-start text-xs muted",
-                    "{gline}"
-                }
-            }
             Facts {
+                if on { KV { k: "Memory", v: mem, class: "tabular-nums" } }
+                if on { KV { k: "CPU", v: cpu, class: "tabular-nums" } }
+                if on { KV { k: "Up for", v: up } }
+                if g.is_some() { KV { k: "GPU helper", v: gline, tip: gtip, class: "tabular-nums" } }
                 if let Some(s) = d["screen"].as_array() { KV { k: "Screen", v: format!("{} × {} pixels", s.first().cloned().unwrap_or_default(), s.get(1).cloned().unwrap_or_default()) } }
                 if on && d["processes"].is_number() { KV { k: "Processes", v: d["processes"].to_string() } }
                 if let Some(b) = g.as_ref().map(|g| g["buffers"].clone()).filter(|b| b.is_object()) {

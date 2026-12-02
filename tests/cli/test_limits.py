@@ -59,6 +59,32 @@ class Base(unittest.TestCase):
         return p
 
 
+class Inherited(Base):
+    """a long-lived parent (the hub's x86sim-serve) inherits limits config.sh read from limits.env: a later change to
+    the file still applies to what it starts; a value the caller exports still wins"""
+
+    def show(self, script, env):
+        out = subprocess.run(["sh", "-c", '. "$R/cli/lib/config.sh"; ' + script], env=env, capture_output=True, text=True, timeout=20)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout.strip()
+
+    def test_file_change_reaches_children(self):
+        cfg = os.path.join(self.tmp, "limits.env")
+        with open(cfg, "w") as f:
+            f.write("X86SIM_MAX_DEVICES=3\n")
+        env = {k: v for k, v in self.env.items() if k not in ("X86SIM_MAX_DEVICES", "X86SIM_LIMITS_FROM_FILE")}
+        env.update(X86SIM_LIMITS_CONFIG=cfg, R=ROOT)
+        # the parent's environment after config.sh, then the file changes
+        parent = dict(kv.split("=", 1) for kv in self.show("env -0", env).split("\0") if "=" in kv)
+        self.assertEqual(parent["X86SIM_MAX_DEVICES"], "3")
+        with open(cfg, "w") as f:
+            f.write("X86SIM_MAX_DEVICES=6\n")
+        self.assertEqual(self.show('echo "$X86SIM_MAX_DEVICES"', parent), "6")
+        self.assertEqual(self.show('echo "$X86SIM_MAX_DEVICES"', dict(parent, X86SIM_MAX_DEVICES="2")), "2")
+        open(cfg, "w").close()
+        self.assertEqual(self.show('echo "${X86SIM_MAX_DEVICES-unset}"', parent), "unset")
+
+
 class Units(unittest.TestCase):
     def test_sizes(self):
         self.assertEqual(limits.size_mb("5G"), 5120)

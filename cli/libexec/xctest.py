@@ -2581,6 +2581,32 @@ class Runner:
         elif not self.a["xcodebuild"] or self.a["verbose"]:
             print(msg, file=sys.stderr)
 
+    def testmanagerd_socket(self, wait=30.0):
+        """testmanagerd's IDE socket in the device (launchctl getenv TESTMANAGERD_SIM_SOCK), or None. Right after a
+        boot launchd may not have set it up yet and launchctl's first run in a phone is a cold translation (seconds),
+        so it is asked again until `wait` seconds have gone (each answer waited for up to 20 s)"""
+        lc = os.path.join(self.rtroot, "bin", "launchctl")
+        end = time.monotonic() + wait
+        n = 0
+        while True:
+            n += 1
+            out = os.path.join(self.work, "tmsock-%d.txt" % n)
+            self.simctl.check(self.simctl.request(
+                "spawn", timeout=60, path=dv(lc), args=["getenv", "TESTMANAGERD_SIM_SOCK"], env={},
+                stdout=os.path.relpath(out, self.data)), "spawn launchctl")
+            t = time.monotonic() + 20
+            while not os.path.exists(out + ".exit") and time.monotonic() < t:
+                time.sleep(0.1)
+            try:
+                found = [ln for ln in open(out, errors="replace").read().splitlines() if ln.startswith("/")]
+            except OSError:
+                found = []
+            if found:
+                return found[-1]
+            if time.monotonic() >= end:
+                return None
+            time.sleep(1.0)
+
     def ide_session(self, stem, config, queue=None):
         """X86SIM_XCTEST_IDE=1: Xcode's IDE session with the device's testmanagerd (host/ideagent: Apple's DTX and
         XCTest classes in the phone, over testmanagerd's TESTMANAGERD_SIM_SOCK socket): the agent is started and its
@@ -2594,20 +2620,8 @@ class Runner:
             self.ide_failed("no agent at %s" % agent)
             return None
         if not getattr(self, "_tm_sock", None):
-            lc = os.path.join(self.rtroot, "bin", "launchctl")
-            self.simctl.check(self.simctl.request(
-                "spawn", timeout=60, path=dv(lc), args=["getenv", "TESTMANAGERD_SIM_SOCK"], env={},
-                stdout=os.path.relpath(os.path.join(self.work, "tmsock.txt"), self.data)), "spawn launchctl")
-            # (up to 45 s, done when launchctl exits: 0.3-0.5 s on an idle phone, but more than 10 s, the old limit, right
-            # after the test app's install on a loaded host, and the whole run then went without an IDE session)
-            for _ in range(450):
-                if os.path.exists(os.path.join(self.work, "tmsock.txt.exit")):
-                    break
-                time.sleep(0.1)
-            try:
-                self._tm_sock = [ln for ln in open(os.path.join(self.work, "tmsock.txt"), errors="replace").read().splitlines()
-                                 if ln.startswith("/")][-1]
-            except (OSError, IndexError):
+            self._tm_sock = self.testmanagerd_socket(wait=45.0)   # (over 10 s right after the test app's install on a loaded host)
+            if not self._tm_sock:
                 self.ide_failed("testmanagerd has no socket: TESTMANAGERD_SIM_SOCK")
                 return None
         sid = str(uuid.uuid4()).upper()
@@ -3422,9 +3436,11 @@ class Runner:
                     # its DisableDiagnosticScreenshots default (the same policy's screenshotsDisabled) does the same.
                     args += ["-DisableDiagnosticScreenshots", "YES"]
                 t_launch = time.time()
+                # (a UI-test runner in the background, as Xcode 27.2 starts it: never shown, so the app under test
+                # coming forward does not snapshot it; tvOS's snapshot of a shown scene fails, logged by the runner)
                 r = self.simctl.check(self.simctl.request("launch", timeout=50, bundle=bid, env=env,
                                                           args=args, stdout=rel, stderr=rel,
-                                                          terminate=True), "launch")
+                                                          terminate=True, **({"suspended": True} if kind == "ui" else {})), "launch")
                 pid = r.get("pid")
                 if ide:
                     with open(ide["pidfile"], "w") as f:

@@ -65,7 +65,7 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                 let busy = s["busy"] == true;
                 let room = s["room_for"].as_u64().unwrap_or(0);
                 let watch = !s["watch_model"].as_str().unwrap_or("").is_empty();
-                let info = [s["model"].as_str().unwrap_or("").to_string(), format!("{n} devices"), format!("{} free", s["free"].as_u64().unwrap_or(0)), format!("{} each", fmt::mem(s["cost_mb"].as_f64().unwrap_or(0.0)))].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
+                let info = [s["model"].as_str().unwrap_or("").to_string(), if n > 0 { format!("{} free", s["free"].as_u64().unwrap_or(0)) } else { String::new() }, if n > 0 { format!("{} each", fmt::mem(s["cost_mb"].as_f64().unwrap_or(0.0))) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
                 let (a, b, c, d) = (name.clone(), name.clone(), name.clone(), name.clone());
                 if filtering && shown.is_empty() {
                     return rsx! {};
@@ -85,8 +85,11 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                                 if n > on {
                                     Tip { text: "Boot its stopped devices, one at a time, while memory allows", button { class: "btn outline xs", r#type: "button", "aria-label": "Start {name}", disabled: busy, onclick: move |_| act(c.clone(), "up", json!({"n": n, "watch": watch})), Icon { name: "play" } "Start" } }
                                 }
-                                Tip { text: if leased > 0 { "Taken: release it first" } else { "Stop its devices" },
-                                    button { class: "btn outline xs", r#type: "button", "aria-label": "Stop {name}", disabled: busy || on == 0 || leased > 0, onclick: move |_| act(d.clone(), "down", json!({})), Icon { name: "square" } "Stop" }
+                                // nothing running: nothing to stop (no disabled button for it)
+                                if on > 0 {
+                                    Tip { text: if leased > 0 { "Taken: release it first" } else { "Stop its devices" },
+                                        button { class: "btn outline xs", r#type: "button", "aria-label": "Stop {name}", disabled: busy || leased > 0, onclick: move |_| act(d.clone(), "down", json!({})), Icon { name: "square" } "Stop" }
+                                    }
                                 }
                             }
                         },
@@ -110,7 +113,9 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                                         if let Some(w) = m["watch"]["phone"].as_str() { span { class: "inline-flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400", Icon { name: "watch", class: "size-3.5" } span { class: "sr-only", "Watch " } "{w}" } }
                                         if mem > 0.0 { span { class: "text-xs text-zinc-600 dark:text-zinc-400 tabular-nums", "{fmt::mem(mem)}" } }
                                         if let Some(h) = holder { Tip { text: format!("Reset on release: {}", m["reset"].as_str().unwrap_or("none")), span { class: "text-xs text-zinc-600 dark:text-zinc-400", "{h} · {left}" } } }
-                                        Badge { tone, tip: m["note"].as_str().unwrap_or("").to_string(), "{l}" }
+                                        // the dot already says off / running: a badge only for what needs a look
+                                        if l != "Off" && l != "Ready" { Badge { tone, tip: m["note"].as_str().unwrap_or("").to_string(), "{l}" } }
+                                        if l == "Off" || l == "Ready" { span { class: "sr-only", "{l}" } }
                                         if m["state"] == "leased" {
                                             Tip { text: "Give it back now; it is reset as its holder asked", button { class: "btn outline xs", r#type: "button", "aria-label": "Release {phone}", disabled: busy, onclick: move |_| act(p.clone(), "release", json!({"id": id2})), "Release" } }
                                         }

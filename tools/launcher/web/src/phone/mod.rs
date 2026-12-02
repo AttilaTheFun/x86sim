@@ -437,7 +437,10 @@ pub fn PhoneView(id: String) -> Element {
     // over an off screen: Start, or Get its version
     let start = p.clone().filter(|p| control && word == "Off" && p.state != "stopping");
     rsx! {
-        div { class: "flex h-full flex-col lg:flex-row",
+        div { class: "flex h-full flex-col",
+        // the device's own header row: back to Devices, its name (the page's h1), state, power and More
+        header { class: "flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:px-4", PhoneHeader { id: id.clone() } }
+        div { class: "flex min-h-0 flex-1 flex-col lg:flex-row",
             div { class: "relative flex h-[72dvh] min-h-0 min-w-0 shrink-0 items-center justify-center gap-3.5 bg-zinc-100 p-2 lg:h-auto lg:flex-1 dark:bg-zinc-900",
                 onmounted: move |e| put(4, e),
                 if let Some(pp) = peer.clone().filter(|p| p.platform == "watchos") { PairBox { key: "{pp.id}", partner: pp, control, first: true } }
@@ -494,6 +497,7 @@ pub fn PhoneView(id: String) -> Element {
                     }
                 }
             }
+        }
         }
     }
 }
