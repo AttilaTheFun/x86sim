@@ -132,6 +132,8 @@ pub fn AccountSection() -> Element {
     // renewal: keep the password in the keyring (None: as it is now); the form also shows to turn it on
     let mut remember = use_signal(|| None::<bool>);
     let mut want_form = use_signal(|| false);
+    // Check pressed: busy at once (the server's own "checking" comes with the next poll), at least a moment
+    let mut clicked = use_signal(|| false);
     let mut code = use_signal(String::new);
     let post = move |what: &'static str, body: Value| { spawn(async move {
         match api::post(&format!("/api/hub/account/{what}"), body).await {
@@ -205,7 +207,15 @@ pub fn AccountSection() -> Element {
     let retry = prompt["retry"] == true;
     rsx! {
         Section { title: "Apple Account",
-            actions: rsx! { Tip { text: "Ask Apple whether the session still works", button { class: "btn outline sm", r#type: "button", "aria-label": "Check the Apple Account", disabled: v["checking"] == true, onclick: move |_| post("check", json!({})), Icon { name: "refresh-cw" } "Check" } } },
+            actions: rsx! { Tip { text: "Ask Apple whether the session still works",
+                CheckButton { label: "Check", class: "btn outline sm", aria_label: "Check the Apple Account", busy: clicked() || v["checking"] == true,
+                    onclick: move |_| {
+                        clicked.set(true);
+                        post("check", json!({}));
+                        spawn(async move { gloo_timers::future::TimeoutFuture::new(1500).await; clicked.set(false); });
+                    }
+                }
+            } },
             SrOnly { text: announce, live: true }
             if run.is_object() {
                 Row { icon: "log-in", title: "Signing in", detail: run["last"].as_str().unwrap_or("Contacting Apple…").to_string(),
@@ -277,7 +287,11 @@ pub fn AccountSection() -> Element {
                     below: (if let Some(e) = renew_error.clone() { rsx! { ErrorLine { text: format!("Renewal: {e}") } } } else { rsx! {} })
                 }
             } else if st.is_null() { div { class: "px-4 py-3", Busy { text: "Checking the Apple Account…" } } }
-            if show_form {
+            if !signed_in && !run.is_object() && st["error"].is_null() && !st.is_null() { div { class: "px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400", "Not signed in" } }
+        }
+        // the sign-in: a card of its own under the account's state
+        if show_form {
+            Section { title: if expired { "Sign in again" } else { "Sign in" },
                 form { autocomplete: "on", onsubmit: move |e| { e.prevent_default(); login(false) },
                     FormRow { label: "Apple ID", tip: "Any free Apple ID", for_id: "acct-id",
                         input { id: "acct-id", class: "input w-64", r#type: "email", name: "username", spellcheck: "false", required: true, autocomplete: "username", placeholder: "you@example.com", value: "{apple_id}", oninput: move |e| id.set(Some(e.value())) }

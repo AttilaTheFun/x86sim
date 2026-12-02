@@ -278,6 +278,13 @@ fn Shell() -> Element {
                             NavLink { key: "{label}", target, label, icon, onpick: move |_| close_nav(false) }
                         }
                         div { class: "grow" }
+                        // links to the hub or a device: the one place for them besides a device's own panel
+                        button { class: "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-sm hover:bg-zinc-200/60 hover:text-zinc-950 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-50",
+                            r#type: "button", "aria-haspopup": "dialog", "data-share": "1",
+                            onclick: move |_| { close_nav(false); let mut s = h.share; s.set(Some(if let Route::Phone { id } = current() { Some(id) } else { None })); },
+                            Icon { name: "share-2", class: "size-4" }
+                            span { class: "flex-1", "Share" }
+                        }
                         for (target, label, icon) in pages()[4..].iter().cloned() {
                             NavLink { key: "{label}", target, label, icon, onpick: move |_| close_nav(false) }
                         }
@@ -287,32 +294,21 @@ fn Shell() -> Element {
                 if nav() { div { class: "fixed inset-0 z-30 bg-black/30 lg:hidden", "aria-hidden": "true", onclick: move |_| close_nav(true) } }
             }
             div { class: "flex min-w-0 flex-1 flex-col", inert: nav().then_some(true),
-                header { class: "flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:px-4",
+                // the app bar: only where it carries something. The owner's pages button below lg (the sidebar is a
+                // drawer there); a link visitor's name of the app and what the link allows. Page titles and actions
+                // are the pages' own (a device's: its header row, PhoneView).
+                header { class: if owner { "flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:px-4 lg:hidden" } else { "flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:px-4" },
                     if owner {
-                        button { class: "btn ghost icon-sm lg:hidden", r#type: "button", "aria-label": "Pages", "aria-expanded": "{nav()}", "aria-controls": "pages",
+                        button { class: "btn ghost icon-sm", r#type: "button", "aria-label": "Pages", "aria-expanded": "{nav()}", "aria-controls": "pages",
                             onmounted: move |e| pages_btn.set(Some(e.data())),
                             onclick: move |_| { nav.set(true); spawn(async move { gloo_timers::future::TimeoutFuture::new(0).await; if let Some(m) = close_btn.peek().clone() { let _ = m.set_focus(true).await; } }); },
                             Icon { name: "menu" }
                         }
+                        span { class: "font-semibold", "x86Sim" }
                     } else {
                         span { class: "font-semibold", "x86Sim" }
-                    }
-                    if let Route::Phone { id } = &route {
-                        phone::PhoneHeader { id: id.clone() }
-                    } else {
                         div { class: "flex-1" }
-                    }
-                    if !owner {
                         span { class: "rounded-md border px-2 py-0.5 text-xs text-zinc-600 dark:text-zinc-400", if me.role == "control" { "Watch and drive" } else { "Watch only" } }
-                    } else {
-                        Tip { text: "Links to the hub or a device", side: "bottom",
-                            button { class: "btn outline sm", r#type: "button", "aria-haspopup": "dialog",
-                                onclick: move |_| { let mut s = h.share; s.set(Some(if let Route::Phone { id } = current() { Some(id) } else { None })); },
-                                Icon { name: "share-2" }
-                                // the word from sm up (a phone's width keeps room for the device's name)
-                                span { class: "sr-only sm:not-sr-only", "Share" }
-                            }
-                        }
                     }
                 }
                 main { id: "content", tabindex: "-1", class: "relative min-h-0 flex-1 overflow-y-auto outline-none", "data-scroll": "1",

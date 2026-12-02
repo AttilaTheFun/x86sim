@@ -423,6 +423,21 @@ pub fn ErrorLine(#[props(into)] text: String, action: Option<Element>, #[props(d
     }
 }
 
+/// A button that runs a check: while it runs it says so (a turning icon, "Checking…", busy, not pressable again)
+/// and a status line tells assistive technology; `busy` is the caller's (it knows when the check ended)
+#[component]
+pub fn CheckButton(#[props(into)] label: String, busy: bool, onclick: EventHandler<()>, #[props(default = "btn outline".to_string())] class: String, #[props(default, into)] aria_label: String) -> Element {
+    rsx! {
+        button { class: "{class}", r#type: "button", disabled: busy, "aria-busy": "{busy}",
+            "aria-label": if aria_label.is_empty() { None } else { Some(if busy { format!("{aria_label}, checking") } else { aria_label.clone() }) },
+            onclick: move |_| onclick.call(()),
+            Icon { name: "refresh-cw", class: if busy { "motion-safe:animate-spin" } else { "" } }
+            if busy { "Checking…" } else { "{label}" }
+        }
+        if busy { SrOnly { text: "Checking…", live: true } }
+    }
+}
+
 /// A page-level notice under the header: tone (warning, error, info), one line, one action. It wraps as a unit (the
 /// action under the text on a narrow screen), never stray coloured text between controls.
 #[component]

@@ -262,7 +262,9 @@ async function checkState(name, o = {}) {
     ok(skips.length === 0, `${name}: no skipped heading level (1.3.1): ${levels.join(" ")}`);
     const roles = new Set(live.map((n) => n.role));
     // the sidebar (owner) is a closed drawer below 1024 px
-    const want = ["main", ...(o.owner === false || o.narrow ? [] : ["navigation"]), "banner"];
+    // the app bar (banner) is there only where it carries something: a link visitor's, and the owner's pages button
+    // below lg; on a wide owner's page the sidebar's navigation is the frame
+    const want = ["main", ...(o.owner === false || o.narrow ? [] : ["navigation"]), ...(o.owner === false || o.narrow ? ["banner"] : [])];
     ok(want.every((r) => roles.has(r)), `${name}: landmarks ${want.join(", ")} (1.3.1)`, [...roles].filter((r) => /main|navigation|banner|complementary|region|contentinfo/.test(r)));
     const regions = live.filter((n) => ["complementary", "region", "navigation", "form"].includes(n.role));
     const rdup = regions.map((n) => n.role + ' "' + n.name + '"').filter((k, i, a) => a.indexOf(k) !== i);
@@ -358,7 +360,7 @@ await dialogCheck("dialog-add-device", "[...document.querySelectorAll('main butt
 // an agent link in the list (its kind and name read out)
 await fetch(`${base}/api/links`, { method: "POST", headers: { "X-X86sim": "1", "Content-Type": "application/json" }, body: JSON.stringify({ role: "agent-devices", ttl_s: 600, label: "a11y" }) });
 await go("/#/", "document.body.innerText.includes('Share')");
-await dialogCheck("dialog-share", "[...document.querySelectorAll('header button')].find(b => b.textContent.includes('Share'))");
+await dialogCheck("dialog-share", "document.querySelector('#pages button[data-share]')");
 // an MCP client's sign-in waiting for the owner: the consent page (core share/mcphttp/oauth.rs)
 {
   const reg = await (await fetch(`${base}/oauth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ redirect_uris: ["https://client.example/cb"], client_name: "A11y client" }) })).json();
@@ -416,7 +418,7 @@ if (!only || only.some((p) => p.startsWith("device"))) {
   ok(first === "Home" && second === "Lock: the side button", `device: Down moves along the toolbar (${first} → ${second})`);
   ok(t0.filter((n) => n.role === "button" && n.focusable && /^(Home|Volume up)$/.test(n.name)).length >= 2, "device: hardware buttons stay focusable while the device is off (aria-disabled)");
   ok(await ev("[...document.querySelectorAll('button[aria-label=Home]')].every(b => b.getAttribute('aria-disabled') === 'true')"), "…and say they don't work now");
-  ok(!(await ev("[...document.querySelectorAll('[role=toolbar] button, [role=toolbar] a')].some(b => /share/i.test(b.getAttribute('aria-label') || ''))")), "device: no Share tool (the header has Share)");
+  ok(!(await ev("[...document.querySelectorAll('[role=toolbar] button, [role=toolbar] a')].some(b => /share/i.test(b.getAttribute('aria-label') || ''))")), "device: no Share tool (the sidebar and the device's panel have Share)");
   ok(await ev("!![...document.querySelectorAll('button[aria-pressed]')].find(b => b.getAttribute('aria-label') === 'Send Tab to the device') && !document.querySelector('button[aria-label=\"Rotate left\"][aria-pressed]')"), "device: toggles say pressed or not, actions don't (4.1.2)");
   // the header's More menu: the Devices row's device actions
   await ev("document.querySelector('header button[aria-haspopup=menu]').focus()");
