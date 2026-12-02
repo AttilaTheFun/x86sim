@@ -299,7 +299,9 @@ fn live() -> BTreeMap<String, instance::Summary> {
 
 /// booted, at its home screen, and its SpringBoard answers (a hung phone is no use to a taker)
 fn ready(s: Option<&instance::Summary>) -> bool {
-    s.is_some_and(|s| s.state == "running" && s.home && !s.hung)
+    // and its input answers (health.rs; a phone without input by design counts): a cold start could reach home with
+    // a dead input socket, and every touch of its taker failed
+    s.is_some_and(|s| s.state == "running" && s.home && !s.hung && s.input.as_deref().is_none_or(|i| i == "ready" || i.starts_with("none:")))
 }
 
 /// Free members whose SpringBoard stopped answering (instance::Summary::hung) are restarted. Under the lock.

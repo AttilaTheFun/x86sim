@@ -921,6 +921,18 @@ static void* client_thread(void* arg) {
 		while ((nl = strchr(start, '\n'))) {
 			*nl = 0;
 			if (nl > start && nl[-1] == '\r') nl[-1] = 0;
+			if (!strcmp(start, "ping")) {
+				// readiness probe (the boot watch, phones_list, the pool): answered at once, outside cmd_mu, with
+				// whether SimulatorHID has registered its port (no port: every touch waits, then is dropped)
+				pthread_mutex_lock(&port_mu);
+				int hid = hid_port != MACH_PORT_NULL;
+				pthread_mutex_unlock(&port_mu);
+				char reply[32];
+				int len = snprintf(reply, sizeof reply, "pong hid=%d\n", hid);
+				if (write(fd, reply, (size_t)len) != len) slog("ping: reply not written: errno %d", errno);
+				start = nl + 1;
+				continue;
+			}
 			pthread_mutex_lock(&cmd_mu);
 			handle_line(start, &cl);
 			pthread_mutex_unlock(&cmd_mu);

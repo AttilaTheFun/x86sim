@@ -69,6 +69,10 @@ Socket: $SIMHID_SOCKET (default <SIMULATOR_SHARED_RESOURCES_DIRECTORY>/simhid.so
 clients, one text command per line. A path too long for sun_path (104 bytes, Darling's /Volumes/SystemRoot included)
 is a symlink to /run/user/<uid>/x86sim-simhid-<SIMULATOR_UDID>.sock (next to the frame ring); clients resolve it
 before connecting (Linux's own limit is 108):
+  ping                           readiness probe, answered at once with one line: "pong hid=1" once Apple's
+                                 SimulatorHID (in backboardd) has registered its port, "pong hid=0" before (touches
+                                 sent then wait up to 10 s and are dropped). The boot watch, phones_list and the pool
+                                 use it (core health.rs)
   touch down|move|up <x> <y> [edge]   x, y normalized to the display (0..1, origin top left); edge (on down, kept
                                  for the whole touch): none|top|left|bottom|right, a touch that begins at that screen
                                  edge (system gestures: home indicator, Control/Notification Center)

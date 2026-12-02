@@ -6,6 +6,9 @@
 //!   - the phone's processes used no CPU (under `A64_STALL_IDLE_CPU` %, default 5) for `A64_STALL_IDLE` s in a row
 //!     (default 30) after the first GRACE s: a slow boot is a busy one; a hung one sits in its run loops (a lost Mach
 //!     message or wakeup, a fresh device's LaunchServices database).
+//! At home, its input must come up too (health.rs: host/indigohid's socket answers and Apple's SimulatorHID has
+//! registered) within `A64_INPUT_WAIT` s (default 60); a phone that reached home with input that never came up (about
+//! one in eight cold pool starts on a loaded 8-core host, reported) is restarted like a stalled one.
 //! A phone whose shell (SpringBoard ...) answers its simax reader is up, whatever the frames say (liveness.rs). The
 //! restart is recorded in `<device>/.stall-restart` (its time and why): within `A64_STALL_COOLDOWN` s (default 600) of
 //! one, a phone that stalls again is left as it is, for a look. The launcher's and the pool's first-boot check
@@ -90,6 +93,14 @@ fn judge(uptime: f64, framed: bool, idle_for: f64, no_frame_s: f64, idle_s: f64)
     None
 }
 
+/// At home: home, once its input is up (or the phone has none by design); else stalled
+fn home_input(inst: &Instance) -> Verdict {
+    match crate::health::wait_input(inst, Duration::from_secs_f64(env_s("A64_INPUT_WAIT", 60.0))) {
+        st if st.ready() || matches!(st, crate::health::InputState::None(_)) => Verdict::Home,
+        st => Verdict::Stalled(format!("home screen up, input never came up ({})", st.describe())),
+    }
+}
+
 /// Watches a boot until it reaches home, stops, or stalls. `test` (A64_STALL_TEST=1): home never counts.
 pub fn watch(inst: &Instance, test: bool) -> Verdict {
     let (no_frame_s, idle_s, idle_cpu) = (env_s("A64_STALL_NOFRAME", 180.0), env_s("A64_STALL_IDLE", 30.0), env_s("A64_STALL_IDLE_CPU", IDLE_CPU));
@@ -100,7 +111,7 @@ pub fn watch(inst: &Instance, test: bool) -> Verdict {
     loop {
         let Some(st) = mon.poll(std::slice::from_ref(inst)).into_iter().next() else { return Verdict::Off };
         match st.phase {
-            Phase::Running if !test => return Verdict::Home,
+            Phase::Running if !test => return home_input(inst),
             Phase::Off | Phase::Stopping if t0.elapsed() > Duration::from_secs(60) || st.phase == Phase::Stopping => return Verdict::Off,
             _ => {}
         }
@@ -123,7 +134,7 @@ pub fn watch(inst: &Instance, test: bool) -> Verdict {
             if let Some(why) = judge(up, framed, idle_for, no_frame_s, idle_s) {
                 // a shell that answers its reader is up: its home frame is only not recognised
                 if !test && crate::liveness::check(inst, b).responsive == Some(true) {
-                    return Verdict::Home;
+                    return home_input(inst);
                 }
                 return Verdict::Stalled(why);
             }

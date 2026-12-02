@@ -29,6 +29,7 @@ pub mod discover;
 pub mod dyldcache;
 pub mod features;
 pub mod gpu;
+pub mod health;
 pub mod hid;
 pub mod host;
 pub mod hostcheck;
