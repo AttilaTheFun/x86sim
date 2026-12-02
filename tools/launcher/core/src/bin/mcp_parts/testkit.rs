@@ -1,5 +1,6 @@
 //! x86sim-mcp: test setup tools. sim_env (a device's test environment in one call: cli/libexec/simenv.py, which runs
-//! the ui / locale / timezone / status_bar / location / privacy / keychain commands), screen_compare (core compare.rs).
+//! the ui / locale / timezone / status_bar / location / privacy / keychain commands), screen_compare (core compare.rs),
+//! sim_saved (saved device states: cli/libexec/saved.py).
 //! Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks `call()`.
 use serde_json::{json, Value};
 use std::process::{Command, Stdio};
@@ -34,6 +35,13 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                    "mask_elements": {"type": "array", "items": {"type": "string"}},
                    "diff": {"type": "string"},
                    "record_missing": {"type": "boolean"}}, "required": ["baseline"]}}),
+        json!({"name": "sim_saved", "description": "Saved device states (reflink copies in var/saved: no extra disk until they change, on btrfs / XFS). save: keep the state of phone (off: sim_stop it first) under name, its apps, data and settings (replace=true saves over one of that name). list: the saved states (model, OS, from which device, when, size). delete: remove name. restore: make a new device new_phone from name (its own paths and UDID); replace=true deletes an existing new_phone (off) first, putting it back to the saved state. A pool made from one: `x86sim pool up N --from NAME`; tests on a fresh device from one: `x86sim test --from-saved NAME`.",
+               "inputSchema": {"type": "object", "properties": {
+                   "action": {"type": "string", "enum": ["save", "list", "delete", "restore"]},
+                   "phone": phone,
+                   "name": {"type": "string", "description": "the saved state's name"},
+                   "new_phone": {"type": "string", "description": "restore: the new device's name"},
+                   "replace": {"type": "boolean"}}, "required": ["action"]}}),
     ]
 }
 
@@ -111,10 +119,40 @@ fn screen_compare(inst: Option<&instance::Instance>, a: &Value) -> anyhow::Resul
     Ok(v)
 }
 
+fn saved(a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> anyhow::Result<Value> {
+    let s = |k: &str| a[k].as_str().map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+    let name = || s("name").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("name: the saved state's name"));
+    let replace = a["replace"].as_bool() == Some(true);
+    let mut args: Vec<String> = match a["action"].as_str().unwrap_or("") {
+        "list" => vec!["list".into(), "--json".into()],
+        "delete" => vec!["delete".into(), name()?],
+        // the device named, never a default one
+        "save" => {
+            anyhow::ensure!(s("phone").is_some(), "save needs phone: the device to save (off)");
+            vec!["save".into(), phone()?.dir.display().to_string(), name()?]
+        }
+        "restore" => vec!["restore".into(), name()?, s("new_phone").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("new_phone: the new device's name"))?],
+        o => anyhow::bail!("action {o:?}: save, list, delete or restore"),
+    };
+    if replace && matches!(args[0].as_str(), "save" | "restore") {
+        args.push("--replace".into());
+    }
+    let child = Command::new("python3").arg(repo_root().join("cli/libexec/saved.py")).args(&args).current_dir(repo_root()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    let out = crate::mcp_simctl::wait_bounded(child, std::time::Duration::from_secs(900))?;
+    let (so, se) = (String::from_utf8_lossy(&out.stdout).trim().to_string(), String::from_utf8_lossy(&out.stderr).trim().to_string());
+    anyhow::ensure!(out.status.success(), "{}", if se.is_empty() { so } else { se });
+    Ok(match args[0].as_str() {
+        "list" => json!({"saved": serde_json::from_str::<Value>(&so).unwrap_or(json!([]))}),
+        "restore" => json!({"device": so.lines().next(), "name": a["new_phone"], "from": a["name"], "log": se}),
+        _ => json!({"done": args[0], "name": a["name"], "log": so}),
+    })
+}
+
 /// Some(result) for the tools of this module, None for others
 pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> Option<anyhow::Result<Value>> {
     match name {
         "sim_env" => Some(phone().and_then(|i| sim_env(&i, a))),
+        "sim_saved" => Some(saved(a, phone)),
         "screen_compare" => {
             let needs = a["image"].as_str().is_none_or(str::is_empty) || a["mask_elements"].as_array().is_some_and(|m| !m.is_empty());
             Some(if needs { phone().and_then(|i| screen_compare(Some(&i), a)) } else { screen_compare(None, a) })

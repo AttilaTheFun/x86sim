@@ -95,6 +95,9 @@ pub struct State {
     /// the model of the members' paired watches ("" = members have none)
     #[serde(default)]
     pub watch_model: String,
+    /// the saved state (x86sim saved) the template was made from ("" = a new device of the model)
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub from: String,
     pub members: BTreeMap<String, Member>,
 }
 
@@ -626,12 +629,42 @@ pub struct UpOpts {
     pub force: bool,
     /// give each member a paired watch: Some("") / Some("auto") the newest model for the phone's watchOS, else a model
     pub watch: Option<String>,
+    /// make the template from this saved state (x86sim saved restore) instead of a new device of the model
+    pub from: Option<String>,
+}
+
+/// The pool's template made from a saved state (cli/libexec/saved.py restore), when it has none yet; the pool takes
+/// the state's model. A pool made from one state is not switched to another (down --delete first).
+fn template_from_saved(pool: &str, from: &str, log: &mut dyn FnMut(&str)) -> Result<()> {
+    let tname = template_name(pool);
+    let have = instance::find(&format!("device-a64-{tname}")).is_some();
+    let was = with_state(pool, |st| Ok(st.from.clone()))?;
+    if have {
+        anyhow::ensure!(was == from, "pool {pool}'s template was made from {} (down --delete to make it from {from})", if was.is_empty() { "a new device".to_string() } else { format!("saved {was}") });
+        return Ok(());
+    }
+    log(&format!("making {tname} from saved {from}"));
+    let out = Command::new("python3").arg(repo_root().join("cli/libexec/saved.py")).args(["restore", from, &tname]).current_dir(repo_root()).stdin(Stdio::null()).output()?;
+    anyhow::ensure!(out.status.success(), "saved restore {from}: {}", String::from_utf8_lossy(&out.stderr).trim());
+    let d = member_dir(&tname);
+    anyhow::ensure!(d.join("runtime").exists(), "saved restore {from} made no {}", d.display());
+    let model = std::fs::read_to_string(d.join("model")).map(|s| s.trim().to_string()).unwrap_or_default();
+    with_state(pool, |st| {
+        if st.model.is_empty() || st.members.is_empty() {
+            st.model = model.clone();
+        }
+        st.from = from.to_string();
+        Ok(())
+    })
 }
 
 /// Makes the pool N phones big and boots those that are off, one at a time, while memory allows. Returns the
 /// members booted and running.
 pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result<Vec<String>> {
     check_name(pool)?;
+    if let Some(f) = o.from.as_deref().filter(|f| !f.is_empty()) {
+        template_from_saved(pool, f, log)?;
+    }
     let model = with_state(pool, |st| {
         if st.model.is_empty() {
             st.model = if o.model.is_empty() { "iPhone 17 Pro".into() } else { o.model.clone() };

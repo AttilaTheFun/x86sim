@@ -727,7 +727,7 @@ fn annotate(tools: &mut Value) {
     ];
     const DESTRUCTIVE: &[&str] = &[
         "sim_delete", "sim_erase", "runtime_delete", "app_uninstall", "sim_keychain_reset", "sim_stop", "sim_restart", "app_terminate", "sim_unpair",
-        "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel",
+        "share_stop", "phone_release", "sim_upgrade", "net_mock", "debug_stop", "dev_setup_cancel", "sim_saved",
     ];
     const IDEMPOTENT: &[&str] = &[
         "feature_set", "features_preset", "sim_location", "sim_privacy", "sim_ui", "sim_status_bar", "sim_locale", "sim_timezone", "sim_orientation",

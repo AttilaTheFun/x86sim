@@ -168,6 +168,7 @@ For agents and CI, a pool keeps devices booted at their home screen; a caller ta
 ```sh
 x86sim pool up 3 --model "iPhone 17 Pro"      # pool-1..pool-3, booted one at a time while memory allows
 x86sim pool up 1 --pool wc --watch           # wc-1 with a paired watch wc-1-watch (--watch-model M)
+x86sim pool up 4 --pool ui --from logged-in  # copies of a saved device state (x86sim saved; docs/TESTING.md)
 phone=$(x86sim pool take --ttl 900 --hold-parent)   # a free booted device, held by this shell, at most 15 min
 x86sim install "$phone" MyApp.ipa && x86sim launch "$phone" com.example.myapp
 x86sim pool release "$phone"                  # reset in the background, then free again
@@ -190,6 +191,8 @@ x86sim pool down --delete
 - **KSM**: pool devices opt in to kernel same-page merging (`PR_SET_MEMORY_MERGE`, no root). KSM itself is off
   until root turns it on: `x86sim pool ksm` shows the two commands, `x86sim pool ksm on` runs them with sudo on a
   terminal, in the open.
+- **From a saved state**: `pool up --from NAME` makes the template from a saved device state (`x86sim saved save`),
+  with its apps, data and settings.
 - **Paired watches**: `pool up --watch` gives each member a paired watch (`<pool>-<n>-watch`, cloned from
   `<pool>-watch-template`: the phone's watchOS version, the newest model). `pool take --paired-watch` (MCP
   `phone_take paired_watch=true`) hands out a phone whose watch is booted too, and prints the watch on a second line;

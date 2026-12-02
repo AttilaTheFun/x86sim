@@ -72,6 +72,12 @@ Devices
                        a test run's known setup in one command: the ui, locale, timezone, status_bar, location,
                        privacy and keychain commands above, in an order that works (simenv.py; MCP sim_env). The clock
                        cannot be set (nor in Apple's simctl): status_bar --time changes only the time shown
+  saved save PHONE NAME [--replace] | saved list [--json] | saved delete NAME
+  saved restore NAME NEWPHONE [--replace] | saved test NAME [test args...]
+                       saved device states (var/saved, reflink copies): keep an off device's apps, data and settings
+                       under a name, make devices from it again (--replace: back to the saved state), run x86sim test
+                       on a fresh device made from it (x86sim test --from-saved NAME ...); pool up --from NAME
+                       (saved.py; MCP sim_saved)
   fidelity [fast|high] fast: a 3x iPhone drawn at 2x (fewer pixels) + Reduce Transparency and Reduce Motion; high:
                        native scale, every effect (the scale applies at the next boot)
 
@@ -458,6 +464,14 @@ case $c in
 		[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
 		exec "$b" check "$@" ;;
 	test|xctest)
+		# --from-saved NAME: on a fresh device made from a saved state, deleted afterwards (saved.py test)
+		for ((_i = 1; _i < $#; _i++)); do
+			if [ "${!_i}" = --from-saved ]; then
+				_j=$((_i + 1)); _n=${!_j}
+				set -- "${@:1:_i-1}" "${@:_j+1}"
+				exec python3 "$L/saved.py" test "$_n" "$@"
+			fi
+		done
 		# XCTest / XCUITest bundles (xctest.py); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 2 ] && case $1 in -*|*.xctestrun|fetch-platform) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
@@ -512,6 +526,7 @@ case $c in
 		if [ $# -ge 1 ] && case $1 in -*|show|help) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		exec python3 "$L/simenv.py" "$@" ;;
+	saved) exec python3 "$L/saved.py" "$@" ;;
 	appinfo|install_app_data|icloud_sync|getenv|upgrade)
 		# simctl's <device> first, always (Apple's "Invalid device: X", exit 148, when it names none)
 		. "$X/cli/lib/pickdevice.sh"

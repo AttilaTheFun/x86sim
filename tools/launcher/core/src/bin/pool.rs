@@ -3,7 +3,9 @@ use x86sim_core::pool;
 
 const USAGE: &str = "usage: x86sim pool <command> [--pool NAME] [--json]
   up N [--model M] [--os 27.2] [--preset lean|minimal|full] [--reserve-mb MB] [--force] [--watch | --watch-model M]
+     [--from SAVED]
                     make the pool N phones (clones of <pool>-template) and boot them one at a time while memory allows;
+                    --from: the template is made from a saved state (x86sim saved), its model and apps;
                     --watch: each with a paired Apple Watch (<pool>-<n>-watch, clones of <pool>-watch-template)
   take [--ttl S] [--reset none|apps|restart|erase] [--pid PID | --hold-parent] [--holder TEXT] [--wait S] [--paired-watch]
                     a booted free phone (prints its name; --paired-watch: and its booted paired watch, made if needed,
@@ -55,6 +57,7 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
                 reserve_mb: num(opt(a, "--reserve-mb"), "--reserve-mb")?.unwrap_or(0.0),
                 force: flag(a, "--force"),
                 watch: if flag(a, "--watch") { Some(String::new()) } else { opt(a, "--watch-model") },
+                from: opt(a, "--from"),
             };
             let n: usize = a.first().and_then(|s| s.parse().ok()).ok_or_else(|| anyhow::anyhow!("up N: how many devices"))?;
             let up = pool::up(&name, n, &o, &mut say)?;
