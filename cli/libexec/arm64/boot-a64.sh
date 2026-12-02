@@ -240,9 +240,10 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # in the job set, securityd busy-retries those Mach lookups (~1.9 cores idle). Those two stay
 # runnable (not parked): a parked MachServices daemon accepts the lookup then hangs clients forever.
 # nsurlsessiond: without it cloudd busy-retries getActiveSessionIdentifiers (~70% of a core + huge log).
-# logd + logd_helper (on demand): the log store (data/var/db/diagnostics, uuidtext). Installed apps log into their
-# firehose buffer as on Apple's simulator (simshim keeps os_log on for them only) and read it back with OSLogStore
-# (scope .currentProcessIdentifier: OSLog's OSLogService reads logd's store). logd asks logd_helper to harvest each
+# logd + logd_helper (on demand): the log store (data/var/db/diagnostics, uuidtext); diagnosticd: the live stream. Every
+# process logs into its firehose buffer as on Apple's simulator (X86SIM_OS_LOG=off: only installed apps) and reads it
+# back with OSLogStore (scope .currentProcessIdentifier: OSLog's OSLogService reads logd's store); `log stream` and
+# testmanagerd's signpost listener (XCTApplicationLaunchMetric) stream it from diagnosticd. logd asks logd_helper to harvest each
 # sender's UUID text (format strings; the dyld cache's at boot): without it every harvest failed ("Error connecting to
 # logd_helper") and stored entries came back without their messages ("<compose failure [shared UUID]>"). ~15 MB each.
 # appprotectiond (Speed 5): without it SpringBoard's ServerBackedClientPolicyStore retries com.apple.appprotectiond.read
@@ -1160,6 +1161,12 @@ CMDFILE=$ST/simhost.cmd
 # linux/mdnsd/mdnsresponder.py plays it. Without one every lookup failed with -1003
 # (mobileassetd could not fetch Siri's assets, News/Spotlight/Settings search had no network). Own server per boot
 # ($ST/mDNSResponder), linked into this container's /var/run. X86SIM_MDNS=0: none.
+# os_log on in every process, as in Apple's simulator (logd stores, diagnosticd streams live: `log stream` in the phone,
+# XCTApplicationLaunchMetric). X86SIM_OS_LOG=off: the old quiet mode (launchd jobs: mksimdevice.py; every other process:
+# libsimshim reads this marker in the container, since apps RunningBoard starts don't get our environment). Made from
+# inside, once Darling has the prefix (a host-side file in a new device's prefix stops its initialization).
+if [ "${X86SIM_OS_LOG:-on}" = off ]; then OSLOG_MARK=": > /private/var/tmp/x86sim-os-log-off;"
+else OSLOG_MARK="rm -f /private/var/tmp/x86sim-os-log-off;"; fi
 MDNS_LINK=
 if [ "${X86SIM_MDNS:-1}" != 0 ]; then
 	setsid python3 -I "$X/linux/mdnsd/mdnsresponder.py" "$ST/mDNSResponder" > "$ST/mdnsresponder.log" 2>&1 < /dev/null &
@@ -1206,7 +1213,7 @@ fi
 mkdir -p "$D/data/Media"
 MEDIA_LINK='mkdir -p /var/mobile; if [ -L /var/mobile/Media ]; then rm -f /var/mobile/Media; elif [ -d /var/mobile/Media ] && [ -z "$(ls -A /var/mobile/Media 2>/dev/null)" ]; then rmdir /var/mobile/Media; fi; [ -e /var/mobile/Media ] || ln -s "/Volumes/SystemRoot'"$D"'/data/Media" /var/mobile/Media;'
 cat > "$CMDFILE" <<CMDEOF
-$MEDIA_LINK $MDNS_LINK $BDONE exec "$H" /usr/bin/env $ENVS "$R/sbin/launchd_sim" "/Volumes/SystemRoot$D/data/var/run/launchd_bootstrap.plist"
+$MEDIA_LINK $MDNS_LINK $OSLOG_MARK $BDONE exec "$H" /usr/bin/env $ENVS "$R/sbin/launchd_sim" "/Volumes/SystemRoot$D/data/var/run/launchd_bootstrap.plist"
 CMDEOF
 
 # Speed 14: fixed placement of non-cache Mach-Os (libarm64jit; mkplacement.py): the jitcache dir gets the committed
