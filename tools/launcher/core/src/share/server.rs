@@ -498,7 +498,37 @@ impl Server {
         }
     }
 
+    /// Takes on the tailscale serve / funnel mappings tailscaled already has for this server (ts_existing): they show as
+    /// on, and turning one off removes it. Read at most every 5 s.
+    pub fn adopt_tailscale(&self) {
+        static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+        {
+            let mut l = LAST.lock().unwrap();
+            if l.is_some_and(|t| t.elapsed() < Duration::from_secs(5)) {
+                return;
+            }
+            *l = Some(Instant::now());
+        }
+        let found = tunnel::ts_existing(self.port);
+        let mut ts = self.tunnels.lock().unwrap();
+        let mut changed = false;
+        for (kind, port, url) in found {
+            if !ts.iter().any(|t| t.info.lock().unwrap().kind == kind && t.info.lock().unwrap().state != "failed") {
+                ts.push(Tunnel::adopt(kind, port, url));
+                changed = true;
+            }
+        }
+        drop(ts);
+        if changed {
+            self.write_state();
+        }
+    }
+
     pub fn add_tunnel(self: &Arc<Self>, kind: Kind) -> Value {
+        // one tailscaled already has for this server: that one
+        if matches!(kind, Kind::Tailscale | Kind::Funnel) {
+            self.adopt_tailscale();
+        }
         {
             let mut ts = self.tunnels.lock().unwrap();
             // tailscale serve and funnel share the port mapping: one of them at a time
@@ -541,11 +571,21 @@ impl Server {
                 true
             }
         });
+        // every other port tailscaled maps to this server for that kind too (two made by hand, say)
+        if matches!(kind, Kind::Tailscale | Kind::Funnel) {
+            for (k, port, _) in tunnel::ts_existing(self.port) {
+                if k == *kind {
+                    tunnel::ts_off(k == Kind::Funnel, port);
+                }
+            }
+        }
         self.write_state();
     }
 
     pub fn shutdown(&self) {
         for mut t in self.tunnels.lock().unwrap().drain(..) {
+            // one tailscaled had before us stays for the next server
+            t.detach();
             t.stop();
         }
         let p = super::state_path();
@@ -989,6 +1029,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             json_resp(&mut s, 200, &json!({"revoked": n}))
         }
         ("GET", ["api", "urls"]) if owner => {
+            srv.adopt_tailscale();
             let st = srv.state();
             let tok = match req.query.get("role").map(String::as_str) {
                 Some("view") => st.view_token,
