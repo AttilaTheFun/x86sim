@@ -720,6 +720,19 @@ def call_frame(x):
     return O("SourceCodeFrame", addressString=S(None if x.get("address") is None else str(x["address"])), symbolInfo=sym)
 
 
+def tracked_issues(bugs):
+    """A Swift Testing test's .bug(...) traits: IssueTrackingMetadata (Xcode 27.2: the bug's title as its comment,
+    an empty summary), xcresulttool's test-details "bugs" """
+    return [O("IssueTrackingMetadata", identifier=S(b.get("id")),
+              url=V("URL", b["url"]) if b.get("url") else None, comment=S(b.get("title")),
+              summary=S("")) for b in bugs or []]
+
+
+def test_documentation(comments):
+    """A Swift Testing test's comments (a bug's title among them): TestDocumentation, plain text each"""
+    return [O("TestDocumentation", content=S(c), format=S("plain")) for c in comments or []]
+
+
 def test_value(v):
     if not v:
         return None
@@ -1047,8 +1060,10 @@ class Writer:
         summ = O("ActionTestSummary", name=S(name), identifier=S(ident), identifierURL=S(url),
                  testStatus=S(status), duration=D(dur), performanceMetrics=perf, failureSummaries=fails, expectedFailures=expected,
                  skipNoticeSummary=skip, activitySummaries=acts, arguments=args, warningSummaries=[],
-                 summary=S(t["display_name"]) if swift and t.get("display_name") else None, documentation=[],
-                 trackedIssues=[], tags=test_tags(t.get("tags")) if swift else [], repetitionPolicySummary=reps)
+                 summary=S(t["display_name"]) if swift and t.get("display_name") else None,
+                 documentation=test_documentation(t.get("comments")) if swift else [],
+                 trackedIssues=tracked_issues(t.get("bugs")) if swift else [],
+                 tags=test_tags(t.get("tags")) if swift else [], repetitionPolicySummary=reps)
         ref = self.st.obj(summ)
         return O("ActionTestMetadata", name=S(name), identifier=S(ident), identifierURL=S(url),
                  testStatus=S(status), duration=D(dur), summaryRef=Ref(ref, "ActionTestSummary"),
