@@ -501,8 +501,30 @@ pub fn cancel_job() -> Result<()> {
 pub fn stream(mut cmd: Command, say: &mut dyn FnMut(&str)) -> Result<i32> {
     let (mut r, w) = std::io::pipe()?;
     let w2 = w.try_clone()?;
+    // in an MCP call that can be cancelled: a process group of its own, killed when the call is (a terminal's Ctrl-C
+    // still reaches it otherwise)
+    let flag = crate::cancel::current();
+    if flag.is_some() {
+        cmd.process_group(0);
+    }
     let mut child = cmd.stdout(w).stderr(w2).stdin(Stdio::null()).spawn().with_context(|| format!("running {:?}", cmd.get_program()))?;
     drop(cmd);
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    if let Some(flag) = flag {
+        let (pid, done) = (child.id() as i32, done.clone());
+        std::thread::spawn(move || {
+            use std::sync::atomic::Ordering;
+            while !done.load(Ordering::Relaxed) {
+                if flag.load(Ordering::Relaxed) {
+                    // our child's own group
+                    unsafe { libc::kill(-pid, libc::SIGTERM) };
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+    }
+    let _done = DoneOnDrop(done);
     let mut buf = vec![0u8; 8192];
     let mut line = Vec::new();
     loop {
@@ -522,7 +544,18 @@ pub fn stream(mut cmd: Command, say: &mut dyn FnMut(&str)) -> Result<i32> {
     if !line.is_empty() {
         say(&String::from_utf8_lossy(&line));
     }
-    Ok(child.wait()?.code().unwrap_or(-1))
+    let rc = child.wait()?.code().unwrap_or(-1);
+    crate::cancel::check()?;
+    Ok(rc)
+}
+
+/// Sets the flag when dropped (a watcher thread's "stop now")
+struct DoneOnDrop(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+impl Drop for DoneOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 /// swift.org's build for this distribution (directory, file suffix)
@@ -956,7 +989,7 @@ pub struct RunResult {
 }
 
 fn x86sim_cli(args: &[&std::ffi::OsStr]) -> Result<String> {
-    let out = Command::new(repo_root().join("cli/x86sim")).args(args).current_dir(repo_root()).stdin(Stdio::null()).output().context("running cli/x86sim")?;
+    let out = crate::cancel::output(Command::new(repo_root().join("cli/x86sim")).args(args).current_dir(repo_root()).stdin(Stdio::null())).context("running cli/x86sim")?;
     let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
@@ -1212,7 +1245,7 @@ fn captured(mut c: Command, secs: u64) -> Result<(i32, Vec<String>)> {
         if let Some(s) = child.try_wait()? {
             break s.code().unwrap_or(-1);
         }
-        if t0.elapsed() > Duration::from_secs(secs) {
+        if t0.elapsed() > Duration::from_secs(secs) || crate::cancel::requested() {
             unsafe { libc::kill(-pid, libc::SIGTERM) };
             let _ = child.wait();
             break 124;

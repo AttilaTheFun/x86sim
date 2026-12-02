@@ -25,9 +25,9 @@ pub fn tools(phone: &Value) -> Vec<Value> {
 }
 
 fn run(inst: &instance::Instance, args: &[String]) -> anyhow::Result<Value> {
-    let out = Command::new(repo_root().join("cli/x86sim"))
+    let out = x86sim_core::cancel::output(Command::new(repo_root().join("cli/x86sim"))
         .arg("--phone").arg(&inst.dir).arg("debug").args(args)
-        .current_dir(repo_root()).stdin(Stdio::null()).output()?;
+        .current_dir(repo_root()).stdin(Stdio::null()))?;
     let text = String::from_utf8_lossy(&out.stdout);
     match serde_json::from_str::<Value>(text.trim().lines().last().unwrap_or("")) {
         Ok(v) => Ok(v),

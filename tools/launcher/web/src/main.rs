@@ -95,7 +95,10 @@ fn App() -> Element {
                 rsx! {
                     document::Title { "{t} · x86Sim" }
                     main { class: "grid h-full place-items-center p-8 text-center",
-                        div { role: "alert", h1 { class: "text-base font-semibold", "{t}" } p { class: "mt-1 text-sm text-zinc-600 dark:text-zinc-400", "{s}" } }
+                        div {
+                            div { role: "alert", h1 { class: "text-base font-semibold", "{t}" } p { class: "mt-1 text-sm text-zinc-600 dark:text-zinc-400", "{s}" } }
+                            if e.status == 401 { pages::oauth::SignIn {} }
+                        }
                     }
                 }
             }
