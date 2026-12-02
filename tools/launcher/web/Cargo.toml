@@ -20,7 +20,7 @@ x86sim-hubapi = { path = "hubapi" }
 # inline style are used (toggle group, collapsible): the page's CSP allows neither.
 dioxus-primitives = { path = "vendor/dioxus-components/primitives", default-features = false, features = ["web"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"

@@ -361,6 +361,22 @@ await dialogCheck("dialog-add-device", "[...document.querySelectorAll('main butt
 await fetch(`${base}/api/links`, { method: "POST", headers: { "X-X86sim": "1", "Content-Type": "application/json" }, body: JSON.stringify({ role: "agent-devices", ttl_s: 600, label: "a11y" }) });
 await go("/#/", "document.body.innerText.includes('Share')");
 await dialogCheck("dialog-share", "document.querySelector('#pages button[data-share]')");
+// a new AI agent link: its address, token and the setup for the agent client picked (Add to)
+if (!only || only.some((p) => "dialog-share-agent".startsWith(p))) {
+  await ev("(() => { document.querySelector('#pages button[data-share]').click(); return true; })()");
+  ok(await waitFor("!!document.querySelector('dialog[open] select[aria-label=Access]')"), "dialog-share-agent: opens");
+  await ev(`(() => { const s = document.querySelector('dialog[open] select[aria-label=Access]'); s.value = 'agent'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(200);
+  await ev("(() => { [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent.includes('Make link')).click(); return true; })()");
+  ok(await waitFor("!!document.querySelector('dialog[open] #share-client')"), "dialog-share-agent: the agent setup shows");
+  await ev(`(() => { const s = document.querySelector('#share-client'); s.value = 'cursor'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  ok(await waitFor("document.querySelector('dialog[open] pre')?.textContent.includes('mcpServers')"), "dialog-share-agent: the picked client's setup");
+  ok(await ev("!document.querySelector('dialog[open] pre').textContent.match(/Bearer [0-9a-f]{12,}/)"), "dialog-share-agent: the token is shortened on screen");
+  await sleep(300);
+  await checkState("dialog-share-agent", { dialog: true });
+  await key("Escape");
+  ok(await waitFor("!document.querySelector('dialog[open]')"), "dialog-share-agent: Esc closes it");
+}
 // an MCP client's sign-in waiting for the owner: the consent page (core share/mcphttp/oauth.rs)
 {
   const reg = await (await fetch(`${base}/oauth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ redirect_uris: ["https://client.example/cb"], client_name: "A11y client" }) })).json();
