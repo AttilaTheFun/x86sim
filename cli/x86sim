@@ -260,7 +260,7 @@ Develop apps (omarchy-apple-dev, external/omarchy-apple-dev; `x86sim dev help` f
 Apple Account (x86sim-account; `x86sim account help`; the hub's Settings › Apple Account)
   account login|logout|status
                        one Apple ID sign-in (password + two-factor; the session in the keyring) for Xcode downloads
-                       and the dev toolchain's signing (--signing)
+                       and the dev toolchain's signing (xtool, signed in with it)
   account download-xcode [VERSION]
                        Xcode.xip from developer.apple.com (resumable, Apple's signature checked), then the dev SDK
                        and the device types from it

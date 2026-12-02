@@ -62,15 +62,14 @@ pub fn ShareDialog(phone: Option<String>) -> Element {
                     div { class: "grid gap-2 sm:grid-cols-[1fr_auto]",
                         Pick { items, value: if role() == "agent" { String::new() } else { dev() }, label: "Device", autofocus: true, disabled: role() == "agent", class: "w-full min-w-0", onchange: move |v| dev.set(v) }
                         Pick { items: [("900", "15 min"), ("3600", "1 hour"), ("28800", "8 hours"), ("86400", "1 day"), ("604800", "1 week")].iter().map(|(v, l)| PickItem::new(*v, format!("Expires in {l}"))).collect(), value: ttl(), label: "Expires", class: "w-full min-w-0", onchange: move |v| ttl.set(v) }
-                        div { class: "sm:col-span-2",
-                        Seg { items: vec![
-                                ("view".into(), "Watch only".into(), String::new()),
-                                ("control".into(), "Watch and drive".into(), String::new()),
-                                ("agent-devices".into(), "Agent: devices".into(), "MCP for an AI agent elsewhere: device and app tools only".into()),
-                                ("agent".into(), "Agent: everything".into(), "MCP for an AI agent elsewhere: every tool, as you".into()),
-                            ], value: role(), label: "Access", onchange: move |v| role.set(v) }
-                        }
-                        button { class: "btn sm:col-start-2", r#type: "submit", Icon { name: "link" } "Make link" }
+                        // what the link may do: a drop-down (four choices don't fit a segmented row in the dialog)
+                        Pick { items: vec![
+                                PickItem::new("view", "Watch only"),
+                                PickItem::new("control", "Watch and drive"),
+                                PickItem::new("agent-devices", "AI agent: devices"),
+                                PickItem::new("agent", "AI agent: everything"),
+                            ], value: role(), label: "Access", class: "w-full min-w-0", onchange: move |v| role.set(v) }
+                        button { class: "btn", r#type: "submit", Icon { name: "link" } "Make link" }
                     }
                     if !err().is_empty() { ErrorLine { text: err() } }
                     if let Some(m) = m.clone().filter(|m| is_agent(m["role"].as_str().unwrap_or(""))) {
@@ -242,9 +241,11 @@ fn AgentSessions() -> Element {
     }
     rsx! {
         section { class: "flex flex-col gap-2", "aria-labelledby": "share-agents",
-            h3 { id: "share-agents", class: "text-sm font-semibold", "Agents" }
+            // none connected: a word beside the title, not an empty box
+            h3 { id: "share-agents", class: "flex items-baseline gap-2 text-sm font-semibold", "Agents"
+                if list.is_empty() { span { class: "text-xs font-normal text-zinc-600 dark:text-zinc-400", "None connected" } }
+            }
             if list.is_empty() {
-                div { class: "rounded-lg border p-3 text-sm text-zinc-600 dark:text-zinc-400", "None connected" }
             } else {
                 ul { class: "divide-y rounded-lg border",
                     for (i, x) in list.iter().enumerate() {

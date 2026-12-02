@@ -714,8 +714,12 @@ fn login_inner(apple_id: &str, password: &str, xtool: bool, interactive: bool, a
     drop(http);
     let m = save(&s)?;
     ask.say(&format!("Session kept in the {}", if m.store == "keyring" { "Secret Service keyring" } else { "0600 file ~/.config/x86sim/apple-account.session (no keyring found)" }));
+    // the signing sign-in (xtool) comes with it; its failure (xtool missing, anisette down) leaves the Apple Account
+    // signed in, and status says why signing is off
     if xtool {
-        signing_login(apple_id, password, ask)?;
+        if let Err(e) = signing_login(apple_id, password, ask) {
+            ask.say(&format!("signing (xtool) not signed in: {e:#}"));
+        }
     }
     status(true)
 }

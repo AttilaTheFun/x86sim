@@ -128,7 +128,6 @@ pub fn AccountSection() -> Element {
     let data = use_poll::<Value>(|| Some("/api/hub/account".into()), 1500);
     let mut id = use_signal(|| None::<String>);
     let mut pw = use_signal(String::new);
-    let mut signing = use_signal(|| false);
     // renewal: keep the password in the keyring (None: as it is now); the form also shows to turn it on
     let mut remember = use_signal(|| None::<bool>);
     let mut want_form = use_signal(|| false);
@@ -174,7 +173,7 @@ pub fn AccountSection() -> Element {
         if a.is_empty() || pw().is_empty() { return; }
         let p = pw();
         pw.set(String::new());
-        post("login", json!({"apple_id": a, "password": p, "signing": signing(), "signing_only": only, "remember": remember().unwrap_or(renews)}));
+        post("login", json!({"apple_id": a, "password": p, "signing": true, "signing_only": only, "remember": remember().unwrap_or(renews)}));
         want_form.set(false);
     };
     let mut l2 = login.clone();
@@ -291,24 +290,25 @@ pub fn AccountSection() -> Element {
         }
         // the sign-in: a card of its own under the account's state
         if show_form {
+            // its buttons in the title row (as Limits' Save), tied to the form by its id: no footer row of its own
             Section { title: if expired { "Sign in again" } else { "Sign in" },
-                form { autocomplete: "on", onsubmit: move |e| { e.prevent_default(); login(false) },
+                actions: rsx! {
+                    div { class: "flex flex-wrap items-center gap-2",
+                        if signed_in && !expired { button { class: "btn outline sm", r#type: "button", disabled: pw().is_empty() || apple_id.trim().is_empty(), onclick: move |_| l2(true), "Sign in xtool only" } }
+                        button { class: "btn sm", r#type: "submit", form: "acct-form", disabled: pw().is_empty() || apple_id.trim().is_empty(), Icon { name: "log-in" } if expired { "Sign in again" } else { "Sign in" } }
+                    }
+                },
+                // the device-signing sign-in (xtool) always comes with it
+                form { id: "acct-form", class: "divide-y", autocomplete: "on", onsubmit: move |e| { e.prevent_default(); login(false) },
                     FormRow { label: "Apple ID", tip: "Any free Apple ID", for_id: "acct-id",
-                        input { id: "acct-id", class: "input w-64", r#type: "email", name: "username", spellcheck: "false", required: true, autocomplete: "username", placeholder: "you@example.com", value: "{apple_id}", oninput: move |e| id.set(Some(e.value())) }
+                        input { id: "acct-id", class: "input w-full sm:w-64", r#type: "email", name: "username", spellcheck: "false", required: true, autocomplete: "username", placeholder: "you@example.com", value: "{apple_id}", oninput: move |e| id.set(Some(e.value())) }
                     }
                     FormRow { label: "Password", tip: "Sent only to this machine's x86Sim, which turns it into Apple's SRP proof; never stored or logged", for_id: "acct-pw",
-                        input { id: "acct-pw", class: "input w-64", r#type: "password", required: true, name: "password", autocomplete: "current-password", value: "{pw}", oninput: move |e| pw.set(e.value()) }
-                    }
-                    FormRow { label: "Also sign in for signing", tip: "xtool's own sign-in for device builds; uses a third-party anisette service", for_id: "acct-sign",
-                        Switch { id: "acct-sign", checked: signing(), onchange: move |b| signing.set(b) }
+                        input { id: "acct-pw", class: "input w-full sm:w-64", r#type: "password", required: true, name: "password", autocomplete: "current-password", value: "{pw}", oninput: move |e| pw.set(e.value()) }
                     }
                     FormRow { label: "Renew on its own", for_id: "acct-renew",
                         tip: if keyring { "Keeps the password in the Secret Service keyring and signs in again when Apple ends the session (about daily) · Off: the password is never stored" } else { "Needs the Secret Service keyring (the password never goes to a file)" },
                         Switch { id: "acct-renew", checked: renew_on, disabled: !keyring, onchange: move |b| remember.set(Some(b)) }
-                    }
-                    div { class: "flex flex-wrap items-center justify-end gap-2 px-4 py-2.5",
-                        if signed_in && !expired { button { class: "btn outline", r#type: "button", disabled: pw().is_empty() || apple_id.trim().is_empty(), onclick: move |_| l2(true), "Sign in xtool only" } }
-                        button { class: "btn", r#type: "submit", disabled: pw().is_empty() || apple_id.trim().is_empty(), Icon { name: "log-in" } if expired { "Sign in again" } else { "Sign in" } }
                     }
                 }
             }
