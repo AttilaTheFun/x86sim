@@ -3362,6 +3362,7 @@ class Runner:
                     tenv["DYLD_INSERT_LIBRARIES"] = ":".join([x for x in self.insert.split(":") if x] +
                                                              [x for x in tenv["DYLD_INSERT_LIBRARIES"].split(":") if x])
                     tenv.update(self.profile_env(t["_name"] + "-app"))
+                    shown_env.update(self.profile_env(t["_name"] + "-app"))   # (coverage's: Xcode's log shows them)
                     # libsimshim: the app's standard output and error (Xcode's StandardOutputAndStandardError-<bid>.txt)
                     appout = os.path.join(att, "app-output")
                     os.makedirs(appout, exist_ok=True)
@@ -3428,6 +3429,11 @@ class Runner:
                 raw.finish()
             if ide_apps:
                 ide_apps.stop.set()
+                # each launch as Xcode logs it: what XCUIApplication's launchEnvironment and launchArguments added to
+                # the app's environment and arguments (the request carries both, x86Sim's own variables with them)
+                for ln in ide_apps.launches:
+                    ln["shown_env"] = {k: v for k, v in (ln.get("env") or {}).items()
+                                       if tenv.get(k) != v and not k.startswith(("X86SIM_", "DYLD_"))}
                 res["ide_launches"] = ide_apps.launches
             swt_read = True
             parser.swift_testing(swt_events, os.path.join(self.out, stem + ".swt.jsonl"), self.root)
@@ -3815,7 +3821,9 @@ class Runner:
                 # XCTest's own text: the output's lines of it lose what ends it (a trailing newline) and its blank
                 # lines (the console's continuation lines are joined without them)
                 msg = i.get("compactDescription")
-                if isinstance(msg, str) and f.get("message") and solid(msg) == solid(f["message"]):
+                # (and what the test printed right after the issue, read as more lines of it: XCTest's own text ends it)
+                if isinstance(msg, str) and f.get("message") and msg.strip() and \
+                        (solid(f["message"]) + "\n").startswith(solid(msg) + "\n"):
                     f["message"] = msg
                 if isinstance(i.get("detailedDescription"), str):   # (an empty one too: Xcode keeps it, its views show
                     f["detail"] = i["detailedDescription"]          # the issue's "Complete Issue Description")
