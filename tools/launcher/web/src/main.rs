@@ -279,7 +279,7 @@ fn Shell() -> Element {
                         }
                         div { class: "grow" }
                         // links to the hub or a device: the one place for them besides a device's own panel
-                        button { class: "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-sm hover:bg-zinc-200/60 hover:text-zinc-950 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-50",
+                        button { class: "flex h-8 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm hover:bg-zinc-200/60 hover:text-zinc-950 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-50",
                             r#type: "button", "aria-haspopup": "dialog", "data-share": "1",
                             onclick: move |_| { close_nav(false); let mut s = h.share; s.set(Some(if let Route::Phone { id } = current() { Some(id) } else { None })); },
                             Icon { name: "share-2", class: "size-4" }
