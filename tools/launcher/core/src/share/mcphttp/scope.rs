@@ -36,7 +36,8 @@ const PATH_ARGS: &[(&str, &[&str])] = &[
     ("screenshot", &["path"]),
     ("sim_record_video", &["path"]),
     ("sim_screenshot", &["path"]),
-    ("sim_documents", &["path", "paths"]),
+    // its "path" (remove) is inside the device's storage, kept there by the tool itself
+    ("sim_documents", &["paths"]),
     ("sim_addmedia", &["paths"]),
     ("net_mock", &["body_file"]),
     ("profile_stop", &["out"]),
