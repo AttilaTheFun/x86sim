@@ -243,7 +243,10 @@ test, writes `DIR/<Class>.<test>/` (another device's capture of the same test: `
 | `test.log` | the test process's output up to the failure |
 | `capture.json`, `summary.md`, `index.html` | what is there, the failure message, what could not be captured and why |
 
-`DIR/index.html` and `DIR/summary.md` list the captures. With `--shards`, every device writes into the same `DIR`.
+A capture starts at the test's first failure line, while a UI test's app is still on screen (XCUITest closes it
+before the test ends); a failure without one (a crash) is captured at the test's end, and a test that ends not
+failed (a retry passed) has its capture removed. `DIR/index.html` and `DIR/summary.md` list the captures. With
+`--shards`, every device writes into the same `DIR`.
 Swift Testing's failures are not captured yet (they end after XCTest's run, from its event file).
 
 The same bundle at any time, from a test driver or by hand:
@@ -256,7 +259,7 @@ x86sim capture qa ring stop
 ```
 
 The MCP tool `sim_capture` does the same (`action`: capture, ring_start, ring_stop, ring_status). The frame keeper
-reads the screen only when it changes, at most 8 times a second, and keeps about 1 MB a second of screen.
+reads the screen only when it changes, at most 8 times a second, and keeps about 1 MB a second of screen. `tests/ax/capture_e2e.py --phone NAME` checks `sim_capture` through MCP on a running phone.
 
 ### Differences from Xcode
 
