@@ -51,6 +51,7 @@ class PartialRun(unittest.TestCase):
         r.write_config = lambda name, data: os.path.join(d, name + ".xctestconfiguration")
         r.baseline = lambda bundle: None
         r.say = lambda msg: None
+        r._ide_failed = True   # (offline: no testmanagerd, so no IDE session; the libsimshim / libsimswt records)
         self.r = r
 
     def tearDown(self):
