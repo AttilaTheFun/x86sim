@@ -170,6 +170,13 @@ x86sim serve link --agent --ttl 1d             # prints the /mcp URLs, the token
 claude mcp add --transport http x86sim https://box.tailnet.ts.net/mcp --header "Authorization: Bearer <token>"
 ```
 
+Files cross over too. A tool's answer gets a download link for each file it names (`sim_record_video`'s MP4,
+`sim_screenshot`'s PNG, `profile_stop`'s profile, `sim_diagnose`'s archive, an `.xcresult` as `.tar.gz`): `curl -fsSLO
+<url>`, for an hour while the session lives. Over HTTP `sim_screenshot` and `sim_record_video` don't need `path` (the
+file goes to the scratch folder). The other way, `file_upload_url {name}` (HTTP only) answers a one-time upload URL
+and the path the file will have: `curl -T MyApp.ipa '<url>'`, then pass the path to `app_install`, `sim_addmedia`,
+`sim_documents`, `xctest_run`... The link itself is the key, so it needs no header; keep it to yourself.
+
 The tools act on the serving machine as its user: they build, install and read and write its files (`path`
 arguments are paths there). So only the server's owner token and agent links get in; view and control links don't.
 An agent link (`serve link --agent`, MCP `share_link role=agent`, at most 30 days) is for every device, shows in the
