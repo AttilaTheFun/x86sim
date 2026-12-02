@@ -273,7 +273,7 @@ fn Shell() -> Element {
                             }
                         }
                     }
-                    nav { "aria-label": "Pages", class: "flex flex-1 flex-col gap-0.5 px-2 pb-2",
+                    nav { "aria-label": "Pages", class: "flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2",
                         for (target, label, icon) in pages()[..4].iter().cloned() {
                             NavLink { key: "{label}", target, label, icon, onpick: move |_| close_nav(false) }
                         }

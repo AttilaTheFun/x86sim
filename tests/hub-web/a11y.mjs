@@ -513,6 +513,31 @@ if (!only || only.some((p) => p.startsWith("viewer"))) {
   await go(`/?t=${st.view_token}&nodesync#/phone/device-a64-f-iphone`, "document.body.innerText.includes('f-iphone')");
   await checkState("viewer-phone", { owner: false, title: "f-iphone" });
 }
+// the shell never scrolls: wheels over the sidebar and past the page area's ends, a Tab through every control,
+// and the page area scrolled into its end leave the window's own scroll at 0 and the app pinned to it; the shell's
+// scroll areas don't bounce or hand the scroll on (overscroll-behavior none)
+{
+  // as the owner again (the viewer checks above came from elsewhere)
+  await cdp("Network.setExtraHTTPHeaders", { headers: {} });
+  const wheel = (x, y, dy) => cdp("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy });
+  const still = "(() => { const r = document.getElementById('main').getBoundingClientRect(); const se = document.scrollingElement; return window.scrollX === 0 && window.scrollY === 0 && se.scrollTop === 0 && se.scrollLeft === 0 && r.top === 0 && r.left === 0 && se.scrollHeight <= se.clientHeight + 1; })()";
+  for (const [w, h] of [[1280, 860], [390, 844]]) {
+    await vp(w, h);
+    for (const [p, path] of [["devices", "/#/"], ["settings", "/#/settings"], ["phone", "/?nodesync#/phone/device-a64-f-iphone"]]) {
+      await go(path);
+      await sleep(300);
+      for (const dy of [3000, 3000, -6000, -3000]) { await wheel(20, h / 2, dy); await wheel(w - 20, h / 2, dy); await wheel(w / 2, h - 10, dy); await sleep(60); }
+      await ev("document.querySelector('main').scrollTo(0, 1e6)");
+      for (const dy of [2000, 2000]) { await wheel(w / 2, h / 2, dy); await sleep(60); }
+      for (let i = 0; i < 40; i++) await key("Tab");
+      await ev("[...document.querySelectorAll('button, a, input, select')].pop()?.scrollIntoView({ block: 'end' })");
+      await sleep(200);
+      ok(await ev(still), `shell-${w}-${p}: the window never scrolls (wheels on the sidebar and past the ends, Tab, scrollIntoView)`, await ev("JSON.stringify({ x: window.scrollX, y: window.scrollY, top: document.getElementById('main').getBoundingClientRect().top })"));
+      ok(await ev("['html', 'body', 'main'].every((q) => getComputedStyle(document.querySelector(q)).overscrollBehaviorY === 'none') && (!document.getElementById('pages') || getComputedStyle(document.getElementById('pages')).overscrollBehaviorY === 'none')"), `shell-${w}-${p}: no bounce or scroll hand-off from the shell's scroll areas`);
+    }
+  }
+  await vp(1280, 860);
+}
 ok(consoleErrors.length === 0, "no errors in the console" + (consoleErrors.length ? ": " + consoleErrors.slice(0, 3).join(" | ") : ""));
 clearTimeout(deadline);
 console.log(`hub-a11y: ${passed} passed, ${failed} failed`);
