@@ -200,7 +200,8 @@ and exit status, the products, every view of the result bundle, CI formatters' o
 
 x86Sim's own, not Xcode's (Xcode spreads a run over clones of one device: `--parallel-testing`, kept as Xcode does
 it). `--shards N` spreads one run over N devices that already run: the pool's (`x86sim pool up`, leased for the run and
-given back after it) or, with `--shard-on PHONE` (repeatable), running devices you name. No clone boots.
+given back after it; `--shard-pool NAME` for a pool other than `pool`) or, with `--shard-on PHONE` (repeatable),
+running devices you name. No clone boots.
 
 ```sh
 x86sim pool up 3

@@ -72,7 +72,7 @@ Devices
                        a test run's known setup in one command: the ui, locale, timezone, status_bar, location,
                        privacy and keychain commands above, in an order that works (simenv.py; MCP sim_env). The clock
                        cannot be set (nor in Apple's simctl): status_bar --time changes only the time shown
-  saved save PHONE NAME [--replace] | saved list [--json] | saved delete NAME
+  saved save PHONE NAME [--replace] | saved list [--sizes] [--json] | saved delete NAME
   saved restore NAME NEWPHONE [--replace] | saved test NAME [test args...]
                        saved device states (var/saved, reflink copies): keep an off device's apps, data and settings
                        under a name, make devices from it again (--replace: back to the saved state), run x86sim test

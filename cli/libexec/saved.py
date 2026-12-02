@@ -3,7 +3,7 @@
 
     saved save PHONE NAME [--replace]    keep PHONE's state (off) under NAME: var/saved/<name>/ (a reflink copy: no
                                          space until one of them changes, on btrfs / XFS)
-    saved list [--json]                  the saved states: model, OS, from which device, when, size
+    saved list [--sizes] [--json]        the saved states: model, OS, from which device, when (--sizes, --json: size)
     saved delete NAME
     saved restore NAME NEWPHONE [--replace]
                                          a new device NEWPHONE made from it (its own paths and UDID, as clone);

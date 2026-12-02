@@ -32,7 +32,7 @@ USAGE = """x86sim test --shards N | --shard-on PHONE... [shard options] [x86sim 
   --shard-by class|target what is dealt to the devices: whole classes (default) or whole test targets
   --shard-recover N       a share whose device died or hung runs again on a fresh device, up to N times (default 0)
   --shard-rerun-failed N  failed tests run again, up to N times; one that passes then is reported flaky
-  --shard-timeout S       a share running longer is ended as hung (default: --timeout, 1800)
+  --shard-timeout S       a share running longer is ended as hung (default: --timeout + 300 s)
   --out DIR               shard-<k>/ per share, merged results.json, junit.xml, shards.json"""
 
 SHARD_OPTS = {"--shards", "--shard-on", "--shard-by", "--shard-recover", "--shard-rerun-failed", "--shard-timeout",
