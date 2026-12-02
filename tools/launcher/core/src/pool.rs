@@ -1281,9 +1281,12 @@ pub fn down(pool: &str, delete: bool, force: bool, log: &mut dyn FnMut(&str)) ->
                 std::thread::sleep(std::time::Duration::from_secs(1));
             }
             anyhow::ensure!(ok, "{id} did not stop");
-            let s = mon.poll(std::slice::from_ref(&inst));
-            instance::delete(&inst, s.first())?;
+            // as `x86sim device delete`: also the prefix's overlay work folder, which holds a root-owned dir
+            let d = crate::devdelete::delete(&inst, false, false)?;
             log(&format!("deleted {id}"));
+            for l in &d.left {
+                log(&format!("{id}: left behind: {l}"));
+            }
         }
         // removed while holding the lock (lock_pool: a waiter on the old file opens the path again)
         let lock = lock_pool(pool)?;
