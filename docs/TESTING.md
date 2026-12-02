@@ -196,6 +196,37 @@ deliberate failure) and checks every result against Apple's simulator; `tests/ap
 `tests/xctest-parity` compares everything at once with Apple's own outputs, field by field: xcodebuild's console
 and exit status, the products, every view of the result bundle, CI formatters' output (README.md, INVENTORY.md).
 
+### Captures on failure
+
+`--capture-on-failure DIR` (x86Sim's own; nothing of it goes into the result bundle, `results.json` or the console
+lines Xcode prints) keeps the device's last 12 s of screen in memory while the tests run and, for each failed XCTest
+test, writes `DIR/<Class>.<test>/` (another device's capture of the same test: `-<device>` added):
+
+| File | What |
+|------|------|
+| `screen.png` | the screen when the test failed, upright |
+| `video.mp4` | its last seconds (8 frames a second, half size; JPEG frames in `video.frames/` without ffmpeg) |
+| `ax.txt`, `ax.json` | the accessibility snapshot (as `x86sim snapshot`) |
+| `app.log` | the app's crash report and os_log (as `x86sim logs --app`): the app a UI test drives, or the tests' host app |
+| `state.json` | the device (model, OS, state, memory) and the app's state (running, pid, last exit) |
+| `test.log` | the test process's output up to the failure |
+| `capture.json`, `summary.md`, `index.html` | what is there, the failure message, what could not be captured and why |
+
+`DIR/index.html` and `DIR/summary.md` list the captures. With `--shards`, every device writes into the same `DIR`.
+Swift Testing's failures are not captured yet (they end after XCTest's run, from its event file).
+
+The same bundle at any time, from a test driver or by hand:
+
+```sh
+x86sim capture qa ring start              # keep qa's last 12 s of screen (--secs, --fps; ends after 1 h or at stop)
+x86sim capture qa --app com.example.MyApp --label "login hangs" --out bug-123
+x86sim capture qa ring dump last.mp4      # only the video
+x86sim capture qa ring stop
+```
+
+The MCP tool `sim_capture` does the same (`action`: capture, ring_start, ring_stop, ring_status). The frame keeper
+reads the screen only when it changes, at most 8 times a second, and keeps about 1 MB a second of screen.
+
 ### Differences from Xcode
 
 What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (none of it changes a test's result):

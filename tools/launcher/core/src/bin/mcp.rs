@@ -49,6 +49,9 @@ mod mcp_hostcheck;
 mod mcp_translator;
 #[path = "mcp_parts/targets.rs"]
 mod mcp_targets;
+// ---- capture bundles and the frame keeper: sim_capture ----
+#[path = "mcp_parts/capture.rs"]
+mod mcp_capture;
 
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
@@ -183,6 +186,7 @@ fn tools() -> Value {
         v.extend(mcp_devices::tools(&phone));
         v.extend(mcp_gpu::tools(&phone));
         v.extend(mcp_translator::tools(&phone));
+        v.extend(mcp_capture::tools(&phone));
         v.extend(mcp_documents::tools(&phone));
         v.extend(mcp_hostcheck::tools());
         v.iter_mut().for_each(mcp_targets::extend_role);
@@ -381,6 +385,9 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         return r.map(Answer::Json);
     }
     if let Some(r) = mcp_gpu::call(name, a, &|| phone_of(a, &cfg)) {
+        return r.map(Answer::Json);
+    }
+    if let Some(r) = mcp_capture::call(name, a, &|| phone_of(a, &cfg)) {
         return r.map(Answer::Json);
     }
     if let Some(r) = mcp_translator::call(name, a, &|| phone_of(a, &cfg)) {

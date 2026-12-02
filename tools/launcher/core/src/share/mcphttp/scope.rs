@@ -17,7 +17,7 @@ pub enum Scope {
 /// share_* (the server, its tokens), sim_add_device / sim_delete / sim_clone / sim_erase / runtime_delete /
 /// sim_upgrade (the machine's devices and runtimes), feature_set / features_preset / sim_gpu / sim_translator /
 /// sim_limits / sim_fidelity / sim_logverbose / sim_pair* (a device's setup for everyone), sim_install_app_data and
-/// sim_diagnose (files of this machine), host_check.
+/// sim_diagnose / sim_capture (files of this machine), host_check.
 const DEVICE_TOOLS: &[&str] = &[
     "phones_list", "sim_status", "sim_devices", "features_list", "feature_get", "aot_status", "pool_status", "phone_take", "phone_release",
     "sim_start", "sim_stop", "sim_restart", "snapshot", "screenshot", "tap", "long_press", "type", "fill", "set_value", "drag", "key", "scroll",
