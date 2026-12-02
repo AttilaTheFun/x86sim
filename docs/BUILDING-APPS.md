@@ -93,7 +93,7 @@ One sign-in serves Xcode downloads and the dev toolchain's signing: `x86sim acco
 
 ```sh
 x86sim account login me@example.com          # password (no echo, never stored) and a two-factor code
-x86sim account login --signing               # also sign xtool in with the same password entry, once
+x86sim account login                         # also signs xtool in with the same password entry, once
 x86sim account status                        # who is signed in, what it can do, when it needs renewing
 x86sim account download-xcode --list         # the Xcode releases this account can download
 x86sim account download-xcode 27.2           # Xcode.xip (resumable), checked, then the SDK and the rest from it
@@ -113,7 +113,7 @@ x86sim account logout
   frameworks come with it), takes Xcode's 3D device models (the iPhone Duo's, into `~/.local/share/x86sim/devicemodels`)
   and compares Xcode's device types with x86Sim's (`--update-devicetypes` writes `cli/lib`). The `.xip` is kept unless
   `--delete-xip`.
-- **Signing.** xtool cannot use the web session: Apple's developer services want a GrandSlam token. `login --signing`
+- **Signing.** xtool cannot use the web session: Apple's developer services want a GrandSlam token. `login`
   drives xtool's own password sign-in once from the same password entry (and a second code if Apple asks), so the
   user signs in once. `x86sim dev auth` is xtool's sign-in by itself.
 - There is no MCP tool for any of this: agents never get the user's credentials.

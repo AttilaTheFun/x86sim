@@ -423,6 +423,41 @@ pub fn ErrorLine(#[props(into)] text: String, action: Option<Element>, #[props(d
     }
 }
 
+/// A button that runs a check: while it runs it says so (a turning icon, "Checking…", busy, not pressable again)
+/// and a status line tells assistive technology; `busy` is the caller's (it knows when the check ended)
+#[component]
+pub fn CheckButton(#[props(into)] label: String, busy: bool, onclick: EventHandler<()>, #[props(default = "btn outline".to_string())] class: String, #[props(default, into)] aria_label: String) -> Element {
+    rsx! {
+        button { class: "{class}", r#type: "button", disabled: busy, "aria-busy": "{busy}",
+            "aria-label": if aria_label.is_empty() { None } else { Some(if busy { format!("{aria_label}, checking") } else { aria_label.clone() }) },
+            onclick: move |_| onclick.call(()),
+            Icon { name: "refresh-cw", class: if busy { "motion-safe:animate-spin" } else { "" } }
+            if busy { "Checking…" } else { "{label}" }
+        }
+        if busy { SrOnly { text: "Checking…", live: true } }
+    }
+}
+
+/// A page-level notice under the header: tone (warning, error, info), one line, one action. It wraps as a unit (the
+/// action under the text on a narrow screen), never stray coloured text between controls.
+#[component]
+pub fn Notice(#[props(into)] tone: String, #[props(into)] text: String, action: Option<Element>, #[props(default)] mono: bool) -> Element {
+    let (box_cls, icon) = match tone.as_str() {
+        "error" => ("border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300", "circle-alert"),
+        "info" => ("border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300", "info"),
+        _ => ("border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300", "triangle-alert"),
+    };
+    // the text takes a line of its own before it squeezes under 14rem: the action then wraps under it
+    let text_cls = if mono { "min-w-0 flex-[1_1_14rem] font-mono text-xs break-all" } else { "min-w-0 flex-[1_1_14rem] text-sm" };
+    rsx! {
+        div { class: "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-4 py-2.5 {box_cls}", role: if tone == "error" { "alert" } else { "status" },
+            Icon { name: icon, class: "size-4 shrink-0" }
+            span { class: "{text_cls}", "{text}" }
+            if let Some(a) = action { div { class: "flex shrink-0 items-center gap-2", {a} } }
+        }
+    }
+}
+
 /// Nothing to show: a line, and what to do about it
 #[component]
 pub fn Empty(#[props(into)] text: String, action: Option<Element>) -> Element {
@@ -517,7 +552,7 @@ pub fn Row(
     let body = rsx! {
         div { class: "flex items-center gap-3",
             if !icon.is_empty() {
-                div { class: "grid size-8 shrink-0 place-items-center rounded-lg border bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400", Icon { name: icon, class: "size-4" } }
+                Icon { name: icon, class: "size-4 shrink-0 text-zinc-600 dark:text-zinc-400" }
             }
             Tip { text: tip, class: "min-w-0 flex-1",
                 div { class: "truncate text-sm font-medium", "{title}" }
@@ -525,7 +560,7 @@ pub fn Row(
             }
             if let Some(t) = trailing { div { class: "flex shrink-0 flex-wrap items-center justify-end gap-2", {t} } }
         }
-        if let Some(b) = below { div { class: if icon.is_empty() { "mt-2" } else { "mt-2 sm:ps-11" }, {b} } }
+        if let Some(b) = below { div { class: if icon.is_empty() { "mt-2" } else { "mt-2 sm:ps-7" }, {b} } }
     };
     if item {
         rsx! { li { class: "min-h-12 px-4 py-2.5", {body} } }

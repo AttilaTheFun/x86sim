@@ -19,6 +19,21 @@
      absolute boxes) and the sidebar scroll on their own */
   html, body {
     overflow: hidden;
+    /* no bounce, no glow, no pull-to-refresh or swipe navigation from the page's edges, and a scroll that reaches
+       a pane's end stops there instead of moving the shell */
+    overscroll-behavior: none;
+  }
+  /* the app pinned to the window: nothing reaches past it, so neither a wheel nor a focus or scrollIntoView can
+     move the shell (overflow: hidden alone still lets a script or a focused element scroll the root) */
+  #main {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+  /* the shell's own scroll areas (the page area, the sidebar, a device's panels, a dialog's body) end where they
+     end: no bounce of their own and no hand-off to what's around them */
+  [data-scroll], #pages, #pages nav, #dv-side, dialog, dialog > *, [role=menu] {
+    overscroll-behavior: none;
   }
   /* native controls (selects, scrollbars) follow Settings › Appearance, not only the system */
   html { color-scheme: light; }
