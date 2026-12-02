@@ -242,14 +242,14 @@ Test Case '-[SnapshotTestingTests.RecordTests testRecordFailed_NoFailure]' passe
 Test Case '-[SnapshotTestingTests.RecordTests testRecordFailed_WhenFailure]' started.
 XCTExpectFailure: matcher accepted Assertion Failure at RecordTests.swift:148: failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordFailed_WhenFailure.1.json" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/RecordTests/testRecordFailed_WhenFailure.1.json"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordFailed_WhenFailure.1.json" "<DEVICEDATA>/tmp/RecordTests/testRecordFailed_WhenFailure.1.json"
 
 @@ −1,1 +1,1 @@
 −999
 +42
 RecordTests.swift:148: Expected failure in -[SnapshotTestingTests.RecordTests testRecordFailed_WhenFailure]: failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordFailed_WhenFailure.1.json" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/RecordTests/testRecordFailed_WhenFailure.1.json"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordFailed_WhenFailure.1.json" "<DEVICEDATA>/tmp/RecordTests/testRecordFailed_WhenFailure.1.json"
 
 @@ −1,1 +1,1 @@
 −999
@@ -270,14 +270,14 @@ Test Case '-[SnapshotTestingTests.RecordTests testRecordMissing]' passed (<T> se
 Test Case '-[SnapshotTestingTests.RecordTests testRecordMissing_ExistingFile]' started.
 XCTExpectFailure: matcher accepted Assertion Failure at RecordTests.swift:84: failed - Snapshot does not match reference.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordMissing_ExistingFile.1.json" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/RecordTests/testRecordMissing_ExistingFile.1.json"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordMissing_ExistingFile.1.json" "<DEVICEDATA>/tmp/RecordTests/testRecordMissing_ExistingFile.1.json"
 
 @@ −1,1 +1,1 @@
 −999
 +42
 RecordTests.swift:84: Expected failure in -[SnapshotTestingTests.RecordTests testRecordMissing_ExistingFile]: failed - Snapshot does not match reference.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordMissing_ExistingFile.1.json" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/RecordTests/testRecordMissing_ExistingFile.1.json"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/RecordTests/testRecordMissing_ExistingFile.1.json" "<DEVICEDATA>/tmp/RecordTests/testRecordMissing_ExistingFile.1.json"
 
 @@ −1,1 +1,1 @@
 −999
@@ -300,29 +300,29 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testAnySnapshotStringConv
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testAssertMultipleSnapshot]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:374: error: -[SnapshotTestingTests.SnapshotTestingTests testAssertMultipleSnapshot] : failed - Snapshot "iPhoneSE-image" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.iPhoneSE-image.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.iPhoneSE-image.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.iPhoneSE-image.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.iPhoneSE-image.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:374: error: -[SnapshotTestingTests.SnapshotTestingTests testAssertMultipleSnapshot] : failed - Snapshot "iPad-image" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.iPad-image.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.iPad-image.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.iPad-image.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.iPad-image.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:377: error: -[SnapshotTestingTests.SnapshotTestingTests testAssertMultipleSnapshot] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.1.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.1.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.1.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.1.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:377: error: -[SnapshotTestingTests.SnapshotTestingTests testAssertMultipleSnapshot] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.2.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.2.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAssertMultipleSnapshot.2.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testAssertMultipleSnapshot.2.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testAssertMultipleSnapshot]' failed (<T> seconds).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testAutolayout]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:84: error: -[SnapshotTestingTests.SnapshotTestingTests testAutolayout] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAutolayout.1.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testAutolayout.1.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testAutolayout.1.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testAutolayout.1.png"
 
 Newly-taken snapshot@(402.0, 874.0) does not match reference@(375.0, 812.0).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testAutolayout]' failed (<T> seconds).
@@ -331,7 +331,7 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testCALayer]' passed (<T>
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testCALayerWithGradient]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1071: error: -[SnapshotTestingTests.SnapshotTestingTests testCALayerWithGradient] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testCALayerWithGradient.1.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testCALayerWithGradient.1.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testCALayerWithGradient.1.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testCALayerWithGradient.1.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testCALayerWithGradient]' failed (<T> seconds).
@@ -352,19 +352,19 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testEmbeddedWebView]' sta
 <DATE> xctest[<PID>:<TID>] [RuntimeIssues] This process does not have a UIApplication object and will not receive events!
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/.GlobalPreferences.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.Accessibility.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.Accessibility.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[94866] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [User Defaults] Could not resolve UID for user "mobile".
 <DATE> xctest[<PID>:<TID>] [ResourceLoadStatistics] WebContent[94866] Unable to hide query parameters from script (missing data)
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1206: error: -[SnapshotTestingTests.SnapshotTestingTests testEmbeddedWebView] : failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testEmbeddedWebView.ios.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testEmbeddedWebView.ios.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testEmbeddedWebView.ios.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testEmbeddedWebView.ios.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testEmbeddedWebView]' failed (<T> seconds).
@@ -396,96 +396,96 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testSKView]' passed (<T> 
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testSwiftUIView_iOS]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1289: error: -[SnapshotTestingTests.SnapshotTestingTests testSwiftUIView_iOS] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.1.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.1.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.1.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testSwiftUIView_iOS.1.png"
 
 Newly-taken snapshot@(125.33333333333333, 50.333333333333336) does not match reference@(82.0, 33.666666666666664).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1290: error: -[SnapshotTestingTests.SnapshotTestingTests testSwiftUIView_iOS] : failed - Snapshot "size-that-fits" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.size-that-fits.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.size-that-fits.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.size-that-fits.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testSwiftUIView_iOS.size-that-fits.png"
 
 Newly-taken snapshot@(125.33333333333333, 50.333333333333336) does not match reference@(82.0, 33.666666666666664).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1293: error: -[SnapshotTestingTests.SnapshotTestingTests testSwiftUIView_iOS] : failed - Snapshot "fixed" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.fixed.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.fixed.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.fixed.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testSwiftUIView_iOS.fixed.png"
 
 Newly-taken snapshot@(200.0, 100.0) does not match reference@(133.33333333333334, 66.66666666666667).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1298: error: -[SnapshotTestingTests.SnapshotTestingTests testSwiftUIView_iOS] : failed - Snapshot "device" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.device.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testSwiftUIView_iOS.device.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testSwiftUIView_iOS.device.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testSwiftUIView_iOS.device.png"
 
 Newly-taken snapshot@(320.0, 568.0) does not match reference@(213.33333333333334, 378.6666666666667).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testSwiftUIView_iOS]' failed (<T> seconds).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTableViewController]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:350: error: -[SnapshotTestingTests.SnapshotTestingTests testTableViewController] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTableViewController.1.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTableViewController.1.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTableViewController.1.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTableViewController.1.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTableViewController]' failed (<T> seconds).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTraits]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:456: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:457: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-8" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-8.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:458: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-8-plus" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8-plus.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-8-plus.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:459: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-x" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-x.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-x.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:460: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-xr" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xr.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-xr.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:461: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-xs-max" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xs-max.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-xs-max.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:462: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:463: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:464: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:465: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10-5" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:466: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:467: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12-9" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:469: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -500,7 +500,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (156.333 551; 7.33333 17); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:471: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-8" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-8.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 375 667); autoresize = W+H; layer = <CALayer>>
@@ -515,7 +515,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (184 650; 7.33333 17); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:473: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-8-plus" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8-plus.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-8-plus.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 414 736); autoresize = W+H; layer = <CALayer>>
@@ -530,7 +530,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (203.333 719; 7.33333 17); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:475: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-x" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-x.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-x.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 375 812); autoresize = W+H; layer = <CALayer>>
@@ -545,7 +545,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (184 761; 7.33333 17); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:477: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-xr" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xr.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-xr.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 414 896); autoresize = W+H; layer = <CALayer>>
@@ -560,7 +560,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (203.333 845; 7.33333 17); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:479: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-xs-max" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xs-max.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-xs-max.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 414 896); autoresize = W+H; layer = <CALayer>>
@@ -575,7 +575,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (203.333 845; 7.33333 17); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:481: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 1024 768); autoresize = W+H; layer = <CALayer>>
@@ -590,7 +590,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (508.333 750; 7.66667 18); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:483: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 1024 768); autoresize = W+H; layer = <CALayer>>
@@ -605,7 +605,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (508.333 750; 7.66667 18); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:485: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 1080 810); autoresize = W+H; layer = <CALayer>>
@@ -620,7 +620,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (536.333 792; 7.66667 18); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:487: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10-5" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 1112 834); autoresize = W+H; layer = <CALayer>>
@@ -635,7 +635,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (552.333 816; 7.66667 18); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:489: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 1194 834); autoresize = W+H; layer = <CALayer>>
@@ -650,7 +650,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (593.333 796; 7.66667 18); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:491: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12-9" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9.txt"
 
 @@ −1,5 +1,5 @@
 −<UIView; frame = (0 0; 1366 1024); autoresize = W+H; layer = <CALayer>>
@@ -665,334 +665,334 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (679.333 1006; 7.66667 18); text = '?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:517: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-33-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-33-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-33-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini-33-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:520: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-50-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-50-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-50-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini-50-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:523: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-66-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-66-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-66-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini-66-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:526: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-33-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-33-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-33-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini-33-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:529: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini-66-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:533: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-33-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-33-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-33-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7-33-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:536: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-50-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-50-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-50-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7-50-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:539: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-66-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-66-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-66-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7-66-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:542: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-33-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-33-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-33-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7-33-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:545: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-66-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-66-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-66-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7-66-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:549: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:552: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-50-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-50-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-50-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2-50-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:555: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-66-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-66-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-66-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2-66-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:558: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-33-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-33-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-33-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2-33-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:561: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-66-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-66-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-66-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2-66-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:565: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10inch-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:568: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10inch-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-50-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-50-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-50-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-50-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:571: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10inch-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:574: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10inch-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-33-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:577: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10inch-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10inch-66-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:581: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11inch-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:584: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11inch-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-50-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-50-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-50-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-50-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:587: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11inch-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:590: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11inch-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-33-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:593: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11inch-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11inch-66-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:597: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12inch-33-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:600: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12inch-50-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-50-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-50-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-50-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-50-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:603: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12inch-66-split-landscape" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-landscape.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-landscape.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-landscape.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-landscape.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:606: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12inch-33-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-33-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:609: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12inch-66-split-portrait" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-portrait.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-portrait.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-portrait.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12inch-66-split-portrait.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:613: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:616: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-8-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-8-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:618: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-8-plus-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-8-plus-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-8-plus-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-8-plus-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:621: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-x-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-x-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-x-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-x-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:623: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-xr-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xr-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xr-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-xr-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:626: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-xs-max-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-xs-max-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-xs-max-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-xs-max-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:629: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-mini-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-mini-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-mini-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-mini-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:632: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-9-7-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-9-7-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-9-7-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-9-7-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:634: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-10-2-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-10-2-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-10-2-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-10-2-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:637: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-10-5-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-10-5-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-10-5-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:640: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-11-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-11-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-11-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-11-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:643: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "ipad-pro-12-9-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.ipad-pro-12-9-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.ipad-pro-12-9-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-extra-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-accessibility-medium" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-medium.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-medium.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-medium.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-medium.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-extra-small" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-small.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-small.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-small.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-small.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-accessibility-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-accessibility-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-extra-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-accessibility-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-extra-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-extra-extra-extra-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-accessibility-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-accessibility-extra-extra-large.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-small" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-small.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-small.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-small.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-small.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:648: error: -[SnapshotTestingTests.SnapshotTestingTests testTraits] : failed - Snapshot "iphone-se-medium" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-medium.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraits.iphone-se-medium.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraits.iphone-se-medium.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraits.iphone-se-medium.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTraits]' failed (<T> seconds).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:740: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-se" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:741: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-8" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:742: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-8-plus" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:743: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-x" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:744: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-xr" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:745: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-xs-max" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:746: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-mini" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:747: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-9-7" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:748: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-10-2" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:749: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-pro-10-5" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:750: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-pro-11" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11.png"
 
 Newly-taken snapshot does not match reference.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:751: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-pro-12-9" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\_UICornerProvider.<computed <ADDR> (Optional<Double>)>' changed; performing invalidation for [layout] of: <UITabBar: <ADDR>; frame = (0 684; 1024 64); autoresize = W+TM; gestureRecognizers = <NSArray: <ADDR>>; layer = <CALayer: <ADDR>>> standardAppearance=<ADDR>
@@ -1004,37 +1004,37 @@ Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 568 320); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:773: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-se-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-se-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 667 375); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:775: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-8-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 736 414); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:777: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-8-plus-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-8-plus-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 812 351); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:780: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-x-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-x-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 896 390); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:782: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-xr-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xr-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 896 390); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:784: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "iphone-xs-max-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.iphone-xs-max-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [Assert] Observation tracking feedback loop detected! Make a symbolic breakpoint at UIObservationTrackingFeedbackLoopDetected to catch this in the debugger. Refer to the console logs for details about recent invalidations; you can also make a symbolic breakpoint at UIObservationTrackingInvalidated to catch invalidations in the debugger. Object receiving repeated [corners] invalidations: <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A11ContentView: <ADDR>; frame = (0 0; 74 44); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
@@ -1043,14 +1043,14 @@ Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 768 1004); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:787: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-mini-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-mini-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [Assert] Observation tracking feedback loop detected! Make a symbolic breakpoint at UIObservationTrackingFeedbackLoopDetected to catch this in the debugger. Refer to the console logs for details about recent invalidations; you can also make a symbolic breakpoint at UIObservationTrackingInvalidated to catch invalidations in the debugger. Object receiving repeated [corners] invalidations: <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A11ContentView: <ADDR>; frame = (0 0; 74 44); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 768 1004); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:789: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-9-7-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-9-7-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [Assert] Observation tracking feedback loop detected! Make a symbolic breakpoint at UIObservationTrackingFeedbackLoopDetected to catch this in the debugger. Refer to the console logs for details about recent invalidations; you can also make a symbolic breakpoint at UIObservationTrackingInvalidated to catch invalidations in the debugger. Object receiving repeated [corners] invalidations: <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A11ContentView: <ADDR>; frame = (0 0; 74 44); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
@@ -1059,7 +1059,7 @@ Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 810 1060); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:791: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-10-2-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-10-2-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [Assert] Observation tracking feedback loop detected! Make a symbolic breakpoint at UIObservationTrackingFeedbackLoopDetected to catch this in the debugger. Refer to the console logs for details about recent invalidations; you can also make a symbolic breakpoint at UIObservationTrackingInvalidated to catch invalidations in the debugger. Object receiving repeated [corners] invalidations: <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A11ContentView: <ADDR>; frame = (0 0; 74 44); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
@@ -1068,7 +1068,7 @@ Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 834 1092); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:793: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-pro-10-5-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-10-5-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [Assert] Observation tracking feedback loop detected! Make a symbolic breakpoint at UIObservationTrackingFeedbackLoopDetected to catch this in the debugger. Refer to the console logs for details about recent invalidations; you can also make a symbolic breakpoint at UIObservationTrackingInvalidated to catch invalidations in the debugger. Object receiving repeated [corners] invalidations: <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A11ContentView: <ADDR>; frame = (0 0; 74 44); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
@@ -1077,7 +1077,7 @@ Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 834 1150); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:796: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-pro-11-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-11-alternative.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [Assert] Observation tracking feedback loop detected! Make a symbolic breakpoint at UIObservationTrackingFeedbackLoopDetected to catch this in the debugger. Refer to the console logs for details about recent invalidations; you can also make a symbolic breakpoint at UIObservationTrackingInvalidated to catch invalidations in the debugger. Object receiving repeated [corners] invalidations: <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A11ContentView: <ADDR>; frame = (0 0; 74 44); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
@@ -1089,76 +1089,76 @@ Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ObservationTracking] Observable object key path '\ScrollPocketCollectorModel.<computed <ADDR> (Optional<CompactableSet<ScrollPocketReceiverBox>>)>' changed; performing invalidation for [updateProperties] of: <UITransitionView: <ADDR>; frame = (0 0; 1024 1346); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: <ADDR>>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:799: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation] : failed - Snapshot "ipad-pro-12-9-alternative" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9-alternative.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9-alternative.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9-alternative.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsEmbeddedInTabNavigation.ipad-pro-12-9-alternative.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTraitsEmbeddedInTabNavigation]' failed (<T> seconds).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-large.png"
 
 Newly-taken snapshot@(227.33333333333334, 36.0) does not match reference@(225.66666666666666, 36.0).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-extra-large.png"
 
 Newly-taken snapshot@(242.33333333333334, 38.333333333333336) does not match reference@(240.33333333333334, 38.333333333333336).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-accessibility-medium" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-medium.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-medium.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-medium.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-medium.png"
 
 Newly-taken snapshot@(286.0, 45.666666666666664) does not match reference@(284.0, 45.666666666666664).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-extra-small" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-small.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-small.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-small.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-small.png"
 
 Newly-taken snapshot@(189.33333333333334, 30.0) does not match reference@(188.66666666666666, 30.0).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-accessibility-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-large.png"
 
 Newly-taken snapshot@(359.0, 57.333333333333336) does not match reference@(356.6666666666667, 57.333333333333336).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-accessibility-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-extra-large.png"
 
 Newly-taken snapshot@(431.3333333333333, 69.33333333333333) does not match reference@(428.3333333333333, 69.33333333333333).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-large.png"
 
 Newly-taken snapshot@(212.66666666666666, 33.666666666666664) does not match reference@(210.66666666666666, 33.666666666666664).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-accessibility-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-large.png"
 
 Newly-taken snapshot@(322.3333333333333, 51.333333333333336) does not match reference@(320.6666666666667, 51.333333333333336).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-extra-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-extra-extra-extra-large.png"
 
 Newly-taken snapshot@(256.6666666666667, 40.666666666666664) does not match reference@(255.0, 40.666666666666664).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-accessibility-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-large.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-large.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-large.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-accessibility-extra-extra-large.png"
 
 Newly-taken snapshot@(395.0, 63.333333333333336) does not match reference@(392.6666666666667, 63.333333333333336).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-small" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-small.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-small.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-small.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-small.png"
 
 Newly-taken snapshot@(197.33333333333334, 31.333333333333332) does not match reference@(196.0, 31.333333333333332).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:904: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView] : failed - Snapshot "label-medium" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-medium.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithView.label-medium.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithView.label-medium.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithView.label-medium.png"
 
 Newly-taken snapshot@(204.66666666666666, 32.333333333333336) does not match reference@(203.33333333333334, 32.333333333333336).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTraitsWithView]' failed (<T> seconds).
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1166,7 +1166,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 36); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1174,7 +1174,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 38.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-accessibility-medium" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-medium.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-medium.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-medium.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-medium.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1182,7 +1182,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 45.6667); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-extra-small" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-small.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-small.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-small.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-small.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1190,7 +1190,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 30); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-accessibility-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1198,7 +1198,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 57.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-accessibility-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-extra-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-extra-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-extra-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-extra-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1206,7 +1206,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 69.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1214,7 +1214,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 33.6667); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-accessibility-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1222,7 +1222,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 51.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-extra-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-extra-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-extra-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-extra-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-extra-extra-extra-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1230,7 +1230,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 40.6667); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-accessibility-extra-extra-large" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-large.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-large.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-large.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-accessibility-extra-extra-large.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1238,7 +1238,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 63.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-small" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-small.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-small.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-small.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-small.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1246,7 +1246,7 @@ ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/test
 +   | <UILabel; frame = (16 20; 288 31.3333); text = 'What's the point?'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer>>
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:934: error: -[SnapshotTestingTests.SnapshotTestingTests testTraitsWithViewController] : failed - Snapshot "label-medium" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-medium.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testTraitsWithViewController.label-medium.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testTraitsWithViewController.label-medium.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testTraitsWithViewController.label-medium.txt"
 
 @@ −1,2 +1,2 @@
  <UIView; frame = (0 0; 320 568); autoresize = W+H; layer = <CALayer>>
@@ -1258,12 +1258,12 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testUIBezierPath]' passed
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testUIView]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:968: error: -[SnapshotTestingTests.SnapshotTestingTests testUIView] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIView.1.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIView.1.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIView.1.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testUIView.1.png"
 
 Newly-taken snapshot@(25.666666666666668, 25.666666666666668) does not match reference@(24.333333333333332, 23.666666666666668).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:969: error: -[SnapshotTestingTests.SnapshotTestingTests testUIView] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIView.2.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIView.2.txt"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIView.2.txt" "<DEVICEDATA>/tmp/SnapshotTestingTests/testUIView.2.txt"
 
 @@ −1,2 +1,2 @@
 −<UIButton; frame = (0 0; 24.3333 23.6667); opaque = NO; layer = <CALayer>>
@@ -1274,12 +1274,12 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testUIView]' failed (<T> 
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testUIViewControllerLifeCycle]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1038: error: -[SnapshotTestingTests.SnapshotTestingTests testUIViewControllerLifeCycle] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIViewControllerLifeCycle.1.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIViewControllerLifeCycle.1.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIViewControllerLifeCycle.1.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testUIViewControllerLifeCycle.1.png"
 
 Newly-taken snapshot@(402.0, 874.0) does not match reference@(414.0, 896.0).
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1039: error: -[SnapshotTestingTests.SnapshotTestingTests testUIViewControllerLifeCycle] : failed - Snapshot does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIViewControllerLifeCycle.2.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testUIViewControllerLifeCycle.2.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testUIViewControllerLifeCycle.2.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testUIViewControllerLifeCycle.2.png"
 
 Newly-taken snapshot@(402.0, 874.0) does not match reference@(414.0, 896.0).
 <DATE> xctest[<PID>:<TID>] [general] Failed to terminate process: Error Domain=com.apple.extensionKit.errorDomain Code=18 "(null)" UserInfo={NSUnderlyingError=<ADDR> {Error Domain=RBSRequestErrorDomain Code=3 "No such process found" UserInfo={NSLocalizedFailureReason=No such process found}}}
@@ -1296,17 +1296,17 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testViewControllerHierarc
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testViewWithZeroHeightOrWidth]' started.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1164: error: -[SnapshotTestingTests.SnapshotTestingTests testViewWithZeroHeightOrWidth] : failed - Snapshot "noHeight" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noHeight.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noHeight.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noHeight.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noHeight.png"
 
 Newly-taken snapshot could not be loaded.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1169: error: -[SnapshotTestingTests.SnapshotTestingTests testViewWithZeroHeightOrWidth] : failed - Snapshot "noWidth" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth.png"
 
 Newly-taken snapshot could not be loaded.
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1174: error: -[SnapshotTestingTests.SnapshotTestingTests testViewWithZeroHeightOrWidth] : failed - Snapshot "noWidth.noHeight" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth-noHeight.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth-noHeight.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth-noHeight.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testViewWithZeroHeightOrWidth.noWidth-noHeight.png"
 
 Newly-taken snapshot could not be loaded.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testViewWithZeroHeightOrWidth]' failed (<T> seconds).
@@ -1315,17 +1315,17 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testWebView]' started.
 <DATE> xctest[<PID>:<TID>] [Process] WebContent process (<ADDR>) took <T> seconds to launch
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/.GlobalPreferences.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.Accessibility.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.Accessibility.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1150: error: -[SnapshotTestingTests.SnapshotTestingTests testWebView] : failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebView.ios.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testWebView.ios.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebView.ios.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testWebView.ios.png"
 
 Newly-taken snapshot does not match reference.
 <DATE> xctest[<PID>:<TID>] [ProcessSuspension] WebContent[96571] <ADDR> - [sessionID=1] WebProcess::updateFreezerStatus: isFreezable=1, error=-1
@@ -1340,17 +1340,17 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testWebViewWithCancelling
 <DATE> xctest[<PID>:<TID>] [Process] <ADDR> - [PID=0] WebProcessProxy::gpuProcessExited: reason=IdleExit
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96595] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/.GlobalPreferences.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.Accessibility.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.Accessibility.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[0] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1262: error: -[SnapshotTestingTests.SnapshotTestingTests testWebViewWithCancellingNavigationDelegate] : failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate.ios.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate.ios.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate.ios.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testWebViewWithCancellingNavigationDelegate.ios.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testWebViewWithCancellingNavigationDelegate]' failed (<T> seconds).
@@ -1365,17 +1365,17 @@ Test Case '-[SnapshotTestingTests.SnapshotTestingTests testWebViewWithManipulati
 <DATE> xctest[<PID>:<TID>] [Process] WebContent process (<ADDR>) took <T> seconds to launch
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/.GlobalPreferences.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <DEVICEDATA>/Library/Preferences/com.apple.WebKit.WebContent.plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.WebKit.WebContent..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/.GlobalPreferences..plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/mobile/com.apple.Accessibility.plist due to No such file or directory
 <DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <RUNTIMEROOT>/System/Library/ExtensionKit/Extensions/WebContentExtension.appex/Library/Managed Preferences/com.apple.Accessibility.plist due to No such file or directory
-<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
+<DATE> xctest[<PID>:<TID>] [cfprefsd] WebContent[96613] Couldn't open <DEVICEDATA>/Library/Preferences/ByHost/com.apple.Accessibility..plist due to No such file or directory
 <SRC>/Tests/SnapshotTestingTests/SnapshotTestingTests.swift:1232: error: -[SnapshotTestingTests.SnapshotTestingTests testWebViewWithManipulatingNavigationDelegate] : failed - Snapshot "ios" does not match reference. A new snapshot was automatically recorded.
 
-ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate.ios.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate.ios.png"
+ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate.ios.png" "<DEVICEDATA>/tmp/SnapshotTestingTests/testWebViewWithManipulatingNavigationDelegate.ios.png"
 
 Newly-taken snapshot does not match reference.
 Test Case '-[SnapshotTestingTests.SnapshotTestingTests testWebViewWithManipulatingNavigationDelegate]' failed (<T> seconds).
@@ -1431,7 +1431,7 @@ Test Suite 'All tests' failed at <DATE>.
 ↳ Snapshot "snap" does not match reference.
 ━ Test testSnapshot() recorded a known issue at SwiftTestingTests.swift:19:25: Issue recorded
   
-  ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SwiftTestingTests/testSnapshot.snap.txt" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SwiftTestingTests/testSnapshot.snap.txt"
+  ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SwiftTestingTests/testSnapshot.snap.txt" "<DEVICEDATA>/tmp/SwiftTestingTests/testSnapshot.snap.txt"
   
   @@ −1,4 +1,4 @@
    ▿ 2 elements
@@ -1450,7 +1450,7 @@ Test Suite 'All tests' failed at <DATE>.
 ↳ Snapshot "pixel" does not match reference.
 ━ Test testUIImage() recorded a known issue at SwiftTestingTests.swift:52:27: Issue recorded
   
-  ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SwiftTestingTests/testUIImage.pixel.png" "<HOME>/Library/Developer/CoreSimulator/Devices/<UUID>/data/tmp/SwiftTestingTests/testUIImage.pixel.png"
+  ksdiff "<SRC>/Tests/SnapshotTestingTests/__Snapshots__/SwiftTestingTests/testUIImage.pixel.png" "<DEVICEDATA>/tmp/SwiftTestingTests/testUIImage.pixel.png"
   
   Newly-taken snapshot does not match reference.
 ━ Suite BaseSuite passed after <T> seconds with 2 known issues.

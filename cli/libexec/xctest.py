@@ -861,6 +861,11 @@ def kind_of(t):
     return "hosted"
 
 
+def solid(text):
+    """text without its blank lines and trailing whitespace (an issue's message as the console's lines give it)"""
+    return "\n".join(ln.rstrip() for ln in (text or "").split("\n") if ln.strip())
+
+
 def explicit_targets(a):
     """Targets in the .xctestrun schema from --app / --test-bundle / --ui-test-runner."""
     ts = []
@@ -891,10 +896,29 @@ def explicit_targets(a):
                        "TestBundlePath": "__TESTHOST__" + b[len(app):] if inside else b,
                        "ProductModuleName": bundle_module(b)})
         return os.path.dirname(app), ts
+    pkg, scheme = os.environ.get("X86SIM_XCODEBUILD_PACKAGE"), os.environ.get("X86SIM_XCODEBUILD_SCHEME")
     for b in a["bundles"]:
         b = os.path.realpath(b)
-        ts.append({"_name": os.path.basename(b)[:-7], "TestBundlePath": b, "ProductModuleName": bundle_module(b)})
+        t = {"_name": os.path.basename(b)[:-7], "TestBundlePath": b, "ProductModuleName": bundle_module(b)}
+        if pkg:   # (a package's bundle the xcodebuild stand-in built: the environment Xcode 27.2 gives its scheme's)
+            prod = os.path.dirname(b)
+            t["EnvironmentVariables"] = dict(XCODE_SCHEME_ENV)
+            te = {"DYLD_FRAMEWORK_PATH": "%s:%s/PackageFrameworks" % (prod, prod), "DYLD_LIBRARY_PATH": prod,
+                  "PERFC_SUPPRESS_SYSTEM_REPORTS": "1", "__XCODE_BUILT_PRODUCTS_DIR_PATHS": prod,
+                  "__XPC_DYLD_FRAMEWORK_PATH": prod, "__XPC_DYLD_LIBRARY_PATH": prod}
+            if scheme:   # (a package has no test plan: Xcode names its implicit one after the scheme)
+                te["XCODE_SCHEME_NAME"] = te["XCODE_TEST_PLAN_NAME"] = scheme
+            t["TestingEnvironmentVariables"] = te
+        ts.append(t)
     return os.path.dirname(os.path.realpath(a["bundles"][0])), ts
+
+
+# the environment Xcode 27.2 puts in every scheme's test targets (an .xctestrun's EnvironmentVariables; the xcodebuild
+# stand-in's swiftbuild/xctestrun.py writes the same for projects)
+XCODE_SCHEME_ENV = {"APP_DISTRIBUTOR_ID_OVERRIDE": "com.apple.AppStore", "IDE_CHOSEN_LOGGING_METHOD": "1",
+                    "OS_ACTIVITY_DT_MODE": "YES", "PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT": "1",
+                    "PERFC_ENABLE_PROFILE_MODE": "1", "PERFC_RESET_INSERT_LIBRARIES": "1",
+                    "PERFC_SUPPRESS_SYSTEM_REPORTS": "1", "SQLITE_ENABLE_THREAD_ASSERTIONS": "1", "TERM": "dumb"}
 
 
 def spm_framework_paths(plat, given):
@@ -3783,14 +3807,15 @@ class Runner:
                 left = list(issues)
                 pairs = []
                 for f in fs:
-                    i = next((i for i in left if (i.get("compactDescription") or "") in (f.get("message") or "")), None)
+                    i = next((i for i in left if solid(i.get("compactDescription")) in solid(f.get("message"))), None)
                     if i is not None:
                         left.remove(i)
                         pairs.append((f, i))
             for f, i in pairs:
-                # XCTest's own text: the output's line of it loses what ends it (a trailing newline)
+                # XCTest's own text: the output's lines of it lose what ends it (a trailing newline) and its blank
+                # lines (the console's continuation lines are joined without them)
                 msg = i.get("compactDescription")
-                if isinstance(msg, str) and f.get("message") and msg.rstrip() == f["message"].rstrip():
+                if isinstance(msg, str) and f.get("message") and solid(msg) == solid(f["message"]):
                     f["message"] = msg
                 if isinstance(i.get("detailedDescription"), str):   # (an empty one too: Xcode keeps it, its views show
                     f["detail"] = i["detailedDescription"]          # the issue's "Complete Issue Description")
@@ -4898,6 +4923,8 @@ def run_on_device(a, blog):
     if a.get("spm_project"):   # the package: the .xcresult's project and scheme, as Xcode names them
         s.setdefault("container", "workspace")   # (Xcode tests a package as a workspace)
         s.setdefault("project", a["spm_project"])
+        if os.environ.get("X86SIM_XCODEBUILD_SCHEME"):   # (the scheme xcodebuild was given: "<Package>-Package")
+            s.setdefault("scheme", os.environ["X86SIM_XCODEBUILD_SCHEME"])
     if a["record_baselines"]:
         record_run_baselines(a, run, s)
     with open(os.path.join(run.out, "results.json"), "w") as f:
