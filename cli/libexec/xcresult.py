@@ -859,7 +859,10 @@ class Writer:
             fn = "%s_%d_%s.%s" % (stem, idx, au, sfx)
         else:
             fn = "%s_%d_%s%s" % (name, idx, au, ext)
-        return O("ActionTestAttachment", uniformTypeIdentifier=S(a.get("type") or "public.data"), name=S(name),
+        # (an unnamed attachment, an issue's or XCTestCase.add(_:)'s, has no name in Xcode 27.2's record: its activity
+        # shows none; its file is named by its type all the same)
+        shown = None if a.get("from") in ("issue", "test", "activity") and not a.get("name") else name
+        return O("ActionTestAttachment", uniformTypeIdentifier=S(a.get("type") or "public.data"), name=S(shown),
                  uuid=S(u), timestamp=T(when), userInfo=info, lifetime=S(lifetime), inActivityIdentifier=I(idx),
                  filename=S(fn), payloadRef=Ref(oid), payloadSize=I(size)), when
 
@@ -867,7 +870,7 @@ class Writer:
     def activity(a, att, when, start, key):
         """The activity an attachment is shown in."""
         label = a.get("name") or os.path.basename(a["path"])
-        if att.f["name"].v == "kXCTAttachmentScreenRecording":
+        if att.f.get("name") is not None and att.f["name"].v == "kXCTAttachmentScreenRecording":
             title, kind = "Start Test at %s" % local_ms(start), "internal"
         elif a.get("from") == "test" and not a.get("name"):   # XCTestCase.add(_:) of an unnamed one
             title, kind = "Added attachment of type '%s'" % (a.get("type") or "public.data"), "attachmentContainer"
@@ -1421,8 +1424,17 @@ class Writer:
             if tg and ln is (t.get("launches") or [t.get("launch")])[-1]:   # (the tests' app launches: once per target)
                 app = os.path.splitext(os.path.basename(tg["path"]))[0]
                 pids = (t.get("app_output") or {}).get("pids") or []
+                ide = [x for x in t.get("ide_launches") or [] if x.get("bid") == tg["bid"]]
                 for k, x in enumerate(sorted(self.app_launches(t, tg["bid"]))):
                     pid = pids[k] if k < len(pids) else None
+                    # (this launch's own environment and arguments: XCUIApplication's launchEnvironment and
+                    # launchArguments, the IDE session's launch request)
+                    lr = ide[k] if k < len(ide) else {}
+                    env = dict(tg.get("env") or {}, **(lr.get("shown_env") or {}))
+                    largs = list(lr.get("args") or [])
+                    details = "Environment variables:\n" + "\n".join("%s=%s" % kv for kv in env.items()) if env else ""
+                    if largs:   # (Xcode 27.2: its launch arguments first, a blank line, then the environment)
+                        details = "Launch arguments:\n" + "".join("%s\n" % a for a in largs) + "\n" + details
                     subs.append(O("ActivityLogSection", domainType=S("com.apple.dt.IDE.LogSection"), title=S("Launch %s" % app),
                                   startTime=T(x[0]), duration=D(x[1] - x[0]), result=S("succeeded"), messages=notes(dev),
                                   attachments=[], subsections=[
@@ -1433,8 +1445,7 @@ class Writer:
                         O("ActivityLogCommandInvocationSection", domainType=S("com.apple.dt.IDE.LogSection"),
                           title=S("Launching %s" % app), startTime=T(x[0]), duration=D(x[1] - x[0]), result=S("succeeded"),
                           subsections=[], attachments=[], emittedOutput=S(""), exitCode=I(0),
-                          commandDetails=S("Environment variables:\n" + "\n".join("%s=%s" % kv for kv in (tg.get("env") or {}).items())
-                                           if tg.get("env") else ""),
+                          commandDetails=S(details),
                           messages=notes(["Launching %s" % tg["bid"], "Launching from %s" % tg["path"],
                                           "Successfully launched %s" % app]
                                          + (["Process with pid %s launched" % pid] if pid else []) + [CONSOLE_POLICY]))]))

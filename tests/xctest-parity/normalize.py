@@ -469,6 +469,15 @@ def normalize(raw, ctx):
     for t in (out.get("coverage") or {}).get("targets") or [] if isinstance(out.get("coverage"), dict) else []:
         if isinstance(t, dict) and isinstance(t.get("files"), list):
             t["files"].sort(key=lambda f: f.get("name") or "" if isinstance(f, dict) else "")
+    # ("Downloading profiles from <device>": a note per profiled process, in an order Xcode does not keep: XCTestDemo's
+    # demo-coverage lists the xctest tool first on iOS, tvOS and visionOS, the app first on watchOS)
+    def profile_notes(n):
+        if isinstance(n, dict):
+            if str(n.get("title") or "").startswith("Downloading profiles from") and isinstance(n.get("messages"), list):
+                n["messages"].sort(key=lambda m: str(m.get("title")) if isinstance(m, dict) else "")
+            for x in n.get("subsections") or []:
+                profile_notes(x)
+    profile_notes(out.get("log_action"))
     if isinstance(out.get("bundle_files"), dict):
         # (how many Data/ objects the bundle's store has: how its writer split and shared the objects, which no tool
         # shows; the files outside Data/ and every view of the bundle are compared)
