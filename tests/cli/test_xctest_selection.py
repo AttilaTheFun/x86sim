@@ -497,7 +497,12 @@ class CallStacks(unittest.TestCase):
                          ("/p/GammaTests.swift", 7, "$s10GammaTests8positive1xySi_tF"))
         self.assertIsNone(sf([{"FunctionName": "c", "FileName": self.MACRO, "Line": 1}]))   # knownIssue()'s closure
         self.assertIsNone(sf([{"FunctionName": "t", "FileName": "/<compiler-generated>", "Line": 0}]))
-        self.assertIsNone(sf([{"FunctionName": "t", "FileName": "/p/x.swift", "Line": 0}]))
+        # a source file's entry with no line stays, at line 0 (Xcode 27.2: XCTSourceCodeContext's initializer from its
+        # header; a test function's code with no line, where an issue with no location is recorded)
+        self.assertEqual(sf([{"FunctionName": "t", "FileName": "/p/x.swift", "Line": 0}]), ("/p/x.swift", 0, "t"))
+        # ... unless an outer entry of the chain has a line
+        self.assertEqual(sf([{"FunctionName": "i", "FileName": "/p/h.h", "Line": 0},
+                             {"FunctionName": "t", "FileName": "/p/x.swift", "Line": 9}]), ("/p/x.swift", 9, "t"))
 
     def with_symbols(self, table):
         """X.symbolize / X.demangle replaced: table {(binary name, offset): (file, line, linkage name)}"""

@@ -1010,9 +1010,7 @@ class Writer:
                                  not (f.get("activity") and tree)))   # (not top level when in an activity)
             doc = None
             if f.get("file"):
-                ln = max(0, int(f.get("line") or 1) - 1)
-                doc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"),
-                        url=S("file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(f["file"]), ln, ln)))
+                doc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(issue_url(f["file"], f.get("line"))))
             elif f.get("crash"):   # (a crash's: a location with no file, Xcode 27.2)
                 doc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(""))
             # (Xcode 27.2's has no producingTarget; one per test, message and place: a failure repeated by
@@ -1330,8 +1328,7 @@ class Writer:
         for m in n.get("messages") or []:
             loc = None
             if m.get("file"):
-                ln = max(0, int(m.get("line") or 1) - 1)
-                url = "file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(m["file"]), ln, ln)
+                url = issue_url(m["file"], m.get("line"))
                 first = first or url
                 loc = O("DocumentLocation", concreteTypeName=S("DVTTextDocumentLocation"), url=S(url))
             elif m.get("bare_location"):   # (a crash's failure: a location with no file, Xcode 27.2)
@@ -2013,6 +2010,15 @@ def first_test_bundle(xctestrun):
         [v for k, v in sorted(d.items()) if isinstance(v, dict) and v.get("TestBundlePath")]
     p = (tts[0].get("TestBundlePath") or "") if tts else ""
     return os.path.basename(p.rstrip("/")) or None
+
+
+def issue_url(path, line):
+    """A test issue's DVTTextDocumentLocation URL (0-based line); an issue at line 0 (one recorded with no location:
+    Xcode 27.2 gives it its test's file from the call stack) has none: the file alone"""
+    if line is not None and int(line) == 0:
+        return "file://%s" % urllib.parse.quote(path)
+    ln = max(0, int(line or 1) - 1)
+    return "file://%s#EndingLineNumber=%d&StartingLineNumber=%d" % (urllib.parse.quote(path), ln, ln)
 
 
 def text_location(path, line=None, column=None, when=None):

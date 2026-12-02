@@ -1516,12 +1516,18 @@ def dsym_of(binary):
 def source_frame(chain):
     """(file, line, function) of a symbolicated address as Xcode shows it: llvm-symbolizer's inlining chain (innermost
     first), the first entry whose line is in a source file. A line in a macro's expansion (#expect's
-    "@__swiftmacro_..." buffer, @Test's thunks) or the compiler's own code ("<compiler-generated>", line 0) is not
-    one: Xcode leaves such frames out (an #expect inlined into its test function: the function's line)."""
-    for e in chain or []:
-        f, ln = e.get("FileName") or "", e.get("Line") or 0
-        if f and ln and "<compiler-generated>" not in f and not os.path.basename(f).startswith("@__swiftmacro_"):
-            return f, int(ln), e.get("FunctionName")
+    "@__swiftmacro_..." buffer, @Test's thunks) or the compiler's own code ("<compiler-generated>") is not one: Xcode
+    leaves such frames out (an #expect inlined into its test function: the function's line). An address whose only
+    source-file entry has no line keeps it at line 0 (Xcode 27.2: XCTSourceCodeContext's initializer, compiled into the
+    test bundle from XCTSourceCodeContext.h; a test function's own code that has no line, e.g. where an issue with no
+    location is recorded)."""
+    real = [e for e in chain or [] if e.get("FileName") and "<compiler-generated>" not in e["FileName"]
+            and not os.path.basename(e["FileName"]).startswith("@__swiftmacro_")]
+    for e in real:
+        if e.get("Line"):
+            return e["FileName"], int(e["Line"]), e.get("FunctionName")
+    if real:
+        return real[0]["FileName"], 0, real[0].get("FunctionName")
     return None
 
 
@@ -1904,6 +1910,11 @@ def throw_location(frames, products=None):
     for (i, _, _), s in zip(mine, syms):
         if s and s[0] and s[1]:
             return absolute(s[0], products), int(s[1])
+    # (no frame with a line: the first in a source file, at line 0, as Xcode 27.2 gives an issue recorded with no
+    # location, XCTIssue(type: .system) / .thrownError)
+    for s in syms:
+        if s and s[0]:
+            return absolute(s[0], products), 0
     return None
 
 
