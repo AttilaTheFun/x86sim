@@ -1580,7 +1580,7 @@ class Writer:
         # the device's testmanagerd log, in a folder named for the device (Xcode: <device name>_<UDID>/testmanagerd.log,
         # every test run, listings too): here the log of the phone's own testmanagerd job
         tm = os.path.join(self.s.get("device") or "", "data", "var", "log", "com.apple.testmanagerd.log")
-        if self.s.get("device") and (ents or self.s.get("enumeration")) and self.s.get("build") != "failed":
+        if self.s.get("device") and (ents or self.s.get("enumeration")) and not testing_cancelled(self.s):
             data = open(tm, "rb").read() if os.path.isfile(tm) else b""
             # (the devices the tests ran on: a clone's for parallel workers there, Xcode 27.2; the clone's UDID is the
             # device's here, as the clone is the device itself)
@@ -1759,7 +1759,7 @@ class Writer:
             x.get("result") == "failed" or any(i.get("result") == "failed" for i in x.get("iterations") or [])
             for t in s.get("targets") or [] for x in t.get("tests") or [])
         if (s.get("collect_diagnostics") or "on-failure") != "on-failure" or not failed_once \
-                or s.get("build") == "failed":   # (no test ran: Xcode gathers nothing)
+                or testing_cancelled(s):   # (no test ran: Xcode gathers nothing)
             return None
         dev = s.get("device")
         if not dev or not os.path.isdir(os.path.join(dev, "data")):
@@ -1882,7 +1882,7 @@ class Writer:
         if launches:
             logs.insert(0, launches)
         end = self.t0 + float(s.get("duration") or (clock - self.t0))
-        cancelled = s.get("build") == "failed"
+        cancelled = testing_cancelled(s)
         # (a test action whose build failed, Xcode 27.2: no test plan run, its log's error, an empty "Launch actions")
         tests_ref = self.st.obj(O("ActionTestPlanRunSummaries", summaries=[] if cancelled else [
             O("ActionTestPlanRunSummary", name=S(n), testableSummaries=ts) for n, ts in (runs.items() or [(RUN_NAME, [])])]))
@@ -1910,7 +1910,7 @@ class Writer:
         # own error when the build failed: the test action is cancelled
         b_err = [build_issue(i) for i in s.get("build_issues") or [] if i.get("severity") == "error"]
         b_warn = [build_issue(i) for i in s.get("build_issues") or [] if i.get("severity") == "warning"]
-        built_failed = s.get("build") == "failed"
+        built_failed = testing_cancelled(s)
         a_err = [O("IssueSummary", issueType=S("Uncategorized"), message=S("Testing cancelled because the build failed."))] \
             if built_failed else []
         a_err += [O("IssueSummary", issueType=S("Uncategorized"),   # (a test process that ended before any test ran)
@@ -1993,6 +1993,13 @@ class Writer:
         root = self.st.obj(O("ActionsInvocationRecord", metadataRef=Ref(meta, "ActionsInvocationMetadata"),
                              metrics=top, issues=iss, actions=records))
         return root
+
+
+def testing_cancelled(s):
+    """the run's build failed and no test ran: Xcode cancels the test action ("Testing cancelled because the build
+    failed."). Not build-for-testing test-without-building on one command line: Xcode 27.2 runs what did build after
+    the failed build (its own action in the bundle), and the run's action is that run's"""
+    return s.get("build") == "failed" and s.get("build_action") != "separate"
 
 
 def first_test_bundle(xctestrun):
