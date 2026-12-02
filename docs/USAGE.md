@@ -190,7 +190,8 @@ x86sim pool down --delete
   after the measured cost of one device; it stops short rather than risk the out-of-memory killer (`--force`).
 - **KSM**: pool devices opt in to kernel same-page merging (`PR_SET_MEMORY_MERGE`, no root). KSM itself is off
   until root turns it on: `x86sim pool ksm` shows the two commands, `x86sim pool ksm on` runs them with sudo on a
-  terminal, in the open.
+  terminal, in the open. Once the devices are up, `x86sim pool ksm idle` slows ksmd's scan (100 pages instead of
+  1000: far less CPU, merging goes on); `pool up` says when to ([LIMITS.md](LIMITS.md#many-devices-on-one-host)).
 - **From a saved state**: `pool up --from NAME` makes the template from a saved device state (`x86sim saved save`),
   with its apps, data and settings.
 - **Paired watches**: `pool up --watch` gives each member a paired watch (`<pool>-<n>-watch`, cloned from

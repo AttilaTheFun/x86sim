@@ -15,7 +15,10 @@ const USAGE: &str = "usage: x86sim pool <command> [--pool NAME] [--json]
   renew PHONE [--ttl S]          extend a lease
   status            members, leases, memory per phone, room for more, KSM, reflink cloning
   down [--delete] [--force]      stop the pool's phones (--delete: remove them and the template)
-  ksm [on|off]      KSM page sharing: status, or turn it on/off (sudo, shown and asked for on a terminal)
+  ksm [on|off|idle|boot]
+                    KSM page sharing: status, or turn it on/off; idle: ksmd scans X86SIM_KSM_IDLE_SCAN (default 100)
+                    pages at a time once the pool is up (less CPU, merging goes on); boot: 1000 again (sudo, shown and
+                    asked for on a terminal)
 The pool defaults to \"pool\" (X86SIM_POOL). Reset modes: none, apps (uninstall apps installed during the lease),
 restart (fresh boot), erase (re-clone from the template).";
 
@@ -144,14 +147,24 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
                         println!(
                             "KSM: {}{}; pool devices opt in (PR_SET_MEMORY_MERGE) when they start{}",
                             if !k.available { "not in this kernel" } else if k.running { "on" } else { "off" },
-                            if k.running { format!(", {} pages per scan, {:.0} MB shared now", k.pages_to_scan, k.saved_mb) } else { String::new() },
+                            if k.running { format!(", {} pages per scan every {} ms ({}), {:.0} MB shared now", k.pages_to_scan, k.sleep_millisecs, if k.pages_to_scan <= k.idle_pages { "idle rate" } else { "boot rate; `x86sim pool ksm idle` once the devices are up" }, k.saved_mb) } else { String::new() },
                             if k.available && !k.running { format!("\nturn it on (root):\n  {}", k.enable.join("\n  ")) } else { String::new() }
                         );
                     }
                 }
-                Some(v @ ("on" | "off")) => {
+                Some(v @ ("on" | "off" | "idle" | "boot")) => {
                     anyhow::ensure!(k.available, "this kernel has no KSM (CONFIG_KSM)");
-                    let cmds: Vec<String> = if v == "on" { k.enable.clone() } else { vec!["echo 0 | sudo tee /sys/kernel/mm/ksm/run".into()] };
+                    let cmds: Vec<String> = match v {
+                        "on" => k.enable.clone(),
+                        "idle" => k.idle.clone(),
+                        "boot" => vec![k.enable[0].clone()],
+                        _ => vec!["echo 0 | sudo tee /sys/kernel/mm/ksm/run".into()],
+                    };
+                    // the scan rate without sudo when this user may write it
+                    if matches!(v, "idle" | "boot") && pool::ksm_set_pages(if v == "idle" { k.idle_pages } else { pool::KSM_BOOT_PAGES }) {
+                        eprintln!("pool: KSM {v}: {} pages a scan", pool::ksm().pages_to_scan);
+                        return Ok(());
+                    }
                     // SAFETY: plain libc call
                     if unsafe { libc::isatty(0) } == 0 {
                         anyhow::bail!("needs root; run these yourself (not run without a terminal, to never sudo behind your back):\n  {}", cmds.join("\n  "));
@@ -163,7 +176,7 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
                     }
                     eprintln!("pool: KSM {v}");
                 }
-                Some(o) => anyhow::bail!("ksm {o}: on, off or status"),
+                Some(o) => anyhow::bail!("ksm {o}: on, off, idle, boot or status"),
             }
         }
         "_reset" => {

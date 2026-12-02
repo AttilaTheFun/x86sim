@@ -51,6 +51,16 @@ Check what a running device got: `systemctl --user show x86sim-<pid>.scope -p Me
 Without a systemd user manager (no systemd, an ssh / container / `sudo -u` session) there is no scope: the per-device
 caps and `X86SIM_TOTAL_MEM_MAX` are not applied (a warning says so); the host-wide boot checks still are.
 
+## Many devices on one host
+
+KSM lets more devices fit. x86Sim never turns it on by itself; it needs root.
+
+**KSM.** Devices share identical memory pages through KSM (`x86sim pool ksm on`, see [USAGE.md](USAGE.md#device-pool)).
+ksmd scans 1000 pages every 20 ms while devices boot. Once they are up, 100 pages a scan keeps merging going for far
+less CPU: with eight devices ksmd went from 0.15-0.3 of a core to 0.02-0.05. `pool up` slows it after the last boot
+when it may write the setting, and otherwise says to run `x86sim pool ksm idle` (sudo); `pool ksm boot` sets 1000 again.
+`X86SIM_KSM_IDLE_SCAN` changes the idle rate.
+
 ## At a limit
 
 | Entry point | At a limit |

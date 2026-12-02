@@ -453,10 +453,30 @@ pub struct Ksm {
     /// /sys/kernel/mm/ksm/run == 1
     pub running: bool,
     pub pages_to_scan: u64,
+    pub sleep_millisecs: u64,
     /// MB saved now (pages_sharing * page size)
     pub saved_mb: f64,
-    /// the commands that turn it on (root)
+    /// the commands that turn it on (root), scanning at the boot rate
     pub enable: Vec<String>,
+    /// the pages a scan once the pool's devices are up (X86SIM_KSM_IDLE_SCAN, default 100)
+    pub idle_pages: u64,
+    /// the commands that slow it to idle_pages (root)
+    pub idle: Vec<String>,
+}
+
+/// ksmd's pages a scan while devices boot (every new device's memory is new to it)
+pub const KSM_BOOT_PAGES: u64 = 1000;
+
+/// ksmd's pages a scan once a pool is up: 1000 pages / 20 ms kept 0.15-0.3 of a core busy with eight devices,
+/// 100 pages 0.02-0.05, and their memory still merged (the devices change little of it once booted)
+pub fn ksm_idle_pages() -> u64 {
+    std::env::var("X86SIM_KSM_IDLE_SCAN").ok().and_then(|v| v.trim().parse().ok()).filter(|&n| n > 0).unwrap_or(100)
+}
+
+/// Sets ksmd's pages a scan without sudo when this user may (a udev rule or tmpfiles.d entry that opened it up);
+/// false when it needs root
+pub fn ksm_set_pages(n: u64) -> bool {
+    std::fs::write("/sys/kernel/mm/ksm/pages_to_scan", n.to_string()).is_ok()
 }
 
 pub fn ksm() -> Ksm {
@@ -467,8 +487,11 @@ pub fn ksm() -> Ksm {
         available: Path::new("/sys/kernel/mm/ksm/run").exists(),
         running: r("run") == Some(1),
         pages_to_scan: r("pages_to_scan").unwrap_or(0),
+        sleep_millisecs: r("sleep_millisecs").unwrap_or(0),
         saved_mb: r("pages_sharing").unwrap_or(0) as f64 * page / 1048576.0,
-        enable: vec!["echo 1000 | sudo tee /sys/kernel/mm/ksm/pages_to_scan".into(), "echo 1 | sudo tee /sys/kernel/mm/ksm/run".into()],
+        enable: vec![format!("echo {KSM_BOOT_PAGES} | sudo tee /sys/kernel/mm/ksm/pages_to_scan"), "echo 1 | sudo tee /sys/kernel/mm/ksm/run".into()],
+        idle_pages: ksm_idle_pages(),
+        idle: vec![format!("echo {} | sudo tee /sys/kernel/mm/ksm/pages_to_scan", ksm_idle_pages())],
     }
 }
 
@@ -718,6 +741,12 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
     }
     // boot those that are off, one at a time, within memory
     opt_in_ksm();
+    {
+        let k = ksm();
+        if k.running && k.pages_to_scan < KSM_BOOT_PAGES && (1..=n).any(|i| !running(&format!("device-a64-{pool}-{i}"))) {
+            ksm_set_pages(KSM_BOOT_PAGES);
+        }
+    }
     let mut up = vec![];
     for i in 1..=n {
         let id = format!("device-a64-{pool}-{i}");
@@ -755,6 +784,15 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
         bring_up(&id, watch.as_deref())?;
         log(&format!("{pool}-{i}: at its home screen"));
         up.push(id);
+    }
+    // every device is up: ksmd can scan slower (it merged the boots' memory; little changes now)
+    let k = ksm();
+    if k.running && !up.is_empty() && k.pages_to_scan > k.idle_pages {
+        if ksm_set_pages(k.idle_pages) {
+            log(&format!("KSM: {} pages a scan now that the devices are up (was {})", k.idle_pages, k.pages_to_scan));
+        } else {
+            log(&format!("KSM scans {} pages every {} ms; with the devices up, `x86sim pool ksm idle` slows it to {} (less CPU, merging goes on; needs root)", k.pages_to_scan, k.sleep_millisecs, k.idle_pages));
+        }
     }
     // measure now that they are up
     let lv = live();
