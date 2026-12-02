@@ -49,6 +49,26 @@ for (let i = 0; i < 30; i++) {
   writeFileSync(join(d, "model"), "iPhone 17 Pro\n");
   writeFileSync(join(d, "runtime"), "ios-27.2-24B8117-arm64\n");
 }
+// an installed translator from before the host CPU features went into the cache key (an ELF with only g_build = 0x43
+// in its symbols: core key.rs reads no x86sim_a64_key_scheme and no Jit::HostFeatures): the Pre-translate page shows
+// the mismatch, checked like every other state
+{
+  const d = join(T, "root/darling-prefix/libexec/darling/usr/libexec/darling");
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, "libarm64jit.so"), oldTranslatorElf());
+}
+function oldTranslatorElf() {
+  const name = Buffer.from("_ZN3a6412_GLOBAL__N_17g_buildE\0"), strtab = Buffer.concat([Buffer.from([0]), name]);
+  const data = Buffer.alloc(8); data.writeBigUInt64LE(0x43n);
+  const sym = Buffer.alloc(48); sym.writeUInt32LE(1, 24); sym[28] = 0x11; sym.writeUInt16LE(1, 30); sym.writeBigUInt64LE(0x1000n, 32); sym.writeBigUInt64LE(8n, 40);
+  const head = Buffer.alloc(64), dataOff = 64, strOff = dataOff + 8, symOff = (strOff + strtab.length + 7) & ~7, shoff = symOff + sym.length;
+  const pad = Buffer.alloc(symOff - strOff - strtab.length);
+  // (type, addr, offset, size, link, entsize): null, .data, .strtab, .symtab
+  const shdr = (ty, addr, off, size, link, ent) => { const h = Buffer.alloc(64); h.writeUInt32LE(ty, 4); h.writeBigUInt64LE(BigInt(addr), 16); h.writeBigUInt64LE(BigInt(off), 24); h.writeBigUInt64LE(BigInt(size), 32); h.writeUInt32LE(link, 40); h.writeBigUInt64LE(BigInt(ent), 56); return h; };
+  Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1]).copy(head);
+  head.writeBigUInt64LE(BigInt(shoff), 0x28); head.writeUInt16LE(64, 0x3a); head.writeUInt16LE(4, 0x3c);
+  return Buffer.concat([head, data, strtab, pad, sym, shdr(0, 0, 0, 0, 0, 0), shdr(1, 0x1000, dataOff, 8, 0, 0), shdr(3, 0, strOff, strtab.length, 0, 0), shdr(2, 0, symOff, sym.length, 2, 24)]);
+}
 // one that is not (the Duo's runtime): a "Not installed" row
 const port = 7600 + Math.floor(Math.random() * 60);
 const procs = [];
@@ -326,8 +346,13 @@ for (const [p, path, title] of [...PAGES, ["phone", "/?nodesync#/phone/device-a6
   await go(path);
   await checkState(`light-320-${p}`, { title, reflow: true, tab: false, narrow: true });
 }
-// dialogs and menus (owner, 1280)
+// the stand-in translator above can't use the images x86sim-aot names: the page says so and offers no run
 await vp(1280, 860);
+await go("/#/aot", "document.body.innerText.includes('Translator outdated')");
+ok(await ev("document.querySelector('#aot-head')?.textContent === 'Translator outdated'"), "aot: an outdated translator is the page's state");
+ok(await ev("[...document.querySelectorAll('main button')].some(b => b.textContent.trim() === 'Start' && b.disabled) && [...document.querySelectorAll('main button')].some(b => b.textContent.trim() === 'Redo all' && b.disabled)"), "aot: no run offered while the translator can't use the image");
+ok((await tree()).some((n) => /install\.sh/.test(n.desc + " " + n.name)), "aot: the fix is read to assistive technology (a tooltip, not on screen)");
+// dialogs and menus (owner, 1280)
 await go("/#/", "document.body.innerText.includes('Add device')");
 await dialogCheck("dialog-add-device", "[...document.querySelectorAll('main button')].find(b => b.textContent.includes('Add device'))");
 await go("/#/", "document.body.innerText.includes('Share')");

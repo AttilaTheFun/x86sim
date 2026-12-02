@@ -64,6 +64,8 @@ pub fn run(aot: bool) -> Report {
         },
         Err(e) => item("GPU for phones", Level::Warn, format!("{e:#}"), "x86sim gpu lists the GPUs the helper sees."),
     });
+    // the installed translator against the images x86sim-aot names (its symbol table only: cheap, also with --no-aot)
+    checks.extend(translator_item(crate::key::translator().exists(), crate::key::translator_mismatch(), crate::key::translator_behind_source()));
     // runtimes on disk and their AOT image
     let rts = crate::host::runtimes();
     if !rts.iter().any(|r| r.present) {
@@ -129,6 +131,20 @@ pub fn limits_item(st: &serde_json::Value) -> Item {
     }
 }
 
+/// The "Translator" line: a Warn when phones can't use any AOT image (they boot, but every process translates all of its
+/// code itself) or the install is older than the source; nothing without an installed translator (Darling's setup check
+/// covers that).
+fn translator_item(installed: bool, mismatch: Option<String>, behind: Option<String>) -> Option<Item> {
+    if !installed {
+        return None;
+    }
+    Some(match (mismatch, behind) {
+        (Some(m), _) => item("Translator", Level::Warn, "installed translator can't use the AOT images", format!("Phones boot but translate everything live: {m}.")),
+        (None, Some(b)) => item("Translator", Level::Warn, "installed translator is older than the source", format!("{b}.")),
+        (None, None) => item("Translator", Level::Ok, "installed, uses the AOT images", ""),
+    })
+}
+
 fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
     let name = format!("Runtime {}", r.label());
     if !r.present {
@@ -143,7 +159,9 @@ fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
     match crate::aot::plan(&p, &cfg) {
         Ok(plan) => {
             let st = plan.status(&p);
-            if st.image_present && st.image_current {
+            if st.translator_mismatch.is_some() {
+                item(name, Level::Warn, format!("{}, AOT image not usable by the installed translator", r.build), "Reinstall the translator: linux/arm64jit/install.sh")
+            } else if st.image_present && st.image_current {
                 item(name, Level::Ok, format!("{}, AOT image current ({} chunks)", r.build, st.total), "")
             } else if st.image_present {
                 item(name, Level::Warn, format!("{}, AOT image out of date ({} of {} chunks current)", r.build, st.up_to_date, st.total), format!("Phones boot, partly translated live. Update it: the launcher's Pre-translate, or x86sim-aot --jc {} update", r.jc.display()))
@@ -179,4 +197,19 @@ pub fn text(r: &Report) -> String {
     }
     out += if r.ready { "ready: a phone can boot here\n" } else { "not ready: fix the FAIL lines first\n" };
     out
+}
+
+#[cfg(test)]
+mod translator_tests {
+    use super::*;
+
+    #[test]
+    fn translator_line() {
+        assert!(translator_item(false, Some("x".into()), None).is_none());
+        let m = translator_item(true, Some("installed translator is older than the image".into()), None).unwrap();
+        assert_eq!((m.level, m.name.as_str()), (Level::Warn, "Translator"));
+        assert!(m.fix.contains("older than the image"));
+        assert_eq!(translator_item(true, None, Some("older than the source".into())).unwrap().level, Level::Warn);
+        assert_eq!(translator_item(true, None, None).unwrap().level, Level::Ok);
+    }
 }

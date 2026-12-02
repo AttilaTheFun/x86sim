@@ -19,6 +19,11 @@ pub fn flags() -> u64 {
     FLAGS | (memcheck as u64) << 20
 }
 
+/// What the cache keys hold (jitcache.cpp `x86sim_a64_key_scheme`): 1 codegen, code-shaping flags and placement table;
+/// 2 also the host CPU's features (host_feature_hash). build_id and chunk_key below build scheme-2 keys, so a translator
+/// of another scheme never finds an image or chunk this program names.
+pub const KEY_SCHEME: u64 = 2;
+
 /// The installed translator (what boots and what the builder runs).
 pub fn translator() -> PathBuf {
     crate::aot::repo_root().join("darling-prefix/libexec/darling/usr/libexec/darling/libarm64jit.so")
@@ -35,6 +40,49 @@ pub enum CodegenSource {
     Builtin,
 }
 
+/// What the installed translator is, read from its symbol table (never run: it is the library every phone process
+/// loads). None fields: not readable.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TranslatorFacts {
+    /// kCodegenVersion (g_build's initial value)
+    pub codegen: Option<u64>,
+    /// x86sim_a64_key_scheme; for a library from before that symbol, 2 when it has Jit::HostFeatures (a663a2dd put the
+    /// host features in the key and added that function), else 1
+    pub key_scheme: Option<u64>,
+}
+
+/// The installed translator's facts, re-read when the file changes (size, mtime, inode).
+pub fn translator_facts() -> TranslatorFacts {
+    use std::os::unix::fs::MetadataExt;
+    type Cached = (PathBuf, (u64, i64, u64), TranslatorFacts);
+    static CACHE: std::sync::Mutex<Option<Cached>> = std::sync::Mutex::new(None);
+    let so = translator();
+    let stamp = std::fs::metadata(&so).map(|m| (m.size(), m.mtime(), m.ino())).unwrap_or_default();
+    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((p, s, f)) = c.as_ref() {
+        if *p == so && *s == stamp {
+            return f.clone();
+        }
+    }
+    let f = read_facts(&so);
+    *c = Some((so, stamp, f.clone()));
+    f
+}
+
+pub fn read_facts(so: &Path) -> TranslatorFacts {
+    const G_BUILD: &[u8] = b"_ZN3a6412_GLOBAL__N_17g_buildE";
+    const SCHEME: &[u8] = b"x86sim_a64_key_scheme";
+    const HOST_FEATURES: &[u8] = b"_ZN8Dynarmic3A643Jit12HostFeaturesEv";
+    let Some(syms) = elf_symbols(so, &[G_BUILD, SCHEME, HOST_FEATURES]) else { return TranslatorFacts::default() };
+    let get = |n: &[u8]| syms.iter().find(|s| s.0 == n).map(|s| s.1);
+    let key_scheme = match get(SCHEME) {
+        Some(Some(v)) => Some(v),
+        Some(None) => None,
+        None => Some(if get(HOST_FEATURES).is_some() { 2 } else { 1 }),
+    };
+    TranslatorFacts { codegen: get(G_BUILD).flatten().map(|v| v & 0xffff), key_scheme }
+}
+
 /// kCodegenVersion of the installed translator. Read from libarm64jit.so's `g_build` (initialised to
 /// kCodegenVersion in .data); re-read when the file changes. Falls back to jitcache.cpp, then the compiled value.
 pub fn codegen() -> u64 {
@@ -42,27 +90,44 @@ pub fn codegen() -> u64 {
 }
 
 pub fn codegen_info() -> (u64, CodegenSource) {
-    use std::os::unix::fs::MetadataExt;
-    /// the translator file's (size, mtime, inode) and what was read from it
-    type Cached = ((u64, i64, u64), u64, CodegenSource);
-    static CACHE: std::sync::Mutex<Option<Cached>> = std::sync::Mutex::new(None);
-    let so = translator();
-    let stamp = std::fs::metadata(&so).map(|m| (m.size(), m.mtime(), m.ino())).unwrap_or_default();
-    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((s, v, src)) = *c {
-        if s == stamp {
-            return (v, src);
-        }
-    }
-    let (v, src) = match elf_codegen(&so) {
+    match translator_facts().codegen {
         Some(v) => (v, CodegenSource::Translator),
         None => match source_codegen() {
             Some(v) => (v, CodegenSource::Source),
             None => (CODEGEN_VERSION, CodegenSource::Builtin),
         },
-    };
-    *c = Some((stamp, v, src));
-    (v, src)
+    }
+}
+
+/// Why the installed translator can't use the images and chunks this program names (None: it can, or there is no
+/// readable translator: no phone boots then anyway). One line, with the fix.
+pub fn translator_mismatch() -> Option<String> {
+    mismatch_of(&translator_facts())
+}
+
+pub fn mismatch_of(f: &TranslatorFacts) -> Option<String> {
+    let s = f.key_scheme?;
+    if s < KEY_SCHEME {
+        Some(format!(
+            "installed translator is older than the image (its cache key {}): phones can't use it; reinstall with linux/arm64jit/install.sh",
+            if s < 2 { "has no host CPU features" } else { "is an older kind" }
+        ))
+    } else if s > KEY_SCHEME {
+        Some(format!("installed translator is newer than x86sim-aot (cache key kind {s}, this one knows {KEY_SCHEME}): phones can't use the image; rebuild tools/launcher (cargo build --release)"))
+    } else {
+        None
+    }
+}
+
+/// The installed translator's codegen is older than the source's (linux/arm64jit/jitcache.cpp, in a checkout): it works
+/// with the images it builds, but isn't what the checkout would build. None: same, newer, or not known.
+pub fn translator_behind_source() -> Option<String> {
+    behind_of(translator_facts().codegen, source_codegen())
+}
+
+pub fn behind_of(installed: Option<u64>, source: Option<u64>) -> Option<String> {
+    let (i, s) = (installed?, source?);
+    (i < s).then(|| format!("installed translator (codegen {i:#x}) is older than the source ({s:#x}): reinstall with linux/arm64jit/install.sh"))
 }
 
 fn source_codegen() -> Option<u64> {
@@ -72,8 +137,9 @@ fn source_codegen() -> Option<u64> {
     u64::from_str_radix(v.trim_start_matches("0x"), 16).ok().map(|v| v & 0xffff)
 }
 
-/// g_build's initial value in an ELF64 libarm64jit.so (symbol a64::(anonymous)::g_build in .symtab)
-fn elf_codegen(path: &Path) -> Option<u64> {
+/// The named symbols of an ELF64 little-endian file (.symtab and .dynsym), each with its initial 8-byte value (None in
+/// .bss or past the file). None: not such a file.
+fn elf_symbols(path: &Path, names: &[&[u8]]) -> Option<Vec<(Vec<u8>, Option<u64>)>> {
     let f = std::fs::File::open(path).ok()?;
     let b = unsafe { memmap2::Mmap::map(&f).ok()? };
     if b.len() < 64 || &b[..4] != b"\x7fELF" || b[4] != 2 || b[5] != 1 {
@@ -88,29 +154,30 @@ fn elf_codegen(path: &Path) -> Option<u64> {
         let o = shoff + i * shentsize;
         Some((u32_at(o + 4)?, u64_at(o + 0x10)?, u64_at(o + 0x18)?, u64_at(o + 0x20)?, u32_at(o + 0x28)?, u64_at(o + 0x38)?))
     };
+    let mut out: Vec<(Vec<u8>, Option<u64>)> = vec![];
     for i in 0..shnum {
         let (ty, _, off, size, link, ent) = sh(i)?;
-        if ty != 2 || ent < 24 {
-            continue; // SHT_SYMTAB
+        if !(ty == 2 || ty == 11) || ent < 24 {
+            continue; // SHT_SYMTAB, SHT_DYNSYM
         }
         let (_, _, stroff, strsize, _, _) = sh(link as usize)?;
         let strtab = b.get(stroff as usize..(stroff + strsize) as usize)?;
         for k in 0..(size / ent) as usize {
             let o = off as usize + k * ent as usize;
-            let name_off = u32_at(o)? as usize;
-            let name = strtab.get(name_off..)?.split(|&c| c == 0).next()?;
-            if name != b"_ZN3a6412_GLOBAL__N_17g_buildE" {
+            let name = strtab.get(u32_at(o)? as usize..)?.split(|&c| c == 0).next()?;
+            if !names.contains(&name) || out.iter().any(|s| s.0 == name) {
                 continue;
             }
-            let (shndx, value) = (u16_at(o + 6)? as usize, u64_at(o + 8)?);
-            let (sty, saddr, soff, _, _, _) = sh(shndx)?;
-            if sty == 8 {
-                return None; // .bss: no initial value
+            let shndx = u16_at(o + 6)? as usize;
+            if shndx == 0 {
+                continue; // undefined (imported)
             }
-            return u64_at((soff + value - saddr) as usize).map(|v| v & 0xffff);
+            let value = u64_at(o + 8)?;
+            let init = sh(shndx).filter(|s| s.0 != 8 && value >= s.1).and_then(|(_, saddr, soff, _, _, _)| u64_at((soff + value - saddr) as usize));
+            out.push((name.to_vec(), init));
         }
     }
-    None
+    Some(out)
 }
 
 pub struct Fnv64(u64);
@@ -269,6 +336,133 @@ mod tests {
         assert!(m & 0xfc0 == 0 || m & 1 << 5 != 0);
         assert!(m & 1 << 4 == 0 || m & 1 << 3 != 0);
         assert_eq!(m >> 23, 0);
+    }
+
+    /// A minimal ELF64 with a .symtab: each (name, value) is an 8-byte object in .data (value Some) or .bss (None).
+    fn fake_elf(syms: &[(&str, Option<u64>)]) -> Vec<u8> {
+        let (data_addr, bss_addr) = (0x1000u64, 0x8000u64);
+        let mut data = vec![];
+        let mut strtab = vec![0u8];
+        let mut symtab = vec![0u8; 24]; // the null symbol
+        let mut nbss = 0u64;
+        for (name, v) in syms {
+            let name_off = strtab.len() as u32;
+            strtab.extend_from_slice(name.as_bytes());
+            strtab.push(0);
+            let (shndx, value) = match v {
+                Some(v) => {
+                    let a = data_addr + data.len() as u64;
+                    data.extend_from_slice(&v.to_le_bytes());
+                    (1u16, a)
+                }
+                None => {
+                    nbss += 8;
+                    (2u16, bss_addr + nbss - 8)
+                }
+            };
+            symtab.extend_from_slice(&name_off.to_le_bytes());
+            symtab.extend_from_slice(&[0x11, 0]); // STB_GLOBAL, STT_OBJECT
+            symtab.extend_from_slice(&shndx.to_le_bytes());
+            symtab.extend_from_slice(&value.to_le_bytes());
+            symtab.extend_from_slice(&8u64.to_le_bytes());
+        }
+        let mut f = vec![0u8; 64];
+        let data_off = f.len() as u64;
+        f.extend_from_slice(&data);
+        let str_off = f.len() as u64;
+        f.extend_from_slice(&strtab);
+        while f.len() % 8 != 0 {
+            f.push(0);
+        }
+        let sym_off = f.len() as u64;
+        f.extend_from_slice(&symtab);
+        let shoff = f.len() as u64;
+        // (type, addr, offset, size, link, entsize)
+        let shdrs: [(u32, u64, u64, u64, u32, u64); 5] = [
+            (0, 0, 0, 0, 0, 0),
+            (1, data_addr, data_off, data.len() as u64, 0, 0),
+            (8, bss_addr, 0, nbss, 0, 0),
+            (3, 0, str_off, strtab.len() as u64, 0, 0),
+            (2, 0, sym_off, symtab.len() as u64, 3, 24),
+        ];
+        for (ty, addr, off, size, link, ent) in shdrs {
+            let mut h = vec![0u8; 64];
+            h[4..8].copy_from_slice(&ty.to_le_bytes());
+            h[0x10..0x18].copy_from_slice(&addr.to_le_bytes());
+            h[0x18..0x20].copy_from_slice(&off.to_le_bytes());
+            h[0x20..0x28].copy_from_slice(&size.to_le_bytes());
+            h[0x28..0x2c].copy_from_slice(&link.to_le_bytes());
+            h[0x38..0x40].copy_from_slice(&ent.to_le_bytes());
+            f.extend_from_slice(&h);
+        }
+        f[..4].copy_from_slice(b"\x7fELF");
+        f[4] = 2; // ELFCLASS64
+        f[5] = 1; // little-endian
+        f[0x28..0x30].copy_from_slice(&shoff.to_le_bytes());
+        f[0x3a..0x3c].copy_from_slice(&64u16.to_le_bytes());
+        f[0x3c..0x3e].copy_from_slice(&5u16.to_le_bytes());
+        f
+    }
+
+    fn facts_of(syms: &[(&str, Option<u64>)]) -> TranslatorFacts {
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("x86sim-key-test-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let so = dir.join("libarm64jit.so");
+        std::fs::write(&so, fake_elf(syms)).unwrap();
+        let f = read_facts(&so);
+        let _ = std::fs::remove_dir_all(&dir);
+        f
+    }
+
+    const G_BUILD: &str = "_ZN3a6412_GLOBAL__N_17g_buildE";
+    const HOST_FEATURES: &str = "_ZN8Dynarmic3A643Jit12HostFeaturesEv";
+
+    #[test]
+    fn translator_before_host_features_is_a_mismatch() {
+        // 2026-12-01: main's install predated a663a2dd (codegen 0x43, no Jit::HostFeatures): no phone found the image
+        let f = facts_of(&[(G_BUILD, Some(0x43))]);
+        assert_eq!(f, TranslatorFacts { codegen: Some(0x43), key_scheme: Some(1) });
+        let m = mismatch_of(&f).expect("a scheme-1 translator can't use scheme-2 images");
+        assert!(m.contains("older than the image") && m.contains("linux/arm64jit/install.sh"), "{m}");
+    }
+
+    #[test]
+    fn translator_with_host_features_but_no_marker_matches() {
+        // built between a663a2dd and the marker: Jit::HostFeatures is there, so its keys hold the features
+        let f = facts_of(&[(G_BUILD, Some(0x46)), (HOST_FEATURES, Some(0xc3))]);
+        assert_eq!(f.key_scheme, Some(2));
+        assert_eq!(mismatch_of(&f), None);
+    }
+
+    #[test]
+    fn marker_wins_and_newer_scheme_is_a_mismatch() {
+        let f = facts_of(&[(G_BUILD, Some(0x10046)), ("x86sim_a64_key_scheme", Some(KEY_SCHEME))]);
+        assert_eq!(f, TranslatorFacts { codegen: Some(0x46), key_scheme: Some(KEY_SCHEME) });
+        assert_eq!(mismatch_of(&f), None);
+        // the marker says 1 even with Jit::HostFeatures present: the marker is the library's own word
+        assert_eq!(facts_of(&[("x86sim_a64_key_scheme", Some(1)), (HOST_FEATURES, Some(1))]).key_scheme, Some(1));
+        let newer = facts_of(&[("x86sim_a64_key_scheme", Some(KEY_SCHEME + 1))]);
+        assert!(mismatch_of(&newer).is_some_and(|m| m.contains("newer than x86sim-aot")));
+    }
+
+    #[test]
+    fn unreadable_translator_is_no_mismatch() {
+        // no translator (or not ELF): nothing to compare; Darling's setup check covers a missing install
+        assert_eq!(read_facts(Path::new("/nonexistent/libarm64jit.so")), TranslatorFacts::default());
+        assert_eq!(mismatch_of(&TranslatorFacts::default()), None);
+        // the marker in .bss (no initial value): not known, not a mismatch
+        assert_eq!(mismatch_of(&facts_of(&[("x86sim_a64_key_scheme", None)])), None);
+    }
+
+    #[test]
+    fn behind_source_only_when_older() {
+        assert!(behind_of(Some(0x43), Some(0x46)).is_some_and(|m| m.contains("0x43") && m.contains("0x46")));
+        assert_eq!(behind_of(Some(0x46), Some(0x46)), None);
+        assert_eq!(behind_of(Some(0x47), Some(0x46)), None);
+        assert_eq!(behind_of(None, Some(0x46)), None);
+        assert_eq!(behind_of(Some(0x43), None), None);
     }
 
     #[test]

@@ -47,6 +47,14 @@
 #include <unordered_map>
 #include <thread>
 
+// What this library puts in a cache key (g_build and the chunk keys), for the tools that name images and chunks
+// without running it: tools/launcher key.rs reads this symbol's value from the installed library and compares it with
+// its own KEY_SCHEME (`x86sim-aot status`, `x86sim check`, the hub). 1: codegen, code-shaping flags, placement table;
+// 2: also the host CPU's features (host_feature_hash). Bump it with every change to what a key holds: a launcher that
+// keys images one way and a translator that looks them up another never match, and nothing else says so (a translator
+// installed before the host features went in left every phone without an image while the status said "current").
+extern "C" __attribute__((visibility("default"), used)) const unsigned long long x86sim_a64_key_scheme = 2;
+
 namespace a64 {
 
 namespace {
