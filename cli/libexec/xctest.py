@@ -110,6 +110,11 @@ Options:
                           for $X86SIM_TEST_START_SILENCE s (300) after its launch is ended at once
   --no-screen-recording   UI tests: no screen recording of each test (by default, as Xcode: a failed test keeps one,
                           attachments/<Class>.<test>/Screen_Recording.mp4)
+  --capture-on-failure DIR
+                          x86Sim's own (Xcode has none; nothing of it goes into the result bundle or results.json):
+                          keep the device's last 12 s of screen while the tests run, and for each failed XCTest test
+                          write DIR/<Class>.<test>/: screen.png, video.mp4, ax.txt (accessibility snapshot), app.log
+                          (crash report, os_log), state.json, test.log, summary.md, index.html; DIR/index.html lists them
   --coverage              collect code coverage, as xcodebuild -enableCodeCoverage YES: the test processes (and the
                           app a UI test drives) write LLVM profiles; merged into coverage/Coverage.profdata, reported
                           per product and file (coverage/report.txt, coverage.json, lcov.info; "coverage" in
@@ -1930,6 +1935,105 @@ def parent_death_term():
         pass
 
 
+class FailureCaptures:
+    """--capture-on-failure DIR (x86Sim's own, not Xcode's: written only there, never into the result bundle or
+    results.json): the device's frame keeper (core capture.rs) holds its last seconds of screen while the tests run;
+    each failed XCTest test gets a capture bundle in DIR/<Class>.<test>[-<device>][-N]/ (screen, those seconds as
+    video, the accessibility snapshot, the app's crash report and log, device and app state, the test's log so far),
+    taken one after another in a thread so the tests' output is read on; DIR/index.html and summary.md list them."""
+
+    def __init__(self, runner, d):
+        self.r, self.dir = runner, os.path.abspath(d)
+        os.makedirs(self.dir, exist_ok=True)
+        self.ax = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ax")
+        self.started_keeper = False
+        self.jobs, self.taken = [], []
+        self.lock = threading.Lock()
+        self.thread = None
+        self.app = None   # the app the target's tests drive (UI tests) or are hosted in, set by run_target()
+        if not os.path.exists(self.ax):
+            print("x86sim test: --capture-on-failure needs tools/launcher built (no %s)" % self.ax, file=sys.stderr)
+            self.ax = None
+            return
+        r = subprocess.run([self.ax, "--phone", runner.dev, "capture", "ring", "start", "--owner", str(os.getpid()),
+                            "--json"], capture_output=True, text=True, timeout=30)
+        try:
+            self.started_keeper = r.returncode == 0 and json.loads(r.stdout).get("started") is True
+        except ValueError:
+            pass
+        if r.returncode:
+            print("x86sim test: no video in failure captures: %s" % (r.stderr.strip() or r.stdout.strip()),
+                  file=sys.stderr)
+
+    def failed(self, t, log=None):
+        """A test failed: its bundle is taken in the capture thread (now, or after the ones before it)"""
+        if not self.ax:
+            return
+        label = "-[%s %s]" % (t["class"], t["name"])
+        note = "\n".join("%s:%s: %s" % (f.get("file") or "<unknown>", f.get("line") or 0, f.get("message") or "")
+                         for f in t.get("failures") or []) or "failed"
+        snap_log = None
+        if log and os.path.exists(log):   # the test's output so far (the file grows on)
+            snap_log = os.path.join(self.dir, ".log-%d-%s.log" % (len(self.taken) + len(self.jobs), os.getpid()))
+            try:
+                shutil.copyfile(log, snap_log)
+            except OSError:
+                snap_log = None
+        with self.lock:
+            self.jobs.append((t["class"].split(".")[-1], t["name"], label, note, self.app, snap_log))
+            if not self.thread or not self.thread.is_alive():
+                self.thread = threading.Thread(target=self.work, daemon=True)
+                self.thread.start()
+
+    def work(self):
+        while True:
+            with self.lock:
+                if not self.jobs:
+                    return
+                cls, name, label, note, app, log = self.jobs.pop(0)
+            base = re.sub(r"[^A-Za-z0-9._-]+", "_", "%s.%s" % (cls, name))
+            d = os.path.join(self.dir, base)
+            for k in range(1, 100):   # (a name taken: by another device's capture of it, or a repetition)
+                try:
+                    os.mkdir(d)
+                    break
+                except FileExistsError:
+                    d = os.path.join(self.dir, "%s-%s%s" % (base, re.sub(r"[^A-Za-z0-9._-]+", "_", self.r.phone),
+                                                            "-%d" % k if k > 1 else ""))
+            cmd = [self.ax, "--phone", self.r.dev, "capture", "--out", d, "--label", label, "--note", note]
+            if app:
+                cmd += ["--app", app]
+            if log:
+                cmd += ["--attach", log]
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                ok = r.returncode == 0
+                if log and os.path.exists(os.path.join(d, os.path.basename(log))):
+                    os.replace(os.path.join(d, os.path.basename(log)), os.path.join(d, "test.log"))
+            except subprocess.TimeoutExpired:
+                ok, r = False, None
+            if log:
+                try:
+                    os.unlink(log)
+                except OSError:
+                    pass
+            if not ok:
+                print("x86sim test: capture of %s failed: %s" % (label, r.stderr.strip()[-300:] if r else "timed out"),
+                      file=sys.stderr)
+            self.taken.append(d)
+
+    def finish(self):
+        """Waits for the captures still being taken (bounded), writes the index, stops the keeper it started"""
+        if self.thread:
+            self.thread.join(timeout=60 + 60 * len(self.jobs))
+        if self.ax and self.taken:
+            subprocess.run([self.ax, "capture", "index", self.dir], capture_output=True, timeout=30)
+            print("x86sim test: %d failure capture%s: %s" % (len(self.taken), "" if len(self.taken) == 1 else "s",
+                                                             os.path.join(self.dir, "index.html")), file=sys.stderr)
+        if self.started_keeper:
+            subprocess.run([self.ax, "--phone", self.r.dev, "capture", "ring", "stop"], capture_output=True, timeout=15)
+
+
 class Recorder:
     """UI tests' screen recordings, as Xcode makes them (the .xctestrun's PreferredScreenCaptureFormat screenRecording,
     Xcode's default for UI tests): the device's screen while each test case runs (x86sim io recordVideo, the
@@ -3282,6 +3386,17 @@ class Runner:
                 and not self.a["no_recording"] and shutil.which("ffmpeg"):
             rec = Recorder(self.dev, os.path.join(self.work, "rec-" + stem))
             parser.on_start, parser.on_end = rec.start, rec.stop
+        caps = getattr(self, "captures", None)
+        if caps:   # --capture-on-failure: a bundle per failed test (FailureCaptures), after the recording's stop
+            caps.app = None
+            prev_end = parser.on_end
+
+            def on_end(t, prev=prev_end):
+                if prev:
+                    prev(t)
+                if t["result"] == "failed":
+                    caps.failed(t, outf)
+            parser.on_end = on_end
         log = os.path.join(self.out, stem + ".log")
         res["log"] = log
         # issue #50: libsimshim (simshim_xct.c) writes every XCTest attachment of the test process here
@@ -3353,6 +3468,8 @@ class Runner:
                     tapp = self.local(t["UITargetAppPath"])
                     tbid, tpath = self.install(tapp)
                 bid, host = self.install(host_local)
+                if caps:   # (the app a failure's capture takes the log and state of)
+                    caps.app = tbid if kind == "ui" else bid
                 res["process"] = os.path.basename(app_executable(host_local))
                 res["runnable"] = host_local
                 main_exe = "/%s/%s" % (os.path.basename(host_local.rstrip("/")), os.path.basename(app_executable(host_local)))
@@ -3979,7 +4096,12 @@ class Runner:
             s = summary(self, [], t0)
             s["start_error"] = s["error"] = err
             return s
-        results = [r for r in (self.run_repeated(t) for t in targets) if r]
+        self.captures = FailureCaptures(self, self.a["capture_dir"]) if self.a.get("capture_dir") else None
+        try:
+            results = [r for r in (self.run_repeated(t) for t in targets) if r]
+        finally:
+            if self.captures:
+                self.captures.finish()
         cov = coverage(self.profraw, self.root, os.path.join(self.out, "coverage"), self.say,
                        report_products(self.a.get("xctestrun"))) if self.a["coverage"] else None
         try:
@@ -4559,7 +4681,7 @@ def parse(argv):
          "multi_child": False, "serial_destinations": False, "max_destinations": None, "parallel": None,
          "parallel_workers": None, "clones_only": False, "collect_diagnostics": "on-failure", "enumerate": False, "enum_style": "hierarchical", "enum_format": "text",
          "enum_output": "-", "test_language": None, "test_region": None, "record_baselines": False, "baselines_project": None,
-         "console_device": None, "worker_child": False}
+         "console_device": None, "worker_child": False, "capture_dir": None}
     it = iter(argv)
     for x in it:
         k, _, v = x.partition("=") if x.startswith("--") else (x, "", "")
@@ -4673,6 +4795,8 @@ def parse(argv):
             a["verbose"] = True
         elif k == "--coverage":
             a["coverage"] = True
+        elif k == "--capture-on-failure":
+            a["capture_dir"] = val()
         elif k == "--no-screen-recording":
             a["no_recording"] = True
         elif k == "--quiet":
