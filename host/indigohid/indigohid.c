@@ -66,9 +66,20 @@ static pthread_mutex_t cmd_mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t port_mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t port_cv = PTHREAD_COND_INITIALIZER;
 static mach_port_t hid_port = MACH_PORT_NULL;
+// x86Sim: touches wait for a new SimulatorHID to know its touchscreens. SimulatorHID files a digitizer (target 0x32,
+// a display's 0x40000000 | id) only once backboardd's display is up, ~2 s after it registers here (more under load),
+// and an event for a target it does not know yet is an uncaught NSInternalInconsistencyException ("Encountered HID
+// event with unexpected target 50 not in known targets"): backboardd aborts. Touch clients still sending while
+// backboardd restarted (a crash, the OOM killer) aborted every new backboardd that way, until launchd gave up and the
+// phone was left with no input. So a touch is dropped while no SimulatorHID is registered and for touch_settle_ms
+// after a registration (SIMHID_TOUCH_SETTLE_MS, default 5000); keys and buttons go through (their targets are there).
+static unsigned reg_gen;            // registrations so far (port_mu)
+static uint64_t touch_ok_ns;        // touches go out from then on (port_mu)
+static uint64_t touch_settle_ns = 5000000000ull;
 
 // SimDeviceLegacyHIDClient's send: COPY_SEND to SimulatorHID's port, no reply port, id 0, msgh_size from the payloads.
 // A backboardd restarting registers again; until then a message waits up to 10 s for the new port.
+static int send_to(mach_port_t p, uint8_t* m);
 static int send_msg(uint8_t* m) {
 	if (!m) return -1;
 	pthread_mutex_lock(&port_mu);
@@ -79,6 +90,12 @@ static int send_msg(uint8_t* m) {
 	mach_port_t p = hid_port;
 	pthread_mutex_unlock(&port_mu);
 	if (p == MACH_PORT_NULL) { free(m); slog("no SimulatorHID registered: message dropped"); return -1; }
+	return send_to(p, m);
+}
+
+// one message to SimulatorHID's port `p`
+static int send_to(mach_port_t p, uint8_t* m) {
+	if (!m) return -1;
 	mach_msg_header_t* h = (mach_msg_header_t*)m;
 	h->msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0);
 	h->msgh_size = ind_size(m);
@@ -153,13 +170,13 @@ static void read_displays(void) {
 	CFRelease(caps);
 }
 
-static void create_digitizers(void) {
+static void create_digitizers(mach_port_t p) {
 	// an Apple TV has no touchscreen: Apple's host creates none there (checked in Xcode 27.2's tvOS simulator; its
 	// watchOS and visionOS simulators get the main display's, an iPhone's also a second, external one)
 	if (platform == P_TV) return;
 	for (int i = 0; i < nscreens; i++) {
 		struct screen* s = &screens[i];
-		send_msg(ind_create_digitizer(0x40000000u | s->id, s->builtin, s->uid));
+		send_to(p, ind_create_digitizer(0x40000000u | s->id, s->builtin, s->uid));
 		slog("touchscreen of display %u (%s): target 0x%x%s", s->id, s->uid, s->target, s->builtin ? ", built in" : "");
 	}
 }
@@ -206,19 +223,21 @@ static void* reg_thread(void* arg) {
 			mach_msg_destroy(&msg.h);
 			continue;
 		}
+		mach_port_t np = msg.h.msgh_remote_port;
+		slog("SimulatorHID registered (port 0x%x)", np);
+		// its digitizers first, on its own port, before any client's message can reach it (touches from before are
+		// dropped, see touch_gate; the touch state is reset by the next touch, which sees the new reg_gen). Not under
+		// cmd_mu: a client may hold it while it waits for this port.
+		create_digitizers(np);
 		pthread_mutex_lock(&port_mu);
 		if (hid_port != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), hid_port);
-		hid_port = msg.h.msgh_remote_port;
+		hid_port = np;
 		mach_port_deallocate(mach_task_self(), stash_take());
 		stash_put(hid_port);
+		reg_gen++;
+		touch_ok_ns = now_ns() + touch_settle_ns;
 		pthread_cond_broadcast(&port_cv);
 		pthread_mutex_unlock(&port_mu);
-		slog("SimulatorHID registered (port 0x%x)", hid_port);
-		// a new SimulatorHID knows no touch yet (and has no digitizer)
-		pthread_mutex_lock(&cmd_mu);
-		for (int i = 0; i < nscreens; i++) { memset(&screens[i].st, 0, sizeof screens[i].st); screens[i].touching = screens[i].touching2 = 0; }
-		create_digitizers();
-		pthread_mutex_unlock(&cmd_mu);
 	}
 	return NULL;
 }
@@ -262,9 +281,33 @@ static void pause_ms(int ms) {
 
 static uint64_t touch_up_ns;   // the last lift (focus guard for keys)
 
+// May a touch go out now (see touch_ok_ns)? A new registration also resets every screen's touch state: the new
+// SimulatorHID knows no touch. Called under cmd_mu.
+static int touch_gate(void) {
+	static unsigned seen_gen;
+	static uint64_t last_note;
+	pthread_mutex_lock(&port_mu);
+	unsigned gen = reg_gen;
+	uint64_t ok = touch_ok_ns;
+	int up = hid_port != MACH_PORT_NULL;
+	pthread_mutex_unlock(&port_mu);
+	if (gen != seen_gen) {
+		for (int i = 0; i < nscreens; i++) { memset(&screens[i].st, 0, sizeof screens[i].st); screens[i].touching = screens[i].touching2 = 0; }
+		seen_gen = gen;
+	}
+	uint64_t t = now_ns();
+	if (up && t >= ok) return 1;
+	if (t - last_note > 2000000000ull) {
+		last_note = t;
+		slog(up ? "touch dropped: SimulatorHID registered %.1f s ago, its touchscreens may not be there yet" : "touch dropped: no SimulatorHID registered",
+			up ? (double)(t + touch_settle_ns - ok) / 1e9 : 0.0);
+	}
+	return 0;
+}
+
 static void send_touch(struct screen* s, const char* phase, double x, double y, int edge) {
 	unsigned type = !strcmp(phase, "down") ? IND_NS_LDOWN : !strcmp(phase, "up") ? IND_NS_LUP : !strcmp(phase, "move") ? IND_NS_LDRAGGED : 0;
-	if (!type) return;
+	if (!type || !touch_gate()) return;
 	if (type == IND_NS_LDRAGGED && !s->touching) return;
 	if (type == IND_NS_LDOWN && (s->touching || s->touching2)) {
 		double p[2] = { x, y };
@@ -285,7 +328,7 @@ static void send_touch(struct screen* s, const char* phase, double x, double y, 
 
 static void send_touch2(struct screen* s, const char* phase, double x1, double y1, double x2, double y2) {
 	unsigned type = !strcmp(phase, "down") ? IND_NS_LDOWN : !strcmp(phase, "up") ? IND_NS_LUP : !strcmp(phase, "move") ? IND_NS_LDRAGGED : 0;
-	if (!type) return;
+	if (!type || !touch_gate()) return;
 	if (type == IND_NS_LDRAGGED && !s->touching2) return;
 	if (type == IND_NS_LUP && !s->touching2) return;
 	if (type == IND_NS_LDOWN && (s->touching || s->touching2)) {
@@ -727,6 +770,7 @@ static void handle_line(char* line, Client* cl) {
 	// a touch of the viewer's own ends a wheel's finger first
 	if (wh.mode == WM_FINGER && (!strncmp(line, "touch ", 6) || !strncmp(line, "touch2 ", 7))) wheel_lift();
 	if (!strncmp(line, "touch", 5) || !strncmp(line, "key ", 4) || !strncmp(line, "button ", 7)) note_input();
+	if (platform == P_XR && !strncmp(line, "touch ", 6) && !touch_gate()) return;
 	if (platform == P_XR && !strncmp(line, "touch ", 6)) {
 		// visionOS: a touch is look and pinch (down looks at the point and pinches, moves drag the pinching hand by the
 		// touch's travel, up lets go)
@@ -925,7 +969,7 @@ static void* client_thread(void* arg) {
 				// readiness probe (the boot watch, phones_list, the pool): answered at once, outside cmd_mu, with
 				// whether SimulatorHID has registered its port (no port: every touch waits, then is dropped)
 				pthread_mutex_lock(&port_mu);
-				int hid = hid_port != MACH_PORT_NULL;
+				int hid = hid_port != MACH_PORT_NULL && now_ns() >= touch_ok_ns;   // and past the touch settle
 				pthread_mutex_unlock(&port_mu);
 				char reply[32];
 				int len = snprintf(reply, sizeof reply, "pong hid=%d\n", hid);
@@ -1009,6 +1053,10 @@ int main(void) {
 		if (ew && eh && atof(ew) > 0 && atof(eh) > 0) xr_fov[1] = atof(eh) / atof(ew);
 	}
 	read_displays();
+	{
+		const char* e = getenv("SIMHID_TOUCH_SETTLE_MS");
+		if (e && *e) touch_settle_ns = (uint64_t)atoll(e) * 1000000ull;
+	}
 	mach_port_t rp;
 	kern_return_t kr = bootstrap_check_in(bootstrap_port, "IndigoHIDRegistrationPort", &rp);
 	if (kr) { slog("check in IndigoHIDRegistrationPort: 0x%x", kr); return 1; }
