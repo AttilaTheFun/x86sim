@@ -9,7 +9,7 @@
 //! the input streams' source while it arrives), 5 microphone off. A slow tap loses data, never slows a stream.
 //! <state>/simaudio-out/<Linux pid> marks a process with an output stream open (jetsam keeps audio apps that play).
 //! env: X86SIM_AUDIO_VOLUME (0..1, 0.5), X86SIM_AUDIO_PLAYER (pw-cat | pacat)
-use super::hms;
+use super::{hms, wait_timeout};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -272,15 +272,7 @@ struct Service {
 
 /// a player that stopped while its stream still ran (once a connection): its exit status, if it ends within 1 s
 fn ended(n: u64, p: &mut Child, what: &str) {
-    let t0 = Instant::now();
-    let mut st = None;
-    while t0.elapsed() < Duration::from_secs(1) {
-        if let Ok(Some(s)) = p.try_wait() {
-            st = Some(s);
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    let st = wait_timeout(p, Duration::from_secs(1));
     log!("conn {n}: {what} stopped ({}); the stream goes on without it", st.map_or("still running".into(), |s| s.to_string()));
 }
 
@@ -547,7 +539,11 @@ pub fn run(path: &Path) -> std::io::Result<()> {
             }
         });
     }
-    log!("listening on {} tap {} playback {playback} player {player:?} volume {volume} mic {mic}", path.display(), tap_path.display());
+    log!("listening on {} tap {} playback {playback} player {} volume {volume} mic {mic}", path.display(), tap_path.display(), match player {
+        Some(Player::PwCat) => "pw-cat",
+        Some(Player::Pacat) => "pacat",
+        None => "none",
+    });
     let mut n = 0u64;
     for c in s.incoming() {
         let Ok(c) = c else { continue };

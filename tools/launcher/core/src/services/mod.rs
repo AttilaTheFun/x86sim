@@ -7,7 +7,8 @@ pub mod mdns;
 pub mod prefetch;
 pub mod simaudio;
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::process::{Child, ExitStatus};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// seconds since the epoch
 pub fn now() -> f64 {
@@ -26,4 +27,16 @@ pub fn hms() -> String {
 /// `p` with its links resolved; a path that does not exist as given
 pub fn realpath(p: &str) -> String {
     std::fs::canonicalize(p).map_or_else(|_| p.to_string(), |r| r.to_string_lossy().into_owned())
+}
+
+/// the child's exit status if it ends within `d`
+pub fn wait_timeout(c: &mut Child, d: Duration) -> Option<ExitStatus> {
+    let t0 = Instant::now();
+    loop {
+        match c.try_wait() {
+            Ok(Some(s)) => return Some(s),
+            Ok(None) if t0.elapsed() < d => std::thread::sleep(Duration::from_millis(10)),
+            _ => return None,
+        }
+    }
 }

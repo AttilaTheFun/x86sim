@@ -67,17 +67,13 @@ pub struct Relay {
     master_pid: AtomicI32,
 }
 
-fn mkdtemp(prefix: &str) -> std::io::Result<PathBuf> {
-    let base = std::env::var_os("TMPDIR").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
-    let tmpl = std::ffi::CString::new(format!("{}/{prefix}XXXXXX", base.display())).map_err(std::io::Error::other)?;
-    let mut b = tmpl.into_bytes_with_nul();
-    // SAFETY: b is a NUL-terminated template mkdtemp rewrites in place
-    let r = unsafe { libc::mkdtemp(b.as_mut_ptr() as *mut libc::c_char) };
-    if r.is_null() {
-        return Err(std::io::Error::last_os_error());
-    }
-    b.pop();
-    Ok(PathBuf::from(String::from_utf8_lossy(&b).into_owned()))
+/// a new private directory for the ssh control socket
+fn ctl_dir() -> std::io::Result<PathBuf> {
+    use std::os::unix::fs::DirBuilderExt;
+    let d = std::env::temp_dir().join(format!("x86sim-fmrelay.{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::DirBuilder::new().mode(0o700).create(&d)?;
+    Ok(d)
 }
 
 fn alive(c: &mut Child) -> bool {
@@ -86,7 +82,7 @@ fn alive(c: &mut Child) -> bool {
 
 impl Relay {
     pub fn new(sock: PathBuf, mac: String, src: PathBuf) -> std::io::Result<Relay> {
-        let ctl = mkdtemp("x86sim-fmrelay.")?.join("ssh");
+        let ctl = ctl_dir()?.join("ssh");
         let tag = tag_of(&src)?;
         Ok(Relay { sock, mac, src, ctl, tag, st: Mutex::new(State { master: None, remote: None, failed: None }), master_pid: AtomicI32::new(0) })
     }
@@ -234,15 +230,7 @@ impl Relay {
         let _ = c.shutdown(std::net::Shutdown::Both);
         drop(c);
         let _ = up.map(|t| t.join());
-        let t0 = Instant::now();
-        let mut st = None;
-        while t0.elapsed() < Duration::from_secs(5) {
-            if let Ok(Some(s)) = p.try_wait() {
-                st = Some(s);
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        let st = super::wait_timeout(&mut p, Duration::from_secs(5));
         if st.is_none() {
             let _ = p.kill();
             let _ = p.wait();
