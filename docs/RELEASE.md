@@ -150,7 +150,7 @@ it stays in the sidebar afterwards. The same steps from a terminal: `x86sim.AppI
 1. **This computer**: CPU (x86-64 with SSE4.1/POPCNT/CX16), kernel (overlayfs; 6.11+ noted), memory (16 GB
    recommended, 8 minimum), disk (45 GB free for a download, 10 GB with a runtime), Vulkan (loader, a driver JSON,
    a GPU node; else a warning: software rendering), GPU buffers on AMD (`/dev/udmabuf` readable and writable; else a
-   warning: buffers are copied), programs (python3, curl, openssl, setsid, ip, ipsw, 7z), shared libraries,
+   warning: buffers are copied), programs (curl, openssl, setsid, ip, ipsw, 7z), shared libraries,
    resource limits (a systemd user manager; else a warning: phones run uncapped).
 2. **Darling**: ready (userns) or Install/Update (system, one password).
 3. **Get iOS**: Download iOS 27.2 (the existing fetch with progress, Cancel, Resume — curl `-C -`, tested), or
