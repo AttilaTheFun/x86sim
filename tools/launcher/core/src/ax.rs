@@ -248,8 +248,8 @@ impl Snapshot {
     }
 
     /// The JSON for agents that pay per byte: the most common `app`, `pid`, `window` and `layer` move to the top level and
-    /// only elements with another one keep theirs, and each element loses `oid` (refs stand for it). `compact: true`
-    /// marks it; `schema` and `rev` are unchanged.
+    /// only elements with another one keep theirs; each element loses `oid`, `key` and `more` (refs stand for the first
+    /// two) and its frame is in whole points. `compact: true` marks it; `schema` and `rev` are unchanged.
     pub fn compact(&self) -> Result<Value> {
         let mut v = serde_json::to_value(self)?;
         let els = v["elements"].as_array_mut().map(std::mem::take).unwrap_or_default();
@@ -270,7 +270,14 @@ impl Snapshot {
                 v[k] = x;
             }
         }
-        els.iter_mut().for_each(|e| drop(e.remove("oid")));
+        for e in &mut els {
+            for k in ["oid", "key", "more"] {
+                e.remove(k);
+            }
+            if let Some(f) = e.get_mut("frame").and_then(Value::as_array_mut) {
+                f.iter_mut().for_each(|x| *x = json!(x.as_f64().unwrap_or(0.0).round() as i64));
+            }
+        }
         v["elements"] = Value::Array(els.into_iter().map(Value::Object).collect());
         v["compact"] = Value::Bool(true);
         Ok(v)
@@ -2613,6 +2620,7 @@ mod tests {
         assert!(e.get("app").is_none() && e.get("pid").is_none() && e.get("oid").is_none() && e.get("layer").is_none());
         assert_eq!(v["layer"], "app");
         assert_eq!(e["label"], "Go");
+        assert_eq!(v["elements"][1]["frame"], json!([0, 150, 100, 40]));
         // two apps: the more common one goes to the top, the other stays on its element
         let two = Snapshot { elements: vec![el("e1", 1, "1", "button", "Go", 100.0), el("e2", 1, "2", "text", "Hi", 150.0), clock], ..Default::default() };
         let v = two.compact().unwrap();

@@ -29,8 +29,8 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
   caller can ask "did my tap change the screen" by comparing two short strings.
 - **Compact JSON.** `snapshot --compact` (MCP: `compact=true`) is the JSON on one line, smaller: the most common `app`,
   `pid`, `window` and `layer` appear once at the top and only elements with another one keep theirs (an element's app
-  is its own `app`, else the top-level one; the same for the others), elements drop `oid` (refs stand for it), and
-  `"compact": true` marks it. `schema` and `rev` are the same as in the full JSON.
+  is its own `app`, else the top-level one; the same for the others), elements drop `oid`, `key` and `more` (refs stand
+  for the first two), frames are in whole points, and `"compact": true` marks it. `schema` and `rev` are the same as in the full JSON.
 - **Actions answer with the result.** `tap`, `long_press`, `type`, `key`, `scroll`, `scroll_to`, `swipe`,
   `press`, `open_url`, `app_launch` and `app_terminate` wait until the screen has settled (no new frames and no
   transition still running) and answer with the next snapshot, or only the changes (`after: "diff"`), or nothing
