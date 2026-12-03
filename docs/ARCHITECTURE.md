@@ -460,8 +460,8 @@ installApplication:consumeSource:options:completion:]` -> installcoordinationd -
 SpringBoard (icon). The device type's capabilities (`cli/lib/devicetype-<model>.json`) are written as
 `<device>/capabilities.plist` and given to MobileGestalt with `SIMULATOR_CAPABILITIES`.
 
-simctl's developer commands (`cli/libexec/simctl.py`: `x86sim launch|terminate|get_app_container|listapps|push|
-location|addmedia|log stream|io|pidof`) go to the same job as one-line JSON requests (`req <id> <json>`, answered by a
+simctl's developer commands (`x86sim-ctl simctl`, `tools/launcher/core/src/simctl.rs`: `x86sim launch|terminate|
+get_app_container|listapps|push|location|addmedia|log stream|io|pidof|spawn|appinfo|install_app_data`) go to the same job as one-line JSON requests (`req <id> <json>`, answered by a
 `result <id> <json>` log line). The job does what CoreSimulatorBridge does inside a Mac's device, with the Bridge's
 entitlements: FrontBoard's debug options (`__DebugOptions`: arguments, environment, stdout/stderr paths for
 `--console`, wait-for-debugger), `FBSSystemService` termination, `LSApplicationProxy` containers,
@@ -502,4 +502,4 @@ commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`
 | host files | FileProvider | XPC `com.apple.FileProvider.sim2host` | fpsim2host |
 | install app | x86sim install (appinstall.sh copies the .app into `data/tmp/x86sim-install`) | `<device>/data/tmp/x86sim-openurl` | openurl job -> InstallCoordination -> installd |
 | open URL/app | x86sim openurl/app | `<device>/data/tmp/x86sim-openurl` | openurl job -> FrontBoard |
-| simctl commands | x86sim launch/push/... (simctl.py) | `req <id> <json>` in `<device>/data/tmp/x86sim-openurl`, `result` lines in its log | openurl job -> FrontBoard, UserNotifications, Photos, CoreLocation, LaunchServices |
+| simctl commands | x86sim launch/push/... (x86sim-ctl simctl) | `req <id> <json>` in `<device>/data/tmp/x86sim-openurl`, `result` lines in its log | openurl job -> FrontBoard, UserNotifications, Photos, CoreLocation, LaunchServices |

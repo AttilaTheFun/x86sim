@@ -206,8 +206,9 @@ def resolve(target, launch=False, wait=False):
     exe = os.path.join(simctl.dview_to_linux(app["Path"]), app["CFBundleExecutable"])
     if launch:
         # the stub parks the main thread before dyld_sim runs (X86SIM_A64_DEBUG=wait) until the debugger continues
-        r = subprocess.run([sys.executable, os.path.join(HERE, "simctl.py"), "launch", "--terminate-running-process",
-                            "--env", "X86SIM_A64_DEBUG=wait", target], capture_output=True, text=True)
+        ctl = os.path.join(x86config.ROOT, "tools/launcher/target/release/x86sim-ctl")
+        r = subprocess.run([ctl, "simctl", "launch", "--terminate-running-process", "--env", "X86SIM_A64_DEBUG=wait", target],
+                           capture_output=True, text=True)
         gpid = None
         for l in r.stdout.splitlines():
             if l.startswith(target + ":"):
