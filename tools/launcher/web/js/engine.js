@@ -112,6 +112,8 @@ class Engine {
   emit(name, ...a) { if (this.alive && this.o[name]) return this.o[name](...a); }
   // the screen's state: the page draws the overlay and says it (o.onScreen); without onScreen, the overlay's text here
   setScreen(s) {
+    // a frame of a phone that is off (a ring keeps its last one) is a picture under "Off", not a live screen
+    if (s === "live" && this.lastState && !this.lastState.running) return;
     if (s === this.screen) return;
     this.screen = s;
     if (this.o.onScreen) { this.emit("onScreen", s); return; }
@@ -413,7 +415,12 @@ class Engine {
       if (this.duo) this.duo.state(m);
       if (m.hinge != null) for (const f of this.hingeSyncs) f(Number(m.hinge), m.orientation);
       if (!m.running) { this.setScreen("off"); this.releaseAll(); }
-      else if (this.screen !== "live") this.setScreen("connecting");
+      else if (this.screen !== "live") {
+        // back on: the newest frame may be one already drawn while off, so ask for it again
+        this.setScreen("connecting");
+        this.send({ t: "key-frame" });
+        if (this.duo) this.send({ t: "key-frame", s: "outer" });
+      }
       this.emit("onState", m);
     } else if (m.t === "expired") {
       this.setScreen("expired");

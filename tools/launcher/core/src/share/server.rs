@@ -1352,7 +1352,14 @@ fn session(srv: &Arc<Server>, s: TcpStream, inst: Instance, g: Grant, q: &HashMa
         let _ = w.lock().unwrap().shutdown(std::net::Shutdown::Both);
     });
     let control = g.role == Role::Control;
-    let state = |inst: &Instance| json!({"t": "state", "orientation": inst.orientation(), "hinge": inst.hinge(), "inner_active": inst.inner_active(), "running": crate::ring::Ring::new(&inst.ring).seq() != 0});
+    // running: the phone's launchd_sim is up and its ring holds a frame of this boot. A ring outlives its phone (a phone
+    // that stopped, crashed or is rebooting leaves its last frame there), so frames alone said "running" for an off phone.
+    let running = |inst: &Instance| {
+        let Some(boot) = srv.devices.statuses().into_iter().find(|s| s.id == inst.id).filter(|s| s.phase != instance::Phase::Off).and_then(|s| s.boot_time) else { return false };
+        let fresh = |r: &std::path::Path| crate::ring::Ring::new(r).slots().iter().any(|s| s.1 as f64 / 1e9 >= boot - 2.0);
+        fresh(&inst.ring) || inst.inner.as_ref().is_some_and(|d| fresh(&d.ring))
+    };
+    let state = |inst: &Instance| json!({"t": "state", "orientation": inst.orientation(), "hinge": inst.hinge(), "inner_active": inst.inner_active(), "running": running(inst)});
     let _ = tx.send(Out::Text(
         json!({"t": "hello", "role": g.role, "phone": inst.id, "name": inst.name, "model": inst.model, "platform": inst.platform, "corner": inst.corner, "two_screens": inst.inner.is_some(),
                "codec": if codec == Codec::H264 { "h264" } else { "jpeg" }, "expires": g.expires, "audio": true, "build": web_build(), "poses": hid::HINGE_POSES.iter().map(|p| json!({"key": p.key, "label": p.label, "angle": p.angle, "orientation": p.orientation})).collect::<Vec<_>>()})
