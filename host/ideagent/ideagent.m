@@ -252,6 +252,17 @@ static void drive_queue(id runner, id config);
 		long pid = host_request(@"launch", req);
 		answer = pid > 0 ? @(pid) : nil;
 	}
+	// XCUIApplication.open(_:) on the app under test (XCUIApplicationImpl, through the IDE as a launch is): the IDE
+	// launches the app with these arguments and environment (a running copy ended first, as Xcode does), then opens the
+	// URL in it; the answer is the launch's token (the pid), as for a launch. Unanswered, XCUIAutomation fails the test
+	// ("Failed to launch ... via Xcode: No failure details provided")
+	if (sel == NSSelectorFromString(@"_XCT_openURL:processPath:bundleID:arguments:environmentVariables:")) {
+		NSURL *u = [objs[0] isKindOfClass:[NSURL class]] ? objs[0] : nil;
+		NSDictionary *req = @{@"url": u.absoluteString ?: [objs[0] description], @"path": objs[1], @"bundleID": objs[2],
+		                      @"arguments": jsonable(objs[3], 0), @"environment": jsonable(objs[4], 0)};
+		long pid = host_request(@"openurl", req);
+		answer = pid > 0 ? @(pid) : nil;
+	}
 	if (sel == NSSelectorFromString(@"_XCT_getProgressForLaunch:"))
 		answer = @1.0f;
 	if (sel == NSSelectorFromString(@"_XCT_terminateProcess:"))

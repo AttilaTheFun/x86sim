@@ -316,6 +316,14 @@ static NSDictionary* bridgeLaunch(NSDictionary* q) {
 	// its scene created inactive and never shown (PineBoard: "[Create Inactive]", running-active-NotVisible), so the
 	// app under test coming forward never snapshots it (tvOS's snapshot of a foreground scene fails, logged by the app)
 	if ([q[@"suspended"] boolValue]) o[@"activate_suspended"] = @YES;
+	// x86Sim: a URL the app is launched with (FrontBoard's PayloadURL, the Bridge's payload_url: an NSURL), as Xcode
+	// launches the app for XCUIApplication.open(_:) (x86sim test's IDE session). Opened after a launch instead
+	// (open_url), tvOS asks first ("Open in ...?") and the app gets nothing until someone answers
+	if ([q[@"url"] isKindOfClass:NSString.class]) {
+		NSURL* u = [NSURL URLWithString:q[@"url"]];
+		if (!u) return @{ @"ok": @NO, @"error": [NSString stringWithFormat:@"not a URL: %@", q[@"url"]] };
+		o[@"payload_url"] = u;
+	}
 #if TARGET_OS_VISION
 	// (visionOS: the Bridge's own terminate of the running copy blocks it as its terminate_app does, above: every
 	// request after it went unanswered, first of all the launch, x86sim test's hosted test apps among them; the
