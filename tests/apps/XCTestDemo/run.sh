@@ -28,6 +28,13 @@ if [ "$build" = 1 ] && [ "$linux" = 1 ]; then
 elif [ "$build" = 1 ]; then
 	X86SIM_PLATFORM=$plat "$(dirname "$0")/build.sh" "$P" || exit 1
 fi
+# --no-build: products older than the sources lack their new tests (reported "missing" below)
+if [ "$build" = 0 ]; then
+	run=$(ls "$P"/*.xctestrun 2>/dev/null | head -1)
+	[ -z "$run" ] && { echo "run.sh: no products in $P: run without --no-build" >&2; exit 1; }
+	newer=$(find "$(dirname "$0")" -path "$(dirname "$0")/spm*" -prune -o -type f -newer "$run" -print | grep -Ev '/(run|build).sh$' | head -3)
+	[ -n "$newer" ] && echo "run.sh: $P is older than the sources (${newer//$'\n'/, }): rebuild without --no-build" >&2
+fi
 OUT=$X86SIM_SCRATCH/xctest/XCTestDemo-$(date +%Y%m%d-%H%M%S)
 skip=(); [ "$ui" = 0 ] && skip=(--skip-testing XCTestDemoUITests)
 "$X86SIM_ROOT/cli/x86sim" test "$phone" --xctestrun "$(ls "$P"/*.xctestrun | head -1)" --out "$OUT" "${skip[@]}"
