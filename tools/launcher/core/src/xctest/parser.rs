@@ -71,7 +71,10 @@ impl Parser {
         self.tests.len() - 1
     }
 
-    fn issue(&mut self, k: usize, expected: bool, f: Issue) {
+    fn issue(&mut self, k: usize, expected: bool, mut f: Issue) {
+        if expected {
+            f.reason.get_or_insert(None); // (the console's expected failures: a reason, null until split_reasons)
+        }
         let v = if expected { &mut self.tests[k].expected_failures } else { &mut self.tests[k].failures };
         v.push(f);
         self.last_fail = Some((k, expected, v.len() - 1));
@@ -268,10 +271,10 @@ impl Parser {
     /// XCTest's console expected failures: "<message>Reason: (<reason>)" -> message, reason
     pub fn split_reasons(tests: &mut [Test]) {
         for t in tests.iter_mut().filter(|t| !t.swift_testing) {
-            for f in t.expected_failures.iter_mut().filter(|f| f.reason.is_none()) {
+            for f in t.expected_failures.iter_mut().filter(|f| f.reason().is_none()) {
                 if let Some(m) = R_XFAIL_REASON.captures(&f.message.clone()) {
                     f.message = m[1].into();
-                    f.reason = Some(m[2].into());
+                    f.reason = Some(Some(m[2].into()));
                 }
             }
         }
@@ -307,7 +310,7 @@ impl Parser {
                     t.xfail_hook = true; // (the hook's list replaces the console's: the same, in order)
                     t.expected_failures.clear();
                 }
-                let mut f = Issue { file: s("file").filter(|x| !x.is_empty()), line: e["line"].as_i64(), message: s("message").unwrap_or_default(), reason: s("reason"), ..Default::default() };
+                let mut f = Issue { file: s("file").filter(|x| !x.is_empty()), line: e["line"].as_i64(), message: s("message").unwrap_or_default(), reason: Some(s("reason")), ..Default::default() };
                 if f.file.is_none() {
                     let loc = throw_location(&frames, products, sym);
                     (f.file, f.line) = loc.map_or((None, None), |(a, b)| (Some(a), Some(b)));
@@ -488,15 +491,15 @@ fn hex_ids(ids: &Value) -> Option<String> {
     Some(v.iter().flat_map(|a| a["bytes"].as_array().cloned().unwrap_or_default()).map(|b| format!("{:02x}", b.as_u64().unwrap_or(0))).collect())
 }
 
-/// A test's display name, tags, bugs and comments
-fn traits(snap: &Value) -> (Traits, Vec<Bug>, Vec<String>) {
+/// A test's (or suite's) display name, tags, bugs and comments
+fn traits(snap: &Value) -> Traits {
     let mut tags: Vec<String> = snap["tags"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|x| x.trim_start_matches('.').to_string()).collect();
     tags.sort();
     tags.dedup();
     let sv = |v: &Value| (!v.is_null()).then(|| super::py_str(v));
     let bugs = snap["associatedBugs"].as_array().into_iter().flatten().filter(|b| b.is_object()).map(|b| Bug { id: sv(&b["id"]), url: sv(&b["url"]), title: sv(&b["title"]) }).collect();
     let comments = snap["comments"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|c| !c.is_empty()).map(String::from).collect();
-    (Traits { display: snap["displayName"].as_str().filter(|d| !d.is_empty()).map(String::from), tags }, bugs, comments)
+    Traits { display: Some(snap["displayName"].as_str().filter(|d| !d.is_empty()).map(String::from)), tags: Some(tags), bugs: Some(bugs), comments: Some(comments) }
 }
 
 /// Results from libsimswt's event lines: one per test function, identified as Xcode does (its suite path), class
@@ -524,7 +527,7 @@ pub fn swift_testing_results(lines: &[&str]) -> Option<Vec<Test>> {
         // test functions only (a suite's snapshot has no parameters): a suite's display name and tags are kept
         if comps.is_empty() || (snap.get("parameters").is_none() && !comps.last().unwrap().ends_with(')')) {
             if !comps.is_empty() && snap.as_object().is_some_and(|m| !m.is_empty()) {
-                suites.entry((module, comps)).or_insert_with(|| traits(snap).0);
+                suites.entry((module, comps)).or_insert_with(|| traits(snap));
             }
             continue;
         }
@@ -539,17 +542,17 @@ pub fn swift_testing_results(lines: &[&str]) -> Option<Vec<Test>> {
                 class: std::iter::once(module.clone()).chain(suite.iter().cloned()).collect::<Vec<_>>().join("."),
                 name: comps.last().unwrap().clone(),
                 identifier: comps.join("/"),
-                suite,
+                suite: Some(suite),
                 swift_testing: true,
                 result: "running".into(),
                 source: Some(serde_json::json!({"file": loc["filePath"], "line": loc["line"]})),
                 ..Default::default()
             };
-            let (tr, bugs, comments) = traits(snap);
-            t.display_name = tr.display;
-            t.tags = tr.tags;
-            t.bugs = bugs;
-            t.comments = comments;
+            let tr = traits(snap);
+            t.display_name = tr.display.flatten();
+            t.tags = tr.tags.unwrap_or_default();
+            t.bugs = tr.bugs.unwrap_or_default();
+            t.comments = tr.comments.unwrap_or_default();
             let mut args = HashMap::new();
             for c in snap["testCases"].as_array().into_iter().flatten() {
                 if let Some(h) = hex_ids(&c["id"]["argIDs"]) {
@@ -631,7 +634,7 @@ pub fn swift_testing_results(lines: &[&str]) -> Option<Vec<Test>> {
                 f.frames = d.get("frames").filter(|v| v.as_array().is_some_and(|a| !a.is_empty())).cloned();
                 let known = issue["isKnown"].as_bool() == Some(true);
                 if known {
-                    f.reason = d["known"].as_str().filter(|x| !x.is_empty()).map(String::from);
+                    f.reason = Some(d["known"].as_str().filter(|x| !x.is_empty()).map(String::from));
                     // withKnownIssue's comment
                 }
                 let c = case.as_ref().and_then(|h| st.cases.get_mut(h)).map(|c| &mut c.0);
@@ -683,8 +686,8 @@ pub fn swift_testing_results(lines: &[&str]) -> Option<Vec<Test>> {
             .map(|((module, comps), st)| {
                 let mut t = st.t;
                 // each suite of its path: its display name and tags (the result bundle's groups have them)
-                let tr: Vec<Traits> = (0..t.suite.len()).map(|i| suites.get(&(module.clone(), comps[..=i].to_vec())).cloned().unwrap_or_default()).collect();
-                if tr.iter().any(|x| x.display.is_some() || !x.tags.is_empty()) {
+                let tr: Vec<Traits> = (0..t.suite().len()).map(|i| suites.get(&(module.clone(), comps[..=i].to_vec())).cloned().unwrap_or_default()).collect();
+                if tr.iter().any(|x| x.display().is_some() || !x.tags().is_empty()) {
                     t.suite_traits = tr;
                 }
                 t.arguments = st.cases.into_values().map(|c| c.0).collect();
@@ -1137,7 +1140,7 @@ mod tests {
         );
         Parser::split_reasons(&mut p.tests);
         let x = &p.tests[0].expected_failures[0];
-        assert_eq!((p.tests[0].result.as_str(), x.message.as_str(), x.reason.as_deref(), x.line), ("expected_failure", "failed - inside the block", Some("block form"), Some(50)));
+        assert_eq!((p.tests[0].result.as_str(), x.message.as_str(), x.reason(), x.line), ("expected_failure", "failed - inside the block", Some("block form"), Some(50)));
         assert_eq!((p.tests[1].identifier.as_str(), p.tests[1].result.as_str()), ("SwiftTesting/thrown()", "expected_failure"));
     }
 
@@ -1214,7 +1217,7 @@ mod tests {
         let refs: Vec<&str> = ls.iter().map(String::as_str).collect();
         let got = swift_testing_results(&refs).unwrap();
         assert_eq!(got.iter().map(|t| t.identifier.as_str()).collect::<Vec<_>>(), vec!["First/same()", "Second/Inner/same()", "shared()", "Second/check()", "Second/off()", "positive(x:)"]);
-        assert_eq!((got[1].class.as_str(), got[1].suite.clone()), ("GammaTests.Second.Inner", vec!["Second".to_string(), "Inner".to_string()]));
+        assert_eq!((got[1].class.as_str(), got[1].suite().to_vec()), ("GammaTests.Second.Inner", vec!["Second".to_string(), "Inner".to_string()]));
         assert_eq!((got[2].class.as_str(), got[0].duration), ("GammaTests", Some(0.25)));
         assert_eq!(got[3].failures[0].message, "Expectation failed: Core.twice(1) == 3\nCore.twice(1) \u{2192} 2");
         assert_eq!((got[4].result.as_str(), got[4].skip_message.as_deref(), got[4].skip_line), ("skipped", Some("off on purpose"), Some(19)));

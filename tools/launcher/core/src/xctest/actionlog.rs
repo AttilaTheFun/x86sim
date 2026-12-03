@@ -67,7 +67,7 @@ pub fn run_views(t: &Target) -> Vec<Target> {
             process: r.process.clone().or(t.process.clone()),
             started: r.started,
             duration: r.duration.unwrap_or(0.0),
-            rewrites: r.rewrites.clone().unwrap_or_default(),
+            rewrites: r.rewrites.clone(),
             tests: r.tests.clone(),
             launch: r.launch.clone(),
             launches: r.launch.clone().into_iter().collect(),
@@ -371,7 +371,7 @@ pub fn swift_log_tree(text: &str, tests: &[Test], start: f64) -> Vec<LogNode> {
             let r = a.map(|a| a.result.as_str()).filter(|r| !r.is_empty()).unwrap_or(&t.result);
             let mut n = LogNode {
                 title: format!("Run test case {}", t.name),
-                suite: t.suite.last().cloned(),
+                suite: t.suite().last().cloned(),
                 test: Some(t.name.clone()),
                 start: a.and_then(|a| a.started).or(t.started).unwrap_or(start),
                 duration: a.map_or(t.duration, |a| a.duration).unwrap_or(0.0),
@@ -389,15 +389,15 @@ pub fn swift_log_tree(text: &str, tests: &[Test], start: f64) -> Vec<LogNode> {
                 };
                 n.messages.push(LogMsg { kind: "test skipped".into(), title, ..Default::default() });
             }
-            if t.suite.is_empty() {
+            if t.suite().is_empty() {
                 roots.push(Child::Case(n));
             } else {
-                let k = suite(&t.suite, &mut suites, &mut roots, start);
+                let k = suite(t.suite(), &mut suites, &mut roots, start);
                 suites[k].kids.push(Child::Case(n));
             }
         }
-        for k in 1..=t.suite.len() {
-            let x = suite(&t.suite[..k], &mut suites, &mut roots, start);
+        for k in 1..=t.suite().len() {
+            let x = suite(&t.suite()[..k], &mut suites, &mut roots, start);
             let c = &mut suites[x].node.counts;
             c[0] += 1;
             c[1] += (t.result == "skipped") as i64;
@@ -469,7 +469,7 @@ impl Writer<'_> {
         if t.relaunched && t.logs.len() > 1 {
             return Self::output_of_launches(t, false);
         }
-        Self::output_of(t.log.as_deref(), &t.rewrites)
+        Self::output_of(t.log.as_deref(), &t.rewrites())
     }
 
     pub fn output_of(log: Option<&str>, rw: &Env) -> String {
@@ -497,7 +497,7 @@ impl Writer<'_> {
     pub fn output_of_launches(t: &Target, console: bool) -> String {
         let mut parts: Vec<String> = vec![];
         for (k, log) in t.logs.iter().enumerate() {
-            let text = Self::output_of(Some(log), &t.rewrites);
+            let text = Self::output_of(Some(log), &t.rewrites());
             let mut ls: Vec<String> = lines_keep(&text).into_iter().map(String::from).collect();
             if k + 1 < t.logs.len() && !console && !ls.iter().any(|x| ALLOWANCE_LINE.is_match(x)) {
                 if let Some(last) = ls.iter().rposition(|x| CASE_STARTED.is_match(bare(x))) {
@@ -528,7 +528,7 @@ impl Writer<'_> {
                     pid: w.pid,
                     session_log: w.session_log.clone(),
                     process: w.process.clone().or(t.process.clone()),
-                    rewrites: w.rewrites.clone().unwrap_or_default(),
+                    rewrites: w.rewrites.clone(),
                     tests: w.tests.iter().filter_map(|k| t.tests.get(*k).cloned()).collect(),
                     duration: w.duration.unwrap_or(t.duration),
                     ..t.clone()
@@ -733,7 +733,7 @@ impl Writer<'_> {
                     let mut env = tgt.env.clone();
                     let mut largs = vec![];
                     if let Some(r) = ide.get(k) {
-                        env.extend(r.shown_env.clone());
+                        env.extend(r.shown_env.clone().unwrap_or_default());
                         largs = r.args.clone();
                     }
                     let mut details = if env.is_empty() { String::new() } else { format!("Environment variables:\n{}", env.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("\n")) };
@@ -904,8 +904,8 @@ impl Writer<'_> {
                 out.push(format!("{}: Received worker from worker provider: {}", ts(ln.time), tag.replace("%s", "0")));
                 if let Some(err) = t.system_failure.as_ref().and_then(|x| x.error.as_ref()).filter(|_| k + 1 == n) {
                     // (it ended before connecting: no bootstrap, Xcode 27.2)
-                    let m = err.user_info.get("NSLocalizedDescription").map(super::py_str).unwrap_or_default();
-                    let mut ui: Vec<String> = err.user_info.iter().map(|(k, v)| format!("{k}={}", super::py_str(v))).collect();
+                    let m = err.user_info.iter().flatten().find(|(k, _)| *k == "NSLocalizedDescription").map(|(_, v)| v).map(super::py_str).unwrap_or_default();
+                    let mut ui: Vec<String> = err.user_info.iter().flatten().map(|(k, v)| format!("{k}={}", super::py_str(v))).collect();
                     ui.sort();
                     out.push(format!("{}: Worker {} finished with error: Error Domain={} Code={} \"{m}\" UserInfo={{{}}}", ts(up), tag.replace("%s", &pid), err.domain, err.code, ui.join(", ")));
                     continue;

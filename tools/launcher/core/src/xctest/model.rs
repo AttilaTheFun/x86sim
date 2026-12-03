@@ -1,5 +1,6 @@
 //! A test run's results: results.json (x86sim test's own file, read by the result bundle's writer, the shards' merge,
-//! junit.xml, the MCP xctest_run answer, the parity suite and CI scripts). Every optional field is left out when unset.
+//! junit.xml, the MCP xctest_run answer, the parity suite and CI scripts). Every optional field is left out when unset;
+//! an `Option` read with `present` is a key written in some cases only, null or empty included, as the Python wrote it.
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -9,6 +10,11 @@ pub type Env = IndexMap<String, String>;
 
 fn no<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
+}
+
+/// A key that is there (Some), its value null or empty too, or not (None: left out)
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -59,13 +65,16 @@ pub struct Summary {
     pub out: String,
     #[serde(default)]
     pub targets: Vec<Target>,
-    pub xctestrun: Option<String>,
+    /// (not in a build that failed)
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub xctestrun: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_error: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub start_title: Option<String>,
+    /// (a run that could not start)
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub start_title: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -81,17 +90,17 @@ pub struct Summary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<String>,
     /// `xcresulttool get log --type build`'s shape, as the xcodebuild stand-in writes it
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub build_log: Option<Value>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub build_issues: Vec<BuildIssue>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub build_issues: Option<Vec<BuildIssue>>,
     /// "separate": build-for-testing test-without-building on one command line
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build_action: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collect_diagnostics: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cancelled_targets: Vec<String>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub cancelled_targets: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enumeration: Option<Enumeration>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -104,10 +113,11 @@ pub struct Summary {
     pub result_stream: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub baselines: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub project_name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scheme_name: Option<String>,
+    /// (a run that could not start: the .xctestrun's)
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub project_name: Option<Option<String>>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub scheme_name: Option<Option<String>>,
     /// a sharded run: {"devices", "report"}
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shards: Option<Value>,
@@ -120,25 +130,29 @@ impl Summary {
     pub fn tests(&self) -> impl Iterator<Item = &Test> {
         self.targets.iter().flat_map(|t| t.tests.iter())
     }
+    pub fn issues(&self) -> &[BuildIssue] {
+        self.build_issues.as_deref().unwrap_or_default()
+    }
 }
 
-/// A build error / warning of the xcodebuild stand-in's build log
+/// A build error / warning of the xcodebuild stand-in's build log, kept as it wrote it
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
-pub struct BuildIssue {
-    #[serde(default)]
-    pub severity: String,
-    #[serde(default)]
-    pub file: Option<String>,
-    #[serde(default)]
-    pub line: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub column: Option<i64>,
-    #[serde(default)]
-    pub message: String,
-    #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
-    pub kind: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub time: Option<f64>,
+#[serde(transparent)]
+pub struct BuildIssue(pub Value);
+
+impl BuildIssue {
+    pub fn str(&self, k: &str) -> Option<&str> {
+        self.0[k].as_str()
+    }
+    pub fn int(&self, k: &str) -> Option<i64> {
+        self.0[k].as_i64()
+    }
+    pub fn severity(&self) -> &str {
+        self.str("severity").unwrap_or("")
+    }
+    pub fn message(&self) -> &str {
+        self.str("message").unwrap_or("")
+    }
 }
 
 /// A test target's run (one configuration of a test plan)
@@ -187,11 +201,11 @@ pub struct Target {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub logs: Vec<String>,
     /// output lines as the console showed them instead (a thrown error's file:line)
-    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub rewrites: Env,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub rewrites: Option<Env>,
     /// attachments added outside any test (class setUp)
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub attachments: Vec<Attachment>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<Attachment>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session_log: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -229,6 +243,15 @@ pub struct Target {
     pub iteration_view: Option<usize>,
 }
 
+impl Target {
+    pub fn rewrites(&self) -> Env {
+        self.rewrites.clone().unwrap_or_default()
+    }
+    pub fn attachments(&self) -> &[Attachment] {
+        self.attachments.as_deref().unwrap_or_default()
+    }
+}
+
 /// One test function (XCTest's, or Swift Testing's by its suite path)
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Test {
@@ -262,8 +285,9 @@ pub struct Test {
     pub repetition: Option<Repetition>,
     #[serde(default, skip_serializing_if = "no")]
     pub swift_testing: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub suite: Vec<String>,
+    /// a Swift Testing test's suite path (empty: none)
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub suite: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -316,6 +340,10 @@ impl Test {
         }
     }
 
+    pub fn suite(&self) -> &[String] {
+        self.suite.as_deref().unwrap_or_default()
+    }
+
     /// failed in any run (a retried flaky one too)
     pub fn failed_once(&self) -> bool {
         self.result == "failed" || self.iterations.iter().any(|i| i.result == "failed")
@@ -329,8 +357,8 @@ pub struct Issue {
     pub line: Option<i64>,
     pub message: String,
     /// an expected failure's reason (XCTExpectFailure's, withKnownIssue's comment)
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<String>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Option<String>>,
     /// its call stack (empty: one with no stack, as Xcode's; none: the test's own frame)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<Vec<Frame>>,
@@ -357,6 +385,9 @@ pub struct Issue {
 }
 
 impl Issue {
+    pub fn reason(&self) -> Option<&str> {
+        self.reason.as_ref().and_then(|r| r.as_deref())
+    }
     pub fn new(file: Option<String>, line: Option<i64>, message: impl Into<String>) -> Issue {
         Issue { file, line, message: message.into(), ..Default::default() }
     }
@@ -368,8 +399,8 @@ pub struct ErrorInfo {
     pub domain: String,
     #[serde(default)]
     pub code: i64,
-    #[serde(default, rename = "userInfo", skip_serializing_if = "IndexMap::is_empty")]
-    pub user_info: IndexMap<String, Value>,
+    #[serde(default, rename = "userInfo", deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub user_info: Option<IndexMap<String, Value>>,
 }
 
 /// A call stack frame, symbolicated when it is in the test bundle
@@ -502,13 +533,26 @@ pub struct Bug {
     pub title: Option<String>,
 }
 
-/// A Swift Testing suite's display name and tags
+/// A Swift Testing suite's display name, tags, bugs and comments (all None: a suite it saw nothing of)
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Traits {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub display: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<String>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub display: Option<Option<String>>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub bugs: Option<Vec<Bug>>,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Vec<String>>,
+}
+
+impl Traits {
+    pub fn display(&self) -> Option<&str> {
+        self.display.as_ref().and_then(|d| d.as_deref())
+    }
+    pub fn tags(&self) -> &[String] {
+        self.tags.as_deref().unwrap_or_default()
+    }
 }
 
 /// One test case (argument) of a parameterized Swift Testing test
@@ -587,8 +631,8 @@ pub struct IdeLaunch {
     #[serde(default)]
     pub env: Env,
     pub time: f64,
-    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub shown_env: Env,
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub shown_env: Option<Env>,
 }
 
 /// A parallel testing worker of a target
@@ -625,7 +669,7 @@ pub struct RunView {
     pub tests: Vec<Test>,
     pub launch: Option<Launch>,
     #[serde(default)]
-    pub attachments: Vec<Attachment>,
+    pub attachments: Option<Vec<Attachment>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -713,8 +757,9 @@ pub struct EnumNode {
     pub kind: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub children: Option<Vec<EnumNode>>,
-    #[serde(default)]
-    pub disabled: bool,
+    /// (none on a target)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disabled: Option<bool>,
 }
 
 /// A listing process's files (the result bundle's diagnostics)

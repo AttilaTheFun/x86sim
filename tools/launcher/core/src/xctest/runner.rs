@@ -306,7 +306,7 @@ impl IdeLaunches {
                 note(format!("launch {bid}{}: {r}", url.map(|u| format!(" with {u}")).unwrap_or_default()));
                 if pid > 0 {
                     apps.insert(pid, bid.clone());
-                    l2.lock().unwrap().push(IdeLaunch { bid: Some(bid), pid, args, env, time: t0, shown_env: Env::new() });
+                    l2.lock().unwrap().push(IdeLaunch { bid: Some(bid), pid, args, env, time: t0, shown_env: None });
                 }
                 pid
             };
@@ -1340,7 +1340,7 @@ impl<'c> Runner<'c> {
                 // each launch as Xcode logs it: what XCUIApplication's launchEnvironment and launchArguments added
                 let mut ls = ia.finish();
                 for l in &mut ls {
-                    l.shown_env = l.env.iter().filter(|(k, v)| tenv.get(*k) != Some(v) && !k.starts_with("X86SIM_") && !k.starts_with("DYLD_")).map(|(k, v)| (k.clone(), v.clone())).collect();
+                    l.shown_env = Some(l.env.iter().filter(|(k, v)| tenv.get(*k) != Some(v) && !k.starts_with("X86SIM_") && !k.starts_with("DYLD_")).map(|(k, v)| (k.clone(), v.clone())).collect());
                 }
                 res.ide_launches = ls;
             }
@@ -1378,7 +1378,7 @@ impl<'c> Runner<'c> {
                                     f.error = Some(ErrorInfo {
                                         domain: "XCTHTestOperationCoordinatorErrorDomain".into(),
                                         code: 5,
-                                        user_info: [("NSLocalizedDescription".to_string(), Value::from(f.message.clone()))].into_iter().collect(),
+                                        user_info: Some([("NSLocalizedDescription".to_string(), Value::from(f.message.clone()))].into_iter().collect()),
                                     });
                                 }
                             }
@@ -1419,7 +1419,7 @@ impl<'c> Runner<'c> {
                     sf.error = Some(ErrorInfo {
                         domain: "XCTHTestOperationCoordinatorErrorDomain".into(),
                         code: 5,
-                        user_info: [("NSLocalizedDescription".to_string(), Value::from(sf.message.clone()))].into_iter().collect(),
+                        user_info: Some([("NSLocalizedDescription".to_string(), Value::from(sf.message.clone()))].into_iter().collect()),
                     });
                 }
                 parser.tests.push(Test {
@@ -1465,7 +1465,7 @@ impl<'c> Runner<'c> {
         }
         let mut tests = std::mem::take(&mut parser.tests);
         if !parser.rewrites.is_empty() {
-            res.rewrites = std::mem::take(&mut parser.rewrites);
+            res.rewrites = Some(std::mem::take(&mut parser.rewrites));
         }
         // the UI tests' app, each launch (libsimshim): in launch order
         let appout = att.join("app-output");
@@ -1504,7 +1504,7 @@ impl<'c> Runner<'c> {
             parser::ide_records(Path::new(ev), &att);
             parser::ide_issues(Path::new(ev), &mut tests);
         }
-        res.attachments = parser::attachments(&att, &mut tests);
+        res.attachments = Some(parser::attachments(&att, &mut tests));
         let hung_k = tests.iter().position(|x| x.failures.iter().any(|f| f.message.starts_with("Test exceeded execution time")));
         if let Some(k) = hung_k {
             let x = &mut tests[k];
@@ -1604,10 +1604,10 @@ impl<'c> Runner<'c> {
         res.started = runs[0].started;
         res.tests = runs.iter().flat_map(|q| q.tests.clone()).collect();
         res.logs = runs.iter().filter_map(|q| q.log.clone()).collect();
-        res.rewrites = runs.iter().flat_map(|q| q.rewrites.clone()).collect();
+        res.rewrites = Some(runs.iter().flat_map(|q| q.rewrites()).collect());
         res.launches = runs.iter().filter_map(|q| q.launch.clone()).collect();
         res.relaunched = true;
-        res.attachments = runs.iter().flat_map(|q| q.attachments.clone()).collect();
+        res.attachments = Some(runs.iter().flat_map(|q| q.attachments().to_vec()).collect());
         res.duration = super::round(super::fsum(runs.iter().map(|q| q.duration)), 3);
         res.crashed = false;
         res.planned.clear();
@@ -1697,13 +1697,13 @@ impl<'c> Runner<'c> {
                 process: r.process.clone(),
                 started: r.started,
                 duration: Some(r.duration),
-                rewrites: Some(r.rewrites.clone()),
+                rewrites: r.rewrites.clone(),
                 tests: r.tests.clone(),
                 launch: r.launch.clone(),
                 attachments: r.attachments.clone(),
             })
             .collect();
-        res.rewrites = runs.iter().flat_map(|r| r.rewrites.clone()).collect();
+        res.rewrites = Some(runs.iter().flat_map(|r| r.rewrites()).collect());
         res.result = if res.tests.iter().any(|x| x.result == "failed") || res.error.is_some() { "failed" } else { "passed" }.into();
         Some(res)
     }
@@ -2025,10 +2025,10 @@ impl<'c> Runner<'c> {
             }
             fn finish(name: &str, n: &N) -> EnumNode {
                 let kids: Vec<EnumNode> = n.children.iter().map(|(k, c)| finish(k, c)).collect();
-                let disabled = if kids.is_empty() { n.disabled.unwrap_or(false) } else { kids.iter().all(|c| c.disabled) };
-                EnumNode { name: name.into(), kind: n.kind.clone(), children: if n.kind == "test" && kids.is_empty() { None } else { Some(kids) }, disabled }
+                let disabled = if kids.is_empty() { n.disabled.unwrap_or(false) } else { kids.iter().all(|c| c.disabled == Some(true)) };
+                EnumNode { name: name.into(), kind: n.kind.clone(), children: if n.kind == "test" && kids.is_empty() { None } else { Some(kids) }, disabled: Some(disabled) }
             }
-            tree.push(EnumNode { name: t.name.clone(), kind: "target".into(), children: Some(root.children.iter().map(|(k, c)| finish(k, c)).collect()), disabled: false });
+            tree.push(EnumNode { name: t.name.clone(), kind: "target".into(), children: Some(root.children.iter().map(|(k, c)| finish(k, c)).collect()), disabled: None });
         }
         tree.sort_by(|a, b| a.name.cmp(&b.name));
         let info = self.a.xctestrun.as_deref().map(|x| super::writer::xctestrun_info(Some(x), Some(&self.root))).unwrap_or_default();
@@ -2059,7 +2059,7 @@ impl<'c> Runner<'c> {
             counts: Counts::of(results.iter().flat_map(|r| r.tests.iter())),
             out: self.out.display().to_string(),
             targets: results,
-            xctestrun: self.a.xctestrun.as_ref().map(|x| std::path::absolute(x).unwrap_or(x.into()).display().to_string()),
+            xctestrun: Some(self.a.xctestrun.as_ref().map(|x| std::path::absolute(x).unwrap_or(x.into()).display().to_string())),
             ..Default::default()
         }
     }
@@ -2144,9 +2144,9 @@ fn merge_workers(groups: &[Vec<String>], runs: Vec<Option<Target>>, t0: Instant)
     let mut mine: Vec<(usize, &Test)> = runs.iter().enumerate().flat_map(|(k, r)| r.tests.iter().map(move |x| (k, x))).collect();
     mine.sort_by(|a, b| a.1.started.unwrap_or(0.0).partial_cmp(&b.1.started.unwrap_or(0.0)).unwrap_or(std::cmp::Ordering::Equal));
     res.tests = mine.iter().map(|x| x.1.clone()).collect();
-    res.attachments = runs.iter().flat_map(|r| r.attachments.clone()).collect();
+    res.attachments = Some(runs.iter().flat_map(|r| r.attachments().to_vec()).collect());
     res.logs = runs.iter().filter_map(|r| r.log.clone()).collect();
-    res.rewrites = runs.iter().flat_map(|r| r.rewrites.clone()).collect();
+    res.rewrites = Some(runs.iter().flat_map(|r| r.rewrites()).collect());
     // each worker: its classes, its process, its output, its tests (indexes into the target's), its launch
     res.workers = groups
         .iter()
@@ -2161,7 +2161,7 @@ fn merge_workers(groups: &[Vec<String>], runs: Vec<Option<Target>>, t0: Instant)
             process: r.process.clone(),
             started: r.started,
             duration: Some(r.duration),
-            rewrites: Some(r.rewrites.clone()),
+            rewrites: r.rewrites.clone(),
             tests: mine.iter().enumerate().filter(|(_, x)| x.0 == w).map(|(i, _)| i).collect(),
         })
         .collect();

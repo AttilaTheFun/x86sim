@@ -97,12 +97,12 @@ fn xcodebuild_report(s: &Summary, action: &str, c: &Console) {
     let system: Vec<String> = s.targets.iter().filter_map(|r| r.system_failure.as_ref()).map(|f| format!("{} ({})", f.name, f.message)).collect();
     // a build that failed before the run (build-for-testing test-without-building): its errors first
     let build_errors: Vec<&str> = if s.build_action.as_deref() == Some("separate") && s.build.as_deref() == Some("failed") {
-        s.build_issues.iter().filter(|i| i.severity == "error").map(|i| i.message.as_str()).collect()
+        s.issues().iter().filter(|i| i.severity() == "error").map(|i| i.message()).collect()
     } else {
         vec![]
     };
     for t in s.tests().filter(|t| t.failed_once() && !t.system) {
-        let n = if t.swift_testing { t.suite.last().map_or(t.name.clone(), |x| format!("{x}.{}", t.name)) } else { format!("{}.{}", t.short_class(), t.swift_name()) };
+        let n = if t.swift_testing { t.suite().last().map_or(t.name.clone(), |x| format!("{x}.{}", t.name)) } else { format!("{}.{}", t.short_class(), t.swift_name()) };
         // (once per failure message: two targets' crashes differ, their hangs do not)
         let key = (n.clone(), t.failures.iter().map(|f| f.message.clone()).collect::<Vec<_>>());
         if seen.insert(key) {
@@ -173,9 +173,9 @@ pub fn report(s: &Summary, c: &Console, action: Option<&str>) {
     }
     if let (Some(_), Some(err)) = (action, &s.start_error) {
         // xcodebuild's one line ("project" for -project, "workspace" for -workspace and a package)
-        let name = s.scheme_name.clone().unwrap_or("Tests".into());
+        let name = s.scheme_name.clone().flatten().unwrap_or("Tests".into());
         let kind = std::env::var("X86SIM_XCODEBUILD_CONTAINER").ok().filter(|v| !v.is_empty()).unwrap_or("workspace".into());
-        c.err(&format!("xcodebuild: error: Failed to build {kind} {} with scheme {name}.: {err}", s.project_name.clone().unwrap_or(name.clone())));
+        c.err(&format!("xcodebuild: error: Failed to build {kind} {} with scheme {name}.: {err}", s.project_name.clone().flatten().unwrap_or(name.clone())));
         return;
     }
     if let Some(a) = action {
@@ -215,7 +215,7 @@ pub fn enumeration_text(e: &Enumeration) -> String {
     fn leaves(n: &EnumNode, path: String, flat: &mut Vec<(String, bool)>) {
         match &n.children {
             Some(c) if !c.is_empty() => c.iter().for_each(|x| leaves(x, format!("{path}/{}", x.name), flat)),
-            _ if n.kind == "test" => flat.push((path, n.disabled)),
+            _ if n.kind == "test" => flat.push((path, n.disabled == Some(true))),
             _ => {}
         }
     }
@@ -231,7 +231,7 @@ pub fn enumeration_text(e: &Enumeration) -> String {
         } else {
             fn node(n: &EnumNode) -> Value {
                 let mut o = json!({"kind": n.kind, "name": n.name});
-                if n.disabled {
+                if n.disabled == Some(true) {
                     o["disabled"] = true.into();
                 }
                 if let Some(c) = &n.children {
@@ -239,7 +239,7 @@ pub fn enumeration_text(e: &Enumeration) -> String {
                 }
                 o
             }
-            node(&EnumNode { name: e.plan.clone(), kind: "plan".into(), children: Some(e.targets.clone()), disabled: false })
+            node(&EnumNode { name: e.plan.clone(), kind: "plan".into(), children: Some(e.targets.clone()), disabled: None })
         };
         return ns_json(&json!({"errors": [], "values": [v]}), 0);
     }
@@ -255,7 +255,7 @@ pub fn enumeration_text(e: &Enumeration) -> String {
         } else {
             "Test"
         };
-        out.push(format!("{}{label} {}{}", "\t".repeat(depth), n.name, if n.disabled { " (disabled)" } else { "" }));
+        out.push(format!("{}{label} {}{}", "\t".repeat(depth), n.name, if n.disabled == Some(true) { " (disabled)" } else { "" }));
         n.children.iter().flatten().for_each(|c| text(c, depth + 1, out));
     }
     for t in &e.targets {
@@ -333,7 +333,7 @@ pub fn junit(s: &Summary) -> String {
                     "expected_failure" => {
                         // (not a failure, Xcode's Expected Failure: said in its output)
                         let body: Vec<String> =
-                            t.expected_failures.iter().map(|f| format!("Expected failure{}: {}{}", f.reason.as_ref().map(|r| format!(" ({r})")).unwrap_or_default(), place(f), f.message)).collect();
+                            t.expected_failures.iter().map(|f| format!("Expected failure{}: {}{}", f.reason().map(|r| format!(" ({r})")).unwrap_or_default(), place(f), f.message)).collect();
                         o += &format!("{head}>\n      <system-out>{}</system-out>\n    </testcase>\n", xml_text(&body.join("\n")));
                     }
                     _ => o += &format!("{head} />\n"),
@@ -350,15 +350,15 @@ mod tests {
     use super::*;
 
     fn e() -> Enumeration {
-        let t = |n: &str, d: bool| EnumNode { name: n.into(), kind: "test".into(), children: None, disabled: d };
-        let c = |n: &str, d: bool, ch: Vec<EnumNode>| EnumNode { name: n.into(), kind: "class".into(), children: Some(ch), disabled: d };
+        let t = |n: &str, d: bool| EnumNode { name: n.into(), kind: "test".into(), children: None, disabled: Some(d) };
+        let c = |n: &str, d: bool, ch: Vec<EnumNode>| EnumNode { name: n.into(), kind: "class".into(), children: Some(ch), disabled: Some(d) };
         Enumeration {
             plan: "XCTestDemo".into(),
             targets: vec![EnumNode {
                 name: "T".into(),
                 kind: "target".into(),
                 children: Some(vec![c("C", false, vec![t("a()", false), t("b()", true)]), c("D", true, vec![t("c()", true)])]),
-                disabled: false,
+                disabled: None,
             }],
             style: "hierarchical".into(),
             format: "text".into(),
@@ -390,7 +390,7 @@ mod tests {
     fn junit_expected_failures() {
         let mut t = Test::new("D.X", "t");
         t.result = "expected_failure".into();
-        t.expected_failures.push(Issue { reason: Some("known bug".into()), ..Issue::new(Some("/p/D.swift".into()), Some(45), "XCTAssertEqual failed") });
+        t.expected_failures.push(Issue { reason: Some(Some("known bug".into())), ..Issue::new(Some("/p/D.swift".into()), Some(45), "XCTAssertEqual failed") });
         let s = Summary { counts: Counts::of([&t].into_iter()), targets: vec![Target { name: "D".into(), tests: vec![t], ..Default::default() }], ..Default::default() };
         let j = junit(&s);
         assert!(j.contains("failures=\"0\"") && !j.contains("<failure"));

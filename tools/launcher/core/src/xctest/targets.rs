@@ -537,16 +537,10 @@ pub fn spm_targets(dir: &str, p: &Platform, given: Option<&str>, coverage: bool,
                 if let Some(f) = m.get(..1).map(str::to_uppercase) {
                     m = f + &m[1..];
                 }
-                if !issues.iter().any(|i| i.message == m && i.file.as_deref() == Some(&c[1])) {
-                    issues.push(super::model::BuildIssue {
-                        severity: "error".into(),
-                        file: Some(c[1].into()),
-                        line: c[2].parse().ok(),
-                        column: c[3].parse().ok(),
-                        message: m,
-                        kind: c[1].ends_with(".swift").then(|| "Swift Compiler Error".into()),
-                        time: None,
-                    });
+                if !issues.iter().any(|i| i.message() == m && i.str("file") == Some(&c[1])) {
+                    let kind = c[1].ends_with(".swift").then_some("Swift Compiler Error");
+                    let (line, column) = (c[2].parse::<i64>().ok(), c[3].parse::<i64>().ok());
+                    issues.push(super::model::BuildIssue(serde_json::json!({"severity": "error", "file": &c[1], "line": line, "column": column, "message": m, "type": kind})));
                 }
             }
         }

@@ -281,8 +281,8 @@ fn failed_start(a: &Args) -> Result<i32> {
         out: out.display().to_string(),
         start_error: a.start_error.clone(),
         error: a.start_error.clone(),
-        start_title: a.start_title.clone(),
-        xctestrun: a.xctestrun.as_ref().map(|x| std::path::absolute(x).unwrap_or(x.into()).display().to_string()),
+        start_title: Some(a.start_title.clone()),
+        xctestrun: Some(a.xctestrun.as_ref().map(|x| std::path::absolute(x).unwrap_or(x.into()).display().to_string())),
         project: env("X86SIM_XCODEBUILD_PROJECT"),
         scheme: env("X86SIM_XCODEBUILD_SCHEME"),
         test_plan: env("X86SIM_XCODEBUILD_PLAN"),
@@ -317,11 +317,11 @@ fn build_failed(a: &Args, blog: &serde_json::Value, quiet: bool) -> Result<i32> 
         out: out.display().to_string(),
         build: Some("failed".into()),
         build_log: Some(blog["log"].clone()).filter(|l| !l.is_null()).or(Some(serde_json::json!({}))),
-        build_issues: serde_json::from_value(blog["issues"].clone()).unwrap_or_default(),
+        build_issues: Some(serde_json::from_value(blog["issues"].clone()).unwrap_or_default()),
         error: Some("the build failed".into()),
         source_root: std::env::current_dir().ok().map(|d| d.display().to_string()),
         // (the stand-in: the test targets the run would have run; each gets Xcode's cancelled scheduling.log)
-        cancelled_targets: std::env::var("X86SIM_XCODEBUILD_TESTABLES").unwrap_or_default().split(',').filter(|t| !t.is_empty()).map(String::from).collect(),
+        cancelled_targets: Some(std::env::var("X86SIM_XCODEBUILD_TESTABLES").unwrap_or_default().split(',').filter(|t| !t.is_empty()).map(String::from).collect()),
         project: blog["project"].as_str().map(String::from),
         scheme: blog["scheme"].as_str().map(String::from),
         container: blog["container"].as_str().map(String::from),
@@ -338,9 +338,9 @@ fn build_failed(a: &Args, blog: &serde_json::Value, quiet: bool) -> Result<i32> 
             eprintln!("x86sim test: result bundle not written: {e:#}");
         }
     }
-    for i in s.build_issues.iter().filter(|i| i.severity == "error" && !quiet) {
-        let place = i.file.as_ref().map(|f| format!("{f}:{}: ", i.line.map_or("None".into(), |l| l.to_string()))).unwrap_or_default();
-        eprintln!("x86sim test: build error: {place}{}", i.message);
+    for i in s.issues().iter().filter(|i| i.severity() == "error" && !quiet) {
+        let place = i.str("file").map(|f| format!("{f}:{}: ", i.int("line").map_or("None".into(), |l| l.to_string()))).unwrap_or_default();
+        eprintln!("x86sim test: build error: {place}{}", i.message());
     }
     Ok(1)
 }
@@ -413,7 +413,7 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
                     "\nTest session results, code coverage, and logs:\n\t{}\n",
                     a.result_bundle.as_ref().map(|b| std::path::absolute(b).unwrap_or(b.into()).display().to_string()).unwrap_or(a.out.clone().unwrap_or_default())
                 );
-                let msgs: String = if f.issues.is_empty() { "\tthe build failed\n".into() } else { f.issues.iter().map(|i| format!("\t{}\n", i.message)).collect() };
+                let msgs: String = if f.issues.is_empty() { "\tthe build failed\n".into() } else { f.issues.iter().map(|i| format!("\t{}\n", i.message())).collect() };
                 eprintln!("Testing failed:\n{msgs}\tTesting cancelled because the build failed.\n\n** TEST FAILED **");
                 Prep::Exit(1)
             }
@@ -434,15 +434,15 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
     if s.start_error.is_some() {
         // xcodebuild's error line names the .xctestrun's project and scheme
         let info = a.xctestrun.as_deref().map(|x| super::writer::xctestrun_info(Some(x), Some(&root))).unwrap_or_default();
-        s.project_name = info.project;
-        s.scheme_name = info.scheme;
+        s.project_name = Some(info.project);
+        s.scheme_name = Some(info.scheme);
     }
     if a.built || blog.is_some() {
         s.build = Some(if a.build_failed { "failed" } else { "succeeded" }.into());
     }
     if let Some(b) = blog {
-        s.build_log = Some(b["log"].clone()).filter(|l| !l.is_null());
-        s.build_issues = serde_json::from_value(b["issues"].clone()).unwrap_or_default();
+        s.build_log = Some(b["log"].clone());
+        s.build_issues = Some(serde_json::from_value(b["issues"].clone()).unwrap_or_default());
     }
     if s.build.is_some() && std::env::var("X86SIM_XCODEBUILD_BUILD_ACTION").as_deref() == Ok("separate") {
         s.build_action = Some("separate".into()); // (the build is its own action in the bundle)

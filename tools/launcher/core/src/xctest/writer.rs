@@ -365,8 +365,8 @@ fn text_doc(url: String) -> Val {
 }
 
 fn build_issue(x: &BuildIssue) -> Val {
-    let doc = x.file.as_ref().map(|f| text_doc(text_location(f, x.line, x.column, x.time)));
-    o! { "IssueSummary", issueType = vs(x.kind.clone().unwrap_or_else(|| "Uncategorized".into())), message = vs(&x.message), documentLocationInCreatingWorkspace = doc }
+    let doc = x.str("file").map(|f| text_doc(text_location(f, x.int("line"), x.int("column"), x.0["time"].as_f64())));
+    o! { "IssueSummary", issueType = vs(x.str("type").unwrap_or("Uncategorized")), message = vs(x.message()), documentLocationInCreatingWorkspace = doc }
 }
 
 fn kv_array(pairs: Vec<(String, Val)>) -> Val {
@@ -374,7 +374,7 @@ fn kv_array(pairs: Vec<(String, Val)>) -> Val {
 }
 
 fn associated_error(e: &ErrorInfo) -> Val {
-    let mut ui: Vec<(String, Val)> = e.user_info.iter().map(|(k, v)| (k.clone(), vs(super::py_str(v)))).collect();
+    let mut ui: Vec<(String, Val)> = e.user_info.iter().flatten().map(|(k, v)| (k.clone(), vs(super::py_str(v)))).collect();
     ui.sort_by(|a, b| a.0.cmp(&b.0));
     o! { "TestAssociatedError", domain = vs(&e.domain), code = vi(e.code), userInfo = kv_array(ui) }
 }
@@ -483,7 +483,7 @@ struct SwNode {
 
 impl<'a> Writer<'a> {
     pub fn new(s: &'a Summary, bundle: &Path, products: Option<&Path>, fin: &Path) -> Result<Writer<'a>> {
-        let info = xctestrun_info(s.xctestrun.as_deref(), products);
+        let info = xctestrun_info(s.xctestrun.clone().flatten().as_deref(), products);
         let names: Vec<String> = s.targets.iter().map(|t| t.name.clone()).filter(|n| !n.is_empty()).collect();
         let nz = |x: &Option<String>| x.clone().filter(|v| !v.is_empty());
         let project = nz(&s.project).or(nz(&info.project)).unwrap_or_else(|| guess_project(&names));
@@ -646,7 +646,7 @@ impl<'a> Writer<'a> {
         let name = test_name(t);
         let cls = t.short_class().to_string();
         let ident = if swift { t.identifier.clone() } else { format!("{cls}/{name}") };
-        let symbol = if swift { t.suite.iter().cloned().chain([name.clone()]).collect::<Vec<_>>().join(".") } else { format!("{cls}.{name}") };
+        let symbol = if swift { t.suite().iter().cloned().chain([name.clone()]).collect::<Vec<_>>().join(".") } else { format!("{cls}.{name}") };
         let mut url = if swift {
             let mut p = vec![target.name.as_str()];
             p.extend(ident.split('/'));
@@ -748,7 +748,7 @@ impl<'a> Writer<'a> {
             .enumerate()
             .map(|(k, f)| {
                 o! {
-                    "ActionTestExpectedFailure", failureReason = vso(f.reason.clone().filter(|r| !r.is_empty())),
+                    "ActionTestExpectedFailure", failureReason = vso(f.reason().filter(|r| !r.is_empty())),
                     failureSummary = failure(f, uid(&[&"expected-issue", &target.name, &cfg, &key, &k]), vec![], false), isTopLevelFailure = vb(true),
                     uuid = vs(uid(&[&"expected", &target.name, &cfg, &key, &k]))
                 }
@@ -844,8 +844,8 @@ impl<'a> Writer<'a> {
         let g = o! {
             "ActionTestSummaryGroup", name = vs(name), identifier = vs(ident), identifierURL = vs(self.url(&p)), duration = vd(dur), subtests = subtests, failureSummaries = Vec::<Val>::new(),
             warningSummaries = Vec::<Val>::new(), expectedFailures = Vec::<Val>::new(), activitySummaries = Vec::<Val>::new(),
-            summary = vso(traits.and_then(|t| t.display.clone()).filter(|x| !x.is_empty())), documentation = Vec::<Val>::new(), trackedIssues = Vec::<Val>::new(),
-            tags = test_tags(traits.map(|t| t.tags.as_slice()).unwrap_or(&[]))
+            summary = vso(traits.and_then(|t| t.display()).filter(|x| !x.is_empty())), documentation = Vec::<Val>::new(), trackedIssues = Vec::<Val>::new(),
+            tags = test_tags(traits.map(|t| t.tags()).unwrap_or(&[]))
         };
         self.stream.groups.entry(name.into()).or_insert_with(|| g.clone());
         g
@@ -862,8 +862,8 @@ impl<'a> Writer<'a> {
         let i0 = self.issues.len();
         for t in tests.iter().filter(|t| t.swift_testing) {
             let mut node = &mut swift;
-            for (k, su) in t.suite.iter().enumerate() {
-                node = node.suites.entry(su.clone()).or_insert_with(|| SwNode { ident: t.suite[..=k].join("/"), traits: t.suite_traits.get(k).cloned().unwrap_or_default(), ..Default::default() });
+            for (k, su) in t.suite().iter().enumerate() {
+                node = node.suites.entry(su.clone()).or_insert_with(|| SwNode { ident: t.suite()[..=k].join("/"), traits: t.suite_traits.get(k).cloned().unwrap_or_default(), ..Default::default() });
             }
             let cases: Vec<Option<&Case>> = if t.arguments.is_empty() { vec![None] } else { t.arguments.iter().map(Some).collect() };
             let mut done = vec![];
@@ -874,7 +874,7 @@ impl<'a> Writer<'a> {
                 done.push((md, dur));
             }
             let mut node = &mut swift;
-            for su in &t.suite {
+            for su in t.suite() {
                 node = node.suites.get_mut(su).expect("suite");
             }
             node.tests.extend(done);
@@ -912,7 +912,7 @@ impl<'a> Writer<'a> {
         let end = start + target.duration;
         let cfg = py(&target.configuration);
         let mut own = vec![];
-        for (k, a) in target.attachments.iter().enumerate() {
+        for (k, a) in target.attachments().iter().enumerate() {
             if let Some((att, w)) = self.attachment(a, start, end, "keepAlways", None)? {
                 own.push(Self::activity(a, &att, w, start, &[&target.name, &cfg, &"_run", &k]));
             }
@@ -1001,7 +1001,7 @@ impl<'a> Writer<'a> {
             }
         }
         // a test action whose build failed (Xcode 27.2): per target it would have run, a scheduling.log saying so
-        for name in &s.cancelled_targets {
+        for name in s.cancelled_targets.iter().flatten() {
             let (outer, _) = self.diag_dirs(name, None, 1);
             let stamp = super::local_ms(self.t0);
             let sched = format!("{stamp}: Test operation cancelled\n{stamp}: Finished executing tests (cancelled: Yes)\n");
@@ -1145,8 +1145,9 @@ impl<'a> Writer<'a> {
             .s
             .start_title
             .clone()
+            .flatten()
             .or_else(|| std::env::var("X86SIM_XCODEBUILD_FIRST_TESTABLE").ok().filter(|x| !x.is_empty()))
-            .or_else(|| first_test_bundle(self.s.xctestrun.as_deref()))
+            .or_else(|| first_test_bundle(self.s.xctestrun.clone().flatten().as_deref()))
             .unwrap_or_else(|| self.scheme.clone());
         let issue = o! { "IssueSummary", issueType = vs("Uncategorized"), message = vs(&err) };
         let log = o! {
@@ -1265,8 +1266,8 @@ impl<'a> Writer<'a> {
         self.stream.log = Some(top_log);
         let diag = self.diagnostics()?;
         // the build's errors and warnings, and Xcode's own error when the build failed
-        let b_err: Vec<Val> = s.build_issues.iter().filter(|x| x.severity == "error").map(build_issue).collect();
-        let b_warn: Vec<Val> = s.build_issues.iter().filter(|x| x.severity == "warning").map(build_issue).collect();
+        let b_err: Vec<Val> = s.issues().iter().filter(|x| x.severity() == "error").map(build_issue).collect();
+        let b_warn: Vec<Val> = s.issues().iter().filter(|x| x.severity() == "warning").map(build_issue).collect();
         let mut a_err = vec![];
         if cancelled {
             a_err.push(o! { "IssueSummary", issueType = vs("Uncategorized"), message = vs(msg) });
