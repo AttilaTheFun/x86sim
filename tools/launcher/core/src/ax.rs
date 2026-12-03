@@ -175,6 +175,9 @@ pub(crate) fn quote(s: &str) -> String {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Snapshot {
+    /// the layout version of this JSON (1). Tools that read it can check it before they rely on a field.
+    #[serde(default)]
+    pub schema: u32,
     pub phone: String,
     /// ios, tvos, watchos, xros
     #[serde(skip_serializing_if = "String::is_empty", default)]
@@ -216,9 +219,40 @@ pub struct Snapshot {
     /// text read from the frame (OCR): which frame, how long it took, what was read
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub ocr: Option<crate::ocr::OcrInfo>,
+    /// a signature of what is on screen: the same elements in the same places give the same `rev`, so a caller can
+    /// tell "did the screen change" without comparing two snapshots (see `Snapshot::signature`)
+    #[serde(skip_serializing_if = "String::is_empty", default)]
+    pub rev: String,
 }
 
 impl Snapshot {
+    /// Layout version written in `schema`.
+    pub const SCHEMA: u32 = 1;
+
+    /// FNV-1a 64 bit over each element's ref, role, label, value and frame (rounded to whole points). The status bar
+    /// (its clock changes every minute) and OCR text are left out. Hex, 16 digits.
+    pub fn signature(&self) -> String {
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut feed = |b: &[u8]| {
+            for x in b {
+                h ^= *x as u64;
+                h = h.wrapping_mul(0x100000001b3);
+            }
+        };
+        for e in self.elements.iter().filter(|e| e.layer != "status" && !e.ocr) {
+            let f = e.frame.map(|v| v.round() as i64);
+            let line = format!("{}|{}|{}|{}|{},{},{},{}\n", e.r, e.role, e.label.as_deref().unwrap_or(""), e.value.as_deref().unwrap_or(""), f[0], f[1], f[2], f[3]);
+            feed(line.as_bytes());
+        }
+        format!("{:016x}", h)
+    }
+
+    /// Fill `schema` and `rev` once the snapshot is final.
+    fn finish(&mut self) {
+        self.schema = Self::SCHEMA;
+        self.rev = self.signature();
+    }
+
     pub fn get(&self, r: &str) -> Option<&El> {
         let r = r.trim_start_matches('@');
         self.elements.iter().find(|e| e.r == r)
@@ -861,15 +895,18 @@ fn s(v: &Value) -> Option<String> {
 }
 
 pub fn snapshot(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
-    let s = snapshot_once(inst, opt.clone())?;
+    let mut s = snapshot_once(inst, opt.clone())?;
     if !s.ax_fresh {
+        s.finish();
         return Ok(s);
     }
     // a process just turned accessibility on for this request and answered before its accessibility bundles were in
     // (simax waits for them, up to half the request's time; a runtime without UIKit's bundle loader answers at once):
     // a fresh phone's first snapshot then listed no home-screen icons. Once more after they load.
     settle(inst, Duration::from_millis(300), Duration::from_secs(2));
-    snapshot_once(inst, opt)
+    let mut s = snapshot_once(inst, opt)?;
+    s.finish();
+    Ok(s)
 }
 
 fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
@@ -2507,6 +2544,33 @@ mod tests {
 
     fn el(r: &str, pid: u32, oid: &str, role: &str, label: &str, y: f64) -> El {
         El { r: r.into(), pid, oid: oid.into(), role: role.into(), label: Some(label.into()), app: "a".into(), layer: "app".into(), frame: [0.0, y, 100.0, 40.0], enabled: true, ..Default::default() }
+    }
+
+    #[test]
+    fn signature_follows_the_screen_not_the_clock() {
+        let mut clock = el("e9", 9, "9", "text", "9:41", 5.0);
+        clock.layer = "status".into();
+        let base = Snapshot { elements: vec![el("e1", 1, "1", "button", "Go", 100.0), clock.clone()], ..Default::default() };
+        let sig = base.signature();
+        assert_eq!(sig.len(), 16);
+        // the clock changes: same signature
+        let mut other = base.clone();
+        other.elements[1].label = Some("9:42".into());
+        assert_eq!(other.signature(), sig);
+        // a sub-point jitter: same signature
+        let mut jitter = base.clone();
+        jitter.elements[0].frame[1] = 100.2;
+        assert_eq!(jitter.signature(), sig);
+        // a label change: new signature
+        let mut changed = base.clone();
+        changed.elements[0].label = Some("Stop".into());
+        assert_ne!(changed.signature(), sig);
+        // finish() fills both fields and the JSON carries them
+        let mut s = base;
+        s.finish();
+        let v = serde_json::to_value(&s).unwrap();
+        assert_eq!(v["schema"], 1);
+        assert_eq!(v["rev"], sig);
     }
 
     #[test]
