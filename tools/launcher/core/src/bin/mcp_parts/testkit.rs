@@ -1,10 +1,10 @@
 //! x86sim-mcp: test setup tools. sim_env (a device's test environment in one call: cli/libexec/simenv.py, which runs
 //! the ui / locale / timezone / status_bar / location / privacy / keychain commands), screen_compare (core compare.rs),
-//! sim_saved (saved device states: cli/libexec/saved.py).
+//! sim_saved (saved device states: core saved.rs).
 //! Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks `call()`.
 use serde_json::{json, Value};
 use std::process::{Command, Stdio};
-use x86sim_core::{aot::repo_root, compare, instance};
+use x86sim_core::{aot::repo_root, compare, instance, saved};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     let onoff = json!({"type": "boolean"});
@@ -123,28 +123,22 @@ fn saved(a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> a
     let s = |k: &str| a[k].as_str().map(str::trim).filter(|s| !s.is_empty()).map(String::from);
     let name = || s("name").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("name: the saved state's name"));
     let replace = a["replace"].as_bool() == Some(true);
-    let mut args: Vec<String> = match a["action"].as_str().unwrap_or("") {
-        "list" => vec!["list".into(), "--json".into()],
-        "delete" => vec!["delete".into(), name()?],
+    let f = |e: saved::Fail| anyhow::anyhow!("{}", e.text);
+    Ok(match a["action"].as_str().unwrap_or("") {
+        "list" => json!({"saved": saved::entries(true).iter().map(|e| e.to_value()).collect::<Vec<_>>()}),
+        "delete" => json!({"done": "delete", "name": a["name"], "log": saved::delete(&name()?).map_err(f)?}),
         // the device named, never a default one
         "save" => {
             anyhow::ensure!(s("phone").is_some(), "save needs phone: the device to save (off)");
-            vec!["save".into(), phone()?.dir.display().to_string(), name()?]
+            let log = saved::save(&phone()?.dir.display().to_string(), &name()?, replace).map_err(f)?;
+            json!({"done": "save", "name": a["name"], "log": log})
         }
-        "restore" => vec!["restore".into(), name()?, s("new_phone").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("new_phone: the new device's name"))?],
+        "restore" => {
+            let new = s("new_phone").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("new_phone: the new device's name"))?;
+            let (dst, log) = saved::restore(&name()?, &new, replace).map_err(f)?;
+            json!({"device": dst.display().to_string(), "name": a["new_phone"], "from": a["name"], "log": log})
+        }
         o => anyhow::bail!("action {o:?}: save, list, delete or restore"),
-    };
-    if replace && matches!(args[0].as_str(), "save" | "restore") {
-        args.push("--replace".into());
-    }
-    let child = Command::new("python3").arg(repo_root().join("cli/libexec/saved.py")).args(&args).current_dir(repo_root()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-    let out = crate::mcp_simctl::wait_bounded(child, std::time::Duration::from_secs(900))?;
-    let (so, se) = (String::from_utf8_lossy(&out.stdout).trim().to_string(), String::from_utf8_lossy(&out.stderr).trim().to_string());
-    anyhow::ensure!(out.status.success(), "{}", if se.is_empty() { so } else { se });
-    Ok(match args[0].as_str() {
-        "list" => json!({"saved": serde_json::from_str::<Value>(&so).unwrap_or(json!([]))}),
-        "restore" => json!({"device": so.lines().next(), "name": a["new_phone"], "from": a["name"], "log": se}),
-        _ => json!({"done": args[0], "name": a["name"], "log": so}),
     })
 }
 

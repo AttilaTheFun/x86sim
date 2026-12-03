@@ -67,6 +67,7 @@ pub mod ring;
 pub mod rwi;
 pub mod rtdelete;
 pub mod rundir;
+pub mod saved;
 pub mod setup;
 /// Share: phones in a browser (x86sim serve)
 pub mod share;

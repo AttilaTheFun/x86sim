@@ -658,7 +658,7 @@ pub struct UpOpts {
     pub from: Option<String>,
 }
 
-/// The pool's template made from a saved state (cli/libexec/saved.py restore), when it has none yet; the pool takes
+/// The pool's template made from a saved state (core saved.rs restore), when it has none yet; the pool takes
 /// the state's model. A pool made from one state is not switched to another (down --delete first).
 fn template_from_saved(pool: &str, from: &str, log: &mut dyn FnMut(&str)) -> Result<()> {
     let tname = template_name(pool);
@@ -669,8 +669,7 @@ fn template_from_saved(pool: &str, from: &str, log: &mut dyn FnMut(&str)) -> Res
         return Ok(());
     }
     log(&format!("making {tname} from saved {from}"));
-    let out = Command::new("python3").arg(repo_root().join("cli/libexec/saved.py")).args(["restore", from, &tname]).current_dir(repo_root()).stdin(Stdio::null()).output()?;
-    anyhow::ensure!(out.status.success(), "saved restore {from}: {}", String::from_utf8_lossy(&out.stderr).trim());
+    crate::saved::restore(from, &tname, false).map_err(|e| anyhow::anyhow!("saved restore {from}: {e}"))?;
     let d = member_dir(&tname);
     anyhow::ensure!(d.join("runtime").exists(), "saved restore {from} made no {}", d.display());
     let model = std::fs::read_to_string(d.join("model")).map(|s| s.trim().to_string()).unwrap_or_default();
