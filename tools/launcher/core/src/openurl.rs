@@ -78,22 +78,10 @@ fn rand_u64() -> u64 {
     u64::from_le_bytes(b)
 }
 
-/// The environment of an app whose os_log goes to <data>/var/log/oslog.<executable>.<pid>.log: libsimshim's built-in
-/// os_log formatter (host/simshim/diag/oslogdiag.m) turns on for X86SIM_OSLOG, without logd or diagnosticd
-/// (X86SIM_DVIEW is a constant of cli/lib/config.sh: crate::rundir::DARLING_VIEW, the one copy of it here)
+/// The environment of an app whose os_log goes to <data>/var/log/oslog.<executable>.<pid>.log: libsimshim's os_log
+/// formatter (host/simshim/diag/oslogdiag.m) turns on for X86SIM_OSLOG, without logd or diagnosticd
 pub fn oslog_env(data: &Path) -> Value {
     serde_json::json!({"X86SIM_OSLOG": "all", "X86SIM_OSLOG_DIR": format!("{}{}", crate::rundir::DARLING_VIEW, data.join("var/log").display())})
-}
-
-/// `x86sim log stream`: the os_log files of processes the diag shim formats (data/var/log/oslog.<prog>.<pid>.log),
-/// those written from now on (2 s back), followed: each new line as "<prog>.<pid>  <line>". `process`: only that
-/// program's; `matching`: only lines with that text. Until `stop()` says so (checked every 0.3 s).
-pub fn follow_oslog(data: &Path, process: Option<&str>, matching: Option<&str>, out: &mut dyn std::io::Write, stop: &dyn Fn() -> bool) {
-    let dev = crate::simctl::Dev::new(data.parent().unwrap_or(data));
-    crate::simctl::log_stream(&dev, process, matching, &mut |l| {
-        let _ = writeln!(out, "{l}");
-        let _ = out.flush();
-    }, stop);
 }
 
 #[cfg(test)]

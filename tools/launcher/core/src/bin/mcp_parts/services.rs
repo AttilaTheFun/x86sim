@@ -26,12 +26,6 @@ pub fn tools(phone: &Value) -> Vec<Value> {
     ]
 }
 
-/// A command's failure as the CLI prints it, "x86sim <cmd>: " first
-fn err(cmd: &str, f: sc::Fail) -> anyhow::Error {
-    let prefix = format!("x86sim {cmd}:");
-    anyhow::anyhow!("{}", if f.msg.starts_with(&prefix) { f.msg } else { format!("{prefix} {}", f.msg) })
-}
-
 fn latlon(lat: Option<f64>, lon: Option<f64>) -> anyhow::Result<[f64; 2]> {
     let (Some(lat), Some(lon)) = (lat, lon) else { anyhow::bail!("lat and lon required") };
     anyhow::ensure!(lat.is_finite() && (-90.0..=90.0).contains(&lat), "lat {lat}: -90 .. 90");
@@ -117,9 +111,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
         Ok(match name {
             "sim_location" => match location_of(a)? {
                 // the scenarios' names, as `x86sim location list` shows them
-                None => json!({"phone": inst.name, "scenarios": sc::location_scenarios(&d).map_err(|e| err("location", e))?.into_iter().map(|s| s.0).collect::<Vec<_>>()}),
+                None => json!({"phone": inst.name, "scenarios": sc::location_scenarios(&d)?.into_iter().map(|s| s.0).collect::<Vec<_>>()}),
                 Some(l) => {
-                    sc::location(&d, &l).map_err(|e| err("location", e))?;
+                    sc::location(&d, &l)?;
                     match l {
                         Location::Set(..) => json!({"phone": inst.name, "location": {"lat": a["lat"], "lon": a["lon"]}}),
                         Location::Clear => json!({"phone": inst.name, "location": null}),
@@ -129,12 +123,12 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             },
             "sim_privacy" => {
                 let v = privacy_args(a)?;
-                sc::privacy(&d, &v[0], &v[1], v.get(2).map(String::as_str)).map_err(|e| err("privacy", e))?;
+                sc::privacy(&d, &v[0], &v[1], v.get(2).map(String::as_str))?;
                 json!({"phone": inst.name, "action": v[0], "service": v[1], "bundle_id": v.get(2)})
             }
             "sim_push" => {
                 let (bid, payload) = push_args(a)?;
-                let out = sc::push(&d, Some(&bid), &payload).map_err(|e| err("push", e))?;
+                let out = sc::push(&d, Some(&bid), &payload)?;
                 json!({"phone": inst.name, "bundle_id": bid, "sent": true, "answer": out})
             }
             "sim_addmedia" => {
@@ -147,7 +141,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     anyhow::ensure!(pb.is_file(), "{p}: no such file");
                     abs.push(p.clone());
                 }
-                let n = sc::addmedia(&d, &abs).map_err(|e| err("addmedia", e))?;
+                let n = sc::addmedia(&d, &abs)?;
                 json!({"phone": inst.name, "added": paths, "answer": format!("x86sim addmedia: added {n}")})
             }
             _ => unreachable!(),
