@@ -1,4 +1,5 @@
-//! x86sim-pool: the phone pool (x86sim-core's pool module) from the command line, as `x86sim pool ...`.
+//! x86sim pool: the phone pool (x86sim-core's pool module) from the command line
+use std::process::ExitCode;
 use x86sim_core::pool;
 
 const USAGE: &str = "usage: x86sim pool <command> [--pool NAME] [--json]
@@ -22,15 +23,17 @@ const USAGE: &str = "usage: x86sim pool <command> [--pool NAME] [--json]
 The pool defaults to \"pool\" (X86SIM_POOL). Reset modes: none, apps (uninstall apps installed during the lease),
 restart (fresh boot), erase (re-clone from the template).";
 
-fn main() {
-    let mut a: Vec<String> = std::env::args().skip(1).collect();
+pub fn main(mut a: Vec<String>) -> ExitCode {
     if a.is_empty() || matches!(a[0].as_str(), "-h" | "--help" | "help") {
         println!("{USAGE}");
-        return;
+        return ExitCode::SUCCESS;
     }
-    if let Err(e) = run(&mut a) {
-        eprintln!("x86sim pool: {e:#}");
-        std::process::exit(1);
+    match run(&mut a) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("x86sim pool: {e:#}");
+            ExitCode::FAILURE
+        }
     }
 }
 

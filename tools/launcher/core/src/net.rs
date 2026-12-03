@@ -1,7 +1,7 @@
 //! Network capture of native apps (docs/protocols/NET.md): what host/simnet (a recording NSURLProtocol in the app's
 //! process) and libsimshim's connection records write under the device's `data/x86sim-net/`, read back as requests;
 //! turning capture on and off per app; mock rules. Used by the MCP tools net_capture / net_log / net_request /
-//! net_mock (bin/mcp_parts/net.rs), `x86sim net` (x86sim-ax net), the browser page (share/device.rs) and the launcher.
+//! net_mock (bin/mcp_parts/net.rs), `x86sim net`, the browser page (share/device.rs) and the launcher.
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;

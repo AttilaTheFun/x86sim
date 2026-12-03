@@ -165,7 +165,7 @@ pub fn resolve(key: &str) -> Result<Pair> {
 
 /// A device by its UDID, name, folder (device-a64-NAME or NAME) or path
 pub fn find_device(key: &str) -> Result<Instance> {
-    instance::list().into_iter().find(|i| i.udid == key).or_else(|| instance::find(key)).with_context(|| format!("no device {key} (x86sim device list)"))
+    instance::pick(key).with_context(|| format!("no device {key} (x86sim device list)"))
 }
 
 fn save(pairs: &[Pair]) -> Result<()> {

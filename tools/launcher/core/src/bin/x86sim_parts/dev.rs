@@ -1,4 +1,4 @@
-//! x86sim-dev (`x86sim dev ...`): build apps on Linux and run them on x86Sim's phones, with omarchy-apple-dev
+//! x86sim dev: build apps on Linux and run them on x86Sim's phones, with omarchy-apple-dev
 //! (external/omarchy-apple-dev). The logic is x86sim_core::dev, shared with the MCP server and the launcher.
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -108,8 +108,7 @@ fn exec(mut c: std::process::Command) -> ExitCode {
     }
 }
 
-fn main() -> ExitCode {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+pub fn main(mut args: Vec<String>) -> ExitCode {
     if args.is_empty() || matches!(args[0].as_str(), "help" | "-h" | "--help") {
         println!("{USAGE}");
         return if args.is_empty() { ExitCode::from(2) } else { ExitCode::SUCCESS };

@@ -1,4 +1,4 @@
-//! A boot that stalls before its home screen (`x86sim-ax bootwatch DEVICE`, run for every boot by
+//! A boot that stalls before its home screen (`x86sim-ctl bootwatch DEVICE`, run for every boot by
 //! cli/libexec/arm64/bootwatch.sh): the phone is restarted once. A boot counts as stalled when, its launchd_sim up and
 //! no home screen yet,
 //!   - no frame with anything on it came within `A64_STALL_NOFRAME` s (default 180: a boot takes 8-20 s, a fresh
@@ -145,7 +145,7 @@ pub fn watch(inst: &Instance, test: bool) -> Verdict {
     }
 }
 
-/// `x86sim-ax bootwatch DEVICE_DIR`: prints the verdict; exit status 0 home or off, 3 stalled (bootwatch.sh then saves
+/// `x86sim-ctl bootwatch DEVICE_DIR`: prints the verdict; exit status 0 home or off, 3 stalled (bootwatch.sh then saves
 /// what the stall looks like and restarts the phone), 4 stalled again within the cooldown (left as it is)
 pub fn cli(args: &[String]) -> anyhow::Result<i32> {
     let dir = args.first().ok_or_else(|| anyhow::anyhow!("bootwatch DEVICE_DIR"))?;

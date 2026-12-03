@@ -1,4 +1,4 @@
-//! x86sim-ax net: the CLI of the network capture (x86sim_core::net; the MCP tools net_* in mcp_parts/net.rs).
+//! x86sim net: the CLI of the network capture (x86sim_core::net; the MCP tools net_* in mcp_parts/net.rs).
 use anyhow::{bail, Result};
 use serde_json::{json, Value};
 use std::time::Duration;

@@ -79,9 +79,8 @@ pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_
         return Ok(json!({"phone": inst.name, "running": true, "started": false, "keeper": st}));
     }
     let _ = std::fs::remove_file(sock_path(inst));   // a dead keeper's socket: nobody answers it
-    let exe = std::env::current_exe()?;
-    // x86sim-mcp / x86sim-serve start it too: the keeper is x86sim-ax's, beside them
-    let ax_bin = exe.parent().map(|d| d.join("x86sim-ax")).filter(|p| p.exists()).unwrap_or_else(|| repo_root().join("tools/launcher/target/release/x86sim-ax"));
+    // x86sim-mcp / x86sim-serve start it too: the keeper is x86sim's, beside them
+    let ax_bin = crate::aot::bin("x86sim");
     let log = std::fs::File::create(log_path(inst))?;
     let mut cmd = Command::new(&ax_bin);
     cmd.arg("--phone").arg(&inst.dir).args(["capture", "ring", "serve", "--secs", &secs.to_string(), "--fps", &fps.to_string(), "--max-life", &max_life.to_string()]);
@@ -140,7 +139,7 @@ struct Kept {
     jpeg: Arc<Vec<u8>>,
 }
 
-/// The keeper (x86sim-ax capture ring serve): runs until stopped, its owner exits or max_life passes
+/// The keeper (x86sim capture ring serve): runs until stopped, its owner exits or max_life passes
 pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life: f64) -> Result<()> {
     let secs = secs.clamp(1.0, 120.0);
     let fps = fps.clamp(1.0, 30.0);

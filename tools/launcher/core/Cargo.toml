@@ -18,28 +18,12 @@ name = "x86sim-mcp"
 path = "src/bin/mcp.rs"
 
 [[bin]]
-name = "x86sim-ax"
-path = "src/bin/ax.rs"
-
-[[bin]]
-name = "x86sim-dev"
-path = "src/bin/dev.rs"
-
-[[bin]]
 name = "x86sim-serve"
 path = "src/bin/serve.rs"
 
 [[bin]]
-name = "x86sim-pool"
-path = "src/bin/pool.rs"
-
-[[bin]]
-name = "x86sim-account"
-path = "src/bin/account.rs"
-
-[[bin]]
-name = "x86sim-devapp"
-path = "src/bin/devapp.rs"
+name = "x86sim"
+path = "src/bin/x86sim.rs"
 
 [[bin]]
 name = "x86sim-ctl"
