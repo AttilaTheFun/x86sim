@@ -241,6 +241,9 @@ pub fn start(extra: &[String]) -> Result<i32> {
     // SAFETY: plain libc call with a NUL-terminated name
     unsafe { libc::prctl(libc::PR_SET_NAME, c"x86sim-boot".as_ptr()) };
     raise_nofile();
+    if !crate::sim::is_device(&dev) {
+        return Err(crate::sim::no_device(&dev));
+    }
     let env = |k: &str| std::env::var(k).unwrap_or_default();
     // erase / clone (crate::devlife::Lifecycle) hold <phone>/.lifecycle.lock while they work: no boot of a phone being
     // erased. Checked after this process exists with A64_DEVICE, as they look for it after taking the lock.

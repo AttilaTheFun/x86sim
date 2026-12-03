@@ -847,6 +847,9 @@ pub fn start_wait(inst: &Instance, others: &[Status], wait_s: u64) -> Result<u32
 }
 
 fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait_s: u64) -> Result<u32> {
+    if !crate::sim::is_device(&inst.dir) {
+        return Err(crate::sim::no_device(&inst.dir));
+    }
     anyhow::ensure!(inst.runtime_present, "{} is not downloaded", inst.ios);
     if let Some(why) = &inst.unavailable {
         anyhow::bail!("{} is unavailable: {why}", inst.name);
@@ -949,6 +952,9 @@ fn proc_age_s(pid: u32) -> Option<f64> {
 
 /// Stop, then start with the same GPU helper (it stays up across the restart).
 pub fn restart(inst: &Instance, st: Option<&Status>, others: &[Status]) -> Result<u32> {
+    if !crate::sim::is_device(&inst.dir) {
+        return Err(crate::sim::no_device(&inst.dir));
+    }
     // its slot under the host limits is claimed before the stop, so no other boot takes it in between
     crate::limits::gate(&inst.dir, 0).with_context(|| format!("not restarting {}", inst.name))?;
     stop_container(inst, st)?;

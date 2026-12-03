@@ -299,6 +299,17 @@ fn device_label(dir: &Path) -> String {
     }
 }
 
+/// A device's folder: `device create` (or clone, the pool, saved restore) wrote its `runtime`, or a boot its sim.env
+pub fn is_device(dir: &Path) -> bool {
+    dir.join("runtime").is_file() || dir.join("sim.env").is_file()
+}
+
+/// The error (exit 2) for a folder that is no device: nothing makes one but `device create`
+pub fn no_device(dir: &Path) -> anyhow::Error {
+    let name = dir.file_name().unwrap_or_default().to_string_lossy();
+    crate::exit::fail(2, format!("no device {name} ({}): make one with `x86sim device create --model MODEL NAME` (x86sim device list)", dir.display()))
+}
+
 /// New device of a model on a runtime (crate::devices::create): var/device-a64-<name>
 pub fn create_device(model: &str, name: &str, runtime_root: &Path) -> Result<PathBuf> {
     let rt = rt_dir(runtime_root);

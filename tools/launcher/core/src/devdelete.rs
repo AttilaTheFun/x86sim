@@ -148,6 +148,8 @@ pub fn delete(inst: &Instance, stop: bool, privileged: bool) -> Result<Deleted> 
     let all = plan(inst);
     let freed_before: u64 = all.iter().map(|p| size(p)).sum();
     let w = all.iter().find(|p| p.to_string_lossy().ends_with(".workdir")).cloned();
+    // its angels in the runtime (crate::mksimdevice::angels_dir): made at each boot, left in the runtime for good
+    let angels = crate::mksimdevice::angels_dir(&inst.runtime_root, &inst.dir);
     if inst.dir.exists() {
         instance::delete(inst, st.as_ref())?;
     }
@@ -157,9 +159,78 @@ pub fn delete(inst: &Instance, stop: bool, privileged: bool) -> Result<Deleted> 
             left.push(format!("{e:#}"));
         }
     }
+    let all = if angels.is_dir() && std::fs::remove_dir_all(&angels).is_ok() { all.into_iter().chain([angels]).collect() } else { all };
     let removed: Vec<PathBuf> = all.into_iter().filter(|p| p.symlink_metadata().is_err()).collect();
     let freed = freed_before.saturating_sub(w.as_ref().filter(|w| w.exists()).map(|w| size(w)).unwrap_or(0));
     Ok(Deleted { name: inst.name.clone(), stopped, removed, freed_bytes: freed, left })
+}
+
+/// An angels folder of a runtime (crate::mksimdevice::angels_dir) and the device it was made for
+#[derive(Debug, Clone, Serialize)]
+pub struct Angels {
+    pub path: PathBuf,
+    /// the device folder its plists log to (None: no plist says)
+    pub owner: Option<PathBuf>,
+}
+
+/// The device an angels folder belongs to: its plists' StandardOutPath is <device>/data/var/log/<label>.log as the
+/// phone sees it
+fn angels_owner(dir: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(dir).ok()?.flatten().find_map(|e| {
+        let v = plist::Value::from_file(e.path()).ok()?;
+        let out = v.as_dictionary()?.get("StandardOutPath")?.as_string()?;
+        let host = out.strip_prefix(crate::rundir::DARLING_VIEW).unwrap_or(out);
+        Some(PathBuf::from(&host[..host.find("/data/var/log/")?]))
+    })
+}
+
+/// Angels folders in the runtimes whose device is gone: its folder (from the plists, else var/<name>) is no device
+/// (crate::sim::is_device), and no process on this host boots or runs it. `.x86code-*` folders are an older name for
+/// them that nothing reads.
+pub fn orphan_angels() -> Vec<Angels> {
+    // the devices processes name (a boot's A64_DEVICE, a tool's X86SIM_DEVICE), by folder name: never a running phone's
+    let live: std::collections::HashSet<String> = crate::boot::proc::Proc::all()
+        .flat_map(|p| [p.var("A64_DEVICE"), p.var("X86SIM_DEVICE")])
+        .flatten()
+        .filter_map(|d| Path::new(&d).file_name().map(|n| n.to_string_lossy().into_owned()))
+        .collect();
+    let var = crate::aot::repo_root().join("var");
+    let mut v = vec![];
+    for (_, rt) in crate::sim::runtimes() {
+        let dir = crate::devlife::realpath(&rt.join("System/Library/LaunchAngels"));
+        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let n = e.file_name().to_string_lossy().into_owned();
+            let (name, current) = match (n.strip_prefix(crate::mksimdevice::ANGELS_PREFIX), n.strip_prefix(".x86code-")) {
+                (Some(x), _) => (x, true),
+                (_, Some(x)) => (x, false),
+                _ => continue,
+            };
+            let path = e.path();
+            if name.is_empty() || name.contains('/') || !path.symlink_metadata().is_ok_and(|m| m.is_dir()) || live.contains(name) {
+                continue;
+            }
+            let owner = angels_owner(&path);
+            // the plists' device, and var/<name> for a current name (another root's device of the same folder name
+            // shares it); nothing reads the older name
+            let kept = owner.as_deref().is_some_and(crate::sim::is_device) || (current && crate::sim::is_device(&var.join(name)));
+            if !kept {
+                v.push(Angels { path, owner });
+            }
+        }
+    }
+    v.sort_by(|a, b| a.path.cmp(&b.path));
+    v
+}
+
+/// Removes [`orphan_angels`] (all of them, or none with `dry_run`); returns them
+pub fn prune_angels(dry_run: bool) -> Result<Vec<Angels>> {
+    let v = orphan_angels();
+    if !dry_run {
+        for a in &v {
+            std::fs::remove_dir_all(&a.path).with_context(|| format!("removing {}", a.path.display()))?;
+        }
+    }
+    Ok(v)
 }
 
 impl Deleted {
@@ -188,5 +259,17 @@ mod tests {
         assert!(!safe_workdir(&sc.join("jc-24B8117.workdir")));
         // a missing folder is not one either (nothing to run pkexec for)
         assert!(!safe_workdir(&sc.join("a64prefix-does-not-exist-zz.workdir")));
+    }
+
+    #[test]
+    fn angels_owner_from_log_path() {
+        let d = std::env::temp_dir().join(format!("x86sim-angels-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let mut p = plist::Dictionary::new();
+        p.insert("StandardOutPath".into(), "/Volumes/SystemRoot/srv/x/var/device-a64-qa/data/var/log/com.apple.InputUI.log".into());
+        plist::Value::Dictionary(p).to_file_xml(d.join("com.apple.InputUI.plist")).unwrap();
+        assert_eq!(angels_owner(&d), Some(PathBuf::from("/srv/x/var/device-a64-qa")));
+        std::fs::remove_dir_all(&d).unwrap();
+        assert_eq!(angels_owner(&d), None);
     }
 }

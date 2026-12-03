@@ -1,6 +1,7 @@
 //! x86sim-ctl framecheck [RING] stats | home | app [ref.json] | wait home|app <secs> [ref.json]: coarse checks of the
 //! device's newest frame (core framecheck.rs); `wait` polls every 2 s until it passes (home: the input too). RING: a
-//! path ending in .ring, else $SIMFB_RING_LINUX's or the device's framebuffer.bgra. Exit 0 when the check passes.
+//! path ending in .ring (checked as its device's), else $SIMFB_RING_LINUX's or the device's framebuffer.bgra. Exit 0
+//! when the check passes.
 use anyhow::{Context, Result};
 use std::path::PathBuf;
 use x86sim_core::framecheck::Source;
@@ -10,7 +11,7 @@ pub fn main(mut a: Vec<String>) -> Result<i32> {
     if ring.is_some() {
         a.remove(0);
     }
-    let src = Source { ring, device: x86sim_core::devlife::configured_device() };
+    let src = Source::new(ring);
     let reference = |p: Option<&String>| -> Result<Option<serde_json::Value>> { p.map(|p| serde_json::from_slice(&std::fs::read(p)?).with_context(|| format!("framecheck: {p}"))).transpose() };
     let (ok, info) = match a.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] | ["stats"] => {

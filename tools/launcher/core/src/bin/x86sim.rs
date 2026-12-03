@@ -194,7 +194,7 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
             Some("status") => ctl(ctl::limits::main, a),
             _ => ctl(ctl::limits::main, with("status", a)),
         },
-        "start" | "stop" | "restart" => sim(c, &a),
+        "start" | "stop" | "restart" => sim(c, &a, picked),
         "pool" => Ok(Done::Exit(pool::main(a))),
         c if SETTINGS.contains(&c) => {
             // erase / clone destroy or copy a whole device: only one named here, never the configured default
@@ -256,13 +256,15 @@ fn serve(a: Vec<String>) -> Command {
 }
 
 /// start [--wait S] / stop / restart the device (core sim.rs; a boot obeys the host limits)
-fn sim(c: &str, a: &[String]) -> Result<Done> {
+fn sim(c: &str, a: &[String], picked: bool) -> Result<Done> {
     let dev = devlife::configured_device();
     let mut wait = 0;
     let mut it = a.iter();
     while let Some(x) = it.next() {
         match x.as_str() {
             "--wait" if c == "start" => wait = it.next().and_then(|s| s.parse().ok()).context("--wait SECONDS")?,
+            // a leading NAME that is a device was taken already (`leading`)
+            x if !x.starts_with('-') && !picked => return Err(exit::fail(2, format!("x86sim {c}: no device {x} (x86sim device list)"))),
             x => bail!("x86sim {c}: unexpected argument {x:?} (x86sim {c} NAME)"),
         }
     }

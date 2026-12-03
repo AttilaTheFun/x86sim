@@ -649,8 +649,20 @@ fn runtime_job(c: &Ctx, flags: &mut Flags, job: &str, angels: &Path, udid: &str,
     write_xml(&dst.join(format!("{job}.plist")), v)
 }
 
-/// Makes or refreshes `dev` with these jobs; returns its UDID
+/// The device's own folder of angels inside its runtime's LaunchAngels: `.x86sim-<device folder>`
+pub fn angels_dir(runtime: &Path, dev: &Path) -> PathBuf {
+    realpath(&runtime.join("System/Library/LaunchAngels")).join(format!("{ANGELS_PREFIX}{}", realpath(dev).file_name().unwrap_or_default().to_string_lossy()))
+}
+
+/// [`angels_dir`]'s name before the device folder
+pub const ANGELS_PREFIX: &str = ".x86sim-";
+
+/// Makes or refreshes `dev` with these jobs; returns its UDID. `dev` must be a device already (crate::sim::is_device:
+/// device create, clone, the pool and saved restore make the folder): a boot of a missing one made a skeleton device.
 pub fn make(dev: &Path, jobs: &[String], env: &Env) -> Result<String> {
+    if !crate::sim::is_device(dev) {
+        return Err(crate::sim::no_device(dev));
+    }
     let root = crate::aot::repo_root();
     // resolved, as the boot resolves A64_DEVICE: the UDID comes from this path
     let dev = realpath(dev);
@@ -670,7 +682,7 @@ pub fn make(dev: &Path, jobs: &[String], env: &Env) -> Result<String> {
     // LaunchAngels: launchd_sim makes a job an angel only if its plist's canonical path is under
     // <SimulatorRuntimeRoot>/System/Library/LaunchAngels/ (else SpringBoard's Siri scene asserted)
     let _ = std::fs::remove_dir_all(dev.join("LaunchAngels"));
-    let angels = realpath(&runtime.join("System/Library/LaunchAngels")).join(format!(".x86sim-{}", dev.file_name().unwrap_or_default().to_string_lossy()));
+    let angels = angels_dir(&runtime, &dev);
     let _ = std::fs::remove_dir_all(&angels);
     std::fs::create_dir_all(&angels)?;
     let ring = frame_ring(env, &dev);

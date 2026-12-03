@@ -42,8 +42,8 @@ inside the sim (else the unix socket path from launchctl getenv), Darling's trun
 
 ## Result 2026-12-01: Xcode's IDE session works in an x86Sim phone
 With Darling's long AF_UNIX path fix (darling-xnu a85c177b: launchd_sim's TESTMANAGERD_SIM_SOCK socket now exists at
-its path, `launchctl getenv TESTMANAGERD_SIM_SOCK` answers), ideagent.m (prototype; drive.py runs it, paths are a
-developer's) opened the session and control connections to Apple's testmanagerd, the logic-test runner (Xcode's
+its path, `launchctl getenv TESTMANAGERD_SIM_SOCK` answers), ideagent.m (the prototype, launched by the openurl
+spawn request) opened the session and control connections to Apple's testmanagerd, the logic-test runner (Xcode's
 xctest agent, XCTestSessionIdentifier set, launched by the openurl spawn request) was authorized, asked for its
 configuration (_XCT_testRunnerReadyWithCapabilities:, answered with the XCTestConfiguration), was told to start
 (_IDE_startExecutingTestPlanWithProtocolVersion:) and reported every event as Xcode receives it: plan data, suite and
