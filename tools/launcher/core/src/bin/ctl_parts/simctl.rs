@@ -31,10 +31,11 @@ answer is the log line "result <id> <json>" in <data>/var/log/x86sim-openurl.log
   appinfo <bundle id>                   the app's information, as simctl appinfo prints it
   install_app_data <path.xcappdata>     the app's data container replaced by the package's AppData
   icloud_sync                           Apple's answer for a device without an iCloud account
-(getenv, logverbose, upgrade, monitor, diagnose, darwinup: simdevice.py)
+  install <path.app|.ipa|.xcarchive|.zip|.tar.gz|.tar|http(s) URL>   (a device build is made a simulator app first)
+  uninstall <bundle id>
 "#;
 
-const CMDS: &[&str] = &["spawn", "launch", "terminate", "get_app_container", "listapps", "push", "pidof", "location", "privacy", "addmedia", "log", "io", "appinfo", "install_app_data", "icloud_sync"];
+const CMDS: &[&str] = &["install", "uninstall", "spawn", "launch", "terminate", "get_app_container", "listapps", "push", "pidof", "location", "privacy", "addmedia", "log", "io", "appinfo", "install_app_data", "icloud_sync"];
 
 /// The internal commands, for the Python not ported yet (xctest.py, simdevice.py, lldbattach.py, the IDE agent driver):
 /// JSON in, JSON out, on the configured device. Errors as the commands': the message on stderr, its exit status.
@@ -108,6 +109,7 @@ pub fn main(args: Vec<String>) -> i32 {
     let a: Vec<String> = args[1..].to_vec();
     let dev = Dev::configured();
     let r = match cmd.as_str() {
+        "install" | "uninstall" => cmd_install(&dev, &cmd, a),
         "spawn" => cmd_spawn(&dev, a),
         "launch" => cmd_launch(&dev, a),
         "terminate" => cmd_terminate(&dev, a),
@@ -528,6 +530,31 @@ fn cmd_spawn(dev: &Dev, mut a: Vec<String>) -> Res<i32> {
     sc::simctl_child_env(&mut env);
     let st = sc::spawn(dev, &a[0], &a[1..], &env, timeout, &mut |b| out_bytes(b), &mut |l| eprintln!("{l}"))?;
     Ok(sc::spawn_exit(st))
+}
+
+/// install / uninstall (core apps.rs); a device that is not booted: simctl's 405 (exit 149)
+fn cmd_install(dev: &Dev, cmd: &str, a: Vec<String>) -> Res<i32> {
+    let [arg] = &a[..] else { return die(format!("usage: x86sim {cmd} {}", if cmd == "install" { "<path.app|.ipa|.xcarchive|.zip|.tar.gz|.tar|http(s) URL>" } else { "<bundle id>" }), 2) };
+    if cmd == "install" && !arg.starts_with("http://") && !arg.starts_with("https://") && !Path::new(arg).exists() {
+        return die(format!("x86sim install: {arg}: no such file"), 2);
+    }
+    let r = if cmd == "install" {
+        x86sim_core::apps::install_at(&dev.dir, arg.trim_end_matches('/')).map(|i| {
+            for n in i.converted.iter().flat_map(|p| &p.notes) {
+                eprintln!("devapp: {n}");
+            }
+            i.answer
+        })
+    } else {
+        x86sim_core::apps::uninstall_at(&dev.dir, arg)
+    };
+    match r {
+        Ok(t) => {
+            out(&t);
+            Ok(0)
+        }
+        Err(e) => Err(e.downcast::<Fail>().unwrap_or_else(|e| Fail { msg: format!("x86sim {cmd}: {e:#}"), code: 1 })),
+    }
 }
 
 fn cmd_appinfo(dev: &Dev, a: Vec<String>) -> Res<i32> {

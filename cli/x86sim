@@ -465,7 +465,6 @@ case $c in
 		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
 		[ -x "$b" ] || { echo "x86sim: $b is not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
 		exec "$b" profile "$@" ;;
-	install|uninstall) exec "$L/appinstall.sh" "$c" "$@" ;;
 	check|host-check)
 		# can a phone run here, what is missing (core hostcheck.rs; MCP host_check)
 		b=$X/tools/launcher/target/release/x86sim-aot
@@ -494,7 +493,7 @@ case $c in
 		if [ $# -ge 2 ] && case $1 in -*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		exec python3 "$L/lldbattach.py" "$@" ;;
-	launch|terminate|get_app_container|listapps|push|location|privacy|addmedia|log|io|pidof|spawn)
+	install|uninstall|launch|terminate|get_app_container|listapps|push|location|privacy|addmedia|log|io|pidof|spawn)
 		# simctl-style leading <device> (x86sim launch apps com.foo): a phone's name/folder/dir
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || [ "$c" = listapps ]; } && pick_device "$1"; then shift; use_device; fi

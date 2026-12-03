@@ -1,71 +1,133 @@
-//! Apps on a phone, as `xcrun simctl install|uninstall|launch|listapps`: the requests go to the phone's
-//! com.x86sim.openurl job (host/openurl), install / uninstall through cli/x86sim (appinstall.sh), launch / listapps /
-//! terminate directly (crate::simctl). It installs through
-//! InstallCoordination -> installd (LaunchServices registers the app, the home screen shows its icon) and launches
-//! through FrontBoard. Used by the launcher ("Install app…") and the MCP tools app_install / app_uninstall /
-//! app_launch / app_list.
-use crate::aot::repo_root;
+//! Apps on a phone, as `xcrun simctl install|uninstall|launch|listapps`: install / uninstall go to the phone's
+//! com.x86sim.openurl job (host/openurl) as one line each, launch / listapps / terminate as its JSON requests
+//! (crate::simctl). It installs through InstallCoordination -> installd (LaunchServices registers the app, the home
+//! screen shows its icon) and launches through FrontBoard. Used by `x86sim install|uninstall` (x86sim-ctl simctl),
+//! x86sim test, the hub ("Install app…") and the MCP tools app_install / app_uninstall / app_launch / app_list.
 use crate::instance::Instance;
+use crate::simctl::Dev;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-
-fn helper(inst: &Instance, args: &[&str]) -> Result<String> {
-    let out = Command::new(repo_root().join("cli/x86sim"))
-        .args(&args[..1])
-        .arg(&inst.dir)
-        .args(&args[1..])
-        .current_dir(repo_root())
-        // install gets an .app crate::devapp already prepared: appinstall.sh need not look again
-        .env("X86SIM_NO_CONVERT", "1")
-        .output()
-        .context("running cli/x86sim")?;
-    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr);
-        bail!("{} {}: {}", args[0], args.get(1).unwrap_or(&""), if text.is_empty() { err.trim().to_string() } else { text });
-    }
-    Ok(text)
-}
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 /// The bundle id in an .app's Info.plist (CFBundleIdentifier), XML or binary plist
 pub fn bundle_id(app: &Path) -> Option<String> {
-    let out = Command::new("python3")
-        .args(["-I", "-c", "import plistlib,sys;print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleIdentifier'])"])
-        .arg(app.join("Info.plist"))
-        .output()
-        .ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    plist::Value::from_file(app.join("Info.plist")).ok()?.as_dictionary()?.get("CFBundleIdentifier")?.as_string().map(String::from)
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Installed {
     pub bundle_id: String,
-    /// the helper's answer line (install <path> (<bundle id>): ...)
+    /// installd's answer line (install <path> (<bundle id>): ok), and the AOT update's
     pub answer: String,
     /// a device build (.ipa, .xcarchive, device .app) converted for the simulator first (crate::devapp)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub converted: Option<crate::devapp::Prepared>,
 }
 
-/// Installs an app on a running phone (simctl install): a simulator .app as it is; an .ipa, .xcarchive or device .app
-/// after crate::devapp made a simulator .app of it. Returns once installd answered.
-pub fn install(inst: &Instance, app: &Path) -> Result<Installed> {
-    let app: PathBuf = app.canonicalize().with_context(|| format!("{}", app.display()))?;
-    let work = crate::devapp::work_dir().join(format!("install-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)));
-    let prep = crate::devapp::prepare(&app, &work);
-    let r = prep.and_then(|p| {
-        let bundle_id = bundle_id(&p.app).unwrap_or_default();
-        let answer = helper(inst, &["install", &p.app.to_string_lossy()])?;
-        Ok(Installed { bundle_id, answer, converted: p.converted.then_some(p) })
+/// Sends `line` to the device's host/openurl and waits for its answer line in the openurl log (the first new line
+/// `is_answer` takes). An answer that says failed / error is an error.
+fn line_request(data: &Path, line: &str, is_answer: impl Fn(&str) -> bool, timeout: u64) -> Result<String> {
+    let log = crate::openurl::log(data);
+    let start = std::fs::metadata(&log).map(|m| m.len()).unwrap_or(0);
+    crate::openurl::enqueue(data, line)?;
+    let end = Instant::now() + Duration::from_secs(timeout);
+    while Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(500));
+        let Ok(b) = std::fs::read(&log) else { continue };
+        let new = String::from_utf8_lossy(b.get(start as usize..).unwrap_or_default()).into_owned();
+        if let Some(l) = new.lines().find(|l| is_answer(l)) {
+            if l.contains("failed") || l.contains("error") {
+                bail!("{l}");
+            }
+            return Ok(l.to_string());
+        }
+    }
+    bail!("no answer in {timeout} s (is the device booted? see {})", log.display())
+}
+
+/// The device's AOT cache dir when installs update it (X86SIM_APP_AOT=0: they don't)
+fn app_aot_jc(dev: &Path) -> Option<PathBuf> {
+    std::env::var("X86SIM_APP_AOT").map_or(true, |v| v == "1").then(|| Dev::new(dev).sim_env("X86SIM_A64_JITCACHE_DIR")).flatten().map(PathBuf::from)
+}
+
+/// `x86sim-aot --jc <jc> --device <dev> app ...` (crate::appcache): the app tier's placement and image for an
+/// install / uninstall, in one transaction. Its last output line; None when it failed (the app then runs live).
+fn aot_update(dev: &Path, jc: &Path, args: &[&std::ffi::OsStr]) -> Option<String> {
+    let aot = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("x86sim-aot"))).filter(|p| p.is_file()).unwrap_or_else(|| crate::aot::repo_root().join("tools/launcher/target/release/x86sim-aot"));
+    // its progress goes to stderr; stdout's last line is the result
+    let out = Command::new(aot).arg("--jc").arg(jc).arg("--device").arg(dev).arg("app").args(args).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).lines().last().unwrap_or_default().to_string())
+}
+
+/// Installs a simulator .app on a running device: staged into its data dir (visible in Darling; installd copies it
+/// again), installed by installd, then translated ahead of time (aot_update). Returns the answer lines.
+fn install_app(dev: &Path, app: &Path) -> Result<String> {
+    let base = app.file_name().context("no app name")?.to_string_lossy().into_owned();
+    let data = dev.join("data");
+    let stage = data.join("tmp/x86sim-install");
+    std::fs::create_dir_all(&stage)?;
+    let _ = std::fs::remove_dir_all(stage.join(&base));
+    let st = Command::new("cp").arg("-a").arg(app).arg(&stage).status()?;
+    anyhow::ensure!(st.success(), "copying {} into the device failed", app.display());
+    let answer = line_request(&data, &format!("install tmp/x86sim-install/{base}"), |l| l.starts_with("install ") && l.contains(&base), 120)?;
+    let Some(jc) = app_aot_jc(dev) else { return Ok(answer) };
+    // the installed copy: the newest container holding it
+    let Some(inst) = std::fs::read_dir(data.join("Containers/Bundle/Application"))?
+        .flatten()
+        .map(|c| c.path().join(&base))
+        .filter(|p| p.exists())
+        .max_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+    else {
+        return Ok(answer);
+    };
+    match aot_update(dev, &jc, &["install".as_ref(), inst.as_os_str()]) {
+        Some(l) => Ok(format!("{answer}\n{l}")),
+        None => {
+            eprintln!("x86sim install: no AOT image for {base}: it runs live (placement and image unchanged)");
+            Ok(answer)
+        }
+    }
+}
+
+/// Installs an .app, .ipa, .xcarchive, zip / tarball or http(s) URL of one on a running device (simctl install):
+/// a device build is made a simulator .app first (crate::devapp; FairPlay-encrypted App Store apps are refused)
+pub fn install_at(dev: &Path, input: &str) -> Result<Installed> {
+    crate::simctl::need_booted(&Dev::new(dev))?;
+    let src = crate::devapp::fetch(input)?;
+    let work = crate::devapp::work_dir().join(format!("install-{}-{}", std::process::id(), crate::simctl::rand_hex(8)));
+    let r = crate::devapp::prepare(&src, &work).and_then(|p| {
+        anyhow::ensure!(p.app.join("Info.plist").is_file(), "{input}: not an app (no Info.plist)");
+        let answer = install_app(dev, &p.app)?;
+        Ok(Installed { bundle_id: bundle_id(&p.app).unwrap_or_default(), answer, converted: p.converted.then_some(p) })
     });
     let _ = std::fs::remove_dir_all(&work);
     r
 }
 
+/// Uninstalls an app from a running device (simctl uninstall); the app tier's placement and image drop it too
+pub fn uninstall_at(dev: &Path, bundle_id: &str) -> Result<String> {
+    crate::simctl::need_booted(&Dev::new(dev))?;
+    let data = dev.join("data");
+    let answer = line_request(&data, &format!("uninstall {bundle_id}"), |l| l.starts_with(&format!("uninstall {bundle_id}:")), 60)?;
+    let Some(jc) = app_aot_jc(dev).filter(|j| j.join("placement.txt").is_file()) else { return Ok(answer) };
+    match aot_update(dev, &jc, &["prune".as_ref(), data.as_os_str()]) {
+        Some(l) => Ok(format!("{answer}\n{l}")),
+        None => {
+            eprintln!("x86sim uninstall: AOT update after uninstall failed; placement and image unchanged");
+            Ok(answer)
+        }
+    }
+}
+
+/// Installs an app on a running phone (install_at)
+pub fn install(inst: &Instance, app: &Path) -> Result<Installed> {
+    install_at(&inst.dir, &app.to_string_lossy())
+}
+
 pub fn uninstall(inst: &Instance, bundle_id: &str) -> Result<String> {
-    helper(inst, &["uninstall", bundle_id])
+    uninstall_at(&inst.dir, bundle_id)
 }
 
 /// Opens an app (simctl launch); extra arguments go to the app

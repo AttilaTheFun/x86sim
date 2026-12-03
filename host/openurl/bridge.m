@@ -351,7 +351,7 @@ static NSDictionary* bridgePush(NSString* bid, NSDictionary* payload) {
 	return bridgeError(r) ? bridgeFail(r) : @{ @"ok": @YES };
 }
 
-// install / uninstall / open: the log lines cli/libexec/appinstall.sh and simtouch.py wait for
+// install / uninstall / open: the log lines core apps.rs (install / uninstall) and simtouch wait for
 static void bridgeInstall(NSString* path) {
 	NSString* bid = [[NSBundle bundleWithPath:path] bundleIdentifier];
 	NSDictionary* r = bridgeCall(@{ @"routine": @"install_app", @"strings": @[ path ], @"object": @{}, @"timeout": @300 });
