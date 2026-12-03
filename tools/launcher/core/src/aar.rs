@@ -78,15 +78,15 @@ fn entry(r: &mut dyn Read) -> Result<Option<Entry>> {
 }
 
 /// A pbzx stream (magic, u64 BE chunk size, then chunks: u64 BE size, u64 BE stored size, xz data or the raw bytes
-/// when both sizes are equal) read forward
-struct Pbzx<R: Read> {
+/// when it is not xz) read forward
+pub(crate) struct Pbzx<R: Read> {
     r: R,
     buf: Vec<u8>,
     pos: usize,
 }
 
 impl<R: Read> Pbzx<R> {
-    fn new(mut r: R) -> Result<Self> {
+    pub(crate) fn new(mut r: R) -> Result<Self> {
         let mut hd = [0u8; 12];
         r.read_exact(&mut hd)?;
         if &hd[..4] != b"pbzx" {
@@ -107,9 +107,9 @@ impl<R: Read> Read for Pbzx<R> {
             let (size, stored) = (u64::from_be_bytes(hd[..8].try_into().unwrap_or_default()), u64::from_be_bytes(hd[8..].try_into().unwrap_or_default()));
             let mut chunk = vec![0u8; stored as usize];
             self.r.read_exact(&mut chunk)?;
-            self.buf = if stored < size {
+            self.buf = if chunk.starts_with(b"\xfd7zXZ\0") {
                 let mut d = Vec::with_capacity(size as usize);
-                xz2::read::XzDecoder::new(&chunk[..]).read_to_end(&mut d)?;
+                liblzma::read::XzDecoder::new(&chunk[..]).read_to_end(&mut d)?;
                 d
             } else {
                 chunk
@@ -123,7 +123,7 @@ impl<R: Read> Read for Pbzx<R> {
     }
 }
 
-fn skip(r: &mut dyn Read, n: u64) -> Result<()> {
+pub(crate) fn skip(r: &mut dyn Read, n: u64) -> Result<()> {
     let got = std::io::copy(&mut r.take(n), &mut std::io::sink())?;
     if got != n {
         bail!("truncated archive");

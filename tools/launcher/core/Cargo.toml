@@ -70,14 +70,17 @@ unicode-normalization = "0.1"
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde", "preserve_order"] }
 # property lists (binary or XML): device preferences, app bundles, Web Inspector messages
 plist = { version = "1", default-features = false, features = ["serde"] }
+# Xcode.xip and its packages (xip.rs): the xar table of contents (the XML reader plist already uses)
+quick-xml = { version = "0.42", features = ["serialize", "overlapped-lists"] }
 # x86sim-ctl's command lines (no colour, no suggestions: small)
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
 # device repath (repath.rs): byte search in the device's files, and its sqlite stores rewritten (SQLite built in, as
 # the binaries link nothing beyond libc / libstdc++)
 memchr = "2"
 rusqlite = { version = "0.32", features = ["bundled"] }
-# Apple Archive (aar.rs): a runtime's pbzx chunks are xz (liblzma built in)
-xz2 = { version = "0.1", features = ["static"] }
+# pbzx chunks are xz: Apple Archive (aar.rs), Xcode.xip (xip.rs); a current liblzma built in (xz2 bundled 5.2, 1.7x
+# slower on a .xip)
+liblzma = { version = "0.4", features = ["static"] }
 # x86sim test (xctest/): the .xcresult bundle's objects (zstd frames named by their BLAKE2b-512), XCTest's log lines,
 # launch environments in their order, an .xctestrun's arguments split as a shell does
 zstd = { version = "0.13", default-features = false }
