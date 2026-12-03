@@ -424,7 +424,7 @@ pub struct Runner<'c> {
 }
 
 fn runtime_root(rt: &str) -> Result<PathBuf> {
-    let cands = [crate::aot::repo_root().join("runtimes").join(rt).join("RuntimeRoot"), PathBuf::from(std::env::var("X86SIM_RUNTIME").unwrap_or_default())];
+    let cands = [crate::aot::repo_root().join("runtimes").join(rt).join("RuntimeRoot"), PathBuf::from(crate::config::get("X86SIM_RUNTIME").unwrap_or_default())];
     cands.into_iter().find(|p| !p.as_os_str().is_empty() && p.is_dir()).map(|p| crate::devlife::realpath(&p)).ok_or_else(|| crate::exit::fail(2, format!("x86sim test: no runtime {rt} in runtimes/")))
 }
 

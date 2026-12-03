@@ -316,10 +316,7 @@ pub fn py_str(v: &serde_json::Value) -> String {
     }
 }
 
-/// Unix time now
-pub fn now() -> f64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
-}
+pub use crate::services::now;
 
 /// A name made safe for a file: each run of characters outside [A-Za-z0-9._-] one "_"
 pub fn safe_name(s: &str) -> String {
