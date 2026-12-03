@@ -274,6 +274,15 @@ def vkey(v):
     return [int(x) for x in v.split(".") if x.isdigit()]
 
 
+def boot_processes(dev):
+    """Pids of anything booting, running or stopping the device (-1: its launchd_sim): x86sim-ctl's (core devlife.rs),
+    the one implementation (devctl.py, which had it, is a shim of x86sim-ctl now)"""
+    ctl = os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools/launcher/target/release/x86sim-ctl")
+    r = subprocess.run([ctl, "devctl", "boot_processes"], env=dict(os.environ, X86SIM_DEVICE=dev), capture_output=True, text=True, timeout=30)
+    if r.returncode != 0:
+        die("x86sim: %s devctl boot_processes: %s" % (ctl, r.stderr.strip() or r.returncode))
+    return [int(p) for p in r.stdout.split()]
+
 def upgrade(a):
     """simctl upgrade <device> <runtime>: the device (off) moves to a newer OS version of its platform, its data kept
     (the new version's first boot migrates it, as Apple's data migration does). Apple's answers: the same version:
@@ -286,8 +295,7 @@ def upgrade(a):
     new = runtime_for(a[0])
     if not new:
         die("Invalid runtime: %s" % a[0], 145)
-    import devctl
-    if devctl.boot_processes(dev):
+    if boot_processes(dev):
         st = state_of(dev)
         msg = "Unable to upgrade device in current state: %s" % STATE_NAMES.get(st if st != 1 else 3)
         print("Error Domain=%s Code=405 \"%s\" UserInfo={NSLocalizedDescription=%s}" % (SIM_ERR, msg, msg), file=sys.stderr)

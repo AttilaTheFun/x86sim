@@ -10,6 +10,13 @@ extern "C" fn on_int(_: libc::c_int) {
 }
 
 pub fn main(args: Vec<String>) -> i32 {
+    // (internal, for the Python not ported yet, simdevice.py's upgrade: the pids of anything booting, running or
+    // stopping the device, core devlife.rs; -1 its launchd_sim)
+    if args.len() == 1 && args[0] == "boot_processes" {
+        let p: Vec<String> = devctl::boot_processes(&devctl::config_device()).iter().map(i64::to_string).collect();
+        println!("{}", p.join(" "));
+        return 0;
+    }
     let Some(cmd) = args.first().filter(|c| devctl::COMMANDS.contains(&c.as_str())) else {
         eprintln!("{}", devctl::USAGE);
         return 2;
