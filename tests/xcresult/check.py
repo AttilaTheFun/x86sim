@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""x86Sim: check cli/libexec/xcresult.py (x86sim test's results.json -> Xcode .xcresult) with Apple's xcresulttool.
+"""x86Sim: check x86sim test's result bundle writer (x86sim-ctl xcresult: results.json -> Xcode .xcresult) with Apple's
+xcresulttool.
 
 Builds a bundle from each results.json given (and from a synthetic one made here: an ObjC test, a failure without a
 location, a skipped test, non-ASCII text, a user attachment), checks it here (every object's id is its hash, every
@@ -21,8 +22,23 @@ import base64, hashlib, json, os, plistlib, re, shlex, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(ROOT, "cli", "libexec"))
-import xcresult  # noqa: E402
+CTL = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ctl")
+
+
+def write_bundle(runs, bundle, products):
+    """x86sim test's results.json of each run (several devices: an action each) as the .xcresult bundle"""
+    files = []
+    for k, r in enumerate(runs):
+        f = bundle + ".%d.json" % k
+        with open(f, "w") as h:
+            json.dump(r, h)
+        files.append(f)
+    try:
+        subprocess.run([CTL, "xcresult"] + files + [bundle] + (["--products", products] if products else []), check=True,
+                       capture_output=True)
+    finally:
+        for f in files:
+            os.unlink(f)
 
 MAC = os.environ.get("X86SIM_MAC") or "bobby@192.168.1.217"
 SCRATCH = os.path.expanduser(os.environ.get("X86SIM_SCRATCH") or "~/scratch")
@@ -579,10 +595,10 @@ def main(argv):
         # XCTestDemo's products (its .xctestrun names the project and scheme) for runs that do not name their project
         # (a Swift package's results.json does: x86sim test --spm)
         if isinstance(run, list):   # several devices (x86sim test --also-on): an action each
-            xcresult.write_many(run, b, PRODUCTS if os.path.isdir(PRODUCTS) and not run[0].get("project") else None)
+            write_bundle(run, b, PRODUCTS if os.path.isdir(PRODUCTS) and not run[0].get("project") else None)
             run = dict(run[0], targets=[t for x in run for t in x["targets"]])
         else:
-            xcresult.write(run, b, PRODUCTS if os.path.isdir(PRODUCTS) and not run.get("project") else None)
+            write_bundle([run], b, PRODUCTS if os.path.isdir(PRODUCTS) and not run.get("project") else None)
         local_check(b)
         built.append((name, b, run))
     rc, out, err = ssh("mktemp -d /tmp/x86sim-xcr.XXXXXX")

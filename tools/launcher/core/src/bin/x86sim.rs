@@ -1,7 +1,7 @@
 //! x86sim: the command line of x86Sim's devices (cli/x86sim links here; `x86sim help`). It picks the device (--phone,
 //! a leading device name, $X86SIM_DEVICE, else the configured one), takes cli/lib/config.sh's settings into its
 //! environment, and runs each command in this process: x86sim-ctl's tools, the agent commands (ax), pool, dev,
-//! account, devapp. The hub server (x86sim-serve), the test engine (xctest.py, xcrt.py), make and repos.sh are exec'd.
+//! account, devapp, the test engine (core xctest/). The hub server (x86sim-serve), make and repos.sh are exec'd.
 #[allow(dead_code)]
 #[path = "ax_parts/mod.rs"]
 mod ax;
@@ -184,9 +184,9 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
                 v.extend(rest);
                 return ctl(ctl::saved::main, v);
             }
-            exec(python("cli/libexec/xctest.py", a))
+            ctl(ctl::test::main, a)
         }
-        "xcresulttool" => exec(python("cli/libexec/xcrt.py", a)),
+        "xcresulttool" => ctl(ctl::xcrt::main, a),
         "debug" => ctl(ctl::debug::main, a),
         c if SIMCTL.contains(&c) => ctl(ctl::simctl::main, with(c, a)),
         "limits" => match a.first().map(String::as_str) {
@@ -252,13 +252,6 @@ fn exec(mut c: Command) -> Result<Done> {
 fn serve(a: Vec<String>) -> Command {
     let mut c = Command::new(std::env::var_os("X86SIM_SERVE").map_or_else(|| aot::bin("x86sim-serve"), PathBuf::from));
     c.args(a);
-    c
-}
-
-/// The test engine's Python scripts (round 4)
-fn python(script: &str, a: Vec<String>) -> Command {
-    let mut c = Command::new("python3");
-    c.arg(aot::repo_root().join(script)).args(a);
     c
 }
 

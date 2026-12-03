@@ -60,12 +60,16 @@ pub fn version() -> Option<String> {
     v.get("coresimulator").and_then(|s| s.as_str()).map(String::from)
 }
 
-/// Runs the extractor on an Xcode.xip (or Xcode.app / XcodeSystemResources.pkg) into `dir()`
-pub fn extract(xip: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
+/// Runs the extractor on an Xcode.xip (or Xcode.app / XcodeSystemResources.pkg) into `dir()`; members: other files
+/// of the .xip (a path as in Xcode.app, where to write it) taken in the same read of the archive
+pub fn extract(xip: &Path, members: &[(String, std::path::PathBuf)], say: &mut dyn FnMut(&str)) -> Result<()> {
     let script = crate::aot::repo_root().join("tools/applesim/extract-applesim.py");
     anyhow::ensure!(script.exists(), "{} is missing", script.display());
     let mut c = std::process::Command::new("python3");
     c.arg("-I").arg(&script).arg(xip).arg("--out").arg(dir());
+    for (m, f) in members {
+        c.arg("--member").arg(format!("{m}={}", f.display()));
+    }
     let rc = crate::dev::stream(c, say)?;
     anyhow::ensure!(rc == 0, "extract-applesim.py failed (exit {rc})");
     Ok(())

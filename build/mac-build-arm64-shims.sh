@@ -135,7 +135,7 @@ simswt)
 	# x86sim test's helper in the test process (Swift Testing's events, XCTest issue stacks): built against Xcode's
 	# <Platform>.platform Testing.framework (x86sim dev setup sdk --xip; X86SIM_XCTEST_PLATFORMS = its Platforms dir).
 	# Beside it: the Testing symbols it imports (x86sim test uses it only with a Testing that exports them all) and the
-	# hash of the sources it was built from (a checkout with other sources builds its own: cli/libexec/xctest.py simswt())
+	# hash of the sources it was built from (a checkout with other sources builds its own: core xctest/targets.rs simswt())
 	declare -A pn=([ios]=iPhoneSimulator [tvos]=AppleTVSimulator [watchos]=WatchSimulator [xros]=XRSimulator)
 	pl=${X86SIM_XCTEST_PLATFORMS:-$HOME/.config/swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms}/${pn[${X86SIM_PLATFORM:-ios}]}.platform
 	D=$X/host/simswt/arm64$SUF

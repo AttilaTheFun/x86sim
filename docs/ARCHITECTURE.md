@@ -481,11 +481,11 @@ ring with ffmpeg.
 
 `cli/x86sim` is a link to the `x86sim` binary (`tools/launcher/core/src/bin/x86sim.rs`; `x86sim help` lists the
 commands). It picks the device (`--phone`, a leading device name, `$X86SIM_DEVICE`, else the configured one) and runs
-each command in its own process: x86sim-ctl's tools, the agent commands, `pool`, `dev`, `account`, `devapp`; it execs
-x86sim-serve for `open` / `serve`, the test engine (`cli/libexec/xctest.py`, `xcrt.py`) and `make`.
+each command in its own process: x86sim-ctl's tools, the agent commands, `pool`, `dev`, `account`, `devapp`, the test
+engine (`test`, `xcresulttool`: core `xctest/`); it execs x86sim-serve for `open` / `serve`, and `make`.
 The configuration has one implementation, `cli/lib/config.sh` (`x86sim.env`, `~/.config/x86sim/limits.env`, the
 defaults): the Makefile and the build scripts source it before any Rust is built, and the Rust core
-(`core/src/config.rs`) and `cli/lib/x86config.py` read what it settles. Defaults are the arm64 runtime
+(`core/src/config.rs`) reads what it settles. Defaults are the arm64 runtime
 (`runtimes/ios-27.2-24B8117-arm64/RuntimeRoot`) and device (`var/device-a64`). Large scratch files (Darling prefixes,
 JIT/AOT caches) are in `$X86SIM_SCRATCH`.
 

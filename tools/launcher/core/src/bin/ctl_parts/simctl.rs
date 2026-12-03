@@ -15,7 +15,7 @@ fn kv(s: &str) -> Result<(String, String), String> {
 
 #[derive(Parser)]
 enum Cmd {
-    /// One host/openurl request and its answer (JSON), for the Python tools
+    /// One host/openurl request and its answer (JSON), for host/ideagent
     #[command(name = "_request", hide = true)]
     Request {
         cmd: String,
@@ -23,18 +23,6 @@ enum Cmd {
         kw: String,
         #[arg(long, default_value_t = 60.0)]
         timeout: f64,
-    },
-    /// The installed app's record (JSON)
-    #[command(name = "_app", hide = true)]
-    App {
-        bundle: String,
-    },
-    /// The running app's Darwin pid (exit 1: none)
-    #[command(name = "_pidof", hide = true)]
-    PidofWait {
-        bundle: String,
-        #[arg(default_value_t = 0.0)]
-        wait: f64,
     },
     /// An .app, .ipa, .xcarchive, .zip, .tar(.gz) or http(s) URL (a device build is made a simulator app first)
     Install {
@@ -180,11 +168,6 @@ pub fn main(a: Vec<String>) -> Result<i32> {
     let mut env = Map::new();
     match super::parse("x86sim", a) {
         Cmd::Request { cmd, kw, timeout } => out(&sc::request(&dev, &cmd, serde_json::from_str(&kw)?, timeout.ceil().max(1.0) as u64)?.to_string()),
-        Cmd::App { bundle } => out(&sc::app_info(&dev, &bundle)?.to_string()),
-        Cmd::PidofWait { bundle, wait } => match sc::pidof(&dev, &bundle, wait)? {
-            Some(p) => out(&p.to_string()),
-            None => return Ok(1),
-        },
         Cmd::Install { app } => {
             if !app.starts_with("http://") && !app.starts_with("https://") && !Path::new(&app).exists() {
                 return Err(x86sim_core::exit::fail(2, format!("x86sim install: {app}: no such file")));

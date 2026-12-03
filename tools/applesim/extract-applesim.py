@@ -13,7 +13,7 @@ are (no patch is needed today); x86Sim's own code only talks to them (host/indig
 committed or shipped with x86Sim, each user's own Xcode gives them, into DIR (default $XDG_DATA_HOME/x86sim/applesim;
 X86SIM_APPLESIM overrides), as DIR/Platforms/<platform>/... plus DIR/stamp.json (CoreSimulator's version, the source).
 --member also copies another member of the xip (PATH as in Xcode.app, e.g. Contents/Developer/usr/bin/xcresulttool) to
-FILE in the same pass: one read of the archive for every part a setup takes (cli/libexec/xcrt.py's tools too).
+FILE in the same pass: one read of the archive for every part a setup takes (x86sim-ctl xcrt setup's tools too).
 The stamp has CoreSimulator's version and Xcode's version and build (Contents/version.plist), per component.
 The .xip is read as a stream with the standard library (extract-devicetypes.py's xar / pbzx / cpio readers); the
 whole archive may be read before the package turns up, a few minutes. The new tree replaces the old one at once.
@@ -129,13 +129,13 @@ def from_pkg(path, tree):
         cpio_members(r, r.member_stream(f, m["Payload"]), tree.member)
 
 
-XCODE_VERSION = "Contents/version.plist"   # the Xcode build the parts come from (stamped, as xcrt.py stamps its tools)
+XCODE_VERSION = "Contents/version.plist"   # the Xcode build the parts come from (stamped, as xcrt stamps its tools)
 
 
 def from_xip(path, tree, scratch, extra=None):
     """one pass over the xip: XcodeSystemResources.pkg (CoreSimulator's platform tree) and Contents/version.plist,
     plus any other members asked for (extra: {member path in the xip: destination file}, e.g. the tools
-    cli/libexec/xcrt.py patches), so a setup reads the multi-GB archive once for every part it takes"""
+    core xctest/xcrt.rs patches), so a setup reads the multi-GB archive once for every part it takes"""
     r = readers()
     pkg = os.path.join(scratch, "XcodeSystemResources.pkg")
     extra = dict(extra or {})

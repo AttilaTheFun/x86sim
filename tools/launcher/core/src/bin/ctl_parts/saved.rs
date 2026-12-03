@@ -114,7 +114,7 @@ fn test(name: &str, args: Vec<String>) -> Result<i32> {
         {
             return Ok(130);
         }
-        Ok(wait(Command::new(&x).arg("test").arg(d).args(&rest).spawn()?, None, true).unwrap_or(130))
+        Ok(wait(Command::new(x86sim_core::simctl::ctl_bin()).arg("test").args(&rest).env("X86SIM_DEVICE", d).spawn()?, None, true).unwrap_or(130))
     };
     let r = run().unwrap_or_else(|e| {
         eprintln!("x86sim saved: {e:#}");

@@ -5,7 +5,7 @@ private x86sim/xctparity-store release, with gh; $XCTPARITY_STORE_URL overrides)
 stripped). Big attachment payloads (screen recordings, > STRIP_OVER bytes) are cut to nothing, their id, size and
 hash listed: the views of those bundles that export attachment files are not self-checked.
 
-The self-check: Apple's stored bundles read again on Linux (xcresulttool in a device, xcrt.py) must give the goldens
+The self-check: Apple's stored bundles read again on Linux (xcresulttool in a device, x86sim-ctl xcrt) must give the goldens
 exactly (the Mac's reading of the same bundles), so the Linux reader cannot drift.
 """
 import hashlib

@@ -189,10 +189,10 @@ host side Xcode and CoreSimulator do on a Mac, files written off the phone). REA
 |-----------|-------|-----|
 | XCTest, XCTestCore, XCUIAutomation, XCTAutomationSupport, Testing, libXCTestBundleInject | Apple (Xcode.xip) | as is |
 | XCTRunner.app (UI test runners) | Apple (Xcode.xip, the SDK setup) | as is |
-| xctest agent (logic tests) | Apple (Xcode.xip, `xcrt.py setup`) | as is (it was the runtime's /Developer/usr/bin/xctest before) |
+| xctest agent (logic tests) | Apple (Xcode.xip, `x86sim-ctl xcrt setup`) | as is (it was the runtime's /Developer/usr/bin/xctest before) |
 | testmanagerd, launchd_sim, accessibility, the app's frameworks | Apple (the simulator runtime) | as is |
-| xcresulttool | Apple (Xcode.xip, `xcrt.py setup`), run in a phone | retargeted Mach-O (platform load command, install names, one flat import): the suite's reader and `xcrun xcresulttool` |
-| xcodebuild's test scheduler, console and result bundle writer | ours (the stand-in, `x86sim test`, xcresult.py) | Xcode's IDE frameworks link AppKit, DiskArbitration and 65 macOS libraries the iOS runtime lacks: needs a macOS userland in the phone (work item) |
+| xcresulttool | Apple (Xcode.xip, `x86sim-ctl xcrt setup`), run in a phone | retargeted Mach-O (platform load command, install names, one flat import): the suite's reader and `xcrun xcresulttool` |
+| xcodebuild's test scheduler, console and result bundle writer | ours (the stand-in, `x86sim test`, core `xctest/`) | Xcode's IDE frameworks link AppKit, DiskArbitration and 65 macOS libraries the iOS runtime lacks: needs a macOS userland in the phone (work item) |
 | the IDE session (results, activities, attachments, Swift Testing events) | ours (libsimshim, libsimswt) | testmanagerd's DTX link to the IDE is not played yet (work item: would replace them) |
 | xccov | ours (llvm-profdata / llvm-cov) | Xcode's xccov needs DVTFoundation, IDEFoundation, XCTHarness (macOS frameworks) |
 | simctl / CoreSimulator, simctl diagnose | glue | host side on a Mac too |

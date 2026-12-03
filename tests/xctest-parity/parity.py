@@ -38,7 +38,6 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-sys.path.insert(1, os.path.join(ROOT, "cli", "libexec"))   # (xcrt: Apple's xcresulttool on Linux)
 import normalize as N  # noqa: E402
 from scenarios import SCENARIOS  # noqa: E402
 import allowlist as AL  # noqa: E402
@@ -824,12 +823,11 @@ def run_linux(args, plat, scens):
             except OSError:
                 pass
         if bundles:
-            # Apple's xcresulttool, from the user's Xcode.xip, in the phone (xcrt.py): no Mac
+            # Apple's xcresulttool, from the user's Xcode.xip, in the phone (x86sim-ctl xcrt): no Mac
             t1 = time.time()
             import collect
-            import xcrt
             start_phone(plat)   # (a scenario that builds leaves it off when the build failed)
-            dev = xcrt.Device(linux_device(plat), platform=plat)
+            dev = Xcrt(linux_device(plat))
             collect.write(collect.collect_all(bundles, dev.many, None, tmpdir=SCR))
             say("xcresulttool in the device: %.0f s for %d bundles" % (time.time() - t1, len(bundles)))
             if not args.no_self_check:
@@ -841,6 +839,26 @@ def run_linux(args, plat, scens):
             say("stopping %s" % linux_device(plat))
             stop_phone(plat)
     return base
+
+
+CTL = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ctl")
+
+
+class Xcrt:
+    """Apple's xcresulttool in a device (x86sim-ctl xcrt _batch): many(argument lists) -> [(rc, stdout, stderr)]"""
+
+    def __init__(self, phone, jobs=6):
+        self.env = dict(os.environ, X86SIM_XCRT_PHONE=phone, XCRT_JOBS=str(jobs), X86SIM_ROOT=ROOT)
+
+    def many(self, cmds):
+        if not cmds:
+            return []
+        r = subprocess.run([CTL, "xcrt", "_batch"], input=json.dumps(cmds), capture_output=True, text=True, env=self.env,
+                           timeout=max(300, 3 * len(cmds)) + 120)
+        try:
+            return [tuple(x) for x in json.loads(r.stdout)]
+        except ValueError:
+            return [(125, "", "xcrt: %s" % (r.stderr.strip()[-300:] or "no answer"))] * len(cmds)
 
 
 def rewrite_bundles(scens, env):
@@ -855,7 +873,7 @@ def rewrite_bundles(scens, env):
         argv = s["argv"]
         dd = argv[argv.index("-derivedDataPath") + 1].replace("{W}", w) if "-derivedDataPath" in argv else None
         prod = os.path.join(dd, "Build", "Products") if dd else None
-        r = subprocess.run([sys.executable, os.path.join(ROOT, "cli/libexec/xcresult.py"), rj, os.path.join(w, "R.xcresult")]
+        r = subprocess.run([CTL, "xcresult", rj, os.path.join(w, "R.xcresult")]
                            + (["--products", prod] if prod and os.path.isdir(prod) else []),
                            capture_output=True, text=True, env=env)
         if r.returncode:
@@ -1044,8 +1062,7 @@ def main():
         if not scens:
             continue
         if args.self_check_only:
-            import xcrt
-            SELF_CHECK[plat] = self_check(plat, scens, xcrt.Device(linux_device(plat), platform=plat))
+            SELF_CHECK[plat] = self_check(plat, scens, Xcrt(linux_device(plat)))
             continue
         if args.compare_only:
             base = SCR
