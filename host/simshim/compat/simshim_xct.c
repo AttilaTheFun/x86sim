@@ -1,6 +1,6 @@
 // x86Sim: what x86sim test needs from XCTest in the test process beyond what XCTest tells the IDE. A test's
 // activities, attachments, issues and metrics come from XCTest's messages to the IDE session (host/ideagent, as Xcode
-// gets them), not from here. With X86SIM_XCTEST_ATTACHMENTS=<dir> (set by cli/libexec/xctest.py for the test process):
+// gets them), not from here. With X86SIM_XCTEST_ATTACHMENTS=<dir> (set by x86sim test, core xctest/, for the test process):
 // each test it performs is one line of <dir>/tests.jsonl (when it really ran), the tests it will run are listed in
 // <dir>/planned.txt (relaunching after a crash), XCTest's debug log goes to <dir>/session.log; X86SIM_XCTEST_ENUMERATE
 // lists the bundle's test classes. Also: the output of the app a UI test launches, and the iPhone Duo's button sender.

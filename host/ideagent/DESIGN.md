@@ -25,7 +25,7 @@ Plan (Apple's DTX + XCTest classes, not a Python re-implementation):
 - x86sim test launches the runner/host with XCTestSessionIdentifier=<session uuid> (Xcode's env) instead of the
   simshim hooks; results/activities/attachments then come from XCTest's own messages.
 - Removes: simshim_xct.c's result hooks, libsimswt's issue/event hooks (Swift Testing events arrive as XCTest
-  messages with traits), xctest.py's log parsing of results.
+  messages with traits), x86sim test's log parsing (core xctest/) of results.
 Open questions to settle with a prototype: does testmanagerd accept an IDE connection over its mach service from
 inside the sim (else the unix socket path from launchctl getenv), Darling's truncated socket names ("com.app").
 

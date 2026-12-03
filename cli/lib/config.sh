@@ -1,5 +1,5 @@
 # x86Sim: the configuration, its one implementation (sourced, POSIX sh): the Makefile and build scripts source it before
-# any Rust is built; the Rust core (core/src/config.rs) and cli/lib/x86config.py read what it settles. The caller sets
+# any Rust is built; the Rust core (core/src/config.rs) reads what it settles. The caller sets
 # X86SIM_ROOT (the repo root).
 # Order: environment > config file ($X86SIM_CONFIG, default $X86SIM_ROOT/x86sim.env) > defaults below.
 # The sudo password is never configured here: scripts that need root read SUDO_PASS from the environment

@@ -16,8 +16,14 @@ import os, subprocess, sys, threading, time
 L = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cli", "libexec")
 CTL = os.path.join(os.path.dirname(os.path.dirname(L)), "tools/launcher/target/release/x86sim-ctl")
 
-sys.path.insert(0, os.path.join(os.path.dirname(L), "lib"))
-import x86config  # noqa: E402
+ROOT = os.environ.get("X86SIM_ROOT") or os.path.dirname(os.path.dirname(L))
+
+
+def config(key):
+    """cli/lib/config.sh's value of key (x86Sim's configuration, as the shell tools see it)"""
+    out = subprocess.run(["sh", "-c", '. "$1" >/dev/null 2>&1; env -0', "sh", os.path.join(ROOT, "cli/lib/config.sh")],
+                         env=dict(os.environ, X86SIM_ROOT=ROOT), capture_output=True, check=True).stdout
+    return dict(kv.split("=", 1) for kv in out.decode().split("\0") if "=" in kv)[key]
 
 
 class Touches:
@@ -26,7 +32,7 @@ class Touches:
 
     def __init__(self):
         import socket
-        sock = os.environ.get("SIMHID_SOCKET", os.path.join(x86config.data(), "simhid.sock"))
+        sock = os.environ.get("SIMHID_SOCKET", os.path.join(config("X86SIM_DEVICE"), "data", "simhid.sock"))
         self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.s.connect(os.path.realpath(sock))   # a long device path is a symlink to a short socket
         self.w, self.h = 1206, 2622

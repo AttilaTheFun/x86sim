@@ -205,7 +205,7 @@ static NSDictionary* bridgeCall(NSDictionary* q) {
 	return out;
 }
 
-// ---- simctl's app commands on top of the Bridge (the requests cli/libexec/simctl.py, xctest.py and the launcher send)
+// ---- simctl's app commands on top of the Bridge (the requests x86sim-ctl simctl, x86sim test and the launcher send)
 
 static NSString* bridgeError(NSDictionary* r) {
 	if (![r[@"ok"] boolValue]) return r[@"error"] ?: @"CoreSimulatorBridge failed";

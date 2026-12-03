@@ -771,45 +771,40 @@ fn prepare_opts(input: &Path, work: &Path, convert: bool) -> Result<Prepared> {
 
 /// Rewrites the platform keys of every bundle's Info.plist (XML or binary, kept in its format). Returns how many.
 fn retag_plists(app: &Path) -> Result<usize> {
-    let map: Vec<String> = PLATFORMS.iter().map(|p| format!("{}:{}:{}", p.2, p.3, p.4)).collect();
-    // plistlib (the repo's scripts rely on python3); -I: nothing from the bundle's directories is imported
-    const PY: &str = r#"
-import os, plistlib, sys
-app = sys.argv[1]
-m = {a: (b, c) for a, b, c in (x.split(':') for x in sys.argv[2:])}
-n = 0
-for d, _, fs in os.walk(app):
-    if 'Info.plist' not in fs or (d != app and not os.path.splitext(d)[1]):
-        continue
-    p = os.path.join(d, 'Info.plist')
-    if os.path.islink(p):
-        continue
-    raw = open(p, 'rb').read()
-    try:
-        pl = plistlib.loads(raw)
-    except Exception:
-        continue
-    if not isinstance(pl, dict):
-        continue
-    sp = pl.get('CFBundleSupportedPlatforms')
-    dev = next((x for x in (sp or []) if x in m), None)
-    if dev is None and pl.get('DTPlatformName') in [k.lower() for k in m]:
-        dev = next(k for k in m if k.lower() == pl['DTPlatformName'])
-    if dev is None:
-        continue
-    sim, dt = m[dev]
-    pl['CFBundleSupportedPlatforms'] = [sim]
-    pl['DTPlatformName'] = dt
-    if isinstance(pl.get('DTSDKName'), str) and pl['DTSDKName'].lower().startswith(dev.lower()):
-        pl['DTSDKName'] = dt + pl['DTSDKName'][len(dev):]
-    fmt = plistlib.FMT_BINARY if raw.startswith(b'bplist') else plistlib.FMT_XML
-    open(p, 'wb').write(plistlib.dumps(pl, fmt=fmt))
-    n += 1
-print(n)
-"#;
-    let out = Command::new("python3").args(["-I", "-c", PY]).arg(app).args(&map).output().context("python3 (Info.plist)")?;
-    anyhow::ensure!(out.status.success(), "Info.plist: {}", String::from_utf8_lossy(&out.stderr).trim());
-    Ok(String::from_utf8_lossy(&out.stdout).trim().parse().unwrap_or(0))
+    fn walk(d: &Path, top: bool, n: &mut usize) -> Result<()> {
+        let p = d.join("Info.plist");
+        if (top || d.extension().is_some()) && p.symlink_metadata().is_ok_and(|m| m.is_file()) {
+            *n += usize::from(retag(&p)?);
+        }
+        for e in std::fs::read_dir(d)?.flatten() {
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                walk(&e.path(), false, n)?;
+            }
+        }
+        Ok(())
+    }
+    fn retag(p: &Path) -> Result<bool> {
+        let raw = std::fs::read(p)?;
+        let Some(mut pl) = plist::Value::from_reader(std::io::Cursor::new(&raw)).ok().and_then(plist::Value::into_dictionary) else { return Ok(false) };
+        let str_of = |k: &str| pl.get(k).and_then(|v| v.as_string()).map(str::to_string);
+        let listed = pl.get("CFBundleSupportedPlatforms").and_then(|v| v.as_array()).into_iter().flatten().filter_map(|v| v.as_string()).find_map(|x| PLATFORMS.iter().find(|p| p.2 == x));
+        let (dt, sdk_name) = (str_of("DTPlatformName"), str_of("DTSDKName"));
+        let Some(&(_, _, dev, sim, sdk)) = listed.or_else(|| PLATFORMS.iter().find(|p| dt.as_deref() == Some(&p.2.to_lowercase()))) else { return Ok(false) };
+        pl.insert("CFBundleSupportedPlatforms".into(), plist::Value::Array(vec![sim.into()]));
+        pl.insert("DTPlatformName".into(), sdk.into());
+        if let Some(n) = sdk_name.filter(|n| n.to_lowercase().starts_with(&dev.to_lowercase())) {
+            pl.insert("DTSDKName".into(), format!("{sdk}{}", &n[dev.len()..]).into());
+        }
+        if raw.starts_with(b"bplist") {
+            plist::to_file_binary(p, &pl)?;
+        } else {
+            plist::to_file_xml(p, &pl)?;
+        }
+        Ok(true)
+    }
+    let mut n = 0;
+    walk(app, true, &mut n).context("Info.plist")?;
+    Ok(n)
 }
 
 /// rcodesign, as build/linux-bin/codesign finds it (PATH, then ~/.cargo/bin)
@@ -842,13 +837,7 @@ fn sign(app: &Path, ents: &[(String, PathBuf)]) -> Result<()> {
 }
 
 fn info_value(app: &Path, key: &str) -> Option<String> {
-    let out = Command::new("python3")
-        .args(["-I", "-c", "import plistlib,sys;print(plistlib.load(open(sys.argv[1],'rb')).get(sys.argv[2],''))"])
-        .arg(app.join("Info.plist"))
-        .arg(key)
-        .output()
-        .ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    Some(plist::Value::from_file(app.join("Info.plist")).ok()?.into_dictionary()?.get(key).and_then(|v| v.as_string()).unwrap_or_default().to_string())
 }
 
 /// Entitlements in a file's signature (for checks and tests): the XML, or None.

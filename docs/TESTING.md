@@ -120,7 +120,7 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   instrumentation (`CLANG_COVERAGE_MAPPING=YES`, what the `xcodebuild` stand-in passes; `--spm` builds them so).
   XCTestDemo's line counts equal Xcode 27.2's, whole run and a two-test selection.
 - **Result bundles** (`--result-bundle R.xcresult`, `xcodebuild -resultBundlePath`): an `.xcresult` in Xcode 27.2's
-  format (`cli/libexec/xcresult.py`, written on Linux), so `xcresulttool get test-results summary / tests /
+  format (core `xctest/bundle.rs`, written on Linux), so `xcresulttool get test-results summary / tests /
   test-details`, `export attachments`, `xccov view --report` and the CI tools built on them read it as one Xcode made:
   results, failures with `file:line`, their call stacks and `#expect` values, skips, expected failures, attachments
   and screen recordings, code coverage down to functions and line ranges, Swift Testing's suites and each argument of
@@ -226,7 +226,7 @@ x86sim test --spm MyPackage --shard-on qa1 --shard-on qa2 --shard-recover 1 --sh
   `--result-bundle` of it, and `shards.json` (the plan, devices, every attempt, infrastructure retries, tests not run,
   reruns, flaky tests). Default `<out>`: `$X86SIM_SCRATCH/xctest/shards-<time>/`.
 - Exit status: 0 every test passed (flaky ones too), 1 a test failed or a share could not run, 2 nothing ran.
-- The plan, the retries and the merge are tested without a phone: `python3 tests/cli/test_xcshard.py`.
+- The plan, the retries and the merge are tested without a phone: `cargo test -p x86sim-core xctest::shard`.
 
 ### Captures on failure
 
