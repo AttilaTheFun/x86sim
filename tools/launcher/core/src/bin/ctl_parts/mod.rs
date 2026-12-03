@@ -1,6 +1,9 @@
 //! The tools of x86sim-ctl, one module each (see ctl.rs)
 pub mod devctl;
+pub mod fb2png;
 pub mod fbring;
+pub mod fpsmeter;
+pub mod framecheck;
 pub mod limits;
 pub mod pairs;
 pub mod saved;

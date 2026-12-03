@@ -1,6 +1,26 @@
-//! Reader for simfb's shared-memory frame ring (layout: cli/libexec/fbring.py). Frames are BGRA; `latest` copies the
-//! newest slot and checks its seq afterwards (torn read -> None). `wait` sleeps on the header's seq word with a
-//! futex (version-2 rings), so nothing runs while the screen does not change.
+//! Reader for host/simfb's shared-memory frame ring (<rundir>/x86sim-<device>-simfb.ring, linked as $SIMFB_RING_LINUX).
+//! Frames are BGRA; `latest` copies the newest slot and checks its seq afterwards (torn read -> None). `wait` sleeps on
+//! the header's seq word with a futex (version-2 rings), so nothing runs while the screen does not change.
+//!
+//! Layout (little-endian), written by simfb in SFBSwapchainSwapSubmit's copy (host/simfb/simfb.c; change both together,
+//! docs/protocols/SIMFB.md describes it too):
+//!   header (4096 bytes): magic 'SFBR' u32, version u32, nslots u32, slot_bytes u32, width u32, height u32,
+//!       stride u32, pad u32, seq u64 (frames published), latest u32 (slot of frame seq), pad u32,
+//!       then per slot (at 64 + 32*i): seq u64 (0 while being written), time_ns u64 (CLOCK_REALTIME at publish),
+//!       width u32, height u32, stride u32, age_us u32 (submit -> publish; 0 from an older simfb)
+//!   statistics at 192 (u64 each, since simfb's process started): submits, superseded (a newer present came while
+//!       waiting for the GPU), watchdog (copied after 1 s without GPU completion), copied, ready_at_submit, wait_ns
+//!       (sum of submit->GPU-complete waits of copied presents), wait_max_ns, copy_ns (sum of copy times), copy_max_ns, pid
+//!   slot i at 4096 + i*slot_bytes: BGRA rows (stride bytes each).
+//!   want_ns u64 at 48 (Load 1): CLOCK_REALTIME ns until which a reader wants frames; every read moves it 3 s ahead. Past
+//!       it, simfb publishes a changed screen at most once a second (it holds the newest present, published then or as
+//!       soon as a reader comes back) instead of copying frames no one reads. held u64 at 56: 1 while it holds one; a
+//!       reader that finds it set after its stamp waits (<= 0.25 s) for that frame before reading pixels.
+//! simfb writes a slot other than the latest, then sets its slot seq and the header's latest/seq. A reader copies the
+//! latest slot and checks the slot's seq is unchanged afterwards (it only changes once nslots-1 newer frames came).
+//! Version 2: simfb wakes FUTEX_WAIT waiters on the low 32 bits of seq (header offset 32) at every publish.
+//! Fallback: the old framebuffer.bgra file ({w, h, stride, seq} u32 + rows) in the device's data/, which simfb still
+//! writes every 2 s ([`latest_frame`]).
 use memmap2::{Mmap, MmapMut};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -20,6 +40,25 @@ impl Frame {
     /// The frame upright as an RGB PNG. `rot`: the panel's mounting (as hid::unrotate; the viewer's convert turns it
     /// the same way): 270 = shown a quarter clockwise, 90 = counter-clockwise.
     pub fn png(&self, rot: u32) -> anyhow::Result<Vec<u8>> {
+        self.png_reduced(rot, 1)
+    }
+
+    /// The frame as an RGB PNG, `div` times smaller (each output pixel the mean of its div x div box, as Pillow's
+    /// Image.reduce: a partial box at the right / bottom edge averaged over the pixels it has, sizes rounded up)
+    pub fn png_reduced(&self, rot: u32, div: u32) -> anyhow::Result<Vec<u8>> {
+        let (ow, oh, rgb) = self.rgb(rot, div);
+        let mut out = Vec::new();
+        {
+            let mut e = png::Encoder::new(&mut out, ow as u32, oh as u32);
+            e.set_color(png::ColorType::Rgb);
+            e.set_depth(png::BitDepth::Eight);
+            e.write_header()?.write_image_data(&rgb)?;
+        }
+        Ok(out)
+    }
+
+    /// (width, height, RGB rows) of the frame turned by `rot` and reduced by `div` (png_reduced)
+    pub fn rgb(&self, rot: u32, div: u32) -> (usize, usize, Vec<u8>) {
         let (w, h, s) = (self.w as usize, self.h as usize, self.stride as usize);
         let px = |x: usize, y: usize| {
             let o = y * s + x * 4;
@@ -37,14 +76,34 @@ impl Frame {
                 });
             }
         }
-        let mut out = Vec::new();
-        {
-            let mut e = png::Encoder::new(&mut out, ow as u32, oh as u32);
-            e.set_color(png::ColorType::Rgb);
-            e.set_depth(png::BitDepth::Eight);
-            e.write_header()?.write_image_data(&rgb)?;
+        if div <= 1 {
+            return (ow, oh, rgb);
         }
-        Ok(out)
+        let d = div as usize;
+        let (rw, rh) = (ow.div_ceil(d), oh.div_ceil(d));
+        let mut red = Vec::with_capacity(rw * rh * 3);
+        for by in 0..rh {
+            let ys = by * d..((by + 1) * d).min(oh);
+            for bx in 0..rw {
+                let xs = bx * d..((bx + 1) * d).min(ow);
+                let n = (ys.len() * xs.len()) as u32;
+                let mut sum = [0u32; 3];
+                for y in ys.clone() {
+                    for x in xs.clone() {
+                        let o = (y * ow + x) * 3;
+                        for c in 0..3 {
+                            sum[c] += rgb[o + c] as u32;
+                        }
+                    }
+                }
+                // Pillow's Reduce.c: (sum + n/2) * multiplier >> 24, multiplier = 2^32 / (256 n) in float32
+                let mul = (4294967296.0f32 / (256 * n) as f32) as u64;
+                for c in sum {
+                    red.push((((c + n / 2) as u64 * mul) >> 24).min(255) as u8);
+                }
+            }
+        }
+        (rw, rh, red)
     }
 }
 
@@ -144,6 +203,28 @@ impl Ring {
         }
         self.stamp();
         u64_at(self.mm.as_ref().unwrap(), 32)
+    }
+
+    /// Every slot's record that holds a frame: (seq, time_ns, age_us), in slot order
+    pub fn slots(&mut self) -> Vec<(u64, u64, u32)> {
+        if !self.open() {
+            return vec![];
+        }
+        let mm = self.mm.as_ref().unwrap();
+        if &mm[..4] != b"SFBR" {
+            return vec![];
+        }
+        let n = (u32_at(mm, 8) as usize).min((HDR - 64) / 32);
+        (0..n).map(|i| 64 + 32 * i).map(|o| (u64_at(mm, o), u64_at(mm, o + 8), u32_at(mm, o + 28))).filter(|s| s.0 != 0).collect()
+    }
+
+    /// simfb's present statistics (header offset 192, u64 each, in STATS order), None without a ring
+    pub fn stats(&mut self) -> Option<[u64; 10]> {
+        if !self.open() {
+            return None;
+        }
+        let mm = self.mm.as_ref().unwrap();
+        (&mm[..4] == b"SFBR").then(|| std::array::from_fn(|i| u64_at(mm, 192 + 8 * i)))
     }
 
     pub fn size(&mut self) -> Option<(u32, u32)> {
@@ -255,7 +336,7 @@ impl Ring {
         true
     }
 
-    /// framecheck.py's home test on the newest frame published after `after_unix_s`: not the boot logo (~98% dark)
+    /// The launcher's home test on the newest frame published after `after_unix_s`: not the boot logo (~98% dark)
     /// and either colourful wallpaper (mean saturation > 25) or enough bright pixels (icons/dock, > 5%).
     /// `tvos`: the tvOS home is a dim, grey shelf (almost no saturation or bright pixels), told from the black boot
     /// screen with its white logo by its share of dark pixels alone.
@@ -294,13 +375,16 @@ impl Ring {
     }
 }
 
-/// The ring a tool reads when not given one (cli/libexec/fbring.py's RING): $SIMFB_RING_LINUX, which cli/lib/config.sh
+/// The names of [`Ring::stats`]'s values
+pub const STATS: [&str; 10] = ["submits", "superseded", "watchdog", "copied", "ready_at_submit", "wait_ns", "wait_max_ns", "copy_ns", "copy_max_ns", "pid"];
+
+/// The ring a tool reads when not given one: $SIMFB_RING_LINUX, which cli/lib/config.sh
 /// and `x86sim --phone` set to the device's ring, else the main phone's old fixed path
 pub fn default_path() -> PathBuf {
     std::env::var_os("SIMFB_RING_LINUX").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/dev/shm/x86sim-a64-simfb.ring"))
 }
 
-/// fbring.py latest_frame: the ring's newest frame, else the old framebuffer.bgra dump ({w, h, stride, seq} u32 +
+/// The ring's newest frame, else the old framebuffer.bgra dump ({w, h, stride, seq} u32 +
 /// BGRA rows, which simfb still writes every 2 s) if written in the last 10 s (an old dump is a dead sim's, or another
 /// device's); None if neither. A frame from the dump has t_ns 0.
 pub fn latest_frame(ring: &Path, dump: &Path) -> Option<Frame> {
@@ -314,7 +398,8 @@ pub fn latest_frame(ring: &Path, dump: &Path) -> Option<Frame> {
     parse_dump(&std::fs::read(dump).ok()?)
 }
 
-fn parse_dump(b: &[u8]) -> Option<Frame> {
+/// A framebuffer.bgra dump's frame ({w, h, stride, seq} u32 + BGRA rows; the rows as far as the file has them)
+pub fn parse_dump(b: &[u8]) -> Option<Frame> {
     if b.len() < 16 {
         return None;
     }
@@ -327,9 +412,9 @@ fn parse_dump(b: &[u8]) -> Option<Frame> {
 mod tests {
     use super::Frame;
 
-    /// The header as fbring.py documents and reads it (struct offsets): a ring written here is read by both
+    /// The header as the module doc and simfb.c lay it out
     #[test]
-    fn layout_matches_fbring_py() {
+    fn layout_as_documented() {
         use super::Ring;
         let t = std::env::temp_dir().join(format!("x86sim-ring-{}", std::process::id()));
         let (w, h, stride, nslots) = (3u32, 2u32, 16u32, 2u32);
@@ -379,5 +464,15 @@ mod tests {
         assert_eq!(decode(&f.png(270).unwrap()), (1, 2, vec![255, 0, 0, 0, 0, 255]));
         assert_eq!(decode(&f.png(90).unwrap()), (1, 2, vec![0, 0, 255, 255, 0, 0]));
         assert_eq!(decode(&f.png(180).unwrap()), (2, 1, vec![0, 0, 255, 255, 0, 0]));
+    }
+
+    #[test]
+    fn reduce_as_pillow() {
+        // 3x1 grey 10, 21, 200 by 2: a full box (10+21 -> (31+1)>>1 = 16) and a partial one (200 alone), size rounded up
+        let f = Frame { w: 3, h: 1, stride: 12, seq: 1, t_ns: 0, bgra: [10u8, 21, 200].iter().flat_map(|&v| [v, v, v, 255]).collect() };
+        assert_eq!(decode(&f.png_reduced(0, 2).unwrap()), (2, 1, vec![16, 16, 16, 200, 200, 200]));
+        // 3x3 box: (sum + 4) * floor(2^32 / 2304 in float32) >> 24
+        let f = Frame { w: 3, h: 3, stride: 12, seq: 1, t_ns: 0, bgra: (0..9).flat_map(|i| { let v = [0u8, 255][i % 2]; [v, v, v, 255] }).collect() };
+        assert_eq!(decode(&f.png_reduced(0, 3).unwrap()), (1, 1, vec![113, 113, 113]));
     }
 }

@@ -460,16 +460,9 @@ pub fn status(sample_ms: u64) -> SimStatus {
     st
 }
 
-/// framecheck's home test on the arm64 frame ring
+/// The home test on the arm64 frame ring (crate::framecheck, as `x86sim wait home`)
 pub fn home_frame() -> bool {
-    Command::new("python3")
-        .arg(repo_root().join("cli/libexec/framecheck.py"))
-        .arg("/dev/shm/x86sim-a64-simfb.ring")
-        .arg("home")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    crate::framecheck::home(Path::new("/dev/shm/x86sim-a64-simfb.ring"))
 }
 
 /// Stop and start again, keeping the phone's GPU helper.

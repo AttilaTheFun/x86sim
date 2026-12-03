@@ -1,11 +1,10 @@
 //! x86sim-ctl: the device-driving commands that used to be Python scripts in cli/libexec, one multicall binary
-//! (`x86sim-ctl <tool> <args>`, the same arguments, output and exit status as `cli/libexec/<tool>.py <args>`).
-//! cli/x86sim, boot-a64.sh and the other binaries call this; each cli/libexec/<tool>.py is a shim that execs it, for
-//! the Python tests and scripts that still run the script by path. Every tool is Rust: none runs Python.
+//! (`x86sim-ctl <tool> <args>`, the same arguments, output and exit status the scripts had). cli/x86sim, boot-a64.sh,
+//! the other binaries, the tests and the Python not ported yet call this. Every tool is Rust: none runs Python.
 mod ctl_parts;
 
-/// The tools (each was cli/libexec/<tool>.py)
-const TOOLS: [&str; 8] = ["simctl", "devctl", "simtouch", "fbring", "limits", "saved", "pairs", "simenv"];
+/// The tools (each was a cli/libexec/<tool>.py)
+const TOOLS: [&str; 11] = ["simctl", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv"];
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
@@ -19,6 +18,9 @@ fn main() {
         "devctl" => ctl_parts::devctl::main(a),
         "simtouch" => ctl_parts::simtouch::main(a),
         "fbring" => ctl_parts::fbring::main(a),
+        "fb2png" => ctl_parts::fb2png::main(a),
+        "framecheck" => ctl_parts::framecheck::main(a),
+        "fpsmeter" => ctl_parts::fpsmeter::main(a),
         "limits" => ctl_parts::limits::main(a),
         "saved" => ctl_parts::saved::main(a),
         "pairs" => ctl_parts::pairs::main(a),

@@ -137,7 +137,7 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
 Display and input
   view [DEVICE]        the same as open: the device in the hub
   screenshot [out.png] [divisor]
-                       newest frame as PNG (fb2png.py; default ./x86sim-<time>.png, full size)
+                       newest frame as PNG (x86sim-ctl fb2png; default ./x86sim-<time>.png, full size)
   screenshot [out.png] --marks [actionable] | --target TARGET [--scale N]
                        in points: every element outlined with its @ref (actionable: controls and [ocr] text only), or
                        one element cropped with a margin
@@ -162,7 +162,7 @@ Display and input
                        are not simulated (see docs/protocols/SIMHID.md): pinch / pan2 / swipe from an edge instead
                        input through the SimulatorHID stand-in (x86sim-ctl simtouch; device pixels). Apple TV: the arrow keys,
                        return (select) and escape (back) are the remote
-  fps [secs]           delivered frames per second (fpsmeter.py)
+  fps [secs]           delivered frames per second (x86sim-ctl fpsmeter)
   open [PAGE|DEVICE]   the hub (the GUI: devices, versions, pre-translate, settings, setup, develop) in an app window;
                        starts it when it is not running. PAGE: versions, aot, settings, setup, develop
   serve [--bg] [--listen ADDR] [--tailscale|--funnel] [--cloudflared] [--ttl 2h] [--open]
@@ -327,7 +327,7 @@ alive_pidfile() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
 cmd_screenshot() {
 	local out=${1:-./x86sim-$(date +%Y%m%d-%H%M%S).png}
-	python3 "$L/fb2png.py" ring "$out" "${2:-1}" > /dev/null && echo "$out"
+	"$X/tools/launcher/target/release/x86sim-ctl" fb2png ring "$out" "${2:-1}" > /dev/null && echo "$out"
 }
 
 cmd_logs() {
@@ -367,16 +367,10 @@ ax() {
 	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
 	exec "$b" "$@"
 }
-# the device-driving tools ported from cli/libexec's Python (tools/launcher x86sim-ctl <tool>)
-ctl() {
-	local b=$X/tools/launcher/target/release/x86sim-ctl
-	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
-	exec "$b" "$@"
-}
 num() { case $1 in ''|*[!0-9.-]*) return 1 ;; esac; }
 case $c in
 	help|-h|--help) usage ;;
-	wait) exec python3 "$L/framecheck.py" wait "${1:-home}" "${2:-300}" ;;
+	wait) ctl framecheck wait "${1:-home}" "${2:-300}" ;;
 	device)
 		# delete: core/src/devdelete.rs (shared with the MCP tool sim_delete)
 		if [ "${1:-}" = delete ]; then shift; ax device-delete "$@"; fi
@@ -448,7 +442,7 @@ case $c in
 	# type: into the focused field as the software keyboard (any text; --clear --submit; --keys: key presses)
 	type) ax type "$@" ;;
 	text) ctl simtouch text "$*" ;;
-	fps) exec python3 "$L/fpsmeter.py" "${1:-10}" ;;
+	fps) ctl fpsmeter "${1:-10}" ;;
 	open|app|gui|launcher|view)
 		# the hub in an app window (core share/app.rs)
 		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
