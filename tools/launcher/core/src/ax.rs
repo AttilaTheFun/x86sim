@@ -247,9 +247,9 @@ impl Snapshot {
         format!("{:016x}", h)
     }
 
-    /// The JSON for agents that pay per byte: the most common `app`, `pid` and `window` move to the top level and only
-    /// elements with another one keep theirs, and each element loses `oid` and `layer`. `compact: true` marks it;
-    /// `schema` and `rev` are unchanged.
+    /// The JSON for agents that pay per byte: the most common `app`, `pid`, `window` and `layer` move to the top level and
+    /// only elements with another one keep theirs, and each element loses `oid` (refs stand for it). `compact: true`
+    /// marks it; `schema` and `rev` are unchanged.
     pub fn compact(&self) -> Result<Value> {
         let mut v = serde_json::to_value(self)?;
         let els = v["elements"].as_array_mut().map(std::mem::take).unwrap_or_default();
@@ -257,7 +257,7 @@ impl Snapshot {
             Value::Object(m) => Some(m),
             _ => None,
         }).collect();
-        for k in ["app", "pid", "window"] {
+        for k in ["app", "pid", "window", "layer"] {
             let mut n: Vec<(Value, usize)> = vec![];
             for x in els.iter().filter_map(|e| e.get(k)) {
                 match n.iter_mut().find(|(y, _)| y == x) {
@@ -270,10 +270,7 @@ impl Snapshot {
                 v[k] = x;
             }
         }
-        els.iter_mut().for_each(|e| {
-            e.remove("oid");
-            e.remove("layer");
-        });
+        els.iter_mut().for_each(|e| drop(e.remove("oid")));
         v["elements"] = Value::Array(els.into_iter().map(Value::Object).collect());
         v["compact"] = Value::Bool(true);
         Ok(v)
@@ -2614,6 +2611,7 @@ mod tests {
         assert_eq!((v["compact"].clone(), v["app"].clone(), v["pid"].clone()), (json!(true), json!("a"), json!(1)));
         let e = &v["elements"][0];
         assert!(e.get("app").is_none() && e.get("pid").is_none() && e.get("oid").is_none() && e.get("layer").is_none());
+        assert_eq!(v["layer"], "app");
         assert_eq!(e["label"], "Go");
         // two apps: the more common one goes to the top, the other stays on its element
         let two = Snapshot { elements: vec![el("e1", 1, "1", "button", "Go", 100.0), el("e2", 1, "2", "text", "Hi", 150.0), clock], ..Default::default() };
@@ -2621,6 +2619,12 @@ mod tests {
         assert_eq!(v["app"], "a");
         assert!(v["elements"][0].get("app").is_none());
         assert_eq!(v["elements"][2]["app"], "b");
+        // a status bar element keeps its layer; the app's take the top-level one
+        let mut st = two.clone();
+        st.elements[2].layer = "status".into();
+        let v = st.compact().unwrap();
+        assert_eq!((v["layer"].clone(), v["elements"][2]["layer"].clone()), (json!("app"), json!("status")));
+        assert!(v["elements"][0].get("layer").is_none());
     }
 
     #[test]

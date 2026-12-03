@@ -69,8 +69,8 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
                        Refs stay with their element across snapshots. --diff: only changes since the last snapshot.
                        Text in large Metal / game / canvas views with no elements is read from pixels ([ocr] lines);
                        --ocr: the whole screen's text that no element says too. --compact: the JSON in one line, the
-                       most common app / pid / window once at the top (kept only on elements with another), no oid /
-                       layer
+                       most common app / pid / window / layer once at the top (kept only on elements with another),
+                       no oid
   find TARGET          what a target matches. TARGET: @e3 | id:IDENTIFIER | "label text" | ROLE:text (icon:Siri,
                        button:Save, control:Siri: anything that acts) | X Y (points)
   tap TARGET | long-press TARGET [--ms N]
