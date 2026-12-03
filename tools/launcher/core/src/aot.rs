@@ -73,7 +73,7 @@ pub fn repo_root() -> PathBuf {
     }
     // a build in place (<root>/tools/launcher/target/release/<exe>, as in the AppImage's data dir): that root
     if let Some(r) = std::env::current_exe().ok().and_then(|e| e.ancestors().nth(5).map(Path::to_path_buf)) {
-        if r.join("cli/libexec/arm64/features-def.json").exists() {
+        if r.join("cli/lib/config.sh").exists() {
             return r;
         }
     }

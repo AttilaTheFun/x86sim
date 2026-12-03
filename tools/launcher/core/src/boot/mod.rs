@@ -452,9 +452,6 @@ impl Boot {
         if prefetch {
             watches.push(self.prefetch_record(&root, &st, &jc));
         }
-        std::thread::sleep(Duration::from_secs(3));
-        let (src, dst, secs) = (lsim_log.clone(), st.join("launchd.log"), self.secs + 2);
-        std::thread::spawn(move || follow(&src, &dst, Duration::from_secs(secs)));
         // a boot that stalls before home (no frame in 3 min, or no CPU for 30 s): diagnostics + one restart
         if let Some(why) = crate::bootwatch::last_restart(&dev).filter(|(t, _)| crate::services::now() - t < 120.0).map(|(_, w)| w) {
             println!("bootwatch: this boot restarts one that stalled: {why}");
@@ -464,6 +461,7 @@ impl Boot {
             watches.push(std::thread::spawn(move || crate::bootwatch::guard(&dev, &st, &p)));
         }
         std::thread::sleep(Duration::from_secs(self.secs));
+        copy_launchd_log(&lsim_log, &st.join("launchd.log"));
         summary(&st, &prefix);
         if !self.keep {
             container::stop(&darling, &dev, &st, &prefix);
@@ -938,33 +936,10 @@ fn is_exec(p: &Path) -> bool {
     std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
-/// Copies launchd_sim's log as it grows (`tail -F`, its "failed lookup" / repeat lines left out) for `d`
-fn follow(src: &Path, dst: &Path, d: Duration) {
-    use std::io::{Read, Seek, Write};
-    let Ok(mut out) = std::fs::File::create(dst) else { return };
-    let t0 = std::time::Instant::now();
-    let (mut f, mut ino, mut pos, mut part) = (None::<std::fs::File>, 0u64, 0u64, String::new());
-    while t0.elapsed() < d {
-        let meta = std::fs::metadata(src).ok();
-        let now_ino = meta.as_ref().map(std::os::unix::fs::MetadataExt::ino).unwrap_or(0);
-        if now_ino != ino || meta.as_ref().is_some_and(|m| m.len() < pos) {
-            (f, ino, pos) = (std::fs::File::open(src).ok(), now_ino, 0);
-        }
-        if let Some(file) = f.as_mut() {
-            let mut buf = vec![];
-            if file.seek(std::io::SeekFrom::Start(pos)).is_ok() && file.read_to_end(&mut buf).is_ok() {
-                pos += buf.len() as u64;
-                part += &String::from_utf8_lossy(&buf);
-                while let Some(i) = part.find('\n') {
-                    let line: String = part.drain(..=i).collect();
-                    if !line.contains("failed lookup") && !line.contains("Last log repeated") {
-                        let _ = out.write_all(line.as_bytes());
-                    }
-                }
-            }
-        }
-        std::thread::sleep(Duration::from_millis(250));
-    }
+/// launchd_sim's log as of SECS into the boot (its "failed lookup" / repeat lines left out), in the state dir
+fn copy_launchd_log(src: &Path, dst: &Path) {
+    let t = std::fs::read_to_string(src).unwrap_or_default();
+    let _ = std::fs::write(dst, t.lines().filter(|l| !l.contains("failed lookup") && !l.contains("Last log repeated")).map(|l| format!("{l}\n")).collect::<String>());
 }
 
 /// SECS into the boot: what launchd spawned and saw exit, launchd_sim's last lines, the container's scope

@@ -3,6 +3,7 @@
 use crate::mksimdevice::{read_dict, write_binary, write_xml};
 use anyhow::Result;
 use plist::{Dictionary, Uid, Value};
+use serde_json::json;
 use std::path::{Path, PathBuf};
 
 const DV: &str = "/Volumes/SystemRoot";
@@ -80,71 +81,34 @@ pub fn icon_state(sb: &Path, suffix: &str, sbapp: &Path) -> Result<()> {
     std::fs::create_dir_all(sb)?;
     let seed = sb.join("IconState.plist");
     if !seed.exists() {
-        let ids = |n: usize| Value::Array((0..n).map(|_| Value::from(uuid4())).collect());
-        let ipad = sbapp.join("DefaultIconState~ipad.plist");
-        let layout = match read_dict(&ipad).filter(|_| suffix == "ipad") {
+        let ids = |n: usize| (0..n).map(|_| uuid4()).collect::<Vec<_>>();
+        let layout = match read_dict(&sbapp.join("DefaultIconState~ipad.plist")).filter(|_| suffix == "ipad") {
             Some(d) => {
-                let keep = |x: &Value| match x {
+                // apps and folders only: widget slots are names ("small" ...) or custom elements
+                let keep = |x: &&Value| match x {
                     Value::String(s) => !matches!(s.as_str(), "small" | "medium" | "large" | "extraLarge"),
                     Value::Dictionary(f) => f.get("listType").and_then(Value::as_string) == Some("folder"),
                     _ => false,
                 };
-                let lists: Vec<Value> = d
+                let lists: Vec<Vec<Value>> = d
                     .get("iconLists")
                     .and_then(Value::as_array)
                     .into_iter()
                     .flatten()
-                    .filter_map(|l| {
-                        let l: Vec<Value> = l.as_array()?.iter().filter(|x| keep(x)).cloned().collect();
-                        (!l.is_empty()).then_some(Value::Array(l))
-                    })
+                    .filter_map(|l| Some(l.as_array()?.iter().filter(keep).cloned().collect()))
+                    .filter(|l: &Vec<Value>| !l.is_empty())
                     .collect();
-                let n = lists.len();
-                dict([
-                    ("buttonBar", d.get("buttonBar").cloned().unwrap_or(Value::Array(vec![]))),
-                    ("defaultDisplayName", "Folder".into()),
-                    ("displayName", "Folder".into()),
-                    ("iconLists", Value::Array(lists)),
-                    ("ignored", d.get("ignored").cloned().unwrap_or(Value::Array(vec![]))),
-                    ("today", Value::Array(vec![])),
-                    ("uniqueIdentifier", uuid4().into()),
-                    ("listUniqueIdentifiers", ids(n)),
-                ])
+                json!({"buttonBar": d.get("buttonBar").cloned().unwrap_or(Value::Array(vec![])), "defaultDisplayName": "Folder", "displayName": "Folder",
+                    "listUniqueIdentifiers": ids(lists.len()), "iconLists": lists, "ignored": d.get("ignored").cloned().unwrap_or(Value::Array(vec![])), "today": [], "uniqueIdentifier": uuid4()})
             }
-            None => {
-                let utilities = dict([
-                    ("defaultDisplayName", "Utilities".into()),
-                    ("displayName", "Utilities".into()),
-                    ("listType", "folder".into()),
-                    ("iconLists", Value::Array(vec![strs(&["com.apple.shortcuts", "com.apple.Passwords"])])),
-                    ("listUniqueIdentifiers", ids(1)),
-                    ("uniqueIdentifier", uuid4().into()),
-                ]);
-                let page1 = strs(&[
-                    "com.apple.mobilecal",
-                    "com.apple.mobileslideshow",
-                    "com.apple.Maps",
-                    "com.apple.news",
-                    "com.apple.Health",
-                    "com.apple.Passbook",
-                    "com.apple.SiriApp",
-                    "com.apple.Preferences",
-                ]);
-                let Value::Array(mut page2) = strs(&["com.apple.Fitness", "com.apple.Bridge", "com.apple.reminders", "com.apple.DocumentsApp", "com.apple.Preview"]) else { unreachable!() };
-                page2.extend([utilities, "com.apple.MobileAddressBook".into()]);
-                dict([
-                    ("buttonBar", strs(&["com.apple.mobilesafari", "com.apple.MobileSMS"])),
-                    ("defaultDisplayName", "Folder".into()),
-                    ("displayName", "Folder".into()),
-                    ("iconLists", Value::Array(vec![page1, Value::Array(page2)])),
-                    ("ignored", strs(&["com.apple.TVRemoteApp"])),
-                    ("listUniqueIdentifiers", ids(2)),
-                    ("today", Value::Array(vec![])),
-                    ("uniqueIdentifier", uuid4().into()),
-                ])
-            }
+            None => json!({"buttonBar": ["com.apple.mobilesafari", "com.apple.MobileSMS"], "defaultDisplayName": "Folder", "displayName": "Folder",
+                "iconLists": [["com.apple.mobilecal", "com.apple.mobileslideshow", "com.apple.Maps", "com.apple.news", "com.apple.Health", "com.apple.Passbook", "com.apple.SiriApp", "com.apple.Preferences"],
+                    ["com.apple.Fitness", "com.apple.Bridge", "com.apple.reminders", "com.apple.DocumentsApp", "com.apple.Preview",
+                        {"defaultDisplayName": "Utilities", "displayName": "Utilities", "listType": "folder", "iconLists": [["com.apple.shortcuts", "com.apple.Passwords"]], "listUniqueIdentifiers": ids(1), "uniqueIdentifier": uuid4()},
+                        "com.apple.MobileAddressBook"]],
+                "ignored": ["com.apple.TVRemoteApp"], "listUniqueIdentifiers": ids(2), "today": [], "uniqueIdentifier": uuid4()}),
         };
-        write_xml(&seed, layout)?;
+        write_xml(&seed, plist::to_value(&layout)?)?;
         println!("  seeded a widget-free IconState.plist (fresh {})", if suffix.is_empty() { "device" } else { suffix });
     }
     for name in ["IconState.plist", "DesiredIconState.plist"] {
