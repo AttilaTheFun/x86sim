@@ -1,4 +1,4 @@
-// x86Sim: loads the host's network configuration (linux/hostnet/hostnet.py's plist) into the dynamic store named
+// x86Sim: loads the host's network configuration (the plist core mksimdevice.rs writes at boot) into the dynamic store named
 // with kSCDynamicStoreUseHostServer when X86SIM_HOST_STORE is set (com.x86sim.host-configd: the stand-in for the Mac's configd, which configd_sim's SimulatorSupport
 // plugin mirrors into the simulator), or dumps a store: netconfig <plist> | netconfig -dump [delay s]
 #import <Foundation/Foundation.h>

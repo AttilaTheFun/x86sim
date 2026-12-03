@@ -1,5 +1,5 @@
-"""simctl's commands that were gaps (x86sim-ctl simctl appinfo / install_app_data / icloud_sync, simdevice.py getenv /
-logverbose / upgrade / monitor / diagnose / darwinup): their output and exit statuses as Xcode 27.2's simctl gives them
+"""simctl's commands that were gaps (x86sim-ctl simctl appinfo / install_app_data / icloud_sync, x86sim-ctl simdevice
+getenv / logverbose / upgrade / monitor / diagnose / darwinup): their output and exit statuses as Xcode 27.2's simctl gives them
 (captured on a Mac, 2026-11-29). Offline: fake devices in a temporary X86SIM_ROOT, nothing runs on a phone.
 
 Rows:
@@ -14,17 +14,16 @@ Rows:
   5  upgrade: unknown runtime "Invalid runtime: X" 145; another platform 403 -> 147; an older version 401 -> 145; the
      same version: nothing, 0
   6  monitor: device_pair_added for each pair at the start; device_added / device_renamed (the new name, as Apple's) /
-     device_removed (as last seen) +
-     availableDevices_changed; state steps a poll missed are told (Shutdown -> Booting -> Booted)
+     device_removed (as last seen) + availableDevices_changed; state steps a poll missed are told (Shutdown -> Booting
+     -> Booted: a unit test of the Rust port, core/src/simdevice.rs state_steps)
   7  darwinup: -n prints the arguments; an unknown platform: Apple's "Unable to find rootPaths" + NSPOSIXErrorDomain 2
   8  diagnose --no-archive --all-logs on the fake devices: the folder has each device's device.plist, sim.env and logs,
      the crash reports, x86Sim's host logs
   9  spawn's program in the simulator: a unit test of the Rust port (core/src/simctl.rs spawn_runtime_program)
 """
-import json, os, plistlib, shutil, subprocess, sys, tempfile, threading, time, unittest, uuid
+import json, os, plistlib, re, shutil, signal, subprocess, sys, tempfile, time, unittest, uuid
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LIBEXEC = os.path.join(REPO, "cli/libexec")
 HAVE_RT = os.path.isdir(os.path.join(REPO, "runtimes/ios-27.2-24B8117-arm64/RuntimeRoot"))
 
 
@@ -66,7 +65,6 @@ def x86sim(root, *args, stdin=subprocess.DEVNULL):
                           stdin=stdin, timeout=120)
 
 
-sys.path.insert(0, LIBEXEC)
 
 
 class Cli(unittest.TestCase):
@@ -152,30 +150,41 @@ class Cli(unittest.TestCase):
         self.assertTrue(os.path.isfile(out2 + ".tar.gz") and not os.path.exists(out2))
 
 
+def nsdesc_dicts(text):
+    """simctl monitor's dictionaries (Foundation's description: flat, one key = value; per line)"""
+    out = []
+    for block in re.findall(r"^\{\n(.*?)\n\}$", text, re.S | re.M):
+        d = {}
+        for m in re.finditer(r'^\s*"?([^"=]+?)"? = (?:"([^"]*)"|([^;]*));$', block, re.M):
+            v = m.group(2) if m.group(2) is not None else m.group(3)
+            d[m.group(1)] = int(v) if v.isdigit() else v
+        out.append(d)
+    return out
+
+
 class Monitor(unittest.TestCase):
     def test_notifications(self):
-        import simdevice
-        self.assertEqual(simdevice.state_path(1, 3), [2, 3])
-        self.assertEqual(simdevice.state_path(3, 1), [4, 1])
-        self.assertEqual(simdevice.state_path(2, 2), [])
         root = fake_root()
         try:
             with open(os.path.join(root, "var/device_pairs.json"), "w") as f:
                 json.dump({"pairs": {"P1": {"companion": "PHONE", "gizmo": "WATCH", "active": True}}}, f)
-            old = simdevice.VAR
-            simdevice.VAR = os.path.join(root, "var")
-            got = []
-            t = threading.Thread(target=simdevice.monitor, args=([],), kwargs={"interval": 0.2, "ticks": 25, "out": got.append})
-            t.start()
-            time.sleep(0.5)
-            d, udid = fake_device(root, "mon")
-            time.sleep(0.6)
-            with open(os.path.join(d, "name"), "w") as f:
-                f.write("mon2\n")
-            time.sleep(0.6)
-            shutil.rmtree(d)
-            t.join()
-            simdevice.VAR = old
+            env = dict(os.environ, X86SIM_ROOT=root, X86SIM_CONFIG=os.path.join(root, "x86sim.env"))
+            env.pop("X86SIM_DEVICE", None)
+            p = subprocess.Popen([os.path.join(REPO, "cli/x86sim"), "monitor"], env=env, stdout=subprocess.PIPE, text=True)
+            try:
+                time.sleep(1.5)
+                d, udid = fake_device(root, "mon")
+                time.sleep(2.5)
+                with open(os.path.join(d, "name"), "w") as f:
+                    f.write("mon2\n")
+                time.sleep(2.5)
+                shutil.rmtree(d)
+                time.sleep(2.5)
+            finally:
+                p.send_signal(signal.SIGINT)
+                text = p.communicate(timeout=10)[0]
+            self.assertEqual(p.returncode, 0)
+            got = nsdesc_dicts(text)
         finally:
             shutil.rmtree(root)
         kinds = [g["notification"] for g in got]

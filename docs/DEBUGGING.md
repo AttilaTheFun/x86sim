@@ -20,9 +20,9 @@ x86sim debug qa 1234                                    # a process by pid (x86s
 Breakpoints (by name, file and line, address), `step` / `next` / `finish`, `bt all`, `frame variable`, `register read`,
 `memory read`, `image list` / `image lookup` (every image of the dyld cache, read from the process), and stops at
 crashes (`EXC_BAD_ACCESS`, Swift traps as `EXC_BREAKPOINT`) work. Detaching removes the breakpoints and the app runs on.
-The MCP tools `debug_start`, `debug_command` and `debug_stop` keep an lldb session per phone. `tests/lldb/run.sh
-<phone>` checks it end to end, on iPhone, iPad, Apple TV, Apple Watch and Vision Pro (it builds the test app for the
-phone's platform).
+The MCP tools `debug_start`, `debug_command` and `debug_stop` keep an lldb session per phone (through the `lldb-dap`
+next to that lldb). `tests/lldb/run.sh <phone>` checks it end to end, on iPhone, iPad, Apple TV, Apple Watch and Vision
+Pro (it builds the test app for the phone's platform).
 
 Which lldb: the Swift toolchain's (swift.org's, the one `x86sim dev setup` installs, or a distribution's `swift`
 package) when there is one, so Swift is debugged as in Xcode: `frame variable` shows Swift structs, classes, arrays,
@@ -35,8 +35,8 @@ the same beforehand, `x86sim dev status` shows it):
   `~/.local/share/x86sim-dev/swift-lldb/python-3.X`, used through `LD_LIBRARY_PATH` / `PYTHONHOME` for lldb only;
 - `~/.local/share/x86sim-dev/swift-lldb/toolchain`, a view of the toolchain whose Swift resource dir is the Darwin one
   of the SDK `x86sim dev setup` built (the Linux one's module maps collide with the iOS SDK's, so `po` failed). It holds
-  a copy of liblldb (lldb finds its resource dir from liblldb's real path): a reflink on btrfs / XFS (no space), else
-  about 230 MB.
+  copies of `lldb`, `lldb-dap` and liblldb (lldb finds its resource dir from liblldb's real path): a reflink on btrfs /
+  XFS (no space), else about 230 MB.
 
 `x86sim debug` then points lldb at the phone's simulator SDK (`target.sdk-path`) and loads the app's dSYM (next to the
 `.app`, or `--symbols`): Swift's type info comes from the dSYM's `__swift_ast` and the binary's reflection metadata

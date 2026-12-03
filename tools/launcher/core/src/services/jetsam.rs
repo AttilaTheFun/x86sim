@@ -1,0 +1,898 @@
+//! Jetsam stand-in (`x86sim-ctl jetsam`, boot-a64.sh; X86SIM_JETSAM=0 off). The simulator has no memorystatus and
+//! every process here carries 100-500 MB, so this reclaims what a device's jetsam would once it has been idle a while
+//! (X86SIM_JETSAM_<KNOB> seconds, [`KNOBS`]):
+//! - an extension suspended EXT s; WebKit's helpers go with their host app;
+//! - a background app after APP s, the KEEP most recent after LAST s, on a positive background signal re-checked with
+//!   a fresh openurl answer right before the kill. Never an app touched in the last INPUT s, any app while a UI test's
+//!   runner lives, an app under LLDB, or an audio-mode app that streams. Going to the background touches the
+//!   memory-warning file;
+//! - UI services (Spotlight, DockFolderViewService) showing nothing, after UISVC s;
+//! - idle-exit daemons (tracked, clean, CPU-idle) after IDLE s, HOT ones after IDLE_HOT s while an app is in front or
+//!   the phone was touched lately; DEMAND daemons and .xpc services likewise; DIRTY_OK ones even dirty after DIRTY_IDLE s.
+//! Each quick relaunch after a kill doubles the grace (up to MAX s); a daemon back within INSTANT s twice is kept.
+//! Inputs, from Darling's libsystem_kernel: private/var/run/x86sim-suspended/<pid> and x86sim-jetsam/<pid> ("<band>
+//! <dirty flags: 1 tracked, 2 idle exit, 4 dirty> <user data> <darwin bg> <role>"). The policy runs over a [`World`]:
+//! the phone ([`Live`]) or a recorded scenario (`--simulate`, tests/cli/jetsam-guards.py).
+use super::{hms, now, realpath};
+use serde::{Deserialize, Deserializer, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+const POLL: f64 = 2.0;
+const FRONT_EVERY: f64 = 10.0;
+/// RBSTaskStateRunningSuspended
+const RB_SUSPENDED: i64 = 3;
+/// CPU s a process may use per CPU_WIN and still count as idle
+const CPU_IDLE: f64 = 0.2;
+const CPU_WIN: f64 = 10.0;
+const RELAUNCH: f64 = 60.0;
+/// a launching app has no scene yet: the scene signal counts once the process is this old
+const SCENE_SETTLE: f64 = 20.0;
+const NS_KEEP: f64 = 60.0;
+const VIEW: &str = "/Volumes/SystemRoot";
+
+/// daemons every app launch / the home screen talks to
+const HOT: &str = "containermanagerd,containermanagerd_system,trustd,securityd,iconservicesagent,fontservicesd,pkd,\
+appprotectiond,tccd,systemstatusd,usernotificationsd,sleepd,diagnosticd,mobilegestalt,UserEventAgent,nsurlsessiond,cloudd";
+/// on-demand daemons only a feature in use needs (RAM 5: not mobileassetd, whose relaunch wakes ~8 Siri daemons)
+const DEMAND: &str = "passd,assistant_cdmd,ContextService,STExtractionService,localspeechrecognition,com.apple.datamigrator,\
+com.apple.MobileAsset.DownloadService.Builtin,siriactionsd,assetsubscriptiond,AppIntentsLiveEntityService";
+/// kept although idle-exit-able: relaunched at once by a client (RAM 7, RAM 9), or losing state on a kill (axassetsd's
+/// voice database), or slowing every Settings open (assistantd, Launch 1)
+const RESIDENT: &str = "UserFontManager,fontservicesd,nsurlsessiond,axassetsd,assistantd";
+/// reclaimed even while dirty (an XPC transaction nobody ends; RAM 4, RAM 10)
+const DIRTY_OK: &str = "siriactionsd,corespeechd";
+/// system apps and UI angels: never reclaimed, never "the app in front" (Platforms 1/2, RAM 14: visionOS shell apps,
+/// watch / TV home, the iPad widget renderer)
+const NEVER: &[&str] = &[
+    "SpringBoard.app/", "PosterBoard.app/", "InputUI.app/", "Campo.app/", "Carousel.app/", "ClockFace.app/",
+    "PineBoard.app/", "HeadBoard.app/", "TVSystemUIService.app/", "WidgetRenderer_Default.app/", "SurfBoard.app/",
+    "RealityEnvironment.app/", "RealityLauncher.app/", "RealityChrome.app/", "RealityHUD.app/", "RealityKeyboard.app/",
+    "RealityNotifications.app/", "RealityCoverSheet.app/", "RealityControlCenter.app/", "RealityBreakthrough.app/",
+    "RealityWidgets.app/",
+];
+/// the wallpaper's poster extension: SpringBoard needs it at every wake and unlock
+const NEVER_EXT: &[&str] = &["MercuryPosterExtension.appex/"];
+/// UI services reclaimed like background apps once they show nothing (RAM 4, RAM 15)
+const UISVC: &[&str] = &["Spotlight.app/", "DockFolderViewService.app/"];
+
+#[derive(Clone, Debug)]
+pub struct Proc {
+    pub lpid: i64,
+    pub exe: String,
+    pub start: f64,
+    pub cpu: f64,
+}
+
+/// Darling pid -> process, in /proc's order
+pub type Procs = Vec<(i64, Proc)>;
+/// pid -> (mtime, numbers) of a marks directory's files
+pub type Marks = HashMap<i64, (f64, Vec<i64>)>;
+
+/// openurl's answer (host/openurl frontmost()): SpringBoard's frontmost id, the display layout, per pid (visible,
+/// task state, visible scenes) and the RunningBoard state dumps asked for
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Front {
+    pub front: Option<String>,
+    pub layout: Option<HashSet<String>>,
+    #[serde(default)]
+    pub pids: HashMap<i64, (i64, i64, i64)>,
+    #[serde(default)]
+    pub dumps: HashMap<i64, Vec<String>>,
+}
+
+/// What the policy sees and does
+pub trait World {
+    fn now(&mut self) -> f64;
+    fn procs(&mut self) -> Procs;
+    /// the suspended (false) or jetsam (true) marks
+    fn marks(&mut self, jetsam: bool) -> Marks;
+    fn ask_front(&mut self, pids: &[i64]);
+    /// openurl's last answer (None: none, or stale)
+    fn front_state(&mut self) -> Option<Front>;
+    /// a fresh answer right before a kill (None: none in time)
+    fn wait_front(&mut self, pids: &[i64], dumps: &[(i64, String)]) -> Option<Front>;
+    /// a Linux process's start (epoch s), 0 if gone
+    fn start_of(&mut self, lpid: i64) -> f64;
+    fn kill(&mut self, lpid: i64) -> bool;
+}
+
+/// X86SIM_JETSAM_<knob> and its default
+const KNOBS: [(&str, f64); 12] = [
+    ("EXT", 10.0), ("APP", 30.0), ("LAST", 90.0), ("KEEP", 1.0), ("IDLE", 30.0), ("IDLE_HOT", 600.0), ("MAX", 1800.0),
+    ("DIRTY_IDLE", 300.0), ("INPUT", 60.0), ("WARN_EVERY", 10.0), ("UISVC", 60.0), ("INSTANT", 5.0),
+];
+
+fn env(k: &str) -> Option<String> {
+    std::env::var(k).ok()
+}
+
+/// X86SIM_JETSAM_<k> is not 0
+fn on(k: &str) -> bool {
+    env(&format!("X86SIM_JETSAM_{k}")).as_deref() != Some("0")
+}
+
+fn set_of(k: &str, d: &str) -> HashSet<String> {
+    env(&format!("X86SIM_JETSAM_{k}")).as_deref().unwrap_or(d).split(',').filter(|s| !s.is_empty()).map(str::to_string).collect()
+}
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    knobs: HashMap<&'static str, f64>,
+    prefix: String,
+    /// the suspended and jetsam marks
+    dir: PathBuf,
+    jdir: PathBuf,
+    /// the device's data dir
+    data: PathBuf,
+    daemons: bool,
+    xpc_idle: bool,
+    warn: bool,
+    webkit_with_app: bool,
+    hot: HashSet<String>,
+    demand: HashSet<String>,
+    resident: HashSet<String>,
+    dirty_ok: HashSet<String>,
+    udid: Option<String>,
+    /// sim.env's X86SIM_A64_DEBUG_DIR (None: this user's run dir)
+    dbg_dir: Option<String>,
+    /// simaudio marks each process with an output stream open
+    audio_out: PathBuf,
+    /// parked executables (X86SIM_A64_SLIM_PARK) hold next to no memory
+    parked: Vec<String>,
+}
+
+impl Config {
+    /// From the boot's environment and config.sh (X86SIM_DPREFIX, X86SIM_SCRATCH)
+    pub fn from_env() -> anyhow::Result<Config> {
+        let cfg = crate::limits::config_env();
+        let prefix = cfg.get("X86SIM_DPREFIX").cloned().ok_or_else(|| anyhow::anyhow!("X86SIM_DPREFIX is not set"))?;
+        let mut knobs = HashMap::new();
+        for (k, d) in KNOBS {
+            let v = env(&format!("X86SIM_JETSAM_{k}"));
+            knobs.insert(k, v.as_deref().map_or(Ok(d), |v| v.trim().parse()).map_err(|_| anyhow::anyhow!("X86SIM_JETSAM_{k}={v:?}: not a number"))?);
+        }
+        let mut resident = set_of("RESIDENT", RESIDENT);
+        if env("X86SIM_JETSAM_RESIDENT").is_none() {
+            // asked for again at once after every kill: gamecontrollerd, the watch face's chronod and healthd, visionOS
+            // pointeruid
+            let rt = env("X86SIM_RUNTIME").unwrap_or_default();
+            resident.insert("gamecontrollerd".into());
+            resident.extend(["chronod", "healthd"].into_iter().filter(|_| rt.contains("/watchos-")).map(String::from));
+            resident.extend(rt.contains("/xros-").then(|| "pointeruid".to_string()));
+        }
+        let device = PathBuf::from(env("X86SIM_DEVICE").unwrap_or_default());
+        let simenv = |k: &str| crate::simctl::Dev::new(&device).sim_env(k).filter(|v| !v.is_empty());
+        let park = env("X86SIM_A64_SLIM_PARK").or_else(|| std::fs::read_to_string(Path::new(cfg.get("X86SIM_SCRATCH")?).join("a64-slim-park")).ok()).unwrap_or_default();
+        Ok(Config {
+            knobs,
+            dir: Path::new(&prefix).join("private/var/run/x86sim-suspended"),
+            jdir: Path::new(&prefix).join("private/var/run/x86sim-jetsam"),
+            prefix,
+            data: device.join("data"),
+            daemons: on("DAEMONS"),
+            xpc_idle: on("XPC"),
+            warn: on("WARN"),
+            webkit_with_app: on("WEBKIT"),
+            hot: set_of("HOT", HOT),
+            demand: set_of("DEMAND", DEMAND),
+            resident,
+            dirty_ok: set_of("DIRTY", DIRTY_OK),
+            udid: simenv("SIMULATOR_UDID"),
+            dbg_dir: simenv("X86SIM_A64_DEBUG_DIR"),
+            audio_out: PathBuf::from(env("X86SIM_STATE").unwrap_or_default()).join("simaudio-out"),
+            parked: park.trim().split(',').filter(|k| !k.is_empty()).map(str::to_string).collect(),
+        })
+    }
+
+    fn k(&self, k: &str) -> f64 {
+        self.knobs[k]
+    }
+
+    fn front(&self) -> PathBuf {
+        self.data.join("tmp/x86sim-frontmost")
+    }
+}
+
+fn mtime(p: &Path) -> Option<f64> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(p).ok().map(|m| m.mtime() as f64 + m.mtime_nsec() as f64 / 1e9)
+}
+
+/// A marks directory: pid -> (mtime, the numbers in the file when `fields`)
+pub fn read_marks(d: &Path, fields: bool) -> Marks {
+    let mut out = Marks::new();
+    for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+        let Ok(pid) = e.file_name().to_string_lossy().parse::<i64>() else { continue };
+        let Some(mt) = mtime(&e.path()) else { continue };
+        let nums = if fields {
+            let Ok(t) = std::fs::read_to_string(e.path()) else { continue };
+            let Ok(v) = t.split_whitespace().map(str::parse).collect::<Result<Vec<i64>, _>>() else { continue };
+            v
+        } else {
+            Vec::new()
+        };
+        out.insert(pid, (mt, nums));
+    }
+    out
+}
+
+/// openurl's answer file: the frontmost id on line 1, then "pid <pid> <visible> <task> [<scenes>]", "layout <n> <ids>"
+/// and "dump <pid> ..." lines (a dump's continuation lines belong to it)
+pub fn parse_front(text: &str) -> Front {
+    let mut lines = text.split('\n');
+    let first = lines.next().unwrap_or("").trim();
+    let mut out = Front { front: (!first.is_empty() && first != "?").then(|| first.to_string()), ..Default::default() };
+    let mut dump: Option<i64> = None;
+    for l in lines {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        match f.first() {
+            Some(&"dump") if f.len() > 2 => dump = Some(f[1].parse().unwrap_or(-1)),
+            Some(&"pid") | Some(&"layout") => dump = None,
+            _ => {}
+        }
+        if let Some(k) = dump {
+            out.dumps.entry(k).or_default().push(l.trim().to_string());
+            continue;
+        }
+        let n = |i: usize| f.get(i).and_then(|x| x.parse::<i64>().ok());
+        match f.first() {
+            Some(&"layout") if n(1).is_some_and(|v| v >= 0) => out.layout = Some(f[2..].iter().map(|s| s.to_string()).collect()),
+            Some(&"pid") => {
+                let scenes = if f.len() > 4 { n(4) } else { Some(-1) };
+                if let (Some(p), Some(v), Some(t), Some(s)) = (n(1), n(2), n(3), scenes) {
+                    out.pids.insert(p, (v, t, s));
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// openurl's last answer, None when missing, older than 3 × FRONT_EVERY or than `newer_than`
+pub fn front_state(path: &Path, newer_than: f64) -> Option<Front> {
+    let mt = mtime(path)?;
+    let text = std::fs::read(path).ok()?;
+    (now() - mt <= 3.0 * FRONT_EVERY && mt >= newer_than).then(|| parse_front(&String::from_utf8_lossy(&text)))
+}
+
+fn stat_fields(s: &str) -> Option<Vec<&str>> {
+    Some(s.rsplit_once(')')?.1.split_whitespace().collect())
+}
+
+fn proc_pids() -> Vec<String> {
+    std::fs::read_dir("/proc").into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|p| p.parse::<u32>().is_ok()).collect()
+}
+
+/// The phone: /proc, the container's marks, openurl's answers, SIGKILL
+pub struct Live {
+    cfg: Config,
+    boot: f64,
+    clk: f64,
+    start: f64,
+    ns: Option<String>,
+    ns_t: f64,
+}
+
+impl Live {
+    pub fn new(cfg: Config, start: f64) -> Live {
+        let up: f64 = std::fs::read_to_string("/proc/uptime").ok().and_then(|t| t.split_whitespace().next()?.parse().ok()).unwrap_or(0.0);
+        // SAFETY: sysconf has no preconditions
+        let clk = unsafe { libc::sysconf(libc::_SC_CLK_TCK) }.max(1) as f64;
+        Live { cfg, boot: now() - up, clk, start, ns: None, ns_t: 0.0 }
+    }
+
+    /// The pid namespace of this prefix's container (most of its darlingserver's children are in it: several phones'
+    /// Darling pids overlap). Kept NS_KEEP s once found, rescanned every sweep in the first minute (Idle 1).
+    fn container_ns(&mut self) -> Option<String> {
+        let t = now();
+        if self.ns.is_none() || t - self.ns_t > NS_KEEP || t - self.start < NS_KEEP {
+            self.ns = self.container_ns_scan();
+            self.ns_t = t;
+        }
+        self.ns.clone()
+    }
+
+    fn container_ns_scan(&self) -> Option<String> {
+        let prefix = realpath(&self.cfg.prefix);
+        let mut servers: Vec<String> = Vec::new();
+        let mut kids: HashMap<String, Vec<String>> = HashMap::new();
+        for p in proc_pids() {
+            let Ok(st) = std::fs::read_to_string(format!("/proc/{p}/stat")) else { continue };
+            let Some(ppid) = stat_fields(&st).and_then(|f| f.get(1).map(|s| s.to_string())) else { continue };
+            kids.entry(ppid).or_default().push(p.clone());
+            if std::fs::read_to_string(format!("/proc/{p}/comm")).is_ok_and(|c| c.trim() == "darlingserver") {
+                let cmd = std::fs::read(format!("/proc/{p}/cmdline")).unwrap_or_default();
+                if cmd.split(|&b| b == 0).nth(1).is_some_and(|a| realpath(&String::from_utf8_lossy(a)) == prefix) {
+                    servers.push(p);
+                }
+            }
+        }
+        let mut count: Vec<(String, usize)> = Vec::new();
+        for k in servers.iter().flat_map(|s| kids.get(s).into_iter().flatten()) {
+            let Ok(ns) = std::fs::read_link(format!("/proc/{k}/ns/pid")) else { continue };
+            let ns = ns.to_string_lossy().into_owned();
+            match count.iter_mut().find(|c| c.0 == ns) {
+                Some(c) => c.1 += 1,
+                None => count.push((ns, 1)),
+            }
+        }
+        // (the first of the largest, so a tie goes as it always did)
+        count.iter().fold(None::<&(String, usize)>, |b, c| if b.is_none_or(|b| c.1 > b.1) { Some(c) } else { b }).map(|b| b.0.clone())
+    }
+}
+
+impl World for Live {
+    fn now(&mut self) -> f64 {
+        now()
+    }
+
+    fn procs(&mut self) -> Procs {
+        let mut out: Procs = Vec::new();
+        let mut at: HashMap<i64, usize> = HashMap::new();
+        let want = self.container_ns();
+        for p in proc_pids() {
+            if let Some(w) = &want {
+                if !std::fs::read_link(format!("/proc/{p}/ns/pid")).is_ok_and(|ns| ns.to_string_lossy() == w.as_str()) {
+                    continue;
+                }
+            }
+            let Ok(status) = std::fs::read_to_string(format!("/proc/{p}/status")) else { continue };
+            let ns: Vec<&str> = status.lines().find_map(|l| l.strip_prefix("NSpid:")).map(|l| l.split_whitespace().collect()).unwrap_or_default();
+            if ns.len() < 2 {
+                continue;
+            }
+            let Ok(cmd) = std::fs::read(format!("/proc/{p}/cmdline")) else { continue };
+            let exe = String::from_utf8_lossy(cmd.split(|&b| b == 0).next().unwrap_or(&[])).into_owned();
+            let Ok(st) = std::fs::read_to_string(format!("/proc/{p}/stat")) else { continue };
+            let Some(st) = stat_fields(&st).filter(|f| f.len() > 19) else { continue };
+            // a zombie is not a process to reclaim (its empty cmdline once had "" killed every 2 s)
+            if st[0] == "Z" || st[0] == "X" {
+                continue;
+            }
+            let n = |s: &str| s.parse::<i64>().ok();
+            let (Some(t0), Some(ut), Some(stt), Some(dpid), Some(lpid)) = (n(st[19]), n(st[11]), n(st[12]), n(ns[ns.len() - 1]), n(&p)) else { continue };
+            let pr = Proc { lpid, exe, start: self.boot + t0 as f64 / self.clk, cpu: (ut + stt) as f64 / self.clk };
+            match at.get(&dpid) {
+                Some(&i) => out[i].1 = pr,
+                None => {
+                    at.insert(dpid, out.len());
+                    out.push((dpid, pr));
+                }
+            }
+        }
+        out
+    }
+
+    fn marks(&mut self, jetsam: bool) -> Marks {
+        read_marks(if jetsam { &self.cfg.jdir } else { &self.cfg.dir }, jetsam)
+    }
+
+    fn ask_front(&mut self, pids: &[i64]) {
+        self.ask(pids, &[]);
+    }
+
+    fn front_state(&mut self) -> Option<Front> {
+        front_state(&self.cfg.front(), 0.0)
+    }
+
+    fn wait_front(&mut self, pids: &[i64], dumps: &[(i64, String)]) -> Option<Front> {
+        let t = now();
+        self.ask(pids, dumps);
+        while now() < t + 4.0 {
+            if let Some(fs) = front_state(&self.cfg.front(), t) {
+                return Some(fs);
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        None
+    }
+
+    fn start_of(&mut self, lpid: i64) -> f64 {
+        let st = std::fs::read_to_string(format!("/proc/{lpid}/stat")).unwrap_or_default();
+        stat_fields(&st).and_then(|f| f.get(19)?.parse::<i64>().ok()).map_or(0.0, |t| self.boot + t as f64 / self.clk)
+    }
+
+    fn kill(&mut self, lpid: i64) -> bool {
+        // SAFETY: kill(2) has no memory preconditions
+        i32::try_from(lpid).is_ok_and(|p| p > 0 && unsafe { libc::kill(p, libc::SIGKILL) } == 0)
+    }
+}
+
+impl Live {
+    /// openurl's request: the Darling pids to report and the (pid, bundle id) whose RunningBoard state to dump
+    fn ask(&self, pids: &[i64], dumps: &[(i64, String)]) {
+        let mut body: String = pids.iter().map(|p| format!("{p}\n")).collect();
+        body.extend(dumps.iter().map(|(p, b)| format!("dump {p} {b}\n")));
+        let (req, tmp) = (self.cfg.data.join("tmp/x86sim-frontmost.req"), self.cfg.data.join("tmp/x86sim-frontmost.req.new"));
+        if std::fs::write(&tmp, body).is_ok() {
+            let _ = std::fs::rename(&tmp, req);
+        }
+    }
+}
+
+#[derive(Default, Debug)]
+struct Seen {
+    cpu: Vec<(f64, f64)>,
+    bg: Option<f64>,
+    why: String,
+    uisvc: bool,
+    fg_seen: f64,
+    clean: Option<f64>,
+}
+
+type Key = (i64, u64);
+
+/// The policy and what it remembers between sweeps
+pub struct Jetsam {
+    cfg: Config,
+    start: f64,
+    warned: f64,
+    front_asked: f64,
+    plists: HashMap<String, Option<plist::Dictionary>>,
+    runner: HashMap<String, bool>,
+    /// executable -> quick relaunches (each doubles its grace)
+    kills: HashMap<String, i32>,
+    killed_at: HashMap<String, f64>,
+    instant: HashMap<String, i32>,
+    seen: HashMap<Key, Seen>,
+}
+
+struct Row {
+    dpid: i64,
+    lpid: i64,
+    exe: String,
+    start: f64,
+    key: Key,
+    sm: Option<(f64, Vec<i64>)>,
+    jm: Option<(f64, Vec<i64>)>,
+    idle: bool,
+}
+
+fn has_any(exe: &str, keys: &[&str]) -> bool {
+    keys.iter().any(|k| exe.contains(k))
+}
+
+pub fn name_of(exe: &str) -> &str {
+    exe.trim_end_matches('/').rsplit('/').next().unwrap_or("")
+}
+
+fn host_path(p: &str) -> &str {
+    p.strip_prefix(VIEW).filter(|r| r.starts_with('/')).unwrap_or(p)
+}
+
+impl Jetsam {
+    pub fn new(cfg: Config, start: f64) -> Jetsam {
+        Jetsam { cfg, start, warned: 0.0, front_asked: 0.0, plists: HashMap::new(), runner: HashMap::new(), kills: HashMap::new(), killed_at: HashMap::new(), instant: HashMap::new(), seen: HashMap::new() }
+    }
+
+    /// An XCTest runner (issue #48): its bundle carries an .xctest plug-in, or it is <Target>-Runner / XCTRunner
+    fn test_runner(&mut self, exe: &str) -> bool {
+        *self.runner.entry(exe.to_string()).or_insert_with(|| {
+            let app = exe.find(".app/").map_or("", |i| &exe[..i + 4]);
+            let plug = std::fs::read_dir(Path::new(host_path(app)).join("PlugIns")).into_iter().flatten().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".xctest"));
+            plug || app.ends_with("-Runner.app") || app.ends_with("/XCTRunner.app")
+        })
+    }
+
+    /// LLDB is attached (issue #60): its gdbstub socket, newer than the process (Darling pids are reused)
+    fn debugged(&mut self, dpid: i64, start: f64) -> bool {
+        let Some(udid) = &self.cfg.udid else { return false };
+        let dir = self.cfg.dbg_dir.get_or_insert_with(|| crate::rundir::run_dir().to_string_lossy().into_owned());
+        mtime(&Path::new(dir).join(format!("x86sim-dbg-{udid}-{dpid}.sock"))).is_some_and(|mt| mt + 1.0 >= start)
+    }
+
+    fn info(&mut self, exe: &str) -> Option<&plist::Dictionary> {
+        let dir = Path::new(host_path(exe)).parent().map(Path::to_path_buf);
+        self.plists.entry(exe.to_string()).or_insert_with(|| plist::Value::from_file(dir?.join("Info.plist")).ok()?.into_dictionary()).as_ref()
+    }
+
+    fn bundle_id(&mut self, exe: &str) -> Option<String> {
+        self.info(exe)?.get("CFBundleIdentifier")?.as_string().map(str::to_string)
+    }
+
+    /// (background, foreground) evidence for an app: positive signals only; foreground wins. `sm` / `jm`: its marks.
+    fn app_view(&mut self, r: &Row, sm: bool, jm: Option<&(f64, Vec<i64>)>, fs: Option<&Front>, start: f64, now: f64) -> (Vec<String>, Vec<String>) {
+        let field = |i: usize| jm.and_then(|j| j.1.get(i).copied()).unwrap_or(-1);
+        let (bg, role) = (field(3), field(4));
+        let (mut back, mut fore) = (vec![], vec![]);
+        back.extend(sm.then(|| "suspended".to_string()));
+        back.extend((bg == 1).then(|| "darwin bg".to_string()));
+        back.extend((role == 3 || role == 6).then(|| format!("role {role}")));
+        if let Some(fs) = fs {
+            let bid = self.bundle_id(&r.exe);
+            let (vis, task, scenes) = fs.pids.get(&r.dpid).copied().unwrap_or((-1, -1, -1));
+            // FrontBoard's per-scene visibility tells an app left at the home screen from one on screen
+            match (scenes, vis) {
+                (s, _) if s > 0 => fore.push("scene visible".into()),
+                (0, 1) if now - start > SCENE_SETTLE => back.push("no visible scene".into()),
+                (0, 1) => fore.push("launching".into()),
+                (_, 1) => fore.push("visible".into()),
+                (_, 0) => back.push("not visible".into()),
+                _ => {}
+            }
+            back.extend((task == RB_SUSPENDED).then(|| "rb suspended".to_string()));
+            if let (Some(layout), Some(b)) = (&fs.layout, &bid) {
+                if layout.contains(b) { &mut fore } else { &mut back }.push("layout".into());
+            }
+            if let (Some(front), Some(b)) = (&fs.front, &bid) {
+                if front == b { &mut fore } else { &mut back }.push(format!("frontmost {front}"));
+            }
+        }
+        if self.debugged(r.dpid, start) {
+            fore.push("debugger".into());
+        }
+        // an audio-mode app streaming output (issue #60)
+        let audio = self.info(&r.exe).and_then(|d| d.get("UIBackgroundModes")?.as_array().cloned()).is_some_and(|a| a.iter().any(|m| m.as_string() == Some("audio")));
+        if audio && self.cfg.audio_out.join(r.lpid.to_string()).exists() {
+            fore.push("playing audio".into());
+        }
+        (back, fore)
+    }
+
+    /// The simulator's memory-pressure event: touched when an app goes to the background, at most every WARN_EVERY s
+    fn memory_warning(&mut self, now: f64) {
+        if !self.cfg.warn || now - self.warned < self.cfg.k("WARN_EVERY") {
+            return;
+        }
+        self.warned = now;
+        let Ok(c) = std::ffi::CString::new(self.cfg.data.join("var/run/memory_warning_simulation").into_os_string().into_encoded_bytes()) else { return };
+        // SAFETY: a valid path; NULL times means now
+        if unsafe { libc::utimes(c.as_ptr(), std::ptr::null()) } == 0 {
+            println!("{} jetsam: memory warning", hms());
+        }
+    }
+
+    fn grace(&self, exe: &str, base: f64) -> f64 {
+        self.cfg.k("MAX").min(base * 2f64.powi(self.kills.get(exe).copied().unwrap_or(0)))
+    }
+
+    /// Records a CPU sample; true when the process used under CPU_IDLE s over the last CPU_WIN s
+    fn cpu_idle(&mut self, key: Key, now: f64, cpu: f64) -> bool {
+        let h = &mut self.seen.entry(key).or_default().cpu;
+        h.push((now, cpu));
+        while h.len() > 2 && h[1].0 <= now - CPU_WIN {
+            h.remove(0);
+        }
+        h[0].0 <= now - CPU_WIN + POLL && cpu - h[0].1 < CPU_IDLE
+    }
+
+    /// CPU samples only (--status samples CPU_WIN first)
+    pub fn sample(&mut self, w: &mut dyn World) {
+        for (dpid, p) in w.procs() {
+            let t = w.now();
+            self.cpu_idle((dpid, p.start.to_bits()), t, p.cpu);
+        }
+    }
+
+    /// Relaunched soon after its kill: something needs it, its grace doubles
+    fn came_back(&mut self, procs: &Procs) {
+        for (_, p) in procs {
+            let Some(&k) = self.killed_at.get(&p.exe) else { continue };
+            if p.start >= k + RELAUNCH {
+                self.killed_at.remove(&p.exe);
+            }
+            if !(k < p.start && p.start < k + RELAUNCH) {
+                continue;
+            }
+            self.killed_at.remove(&p.exe);
+            let n = *self.kills.entry(p.exe.clone()).and_modify(|n| *n += 1).or_insert(1);
+            let name = name_of(&p.exe);
+            if p.start < k + self.cfg.k("INSTANT") && !p.exe.contains(".app/") && !p.exe.contains(".appex/") {
+                let i = *self.instant.entry(p.exe.clone()).and_modify(|n| *n += 1).or_insert(1);
+                if i >= 2 && self.cfg.resident.insert(name.to_string()) {
+                    println!("{} jetsam: {name} is in use (back at once twice): kept from now on", hms());
+                }
+            }
+            println!("{} jetsam: {name} came back {:.0} s after its kill; grace now x{}", hms(), p.start - k, 1u64 << n.min(63));
+        }
+    }
+
+    /// One sweep: reclaims what is due (status: prints what would be and when). Returns the Linux pids killed.
+    pub fn sweep(&mut self, w: &mut dyn World, verbose: bool, status: bool) -> Vec<i64> {
+        let now = w.now();
+        let (susp, js, procs) = (w.marks(false), w.marks(true), w.procs());
+        self.came_back(&procs);
+        let live: HashSet<Key> = procs.iter().map(|(d, p)| (*d, p.start.to_bits())).collect();
+        self.seen.retain(|k, _| live.contains(k));
+        let mut rows = vec![];
+        for (dpid, p) in procs {
+            let key = (dpid, p.start.to_bits());
+            // (a mark older than the process is a reused pid's)
+            let mark = |m: &Marks| m.get(&dpid).filter(|m| m.0 + 1.0 >= p.start).cloned();
+            let (sm, jm, idle) = (mark(&susp), mark(&js), self.cpu_idle(key, now, p.cpu));
+            if !self.cfg.parked.iter().any(|k| p.exe.rsplit('/').next().unwrap_or("").contains(k.as_str())) {
+                rows.push(Row { dpid, lpid: p.lpid, exe: p.exe, start: p.start, key, sm, jm, idle });
+            }
+        }
+        let mut app_rows: Vec<usize> = (0..rows.len()).filter(|&i| rows[i].exe.contains(".app/") && !rows[i].exe.contains(".appex/") && !has_any(&rows[i].exe, NEVER)).collect();
+        // issue #60: no app is reclaimed while a UI test's runner lives (Apple's simulator has no jetsam in a test)
+        let runners: Vec<usize> = app_rows.iter().copied().filter(|&i| self.test_runner(&rows[i].exe)).collect();
+        app_rows.retain(|i| !runners.contains(i));
+        let testing = !runners.is_empty();
+        let mut fg_app = testing;
+        if testing {
+            app_rows.iter().for_each(|i| self.seen.get_mut(&rows[*i].key).unwrap().bg = None);
+        }
+        let judged: &[usize] = if testing { &[] } else { &app_rows };
+        if !judged.is_empty() && now - self.front_asked > FRONT_EVERY {
+            self.front_asked = now;
+            w.ask_front(&judged.iter().map(|&i| rows[i].dpid).collect::<Vec<_>>());
+        }
+        let fs = w.front_state();
+        let inp = mtime(&self.cfg.data.join("tmp/x86sim-input")).unwrap_or(0.0);
+        // (not a UI service, background since, row)
+        let mut apps: Vec<(bool, f64, usize)> = vec![];
+        for &i in judged {
+            let r = &rows[i];
+            let (back, fore) = self.app_view(r, r.sm.is_some(), r.jm.as_ref(), fs.as_ref(), r.start, now);
+            let uisvc = has_any(&r.exe, UISVC);
+            if back.is_empty() || !fore.is_empty() {
+                let st = self.seen.get_mut(&r.key).unwrap();
+                (st.bg, st.fg_seen) = (None, now);
+                fg_app |= !uisvc;
+                continue;
+            }
+            if self.seen[&r.key].bg.is_none() {
+                self.memory_warning(now);
+            }
+            let st = self.seen.get_mut(&r.key).unwrap();
+            let since = *st.bg.get_or_insert(r.sm.as_ref().map_or(now, |m| m.0));
+            st.why = back.join(", ");
+            st.uisvc |= uisvc;
+            apps.push((!st.uisvc, since, i));
+        }
+        // most recently backgrounded first; UI services last (stable, as seen)
+        apps.sort_by(|a, b| (b.0, b.1).partial_cmp(&(a.0, a.1)).unwrap_or(std::cmp::Ordering::Equal));
+        let mut due: Vec<(usize, String)> = vec![];
+        for (n, &(_, since, i)) in apps.iter().enumerate() {
+            let (r, st) = (&rows[i], &self.seen[&rows[i].key]);
+            let base = self.cfg.k(if st.uisvc { "UISVC" } else if (n as f64) < self.cfg.k("KEEP") { "LAST" } else { "APP" });
+            let g = self.grace(&r.exe, base);
+            // touched or typed while this app was in front: kept INPUT s
+            let used = inp != 0.0 && now - inp < self.cfg.k("INPUT") && st.fg_seen >= inp - 2.0 * POLL;
+            if now - since > g && !used {
+                due.push((i, format!("app in the background {:.0} s ({})", now - since, st.why)));
+            } else if status {
+                println!("  app    {:<40} {:5.0} s of {g:.0} ({}){}", name_of(&r.exe), now - since, st.why, if used { ", in use" } else { "" });
+            }
+        }
+        let mut killed: Vec<(i64, i64, String, String)> = vec![];
+        if !due.is_empty() && !status {
+            // right before the kill: RunningBoard's and SpringBoard's view again, fresh; anything in front now is kept
+            let pids: Vec<i64> = due.iter().map(|d| rows[d.0].dpid).collect();
+            let dumps: Vec<(i64, String)> = due.iter().filter_map(|d| Some((rows[d.0].dpid, self.bundle_id(&rows[d.0].exe)?))).collect();
+            self.front_asked = w.now();
+            let fresh = w.wait_front(&pids, &dumps);
+            let (susp2, js2) = (w.marks(false), w.marks(true));
+            for (i, why) in due {
+                let r = &rows[i];
+                let s0 = w.start_of(r.lpid);
+                let sm2 = susp2.get(&r.dpid).is_some_and(|m| m.0 + 1.0 >= s0);
+                let (back, fore) = self.app_view(r, sm2, js2.get(&r.dpid).filter(|m| m.0 + 1.0 >= s0), fresh.as_ref(), s0, w.now());
+                // without a fresh answer only the Linux-side signals count (issue #60)
+                if fresh.is_none() && fore.is_empty() && back.is_empty() {
+                    continue;
+                }
+                if !fore.is_empty() || back.is_empty() {
+                    let what = if fore.is_empty() { "no background signal any more".into() } else { format!("foreground ({})", fore.join(", ")) };
+                    println!("{} jetsam: kept {} (pid {}): {what}", hms(), name_of(&r.exe), r.dpid);
+                    self.seen.get_mut(&r.key).unwrap().bg = None;
+                    continue;
+                }
+                // killed on RunningBoard's view alone: its full state, for the log
+                if !(sm2 || back.iter().any(|b| b == "darwin bg" || b.starts_with("role"))) {
+                    let d = fresh.as_ref().and_then(|f| f.dumps.get(&r.dpid)).map(|v| v.join(" ")).unwrap_or_default();
+                    let flat: String = d.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(4000).collect();
+                    println!("{} jetsam: {} (pid {}) state: {}", hms(), name_of(&r.exe), r.dpid, if flat.is_empty() { "-" } else { &flat });
+                }
+                killed.push((r.lpid, r.dpid, r.exe.clone(), why));
+            }
+        }
+        // HOT's long grace is for app opens: not at an untouched home screen
+        let warm = now - inp.max(self.start) < self.cfg.k("IDLE_HOT");
+        let host_apps = app_rows.iter().any(|&i| !has_any(&rows[i].exe, UISVC));
+        for r in &rows {
+            if r.exe.contains(".appex/") {
+                if (self.cfg.webkit_with_app && r.exe.contains("com.apple.WebKit.") && host_apps) || has_any(&r.exe, NEVER_EXT) {
+                    continue;
+                }
+                if let Some(sm) = r.sm.as_ref().filter(|sm| now - sm.0 > self.grace(&r.exe, self.cfg.k("EXT"))) {
+                    if !self.debugged(r.dpid, r.start) {
+                        killed.push((r.lpid, r.dpid, r.exe.clone(), format!("extension suspended {:.0} s", now - sm.0)));
+                    }
+                }
+                continue;
+            }
+            let Some(jm) = r.jm.as_ref().filter(|j| j.1.len() >= 2) else { continue };
+            let (dirty, name) = (jm.1[1], name_of(&r.exe));
+            let idle_exit = dirty & 2 != 0 || self.cfg.demand.contains(name) || (self.cfg.xpc_idle && r.exe.contains(".xpc/"));
+            if r.exe.contains(".app/") || !self.cfg.daemons || self.cfg.resident.contains(name) || dirty & 1 == 0 || !idle_exit {
+                continue;
+            }
+            let st = self.seen.get_mut(&r.key).unwrap();
+            if !r.idle || (dirty & 4 != 0 && !self.cfg.dirty_ok.contains(name)) {
+                st.clean = None;
+                continue;
+            }
+            // clean since its last dirty flip and since it was seen idle
+            let since = jm.0.max(*st.clean.get_or_insert(now));
+            let base = match (dirty & 4 != 0, fg_app || (self.cfg.hot.contains(name) && warm)) {
+                (true, _) => self.cfg.k("DIRTY_IDLE").max(if fg_app { self.cfg.k("IDLE_HOT") } else { 0.0 }),
+                (false, true) => self.cfg.k("IDLE_HOT"),
+                (false, false) => self.cfg.k("IDLE"),
+            };
+            let g = self.grace(&r.exe, base);
+            if now - since > g {
+                killed.push((r.lpid, r.dpid, r.exe.clone(), format!("daemon {} and idle {:.0} s", if dirty & 4 != 0 { "dirty" } else { "clean" }, now - since)));
+            } else if status {
+                println!("  daemon {name:<40} {:5.0} s of {g:.0}", now - since);
+            }
+        }
+        if status {
+            println!("  foreground app: {fg_app}{}", if testing { " (a UI test runs: no app is reclaimed)" } else { "" });
+            return vec![];
+        }
+        let mut done = vec![];
+        for (lpid, dpid, exe, why) in &killed {
+            if w.kill(*lpid) {
+                self.killed_at.insert(exe.clone(), w.now());
+                println!("{} jetsam: killed {} (pid {dpid}, {why})", hms(), name_of(exe));
+                done.push(*lpid);
+            }
+        }
+        if verbose {
+            println!("{} suspended, {} tracked, {} killed", susp.len(), js.len(), killed.len());
+        }
+        done
+    }
+}
+
+/// `x86sim-ctl jetsam [--once] [-v] [--status]`
+pub fn run(once: bool, verbose: bool, status: bool) -> anyhow::Result<()> {
+    if env("X86SIM_JETSAM").as_deref() == Some("0") {
+        return Ok(());
+    }
+    let cfg = Config::from_env()?;
+    let start = now();
+    let mut w = Live::new(cfg.clone(), start);
+    let mut j = Jetsam::new(cfg, start);
+    if status {
+        while now() < start + CPU_WIN + POLL {
+            j.sample(&mut w);
+            std::thread::sleep(Duration::from_secs_f64(POLL));
+        }
+        j.sweep(&mut w, false, true);
+        return Ok(());
+    }
+    loop {
+        j.sweep(&mut w, verbose, false);
+        if once {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_secs_f64(POLL));
+    }
+}
+
+// ---- a recorded scenario (tests, the old-vs-new oracle) ----
+
+fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
+}
+
+/// `--simulate FILE`: {"start": T, "sweeps": [Sweep]}; the rest (Info.plists, debug sockets, simaudio's marks, the
+/// input mark) is read for real. Prints the log, then "sweep N killed: [lpids]" after each sweep.
+#[derive(Deserialize)]
+struct Scenario {
+    start: Option<f64>,
+    sweeps: Vec<Sweep>,
+}
+
+#[derive(Deserialize, Clone)]
+struct Sweep {
+    now: f64,
+    /// [dpid, lpid, exe, start, cpu]
+    procs: Vec<(i64, i64, String, f64, f64)>,
+    /// [pid, mtime] (absent: the real directory)
+    susp: Option<Vec<(i64, f64)>>,
+    /// [pid, mtime, fields]
+    jetsam: Option<Vec<(i64, f64, Vec<i64>)>>,
+    #[serde(default)]
+    front: Option<Front>,
+    /// absent: as front
+    #[serde(default, deserialize_with = "present")]
+    fresh: Option<Option<Front>>,
+    #[serde(default)]
+    start_of: HashMap<String, f64>,
+    #[serde(default)]
+    status: bool,
+    #[serde(default)]
+    verbose: bool,
+}
+
+struct Simulated {
+    cfg: Config,
+    s: Sweep,
+    killed: Vec<i64>,
+}
+
+impl World for Simulated {
+    fn now(&mut self) -> f64 {
+        self.s.now
+    }
+
+    fn procs(&mut self) -> Procs {
+        self.s.procs.iter().map(|p| (p.0, Proc { lpid: p.1, exe: p.2.clone(), start: p.3, cpu: p.4 })).collect()
+    }
+
+    fn marks(&mut self, jetsam: bool) -> Marks {
+        match (jetsam, &self.s.susp, &self.s.jetsam) {
+            (false, Some(m), _) => m.iter().map(|m| (m.0, (m.1, Vec::new()))).collect(),
+            (true, _, Some(m)) => m.iter().map(|m| (m.0, (m.1, m.2.clone()))).collect(),
+            _ => read_marks(if jetsam { &self.cfg.jdir } else { &self.cfg.dir }, jetsam),
+        }
+    }
+
+    fn ask_front(&mut self, _: &[i64]) {}
+
+    fn front_state(&mut self) -> Option<Front> {
+        self.s.front.clone()
+    }
+
+    fn wait_front(&mut self, _: &[i64], _: &[(i64, String)]) -> Option<Front> {
+        self.s.fresh.clone().unwrap_or_else(|| self.s.front.clone())
+    }
+
+    fn start_of(&mut self, lpid: i64) -> f64 {
+        self.s.start_of.get(&lpid.to_string()).copied().or_else(|| self.s.procs.iter().find(|p| p.1 == lpid).map(|p| p.3)).unwrap_or(0.0)
+    }
+
+    fn kill(&mut self, lpid: i64) -> bool {
+        self.killed.push(lpid);
+        true
+    }
+}
+
+pub fn simulate(path: &Path) -> anyhow::Result<()> {
+    let sc: Scenario = serde_json::from_slice(&std::fs::read(path)?)?;
+    let cfg = Config::from_env()?;
+    let mut j = Jetsam::new(cfg.clone(), sc.start.unwrap_or_else(now));
+    for (n, s) in sc.sweeps.into_iter().enumerate() {
+        let (verbose, status) = (s.verbose, s.status);
+        let mut w = Simulated { cfg: cfg.clone(), s, killed: Vec::new() };
+        j.sweep(&mut w, verbose, status);
+        println!("sweep {n} killed: [{}]", w.killed.iter().map(i64::to_string).collect::<Vec<_>>().join(", "));
+    }
+    Ok(())
+}
+
+/// `--front`: openurl's last answer for this device, parsed (JSON; null when none or stale)
+pub fn front_json() -> anyhow::Result<String> {
+    Ok(serde_json::to_string(&front_state(&Config::from_env()?.front(), 0.0))?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn front_answer_parsed() {
+        let f = parse_front("com.apple.Maps\npid 7 1 4 0\ndump 7 state <RBS| task:running\n  endowments: x>\ndump 7 bks 8 (null)\npid 8 0 3\nlayout 2 a b\nlayout -1 c\npid x 1 2 3\n");
+        assert_eq!(f.front.as_deref(), Some("com.apple.Maps"));
+        assert_eq!(f.pids.get(&7), Some(&(1, 4, 0)));
+        assert_eq!(f.pids.get(&8), Some(&(0, 3, -1)));
+        assert_eq!(f.dumps[&7].len(), 3);
+        assert_eq!(f.dumps[&7][1], "endowments: x>");
+        assert_eq!(f.layout, Some(["a", "b"].iter().map(|s| s.to_string()).collect()));
+        assert_eq!(parse_front("?\n").front, None);
+    }
+
+    #[test]
+    fn names() {
+        assert_eq!(name_of("/Volumes/SystemRoot/x/Foo.app/Foo"), "Foo");
+        assert_eq!(name_of("/usr/libexec/trustd/"), "trustd");
+        assert_eq!(host_path("/Volumes/SystemRoot/a/b"), "/a/b");
+    }
+}

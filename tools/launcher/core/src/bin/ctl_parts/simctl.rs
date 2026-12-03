@@ -36,9 +36,13 @@ enum Cmd {
         #[arg(default_value_t = 0.0)]
         wait: f64,
     },
-    /// The JSON on stdin as Foundation's description
-    #[command(name = "_nsdesc", hide = true)]
-    Nsdesc,
+    /// An .app, .ipa, .xcarchive, .zip, .tar(.gz) or http(s) URL (a device build is made a simulator app first)
+    Install {
+        app: String,
+    },
+    Uninstall {
+        bundle: String,
+    },
     /// A program run in the device: its output and exit status (SIMCTL_CHILD_* variables passed on)
     Spawn {
         #[arg(long, value_parser = kv)]
@@ -181,11 +185,15 @@ pub fn main(a: Vec<String>) -> Result<i32> {
             Some(p) => out(&p.to_string()),
             None => return Ok(1),
         },
-        Cmd::Nsdesc => {
-            let mut s = String::new();
-            std::io::stdin().read_to_string(&mut s)?;
-            out(&sc::nsdesc(&serde_json::from_str(&s)?));
+        Cmd::Install { app } => {
+            if !app.starts_with("http://") && !app.starts_with("https://") && !Path::new(&app).exists() {
+                return Err(x86sim_core::exit::fail(2, format!("x86sim install: {app}: no such file")));
+            }
+            let i = x86sim_core::apps::install_at(&dev.dir, app.trim_end_matches('/'))?;
+            i.converted.iter().flat_map(|p| &p.notes).for_each(|n| eprintln!("devapp: {n}"));
+            out(&i.answer)
         }
+        Cmd::Uninstall { bundle } => out(&x86sim_core::apps::uninstall_at(&dev.dir, &bundle)?),
         Cmd::Spawn { env: e, timeout, cmd } => {
             env.extend(e.into_iter().map(|(k, v)| (k, json!(v))));
             sc::simctl_child_env(&mut env);

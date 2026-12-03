@@ -1,11 +1,11 @@
-//! Share: the phone's sound for the browser, and a browser's microphone for the phone. cli/libexec/simaudio.py (the
+//! Share: the phone's sound for the browser, and a browser's microphone for the phone. x86sim-ctl simaudio (the
 //! phone's coreaudiod, one a boot) offers every output stream of the phone on its tap, `<state dir>/simaudio-tap.sock`
 //! (protocol there). An `Audio` a phone, started by the first listener, mixes those streams to 48 kHz stereo on a
 //! 10 ms clock and encodes each 10 ms once for every listener: Opus (libopus, built from source into the binary) or
 //! 16-bit PCM for a browser without WebCodecs. A stream is held back until it has a cycle and 10 ms queued (the phone
 //! writes in IO cycles of ~10 ms) and trimmed when it piles up, so the server adds ~10-20 ms. Nothing is sent while
 //! the phone is silent (no stream open). A listener's microphone (16-bit mono 48 kHz from the page) goes back on the
-//! tap; simaudio.py gives it to the phone's input streams while it arrives.
+//! tap; simaudio gives it to the phone's input streams while it arrives.
 use super::video::{self, Out};
 use crate::instance::Instance;
 use std::collections::{HashMap, VecDeque};

@@ -1,13 +1,25 @@
 //! The tools of x86sim-ctl, one module each, and what they share
+pub mod applesim;
+pub mod debug;
+pub mod device;
 pub mod devctl;
 pub mod fb2png;
 pub mod fbring;
+pub mod fmrelay;
 pub mod fpsmeter;
 pub mod framecheck;
+pub mod jetsam;
 pub mod limits;
+pub mod mdnsresponder;
+pub mod mksimdevice;
 pub mod pairs;
+pub mod placement;
+pub mod prefetch;
+pub mod runtime;
 pub mod saved;
+pub mod simaudio;
 pub mod simctl;
+pub mod simdevice;
 pub mod simenv;
 pub mod simtouch;
 

@@ -5,8 +5,8 @@
 //! - Members of pool P are the phones "<P>-1", "<P>-2", ... (var/device-a64-<P>-<n>), cloned from "<P>-template", a
 //!   phone of the pool's model booted once to its home screen and stopped (so a clone never pays the first boot's
 //!   LaunchServices / data migration work). A clone is `cp -a --reflink=auto` of the template (on btrfs / XFS a
-//!   reflink: a 3.6 GB phone in well under a second and no extra disk until it diverges), then device-repath.py (the
-//!   data's absolute paths) and mksimdevice.py (its own UDID, jobs and sim.env), as device-a64.py create does.
+//!   reflink: a 3.6 GB phone in well under a second and no extra disk until it diverges), then crate::repath (the
+//!   data's absolute paths) and crate::mksimdevice (its own UDID, jobs and sim.env), as device create does.
 //! - State: var/pool/<P>.json, read and written under flock(var/pool/<P>.lock): a take is atomic across processes
 //!   (two agents never get one phone), and the lock is held only for the read-modify-write, never across a boot.
 //! - Leases: holder (text), holder pid + its start time (a reused pid is not the holder), expiry. Any pool command
@@ -519,7 +519,7 @@ pub fn reflink_supported() -> bool {
 }
 
 /// Makes phone `name` (var/device-a64-<name>) as a copy of the template `tpl` (off): reflink copy, then its own paths
-/// (device-repath.py) and identity (mksimdevice.py: UDID, jobs, sim.env), as device-a64.py create does for its base.
+/// (crate::repath) and identity (crate::mksimdevice: UDID, jobs, sim.env), as device create does for its base.
 pub fn clone_phone(tpl: &Instance, name: &str) -> Result<PathBuf> {
     let dst = member_dir(name);
     anyhow::ensure!(!name.is_empty() && !name.contains('/') && !name.contains(".."), "bad device name {name:?}");
@@ -542,22 +542,18 @@ pub fn clone_phone(tpl: &Instance, name: &str) -> Result<PathBuf> {
     // without it the clone's apps would run in the template's containers: a failure is fatal
     // --force: the copy has never booted (a fresh dir, or the erased phone after wait_gone), and the script's own
     // "booted" check also matches any shell whose command line mentions the dir
-    let out = Command::new("python3").arg(root.join("cli/libexec/arm64/device-repath.py")).arg(&dst).arg(&tpl.dir).arg("--force").output()?;
-    if !out.status.success() {
+    let still = crate::repath::repath(&dst, &tpl.dir, true, &mut std::io::sink());
+    if let Err(e) = still.as_ref().map_err(|e| format!("{e:#}")).and_then(|b| if b.is_empty() { Ok(()) } else { Err(format!("{} file(s) still have the template's paths: {}", b.len(), b.join(", "))) }) {
         let _ = std::fs::remove_dir_all(&dst);
-        bail!("device-repath.py {name}: {}", String::from_utf8_lossy(&out.stderr).trim());
+        bail!("repath {name}: {e}");
     }
-    let out = Command::new("python3")
-        .arg(root.join("cli/libexec/mksimdevice.py"))
-        .arg(&dst)
-        .env("X86SIM_ARCH", "arm64")
-        .env("X86SIM_DEVICE", &dst)
-        .env("X86SIM_RUNTIME", &tpl.runtime_root)
-        .env("X86SIM_STATE", root.join("var/run-a64"))
-        .env("X86SIM_JOBLOG", "1")
-        .stdout(Stdio::null())
-        .output()?;
-    anyhow::ensure!(out.status.success(), "mksimdevice.py: {}", String::from_utf8_lossy(&out.stderr).trim());
+    let env = crate::mksimdevice::Env::process()
+        .set("X86SIM_ARCH", "arm64")
+        .set("X86SIM_DEVICE", &dst)
+        .set("X86SIM_RUNTIME", &tpl.runtime_root)
+        .set("X86SIM_STATE", root.join("var/run-a64"))
+        .set("X86SIM_JOBLOG", "1");
+    crate::mksimdevice::make(&dst, &[], &env)?;
     Ok(dst)
 }
 
@@ -596,31 +592,15 @@ fn running(id: &str) -> bool {
     live().get(id).is_some_and(|s| s.state != "off")
 }
 
-/// Processes whose command line names the phone's data dir (as device-repath.py's and boot-a64.sh's check): after a
-/// stop, Darling's processes of the phone take a few seconds more to end than its launchd_sim
-fn phone_procs(dev: &Path) -> usize {
-    let key = format!("{}/data/", dev.canonicalize().unwrap_or_else(|_| dev.to_path_buf()).display());
-    std::fs::read_dir("/proc")
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit()))
-        // not shells, interpreters or tools whose command line merely mentions the path (a script running
-        // `grep ... <dev>/data/...` is not the phone: device-repath.py's own check took one for a booted phone)
-        .filter(|e| !matches!(std::fs::read_to_string(e.path().join("comm")).unwrap_or_default().trim(), "bash" | "sh" | "dash" | "zsh" | "fish" | "python3" | "python" | "grep" | "find" | "cp" | "rm" | "x86sim-pool" | "x86sim-mcp" | "timeout" | "sleep" | "tail"))
-        .filter(|e| std::fs::read(e.path().join("cmdline")).is_ok_and(|c| c.windows(key.len()).any(|w| w == key.as_bytes())))
-        .count()
-}
-
 /// Waits until a stopped phone has no process left (up to `secs`)
 fn wait_gone(dev: &Path, secs: u64) -> Result<()> {
     for _ in 0..secs {
-        if phone_procs(dev) == 0 {
+        if crate::devlife::data_procs(dev) == 0 {
             return Ok(());
         }
         std::thread::sleep(std::time::Duration::from_secs(1));
     }
-    bail!("{}: {} process(es) still run after its stop", dev.display(), phone_procs(dev))
+    bail!("{}: {} process(es) still run after its stop", dev.display(), crate::devlife::data_procs(dev))
 }
 
 /// Boots the pool's template once to its home screen and stops it: clones start from a phone that booted
@@ -1084,7 +1064,7 @@ pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String], w
                 anyhow::ensure!(!running(&d.id), "{} did not stop", d.id);
                 wait_gone(&d.dir, 90)?;
             }
-            // the same folders again: the same UDIDs (mksimdevice), so the pair still names them
+            // the same folders again: the same UDIDs (crate::mksimdevice), so the pair still names them
             for (d, t) in std::iter::once((&inst, &tpl)).chain(watch.as_ref().zip(wtpl.as_ref())) {
                 let name = d.id.strip_prefix("device-a64-").unwrap_or(&d.id).to_string();
                 std::fs::remove_dir_all(&d.dir)?;

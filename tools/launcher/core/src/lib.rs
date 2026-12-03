@@ -1,6 +1,7 @@
 //! x86Sim launcher core: the chunked AOT image (static discovery, incremental builds driven through libarm64jit's
 //! builder), per-device feature toggles and sim control. Shared by the `x86sim-aot` CLI, the `x86sim-mcp` server and
 //! the egui launcher.
+pub mod aar;
 pub mod account;
 pub mod aot;
 pub mod ax;
@@ -20,10 +21,13 @@ pub mod desktop;
 /// Xcode's 3D device models (the iPhone Duo's), read from the user's own Xcode.xip
 pub mod applesim;
 pub mod devicemodel;
+/// x86sim debug: LLDB on an app in a phone (the stub in libarm64jit; the MCP session through lldb-dap)
+pub mod debug;
 pub mod dev;
 pub mod devlife;
 /// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim-ctl devctl
 pub mod devctl;
+pub mod devices;
 pub mod devapp;
 pub mod devdelete;
 pub mod devpods;
@@ -52,9 +56,13 @@ pub mod liveness;
 pub mod documents;
 pub mod key;
 pub mod keymap;
+/// simctl diagnose's archive
+pub mod diagnose;
 pub mod logs;
 /// Watch / iPhone pairs (simctl pair): together boots, pending changes, a new watch for a phone
 pub mod pairs;
+/// The AOT placement table of a device's apps (placeapp, mkplacement)
+pub mod placement;
 pub mod pool;
 pub mod procs;
 /// Permission prompts answered from the screen's text (x86sim dismiss)
@@ -64,6 +72,7 @@ pub mod record;
 pub mod macho;
 /// Screenshots that point at elements: marks (outlines with refs), one element cropped
 pub mod marks;
+pub mod mksimdevice;
 /// Network capture of native apps (host/simnet): records, capture on / off, mocks
 pub mod net;
 /// Text in pixels: OCR of frames (snapshot ocr=true, views with no elements)
@@ -73,9 +82,13 @@ pub mod openurl;
 pub mod ring;
 /// Web Inspector: Safari and WKWebView pages over webinspectord (RWI)
 pub mod rwi;
+pub mod repath;
 pub mod rtdelete;
+pub mod runtimefetch;
 pub mod rundir;
 pub mod saved;
+/// the services a phone's boot starts (jetsam, simaudio, mdnsresponder, fmrelay, prefetch): x86sim-ctl <tool>
+pub mod services;
 pub mod setup;
 pub mod simenv;
 /// Share: phones in a browser (x86sim serve)
@@ -83,4 +96,8 @@ pub mod share;
 pub mod sim;
 /// simctl's developer commands for a device (x86sim-ctl simctl): host/openurl requests, apps, the screen, spawn
 pub mod simctl;
+/// the Swift toolchain's lldb set up for x86sim debug
+pub mod swiftlldb;
+/// simctl getenv / logverbose / upgrade / monitor / darwinup for a device (x86sim-ctl simdevice)
+pub mod simdevice;
 pub mod update;

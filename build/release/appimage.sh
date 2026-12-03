@@ -7,7 +7,7 @@
 #   ZSTD_LEVEL squashfs zstd level (default 19, as releases; CI's non-release builds pack faster at a lower one)
 # Nothing from Apple goes in: the payload is `git ls-files` of our own dirs (the committed simulator-side binaries are
 # ours, built from host/ sources) plus build outputs; check_no_apple below refuses a tree with Apple runtime/SDK files.
-# Third-party tools are downloaded pinned (sha256 checked): ipsw (MIT), 7-Zip's 7zz (LGPL-2.1 + unRAR), dnspython (ISC),
+# Third-party tools are downloaded pinned (sha256 checked): ipsw (MIT), 7-Zip's 7zz (LGPL-2.1 + unRAR),
 # and WebKit's Web Inspector frontend (BSD-2 + MIT, from a pinned WebKitGTK package: build/webinspector.sh).
 set -e
 X=$(cd "$(dirname "$0")/../.." && pwd)
@@ -29,8 +29,6 @@ SZ_VER=2604
 SZ_SHA=${SZ_SHA:-fc0327ba27e89bd086cf426dff17d77de582953cdbbc10a6576540a06853ffcd}
 RCS_VER=0.29.0
 RCS_SHA=${RCS_SHA:-dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002}
-DNS_VER=2.8.0
-DNS_SHA=${DNS_SHA:-01d9bbc4a2d76bf0db7c1f729812ded6d912bd318d3b1cf81d30c0f845dbf3af}
 
 fetch() {  # <url> <file> [sha256]: cached in downloads/, checked when a hash is given, the hash printed otherwise
 	if [ ! -s "$DL/$2" ]; then curl -fsSL --retry 3 --retry-all-errors -o "$DL/$2.part" "$1" && mv "$DL/$2.part" "$DL/$2"; fi
@@ -41,11 +39,11 @@ fetch() {  # <url> <file> [sha256]: cached in downloads/, checked when a hash is
 
 [ -x "$DEST/bin/darling" ] || { echo "appimage: no Darling in $OUT/destdir (run build/release/build.sh)" >&2; exit 1; }
 rm -rf "$A"
-mkdir -p "$P" "$S/bin" "$S/pylib"
+mkdir -p "$P" "$S/bin"
 
 echo "== payload (version $VERSION)"
 # our files, as committed (no gitignored Apple data can come along)
-git -C "$X" ls-files -z -- cli host linux tools/debug tools/runtime tools/devicetypes tools/devicemodels tests docs/RELEASE.md README.md LICENSE* \
+git -C "$X" ls-files -z -- cli host linux tools/debug tools/devicetypes tools/devicemodels tests docs/RELEASE.md README.md LICENSE* \
 	| (cd "$X" && xargs -0 cp --parents -t "$P" 2>/dev/null) || true
 rm -rf "$P/linux/mtlvk/src" "$P/tests/metal/shaders"
 # omarchy-apple-dev (submodule, our fork): the scripts and tools `x86sim dev` runs, not its receipts, docs, tests or
@@ -93,11 +91,8 @@ rm -rf "$OUT/tmp-7z"
 fetch "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$RCS_VER/apple-codesign-$RCS_VER-x86_64-unknown-linux-musl.tar.gz" rcodesign.tar.gz "$RCS_SHA"
 mkdir -p "$OUT/tmp-rcs" && tar xzf "$DL/rcodesign.tar.gz" -C "$OUT/tmp-rcs" && cp "$OUT/tmp-rcs"/apple-codesign-*/rcodesign "$S/bin/rcodesign" && cp "$OUT/tmp-rcs"/apple-codesign-*/COPYING "$S/bin/LICENSE.rcodesign"
 rm -rf "$OUT/tmp-rcs"
-# runtime-fetch.py runs `7z`
+# x86sim runtime fetch runs `7z`
 ln -s 7zz "$S/bin/7z"
-DNS_URL=$(curl -fsSL "https://pypi.org/pypi/dnspython/$DNS_VER/json" | python3 -c 'import json,sys; print(next(u["url"] for u in json.load(sys.stdin)["urls"] if u["filename"].endswith(".whl")))')
-fetch "$DNS_URL" dnspython.whl "$DNS_SHA"
-python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$DL/dnspython.whl" "$S/pylib"
 # x86sim inspect's frontend (share/inspect.rs), so the AppImage needs no WebKitGTK; AppRun copies it next to the payload
 WEBINSPECTOR_DL=$DL "$X/build/webinspector.sh" "$OUT/webinspector"
 cp -a "$OUT/webinspector" "$S/webinspector"

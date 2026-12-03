@@ -1,11 +1,11 @@
 #!/bin/bash
-# x86Sim: Swift debugging end to end (x86sim debug with the Swift toolchain's lldb, cli/libexec/swiftlldb.py). The phone
+# x86Sim: Swift debugging end to end (x86sim debug with the Swift toolchain's lldb, core swiftlldb.rs). The phone
 # must be running.
 #   tests/lldb/run-swift.sh PHONE [--no-build]
 # swiftdbg (tests/lldb/swiftdbg.swift, -g with a dSYM by build-swift-app.sh), attached while it runs: break on a line of
 # swiftTick, bt (demangled Swift frames), frame variable of a struct / array / String / Dictionary / Optional / enum,
 # po of a struct and of a class instance, expression of Swift expressions; detach. Then the same through the MCP-style
-# background session (--start / --cmd / --stop), which runs under lldb's own Python.
+# background session (--start / --cmd / --stop), which drives lldb-dap.
 # Every check prints "X86TEST lldb-swift <check> PASS|FAIL"; exit status 1 if one failed. Output in
 # $X86SIM_SCRATCH/lldb-test/.
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}; . "$X86SIM_ROOT/cli/lib/config.sh"
@@ -17,7 +17,7 @@ OUT=$X86SIM_SCRATCH/lldb-test; mkdir -p "$OUT"
 APP=$X86SIM_SCRATCH/apps/swiftdbg.app DS=$X86SIM_SCRATCH/apps/swiftdbg.app.dSYM
 [ $build = 1 ] && { "$X86SIM_ROOT/tests/lldb/build-swift-app.sh" >&2 || exit 1; }
 P() { "$X" --phone "$PHONE" "$@"; }
-python3 "$X86SIM_ROOT/cli/libexec/swiftlldb.py" setup > "$OUT/swift-setup.txt" 2>&1 ||
+"$X" dev setup lldb > "$OUT/swift-setup.txt" 2>&1 ||
 	{ echo "X86TEST lldb-swift setup FAIL (see $OUT/swift-setup.txt)"; exit 1; }
 echo "X86TEST lldb-swift setup PASS"
 P install "$APP" >&2 || exit 1

@@ -206,7 +206,7 @@ Apps (as xcrun simctl install/uninstall/launch)
   debug [PHONE] BUNDLEID|PID [--launch|--wait] [--symbols X.dSYM] [--batch] [-o CMD]...
                        LLDB on the app: attach to it running, or --launch it stopped before dyld; breakpoints, step,
                        bt all, variables (C / Objective-C; Swift values need swift-lldb), registers, memory
-                       (lldbattach.py; --start / --cmd / --stop: the MCP server's session)
+                       (x86sim-ctl debug; --start / --cmd / --stop: the MCP server's session)
   profile [PHONE] BUNDLEID|PID [--secs N] [--out FILE] [--format speedscope|gecko|text] [--period-us N]
                        CPU profile of the app (as Instruments' Time Profiler): top functions by self / total time per
                        thread, and a speedscope or Firefox Profiler file (the translator's sampler, profile.rs)
@@ -374,13 +374,13 @@ case $c in
 	device)
 		# delete: core/src/devdelete.rs (shared with the MCP tool sim_delete)
 		if [ "${1:-}" = delete ]; then shift; ax device-delete "$@"; fi
-		exec python3 "$L/arm64/device-a64.py" "$@" ;;
+		ctl device "$@" ;;
 	runtime)
 		if [ "${1:-}" = delete ]; then
 			# core rtdelete.rs (shared with the hub's Versions page and the MCP tool runtime_delete)
 			exec "$X/tools/launcher/target/release/x86sim-aot" runtime "$@"
 		fi
-		exec python3 "$L/arm64/runtime-fetch.py" "$@" ;;
+		ctl runtime "$@" ;;
 	logs) cmd_logs "$@" ;;
 	# marks / one element: the agent screenshot (x86sim-ax, points)
 	screenshot|shot) case " $* " in *" --marks"*|*" --target "*) ax screenshot "$@" ;; *) cmd_screenshot "$@" ;; esac ;;
@@ -465,7 +465,6 @@ case $c in
 		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
 		[ -x "$b" ] || { echo "x86sim: $b is not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
 		exec "$b" profile "$@" ;;
-	install|uninstall) exec "$L/appinstall.sh" "$c" "$@" ;;
 	check|host-check)
 		# can a phone run here, what is missing (core hostcheck.rs; MCP host_check)
 		b=$X/tools/launcher/target/release/x86sim-aot
@@ -489,12 +488,12 @@ case $c in
 		# Apple's xcresulttool (from Xcode.xip) run in a booted device: no Mac (xcrt.py)
 		exec python3 "$L/xcrt.py" "$@" ;;
 	debug)
-		# LLDB on an app in the phone (lldbattach.py, the stub in libarm64jit); a leading <device> as for launch
+		# LLDB on an app in the phone (x86sim-ctl debug, the stub in libarm64jit); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 2 ] && case $1 in -*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
-		exec python3 "$L/lldbattach.py" "$@" ;;
-	launch|terminate|get_app_container|listapps|push|location|privacy|addmedia|log|io|pidof|spawn)
+		ctl debug "$@" ;;
+	install|uninstall|launch|terminate|get_app_container|listapps|push|location|privacy|addmedia|log|io|pidof|spawn)
 		# simctl-style leading <device> (x86sim launch apps com.foo): a phone's name/folder/dir
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || [ "$c" = listapps ]; } && pick_device "$1"; then shift; use_device; fi
@@ -541,9 +540,9 @@ case $c in
 		. "$X/cli/lib/pickdevice.sh"
 		[ $# -ge 1 ] && pick_device "$1" || { echo "Invalid device: ${1:-}" >&2; exit 148; }
 		shift; use_device
-		case $c in getenv|upgrade) exec python3 "$L/simdevice.py" "$c" "$@" ;; esac
+		case $c in getenv|upgrade) ctl simdevice "$c" "$@" ;; esac
 		ctl simctl "$c" "$@" ;;
-	logverbose|monitor|diagnose|darwinup) exec python3 "$L/simdevice.py" "$c" "$@" ;;
+	logverbose|monitor|diagnose|darwinup) ctl simdevice "$c" "$@" ;;
 	pair|unpair|pair_activate|pair_set) ctl pairs "$c" "$@" ;;
 	list) [ "${1:-}" = pairs ] || { echo "x86sim list: only \"list pairs\" (devices: x86sim device list)" >&2; exit 2; }
 		shift; ctl pairs list "$@" ;;

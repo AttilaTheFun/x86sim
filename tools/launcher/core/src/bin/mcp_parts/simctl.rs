@@ -2,10 +2,10 @@
 //! zone / fidelity, erase / clone, app logs, video recording). Kept apart from mcp.rs's own tools so the two merge
 //! easily; mcp.rs adds `tools()` to its list and asks `call()` first.
 //! The device settings, erase / clone and app logs are core devctl.rs; simctl's commands (screenshot, recordVideo,
-//! appinfo, install_app_data) core simctl.rs: both called here directly. simdevice.py's commands run cli/x86sim.
+//! appinfo, install_app_data) core simctl.rs, getenv / logverbose / upgrade / diagnose core simdevice.rs and diagnose.rs:
+//! all called here directly.
 use serde_json::{json, Value};
-use std::process::Command;
-use x86sim_core::{aot::repo_root, instance, pairs, rtdelete};
+use x86sim_core::{instance, pairs, rtdelete};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     vec![
@@ -63,83 +63,9 @@ pub fn tools(phone: &Value) -> Vec<Value> {
     ]
 }
 
-/// cli/x86sim CMD DEV ARGS, bounded: a command that hangs (a follow that never ends) can't hold the MCP server forever
-fn x86sim(dev: &std::path::Path, cmd: &str, args: &[String]) -> anyhow::Result<String> {
-    let child = Command::new(repo_root().join("cli/x86sim"))
-        .arg(cmd)
-        .arg(dev)
-        .args(args)
-        .current_dir(repo_root())
-        // the named device's frame ring (cli/x86sim picks it from `dev`), not one this server inherited from a shell
-        // that sourced cli/lib/config.sh (io screenshot / recordVideo read the configured device's then)
-        .env_remove("SIMFB_RING_LINUX")
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()?;
-    let out = wait_bounded(child, std::time::Duration::from_secs(420)).map_err(|e| anyhow::anyhow!("x86sim {cmd}: {e}"))?;
-    let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
-    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-    anyhow::ensure!(out.status.success(), "{}", if err.is_empty() { text } else { err });
-    Ok(text)
-}
-
-/// Waits for a child, reading its output; past `limit` it is killed (by its own pid) and an error returned
-pub fn wait_bounded(mut c: std::process::Child, limit: std::time::Duration) -> anyhow::Result<std::process::Output> {
-    use std::io::Read;
-    let (mut so, mut se) = (c.stdout.take(), c.stderr.take());
-    let t1 = std::thread::spawn(move || {
-        let mut b = vec![];
-        if let Some(s) = so.as_mut() {
-            let _ = s.read_to_end(&mut b);
-        }
-        b
-    });
-    let t2 = std::thread::spawn(move || {
-        let mut b = vec![];
-        if let Some(s) = se.as_mut() {
-            let _ = s.read_to_end(&mut b);
-        }
-        b
-    });
-    let end = std::time::Instant::now() + limit;
-    let status = loop {
-        if let Some(st) = c.try_wait()? {
-            break st;
-        }
-        if std::time::Instant::now() >= end {
-            let _ = c.kill();
-            let _ = c.wait();
-            anyhow::bail!("timed out after {} s", limit.as_secs());
-        }
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    };
-    // a grandchild that kept the pipes open must not hang us here either: the readers are left to finish on their own
-    let join = |t: std::thread::JoinHandle<Vec<u8>>| {
-        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        while !t.is_finished() && std::time::Instant::now() < end {
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        }
-        if t.is_finished() {
-            t.join().unwrap_or_default()
-        } else {
-            vec![]
-        }
-    };
-    Ok(std::process::Output { status, stdout: join(t1), stderr: join(t2) })
-}
-
 /// devctl CMD ARGS on the device (core devctl.rs): its output, or its error
 fn devctl(dev: &std::path::Path, cmd: &str, args: &[String]) -> anyhow::Result<String> {
     x86sim_core::devctl::run_captured(dev, cmd, args, &|| false)
-}
-
-fn x86sim_nodev(cmd: &str, args: &[String]) -> anyhow::Result<String> {
-    let out = Command::new(repo_root().join("cli/x86sim")).arg(cmd).args(args).current_dir(repo_root()).stdin(std::process::Stdio::null()).output()?;
-    let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
-    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-    anyhow::ensure!(out.status.success(), "{}", if err.is_empty() { text } else { err });
-    Ok(text)
 }
 
 /// A value that becomes a positional argument of cli/x86sim: one starting with '-' would be read as an option
@@ -215,29 +141,18 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
         })(),
         "sim_pairs" => Ok(json!({"pairs": pairs::info()})),
         "sim_diagnose" => (|| {
-            let mut v = vec!["-b".to_string()];
+            use x86sim_core::diagnose::Opts;
+            let mut o = Opts { all_logs: a["all_logs"].as_bool().unwrap_or(false), data_containers: a["data_containers"].as_bool().unwrap_or(false), archive: a["archive"].as_bool().unwrap_or(true), ..Opts::default() };
             if a["phone"].as_str().or(a["device"].as_str()).is_some_and(|s| !s.is_empty()) {
-                v.push(format!("--udid={}", phone()?.dir.display()));
+                o.udids.push(phone()?.dir.display().to_string());
             }
-            if a["all_logs"].as_bool().unwrap_or(false) {
-                v.push("--all-logs".into());
-            }
-            if a["data_containers"].as_bool().unwrap_or(false) {
-                v.push("--data-containers".into());
-            }
-            if !a["archive"].as_bool().unwrap_or(true) {
-                v.push("--no-archive".into());
-            }
-            if let Some(o) = s(a, "output") {
-                v.push(format!("--output={o}"));
-            }
+            o.output = s(a, "output").map(std::path::PathBuf::from);
             if let Some(t) = a["timeout"].as_f64() {
-                v.push(format!("--timeout={t}"));
+                o.timeout = Some(t);
             }
-            let t = x86sim_nodev("diagnose", &v)?;
-            // the last line names what it wrote: "Successfully wrote ... to '<path>'"
-            let path = t.lines().rev().find_map(|l| l.strip_prefix("Successfully wrote").and_then(|r| r.split('\'').nth(1))).map(String::from);
-            Ok(json!({"path": path, "log": t}))
+            let mut log = vec![];
+            let path = x86sim_core::diagnose::run(&o, &mut |l| log.push(l.to_string()))?;
+            Ok(json!({"path": path, "log": log.join("\n")}))
         })(),
         "sim_upgrade" if a["phone"].as_str().or(a["device"].as_str()).is_none_or(|s| s.is_empty()) => Err(anyhow::anyhow!("sim_upgrade needs phone: name the device it acts on (phones_list)")),
         // destructive: only on a phone the caller named, never the "only running device" / configured default
@@ -339,17 +254,25 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     }
                     x86sim_core::simctl::appinfo(&x86sim_core::simctl::Dev::of(&inst), &bid).map_err(anyhow::Error::from).map(|t| json!({"phone": inst.name, "appinfo": t}))
                 }
-                "sim_getenv" => positional("name", opt("name").unwrap_or_default()).and_then(|n| {
-                    // simctl's answer for a name it lacks is on stderr with exit 0: empty output here
-                    x86sim(&d, "getenv", std::slice::from_ref(&n)).map(|t| json!({"phone": inst.name, "name": n, "found": !t.is_empty(), "value": t}))
-                }),
+                "sim_getenv" => {
+                    let n = opt("name").unwrap_or_default();
+                    let v = x86sim_core::simdevice::getenv(&d, &n);
+                    Ok(json!({"phone": inst.name, "name": n, "found": v.is_some(), "value": v.unwrap_or_default()}))
+                }
                 "sim_install_app_data" => positional("path", opt("path").unwrap_or_default())
                     .and_then(|p| x86sim_core::simctl::install_app_data(&x86sim_core::simctl::Dev::of(&inst), &p).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "installed": p}))),
                 "sim_logverbose" => {
                     let on = a["enabled"].as_bool().unwrap_or(false);
-                    x86sim(&d, "logverbose", &[if on { "enable" } else { "disable" }.into()]).map(|t| json!({"phone": inst.name, "enabled": on, "note": t, "applies": "at the next boot"}))
+                    let mut notes = vec![];
+                    x86sim_core::simdevice::logverbose_targets(Some(&d.display().to_string()))
+                        .and_then(|t| t.iter().try_for_each(|i| x86sim_core::simdevice::logverbose(i, on, &mut |w| notes.push(w))))
+                        .map_err(anyhow::Error::from)
+                        .map(|_| json!({"phone": inst.name, "enabled": on, "note": notes.join("\n"), "applies": "at the next boot"}))
                 }
-                "sim_upgrade" => positional("runtime", opt("runtime").unwrap_or_default()).and_then(|r| x86sim(&d, "upgrade", std::slice::from_ref(&r)).map(|_| json!({"phone": inst.name, "runtime": r}))),
+                "sim_upgrade" => {
+                    let r = opt("runtime").unwrap_or_default();
+                    x86sim_core::simdevice::upgrade(&d, &r).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "runtime": r}))
+                }
                 "sim_screenshot" => {
                     let path = opt("path").unwrap_or_default();
                     if let Err(e) = positional("path", path.clone()) {
@@ -391,15 +314,5 @@ mod tests {
         assert!(!valid_bundle_id("../../etc/passwd"));
         assert!(!valid_bundle_id("a/b.c"));
         assert!(!valid_bundle_id("syslog"));
-    }
-
-    #[test]
-    fn a_hanging_command_is_bounded() {
-        let c = Command::new("sleep").arg("30").stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap();
-        let t = std::time::Instant::now();
-        assert!(wait_bounded(c, std::time::Duration::from_millis(300)).is_err());
-        assert!(t.elapsed() < std::time::Duration::from_secs(5));
-        let c = Command::new("echo").arg("hi").stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap();
-        assert_eq!(wait_bounded(c, std::time::Duration::from_secs(5)).unwrap().stdout, b"hi\n");
     }
 }

@@ -16,8 +16,8 @@ design, see [ARCHITECTURE.md](ARCHITECTURE.md), which also has the map of all do
 - **Darling's build dependencies**: clang/LLVM, cmake, ninja, bison, flex, FUSE, libcap, Python 3, and the rest of
   Darling's [build list](https://docs.darlinghq.org/build-instructions.html); dynarmic also needs boost headers.
 - **Rust** (stable, via rustup) for `linux/mtlvk` and metal2vulkan.
-- **Python 3** with `PIL` (Pillow) and `dnspython`. `x86sim io recordVideo` needs `ffmpeg`, and `x86sim dismiss` needs `tesseract`.
-- **Apple's simulator runtimes**, not included: `runtime-fetch.py` downloads them straight from Apple's catalogue
+- **Python 3** with `PIL` (Pillow). `x86sim io recordVideo` needs `ffmpeg`, and `x86sim dismiss` needs `tesseract`.
+- **Apple's simulator runtimes**, not included: `x86sim runtime fetch` downloads them straight from Apple's catalogue
   (no Mac, no Apple ID). It needs [`ipsw`](https://github.com/blacktop/ipsw) and 7-Zip.
 - **No Mac.** Everything builds on Linux (AGENTS.md, [LINUX-BUILD.md](LINUX-BUILD.md)). The simulator-side binaries in
   `host/` and `tests/` are committed, and rebuilding them works here: `make sdks` sets up the SDKs without an Apple ID
@@ -34,16 +34,14 @@ host/       simulator-side code (Mach-O, run inside Darling): simhost (x86_64), 
             host/<name>/arm64 (iOS), arm64-tvos, arm64-watchos, arm64-xros of simfb, indigohid, simaudio, simax (the
             accessibility reader), simnet (network capture), iosurfaced, metalhostd (+ vkmtl), fpsim2host, fseventsd,
             netconfig, nisimhost, openurl, mmhost, simshim/{compat,diag}
-linux/      native Linux pieces: arm64jit (the JIT host library), mtlvk (Rust, Metal on Vulkan), mdnsd, hostnet,
-            fmrelay (FoundationModels relay to a Mac)
+linux/      native Linux pieces: arm64jit (the JIT host library), mtlvk (Rust, Metal on Vulkan)
 tests/      sample apps and sdkcov (tests/apps), arm64 JIT tests (tests/arm64), Metal (tests/metal: mtlprobe +
             shaders), end-to-end checks through MCP (tests/ax, tests/dev, tests/mcp, tests/share, tests/account),
             tests/lldb, tests/profile, tests/web/webcov, perf.py; the hub page in a browser (tests/hub-web: run.mjs,
             frames.mjs for every device type's bezel and screen; tests/hub-latency)
 tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: x86sim-serve) and the Rust command-line tools (x86sim-aot, -mcp, -ax, -dev, -serve, -pool,
             -account, -devapp); debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
-            runtime/extract-runtime.py: Apple's runtime image -> RuntimeRoot on Linux; devicetypes/, devicemodels/:
-            device types and the iPhone Duo's 3D model out of Xcode.xip
+            devicetypes/, devicemodels/: device types and the iPhone Duo's 3D model out of Xcode.xip
 build/      build scripts for the host/ and tests/ binaries, run on Linux (mac-build-*.sh keep their names;
             linux-env.sh, linux-swiftc.sh, linux-metal.sh, linux-bin/); sdk/: the SDKs; release/: the AppImage
 docs/       ARCHITECTURE (with the map of all documents), protocols/, screens/
@@ -64,13 +62,13 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
    ```
 2. **Get the iOS 27.2 runtime** straight from Apple (about 8 GB download, ~23 GB unpacked):
    ```sh
-   cli/libexec/arm64/runtime-fetch.py list            # iOS 27.x runtimes in Apple's catalogue
-   cli/libexec/arm64/runtime-fetch.py fetch 24B8117   # iOS 27.2 -> runtimes/ios-27.2-24B8117-arm64/
+   cli/x86sim runtime list            # iOS 27.x runtimes in Apple's catalogue
+   cli/x86sim runtime fetch 24B8117   # iOS 27.2 -> runtimes/ios-27.2-24B8117-arm64/
    echo ios-27.2-24B8117-arm64 > var/device-a64/runtime
    ```
    It decrypts Apple's archive (`ipsw`), unpacks the APFS image (`7z`), and remakes every symlink 7-Zip gets wrong
-   (`tools/runtime/extract-runtime.py --links`, then `--check`).
-   Apple TV, Apple Watch and Vision Pro: `runtime-fetch.py list all`, then e.g. `fetch 24K150` (tvOS 27.2, about
+   from the image's own listing.
+   Apple TV, Apple Watch and Vision Pro: `x86sim runtime list all`, then e.g. `fetch 24K150` (tvOS 27.2, about
    4 GB), `fetch 24S118` (watchOS 27.2) or `fetch 24N120` (visionOS 27.2) into `runtimes/tvos-...` /
    `runtimes/watchos-...` / `runtimes/xros-...`, and
    `x86sim device create --model "Apple TV 4K (3rd generation) (at 1080p)" tv` or `--model "Apple Watch Series 11 (46mm)"
@@ -144,7 +142,7 @@ model. The Mac's `modelmanagerd` must offer `com.apple.modelmanager.simulator` (
 `launchctl print system/com.apple.modelmanagerd` lists it under endpoints); no SIP or security change is involved.
 
 The device then runs `modelmanagerd`, `modelcatalogd`, `generativeexperiencesd` and `dasd` as Apple's simulator does,
-and `host/mmhost` in place of the Mac's service, which hands each connection to `linux/fmrelay/fmrelay.py`; that one
+and `host/mmhost` in place of the Mac's service, which hands each connection to `x86sim-ctl fmrelay`; that one
 replays it to the Mac's `modelmanagerd` message for message (`host/mmhost/xpcwire.h`). The model reads available about
 a minute after boot (on Apple's simulator too: `generativeexperiencesd`'s boot task decides it). If the Mac can't be
 reached the model stays `modelNotReady`, as on a Mac without the service. Off (the default), none of this runs.
@@ -165,7 +163,7 @@ clang + ld64.lld, `build/linux-swiftc.sh`). Two ways to fill `sdks/`:
 - **`make sdks`: no Mac, no Xcode, no Apple ID.** `build/sdk/macos-sdk.py` downloads `MacOSX.sdk` from Apple's public
   software-update CDN (the Command Line Tools SDK package `xcode-select --install` fetches; about 70 MB).
   `build/sdk/sim-sdk.py` then assembles a substitute `iPhoneSimulator.sdk`: link stubs (`.tbd`) generated from the
-  `dyld_sim_shared_cache` of a runtime in `runtimes/` (which `runtime-fetch.py` downloads), plus the macOS SDK's headers,
+  `dyld_sim_shared_cache` of a runtime in `runtimes/` (which `x86sim runtime fetch` downloads), plus the macOS SDK's headers,
   which are the same for everything our C and Objective-C code includes (where iOS differs, a patched copy or a minimal
   header of our own). Against the 27.2 runtime and macOS 27.2 SDK it rebuilds every C / Objective-C binary in `host/`
   and `tests/` byte-identically to Xcode's SDK (apart from clang's random temp-object names). Not covered: Swift and

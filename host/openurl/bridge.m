@@ -1,7 +1,7 @@
 // x86Sim: CoreSimulator's side of Apple's CoreSimulatorBridge (included by openurl.m). On a Mac, CoreSimulatorService
 // asks the device's CoreSimulatorBridge (com.apple.CoreSimulator.host_support, a MIG subsystem from 1000) to launch,
 // install, open URLs, ...; the requests are CoreSimulator.framework's host_support_mig_* client stubs (Xcode 27.2,
-// CoreSimulator 1174.21). Here Apple's Bridge runs as the device's job (cli/libexec/mksimdevice.py) and this is its
+// CoreSimulator 1174.21). Here Apple's Bridge runs as the device's job (core mksimdevice.rs) and this is its
 // client, for cli/libexec/simctl.py: a request {"cmd": "bridge", "routine": <name>, "strings": [...], "object": <JSON>,
 // "ints": [...]} answers {"ok", "kr", "ints": [...], "objects": [...]} with the reply's archived objects as JSON.
 //
@@ -351,7 +351,7 @@ static NSDictionary* bridgePush(NSString* bid, NSDictionary* payload) {
 	return bridgeError(r) ? bridgeFail(r) : @{ @"ok": @YES };
 }
 
-// install / uninstall / open: the log lines cli/libexec/appinstall.sh and simtouch.py wait for
+// install / uninstall / open: the log lines core apps.rs (install / uninstall) and simtouch wait for
 static void bridgeInstall(NSString* path) {
 	NSString* bid = [[NSBundle bundleWithPath:path] bundleIdentifier];
 	NSDictionary* r = bridgeCall(@{ @"routine": @"install_app", @"strings": @[ path ], @"object": @{}, @"timeout": @300 });

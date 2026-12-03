@@ -3,7 +3,7 @@
 
 Compiling and linking needs headers and link stubs, nothing else from the SDK:
   - link stubs (.tbd, text-based dylib stubs) for every library in the iOS runtime's dyld_sim_shared_cache (the
-    runtime runtime-fetch.py downloads without an Apple ID): install name, versions, re-exported libraries and the
+    runtime x86sim runtime fetch downloads without an Apple ID): install name, versions, re-exported libraries and the
     export trie (own and re-exported symbols, weak / thread-local, Objective-C classes, ivars and eh types as
     Apple's own stubs spell them). They carry the runtime's private symbols too (Apple's SDK hides those).
   - headers: the macOS SDK's (build/sdk/macos-sdk.py), symlinked. CoreFoundation, Foundation, objc, libc, dispatch,
@@ -22,7 +22,7 @@ Usage: build/sdk/sim-sdk.py [--platform ios|tvos|watchos|xros] [--runtime runtim
 import argparse, glob, json, mmap, os, plistlib, re, shutil, struct, sys
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "../.."))
-DEFAULT_RT = "ios-27.2-24B8117-arm64"  # cli/libexec/arm64/device-a64.py
+DEFAULT_RT = "ios-27.2-24B8117-arm64"  # core devices.rs
 TARGET = "arm64-ios-simulator"  # set from PLATFORMS in main()
 # Platforms 1: key (the runtimes/<key>-... prefix) -> tbd target, SDK dir name, canonical name, display name,
 # triple sys, LC_BUILD_VERSION platform, clang runtime platform name
@@ -251,7 +251,7 @@ def default_runtime(plat="ios"):
     d = os.path.join(ROOT, "runtimes", DEFAULT_RT)
     if plat == "ios" and os.path.isdir(d):
         return d
-    # else the newest runtime not limited to particular models (device-a64.py restricted_to)
+    # else the newest runtime not limited to particular models (core devices.rs)
     found = []
     for e in os.listdir(os.path.join(ROOT, "runtimes")) if os.path.isdir(os.path.join(ROOT, "runtimes")) else []:
         m = re.match(re.escape(plat) + r"-([0-9.]+)-([0-9A-Za-z]+)-arm64$", e)
@@ -265,7 +265,7 @@ def default_runtime(plat="ios"):
             pass
         found.append(([int(x) for x in m[1].split(".")], e))
     if not found:
-        sys.exit(f"sim-sdk: no {plat} runtime in runtimes/ (download one first: x86sim runtime / runtime-fetch.py)")
+        sys.exit(f"sim-sdk: no {plat} runtime in runtimes/ (download one first: x86sim runtime fetch)")
     return os.path.join(ROOT, "runtimes", max(found)[1])
 
 

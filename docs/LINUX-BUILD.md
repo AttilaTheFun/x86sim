@@ -46,7 +46,7 @@ from (for Mach-O files: the linker recorded in `LC_BUILD_VERSION`, `lld` = Linux
 | `tools/devicetypes/extract-devicetypes.py` | reading Xcode's device type plists | done: reads Xcode.xip on Linux |
 | `tools/devicemodels/extract-devicemodels.py` | Xcode DeviceHub's 3D device models (the iPhone Duo's `V68.usdz`) | done: reads Xcode.xip on Linux into the user's data dir, never the repo; read by core `devicemodel.rs` (pure Rust USD) |
 | `tests/apps/sdkcov/res/sdkcovMovies.swift`, `sdkcovGK.swift` | running macOS programs that write fixtures | done: iOS simulator programs run on a phone by `res/sdkcovRes.sh` |
-| `linux/fmrelay/fmrelay.py`, `boot-a64.sh` (`X86SIM_FM_RELAY`) | a runtime service, not a build: Apple's on-device FoundationModels model runs only on a Mac with Apple Intelligence, so the optional relay forwards the guest's model requests there (off by default) | cannot move: documented in AGENTS.md |
+| `x86sim-ctl fmrelay`, `boot-a64.sh` (`X86SIM_FM_RELAY`) | a runtime service, not a build: Apple's on-device FoundationModels model runs only on a Mac with Apple Intelligence, so the optional relay forwards the guest's model requests there (off by default) | cannot move: documented in AGENTS.md |
 | `tests/apps/sdkcov/ref-mac.sh`, `tests/web/webcov/run.sh --ref-mac` | comparison with Apple's simulator | allowed (validation) |
 
 ## Open

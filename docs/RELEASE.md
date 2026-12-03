@@ -14,15 +14,15 @@ runtime from Apple, pre-translates it and creates the first device.
 
 | Step | What | Root? | Machine-specific? |
 |---|---|---|---|
-| Packages | clang/LLVM (recent: our Darling fork builds with clang 23; `-fno-objc-constant-literals`), cmake, ninja, bison, flex, FUSE, libcap, Darling's `-dev` list, boost headers, Rust stable, Python 3 (+dnspython), curl, openssl | yes (package manager) | distro names differ |
+| Packages | clang/LLVM (recent: our Darling fork builds with clang 23; `-fno-objc-constant-literals`), cmake, ninja, bison, flex, FUSE, libcap, Darling's `-dev` list, boost headers, Rust stable, Python 3, curl, openssl | yes (package manager) | distro names differ |
 | Darling | `make darling-install`: ~26k ninja targets, installed to `darling-prefix/`, then `bin/darling` chowned root + setuid (`tools/debug/dinstall.sh`) | **yes**: setuid root | the install prefix is **compiled into** the binaries (`darling` execs `$PREFIX/bin/darlingserver`, darlingserver overlays `$PREFIX/libexec/darling`, mldr loads `$PREFIX/libexec/usr/lib/dyld`) |
 | arm64jit | `linux/arm64jit/install.sh`: libarm64jit.so, a64hugecopy and host/arm64host (built with Darling's in-tree ld64 and Darling's own SDK) copied into the prefix | no | no |
 | mtlvk | `make mtlvk` (Rust, Vulkan through the loader) | no | needs the user's Vulkan driver at run time |
 | Launcher | `cargo build --release` in tools/launcher (x86sim-serve with the hub's page built in, x86sim-aot, x86sim-mcp, x86sim-ax, x86sim-dev, x86sim-pool, x86sim-account, x86sim-devapp; the page: build/web.sh, committed) | no | no |
-| iOS runtime | `runtime-fetch.py fetch 24B8117`: Apple catalogue + gdmf, 8 GB download (curl, resumable), `ipsw fw aea` decrypt, aaextract.py, `7z x -snld`, symlink repair (extract-runtime.py). ~45 GB free during, ~27 GB after | no | Apple content: per machine, never redistributed |
+| iOS runtime | `x86sim runtime fetch 24B8117`: Apple catalogue + gdmf, 8 GB download (curl, resumable), `ipsw fw aea` decrypt, the Apple Archive reader (core aar.rs), `7z x -snld`, symlink repair. ~45 GB free during, ~27 GB after | no | Apple content: per machine, never redistributed |
 | Maps seed | boot-a64.sh writes `runtimes/geo-seed` (geod's seed manifest; geod downloads Apple's resources itself) | no | nothing to ship |
 | AOT image | x86sim-aot / Pre-translate page: built from the runtime, keyed by the translator's codegen version (read from libarm64jit.so's `g_build`, core/src/key.rs) | no | derived from Apple's code: local only |
-| First phone | `device-a64.py create` / the hub's Add device; a fresh phone's first boot can stall once (the hub restarts it automatically) | no | |
+| First phone | `x86sim device create` / the hub's Add device; a fresh phone's first boot can stall once (the hub restarts it automatically) | no | |
 | Kernel | overlayfs (Darling's container), 6.11+ for PROCMAP_QUERY (faster darlingserver; older kernels fall back), no binfmt, no kernel module, no ptrace needs for normal use | - | |
 | GPU | Vulkan driver (NVIDIA proprietary, Mesa RADV/ANV) + loader; without one, software rendering. AMD (RADV): read-write access to `/dev/udmabuf`, else buffers are copied ([METAL.md](METAL.md)) | - | yes |
 
@@ -34,7 +34,7 @@ runtime from Apple, pre-translates it and creates the first device.
 AppRun                         entry (build/release/AppRun)
 usr/share/x86sim/
   VERSION, DARLING_ID          version; content hash of the Darling tree (a new AppImage reinstalls Darling only if it changed)
-  payload/                     `git ls-files` of cli host linux tools/debug tools/runtime tests (and docs/RELEASE.md,
+  payload/                     `git ls-files` of cli host linux tools/debug tests (and docs/RELEASE.md,
                                README.md, LICENSE) + build outputs at their repo paths (linux/mtlvk/target/release/mtlvk,
                                tools/launcher/target/release/x86sim-{aot,mcp,ax,dev,serve,pool,devapp,account}) +
                                external/omarchy-apple-dev's install-toolchain.sh, ship.sh, ship-mac.sh, device-run.sh,
@@ -42,7 +42,7 @@ usr/share/x86sim/
   darling/                     Darling installed with prefix /opt/x86sim/darling (DESTDIR), + libarm64jit.so,
                                a64hugecopy, arm64host
   bin/ipsw (MIT), bin/7zz + 7z (7-Zip, LGPL-2.1 + unRAR), bin/rcodesign (MPL-2.0: re-signs converted .ipa / device
-                               builds), pylib/dns (dnspython, ISC)
+                               builds)
   payload/linux/mtlvk/target/lavapipe/
                                lavapipe for a device's GPU setting "cpu" (build/lavapipe.sh: Mesa 26.2.5 from source,
                                sha256 pinned, LLVM 20 linked in; MIT + Apache-2.0 with LLVM exceptions, its LICENSE),
@@ -95,7 +95,7 @@ launcher, so AppRun copies the payload out once per version):
 /opt/x86sim/                  system mode only: darling-<id>/ (root-owned, bin/darling setuid), darling -> darling-<id>
 ```
 
-AppRun sets `X86SIM_ROOT`, `X86SIM_SCRATCH`, `PATH` (bundled ipsw/7z), `X86SIM_PYLIB`, `A64_PREFIX_HEAL=0` (no
+AppRun sets `X86SIM_ROOT`, `X86SIM_SCRATCH`, `PATH` (bundled ipsw/7z), `A64_PREFIX_HEAL=0` (no
 Darling build tree to heal from). Subcommands: `x86sim.AppImage
 [open|aot|mcp|dev|serve|x86sim|shell|install-desktop|uninstall-desktop|version]`; every other command-line tool is
 reached through `x86sim.AppImage x86sim <command>`.
@@ -151,7 +151,7 @@ it stays in the sidebar afterwards. The same steps from a terminal: `x86sim.AppI
    recommended, 8 minimum), disk (45 GB free for a download, 10 GB with a runtime), Vulkan (loader, a driver JSON,
    a GPU node; else a warning: software rendering), GPU buffers on AMD (`/dev/udmabuf` readable and writable; else a
    warning: buffers are copied), programs (python3, curl, openssl, setsid, ip, ipsw, 7z), shared libraries,
-   dnspython, resource limits (a systemd user manager; else a warning: phones run uncapped).
+   resource limits (a systemd user manager; else a warning: phones run uncapped).
 2. **Darling**: ready (userns) or Install/Update (system, one password).
 3. **Get iOS**: Download iOS 27.2 (the existing fetch with progress, Cancel, Resume — curl `-C -`, tested), or
    "use this folder" to link a runtime already on disk (a checkout's `runtimes/ios-27.2-24B8117-arm64`; relative link).
@@ -183,7 +183,7 @@ it stays in the sidebar afterwards. The same steps from a terminal: `x86sim.AppI
   and OUT paths are the same as the cached build's: Darling's compile lines carry both). Reproducible Darling:
   `ZERO_AR_DATE=1` (ld64's N_OSO object timestamps) and `SOURCE_DATE_EPOCH` = Darling's commit time (`__DATE__`), so
   the same Darling source gives the same `DARLING_ID` and an update reinstalls Darling only when it changed.
-- `build/release/appimage.sh`: payload, Darling tree, pinned tools (ipsw, 7-Zip, rcodesign, dnspython; sha256
+- `build/release/appimage.sh`: payload, Darling tree, pinned tools (ipsw, 7-Zip, rcodesign; sha256
   checked), the Web Inspector frontend
   (`build/webinspector.sh`: needs `zstd` and glib's `gresource`, in deps-ubuntu.sh), licenses, Apple-content check,
   appimagetool (continuous; prints its hash) → `x86sim-<version>-x86_64.AppImage` + `.zsync` + `SHA256SUMS`.
@@ -221,7 +221,7 @@ Fedora 39+, Arch/derivatives; not Ubuntu 22.04 / Debian 12. The simulator-side b
 
 Darling: GPL-3.0 with APSL-2.0 / BSD parts (Apple's open-source releases) — source is our public fork; the release
 notes should point at the exact submodule commits (GPL offer). dynarmic 0BSD, metal2vulkan GPL-2.0+/LGPL-3.0+ (dual),
-astc-encoder Apache-2.0, lzfse BSD-3, ipsw MIT, 7-Zip LGPL-2.1 + unRAR restriction (redistribution fine), dnspython ISC,
+astc-encoder Apache-2.0, lzfse BSD-3, ipsw MIT, 7-Zip LGPL-2.1 + unRAR restriction (redistribution fine),
 Web Inspector frontend BSD-2 (WebKit's WebInspectorUI; bundled CodeMirror MIT, Esprima BSD-2, three.js MIT, CSS
 documentation MIT: licenses/webinspector-LICENSE). Only the frontend's files ship, none of WebKitGTK's LGPL libraries.
 Our own code: GPL-3.0-or-later (LICENSE); bundled components and their licenses in NOTICE.

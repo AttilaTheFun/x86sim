@@ -192,7 +192,7 @@ pub fn restore(name: &str, new: &str, replace: bool) -> Result<(PathBuf, String)
     copy(&saved_dir().join(&s).join("device"), &dst)?;
     std::fs::write(dst.join("name"), format!("{new}\n")).with_context(|| dst.display().to_string())?;
     // the copy's stores hold the saved device's absolute paths: rewritten to its own, then its sim.env and UDID
-    let _ = devlife::repath_command(&dst, Path::new(&m.from_path), &repo_root()).stdin(Stdio::null()).stdout(Stdio::null()).status();
+    let _ = crate::repath::repath(&dst, Path::new(&m.from_path), false, &mut std::io::sink());
     devlife::regenerate(&dst, &repo_root())?;
     Ok((dst, format!("made {new} from {} in {:.1} s", m.name, t0.elapsed().as_secs_f64())))
 }

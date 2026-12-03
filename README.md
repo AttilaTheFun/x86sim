@@ -253,8 +253,7 @@ x86Sim builds on:
 - [dynarmic](https://github.com/azahar-emu/dynarmic), used through the [x86sim fork](https://github.com/x86sim/dynarmic)
 - [metal2vulkan](https://github.com/steelbrain/metal2vulkan), used through the [x86sim fork](https://github.com/x86sim/metal2vulkan)
 - [omarchy-apple-dev](https://github.com/joshuaswarren/omarchy-apple-dev), the app toolchain behind `x86sim dev`, used through the [x86sim fork](https://github.com/x86sim/omarchy-apple-dev)
-- [ipsw](https://github.com/blacktop/ipsw), [7-Zip](https://www.7-zip.org),
-  [dnspython](https://github.com/rthalley/dnspython), astcenc and lzfse
+- [ipsw](https://github.com/blacktop/ipsw), [7-Zip](https://www.7-zip.org), astcenc and lzfse
 
 Each fork carries its changes on a branch named `x86sim`.
 

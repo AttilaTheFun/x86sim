@@ -1773,7 +1773,7 @@ extern "C" __attribute__((visibility("default"))) int a64_host_main(int argc, ch
 // (many knobs are read once into static consts). File: $X86SIM_A64_PENV_FILE or <scratch_dir()>/a64-penv,
 // lines "<program basename> K=V [K=V...]" ("*" for every program; '#' comments). Used to bisect one app's knobs without rebooting the phone.
 // Per-device translator settings: the same format in <device>/translator.conf, named by $X86SIM_A64_DEVICE_CONF (sim.env,
-// mksimdevice.py), read after the a64-penv file (it wins). Written by `x86sim translator` / MCP sim_translator
+// mksimdevice), read after the a64-penv file (it wins). Written by `x86sim translator` / MCP sim_translator
 // (core jitconf.rs). Only X86SIM_A64_* names apply from it. A setting that is not runtime-only (kRuntimeOnly) may
 // change translated code: those go into the cache key (device_conf_key_bits, jitcache.cpp), so such a process uses
 // a key of its own (no shared AOT image, its own .bin files) instead of mixing its code into the shared ones.

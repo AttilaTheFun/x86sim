@@ -6,7 +6,7 @@ An app's network traffic, seen from inside its process: no proxy, no certificate
 (`bin/mcp_parts/net.rs`), `x86sim net` (`bin/ax_parts/net.rs`), the browser page and the launcher.
 
 Everything goes through files in the device's data folder, `<device>/data/x86sim-net/` (the guest's
-`X86SIM_NET_DIR`, set by `mksimdevice.py`):
+`X86SIM_NET_DIR`, set by `mksimdevice`):
 
 ```
 capture/<bundle id>            capture is on for that app: {"body_limit": <bytes>, "since": <unix time>}

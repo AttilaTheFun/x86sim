@@ -262,14 +262,8 @@ pub fn checks() -> Vec<Check> {
             "Optional. A cold boot may make the desktop stutter while it reads the runtime from disk.",
         )
     });
-    // Python's dnspython (phones' DNS): the AppImage carries it
-    let pylib = std::env::var("X86SIM_PYLIB").unwrap_or_default();
-    let dns = Command::new("python3").args(["-c", &format!("import sys; sys.path.append({pylib:?}); import dns.resolver")]).stdin(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
-    if !dns {
-        v.push(check("Python dnspython", Level::Warn, "not found", "Install python3-dnspython: devices' network name lookups need it."));
-    }
     // Apple's simulator parts from the user's Xcode.xip (SimulatorHID: without it a phone has no input at all)
-    v.push(match crate::applesim::problem() {
+    v.push(match crate::applesim::problem(None) {
         None => check("Apple's simulator parts", Level::Ok, format!("CoreSimulator {} from Xcode.xip", crate::applesim::version().unwrap_or_default()), ""),
         Some(why) => check("Apple's simulator parts", Level::Fail, why, format!("Phones need Apple's SimulatorHID and CoreSimulatorBridge from Xcode.xip (a free Apple ID): {}.", crate::applesim::FIX)),
     });

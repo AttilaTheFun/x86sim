@@ -1,4 +1,4 @@
-// x86Sim: the wire between host/mmhost (inside the simulator), linux/fmrelay/fmrelay.py (Linux) and fmrelay-mac.c (on a
+// x86Sim: the wire between host/mmhost (inside the simulator), x86sim-ctl fmrelay (Linux) and fmrelay-mac.c (on a
 // Mac): XPC messages of one connection, serialized as they are, so what each end hands its own libxpc is the message the
 // other end received (strings and data byte for byte).
 //

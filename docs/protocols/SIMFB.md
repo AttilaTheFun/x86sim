@@ -2,12 +2,12 @@
 
 `host/simfb/simfb.c` builds `SimFramebuffer.framework`, a stand-in for CoreSimulator's framework of the same name.
 backboardd (CoreAnimation's render server) loads it from `SIMULATOR_FRAMEBUFFER_FRAMEWORK` (set by
-`cli/libexec/mksimdevice.py`). The API it implements is declared in `host/simfb/SimFramebuffer.h` (reconstructed from
+`x86sim-ctl mksimdevice` (core mksimdevice.rs)). The API it implements is declared in `host/simfb/SimFramebuffer.h` (reconstructed from
 the runtime's QuartzCore/backboardd callers). The main display must be named `LCD`: QuartzCore treats any other
 name as no main display.
 
 There is no host: simfb reports the device's built-in display (its size and scale from `sim.env`'s
-`SIMULATOR_MAINSCREEN_WIDTH` / `HEIGHT` / `SCALE`, which `mksimdevice.py` sets per model), hands CoreAnimation
+`SIMULATOR_MAINSCREEN_WIDTH` / `HEIGHT` / `SCALE`, which `mksimdevice` sets per model), hands CoreAnimation
 IOSurface-backed swapchain buffers and, on every present (`SFBSwapchainSwapSubmit`), copies the frame out once the GPU
 work for it has completed (with Metal, simfb waits for the MTLSimCommandBuffer completion; a 1 s watchdog copies
 anyway).

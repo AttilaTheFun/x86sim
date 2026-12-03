@@ -187,7 +187,7 @@ pub fn load(dir: &Path) -> Instance {
     let env = env_of(dir);
     let name = std::fs::read_to_string(dir.join("name")).map(|s| s.trim().to_string()).ok().filter(|s| !s.is_empty()).unwrap_or_else(|| default_name(sfx));
     let model_id = env.get("SIMULATOR_MODEL_IDENTIFIER").cloned().unwrap_or_default();
-    // <device>/model names the device type (device-a64.py create): models sharing an identifier (Apple TV 4K and its
+    // <device>/model names the device type (x86sim device create): models sharing an identifier (Apple TV 4K and its
     // "at 1080p" variant) are told apart by it
     let model_file = std::fs::read_to_string(dir.join("model")).map(|s| s.trim().to_string()).unwrap_or_default();
     let models = crate::sim::models();

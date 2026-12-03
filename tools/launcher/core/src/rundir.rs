@@ -1,5 +1,5 @@
 //! Where a phone's frame ring and the host-side sockets next to it live (simhid's short socket, simax's accessibility
-//! readers, webinspectord's debugger socket): the rule of cli/lib/x86config.py's run_dir, which mksimdevice.py uses to
+//! readers, webinspectord's debugger socket): the rule of cli/lib/x86config.py's run_dir, which mksimdevice uses to
 //! write SIMFB_RING into a phone's sim.env.
 //!   1. `$XDG_RUNTIME_DIR`, when it is a directory this user owns and only this user can write
 //!   2. `/run/user/<uid>`, the same (a login session's, or a lingering user's)

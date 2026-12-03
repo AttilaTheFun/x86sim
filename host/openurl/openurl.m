@@ -34,7 +34,7 @@ static void openViaLS(NSURL* url, NSString* u) {
 }
 
 // x86Sim: simctl's other app commands, as CoreSimulatorBridge does them inside a Mac's device. A request is one line
-// "req <id> <json>" with "cmd"; the answer is one log line "result <id> <json>" (cli/libexec/appinstall.sh waits for it).
+// "req <id> <json>" with "cmd"; the answer is one log line "result <id> <json>" (core openurl.rs waits for it).
 //   launch     {bundle, args, env, stdout, stderr, waitForDebugger, terminate}: FBSOpenApplicationService with the
 //              Bridge's debug options (__DebugOptions: __Arguments, __Environment, __StandardOutPath/__StandardErrorPath
 //              for --console, __WaitForDebugger); terminate = terminate_running_process first. Answer: pid.
@@ -83,7 +83,7 @@ static NSDictionary* spawnProgram(NSDictionary* q) {
 		NSString* s = @(*e); NSRange r = [s rangeOfString:@"="];
 		if (r.location != NSNotFound) env[[s substringToIndex:r.location]] = [s substringFromIndex:r.location + 1];
 	}
-	// x86Sim: this job's OS_ACTIVITY_MODE=disable (every launchd job's here, mksimdevice.py) is not the program's: it
+	// x86Sim: this job's OS_ACTIVITY_MODE=disable (every launchd job's here, mksimdevice) is not the program's: it
 	// silences os_log's DT mode too, so a spawned xctest's NSLog / os_log / Logger lines went nowhere (Apple's
 	// simctl spawn and Xcode's xctest launch have none)
 	if ([env[@"OS_ACTIVITY_MODE"] isEqual:@"disable"]) [env removeObjectForKey:@"OS_ACTIVITY_MODE"];
@@ -331,13 +331,13 @@ static long linux_syscall3(long n, long a, long b, long c) {
 
 static volatile BOOL wake;
 
-// x86Sim (RAM 2): what is on screen, for cli/libexec/jetsam.py. RunningBoard never backgrounds or suspends an app
+// x86Sim (RAM 2): what is on screen, for x86sim-ctl jetsam. RunningBoard never backgrounds or suspends an app
 // that keeps a background mode (Maps: its darwin role stays UI_FOCAL at the home screen), so the Linux side can't tell
 // it left the screen; FrontBoard can. A request is <data>/tmp/x86sim-frontmost.req (its own file, so it never races
 // the openurl trigger), optionally with Darling pids, one per line; the answer <data>/tmp/x86sim-frontmost (written
 // .new, then renamed):
 //   line 1        SBSCopyFrontmostApplicationDisplayIdentifier (empty: nil, "?": not found). It answers nil for every
-//                 app here (also with Maps on screen), so jetsam.py no longer uses it; kept for diagnosis.
+//                 app here (also with Maps on screen), so jetsam no longer uses it; kept for diagnosis.
 //   (An FBSDisplayLayoutMonitor was tried too: it delivered one nil layout and nothing after it; not kept.)
 //   pid <pid> <visible> <task state>   per requested pid: RunningBoard's state (RBSProcessHandle currentState):
 //                 visible = 1 with the com.apple.frontboard.visibility endowment (FrontBoard shows the process),

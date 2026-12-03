@@ -36,6 +36,7 @@ pub struct Segment {
     pub vmsize: u64,
     pub fileoff: u64,
     pub filesize: u64,
+    pub initprot: u32,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -67,6 +68,8 @@ pub struct Header {
     pub symtab: Option<(u32, u32, u32, u32)>,
     /// install names of LC_LOAD_DYLIB / weak / reexport / lazy / upward
     pub dylibs: Vec<String>,
+    /// LC_BUILD_VERSION's platform (simulators: 7 iOS, 8 tvOS, 9 watchOS, 12 visionOS)
+    pub platform: Option<u32>,
 }
 
 impl Header {
@@ -101,6 +104,7 @@ impl Header {
                         vmsize: u64le(b, off + 32),
                         fileoff: u64le(b, off + 40),
                         filesize: u64le(b, off + 48),
+                        initprot: u32le(b, off + 60),
                     });
                     let nsects = u32le(b, off + 64) as usize;
                     for i in 0..nsects {
@@ -124,6 +128,7 @@ impl Header {
                         h.dylibs.push(cstr(&b[off + no..off + cs]));
                     }
                 }
+                0x32 if cs >= 12 => h.platform = Some(u32le(b, off + 8)),
                 LC_UUID if cs >= 24 => h.uuid = Some(b[off + 8..off + 24].try_into().unwrap()),
                 LC_FUNCTION_STARTS => h.function_starts = Some((u32le(b, off + 8), u32le(b, off + 12))),
                 LC_SYMTAB => h.symtab = Some((u32le(b, off + 8), u32le(b, off + 12), u32le(b, off + 16), u32le(b, off + 20))),
@@ -132,6 +137,12 @@ impl Header {
             off += cs;
         }
         Some(h)
+    }
+
+    /// The span dyld reserves for the image: its segments but those that map nothing (__PAGEZERO)
+    pub fn vm_span(&self) -> Option<u64> {
+        let mapped = || self.segments.iter().filter(|s| s.initprot != 0 || s.filesize != 0);
+        Some(mapped().map(|s| s.vmaddr.saturating_add(s.vmsize)).max()? - mapped().map(|s| s.vmaddr).min()?)
     }
 
     /// The image's base (lowest mapped segment, i.e. __TEXT's vmaddr).
