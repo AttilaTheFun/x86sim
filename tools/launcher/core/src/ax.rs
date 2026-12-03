@@ -175,6 +175,7 @@ pub(crate) fn quote(s: &str) -> String {
     }
 }
 
+/// `x86sim snapshot --json`, MCP snapshot: what is on screen, every element with a ref
 #[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
 pub struct Snapshot {
     #[serde(default)]

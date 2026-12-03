@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Turns capture on (with a body limit) or off for an app. On: the hook is loaded at the app's next launch, so\n`relaunch` restarts it now (its first requests are then in the log). Off: at once (requests go to the system's\nloader again; the loaded hook stays inert).\n`x86sim net capture APP on|off`, MCP net_capture on/off",
+  "description": "`x86sim net capture APP on|off --json`, MCP net_capture: capture turned on (with a body limit) or off for an app.\nOn: the hook is loaded at the app's next launch, so `relaunch` restarts it now (its first requests are then in the\nlog). Off: at once (requests go to the system's loader again; the loaded hook stays inert).",
   "properties": {
     "app": {
       "type": "string"

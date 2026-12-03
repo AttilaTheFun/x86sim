@@ -201,8 +201,8 @@ pub fn describe(e: &El) -> String {
     p.iter().map(|(k, v)| format!("{k:w$}  {v}\n")).collect()
 }
 
-/// An element as JSON for the inspector panes: the El plus its properties and actions
-/// `x86sim ax-inspect TARGET --json`, MCP ax_inspect json=true: one element with what an inspector shows of it
+/// `x86sim ax-inspect TARGET --json`, MCP ax_inspect json=true: one element with what an inspector shows of it (the
+/// element, its properties and actions)
 #[derive(Debug, Clone, serde::Serialize, Default, schemars::JsonSchema)]
 pub struct Inspected {
     pub schema: crate::json::Schema<1>,

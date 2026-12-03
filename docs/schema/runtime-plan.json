@@ -44,7 +44,7 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "`x86sim runtime delete --json` (with --dry-run, or without --yes): what deleting an installed version frees",
+  "description": "`x86sim runtime delete --json` (with --dry-run, or without --yes), MCP runtime_delete without confirm: what deleting\nan installed version frees (nothing is deleted)",
   "properties": {
     "aot_running": {
       "description": "an AOT run on its cache dir is live (pid)",

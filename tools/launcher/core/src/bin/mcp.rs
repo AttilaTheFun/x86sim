@@ -769,10 +769,20 @@ fn call_result(name: &str, args: &Value) -> Value {
         let m = p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_default();
         Err(anyhow::anyhow!("{name}: internal error (panic: {m})"))
     });
+    // a tool whose result is not one of docs/JSON.md's types answers fields its description names, at schema 1
+    let versioned = |mut v: Value| {
+        if let Some(o) = v.as_object_mut() {
+            o.entry("schema").or_insert(json!(1));
+        }
+        v
+    };
     match r {
-        Ok(Answer::Json(v)) => json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v}),
+        Ok(Answer::Json(v)) => {
+            let v = versioned(v);
+            json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v})
+        }
         Ok(Answer::Text(t, None)) => json!({"content": [{"type": "text", "text": t}]}),
-        Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": v}),
+        Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": versioned(v)}),
         Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
         Ok(Answer::Parts(p)) => json!({"content": p}),
         Err(e) => {

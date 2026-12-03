@@ -91,7 +91,7 @@ fn delete(key: &str, all: bool, stop: bool, yes: bool, dry: bool, json: bool) ->
     }
     let freed = rtdelete::delete(&plan, all)?;
     if json {
-        x86sim_core::json::print(&rtdelete::Deleted { dir: plan.dir, all, freed_bytes: freed, ..Default::default() })?;
+        x86sim_core::json::print(&rtdelete::Deleted { dir: plan.dir, label: plan.label, all, freed_bytes: freed, ..Default::default() })?;
     } else {
         println!("deleted {} ({}): {} freed", plan.label, if all { "everything" } else { "the version only" }, rtdelete::gb(freed));
     }

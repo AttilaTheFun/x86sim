@@ -85,10 +85,9 @@ pub fn capture_on(inst: &Instance, app: &str) -> bool {
     cap_dir(inst).join(app).exists()
 }
 
-/// Turns capture on (with a body limit) or off for an app. On: the hook is loaded at the app's next launch, so
-/// `relaunch` restarts it now (its first requests are then in the log). Off: at once (requests go to the system's
-/// loader again; the loaded hook stays inert).
-/// `x86sim net capture APP on|off`, MCP net_capture on/off
+/// `x86sim net capture APP on|off --json`, MCP net_capture: capture turned on (with a body limit) or off for an app.
+/// On: the hook is loaded at the app's next launch, so `relaunch` restarts it now (its first requests are then in the
+/// log). Off: at once (requests go to the system's loader again; the loaded hook stays inert).
 #[derive(Serialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct CaptureSet {
     pub schema: crate::json::Schema<1>,

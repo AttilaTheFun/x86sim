@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "An element as JSON for the inspector panes: the El plus its properties and actions\n`x86sim ax-inspect TARGET --json`, MCP ax_inspect json=true: one element with what an inspector shows of it",
+  "description": "`x86sim ax-inspect TARGET --json`, MCP ax_inspect json=true: one element with what an inspector shows of it (the\nelement, its properties and actions)",
   "properties": {
     "actions": {
       "description": "the accessibility actions it takes (ax-action)",

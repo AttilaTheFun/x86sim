@@ -190,6 +190,7 @@
       "type": "object"
     },
     "Snapshot": {
+      "description": "`x86sim snapshot --json`, MCP snapshot: what is on screen, every element with a ref",
       "properties": {
         "animating": {
           "description": "an app was in the middle of an animation (a push, a sheet coming up) when it answered",

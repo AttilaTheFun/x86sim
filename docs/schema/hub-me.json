@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "GET /api/me: who the caller is (owner or a link) and what it may do",
   "properties": {
     "expires": {
       "default": null,

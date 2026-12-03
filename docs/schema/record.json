@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "A recording's state (`x86sim record`, MCP sim_record_video action=start|stop|status)",
+  "description": "A recording's state (`x86sim record`, MCP sim_record_video action=start|stop|status); MCP sim_record_video secs=N: the\nfinished file (stopped)",
   "properties": {
     "bytes": {
       "description": "its size so far",

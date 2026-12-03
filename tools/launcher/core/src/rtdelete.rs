@@ -33,7 +33,8 @@ pub struct Device {
     pub state: String,
 }
 
-/// `x86sim runtime delete --json` (with --dry-run, or without --yes): what deleting an installed version frees
+/// `x86sim runtime delete --json` (with --dry-run, or without --yes), MCP runtime_delete without confirm: what deleting
+/// an installed version frees (nothing is deleted)
 #[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Plan {
     pub schema: crate::json::Schema<1>,
@@ -59,12 +60,13 @@ pub struct Plan {
     pub blocker: Option<String>,
 }
 
-/// `x86sim runtime delete --yes --json`: what was deleted
+/// `x86sim runtime delete --yes --json`, MCP runtime_delete confirm=true: what was deleted
 #[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Deleted {
     pub schema: crate::json::Schema<1>,
     /// the folder in runtimes/
     pub dir: String,
+    pub label: String,
     /// its pre-translated code went too
     pub all: bool,
     pub freed_bytes: u64,

@@ -1,6 +1,7 @@
 {
   "$defs": {
     "Angels": {
+      "description": "An angels folder of a runtime (crate::mksimdevice::angels_dir) and the device it was made for",
       "properties": {
         "owner": {
           "description": "the device folder its plists log to (None: no plist says)",
@@ -21,7 +22,7 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "An angels folder of a runtime (crate::mksimdevice::angels_dir) and the device it was made for\n`x86sim device prune --json`: the LaunchAngels folders of deleted devices",
+  "description": "`x86sim device prune --json`: the LaunchAngels folders of deleted devices",
   "properties": {
     "dry_run": {
       "description": "--dry-run: listed, nothing removed",

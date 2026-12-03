@@ -35,6 +35,7 @@ impl<const N: u32> schemars::JsonSchema for Schema<N> {
 }
 
 
+/// GET /api/me: who the caller is (owner or a link) and what it may do
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
@@ -195,6 +196,7 @@ pub struct AotBrief {
     pub progress: Option<Value>,
 }
 
+/// GET /api/hub/state: the hub's state for the page: running devices, messages, the AOT build, updates, setup
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]

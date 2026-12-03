@@ -45,7 +45,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 let period = a["period_us"].as_u64().unwrap_or(1000).clamp(100, 1_000_000) as u32;
                 let max = a["max_secs"].as_u64().unwrap_or(600).clamp(1, 3600) as u32;
                 let s = profile::start(&t, period, max)?;
-                let v = json!({"app": app, "pid": t.gpid, "period_us": period, "max_secs": max, "raw": s.raw});
+                let v = json!({"app": app, "pid": t.gpid, "period_us": period, "max_ms": u64::from(max) * 1000, "raw": s.raw});
                 map.insert(inst.id.clone(), (s, inst.runtime_root.clone()));
                 Ok((format!("profiling {app} (pid {}) on {}; profile_stop to finish", t.gpid, inst.name), Some(v)))
             }
@@ -56,10 +56,10 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 let top = a["top"].as_u64().unwrap_or(25) as usize;
                 let out = a["out"].as_str().filter(|s| !s.is_empty()).map(std::path::PathBuf::from);
                 let raw = profile::stop(&s)?;
-                let secs = s.started.elapsed().as_secs_f64();
+                let ms = s.started.elapsed().as_millis() as u64;
                 let (path, summary, p) = profile::report(&raw, Some(&rt), fmt, out.as_deref(), top)?;
                 let n: usize = p.threads.iter().map(|t| t.samples.len()).sum();
-                let v = json!({"file": path, "raw": raw, "samples": n, "secs": secs, "complete": p.complete});
+                let v = json!({"file": path, "raw": raw, "samples": n, "duration_ms": ms, "complete": p.complete});
                 Ok((format!("{summary}\nprofile: {}\n", path.display()), Some(v)))
             }
             _ => anyhow::bail!("unknown tool {name}"),

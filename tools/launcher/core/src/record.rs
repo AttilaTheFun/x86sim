@@ -42,7 +42,8 @@ fn load(inst: &Instance) -> Option<Rec> {
     serde_json::from_slice(&std::fs::read(state_file(inst)).ok()?).ok()
 }
 
-/// A recording's state (`x86sim record`, MCP sim_record_video action=start|stop|status)
+/// A recording's state (`x86sim record`, MCP sim_record_video action=start|stop|status); MCP sim_record_video secs=N: the
+/// finished file (stopped)
 #[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Recording {
     pub schema: Schema<1>,

@@ -169,7 +169,6 @@ pub fn delete(inst: &Instance, stop: bool, privileged: bool) -> Result<Deleted> 
     Ok(Deleted { phone: inst.name.clone(), stopped, removed, freed_bytes: freed, left, ..Default::default() })
 }
 
-/// An angels folder of a runtime (crate::mksimdevice::angels_dir) and the device it was made for
 /// `x86sim device prune --json`: the LaunchAngels folders of deleted devices
 #[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Pruned {
@@ -179,6 +178,7 @@ pub struct Pruned {
     pub removed: Vec<Angels>,
 }
 
+/// An angels folder of a runtime (crate::mksimdevice::angels_dir) and the device it was made for
 #[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Angels {
     pub path: PathBuf,
