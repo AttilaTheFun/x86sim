@@ -1,0 +1,41 @@
+Send touches/keys/buttons to the simulator (host/indigohid, backboardd's virtual HID services).
+cli/libexec/simtouch.py tap <x> <y>                    device pixels (size from the frame ring / device env)
+cli/libexec/simtouch.py swipe <x1> <y1> <x2> <y2> [ms] [hold_ms]   a swipe that starts at a screen edge is an edge
+                                                  touch, as in Apple's Simulator (bottom: home indicator; top
+                                                  left/right: Notification/Control Center); hold_ms: stay at
+                                                  (x2,y2) before lifting (swipe up + hold = app switcher)
+cli/libexec/simtouch.py edgeswipe <edge|none> <x1> <y1> <x2> <y2> [ms] [hold_ms]   the edge given explicitly
+cli/libexec/simtouch.py home | lock                    press + release
+cli/libexec/simtouch.py pinch <cx> <cy> <r1> <r2> [ms]   two fingers on a horizontal line through (cx,cy), their
+                                                  distance from it going from r1 to r2 (r2 > r1 = zoom in)
+cli/libexec/simtouch.py pan2 <x1> <y1> <x2> <y2> [ms]   two fingers 200 px apart, moved together from (x1,y1) to (x2,y2)
+cli/libexec/simtouch.py key <usage> | text <ascii>
+cli/libexec/simtouch.py crown <delta> [steps]          Apple Watch: turn the Digital Crown (<delta> per step, positive =
+                                                  down / towards the bottom; default 8 steps of 30 ms)
+cli/libexec/simtouch.py button <name> [hold_ms]        press a hardware button as Apple's simulator does: home lock side
+                                                  volup voldown siri action wallet playpause tv select menu back
+                                                  mute (per platform, docs/protocols/SIMHID.md; hold default 100 ms)
+cli/libexec/simtouch.py shake                          Device > Shake (UIKit's motion event)
+cli/libexec/simtouch.py rotate left|right              Rotate Left / Right (iPhone, iPad)
+cli/libexec/simtouch.py orientation [name]             set (portrait portraitUpsideDown landscapeLeft landscapeRight
+                                                  faceUp faceDown) and/or print the device orientation
+cli/libexec/simtouch.py biometric enroll|unenroll|match|nomatch [face|touch|optic]
+                                                  Face ID / Touch ID / Optic ID: enrolled, a matching or
+                                                  non-matching face / finger
+cli/libexec/simtouch.py gamepad press <b> | <b> down|up | stick left|right <x> <y>
+                                                  the simulated game controller (b: up down left right a b x y l1
+                                                  r1 l2 r2; sticks -1..1)
+cli/libexec/simtouch.py pointer move <dx> <dy> | at <nx> <ny> | click | button down|up | scroll <dx> <dy> | remove
+                                                  an iPad's mouse (pointer capture; points), a Vision Pro's pointer
+cli/libexec/simtouch.py trackpad on|off                an iPad's trackpad device (Apple's Simulate Trackpad)
+cli/libexec/simtouch.py appswitcher | standby show|hide   iPhone / iPad: App Switcher (home pressed twice); StandBy
+                                                  (shown when the phone is locked and in landscape)
+cli/libexec/simtouch.py gesture doubletap|wristflick   Apple Watch hand gestures
+cli/libexec/simtouch.py memwarn                        Simulate Memory Warning (every process's memory-pressure event)
+cli/libexec/simtouch.py raw "<line>" ...               protocol lines (see docs/protocols/SIMHID.md)
+cli/libexec/simtouch.py app <bundle id>                open an app (also ones the home screen doesn't show); as openurl
+cli/libexec/simtouch.py dismiss [rounds]               answer permission prompts on screen (location: "Allow While Using
+                                                  App", notifications/others: "Allow"), found by OCR (tesseract)
+cli/libexec/simtouch.py openurl <url>                  open a URL (as `simctl openurl`); needs the boot's openurl job:
+                                                  com.x86sim.openurl (the phone's boot starts it; log:
+                                                  var/device/data/var/log/x86sim-openurl.log)

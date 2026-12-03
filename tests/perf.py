@@ -16,7 +16,29 @@ import os, struct, subprocess, sys, time
 L = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cli", "libexec")
 sys.path.insert(0, L)
 import fbring  # noqa: E402
-import simtouch  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(L), "lib"))
+import x86config  # noqa: E402
+
+
+class Touches:
+    """A finger on simhid's socket, in device pixels: the protocol lines x86sim-ctl simtouch sends, written here so
+    each move's send time is known (the latency is measured from it)."""
+
+    def __init__(self):
+        import socket
+        sock = os.environ.get("SIMHID_SOCKET", os.path.join(x86config.data(), "simhid.sock"))
+        self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.s.connect(os.path.realpath(sock))   # a long device path is a symlink to a short socket
+        self.w, self.h = 1206, 2622
+        r = fbring.Ring()
+        if r._open() and r.mm and r.mm[:4] == b"SFBR":
+            w, h = struct.unpack_from("<II", r.mm, 16)
+            if w > 0 and h > 0:
+                self.w, self.h = w, h
+
+    def touch(self, phase, x, y):
+        self.s.sendall(("touch %s %.5f %.5f\n" % (phase, x / self.w, y / self.h)).encode())
 
 HZ = os.sysconf("SC_CLK_TCK")
 MONO_OFF = time.time_ns() - time.monotonic_ns()
@@ -234,7 +256,7 @@ def idle(secs=10):
 
 
 def scroll(secs=8):
-    s = simtouch.connect()
+    s = Touches()
     f = Frames()
     lat = []
     gestures = []
@@ -246,7 +268,7 @@ def scroll(secs=8):
             y0, y1 = (1900, 700) if up else (700, 1900)
             x = 590
             gestures.append([time.time_ns(), None])
-            simtouch.touch(s, "down", x, y0)
+            s.touch("down", x, y0)
             f.run(0.03)
             steps = 20
             sent = []
@@ -254,10 +276,10 @@ def scroll(secs=8):
             for i in range(1, steps + 1):
                 y = y0 + (y1 - y0) * i / steps
                 tw = time.time_ns()
-                simtouch.touch(s, "move", x, y)
+                s.touch("move", x, y)
                 sent.append(tw)
                 f.run(0.008)
-            simtouch.touch(s, "up", x, y1)
+            s.touch("up", x, y1)
             gestures[-1][1] = time.time_ns()
             f.run(float(os.environ.get("PERF_PAUSE", "0.9")))   # PERF_PAUSE=2: each fling ends before the next drag
             # latency: first frame published after the first move
