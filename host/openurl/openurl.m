@@ -331,13 +331,13 @@ static long linux_syscall3(long n, long a, long b, long c) {
 
 static volatile BOOL wake;
 
-// x86Sim (RAM 2): what is on screen, for cli/libexec/jetsam.py. RunningBoard never backgrounds or suspends an app
+// x86Sim (RAM 2): what is on screen, for x86sim-ctl jetsam. RunningBoard never backgrounds or suspends an app
 // that keeps a background mode (Maps: its darwin role stays UI_FOCAL at the home screen), so the Linux side can't tell
 // it left the screen; FrontBoard can. A request is <data>/tmp/x86sim-frontmost.req (its own file, so it never races
 // the openurl trigger), optionally with Darling pids, one per line; the answer <data>/tmp/x86sim-frontmost (written
 // .new, then renamed):
 //   line 1        SBSCopyFrontmostApplicationDisplayIdentifier (empty: nil, "?": not found). It answers nil for every
-//                 app here (also with Maps on screen), so jetsam.py no longer uses it; kept for diagnosis.
+//                 app here (also with Maps on screen), so jetsam no longer uses it; kept for diagnosis.
 //   (An FBSDisplayLayoutMonitor was tried too: it delivered one nil layout and nothing after it; not kept.)
 //   pid <pid> <visible> <task state>   per requested pid: RunningBoard's state (RBSProcessHandle currentState):
 //                 visible = 1 with the com.apple.frontboard.visibility endowment (FrontBoard shows the process),

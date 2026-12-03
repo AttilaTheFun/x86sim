@@ -327,7 +327,7 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     r
 }
 
-/// Issue #60: cli/libexec/jetsam.py spares the app that was in front when the device was last used: host/indigohid marks
+/// Issue #60: jetsam (x86sim-ctl jetsam) spares the app that was in front when the device was last used: host/indigohid marks
 /// it (<device>/data/tmp/x86sim-input's mtime) for touches, keys and buttons. These tools drive the app in front
 /// without simhid (in-app accessibility actions, simctl launches / URLs, page scripts, LLDB), so they mark it too.
 fn note_use(name: &str, a: &Value) {

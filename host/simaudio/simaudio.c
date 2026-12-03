@@ -6,7 +6,7 @@
 // CoreAudio). Linux has no coreaudiod and its MIG protocol is private, so this library stands in for the host HAL
 // inside each process instead: it interposes CoreAudio's public HAL API (AudioObject*, AudioDevice*, the only
 // entry points AudioToolbox/AVFAudio use) and presents one output and one input device. Their IO
-// thread runs the clients' IOProcs on a clock and moves PCM over a Unix socket to cli/libexec/simaudio.py on Linux,
+// thread runs the clients' IOProcs on a clock and moves PCM over a Unix socket to x86sim-ctl simaudio on Linux,
 // which plays it on PipeWire/PulseAudio (pw-cat) and records the microphone from there.
 // It is the whole HAL of the process: nothing falls through to CoreAudio's own HAL client (HALC), which has no server
 // here and answered every call with "[AMCP] HALC_ProxyObjectMap::_CreateSystemObject: there is no system object" (once a

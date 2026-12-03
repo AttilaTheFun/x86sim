@@ -109,7 +109,7 @@ fseventsd)
 		-O1 -g -Wall -o fseventsd fseventsd.c" ;;
 mmhost)
 	# the FoundationModels host-service stand-in (job com.x86sim.mmhost, com.apple.modelmanager.simulator, only with
-	# X86SIM_FM_RELAY; relays to a Mac through linux/fmrelay/fmrelay.py)
+	# X86SIM_FM_RELAY; relays to a Mac through x86sim-ctl fmrelay)
 	tar cf - -C "$X/host/mmhost" mmhost.c xpcwire.h | build_exe a64mmh "$X/host/mmhost/arm64$SUF/mmhost" "$CC \
 		-O1 -g -Wall -o mmhost mmhost.c" ;;
 indigohid)

@@ -42,9 +42,9 @@ EAGER = {"com.apple.SpringBoard", "com.apple.backboardd", "com.apple.runningboar
          "com.apple.sharingd"}
 PREFIX = x86config.get("X86SIM_PREFIX")
 MTLVK_SOCKET = os.environ.get("X86SIM_MTLVK_SOCKET") or os.path.join(x86config.get("X86SIM_STATE"), "mtlvk.sock")
-# x86Sim: the host side of the simulator's audio (cli/libexec/simaudio.py, started by cli/libexec/arm64/boot-a64.sh)
+# x86Sim: the host side of the simulator's audio (x86sim-ctl simaudio, started by cli/libexec/arm64/boot-a64.sh)
 AUDIO_SOCKET = os.environ.get("X86SIM_AUDIO_SOCKET") or os.path.join(x86config.get("X86SIM_STATE"), "simaudio.sock")
-# The devices' PCM goes to simaudio.py, which boot-a64.sh always starts: PipeWire with X86SIM_AUDIO=1, a browser
+# The devices' PCM goes to simaudio, which boot-a64.sh always starts: PipeWire with X86SIM_AUDIO=1, a browser
 # through x86sim serve's tap either way. X86SIM_AUDIO_SOCKET=none: no socket (the devices are still there, silent: the
 # output's IO thread runs on its clock and drops the PCM, the input reads silence), as a Mac's simulator always has an
 # output device: with none, AVPlayer refused every item with an audio track (HLS from Apple's samples or YouTube:
