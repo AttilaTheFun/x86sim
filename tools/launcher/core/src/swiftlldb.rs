@@ -117,22 +117,30 @@ fn liblldb(usr: &Path) -> Option<PathBuf> {
 fn elf_needed(path: &Path) -> Option<Vec<String>> {
     let f = std::fs::File::open(path).ok()?;
     let b = unsafe { memmap2::Mmap::map(&f) }.ok()?;
-    let (u16_, u32_, u64_) = (|o: usize| u16::from_le_bytes(b[o..o + 2].try_into().unwrap()), |o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap()), |o: usize| u64::from_le_bytes(b[o..o + 8].try_into().unwrap()));
+    let int = |o: usize, n: usize| -> Option<usize> { Some(b.get(o..o + n)?.iter().rev().fold(0, |v, x| v << 8 | *x as usize)) };
     if b.len() < 64 || &b[..4] != b"\x7fELF" || b[4] != 2 || b[5] != 1 {
         return None;
     }
-    let (shoff, shentsize, shnum) = (u64_(0x28) as usize, u16_(0x3a) as usize, u16_(0x3c) as usize);
-    // a section header: (type, link, offset, size)
-    let sec = |i: usize| -> Option<(u32, usize, usize, usize)> {
+    let (shoff, shentsize, shnum) = (int(0x28, 8)?, int(0x3a, 2)?, int(0x3c, 2)?);
+    // a section header's (type, link, offset, size)
+    let sec = |i: usize| -> Option<(usize, usize, usize, usize)> {
         let o = shoff + i * shentsize;
-        (o + 64 <= b.len()).then(|| (u32_(o + 4), u32_(o + 40) as usize, u64_(o + 24) as usize, u64_(o + 32) as usize))
+        Some((int(o + 4, 4)?, int(o + 40, 4)?, int(o + 24, 8)?, int(o + 32, 8)?))
     };
     let (_, link, off, size) = (0..shnum).filter_map(sec).find(|s| s.0 == 6)?;
     let (_, _, stroff, strsize) = sec(link)?;
     let strs = b.get(stroff..stroff + strsize)?;
-    let dyn_ = b.get(off..off + size)?;
-    let name = |v: usize| strs.get(v..).map(|t| String::from_utf8_lossy(&t[..t.iter().position(|c| *c == 0).unwrap_or(t.len())]).into_owned());
-    Some(dyn_.chunks_exact(16).map(|e| (i64::from_le_bytes(e[..8].try_into().unwrap()), u64::from_le_bytes(e[8..].try_into().unwrap()))).take_while(|e| e.0 != 0).filter(|e| e.0 == 1).filter_map(|e| name(e.1 as usize)).collect())
+    let name = |v: usize| strs.get(v..).and_then(|t| t.split(|c| *c == 0).next()).map(|n| String::from_utf8_lossy(n).into_owned());
+    let mut out = vec![];
+    // (d_tag, d_val) pairs up to DT_NULL; DT_NEEDED = 1
+    for e in (off..off + size).step_by(16) {
+        match int(e, 8)? {
+            0 => break,
+            1 => out.extend(name(int(e + 8, 8)?)),
+            _ => {}
+        }
+    }
+    Some(out)
 }
 
 /// The libpython3.X a library links
