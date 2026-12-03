@@ -184,12 +184,9 @@ impl Devices for Named {
     }
 
     fn replace(&mut self, dev: &Path) -> Option<PathBuf> {
-        let x = crate::aot::repo_root().join("cli/x86sim");
-        let _ = crate::devlife::output_within(std::process::Command::new(&x).arg("stop").arg(dev), Duration::from_secs(120));
-        let o = crate::devlife::output_within(std::process::Command::new(&x).arg("start").arg(dev).args(["--wait", "600"]), Duration::from_secs(900));
-        if !o.as_ref().is_some_and(|o| o.status.success()) {
-            let e = o.map(|o| String::from_utf8_lossy(if o.stderr.is_empty() { &o.stdout } else { &o.stderr }).trim().to_string()).unwrap_or_default();
-            println!("x86sim start {}: {}", name_of(dev), &e[e.len().saturating_sub(300)..]);
+        let _ = crate::sim::stop(dev);
+        if let Err(e) = crate::sim::start_wait(dev, 600) {
+            println!("x86sim start {}: {e:#}", name_of(dev));
             return None;
         }
         // its home screen within 300 s of the start, then a few seconds more for the services it starts

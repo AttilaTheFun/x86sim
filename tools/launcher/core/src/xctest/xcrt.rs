@@ -397,18 +397,11 @@ pub fn running_device() -> Option<(PathBuf, String)> {
         .ok()
         .filter(|v| !v.is_empty())
         .or_else(|| std::env::var("X86SIM_PHONE_GIVEN").ok().filter(|v| !v.is_empty()).and_then(|_| std::env::var("X86SIM_DEVICE").ok()));
-    for i in crate::instance::list() {
-        if let Some(w) = &want {
-            let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.into());
-            if ![&i.name, &i.id, &i.dir.display().to_string()].contains(&w) && real(Path::new(w)) != real(&i.dir) {
-                continue;
-            }
-        } else if !crate::devlife::running(&i.dir) {
-            continue;
-        }
-        return Some((i.dir.clone(), super::device_platform(&i.dir).0));
-    }
-    None
+    let i = match want {
+        Some(w) => crate::instance::pick(&w)?,
+        None => crate::instance::list().into_iter().find(|i| crate::devlife::running(&i.dir))?,
+    };
+    Some((i.dir.clone(), super::device_platform(&i.dir).0))
 }
 
 /// `x86sim xcresulttool ARGS` (as xcrun xcresulttool), `setup --xip Xcode.xip`, `check [--json]`, and `_batch` for

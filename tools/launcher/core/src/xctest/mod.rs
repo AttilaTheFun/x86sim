@@ -80,10 +80,9 @@ pub fn device_platform(dev: &Path) -> (String, String) {
     (if PLATFORMS.iter().any(|x| x.id == p) { p } else { "ios" }.to_string(), rt)
 }
 
-/// A device by name (var/device-a64-<name>), folder or path
+/// A device named on the command line (instance::pick: name, folder, path or UDID), its real folder
 pub fn device_path(name: &str) -> Option<PathBuf> {
-    let var = crate::aot::repo_root().join("var");
-    [PathBuf::from(name), var.join(name), var.join(format!("device-a64-{name}"))].into_iter().find(|c| c.join("runtime").exists()).map(|c| crate::devlife::realpath(&c))
+    crate::instance::pick(name).map(|i| crate::devlife::realpath(&i.dir))
 }
 
 /// A device's name (its `name` file, else its folder's)
