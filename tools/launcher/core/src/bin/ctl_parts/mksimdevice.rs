@@ -1,19 +1,20 @@
-//! x86sim-ctl mksimdevice DEVICE [JOB...]: makes or refreshes DEVICE for launchd_sim (core mksimdevice.rs; boot-a64.sh
-//! runs it at every boot). JOB: a runtime job's label, or label=program[|arg|...|mach:<service>|env:K=V|load].
-//! Prints "DEVICE UDID".
-pub fn main(a: Vec<String>) -> i32 {
-    let Some((dev, jobs)) = a.split_first() else {
-        eprintln!("usage: x86sim-ctl mksimdevice DEVICE [JOB...]");
-        return 2;
-    };
-    match x86sim_core::mksimdevice::make(std::path::Path::new(dev), jobs, &x86sim_core::mksimdevice::Env::process()) {
-        Ok(udid) => {
-            println!("{} {udid}", x86sim_core::devlife::realpath(std::path::Path::new(dev)).display());
-            0
-        }
-        Err(e) => {
-            eprintln!("mksimdevice: {e:#}");
-            1
-        }
-    }
+//! x86sim-ctl mksimdevice: makes or refreshes a device for launchd_sim (core mksimdevice.rs; boot-a64.sh runs it at
+//! every boot). Prints "DEVICE UDID".
+use anyhow::Result;
+use clap::Parser;
+use std::path::PathBuf;
+use x86sim_core::mksimdevice::{make, Env};
+
+#[derive(Parser)]
+struct Args {
+    device: PathBuf,
+    /// a runtime job's label, or label=program[|arg|...|mach:<service>|env:K=V|load]
+    jobs: Vec<String>,
+}
+
+pub fn main(a: Vec<String>) -> Result<i32> {
+    let a: Args = super::parse("x86sim-ctl mksimdevice", a);
+    let udid = make(&a.device, &a.jobs, &Env::process())?;
+    println!("{} {udid}", x86sim_core::devlife::realpath(&a.device).display());
+    Ok(0)
 }

@@ -34,6 +34,7 @@ pub mod devrust;
 pub mod devxcode;
 pub mod discover;
 pub mod dyldcache;
+pub mod exit;
 pub mod features;
 pub mod framecheck;
 pub mod gpu;

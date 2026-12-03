@@ -25,10 +25,10 @@ fn main() {
         "saved" => ctl_parts::saved::main(a),
         "pairs" => ctl_parts::pairs::main(a),
         "simenv" => ctl_parts::simenv::main(a),
-        "mksimdevice" => ctl_parts::mksimdevice::main(a),
-        "device" => ctl_parts::device::main(a),
-        "applesim" => ctl_parts::applesim::main(a),
-        "runtime" => ctl_parts::runtime::main(a),
+        "mksimdevice" => ctl_parts::run(ctl_parts::mksimdevice::main(a)),
+        "device" => ctl_parts::run(ctl_parts::device::main(a)),
+        "applesim" => ctl_parts::run(ctl_parts::applesim::main(a)),
+        "runtime" => ctl_parts::run(ctl_parts::runtime::main(a)),
         _ => {
             eprintln!("x86sim-ctl: unknown tool {tool:?}");
             2

@@ -1,94 +1,75 @@
 //! x86sim-ctl device: arm64 devices of the phone models (core devices.rs; `x86sim device`)
-//!   models                                  the models (cli/lib/devicetypes-a64.json)
-//!   list                                    var/device-a64* with model, screen and OS
-//!   runtimes                                the runtimes in runtimes/
-//!   create --model MODEL [--ios|--os V] [NAME]
-//!                                           a new var/device-a64-<name>; prints its dir (the base phone's copy report
-//!                                           goes to stderr)
-//!   check DEVICE                            exit 1 with the reason when DEVICE's runtime refuses its model
-//!   repath DEVICE [BASE] [--force]          DEVICE's data copied from BASE (default var/device-a64): its paths
-//!                                           rewritten to DEVICE's; exit 1 when files still have BASE's
-use std::path::Path;
+use anyhow::Result;
+use clap::Parser;
+use std::path::PathBuf;
 use x86sim_core::{devices, sim};
 
-const USAGE: &str = "usage: x86sim device models | list | runtimes | create --model MODEL [--ios VERSION] [NAME] | check DEVICE | repath DEVICE [BASE] [--force]";
-
-fn fail(e: impl std::fmt::Display) -> i32 {
-    eprintln!("x86sim device: {e}");
-    1
+#[derive(Parser)]
+enum Cmd {
+    /// The models (cli/lib/devicetypes-a64.json)
+    Models,
+    /// var/device-a64* with model, screen and OS
+    List,
+    /// The runtimes in runtimes/
+    Runtimes,
+    /// A new var/device-a64-<name>; prints its dir (the base phone's copy report goes to stderr)
+    Create {
+        #[arg(long)]
+        model: String,
+        /// the runtime: version, build or runtimes/ dir
+        #[arg(long, alias = "os")]
+        ios: Option<String>,
+        name: Option<String>,
+    },
+    /// Exit 1 with the reason when DEVICE's runtime refuses its model
+    Check { device: PathBuf },
+    /// DEVICE's data copied from BASE (default var/device-a64): its paths rewritten to DEVICE's; exit 1 when files
+    /// still have BASE's
+    Repath {
+        device: PathBuf,
+        base: Option<PathBuf>,
+        /// even when DEVICE looks booted
+        #[arg(long)]
+        force: bool,
+    },
 }
 
-pub fn main(a: Vec<String>) -> i32 {
-    let a: Vec<&str> = a.iter().map(String::as_str).collect();
-    match a.as_slice() {
-        ["models"] => match devices::models() {
-            Ok(ms) => {
-                for m in ms {
-                    let scale = m.scale.parse::<f64>().unwrap_or(0.0);
-                    let plat = if m.platform == "ios" { String::new() } else { format!("  {}", sim::platform_name(&m.platform)) };
-                    println!("{:34} {:12} {}x{} @{scale}x{plat}", m.name, m.model, m.w, m.h);
-                }
-                0
+pub fn main(a: Vec<String>) -> Result<i32> {
+    let a = if a.is_empty() { vec!["list".into()] } else { a };
+    match super::parse("x86sim device", a) {
+        Cmd::Models => {
+            for m in devices::models()? {
+                let scale = m.scale.parse::<f64>().unwrap_or(0.0);
+                let plat = if m.platform == "ios" { String::new() } else { format!("  {}", sim::platform_name(&m.platform)) };
+                println!("{:34} {:12} {}x{} @{scale}x{plat}", m.name, m.model, m.w, m.h);
             }
-            Err(e) => fail(e),
-        },
-        [] | ["list"] => {
+        }
+        Cmd::List => {
             for [d, model, screen, plat, ver, name] in devices::list() {
                 println!("{d:24} {model:24} {screen}  {plat:7} {ver:5} {name}");
             }
-            0
         }
-        ["runtimes"] => {
+        Cmd::Runtimes => {
             for p in sim::PLATFORMS {
                 for r in devices::runtimes(p) {
                     println!("{:8} {:6} {:10} {}", sim::platform_name(p), r.version, r.build, r.dir);
                 }
             }
-            0
         }
-        ["create", rest @ ..] => {
-            let (mut model, mut os, mut name) = (None, None, None);
-            let mut it = rest.iter();
-            while let Some(x) = it.next() {
-                match *x {
-                    "--model" => model = it.next().copied(),
-                    "--ios" | "--os" => os = it.next().copied(),
-                    _ => match x.split_once('=') {
-                        Some(("--model", v)) => model = Some(v),
-                        Some(("--ios" | "--os", v)) => os = Some(v),
-                        _ => name = Some(*x),
-                    },
-                }
-            }
-            let Some(model) = model else { return fail("create: --model MODEL is required (x86sim device models)") };
-            match devices::create(model, os, name, &mut std::io::stderr()) {
-                Ok(dev) => {
-                    println!("{}", dev.display());
-                    0
-                }
-                Err(e) => fail(format!("create: {e:#}")),
+        Cmd::Create { model, ios, name } => {
+            let dev = devices::create(&model, ios.as_deref(), name.as_deref(), &mut std::io::stderr()).map_err(|e| e.context("device create"))?;
+            println!("{}", dev.display());
+        }
+        Cmd::Check { device } => {
+            if let Some(why) = sim::device_unavailable(&device) {
+                anyhow::bail!("{} is unavailable: {why}", device.file_name().unwrap_or_default().to_string_lossy());
             }
         }
-        ["check", dev] => match sim::device_unavailable(Path::new(dev)) {
-            Some(why) => {
-                eprintln!("{} is unavailable: {why}", Path::new(dev).file_name().unwrap_or_default().to_string_lossy());
-                1
-            }
-            None => 0,
-        },
-        ["repath", rest @ ..] => {
-            let force = rest.contains(&"--force");
-            let args: Vec<&&str> = rest.iter().filter(|x| **x != "--force").collect();
-            let Some(dev) = args.first() else { return fail(USAGE) };
-            let base = args.get(1).map(|b| Path::new(**b).to_path_buf()).unwrap_or_else(|| x86sim_core::aot::repo_root().join("var/device-a64"));
-            match x86sim_core::repath::repath(Path::new(dev), &base, force, &mut std::io::stdout()) {
-                Ok(bad) => i32::from(!bad.is_empty()),
-                Err(e) => fail(format!("repath: {e:#}")),
-            }
-        }
-        _ => {
-            eprintln!("{USAGE}");
-            1
+        Cmd::Repath { device, base, force } => {
+            let base = base.unwrap_or_else(|| x86sim_core::aot::repo_root().join("var/device-a64"));
+            let still = x86sim_core::repath::repath(&device, &base, force, &mut std::io::stdout())?;
+            return Ok(i32::from(!still.is_empty()));
         }
     }
+    Ok(0)
 }
