@@ -247,6 +247,38 @@ impl Snapshot {
         format!("{:016x}", h)
     }
 
+    /// The JSON for agents that pay per byte: the most common `app`, `pid` and `window` move to the top level and only
+    /// elements with another one keep theirs, and each element loses `oid` and `layer`. `compact: true` marks it;
+    /// `schema` and `rev` are unchanged.
+    pub fn compact(&self) -> Result<Value> {
+        let mut v = serde_json::to_value(self)?;
+        let els = v["elements"].as_array_mut().map(std::mem::take).unwrap_or_default();
+        let mut els: Vec<serde_json::Map<String, Value>> = els.into_iter().filter_map(|e| match e {
+            Value::Object(m) => Some(m),
+            _ => None,
+        }).collect();
+        for k in ["app", "pid", "window"] {
+            let mut n: Vec<(Value, usize)> = vec![];
+            for x in els.iter().filter_map(|e| e.get(k)) {
+                match n.iter_mut().find(|(y, _)| y == x) {
+                    Some((_, c)) => *c += 1,
+                    None => n.push((x.clone(), 1)),
+                }
+            }
+            if let Some((x, _)) = n.into_iter().max_by_key(|(_, c)| *c) {
+                els.iter_mut().filter(|e| e.get(k) == Some(&x)).for_each(|e| drop(e.remove(k)));
+                v[k] = x;
+            }
+        }
+        els.iter_mut().for_each(|e| {
+            e.remove("oid");
+            e.remove("layer");
+        });
+        v["elements"] = Value::Array(els.into_iter().map(Value::Object).collect());
+        v["compact"] = Value::Bool(true);
+        Ok(v)
+    }
+
     /// Fill `schema` and `rev` once the snapshot is final.
     fn finish(&mut self) {
         self.schema = Self::SCHEMA;
@@ -2571,6 +2603,24 @@ mod tests {
         let v = serde_json::to_value(&s).unwrap();
         assert_eq!(v["schema"], 1);
         assert_eq!(v["rev"], sig);
+    }
+
+    #[test]
+    fn compact_hoists_shared_fields() {
+        let mut clock = el("e9", 9, "9", "text", "9:41", 5.0);
+        clock.app = "b".into();
+        let one = Snapshot { elements: vec![el("e1", 1, "1", "button", "Go", 100.0), el("e2", 1, "2", "text", "Hi", 150.0)], ..Default::default() };
+        let v = one.compact().unwrap();
+        assert_eq!((v["compact"].clone(), v["app"].clone(), v["pid"].clone()), (json!(true), json!("a"), json!(1)));
+        let e = &v["elements"][0];
+        assert!(e.get("app").is_none() && e.get("pid").is_none() && e.get("oid").is_none() && e.get("layer").is_none());
+        assert_eq!(e["label"], "Go");
+        // two apps: the more common one goes to the top, the other stays on its element
+        let two = Snapshot { elements: vec![el("e1", 1, "1", "button", "Go", 100.0), el("e2", 1, "2", "text", "Hi", 150.0), clock], ..Default::default() };
+        let v = two.compact().unwrap();
+        assert_eq!(v["app"], "a");
+        assert!(v["elements"][0].get("app").is_none());
+        assert_eq!(v["elements"][2]["app"], "b");
     }
 
     #[test]
