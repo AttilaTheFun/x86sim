@@ -372,6 +372,12 @@ ax() {
 	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
 	exec "$b" "$@"
 }
+# the device-driving tools ported from cli/libexec's Python (tools/launcher x86sim-ctl <tool>)
+ctl() {
+	local b=$X/tools/launcher/target/release/x86sim-ctl
+	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
+	exec "$b" "$@"
+}
 num() { case $1 in ''|*[!0-9.-]*) return 1 ;; esac; }
 case $c in
 	help|-h|--help) usage ;;
@@ -507,9 +513,9 @@ case $c in
 		exec python3 "$L/simctl.py" "$c" "$@" ;;
 	limits)
 		case ${1:-} in
-		set|device|check|gate|release) exec python3 -I "$L/limits.py" "$@" ;;
-		status|'') [ $# -gt 0 ] && shift; exec python3 -I "$L/limits.py" status "$@" ;;
-		*) exec python3 -I "$L/limits.py" status "$@" ;;
+		set|device|check|gate|release) ctl limits "$@" ;;
+		status|'') [ $# -gt 0 ] && shift; ctl limits status "$@" ;;
+		*) ctl limits status "$@" ;;
 		esac ;;
 	start|stop)
 		# boot / stop a device by name (x86sim-aot sim; the host limits apply to start: core limits.rs)

@@ -18,10 +18,10 @@ dev() { mkdir -p "$W/var/device-a64-$1"; echo ios-27.2-24B8117-arm64 > "$W/var/d
 A=$(dev a); B=$(dev b)
 
 # 1. the slot after the running devices is taken by a's claim (held by a sleep): b is refused by boot-a64.sh itself
-n=$(python3 -I "$X/cli/libexec/limits.py" status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["usage"]["devices"])')
+n=$("$X/tools/launcher/target/release/x86sim-ctl" limits status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["usage"]["devices"])')
 export X86SIM_MAX_DEVICES=$((n + 1))
 sleep 60 & H=$!
-python3 -I "$X/cli/libexec/limits.py" gate "$A" --owner $H || bad "claiming the last slot for a"
+"$X/tools/launcher/target/release/x86sim-ctl" limits gate "$A" --owner $H || bad "claiming the last slot for a"
 t0=$(date +%s%N)
 out=$(A64_GATE_ONLY=1 A64_DEVICE=$B A64_RUNTIME=/nonexistent A64_STATE=$W/run-b A64_DPREFIX=$W/prefix-b SECS=1 timeout 30 "$X/cli/libexec/arm64/boot-a64.sh" 2>&1); rc=$?
 dt=$(( ($(date +%s%N) - t0) / 1000000 ))
@@ -38,7 +38,7 @@ if [ $rc = 0 ] && grep -q "waiting to boot" <<<"$out"; then ok "X86SIM_LIMITS_WA
 if systemctl --user show-environment >/dev/null 2>&1; then
 	echo '{"cpu_quota": "300%", "mem_max": "3G"}' > "$A/launcher.json"
 	( unset X86SIM_MEM_MAX X86SIM_CPU_QUOTA
-	  eval "$(python3 -I "$X/cli/libexec/limits.py" device-env "$A")"
+	  eval "$("$X/tools/launcher/target/release/x86sim-ctl" limits device-env "$A")"
 	  export X86SIM_ROOT=$X; . "$X/cli/lib/config.sh"
 	  exec "$X/cli/libexec/limited.sh" sleep 5 ) &
 	P=$!; sleep 1.5
