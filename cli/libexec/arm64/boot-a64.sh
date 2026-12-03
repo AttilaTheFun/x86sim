@@ -22,8 +22,9 @@ export A64_DEVICE X86SIM_DEVICE=$A64_DEVICE
 # Limits: the device's own resource limits (its launcher.json: mem_max, cpu_quota, cpu_weight, io_max, io_iops) unless
 # the environment sets them; read before config.sh so they come before x86sim.env's / limits.env's host-wide values
 [ "${A64_STOP_ONLY:-0}" = 1 ] || eval "$("$X86SIM_ROOT/tools/launcher/target/release/x86sim-ctl" limits device-env "$A64_DEVICE" 2>/dev/null)"
-# erase / clone (devctl.py) hold <phone>/.lifecycle.lock while they work: no boot of a phone being erased. Checked after
-# this process exists with A64_DEVICE, as they look for it after taking the lock (whichever comes second sees the other).
+# erase / clone (x86sim-ctl devctl) hold <phone>/.lifecycle.lock while they work: no boot of a phone being erased.
+# Checked after this process exists with A64_DEVICE, as they look for it after taking the lock (whichever comes second
+# sees the other).
 if [ -d "$A64_DEVICE" ] && ! flock -n "$A64_DEVICE/.lifecycle.lock" true 2>/dev/null; then
 	echo "boot-a64: $A64_DEVICE is being erased or cloned" >&2; exit 1
 fi
@@ -248,7 +249,7 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # logd_helper") and stored entries came back without their messages ("<compose failure [shared UUID]>"). ~15 MB each.
 # appprotectiond (Speed 5): without it SpringBoard's ServerBackedClientPolicyStore retries com.apple.appprotectiond.read
 # ~5x/s for the whole boot (on-demand, EnablePressuredExit: idle cost only once looked up).
-# openurl: com.x86sim.openurl (arm64 build) so simtouch.py app/openurl works on the a64 device.
+# openurl: com.x86sim.openurl (arm64 build) so x86sim app / openurl (x86sim-ctl simtouch) works on the a64 device.
 # InputUI (Speed 12): the keyboard service (LaunchAngel, on demand: started at SpringBoard's first osservice request).
 # Without the job SpringBoard's bootstrap of osservice<com.apple.InputUI> fails ~60 times per boot and text fields get no
 # keyboard. assistantd (Apple's plist since Speed 26) serves dictation and settings: without them each failed dictation availability

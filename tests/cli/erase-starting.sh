@@ -1,6 +1,6 @@
 #!/bin/bash
 # x86Sim: erase / clone refuse a phone that is starting (boot-a64.sh up, no launchd_sim yet), and boot-a64.sh refuses a
-# phone being erased (devctl.py Lifecycle: <phone>/.lifecycle.lock). Uses a fake phone var/device-a64-r2s-erasetest
+# phone being erased (x86sim-ctl devctl Lifecycle: <phone>/.lifecycle.lock). Uses a fake phone var/device-a64-r2s-erasetest
 # (a dir with a runtime file and data/) and a fake boot process (sleep with A64_DEVICE set), both removed after.
 set -u
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}

@@ -294,9 +294,74 @@ impl Ring {
     }
 }
 
+/// The ring a tool reads when not given one (cli/libexec/fbring.py's RING): $SIMFB_RING_LINUX, which cli/lib/config.sh
+/// and `x86sim --phone` set to the device's ring, else the main phone's old fixed path
+pub fn default_path() -> PathBuf {
+    std::env::var_os("SIMFB_RING_LINUX").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/dev/shm/x86sim-a64-simfb.ring"))
+}
+
+/// fbring.py latest_frame: the ring's newest frame, else the old framebuffer.bgra dump ({w, h, stride, seq} u32 +
+/// BGRA rows, which simfb still writes every 2 s) if written in the last 10 s (an old dump is a dead sim's, or another
+/// device's); None if neither. A frame from the dump has t_ns 0.
+pub fn latest_frame(ring: &Path, dump: &Path) -> Option<Frame> {
+    if let Some(f) = Ring::new(ring).latest() {
+        return Some(f);
+    }
+    let age = std::fs::metadata(dump).ok()?.modified().ok()?.elapsed().unwrap_or_default();
+    if age > Duration::from_secs(10) {
+        return None;
+    }
+    parse_dump(&std::fs::read(dump).ok()?)
+}
+
+fn parse_dump(b: &[u8]) -> Option<Frame> {
+    if b.len() < 16 {
+        return None;
+    }
+    let (w, h, stride, seq) = (u32_at(b, 0), u32_at(b, 4), u32_at(b, 8), u32_at(b, 12));
+    let end = (16 + stride as usize * h as usize).min(b.len());
+    Some(Frame { w, h, stride, seq: seq as u64, t_ns: 0, bgra: b[16..end].to_vec() })
+}
+
 #[cfg(test)]
 mod tests {
     use super::Frame;
+
+    /// The header as fbring.py documents and reads it (struct offsets): a ring written here is read by both
+    #[test]
+    fn layout_matches_fbring_py() {
+        use super::Ring;
+        let t = std::env::temp_dir().join(format!("x86sim-ring-{}", std::process::id()));
+        let (w, h, stride, nslots) = (3u32, 2u32, 16u32, 2u32);
+        let slot = stride * h;
+        let mut b = vec![0u8; 4096 + (slot * nslots) as usize];
+        b[0..4].copy_from_slice(b"SFBR");
+        for (o, v) in [(4usize, 2u32), (8, nslots), (12, slot), (16, w), (20, h), (24, stride)] {
+            b[o..o + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        b[32..40].copy_from_slice(&7u64.to_le_bytes()); // seq
+        b[40..44].copy_from_slice(&1u32.to_le_bytes()); // latest slot
+        let o = 64 + 32; // slot 1's record
+        b[o..o + 8].copy_from_slice(&7u64.to_le_bytes());
+        b[o + 8..o + 16].copy_from_slice(&123u64.to_le_bytes());
+        for (k, v) in [(16usize, w), (20, h), (24, stride)] {
+            b[o + k..o + k + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        let px = 4096 + slot as usize;
+        b[px] = 0xab;
+        std::fs::write(&t, &b).unwrap();
+        let mut r = Ring::new(&t);
+        assert_eq!(r.size(), Some((3, 2)));
+        let f = r.latest().unwrap();
+        assert_eq!((f.w, f.h, f.stride, f.seq, f.t_ns, f.bgra.len(), f.bgra[0]), (3, 2, 16, 7, 123, 32, 0xab));
+        // a reader stamps want_ns (offset 48) about 3 s ahead
+        let want = u64::from_le_bytes(std::fs::read(&t).unwrap()[48..56].try_into().unwrap());
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() as u64;
+        assert!(want > now && want < now + 4_000_000_000);
+        std::fs::remove_file(&t).unwrap();
+        let d = super::parse_dump(&[2, 0, 0, 0, 1, 0, 0, 0, 8, 0, 0, 0, 5, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
+        assert_eq!((d.w, d.h, d.stride, d.seq, d.bgra.len()), (2, 1, 8, 5, 8));
+    }
 
     fn decode(png: &[u8]) -> (u32, u32, Vec<u8>) {
         let mut r = png::Decoder::new(std::io::Cursor::new(png)).read_info().unwrap();

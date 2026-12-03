@@ -164,55 +164,11 @@ pub fn ctl_bin() -> PathBuf {
 // ---------------------------------------------------------------------------------------------------------------------
 // host/openurl requests
 
-/// One request to host/openurl in the device whose data dir is `data`: `req` (with its "cmd") as a line
-/// "req <id> <json>" in <data>/tmp/x86sim-openurl, the answer the line "result <id> <json>" in its log. None: no
-/// answer within `timeout`.
+/// One request to host/openurl in the device whose data dir is `data` (`req` with its "cmd"): crate::openurl::request.
+/// None: no answer within `timeout`.
 pub fn helper(data: &Path, req: &Value, timeout: Duration) -> std::io::Result<Option<Value>> {
-    let q = data.join("tmp/x86sim-openurl");
-    let log = data.join("var/log/x86sim-openurl.log");
-    let rid = rand_hex(12);
-    let start = std::fs::metadata(&log).map(|m| m.len()).unwrap_or(0);
-    // the helper takes the file whole and removes it; wait while an earlier request is still queued. Two commands at
-    // once (pidof while another x86sim command runs) both saw no file and the second rename replaced the first request
-    // (lost: "no answer in 60 s"): a staging file of our own, and the wait + rename under a lock between our clients
-    let mut qs = q.clone().into_os_string();
-    qs.push(format!(".new.{}.{rid}", std::process::id()));
-    let staging = PathBuf::from(qs);
-    std::fs::write(&staging, format!("req {rid} {req}\n"))?;
-    let mut ls = q.clone().into_os_string();
-    ls.push(".lock");
-    let lock = std::fs::OpenOptions::new().create(true).append(true).open(PathBuf::from(ls))?;
-    use std::os::fd::AsRawFd;
-    unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) };
-    for _ in 0..100 {
-        if !q.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    let r = std::fs::rename(&staging, &q);
-    drop(lock);
-    r?;
-    let key = format!("result {rid} ");
-    let end = Instant::now() + timeout;
-    // most answers come within tens of ms: poll fast first, then back off to 0.2 s
-    let mut d = 0.01f64;
-    while Instant::now() < end {
-        std::thread::sleep(Duration::from_secs_f64(d));
-        d = (d * 1.5).min(0.2);
-        let Ok(mut f) = std::fs::File::open(&log) else { continue };
-        let _ = f.seek(SeekFrom::Start(start));
-        let mut b = vec![];
-        let _ = f.read_to_end(&mut b);
-        let s = String::from_utf8_lossy(&b);
-        if let Some(l) = s.split_inclusive('\n').find(|l| l.starts_with(&key)) {
-            // a line read while the helper was still writing it does not parse: read it again
-            if let Ok(v) = serde_json::from_str::<Value>(&l[key.len()..]) {
-                return Ok(Some(v));
-            }
-        }
-    }
-    Ok(None)
+    let cmd = req["cmd"].as_str().unwrap_or_default().to_string();
+    crate::openurl::request(data, &cmd, req, timeout)
 }
 
 /// Sends one request to the device's host/openurl and returns its answer (a JSON object)

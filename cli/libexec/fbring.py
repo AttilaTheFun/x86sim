@@ -16,7 +16,8 @@ Layout (little-endian), written by simfb in SFBSwapchainSwapSubmit's copy:
 simfb writes a slot other than the latest, then sets its slot seq and the header's latest/seq. A reader copies the
 latest slot and checks the slot's seq is unchanged afterwards (it only changes once nslots-1 newer frames came).
 Fallback: the old framebuffer.bgra file ({w, h, stride, seq} + rows), which simfb still writes every 2 s.
-    cli/libexec/fbring.py            print the ring's state"""
+    cli/libexec/fbring.py            print the ring's state (x86sim-ctl fbring does the same)
+tools/launcher/core/src/ring.rs reads the same layout (the launcher, x86sim-ctl): change both together."""
 import mmap, os, struct, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib"))
 import x86config  # noqa: E402

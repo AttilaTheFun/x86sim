@@ -365,14 +365,10 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
 }
 
 fn content_size(inst: &Instance, value: Option<&str>) -> Result<String> {
-    let mut c = std::process::Command::new(crate::aot::repo_root().join("cli/x86sim"));
-    c.arg("ui").arg(&inst.dir).arg("content_size");
-    if let Some(v) = value {
-        c.arg(v);
-    }
-    let o = c.current_dir(crate::aot::repo_root()).stdin(std::process::Stdio::null()).output()?;
-    anyhow::ensure!(o.status.success(), "content_size: {}", String::from_utf8_lossy(&o.stderr).trim());
-    Ok(String::from_utf8_lossy(&o.stdout).trim().lines().last().unwrap_or("").to_string())
+    let mut a = vec!["content_size".to_string()];
+    a.extend(value.map(String::from));
+    let t = crate::devctl::run_captured(&inst.dir, "ui", &a, &|| false).map_err(|e| anyhow::anyhow!("content_size: {e}"))?;
+    Ok(t.trim().lines().last().unwrap_or("").to_string())
 }
 
 pub const LARGEST: &str = "accessibility-extra-extra-extra-large";

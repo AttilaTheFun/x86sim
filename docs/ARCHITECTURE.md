@@ -48,7 +48,7 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
  mdnsresponder.py (linux/mdnsd) <== dnssd_ipc socket ======  libsystem_dnssd in every process
  hostnet.py (linux/hostnet) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
  hub / fb2png.py        <== frame ring ===============    SimFramebuffer.framework (host/simfb) in backboardd
- hub / simtouch.py        == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
+ hub / x86sim-ctl simtouch == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
  simaudio.py (PipeWire, tap) <== simaudio.sock ==             libsimaudio (host/simaudio) in each process
  launcher core (ax.rs: snapshot, tap, ...) == simax sockets ==> libsimax (host/simax) in every UIKit process
  lldb / x86sim profile == x86sim-dbg-<UDID>-<pid>.sock ==>    libarm64jit's GDB stub and sampler
@@ -320,7 +320,7 @@ backboardd loads Apple's own `SimulatorHID.framework` (from the user's Xcode.xip
 mouse and trackpad. It registers at `IndigoHIDRegistrationPort`, which `host/indigohid` (a launchd job) holds as a
 Mac's SimulatorKit does, and gets the Indigo messages SimulatorKit would send for x86Sim's input lines from
 `<device>/data/simhid.sock` ([protocols/SIMHID.md](protocols/SIMHID.md)), used by the hub (`core/src/hid.rs`),
-`x86sim serve` and `simtouch.py`. The glue also does what the Mac's side does outside SimulatorHID
+`x86sim serve` and `x86sim-ctl simtouch`. The glue also does what the Mac's side does outside SimulatorHID
 (biometrics, Shake, StandBy, orientation, the hardware keyboard's connection); an iPhone Duo's hinge is a small bundle
 beside Apple's (`host/indigohid/hinge.m`).
 

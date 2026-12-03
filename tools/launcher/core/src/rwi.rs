@@ -317,10 +317,11 @@ pub fn socket_path(inst: &Instance) -> PathBuf {
     inst.ring.parent().unwrap_or(crate::rundir::run_dir()).join(format!("x86sim-rwi-{}.sock", inst.udid))
 }
 
-/// One request to host/openurl (the com.x86sim.openurl job), as simctl sends it (crate::simctl::helper): a line
+/// One request to host/openurl (the com.x86sim.openurl job), as simctl sends it (crate::openurl::request): a line
 /// "req <id> <json>" in <data>/tmp/x86sim-openurl, the answer a line "result <id> <json>" in its log
 pub fn helper_request(inst: &Instance, req: &Value, timeout: Duration) -> Result<Value> {
-    match crate::simctl::helper(&inst.dir.join("data"), req, timeout)? {
+    let cmd = req["cmd"].as_str().unwrap_or_default().to_string();
+    match crate::openurl::request(&inst.dir.join("data"), &cmd, req, timeout)? {
         Some(v) => Ok(v),
         None => bail!("{}: no answer from the device's helper in {} s (is it running?)", inst.name, timeout.as_secs()),
     }
