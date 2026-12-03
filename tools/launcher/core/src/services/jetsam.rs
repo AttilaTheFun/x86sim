@@ -14,6 +14,7 @@
 //! <dirty flags: 1 tracked, 2 idle exit, 4 dirty> <user data> <darwin bg> <role>"). The policy runs over a [`World`]:
 //! the phone ([`Live`]) or a recorded scenario (`--simulate`, tests/cli/jetsam-guards.py).
 use super::{hms, now, realpath};
+use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -45,6 +46,7 @@ const RESIDENT: &str = "UserFontManager,fontservicesd,nsurlsessiond,axassetsd,as
 const DIRTY_OK: &str = "siriactionsd,corespeechd";
 /// system apps and UI angels: never reclaimed, never "the app in front" (Platforms 1/2, RAM 14: visionOS shell apps,
 /// watch / TV home, the iPad widget renderer)
+#[rustfmt::skip]
 const NEVER: &[&str] = &[
     "SpringBoard.app/", "PosterBoard.app/", "InputUI.app/", "Campo.app/", "Carousel.app/", "ClockFace.app/",
     "PineBoard.app/", "HeadBoard.app/", "TVSystemUIService.app/", "WidgetRenderer_Default.app/", "SurfBoard.app/",
@@ -99,6 +101,7 @@ pub trait World {
 }
 
 /// X86SIM_JETSAM_<knob> and its default
+#[rustfmt::skip]
 const KNOBS: [(&str, f64); 12] = [
     ("EXT", 10.0), ("APP", 30.0), ("LAST", 90.0), ("KEEP", 1.0), ("IDLE", 30.0), ("IDLE_HOT", 600.0), ("MAX", 1800.0),
     ("DIRTY_IDLE", 300.0), ("INPUT", 60.0), ("WARN_EVERY", 10.0), ("UISVC", 60.0), ("INSTANT", 5.0),
@@ -117,7 +120,7 @@ fn set_of(k: &str, d: &str) -> HashSet<String> {
     env(&format!("X86SIM_JETSAM_{k}")).as_deref().unwrap_or(d).split(',').filter(|s| !s.is_empty()).map(str::to_string).collect()
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Config {
     knobs: HashMap<&'static str, f64>,
     prefix: String,
@@ -202,20 +205,13 @@ fn mtime(p: &Path) -> Option<f64> {
 
 /// A marks directory: pid -> (mtime, the numbers in the file when `fields`)
 pub fn read_marks(d: &Path, fields: bool) -> Marks {
-    let mut out = Marks::new();
-    for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
-        let Ok(pid) = e.file_name().to_string_lossy().parse::<i64>() else { continue };
-        let Some(mt) = mtime(&e.path()) else { continue };
-        let nums = if fields {
-            let Ok(t) = std::fs::read_to_string(e.path()) else { continue };
-            let Ok(v) = t.split_whitespace().map(str::parse).collect::<Result<Vec<i64>, _>>() else { continue };
-            v
-        } else {
-            Vec::new()
-        };
-        out.insert(pid, (mt, nums));
-    }
-    out
+    let mark = |e: std::fs::DirEntry| {
+        let pid = e.file_name().to_string_lossy().parse::<i64>().ok()?;
+        let mt = mtime(&e.path())?;
+        let nums = if fields { std::fs::read_to_string(e.path()).ok()?.split_whitespace().map(str::parse).collect::<Result<_, _>>().ok()? } else { vec![] };
+        Some((pid, (mt, nums)))
+    };
+    std::fs::read_dir(d).into_iter().flatten().flatten().filter_map(mark).collect()
 }
 
 /// openurl's answer file: the frontmost id on line 1, then "pid <pid> <visible> <task> [<scenes>]", "layout <n> <ids>"
@@ -295,6 +291,16 @@ impl Live {
         self.ns.clone()
     }
 
+    /// openurl's request: the Darling pids to report and the (pid, bundle id) whose RunningBoard state to dump
+    fn ask(&self, pids: &[i64], dumps: &[(i64, String)]) {
+        let mut body: String = pids.iter().map(|p| format!("{p}\n")).collect();
+        body.extend(dumps.iter().map(|(p, b)| format!("dump {p} {b}\n")));
+        let (req, tmp) = (self.cfg.data.join("tmp/x86sim-frontmost.req"), self.cfg.data.join("tmp/x86sim-frontmost.req.new"));
+        if std::fs::write(&tmp, body).is_ok() {
+            let _ = std::fs::rename(&tmp, req);
+        }
+    }
+
     fn container_ns_scan(&self) -> Option<String> {
         let prefix = realpath(&self.cfg.prefix);
         let mut servers: Vec<String> = Vec::new();
@@ -310,17 +316,14 @@ impl Live {
                 }
             }
         }
-        let mut count: Vec<(String, usize)> = Vec::new();
+        let mut count: IndexMap<String, usize> = IndexMap::new();
         for k in servers.iter().flat_map(|s| kids.get(s).into_iter().flatten()) {
-            let Ok(ns) = std::fs::read_link(format!("/proc/{k}/ns/pid")) else { continue };
-            let ns = ns.to_string_lossy().into_owned();
-            match count.iter_mut().find(|c| c.0 == ns) {
-                Some(c) => c.1 += 1,
-                None => count.push((ns, 1)),
+            if let Ok(ns) = std::fs::read_link(format!("/proc/{k}/ns/pid")) {
+                *count.entry(ns.to_string_lossy().into_owned()).or_default() += 1;
             }
         }
-        // (the first of the largest, so a tie goes as it always did)
-        count.iter().fold(None::<&(String, usize)>, |b, c| if b.is_none_or(|b| c.1 > b.1) { Some(c) } else { b }).map(|b| b.0.clone())
+        // the first of the largest (max_by_key keeps the last)
+        count.into_iter().rev().max_by_key(|c| c.1).map(|c| c.0)
     }
 }
 
@@ -330,8 +333,7 @@ impl World for Live {
     }
 
     fn procs(&mut self) -> Procs {
-        let mut out: Procs = Vec::new();
-        let mut at: HashMap<i64, usize> = HashMap::new();
+        let mut out: IndexMap<i64, Proc> = IndexMap::new();
         let want = self.container_ns();
         for p in proc_pids() {
             if let Some(w) = &want {
@@ -354,16 +356,9 @@ impl World for Live {
             }
             let n = |s: &str| s.parse::<i64>().ok();
             let (Some(t0), Some(ut), Some(stt), Some(dpid), Some(lpid)) = (n(st[19]), n(st[11]), n(st[12]), n(ns[ns.len() - 1]), n(&p)) else { continue };
-            let pr = Proc { lpid, exe, start: self.boot + t0 as f64 / self.clk, cpu: (ut + stt) as f64 / self.clk };
-            match at.get(&dpid) {
-                Some(&i) => out[i].1 = pr,
-                None => {
-                    at.insert(dpid, out.len());
-                    out.push((dpid, pr));
-                }
-            }
+            out.insert(dpid, Proc { lpid, exe, start: self.boot + t0 as f64 / self.clk, cpu: (ut + stt) as f64 / self.clk });
         }
-        out
+        out.into_iter().collect()
     }
 
     fn marks(&mut self, jetsam: bool) -> Marks {
@@ -401,18 +396,6 @@ impl World for Live {
     }
 }
 
-impl Live {
-    /// openurl's request: the Darling pids to report and the (pid, bundle id) whose RunningBoard state to dump
-    fn ask(&self, pids: &[i64], dumps: &[(i64, String)]) {
-        let mut body: String = pids.iter().map(|p| format!("{p}\n")).collect();
-        body.extend(dumps.iter().map(|(p, b)| format!("dump {p} {b}\n")));
-        let (req, tmp) = (self.cfg.data.join("tmp/x86sim-frontmost.req"), self.cfg.data.join("tmp/x86sim-frontmost.req.new"));
-        if std::fs::write(&tmp, body).is_ok() {
-            let _ = std::fs::rename(&tmp, req);
-        }
-    }
-}
-
 #[derive(Default, Debug)]
 struct Seen {
     cpu: Vec<(f64, f64)>,
@@ -426,6 +409,7 @@ struct Seen {
 type Key = (i64, u64);
 
 /// The policy and what it remembers between sweeps
+#[derive(Default)]
 pub struct Jetsam {
     cfg: Config,
     start: f64,
@@ -465,7 +449,7 @@ fn host_path(p: &str) -> &str {
 
 impl Jetsam {
     pub fn new(cfg: Config, start: f64) -> Jetsam {
-        Jetsam { cfg, start, warned: 0.0, front_asked: 0.0, plists: HashMap::new(), runner: HashMap::new(), kills: HashMap::new(), killed_at: HashMap::new(), instant: HashMap::new(), seen: HashMap::new() }
+        Jetsam { cfg, start, ..Default::default() }
     }
 
     /// An XCTest runner (issue #48): its bundle carries an .xctest plug-in, or it is <Target>-Runner / XCTRunner
@@ -649,7 +633,12 @@ impl Jetsam {
         let mut due: Vec<(usize, String)> = vec![];
         for (n, &(_, since, i)) in apps.iter().enumerate() {
             let (r, st) = (&rows[i], &self.seen[&rows[i].key]);
-            let base = self.cfg.k(if st.uisvc { "UISVC" } else if (n as f64) < self.cfg.k("KEEP") { "LAST" } else { "APP" });
+            let knob = match (st.uisvc, (n as f64) < self.cfg.k("KEEP")) {
+                (true, _) => "UISVC",
+                (_, true) => "LAST",
+                _ => "APP",
+            };
+            let base = self.cfg.k(knob);
             let g = self.grace(&r.exe, base);
             // touched or typed while this app was in front: kept INPUT s
             let used = inp != 0.0 && now - inp < self.cfg.k("INPUT") && st.fg_seen >= inp - 2.0 * POLL;

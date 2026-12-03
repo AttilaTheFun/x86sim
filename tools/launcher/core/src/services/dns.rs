@@ -2,6 +2,7 @@
 //! edns0`), TCP when an answer is truncated. A server that fails or answers SERVFAIL / REFUSED is dropped for the
 //! lookup; timeouts go round the servers with a growing pause, 10 s in all. The answer section comes back as rrsets
 //! (one owner and type together, the smallest TTL for all), owners as text, rdata with compressed names expanded.
+use indexmap::IndexMap;
 use std::hash::{BuildHasher, Hasher};
 use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpStream, UdpSocket};
@@ -219,14 +220,9 @@ fn parse_reply(m: &[u8], id: u16, qname: &[u8], qtype: u16, tcp: bool) -> Option
     match rcode {
         0 => {
             // rrsets in the order first seen (RRSIGs by the type they cover), duplicates once
-            let mut sets: Vec<(Vec<u8>, u16, u16, Vec<Record>)> = vec![];
+            let mut sets: IndexMap<(Vec<u8>, u16, u16), Vec<Record>> = IndexMap::new();
             for (l, t, ttl, rd) in rrs {
-                let key = (lower(&l), t, if t == 46 { u16_at(&rd, 0).unwrap_or(0) } else { 0 });
-                let i = sets.iter().position(|s| (&s.0, s.1, s.2) == (&key.0, key.1, key.2)).unwrap_or_else(|| {
-                    sets.push((key.0, key.1, key.2, vec![]));
-                    sets.len() - 1
-                });
-                let set = &mut sets[i].3;
+                let set = sets.entry((lower(&l), t, if t == 46 { u16_at(&rd, 0).unwrap_or(0) } else { 0 })).or_default();
                 let ttl = set.first().map_or(ttl, |r| r.ttl.min(ttl));
                 set.iter_mut().for_each(|r| r.ttl = ttl);
                 if !set.iter().any(|r| r.rdata == rd) {
@@ -234,7 +230,7 @@ fn parse_reply(m: &[u8], id: u16, qname: &[u8], qtype: u16, tcp: bool) -> Option
                     set.push(Record { owner, rtype: t, rdata: rd, ttl });
                 }
             }
-            Some(Reply::NoError(sets.into_iter().flat_map(|s| s.3).collect()))
+            Some(Reply::NoError(sets.into_values().flatten().collect()))
         }
         3 => Some(Reply::NxDomain),
         6 => Some(Reply::Empty),
