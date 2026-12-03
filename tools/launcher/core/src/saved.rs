@@ -4,7 +4,7 @@
 //! home_reached, created). `x86sim-ctl saved` is the CLI.
 //!
 //! A restore makes a new device of it the way clone does: the copy, its name, its stores' absolute paths rewritten to
-//! its own (cli/libexec/arm64/device-repath.py) and its sim.env / UDID made anew (cli/libexec/mksimdevice.py, as
+//! its own (crate::repath) and its sim.env / UDID made anew (crate::mksimdevice, as
 //! devctl's regenerate). Those two are still Python and run as programs here.
 use crate::aot::repo_root;
 use crate::devlife::{self, realpath, Lifecycle};
@@ -237,8 +237,7 @@ pub fn delete(name: &str) -> R<String> {
 
 /// sim.env, capabilities and LaunchDaemons made anew for a device (crate::devlife::regenerate)
 fn regenerate(dev: &Path) -> R<()> {
-    let ok = devlife::regenerate(dev, &root()).is_ok_and(|s| s.success());
-    if ok { Ok(()) } else { die(format!("mksimdevice.py {} failed", dev.display()), 1) }
+    devlife::regenerate(dev, &root()).or_else(|e| die(format!("{}: {e:#}", dev.display()), 1))
 }
 
 /// A new device `new` made from the saved state `name` (its own paths and UDID, as clone); `replace`: an existing
@@ -273,7 +272,7 @@ pub fn restore(name: &str, new: &str, replace: bool) -> R<(PathBuf, String)> {
     std::fs::write(dst.join("name"), format!("{new}\n")).or_else(|e| die(format!("{}: {e}", dst.display()), 1))?;
     // the copy's stores hold the saved device's absolute paths: rewritten to its own (as clone)
     let from = m.get("from_path").map(Py::py_str).unwrap_or_default();
-    let _ = devlife::repath_command(&dst, Path::new(&from), &root()).stdin(Stdio::null()).stdout(Stdio::null()).status();
+    let _ = crate::repath::repath(&dst, Path::new(&from), false, &mut std::io::sink());
     // sim.env with its own paths and UDID
     regenerate(&dst)?;
     let log = format!("made {new} from {} in {:.1} s", m.get("name").map(Py::py_str).unwrap_or_default(), t0.elapsed().as_secs_f64());

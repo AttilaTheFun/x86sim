@@ -374,7 +374,7 @@ case $c in
 	device)
 		# delete: core/src/devdelete.rs (shared with the MCP tool sim_delete)
 		if [ "${1:-}" = delete ]; then shift; ax device-delete "$@"; fi
-		exec python3 "$L/arm64/device-a64.py" "$@" ;;
+		ctl device "$@" ;;
 	runtime)
 		if [ "${1:-}" = delete ]; then
 			# core rtdelete.rs (shared with the hub's Versions page and the MCP tool runtime_delete)

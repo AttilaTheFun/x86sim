@@ -28,14 +28,14 @@ export A64_DEVICE X86SIM_DEVICE=$A64_DEVICE
 if [ -d "$A64_DEVICE" ] && ! flock -n "$A64_DEVICE/.lifecycle.lock" true 2>/dev/null; then
 	echo "boot-a64: $A64_DEVICE is being erased or cloned" >&2; exit 1
 fi
-# Speed 24: a device's iOS version is its <device>/runtime (a runtimes/ dir name, device-a64.py create --ios); A64_RUNTIME
+# Speed 24: a device's iOS version is its <device>/runtime (a runtimes/ dir name, x86sim device create --ios); A64_RUNTIME
 # overrides. Each runtime has its own JIT/AOT cache dir ($X86SIM_SCRATCH/jc-<build>; 27.0: jitcache) and placement table.
 A64_RT_DIR=$(cat "$X86SIM_DEVICE/runtime" 2>/dev/null)
 export X86SIM_RUNTIME=${A64_RUNTIME:-$X86SIM_ROOT/runtimes/${A64_RT_DIR:-ios-27.2-24B8117-arm64}/RuntimeRoot}
 # a device whose runtime refuses its model (the runtime profile's unsupportedDeviceTypes / restrictedToDeviceTypes:
 # iOS 27.2 24B8117 and the iPhone Duo) is "unavailable" in CoreSimulator, which won't boot it (A64_RUNTIME: no check)
 # (stopping is always allowed: A64_STOP_ONLY ends a device that is running, unavailable or not)
-if [ -z "${A64_RUNTIME:-}" ] && [ "${A64_STOP_ONLY:-0}" != 1 ] && ! python3 "$X86SIM_ROOT/cli/libexec/arm64/device-a64.py" check "$X86SIM_DEVICE"; then exit 1; fi
+if [ -z "${A64_RUNTIME:-}" ] && [ "${A64_STOP_ONLY:-0}" != 1 ] && ! "$X86SIM_ROOT/tools/launcher/target/release/x86sim-ctl" device check "$X86SIM_DEVICE"; then exit 1; fi
 # Limits: the host-wide limits (X86SIM_MAX_DEVICES, X86SIM_MIN_FREE_MEM, X86SIM_MAX_LOAD; x86sim-ctl limits, core
 # limits.rs, docs/LIMITS.md) for every boot, whoever starts it: a slot is claimed for this device under a host-wide lock
 # (two boots racing for the last slot: one gets it), held by this process until its container runs. A boot the launcher / MCP /
@@ -309,7 +309,7 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # sharingd + sharinguiservice: the share sheet. UIActivityViewController asks sharingd (com.apple.sharing.sharesheet) for
 # the activities and shows them in SharingUIService's remote view (angel, on demand). Without them the sheet came up as an
 # empty card (no header, app row or actions) where Apple's simulator shows the link, Reminders / More, Copy and Add to
-# Reading List. sharingd is EAGER (mksimdevice.py): its extension cache must be primed before the first share.
+# Reading List. sharingd is EAGER (mksimdevice): its extension cache must be primed before the first share.
 # gamecontrollerd (on demand) on iOS and visionOS too (Inputs 2): Apple's iOS / visionOS SimulatorHID add the same
 # virtual "Gamepad" as tvOS's, so GCController.controllers() lists it there as well. LocalAuthenticationUIService (angel,
 # on demand): the Face ID / Optic ID sheet; without it LAContext.evaluatePolicy failed at once ("unable to establish
@@ -605,11 +605,11 @@ case $A64_PLATFORM in
 	xros) UI=$XR_UI; UI_SLIM=$XR_UI_SLIM; FULLUI=; OUR_JOBS="$MM_JOB com.x86sim.openurl=host/openurl/$A64_HOSTDIR/openurl
 		com.x86sim.fpsim2host=host/fpsim2host/$A64_HOSTDIR/fpsim2host|mach:com.apple.FileProvider.sim2host $NI_JOB $FSE_JOB" ;;
 esac
-# Input: Apple's SimulatorHID (from the user's Xcode.xip, cli/lib/applesim.py; mksimdevice points backboardd at it)
+# Input: Apple's SimulatorHID (from the user's Xcode.xip, x86sim-ctl applesim; mksimdevice points backboardd at it)
 # registers at IndigoHIDRegistrationPort, which host/indigohid holds (started by that registration) as a Mac's
 # SimulatorKit does; it turns <data>/simhid.sock's lines into Apple's Indigo messages (docs/protocols/SIMHID.md).
 # Without Apple's parts the phone boots with no input at all: said here and by x86sim check.
-if HID_PROBLEM=$(python3 -c 'import sys; sys.path.insert(0, "cli/lib"); import applesim; p = applesim.problem(sys.argv[1]); print(p or ""); sys.exit(1 if p else 0)' "$A64_PLATFORM"); then
+if HID_PROBLEM=$("$X86SIM_ROOT/tools/launcher/target/release/x86sim-ctl" applesim problem "$A64_PLATFORM"); then
 	[ "${X86SIM_HID:-}" = 0 ] || OUR_JOBS="$OUR_JOBS com.x86sim.indigohid=host/indigohid/$A64_HOSTDIR/indigohid|mach:IndigoHIDRegistrationPort|mach:com.x86sim.indigohid.port"
 else
 	echo "boot-a64: NO INPUT on this phone (no touches, keys or buttons): $HID_PROBLEM" >&2
@@ -742,7 +742,7 @@ fi
 # off by default: it was ~25% of SpringBoard's CPU per tap (0.84 -> 0.61 CPU-s; tap response 0.57 -> 0.45 s). Real iOS
 # never formats on the send path. X86SIM_NODT= (empty) brings the per-job os_log text back, X86SIM_NODT=all,-<label>
 # for one job; x86sim-stderr-progs and X86SIM_OSLOG still work per process.
-X86SIM_NODT=${X86SIM_NODT-all} X86SIM_JOBLOG=1 python3 cli/libexec/mksimdevice.py "$D" $JOBS "$@" > /dev/null || exit 1
+X86SIM_NODT=${X86SIM_NODT-all} X86SIM_JOBLOG=1 "$X86SIM_ROOT/tools/launcher/target/release/x86sim-ctl" mksimdevice "$D" $JOBS "$@" > /dev/null || exit 1
 # Speed 8: the container gets a private /dev/shm (X86SIM_PRIVATE_SHM, darlingserver): its remount no longer stacks a
 # tmpfs over the host's /dev/shm, and two devices' shm objects stay apart. The frame ring is written to
 # /run/user/<uid> (sim.env SIMFB_RING); $SIMFB_RING_LINUX (default /dev/shm/x86sim-a64-simfb.ring) links to it.
@@ -1163,7 +1163,7 @@ CMDFILE=$ST/simhost.cmd
 # (mobileassetd could not fetch Siri's assets, News/Spotlight/Settings search had no network). Own server per boot
 # ($ST/mDNSResponder), linked into this container's /var/run. X86SIM_MDNS=0: none.
 # os_log on in every process, as in Apple's simulator (logd stores, diagnosticd streams live: `log stream` in the phone,
-# XCTApplicationLaunchMetric). X86SIM_OS_LOG=off: the old quiet mode (launchd jobs: mksimdevice.py; every other process:
+# XCTApplicationLaunchMetric). X86SIM_OS_LOG=off: the old quiet mode (launchd jobs: mksimdevice; every other process:
 # libsimshim reads this marker in the container, since apps RunningBoard starts don't get our environment). Made from
 # inside, once Darling has the prefix (a host-side file in a new device's prefix stops its initialization).
 if [ "${X86SIM_OS_LOG:-on}" = off ]; then OSLOG_MARK=": > /private/var/tmp/x86sim-os-log-off;"
@@ -1208,7 +1208,7 @@ BDONE=
 if [ "$A64_PLATFORM" != ios ] || [ "${A64_BOOTSTRAP_DONE:-0}" = 1 ]; then
 	BDONE="SIMHOST_BOOTSTRAP_DONE=1"
 fi
-# mksimdevice.py seeds Apple's SampleContent (the six stock simulator photos) into $D/data/Media, while assetsd
+# mksimdevice seeds Apple's SampleContent (the six stock simulator photos) into $D/data/Media, while assetsd
 # and Photos read /var/mobile/Media inside Darling. Link /var/mobile/Media to $D/data/Media before launchd_sim
 # starts when missing, empty, or already a symlink (preserving any existing non-empty library in an older prefix).
 mkdir -p "$D/data/Media"

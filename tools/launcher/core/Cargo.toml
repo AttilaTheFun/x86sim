@@ -87,3 +87,7 @@ toml = { version = "1", default-features = false, features = ["std", "parse", "s
 # devctl.rs: the device's preference plists (binary or XML) read and written as Apple's simulator keeps them, dates
 # and all (rwi.rs's bplist subset drops types a preferences file can hold)
 plist = { version = "1", default-features = false }
+# device repath (repath.rs): byte search in the device's files, and its sqlite stores rewritten (SQLite built in, as
+# the binaries link nothing beyond libc / libstdc++)
+memchr = "2"
+rusqlite = { version = "0.32", features = ["bundled"] }

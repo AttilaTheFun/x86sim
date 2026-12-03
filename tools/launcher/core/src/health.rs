@@ -91,7 +91,7 @@ pub fn input(inst: &Instance) -> InputState {
             return InputState::Ready;
         }
         if why.contains("no input socket") {
-            if let Some(p) = crate::applesim::problem() {
+            if let Some(p) = crate::applesim::problem(None) {
                 return InputState::None(p);
             }
         }

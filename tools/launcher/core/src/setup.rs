@@ -269,7 +269,7 @@ pub fn checks() -> Vec<Check> {
         v.push(check("Python dnspython", Level::Warn, "not found", "Install python3-dnspython: devices' network name lookups need it."));
     }
     // Apple's simulator parts from the user's Xcode.xip (SimulatorHID: without it a phone has no input at all)
-    v.push(match crate::applesim::problem() {
+    v.push(match crate::applesim::problem(None) {
         None => check("Apple's simulator parts", Level::Ok, format!("CoreSimulator {} from Xcode.xip", crate::applesim::version().unwrap_or_default()), ""),
         Some(why) => check("Apple's simulator parts", Level::Fail, why, format!("Phones need Apple's SimulatorHID and CoreSimulatorBridge from Xcode.xip (a free Apple ID): {}.", crate::applesim::FIX)),
     });

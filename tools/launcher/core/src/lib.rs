@@ -24,6 +24,7 @@ pub mod dev;
 pub mod devlife;
 /// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim-ctl devctl
 pub mod devctl;
+pub mod devices;
 pub mod devapp;
 pub mod devdelete;
 pub mod devpods;
@@ -63,6 +64,7 @@ pub mod record;
 pub mod macho;
 /// Screenshots that point at elements: marks (outlines with refs), one element cropped
 pub mod marks;
+pub mod mksimdevice;
 /// Network capture of native apps (host/simnet): records, capture on / off, mocks
 pub mod net;
 /// Text in pixels: OCR of frames (snapshot ocr=true, views with no elements)
@@ -72,6 +74,7 @@ pub mod openurl;
 pub mod ring;
 /// Web Inspector: Safari and WKWebView pages over webinspectord (RWI)
 pub mod rwi;
+pub mod repath;
 pub mod rtdelete;
 pub mod rundir;
 pub mod saved;

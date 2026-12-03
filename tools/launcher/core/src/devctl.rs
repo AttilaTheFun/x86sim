@@ -128,7 +128,7 @@ pub fn run(dev: &Path, cmd: &str, args: &[String], io: &mut Io) -> i32 {
     match r {
         Ok(()) => 0,
         Err(f) => {
-            // (an empty message: what failed said why already, as device-a64.py check does)
+            // (an empty message: what failed said why already, as x86sim device check does)
             if !f.msg.is_empty() {
                 let _ = writeln!(c.io.err, "{}", f.msg);
             }
@@ -818,17 +818,9 @@ fn fidelity(c: &mut Ctx, a: &[String]) -> R {
 
 // ---- erase / clone ----
 
-fn python() -> &'static str {
-    "python3"
-}
-
 /// sim.env, capabilities, LaunchDaemons for the device (crate::devlife::regenerate)
 fn regenerate(dev: &Path) -> R {
-    match crate::devlife::regenerate(dev, &repo_root()) {
-        Ok(s) if s.success() => Ok(()),
-        Ok(s) => die(format!("x86sim: mksimdevice.py {} failed ({s})", dev.display()), 1),
-        Err(e) => die(format!("x86sim: mksimdevice.py: {e}"), 1),
-    }
+    crate::devlife::regenerate(dev, &repo_root()).or_else(|e| die(format!("x86sim: {}: {e:#}", dev.display()), 1))
 }
 
 /// erase / clone act on an arm64 device's own dir only (var/device-a64*), never on another configured device
@@ -892,11 +884,10 @@ fn clone(c: &mut Ctx, a: &[String]) -> R {
     }
     let name = a.join(" ");
     own_phone(c, "clone")?;
-    // as simctl clone: not a device its runtime refuses (device-a64.py check: CoreSimulator's "unavailable")
+    // as simctl clone: not a device its runtime refuses (CoreSimulator's "unavailable")
     let dev = c.dev.clone();
-    let ok = run_forward(c, Command::new(python()).arg(repo_root().join("cli/libexec/arm64/device-a64.py")).arg("check").arg(&dev), true).map(|s| s.success()).unwrap_or(false);
-    if !ok {
-        return die("", 1);
+    if let Some(why) = crate::sim::device_unavailable(&dev) {
+        return die(format!("{} is unavailable: {why}", dev.file_name().unwrap_or_default().to_string_lossy()), 1);
     }
     let slug = clone_slug(&name);
     if slug.is_empty() {
@@ -921,7 +912,7 @@ fn clone(c: &mut Ctx, a: &[String]) -> R {
     crate::devlife::clean_copy(&new).map_err(|(d, e)| Fail { code: 1, msg: format!("x86sim clone: {}: {e}", d.display()) })?;
     std::fs::write(new.join("name"), format!("{name}\n")).map_err(|e| Fail { code: 1, msg: format!("x86sim clone: {e}") })?;
     // its stores keep the source's absolute paths (lsd's csstore, FrontBoard's db): rewritten to the clone's own
-    let _ = run_forward(c, &mut crate::devlife::repath_command(&new, &dev, &repo_root()), false);
+    let _ = crate::repath::repath(&new, &dev, false, &mut std::io::sink());
     regenerate(&new)?; // sim.env with its own paths and UDID (from its path)
     c.out(&new.display().to_string());
     Ok(())

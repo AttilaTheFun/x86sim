@@ -4,7 +4,7 @@
 mod ctl_parts;
 
 /// The tools (each was a cli/libexec/<tool>.py)
-const TOOLS: [&str; 11] = ["simctl", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv"];
+const TOOLS: [&str; 14] = ["simctl", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv", "mksimdevice", "device", "applesim"];
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
@@ -25,6 +25,9 @@ fn main() {
         "saved" => ctl_parts::saved::main(a),
         "pairs" => ctl_parts::pairs::main(a),
         "simenv" => ctl_parts::simenv::main(a),
+        "mksimdevice" => ctl_parts::mksimdevice::main(a),
+        "device" => ctl_parts::device::main(a),
+        "applesim" => ctl_parts::applesim::main(a),
         _ => {
             eprintln!("x86sim-ctl: unknown tool {tool:?}");
             2

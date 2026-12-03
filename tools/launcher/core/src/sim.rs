@@ -148,14 +148,14 @@ pub fn device_unavailable(dev: &Path) -> Option<String> {
     Some(format!("{os} does not support {model} (Apple's simulator refuses it): make a new {model}, it gets the build that supports it"))
 }
 
-/// The RuntimeRoot a device boots on: its `runtime` file (a runtimes/ dir name, device-a64.py create --ios), else 27.0
+/// The RuntimeRoot a device boots on: its `runtime` file (a runtimes/ dir name, device create --ios), else 27.0
 pub fn device_runtime(dev: &Path) -> PathBuf {
     let d = std::fs::read_to_string(dev.join("runtime")).map(|s| s.trim().to_string()).unwrap_or_default();
     let d = if d.is_empty() { "ios-27.2-24B8117-arm64".to_string() } else { d };
     repo_root().join("runtimes").join(d).join("RuntimeRoot")
 }
 
-/// Platforms 1: the runtimes/ dir prefixes ("ios", "tvos", "watchos"), as cli/libexec/arm64/runtime-fetch.py names them
+/// Platforms 1: the runtimes/ dir prefixes ("ios", "tvos", "watchos"), as crate::runtimefetch names them
 pub const PLATFORMS: [&str; 4] = ["ios", "tvos", "watchos", "xros"];
 
 /// Platforms 1: "ios" -> "iOS", "tvos" -> "tvOS", "watchos" -> "watchOS"
@@ -299,29 +299,11 @@ fn device_label(dir: &Path) -> String {
     }
 }
 
-/// New device of a model (cli/libexec/arm64/device-a64.py create): var/device-a64-<name>
+/// New device of a model on a runtime (crate::devices::create): var/device-a64-<name>
 pub fn create_device(model: &str, name: &str, runtime_root: &Path) -> Result<PathBuf> {
-    let rt = runtime_root.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let mut cmd = Command::new("python3");
-    cmd.arg(repo_root().join("cli/libexec/arm64/device-a64.py")).args(["create", "--model", model, "--ios", &rt]);
-    if !name.trim().is_empty() {
-        cmd.arg(name.trim());
-    }
-    let out = cmd.current_dir(repo_root()).stdin(Stdio::null()).output()?;
-    anyhow::ensure!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr).trim());
-    // the new device dir is the LAST line: device-a64.py's helpers (device-repath.py: "relinked ...", "rewrote ...")
-    // print to the same stdout. Taking all of it as the path made boot-a64.sh create a tree named after that report
-    // in the repo root.
-    let text = String::from_utf8_lossy(&out.stdout);
-    let dev = PathBuf::from(text.lines().map(str::trim).rfind(|l| !l.is_empty()).unwrap_or(""));
-    let var = repo_root().join("var");
-    anyhow::ensure!(
-        dev.is_absolute() && dev.parent().and_then(|p| p.canonicalize().ok()) == var.canonicalize().ok() && dev.join("sim.env").is_file(),
-        "device create did not name a new device dir under {} (got {:?})",
-        var.display(),
-        dev
-    );
-    Ok(dev)
+    let rt = rt_dir(runtime_root);
+    let name = Some(name.trim()).filter(|n| !n.is_empty());
+    crate::devices::create(model, Some(&rt), name, &mut std::io::sink())
 }
 
 /// The device the arm64 sim was last booted with (boot-a64.sh writes var/run-a64/device)
