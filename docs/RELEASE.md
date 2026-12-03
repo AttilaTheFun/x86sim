@@ -36,7 +36,7 @@ usr/share/x86sim/
   VERSION, DARLING_ID          version; content hash of the Darling tree (a new AppImage reinstalls Darling only if it changed)
   payload/                     `git ls-files` of cli host linux tools/debug tests (and docs/RELEASE.md,
                                README.md, LICENSE) + build outputs at their repo paths (linux/mtlvk/target/release/mtlvk,
-                               tools/launcher/target/release/x86sim-{aot,mcp,ax,dev,serve,pool,devapp,account}) +
+                               tools/launcher/target/release/x86sim and x86sim-{ctl,aot,mcp,serve}) +
                                external/omarchy-apple-dev's install-toolchain.sh, ship.sh, ship-mac.sh, device-run.sh,
                                tools/, sdk-free/, flutter/, kmp/, patches/, compat/ (no receipts, docs, tests or demos)
   darling/                     Darling installed with prefix /opt/x86sim/darling (DESTDIR), + libarm64jit.so,
