@@ -25,12 +25,14 @@ use std::time::{Duration, Instant};
 // the SDK tools Swift Build runs (ibtool, momc, xcstringstool) and their Python-compatible pieces (py, pyplist, xmltree)
 pub mod ib;
 pub mod metro;
+pub mod momc;
 pub mod pins;
 pub mod py;
 pub mod pyplist;
 pub mod setup;
 pub mod status;
 pub mod tools;
+pub mod xcstrings;
 pub mod xmltree;
 
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
