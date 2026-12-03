@@ -21,7 +21,10 @@ extern "C" fn on_signal(_: libc::c_int) {
     STOP.store(true, Ordering::SeqCst);
 }
 
+/// SIGINT / SIGTERM end a follow or a capture as its time would; so does its parent's end (a test tool that exits
+/// without stopping it: PR_SET_PDEATHSIG)
 fn catch_stop() {
+    unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) };
     for s in [libc::SIGINT, libc::SIGTERM] {
         unsafe {
             let mut sa: libc::sigaction = std::mem::zeroed();

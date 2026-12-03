@@ -37,6 +37,9 @@ class Touches:
     def touch(self, phase, x, y):
         self.s.sendall(("touch %s %.5f %.5f\n" % (phase, x / self.w, y / self.h)).encode())
 
+    def close(self):
+        self.s.close()
+
 HZ = os.sysconf("SC_CLK_TCK")
 MONO_OFF = time.time_ns() - time.monotonic_ns()
 X86SIM = os.path.join(os.path.dirname(L), "x86sim")
@@ -181,6 +184,7 @@ class Frames:
 
     def __del__(self):
         self.p.kill()
+        self.p.wait()
 
     def poll(self):
         pass
