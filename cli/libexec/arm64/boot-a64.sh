@@ -2,7 +2,7 @@
 # x86Sim: boot a phone (iOS 27 arm64 runtime, every process under libarm64jit) for SECS seconds and summarise. Each
 # phone has its own Darling prefix (A64_DPREFIX, default $X86SIM_SCRATCH/a64prefix: only that container is shut down and
 # restarted), device (var/device-a64), state dir (var/run-a64) and frame ring (/dev/shm/x86sim-a64-simfb.ring).
-# DNS: own linux/mdnsd server per boot (Speed 26, below). mtlvk is started here only when X86SIM_METAL!=0, on this boot's own
+# DNS: own mDNSResponder (x86sim-ctl mdnsresponder) per boot (Speed 26, below). mtlvk is started here only when X86SIM_METAL!=0, on this boot's own
 # socket ($ST/mtlvk.sock) and pidfile — never pkill -x mtlvk (would hit a frozen x86 stack's mtlvk).
 # Runs in the systemd scope of cli/libexec/limited.sh (40 MB/s IO, memory cap X86SIM_MEM_MAX).
 #
@@ -458,7 +458,7 @@ FSE_JOB="com.x86sim.fseventsd=host/fseventsd/$A64_HOSTDIR/fseventsd|mach:com.app
 # FoundationModels (iOS, visionOS), only with X86SIM_FM_RELAY (1: $X86SIM_MAC, or user@host): the system model runs on
 # a Mac with Apple Intelligence, as Apple's simulators run it on theirs. modelmanagerd, modelcatalogd and
 # generativeexperiencesd as in Apple's simulators; HostInferenceProviderService.appex (modelmanagerd's extension) asks
-# com.apple.modelmanager.simulator, the Mac's service: mmhost (host/mmhost) serves it and linux/fmrelay/fmrelay.py relays
+# com.apple.modelmanager.simulator, the Mac's service: mmhost (host/mmhost) serves it and x86sim-ctl fmrelay relays
 # it to the Mac. dasd: generativeexperiencesd learns that the host model is there only in its background system task
 # AvailabilityUpdateTask.Boot, which dasd runs (Apple's simulator: ~1 min after boot); without it the model stayed
 # modelNotReady. Without the relay none of these run (they start at boot, ~250 MB together, for a model that would only
@@ -940,10 +940,10 @@ stop_prefix() {
 	fi
 }
 stop_prefix
-# Speed 23: jetsam stand-in (cli/libexec/jetsam.py): reclaims extensions and older
+# Speed 23: jetsam stand-in (x86sim-ctl jetsam, core services/jetsam.rs): reclaims extensions and older
 # background apps that RunningBoard keeps suspended, as a device's memorystatus does. Without it every poster
 # extension PosterBoard updated at boot (12 of them, ~470 MB PSS) and every app opened stayed resident.
-# X86SIM_JETSAM=0: off. Scoped to this prefix's container (jetsam.container_ns).
+# X86SIM_JETSAM=0: off. Scoped to this prefix's container (its darlingserver's pid namespace).
 # The boot's host helpers (jetsam, mDNS, simaudio): stopped before a boot and when a timed boot ends.
 stop_helpers() {
 	[ -f "$ST/jetsam.pid" ] && kill "$(cat "$ST/jetsam.pid")" 2>/dev/null
@@ -951,7 +951,7 @@ stop_helpers() {
 	[ -f "$ST/mdns.pid" ] && kill "$(cat "$ST/mdns.pid")" 2>/dev/null
 	# and one whose pidfile a later boot overwrote (two from the day before were still serving var/run-a64); matched by
 	# the state dir's name so one started with a relative path (var/run-a64-<name>) is found too
-	pkill -f "mdnsresponder.py .*/$(basename "$ST")/mDNSResponder\$" 2>/dev/null
+	pkill -f "x86sim-ctl mdnsresponder .*/$(basename "$ST")/mDNSResponder\$" 2>/dev/null
 	rm -f "$ST/mdns.pid" "$ST/mDNSResponder"
 	[ -f "$ST/simaudio.pid" ] && kill "$(cat "$ST/simaudio.pid")" 2>/dev/null
 	rm -f "$ST/simaudio.pid" "$ST/simaudio-tap.sock"
@@ -1134,16 +1134,16 @@ if [ ! -f "$G/ResourceManifest.json" ]; then
 fi
 ln -sfn "/Volumes/SystemRoot$G" "$DPREFIX/System/Library/GeoServicesData"
 # Speed 27: the audio devices (what a Mac's CoreSimulator/coreaudiod provide): host/simaudio/arm64/libsimaudio.dylib in
-# each process (mksimdevice, X86SIM_AUDIO) streams PCM to cli/libexec/simaudio.py (PipeWire). Without an input device
+# each process (mksimdevice, X86SIM_AUDIO) streams PCM to x86sim-ctl simaudio (PipeWire). Without an input device
 # Siri's recording failed at once (corespeechd: "siriInputSource 'sino'. No Input available", AudioQueue -66680 finding
-# Default-InputOutput, prepareRecordForStream -11790) and Siri never got further. simaudio.py runs on every boot: its
+# Default-InputOutput, prepareRecordForStream -11790) and Siri never got further. simaudio runs on every boot: its
 # tap (simaudio-tap.sock) lets x86sim serve play the phone in a browser; X86SIM_AUDIO=1 also plays it on PipeWire and
 # records the host's microphone (else input streams get silence, or a browser's microphone through the tap).
 X86SIM_AUDIO_PLAYBACK=$([ "${X86SIM_AUDIO:-0}" != 0 ] && echo 1 || echo 0) \
-	setsid python3 "$X/cli/libexec/simaudio.py" "$ST/simaudio.sock" > "$ST/simaudio.log" 2>&1 < /dev/null &
+	setsid "$X/tools/launcher/target/release/x86sim-ctl" simaudio "$ST/simaudio.sock" > "$ST/simaudio.log" 2>&1 < /dev/null &
 echo $! > "$ST/simaudio.pid"
 if [ "${X86SIM_JETSAM:-1}" != 0 ]; then
-	setsid python3 "$X/cli/libexec/jetsam.py" > "$ST/jetsam.log" 2>&1 < /dev/null &
+	setsid "$X/tools/launcher/target/release/x86sim-ctl" jetsam > "$ST/jetsam.log" 2>&1 < /dev/null &
 	echo $! > "$ST/jetsam.pid"
 fi
 sleep 1
@@ -1159,7 +1159,7 @@ H="/Volumes/SystemRoot$X/host/simhost/simhost"
 A64_TIMEOUT=$([ "${A64_KEEP:-0}" = 1 ] && echo 86400 || echo $((SECS + 5)))
 CMDFILE=$ST/simhost.cmd
 # Speed 26: DNS. On a Mac the simulator's libsystem_dnssd talks to the host's mDNSResponder at /var/run/mDNSResponder;
-# linux/mdnsd/mdnsresponder.py plays it. Without one every lookup failed with -1003
+# x86sim-ctl mdnsresponder (core services/mdns.rs) plays it. Without one every lookup failed with -1003
 # (mobileassetd could not fetch Siri's assets, News/Spotlight/Settings search had no network). Own server per boot
 # ($ST/mDNSResponder), linked into this container's /var/run. X86SIM_MDNS=0: none.
 # os_log on in every process, as in Apple's simulator (logd stores, diagnosticd streams live: `log stream` in the phone,
@@ -1170,11 +1170,11 @@ if [ "${X86SIM_OS_LOG:-on}" = off ]; then OSLOG_MARK=": > /private/var/tmp/x86si
 else OSLOG_MARK="rm -f /private/var/tmp/x86sim-os-log-off;"; fi
 MDNS_LINK=
 if [ "${X86SIM_MDNS:-1}" != 0 ]; then
-	setsid python3 -I "$X/linux/mdnsd/mdnsresponder.py" "$ST/mDNSResponder" > "$ST/mdnsresponder.log" 2>&1 < /dev/null &
+	setsid "$X/tools/launcher/target/release/x86sim-ctl" mdnsresponder "$ST/mDNSResponder" > "$ST/mdnsresponder.log" 2>&1 < /dev/null &
 	echo $! > "$ST/mdns.pid"
 	MDNS_LINK="ln -sf '/Volumes/SystemRoot$ST/mDNSResponder' /var/run/mDNSResponder;"
 fi
-# FoundationModels relay (X86SIM_FM_RELAY, above): linux/fmrelay/fmrelay.py on $ST/fmrelay.sock, the container's
+# FoundationModels relay (X86SIM_FM_RELAY, above): x86sim-ctl fmrelay on $ST/fmrelay.sock, the container's
 # /var/run/x86sim-fmrelay.sock, where mmhost hands it the simulator's connections. generativeexperiencesd keeps the host
 # model's availability (vmHostAvailability) in /var/mobile/Library/AppleIntelligencePlatform by absolute path: on a Mac
 # the host's, which it may not write ("Failed to create directory /var/mobile"), so Apple's simulator starts each boot
@@ -1182,7 +1182,7 @@ fi
 # the model available and failed with ModelManagerError 1008 instead of modelNotReady).
 rm -rf "$DPREFIX/var/mobile/Library/AppleIntelligencePlatform"
 if [ -n "$MM_JOB" ]; then
-	setsid python3 -I "$X/linux/fmrelay/fmrelay.py" "$ST/fmrelay.sock" "$FM_MAC" > "$ST/fmrelay.log" 2>&1 < /dev/null &
+	setsid "$X/tools/launcher/target/release/x86sim-ctl" fmrelay "$ST/fmrelay.sock" "$FM_MAC" > "$ST/fmrelay.log" 2>&1 < /dev/null &
 	echo $! > "$ST/fmrelay.pid"
 	MDNS_LINK="$MDNS_LINK ln -sf '/Volumes/SystemRoot$ST/fmrelay.sock' /var/run/x86sim-fmrelay.sock;"
 else
@@ -1227,7 +1227,7 @@ mkdir -p "$JC"
 # (prefetch.hot) stays a capped WILLNEED inside the scope. A64_PREFETCH_EARLY_CAPPED=1: the early set capped too.
 PF_INNER="$ST/prefetch.early $ST/prefetch.hot"
 if [ "${A64_PREFETCH:-1}" != 0 ] && [ "${A64_PREFETCH_EARLY_CAPPED:-0}" != 1 ] && [ -f "$ST/prefetch.early" ]; then
-	(python3 -I "$X/cli/libexec/arm64/prefetch.py" read "$ST/prefetch.early" > "$ST/prefetch-read.log" 2>&1 &)
+	("$X/tools/launcher/target/release/x86sim-ctl" prefetch read "$ST/prefetch.early" > "$ST/prefetch-read.log" 2>&1 &)
 	PF_INNER="$ST/prefetch.hot"
 fi
 # The container at the highest OOM score (oom_score_adj 1000, inherited by darlingserver and every guest; a process may
@@ -1337,11 +1337,11 @@ if [ "${A64_PREFETCH:-1}" != 0 ]; then
 	shopt -s nullglob
 	PF_FILES=("$X86SIM_RUNTIME"/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64* "$JC"/*.map "$JC"/*.map.idx)
 	shopt -u nullglob
-	pf_record() { python3 -I "$X/cli/libexec/arm64/prefetch.py" record "$1" "${PF_FILES[@]}"; }
+	pf_record() { "$X/tools/launcher/target/release/x86sim-ctl" prefetch record "$1" "${PF_FILES[@]}"; }
 	PF_ES=${A64_PREFETCH_EARLY_SECS:-24}
 	# early: also every other mapped file of the runtime, the jitcache dir and the darling prefix (non-cache dylibs,
 	# app executables, the .aot itself): what the boot otherwise faults in at the scope's 40 MB/s
-	(nice -n 19 python3 -I "$X/cli/libexec/arm64/prefetch.py" record-seq "$ST/prefetch.early" "$PF_ES" 3 "${PF_FILES[@]}" \
+	(nice -n 19 "$X/tools/launcher/target/release/x86sim-ctl" prefetch record-seq "$ST/prefetch.early" "$PF_ES" 3 "${PF_FILES[@]}" \
 		"$X86SIM_RUNTIME/" "$JC/" "$X/darling-prefix/"
 	 sleep $((60 - PF_ES)); pf_record "$ST/prefetch.hot") > "$ST/prefetch.log" 2>&1 &
 fi

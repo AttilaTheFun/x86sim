@@ -35,8 +35,8 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
  Linux host                                             Darling container (one prefix per phone)
  ---------------------------------------------          -------------------------------------------------------------
  launcher (tools/launcher) / x86sim-aot                 darling shell -> simhost (host/simhost, x86_64)
-   boot-a64.sh: mksimdevice.py, mtlvk, mdnsresponder,       -> launchd_sim (runtime)  [device: <device>/data]
-                simaudio.py, jetsam.py                         -> the runtime's daemons and agents (backboardd, SpringBoard,
+   boot-a64.sh: mksimdevice.py, mtlvk, x86sim-ctl           -> launchd_sim (runtime)  [device: <device>/data]
+                mdnsresponder / simaudio / jetsam              -> the runtime's daemons and agents (backboardd, SpringBoard,
    limited.sh scope -> boot-inner.sh -> darling shell             cfprefsd, lsd, runningboardd, ..., apps)
                                                                -> our jobs: metalhostd, iosurfaced, netconfig,
                                                                   fpsim2host, openurl, fseventsd, nisimhost, mmhost
@@ -45,11 +45,11 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
                                                                              libsimaudio; libsimax / libsimnet on demand
 
  mtlvk (linux/mtlvk, Vulkan; one per GPU in use) <== Unix socket + memfds ==  metalhostd (MTLSimImplementation on vkmtl)
- mdnsresponder.py (linux/mdnsd) <== dnssd_ipc socket ======  libsystem_dnssd in every process
+ x86sim-ctl mdnsresponder   <== dnssd_ipc socket ======     libsystem_dnssd in every process
  hostnet.py (linux/hostnet) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
  hub / x86sim-ctl fb2png <== frame ring ==============    SimFramebuffer.framework (host/simfb) in backboardd
  hub / x86sim-ctl simtouch == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
- simaudio.py (PipeWire, tap) <== simaudio.sock ==             libsimaudio (host/simaudio) in each process
+ x86sim-ctl simaudio (PipeWire, tap) <== simaudio.sock ==     libsimaudio (host/simaudio) in each process
  launcher core (ax.rs: snapshot, tap, ...) == simax sockets ==> libsimax (host/simax) in every UIKit process
  lldb / x86sim profile == x86sim-dbg-<UDID>-<pid>.sock ==>    libarm64jit's GDB stub and sampler
  launcher core (rwi.rs) == x86sim-rwi-<UDID>.sock ==>         the runtime's webinspectord
@@ -167,7 +167,7 @@ every change to what a key holds.
    device's feature toggles (`<device>/features.json`, definitions in `cli/libexec/arm64/features-def.json`) and
    `A64_DROP`, and runs `cli/libexec/mksimdevice.py`;
 3. stops this prefix's previous container (its own processes only, found by exact checks), then starts
-   `linux/mdnsd/mdnsresponder.py`, `cli/libexec/jetsam.py` and `cli/libexec/simaudio.py`;
+   `x86sim-ctl mdnsresponder`, `jetsam` and `simaudio` (core `src/services/`);
 4. runs `cli/libexec/arm64/boot-inner.sh` inside the systemd scope of `cli/libexec/limited.sh` (IO cap, memory cap
    `X86SIM_MEM_MAX`, CPU cap `X86SIM_CPU_QUOTA`, under `x86sim.slice`: docs/LIMITS.md; without a systemd user manager, uncapped and outside any scope), which moves this phone's Darling processes into the scope and runs `darling shell` with
    `host/simhost/simhost`, which execs the runtime's `launchd_sim` with the device's environment.
@@ -268,9 +268,9 @@ view that draws its own pixels, and `core/src/marks.rs` draws element outlines w
 goes through files in `<device>/data/x86sim-net/`, read by `core/src/net.rs` ([protocols/NET.md](protocols/NET.md)).
 There is no proxy and no certificate: HTTPS is seen in the clear because the hook is above TLS.
 
-## Jetsam: jetsam.py
+## Jetsam
 
-The simulator has no memorystatus, and every process carries a few hundred MB under the JIT. `cli/libexec/jetsam.py`
+The simulator has no memorystatus, and every process carries a few hundred MB under the JIT. `x86sim-ctl jetsam`
 reclaims what a device's jetsam would (idle extensions, suspended background apps, clean idle-exit daemons, system XPC
 services), reading the records Darling's `libsystem_kernel` keeps in the container
 (`/private/var/run/x86sim-suspended/<pid>`, `/private/var/run/x86sim-jetsam/<pid>`: band, dirty flags, background
@@ -279,10 +279,10 @@ role, RunningBoard's state as the openurl job reports it) and never while it is 
 touch; an app going to the background also raises the simulator's memory warning. Daemons every app launch talks to
 get a longer grace, as do all daemons while an app is in front; something relaunched right after a kill doubles its
 grace each time. On iPad, chronod's widget renderer runs as an app and is not taken for the app in front. The grace
-times are `X86SIM_JETSAM_*` variables listed at the top of the script. `X86SIM_JETSAM=0` turns it off.
+times are `X86SIM_JETSAM_*` variables listed in `core/src/services/jetsam.rs`. `X86SIM_JETSAM=0` turns it off.
 
 Other memory measures: the frame ring's idle trim and skipped repeated frames (below), the translator's file trim and
-shared AOT image pages (above), `mdnsresponder.py` importing dnspython only for its first unicast query, pool devices
+shared AOT image pages (above), pool devices
 opting in to kernel same-page merging (`PR_SET_MEMORY_MERGE`; [USAGE.md](USAGE.md#device-pool)), and the per-device
 memory cap `X86SIM_MEM_MAX` of `limited.sh`'s systemd scope.
 
@@ -359,7 +359,7 @@ surfaces are shared anonymous memory (memfds in darlingserver) handed out as `xp
 ## Network: mdnsresponder and netconfig
 
 The simulator resolves names through the host's mDNSResponder socket (`/var/run/mDNSResponder`).
-`linux/mdnsd/mdnsresponder.py` implements the dnssd_ipc protocol on Linux (real DNS via dnspython) at
+`x86sim-ctl mdnsresponder` (core `services/mdns.rs`, real DNS through its own stub resolver, `services/dns.rs`) implements the dnssd_ipc protocol on Linux at
 `$ST/mDNSResponder` (one server per boot, started by boot-a64.sh), linked into the container's `/var/run`
 (`X86SIM_MDNS=0`: none). Bonjour works on the device itself: services registered through it are found by Browse and
 Resolve, so apps on one device can advertise and connect; there is no multicast DNS on the host's network.
@@ -377,7 +377,7 @@ id, openat/mkdirat/... on behalf of extensions, package lookup, directory entrie
 ## Audio: simaudio
 
 `host/simaudio/arm64/libsimaudio.dylib`, injected into each process, provides the audio devices a Mac's CoreSimulator
-and coreaudiod would, and streams PCM over `simaudio.sock` to `cli/libexec/simaudio.py`, which boot-a64.sh starts on
+and coreaudiod would, and streams PCM over `simaudio.sock` to `x86sim-ctl simaudio`, which boot-a64.sh starts on
 every boot. With `X86SIM_AUDIO=1` it plays the output on PipeWire and records the host's microphone (`pw-cat -a`; with
 PipeWire before 1.4, whose pw-cat has no raw mode, `pacat`/`parec --raw` through pipewire-pulse); otherwise input
 streams get silence. Either way it offers the output streams on a tap, `simaudio-tap.sock` in the state dir, where
@@ -496,9 +496,9 @@ commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`
 | debugger, profiler | lldb, `x86sim profile` | `/run/user/<uid>/x86sim-dbg-<UDID>-<pid>.sock` | libarm64jit (gdbstub.cpp, prof.cpp) |
 | web inspection | launcher core (rwi.rs) | `/run/user/<uid>/x86sim-rwi-<UDID>.sock` | the runtime's webinspectord |
 | IOSurface | IOSurface.framework | XPC `com.apple.IOSurface.Remote` + xpc_shmem | iosurfaced |
-| DNS | libsystem_dnssd | `/var/run/mDNSResponder` -> the boot's `mDNSResponder` socket | mdnsresponder.py |
+| DNS | libsystem_dnssd | `/var/run/mDNSResponder` -> the boot's `mDNSResponder` socket | x86sim-ctl mdnsresponder |
 | network state | hostnet.py | plist -> netconfig -> host-configd | configd_sim (SimulatorSupport) |
-| audio | libsimaudio | `simaudio.sock` | simaudio.py (PipeWire; its tap: x86sim serve) |
+| audio | libsimaudio | `simaudio.sock` | x86sim-ctl simaudio (PipeWire; its tap: x86sim serve) |
 | host files | FileProvider | XPC `com.apple.FileProvider.sim2host` | fpsim2host |
 | install app | x86sim install (appinstall.sh copies the .app into `data/tmp/x86sim-install`) | `<device>/data/tmp/x86sim-openurl` | openurl job -> InstallCoordination -> installd |
 | open URL/app | x86sim openurl/app | `<device>/data/tmp/x86sim-openurl` | openurl job -> FrontBoard |

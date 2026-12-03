@@ -14,7 +14,7 @@
 # close() knote fix (libkqueue kqueue_closed_fd) lives in both.
 # fileproviderd vnode: libSystem.B too: Darling links a copy of libkqueue into it (kevent() of Darling's own x86_64
 # programs; the simulator's arm64 processes use libkqueue_sim).
-# RAM 2: libsystem_kernel records jetsam state (process/memorystatus.c) for cli/libexec/jetsam.py.
+# RAM 2: libsystem_kernel records jetsam state (process/memorystatus.c) for x86sim-ctl jetsam.
 # darlingserver too (field "host": a Linux binary beside the install root, never in a prefix): libsystem_kernel and
 # darlingserver share one RPC call table (darlingserver's generate-rpc-wrappers.py), so a libsystem_kernel built
 # after a darlingserver change and installed without it makes every container's darlingserver abort in its first

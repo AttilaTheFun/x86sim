@@ -993,7 +993,7 @@ __attribute__((constructor)) static void shim_owner_init(void)
 // x86Sim (arm64, Speed 24): the simulator build of RunningBoard never suspends an app whose Info.plist lists the
 // "audio" background mode (-[RBProcess _lock_suspend]: "Ignoring suspend because this process is simulated and has
 // background audio capabilities"; a device suspends it unless it holds a running assertion, e.g. while it plays).
-// Maps and Health stayed running in the background after every use (~1 GB each; jetsam.py only reclaims suspended
+// Maps and Health stayed running in the background after every use (~1 GB each; jetsam only reclaims suspended
 // processes). _lock_suspend is objc_direct (not swizzlable): -supportsBackgroundAudio answers NO when called from
 // that one site, found by its log string in RunningBoard's __TEXT (the bl right before the cbz w0 that skips the
 // message), so it holds for any runtime's build. The audio domain checks (RBPropertyDomainRestriction) see the

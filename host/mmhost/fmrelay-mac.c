@@ -1,5 +1,5 @@
-// x86Sim: the Mac end of the FoundationModels relay (host/mmhost/mmhost.c, linux/fmrelay/fmrelay.py). A user-level
-// process that linux/fmrelay/fmrelay.py runs over ssh, once per simulator connection, building it first on the Mac
+// x86Sim: the Mac end of the FoundationModels relay (host/mmhost/mmhost.c, x86sim-ctl fmrelay). A user-level
+// process that x86sim-ctl fmrelay runs over ssh, once per simulator connection, building it first on the Mac
 // (clang from the Command Line Tools) into ~/Library/Caches/x86sim-fmrelay/. It opens the Mac's own
 // com.apple.modelmanager.simulator (the Mach service modelmanagerd offers Apple's simulators while the
 // ModelManager/simulator feature flag is on) and carries that connection's messages over stdin / stdout (xpcwire.h).

@@ -76,6 +76,8 @@ pub mod rwi;
 pub mod rtdelete;
 pub mod rundir;
 pub mod saved;
+/// the services a phone's boot starts (jetsam, simaudio, mdnsresponder, fmrelay, prefetch): x86sim-ctl <tool>
+pub mod services;
 pub mod setup;
 pub mod simenv;
 /// Share: phones in a browser (x86sim serve)

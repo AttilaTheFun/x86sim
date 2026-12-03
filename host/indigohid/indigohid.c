@@ -256,7 +256,7 @@ static void write_shared_file(const char* name, const char* text) {
 	rename(t, p);
 }
 
-// RAM 2: the time of the last user input for cli/libexec/jetsam.py (an app being used is never reclaimed):
+// RAM 2: the time of the last user input for x86sim-ctl jetsam (an app being used is never reclaimed):
 // <data>/tmp/x86sim-input, touched at a touch, key or button (at most once a second)
 static void note_input(void) {
 	static uint64_t last;

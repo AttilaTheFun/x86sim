@@ -16,7 +16,7 @@ design, see [ARCHITECTURE.md](ARCHITECTURE.md), which also has the map of all do
 - **Darling's build dependencies**: clang/LLVM, cmake, ninja, bison, flex, FUSE, libcap, Python 3, and the rest of
   Darling's [build list](https://docs.darlinghq.org/build-instructions.html); dynarmic also needs boost headers.
 - **Rust** (stable, via rustup) for `linux/mtlvk` and metal2vulkan.
-- **Python 3** with `PIL` (Pillow) and `dnspython`. `x86sim io recordVideo` needs `ffmpeg`, and `x86sim dismiss` needs `tesseract`.
+- **Python 3** with `PIL` (Pillow). `x86sim io recordVideo` needs `ffmpeg`, and `x86sim dismiss` needs `tesseract`.
 - **Apple's simulator runtimes**, not included: `runtime-fetch.py` downloads them straight from Apple's catalogue
   (no Mac, no Apple ID). It needs [`ipsw`](https://github.com/blacktop/ipsw) and 7-Zip.
 - **No Mac.** Everything builds on Linux (AGENTS.md, [LINUX-BUILD.md](LINUX-BUILD.md)). The simulator-side binaries in
@@ -144,7 +144,7 @@ model. The Mac's `modelmanagerd` must offer `com.apple.modelmanager.simulator` (
 `launchctl print system/com.apple.modelmanagerd` lists it under endpoints); no SIP or security change is involved.
 
 The device then runs `modelmanagerd`, `modelcatalogd`, `generativeexperiencesd` and `dasd` as Apple's simulator does,
-and `host/mmhost` in place of the Mac's service, which hands each connection to `linux/fmrelay/fmrelay.py`; that one
+and `host/mmhost` in place of the Mac's service, which hands each connection to `x86sim-ctl fmrelay`; that one
 replays it to the Mac's `modelmanagerd` message for message (`host/mmhost/xpcwire.h`). The model reads available about
 a minute after boot (on Apple's simulator too: `generativeexperiencesd`'s boot task decides it). If the Mac can't be
 reached the model stays `modelNotReady`, as on a Mac without the service. Off (the default), none of this runs.

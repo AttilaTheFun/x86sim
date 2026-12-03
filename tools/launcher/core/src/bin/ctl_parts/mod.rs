@@ -2,11 +2,16 @@
 pub mod devctl;
 pub mod fb2png;
 pub mod fbring;
+pub mod fmrelay;
 pub mod fpsmeter;
 pub mod framecheck;
+pub mod jetsam;
 pub mod limits;
+pub mod mdnsresponder;
 pub mod pairs;
+pub mod prefetch;
 pub mod saved;
+pub mod simaudio;
 pub mod simctl;
 pub mod simenv;
 pub mod simtouch;

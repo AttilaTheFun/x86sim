@@ -3,7 +3,7 @@ mod ctl_parts;
 use ctl_parts::*;
 use std::io::Write;
 
-const TOOLS: &str = "simctl, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv";
+const TOOLS: &str = "simctl, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv, jetsam, simaudio, mdnsresponder, fmrelay, prefetch";
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
@@ -20,6 +20,11 @@ fn main() {
         "saved" => saved::main(a),
         "pairs" => pairs::main(a),
         "simenv" => simenv::main(a),
+        "jetsam" => jetsam::main(a),
+        "simaudio" => simaudio::main(a),
+        "mdnsresponder" => mdnsresponder::main(a),
+        "fmrelay" => fmrelay::main(a),
+        "prefetch" => prefetch::main(a),
         "-h" | "--help" | "help" => {
             println!("usage: x86sim-ctl <tool> [args...]\ntools: {TOOLS}");
             Ok(0)

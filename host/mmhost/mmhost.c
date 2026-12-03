@@ -9,7 +9,7 @@
 //
 // This simulator job (cli/libexec/arm64/boot-a64.sh: com.x86sim.mmhost, MachServices com.apple.modelmanager.simulator,
 // started at the first lookup, only while X86SIM_FM_RELAY names a Mac; simshim keeps the connection a simulator one)
-// carries every connection, message for message, to linux/fmrelay/fmrelay.py over the Unix socket
+// carries every connection, message for message, to x86sim-ctl fmrelay over the Unix socket
 // $X86SIM_FMRELAY_SOCK; that one runs fmrelay-mac.c on the Mac, which opens the same service there and sends the messages
 // on, as the appex on Apple's simulator would. The replies come back the same way, byte for byte (xpcwire.h). When the
 // Mac cannot be reached the connection is cancelled, as when the host service goes away: requests fail, the model
