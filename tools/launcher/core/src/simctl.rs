@@ -227,6 +227,16 @@ pub fn container(dev: &Dev, bid: &str, kind: &str) -> Result<Vec<String>> {
     })
 }
 
+/// `x86sim listapps --json`: the installed apps
+#[derive(Debug, serde::Serialize, Default, schemars::JsonSchema)]
+pub struct Apps {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    /// bundle id -> its record, Apple's keys as simctl listapps gives them (ApplicationType, CFBundleIdentifier,
+    /// CFBundleDisplayName, CFBundleName, Path, GroupContainers ...)
+    pub apps: Map<String, Value>,
+}
+
 /// Installed apps (simctl listapps): bundle id -> its record
 pub fn listapps(dev: &Dev) -> Result<Map<String, Value>> {
     let r = check(request(dev, "listapps", json!({}), 60)?, "listapps")?;

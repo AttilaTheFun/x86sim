@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "Project": {
+      "properties": {
+        "app": {
+          "description": "the last simulator build's .app, if any",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bundle_id": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "The fork's tools/build-project detects it (its buildproject/detect.py has the rules): xtool (Package.swift +\nxtool.yml), dotnet (a net*-ios .csproj), flutter, expo / reactnative, rust (a cargo package), carthage /\nxcodegen / tuist / bazel, swiftpm (no xtool.yml), xcodeproj (an .xcodeproj / .xcworkspace), capacitor,\ncordova, nativescript, godot, unity (shell apps and engine exports)",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir",
+        "name",
+        "kind",
+        "bundle_id",
+        "app"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "`x86sim dev projects --json`: the recent app projects",
+  "properties": {
+    "projects": {
+      "items": {
+        "$ref": "#/$defs/Project"
+      },
+      "type": "array"
+    },
+    "schema": {
+      "const": 1,
+      "description": "the layout version of this JSON",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema",
+    "projects"
+  ],
+  "title": "Projects",
+  "type": "object"
+}

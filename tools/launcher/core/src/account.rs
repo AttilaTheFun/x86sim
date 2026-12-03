@@ -975,8 +975,10 @@ fn xtool_login(apple_id: &str, password: &str, ask: &mut dyn Ask) -> Result<()> 
 // ---------------------------------------------------------------------------------------------------------------
 // status
 
-#[derive(Serialize, Clone, Default, Debug)]
+/// `x86sim account status --json`: the Apple Account sign-in
+#[derive(Serialize, Clone, Default, Debug, schemars::JsonSchema)]
 pub struct Status {
+    pub schema: crate::json::Schema<1>,
     pub signed_in: bool,
     pub apple_id: String,
     pub name: String,

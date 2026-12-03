@@ -126,7 +126,7 @@ pub fn use_facts(id: String) -> Memo<Option<Phone>> {
 fn still(mut p: Phone) -> Phone {
     p.memory_mb = None;
     p.cpu_pct = None;
-    p.uptime_s = None;
+    p.uptime_ms = None;
     p.gpu = None;
     p
 }

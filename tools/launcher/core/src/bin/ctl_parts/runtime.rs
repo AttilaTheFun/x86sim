@@ -6,8 +6,13 @@ use x86sim_core::{aar, runtimefetch as rf};
 
 #[derive(Parser)]
 enum Cmd {
-    /// 27.x runtimes in Apple's catalogue: [ios|tvos|watchos|xros|all] (default ios) [json]
-    List { args: Vec<String> },
+    /// 27.x runtimes in Apple's catalogue (default ios)
+    List {
+        #[arg(default_value = "ios", value_parser = ["ios", "tvos", "watchos", "xros", "all"])]
+        platform: String,
+        #[arg(long)]
+        json: bool,
+    },
     /// The runtime's download URL
     Url { build: String },
     /// Download, decrypt and unpack into runtimes/<platform>-<version>-<build>-arm64/
@@ -41,7 +46,7 @@ enum Cmd {
 pub fn main(a: Vec<String>) -> Result<i32> {
     let a = if a.is_empty() { vec!["list".into()] } else { a };
     match super::parse("x86sim runtime", a) {
-        Cmd::List { args } => list(&args)?,
+        Cmd::List { platform, json } => list(&platform, json)?,
         Cmd::Url { build } => println!("{}", rf::url(&rf::asset(&build)?.1)),
         Cmd::Fetch { build } => println!("{}", rf::fetch(&build)?.display()),
         Cmd::Delete { build, all, stop, yes, dry_run, json } => delete(&build.ok_or_else(|| anyhow::anyhow!("runtime delete: which version (a build, e.g. 24K150)"))?, all, stop, yes, dry_run, json)?,
@@ -63,8 +68,7 @@ fn delete(key: &str, all: bool, stop: bool, yes: bool, dry: bool, json: bool) ->
     let r = rtdelete::find(key)?;
     let mut plan = rtdelete::plan(&r);
     if json && (dry || !yes) {
-        println!("{}", serde_json::to_string_pretty(&plan)?);
-        return Ok(());
+        return x86sim_core::json::print(&plan);
     }
     eprint!("{}", rtdelete::describe(&plan));
     if dry {
@@ -87,26 +91,21 @@ fn delete(key: &str, all: bool, stop: bool, yes: bool, dry: bool, json: bool) ->
     }
     let freed = rtdelete::delete(&plan, all)?;
     if json {
-        println!("{}", serde_json::json!({"deleted": plan.dir, "all": all, "freed_bytes": freed}));
+        x86sim_core::json::print(&rtdelete::Deleted { dir: plan.dir, label: plan.label, all, freed_bytes: freed, ..Default::default() })?;
     } else {
         println!("deleted {} ({}): {} freed", plan.label, if all { "everything" } else { "the version only" }, rtdelete::gb(freed));
     }
     Ok(())
 }
 
-fn list(args: &[String]) -> Result<()> {
-    let json = args.iter().any(|x| x == "json");
-    let which = args.iter().find(|x| *x != "json").map_or("ios", String::as_str);
+fn list(which: &str, json: bool) -> Result<()> {
     let platforms: Vec<&str> = match which {
         "all" => rf::PLATFORMS.iter().map(|p| p.0).collect(),
-        p if rf::PLATFORMS.iter().any(|x| x.0 == p) => vec![p],
-        p => anyhow::bail!("platform {p}: one of ios, tvos, watchos, xros or all"),
+        p => vec![p],
     };
     let rows = rf::catalogue(&rf::index()?, &platforms);
     if json {
-        let mut out = vec![];
-        serde::Serialize::serialize(&rows, &mut serde_json::Serializer::with_formatter(&mut out, serde_json::ser::PrettyFormatter::with_indent(b" ")))?;
-        println!("{}", String::from_utf8_lossy(&out));
+        x86sim_core::json::print(&rf::Catalogue { runtimes: rows, ..Default::default() })?;
     } else {
         for r in rows {
             println!("{:12} {:42} {:4.1} GB{}", r.build, r.name, r.gb, if r.downloaded { "  (downloaded)" } else { "" });

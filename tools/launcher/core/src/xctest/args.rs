@@ -515,9 +515,10 @@ fn concurrent_destinations(a: &Args, devs: Vec<PathBuf>, names: &[String], con: 
             Err(e) => eprintln!("x86sim test: result bundle not written: {e:#}"),
         }
     }
+    let all = super::model::Destinations { destinations: sums.clone(), ..Default::default() };
     match a.json.as_deref() {
-        Some("-") => println!("{}", serde_json::to_string_pretty(&sums)?),
-        Some(j) => write_json(j, &sums)?,
+        Some("-") => println!("{}", serde_json::to_string_pretty(&all)?),
+        Some(j) => write_json(j, &all)?,
         None => {}
     }
     if let Some(s) = sums.iter().find(|x| x.start_error.is_some()) {
@@ -598,14 +599,14 @@ fn run(argv: &[String], dev0: &Path, con: &Console) -> Result<(Vec<Summary>, i32
             if sums.len() == 1 {
                 println!("{}", serde_json::to_string_pretty(&sums[0])?);
             } else {
-                println!("{}", serde_json::to_string_pretty(&sums)?);
+                println!("{}", serde_json::to_string_pretty(&super::model::Destinations { destinations: sums.clone(), ..Default::default() })?);
             }
         }
         Some(j) if j != "-" => {
             if sums.len() == 1 {
                 write_json(j, &sums[0])?
             } else {
-                write_json(j, &sums)?
+                write_json(j, &super::model::Destinations { destinations: sums.clone(), ..Default::default() })?
             }
         }
         _ => {}

@@ -539,7 +539,7 @@ pub fn main(a: &Args, con: &Console) -> Result<i32> {
             }
         }
         let infra: Vec<&Attempt> = attempts.iter().filter(|x| x.infra.is_some()).collect();
-        let mut report = json!({"out": out, "shards": shares.iter().enumerate().map(|(i, s)| json!({"share": i + 1, "units": s.iter().map(|u| &u.key).collect::<Vec<_>>(), "tests": s.iter().map(|u| u.tests.len()).sum::<usize>()})).collect::<Vec<_>>(),
+        let mut report = json!({"schema": 1, "out": out, "shards": shares.iter().enumerate().map(|(i, s)| json!({"share": i + 1, "units": s.iter().map(|u| &u.key).collect::<Vec<_>>(), "tests": s.iter().map(|u| u.tests.len()).sum::<usize>()})).collect::<Vec<_>>(),
             "attempts": attempts, "infra_retries": infra, "not_run": not_run, "reruns": reruns, "flaky": flaky, "duration": super::round(t0.elapsed().as_secs_f64(), 1)});
         if let Some(m) = merged.as_mut() {
             m.out = out.display().to_string();

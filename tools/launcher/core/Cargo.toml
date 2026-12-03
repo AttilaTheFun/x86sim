@@ -16,7 +16,9 @@ path = "src/bin/x86sim.rs"
 
 [dependencies]
 # the hub's JSON API types, shared with the page (web/)
-x86sim-hubapi = { path = "../web/hubapi" }
+x86sim-hubapi = { path = "../web/hubapi", features = ["schema"] }
+# the documented JSON outputs' JSON Schema (json.rs, docs/schema/), from the types
+schemars = { version = "1", default-features = false, features = ["derive", "std", "indexmap2"] }
 anyhow = "1"
 memmap2 = "0.9"
 serde = { version = "1", features = ["derive"] }

@@ -217,7 +217,7 @@ def t_marks(m, a):
                     break
                 except Exception:
                     time.sleep(0.5)
-            pid = next((x["id"] for x in st or [] if x.get("name") == a.phone), None)
+            pid = next((x["id"] for x in (st or {}).get("phones", []) if x.get("name") == a.phone), None)
             b = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/api/phones/%s/screenshot.png?marks=all" % (port, pid), headers={"X-X86sim": "1"}), timeout=60).read()
             open(os.path.join(a.out, "share-marks.png"), "wb").write(b)
             check("share-marks", png_size(b)[0] > 0, "%dx%d" % png_size(b))

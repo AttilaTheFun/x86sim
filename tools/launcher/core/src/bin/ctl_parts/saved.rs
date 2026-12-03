@@ -49,7 +49,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
         Cmd::List { sizes, json } => {
             let es = saved::entries(json || sizes);
             match json {
-                true => println!("{}", serde_json::to_string_pretty(&es)?),
+                true => x86sim_core::json::print(&saved::Saved { saved: es, ..Default::default() })?,
                 false => print!("{}", saved::list_text(&es)),
             }
             Ok(())

@@ -8,8 +8,11 @@ use x86sim_core::{devices, instance, sim};
 enum Cmd {
     /// The models (cli/lib/devicetypes-a64.json)
     Models,
-    /// var/device-a64* with model, screen and OS
-    List,
+    /// var/device-a64* with model, screen and OS (--json: every device's state, as MCP phones_list)
+    List {
+        #[arg(long)]
+        json: bool,
+    },
     /// The runtimes in runtimes/
     Runtimes,
     /// A new var/device-a64-<name>; prints its dir (the base phone's copy report goes to stderr)
@@ -68,7 +71,8 @@ pub fn main(a: Vec<String>) -> Result<i32> {
                 println!("{:34} {:12} {}x{} @{scale}x{plat}", m.name, m.model, m.w, m.h);
             }
         }
-        Cmd::List => print!("{}", devices::list_text()),
+        Cmd::List { json: true } => x86sim_core::json::print(&instance::Phones::now())?,
+        Cmd::List { json: false } => print!("{}", devices::list_text()),
         Cmd::Runtimes => print!("{}", devices::runtimes_text()),
         Cmd::Create { model, ios, name } => {
             let dev = devices::create(&model, ios.as_deref(), name.as_deref(), &mut std::io::stderr()).map_err(|e| e.context("device create"))?;
@@ -79,7 +83,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
             let inst = instance::find(&name).ok_or_else(|| anyhow::anyhow!("no device {name:?} (x86sim device list)"))?;
             let d = x86sim_core::devdelete::delete(&inst, stop, privileged)?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&d)?);
+                x86sim_core::json::print(&d)?;
             } else {
                 print!("{}", d.text());
             }
@@ -88,7 +92,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
         Cmd::Prune { dry_run, json } => {
             let v = x86sim_core::devdelete::prune_angels(dry_run)?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&v)?);
+                x86sim_core::json::print(&x86sim_core::devdelete::Pruned { dry_run, removed: v, ..Default::default() })?;
             } else {
                 for a in &v {
                     println!("{}", a.path.display());

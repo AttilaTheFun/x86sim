@@ -23,8 +23,8 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
 - **Refs are stable.** An element keeps its ref for as long as it is on screen, across snapshots and CLI calls,
   so an agent can act on a ref it saw a few steps back. `snapshot diff=true` shows only what changed (`+` new,
   `-` gone, `~` a label, value or state changed).
-- **JSON has a version and a change signature.** `snapshot --json` (and the MCP snapshot) carry `"schema": 1`, the layout
-  version of the JSON, and `"rev"`, a 16-digit hash of what is on screen (each element's ref, role, label, value and
+- **JSON has a version and a change signature.** Every `--json` output and MCP structured result carries `"schema"`,
+  its layout version ([JSON.md](JSON.md) documents each one); `snapshot` also carries `"rev"`, a 16-digit hash of what is on screen (each element's ref, role, label, value and
   frame rounded to whole points; the status bar and OCR text are left out). The same screen gives the same `rev`, so a
   caller can ask "did my tap change the screen" by comparing two short strings.
 - **Compact JSON.** `snapshot --compact` (MCP: `compact=true`) is the JSON on one line, smaller: the most common `app`,

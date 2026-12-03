@@ -21,8 +21,8 @@ pub fn FetchProgress(f: Fetch, #[props(into)] title: String, oncancel: EventHand
             if let Some(s) = f.speed.filter(|s| *s > 0) {
                 l += &format!(" · {} MB/s", (s as f64 / 1e6).round());
             }
-            if let Some(e) = f.eta_s {
-                l += &format!(" · about {} left", fmt::secs(e as f64));
+            if let Some(e) = f.eta_ms {
+                l += &format!(" · about {} left", fmt::secs(e as f64 / 1000.0));
             }
             l
         }

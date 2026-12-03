@@ -206,7 +206,7 @@ cmd_collect() {
 	x86sim aot check --json --no-aot > "$dir/host/check.json" 2>&1 || true
 	x86sim pool status --pool "$POOL" > "$dir/host/pool.txt" 2>&1 || true
 	local running
-	running=$(x86sim aot sim status --json 2>/dev/null | python3 -c 'import json,sys; print(" ".join(s["id"] for s in json.load(sys.stdin) if s.get("state") not in ("off", None)))' || true)
+	running=$(x86sim aot sim status --json 2>/dev/null | python3 -c 'import json,sys; print(" ".join(s["id"] for s in json.load(sys.stdin)["phones"] if s.get("state") not in ("off", None)))' || true)
 	local d
 	for d in $running; do
 		say "collecting $d"

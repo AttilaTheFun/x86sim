@@ -197,7 +197,7 @@ fn run(mut args: Vec<String>) -> Result<()> {
                 None
             };
             match (el, json) {
-                (Some(e), true) => println!("{}", serde_json::to_string_pretty(&x86sim_core::axinspect::element_json(e))?),
+                (Some(e), true) => x86sim_core::json::print(&x86sim_core::axinspect::inspected(e))?,
                 (Some(e), false) => print!("{}", x86sim_core::axinspect::describe(e)),
                 (None, true) => println!("{}", serde_json::to_string_pretty(&s)?),
                 (None, false) => {
@@ -230,10 +230,10 @@ fn run(mut args: Vec<String>) -> Result<()> {
             if hits.is_empty() {
                 bail!("nothing matches {rest:?}");
             }
-            for e in hits {
-                if json {
-                    println!("{}", serde_json::to_string(e)?);
-                } else {
+            if json {
+                x86sim_core::json::print(&ax::Found { phone: inst.name.clone(), elements: hits.into_iter().cloned().collect(), ..Default::default() })?;
+            } else {
+                for e in hits {
                     println!("{}  [{} {}]", e.line(s.screen), e.layer, e.app);
                 }
             }
@@ -351,12 +351,12 @@ fn run(mut args: Vec<String>) -> Result<()> {
                 Some("status") | None => x86sim_core::record::status(&inst)?,
                 Some(o) => bail!("record start OUT.mp4 [--max S] | stop | status, not {o}"),
             };
-            println!("{}", serde_json::to_string_pretty(&v)?);
+            x86sim_core::json::print(&v)?;
         }
         "app-state" | "appstate" => {
             let v = x86sim_core::appstate::app_state(&inst, args.first().map(|s| s.as_str()))?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&v)?);
+                x86sim_core::json::print(&x86sim_core::appstate::AppStates { phone: inst.name.clone(), apps: v, ..Default::default() })?;
             } else if v.is_empty() {
                 println!("no app running");
             } else {

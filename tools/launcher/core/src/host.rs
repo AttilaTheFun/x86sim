@@ -91,7 +91,7 @@ impl Catalogue {
     }
 }
 
-/// Apple's catalogue (network; `x86sim runtime list all json`: every platform), cached in scratch
+/// Apple's catalogue (network; `x86sim runtime list all --json`: every platform), cached in scratch
 pub fn catalogue(refresh: bool) -> Vec<Catalogue> {
     // a new file name for each new shape, so an older cache (iOS only; no beta / alt_of) is not taken for this one
     let cache = scratch().join("launcher-runtimes-all-2.json");
@@ -244,7 +244,7 @@ pub struct Fetch {
     pub total_bytes: u64,
     /// bytes per second (curl's current speed)
     pub speed: u64,
-    pub eta_s: Option<u64>,
+    pub eta_ms: Option<u64>,
 }
 
 fn proc_read(pid: u32, f: &str) -> String {
@@ -321,7 +321,7 @@ pub fn fetches() -> Vec<Fetch> {
                     f.done_bytes = curl_size(w[3]).unwrap_or(0) + resumed;
                     f.pct = (f.total_bytes > 0).then(|| f.done_bytes as f32 / f.total_bytes as f32 * 100.0);
                     f.speed = curl_size(w[11]).unwrap_or(0);
-                    f.eta_s = curl_time(w[10]);
+                    f.eta_ms = curl_time(w[10]).map(|s| s * 1000);
                 }
             }
         }

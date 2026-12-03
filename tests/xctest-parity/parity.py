@@ -726,7 +726,7 @@ def phone_running(plat):
         d = json.load(urllib.request.urlopen("http://127.0.0.1:7380/api/phones", timeout=5))
     except Exception:
         return None
-    for ph in (d if isinstance(d, list) else d.get("phones", [])):
+    for ph in d.get("phones", []):
         if ph.get("name") == linux_device(plat):
             return ph.get("state") == "running"
     return None

@@ -46,7 +46,7 @@ const env = { ...process.env, XDG_RUNTIME_DIR: join(T, "rt"), XDG_CONFIG_HOME: j
 if (!liveHub) procs.push(spawn(x86sim, ["serve", "run", "--listen", `127.0.0.1:${port}`], { env, stdio: ["ignore", "ignore", "ignore"] }));
 const base = liveHub || `http://127.0.0.1:${port}`;
 for (let i = 0; i < 100; i++) { try { if ((await fetch(base + "/api/me", { headers: { "X-X86sim": "1" } })).ok) break; } catch {} await sleep(100); }
-const phones = await (await fetch(base + "/api/phones", { headers: { "X-X86sim": "1" } })).json();
+const { phones } = await (await fetch(base + "/api/phones", { headers: { "X-X86sim": "1" } })).json();
 
 const chrome = spawn(browser, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${join(T, "chrome")}`, "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
 procs.push(chrome);

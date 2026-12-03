@@ -230,28 +230,39 @@ pub fn run_x86sim(dev: &Path, args: &[String]) -> (bool, String) {
 }
 
 /// A setting's text now, or {"error": ...}
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, schemars::JsonSchema)]
 #[serde(untagged)]
 pub enum Shown {
     Text(String),
     Error { error: String },
 }
 
+/// `x86sim env show --json`: the device's settings now, each as its command prints it
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+pub struct Settings {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    /// ui, locale, timezone, status_bar
+    pub settings: BTreeMap<String, Shown>,
+}
+
 /// The settings now (`x86sim env show`): ui, locale, timezone, status_bar
-pub fn show(dev: &Path) -> BTreeMap<&'static str, Shown> {
-    [("ui", vec!["ui"]), ("locale", vec!["locale"]), ("timezone", vec!["timezone"]), ("status_bar", vec!["status_bar", "list"])]
+pub fn show(dev: &Path) -> Settings {
+    let settings = [("ui", vec!["ui"]), ("locale", vec!["locale"]), ("timezone", vec!["timezone"]), ("status_bar", vec!["status_bar", "list"])]
         .into_iter()
         .map(|(name, args)| match run_x86sim(dev, &args.iter().map(|s| s.to_string()).collect::<Vec<_>>()) {
-            (true, t) => (name, Shown::Text(t)),
-            (false, error) => (name, Shown::Error { error }),
+            (true, t) => (name.to_string(), Shown::Text(t)),
+            (false, error) => (name.to_string(), Shown::Error { error }),
         })
-        .collect()
+        .collect();
+    Settings { phone: phone_name(dev), settings, ..Default::default() }
 }
 
 /// A step of the plan (--dry-run) or of its run
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, schemars::JsonSchema)]
 pub struct StepResult {
     pub setting: String,
+    /// --dry-run: the command it would run
     #[serde(skip_serializing_if = "Option::is_none")]
     pub command: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -264,9 +275,10 @@ pub struct StepResult {
     pub error: Option<String>,
 }
 
-/// What `x86sim env` did (or, dry run, would do)
-#[derive(Debug, Serialize)]
+/// `x86sim env --json`, MCP sim_env: what it did (or, dry run, would do)
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
 pub struct Summary {
+    pub schema: crate::json::Schema<1>,
     pub phone: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub running: Option<bool>,
@@ -302,7 +314,7 @@ impl std::fmt::Display for Summary {
 pub fn dry_run(dev: &Path, steps: &[Step]) -> Summary {
     let steps =
         steps.iter().map(|s| StepResult { setting: s.name.clone(), command: Some(format!("x86sim {}", s.args.join(" "))), ok: None, applies: Some(s.when), output: None, error: None }).collect();
-    Summary { phone: phone_name(dev), running: None, ok: true, failed: 0, restarted: false, restart_needed: false, steps }
+    Summary { phone: phone_name(dev), ok: true, steps, ..Default::default() }
 }
 
 /// Runs the plan on the device (`restart`: a running device is restarted at the end when a time zone or language
@@ -332,7 +344,7 @@ pub fn apply(dev: &Path, steps: &[Step], restart: bool) -> Summary {
         }
     }
     let failed = results.iter().filter(|r| r.ok == Some(false)).count();
-    Summary { phone: phone_name(dev), running: Some(running), ok: failed == 0, failed, restarted, restart_needed: needs_restart && !restarted, steps: results }
+    Summary { phone: phone_name(dev), running: Some(running), ok: failed == 0, failed, restarted, restart_needed: needs_restart && !restarted, steps: results, ..Default::default() }
 }
 
 #[cfg(test)]

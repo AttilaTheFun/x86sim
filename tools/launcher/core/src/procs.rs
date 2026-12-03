@@ -11,7 +11,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::time::Duration;
 
-#[derive(Debug, Clone, Serialize, Default)]
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct GuestProc {
     /// the Mach-O's file name (SpringBoard, backboardd, an app's executable)
     pub name: String,
@@ -37,7 +37,17 @@ pub struct GuestProc {
     pub pss_mb: f64,
     pub cpu_pct: f64,
     pub threads: u32,
-    pub uptime_s: f64,
+    pub uptime_ms: u64,
+}
+
+/// `x86sim ps --json`, MCP sim_processes: a phone's guest processes
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Procs {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    pub processes: Vec<GuestProc>,
+    /// how many matched (MCP `limit` lists the first ones)
+    pub total: usize,
 }
 
 /// launchd's job label by pid inside the phone, from its "spawned" lines (the newest wins: pids are reused)
@@ -127,7 +137,7 @@ pub fn list(inst: &Instance, filter: Option<&str>, sort: Option<&str>) -> Result
                 pss_mb: 0.0,
                 cpu_pct: 0.0,
                 threads: status_kb(&status, "Threads:") as u32,
-                uptime_s: (now - (r.start as f64 / hz + btime)).max(0.0).round(),
+                uptime_ms: ((now - (r.start as f64 / hz + btime)).max(0.0) * 1000.0) as u64,
             })
         })
         .collect();
@@ -160,7 +170,7 @@ pub fn text(v: &[GuestProc]) -> String {
     for p in v {
         let label = p.bundle_id.as_ref().or(p.label.as_ref()).map(|l| format!(" ({l})")).unwrap_or_default();
         s += &format!(
-            "{:>6} {:>8} {:>6} {:>8.1} {:>8.1} {:>5.0} {:>4} {:>7.0}  {}{}\n",
+            "{:>6} {:>8} {:>6} {:>8.1} {:>8.1} {:>5.0} {:>4} {:>7}  {}{}\n",
             p.pid,
             p.host_pid,
             p.ppid.map(|x| x.to_string()).unwrap_or_else(|| "-".into()),
@@ -168,7 +178,7 @@ pub fn text(v: &[GuestProc]) -> String {
             p.pss_mb,
             p.cpu_pct,
             p.state,
-            p.uptime_s,
+            p.uptime_ms / 1000,
             p.name,
             label
         );
@@ -195,7 +205,7 @@ pub fn cli(inst: &Instance, mut args: Vec<String>) -> Result<()> {
     }
     let v = list(inst, args.first().map(String::as_str), sort.as_deref())?;
     if json {
-        println!("{}", serde_json::to_string_pretty(&v)?);
+        crate::json::print(&Procs { phone: inst.name.clone(), total: v.len(), processes: v, ..Default::default() })?;
     } else {
         println!("{}", text(&v));
     }

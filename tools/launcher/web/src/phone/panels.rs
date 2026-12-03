@@ -119,7 +119,7 @@ fn Overview() -> Element {
     let g = if on && d["gpu"].is_object() { Some(d["gpu"].clone()) } else { None };
     let mem = if on && d["memory_mb"].as_f64().unwrap_or(0.0) > 0.0 { fmt::mem(d["memory_mb"].as_f64().unwrap_or(0.0)) } else { "–".into() };
     let cpu = if on { d["cpu_pct"].as_f64().map(|c| format!("{}%", c.round())).unwrap_or("–".into()) } else { "–".into() };
-    let up = if on { fmt::up(d["uptime_s"].as_f64()) } else { "–".into() };
+    let up = if on { fmt::up(d["uptime_ms"].as_f64().map(|ms| ms / 1000.0)) } else { "–".into() };
     let gline = g.as_ref().map(|g| format!("{}{}{}", fmt::mem(g["memory_mb"].as_f64().unwrap_or(0.0)), g["short"].as_str().map(|s| format!(" · {s}")).unwrap_or_default(), if g["users"].as_u64().unwrap_or(1) > 1 { format!(" · {} devices", g["users"]) } else { String::new() })).unwrap_or_default();
     let gtip = g.as_ref().map(|g| format!("{}mtlvk runs every Metal call on Vulkan. It is not in this device's memory.", g["name"].as_str().map(|n| format!("{n}{}\n", g["driver"].as_str().map(|d| format!(" · {d}")).unwrap_or_default())).unwrap_or_default())).unwrap_or_default();
     rsx! {

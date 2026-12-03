@@ -431,8 +431,10 @@ pub fn mem_available_mb() -> f64 {
 
 // ---- KSM ----
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim pool ksm --json`: the kernel's same-page merging, which pool devices opt in to
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Ksm {
+    pub schema: crate::json::Schema<1>,
     /// /sys/kernel/mm/ksm exists
     pub available: bool,
     /// /sys/kernel/mm/ksm/run == 1
@@ -469,6 +471,7 @@ pub fn ksm() -> Ksm {
     // SAFETY: plain libc call
     let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) }.max(4096) as f64;
     Ksm {
+        schema: Default::default(),
         available: Path::new("/sys/kernel/mm/ksm/run").exists(),
         running: r("run") == Some(1),
         pages_to_scan: r("pages_to_scan").unwrap_or(0),
@@ -795,14 +798,17 @@ pub struct TakeOpts {
     pub paired_watch: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim pool take --json`, MCP phone_take: a leased device
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Taken {
+    pub schema: crate::json::Schema<1>,
     /// the phone's name (as x86sim / MCP tools take it)
     pub phone: String,
     pub id: String,
     pub path: PathBuf,
+    /// when the lease ends (unix seconds)
     pub expires: u64,
-    pub ttl_s: u64,
+    pub ttl_ms: u64,
     pub reset: String,
     /// its paired watch's name (paired_watch), released and reset with it
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -874,11 +880,12 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
                 id: id.clone(),
                 path: dev,
                 expires,
-                ttl_s: ttl,
+                ttl_ms: ttl * 1000,
                 reset: reset.clone(),
                 watch: if o.paired_watch { wi.map(|s| s.name.clone()) } else { None },
                 watch_id: if o.paired_watch { w.clone() } else { None },
                 watch_path: if o.paired_watch { wi.map(|s| s.path.clone()) } else { None },
+                ..Default::default()
             }))
         })?;
         if let (Some(mut t), Some(id)) = (got.clone(), provision) {
@@ -1064,7 +1071,7 @@ pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String], w
 
 // ---- status / down ----
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct MemberStatus {
     pub phone: String,
     pub id: String,
@@ -1079,7 +1086,8 @@ pub struct MemberStatus {
     pub memory_mb: f64,
     pub holder: Option<String>,
     pub holder_pid: Option<u32>,
-    pub expires_in_s: Option<i64>,
+    /// the time left on the lease
+    pub expires_in_ms: Option<i64>,
     pub reset: Option<String>,
     pub note: String,
     /// its paired watch, if it has one
@@ -1087,7 +1095,7 @@ pub struct MemberStatus {
     pub watch: Option<WatchStatus>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct WatchStatus {
     pub phone: String,
     pub id: String,
@@ -1096,8 +1104,10 @@ pub struct WatchStatus {
     pub memory_mb: f64,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim pool status --json`, MCP pool_status
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct PoolStatus {
+    pub schema: crate::json::Schema<1>,
     pub pool: String,
     pub model: String,
     pub template: Option<String>,
@@ -1114,7 +1124,7 @@ pub struct PoolStatus {
     pub room_for: usize,
     /// the host limits and their use (crate::limits::status)
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub limits: Option<serde_json::Value>,
+    pub limits: Option<crate::limits::Status>,
     pub ksm: Ksm,
     pub reflink: bool,
 }
@@ -1146,7 +1156,7 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
                 memory_mb: s.map(|s| s.memory_mb).unwrap_or(0.0),
                 holder: m.lease.as_ref().map(|l| l.holder.clone()),
                 holder_pid: m.lease.as_ref().and_then(|l| l.holder_pid),
-                expires_in_s: m.lease.as_ref().map(|l| l.expires as i64 - t),
+                expires_in_ms: m.lease.as_ref().map(|l| (l.expires as i64 - t) * 1000),
                 reset: m.lease.as_ref().map(|l| l.reset.clone()),
                 note: m.note.clone(),
                 watch: m.watch.as_ref().map(|w| {
@@ -1164,8 +1174,8 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
         .collect();
     let cost = if st.cost_mb > 0.0 { st.cost_mb } else { DEFAULT_COST_MB };
     let avail = mem_available_mb();
-    let lim = crate::limits::status().ok();
-    let (floor, slots) = lim.as_ref().map(crate::limits::headroom).unwrap_or((0.0, None));
+    let lim = crate::limits::status_now().ok();
+    let (floor, slots) = lim.as_ref().and_then(|l| serde_json::to_value(l).ok()).as_ref().map(crate::limits::headroom).unwrap_or((0.0, None));
     let by_mem = ((avail - floor.max(DEFAULT_RESERVE_MB)) / cost).floor().max(0.0) as usize;
     Ok(PoolStatus {
         pool: pool.into(),
@@ -1181,7 +1191,16 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
         limits: lim,
         ksm: ksm(),
         reflink: reflink_supported(),
+        ..Default::default()
     })
+}
+
+/// `x86sim pool up N --json`: the pool's devices at their home screen
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Up {
+    pub schema: crate::json::Schema<1>,
+    pub pool: String,
+    pub running: Vec<String>,
 }
 
 /// Pools with a state file (var/pool/*.json)

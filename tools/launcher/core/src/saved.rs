@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 pub use crate::aot::x86sim_cli as x86sim;
 
 /// saved.json
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
 pub struct Meta {
     pub name: String,
@@ -29,8 +29,15 @@ pub struct Meta {
     pub created: i64,
 }
 
-/// A saved state as `saved list --json` and MCP sim_saved show it
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim saved list --json`, MCP sim_saved list: the saved device states
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Saved {
+    pub schema: crate::json::Schema<1>,
+    pub saved: Vec<Entry>,
+}
+
+/// A saved state
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Entry {
     #[serde(flatten)]
     pub meta: Meta,

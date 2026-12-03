@@ -318,7 +318,7 @@ pub fn create_watch_for(phone: &Instance, name: Option<&str>) -> Result<(Instanc
 }
 
 /// One device of a pair, as tools show it
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Side {
     pub udid: String,
     /// its folder (device-a64-NAME), None when the device is gone
@@ -326,9 +326,23 @@ pub struct Side {
     pub name: String,
 }
 
-/// A pair as `x86sim list pairs --json` and MCP sim_pairs show it, plus the devices a restart is pending on
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim list pairs --json`, MCP sim_pairs: the watch / phone pairs
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Pairs {
+    pub schema: crate::json::Schema<1>,
+    pub pairs: Vec<Info>,
+}
+
+impl Pairs {
+    pub fn now() -> Pairs {
+        Pairs { pairs: info(), ..Default::default() }
+    }
+}
+
+/// A pair, plus the devices a restart is pending on
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Info {
+    /// the pair's UUID
     pub pair: String,
     pub active: bool,
     pub together: bool,

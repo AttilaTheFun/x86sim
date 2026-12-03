@@ -846,7 +846,7 @@ pub fn expect(inst: &Instance, target: &str, x: &Expect, timeout: Duration) -> R
             let (ok, what) = expect_once(s, target, x);
             if ok {
                 let ms = t0.elapsed().as_millis();
-                return Ok(Outcome { did: format!("PASS {} after {ms} ms: {what}", x.describe(target)), screen: Some(s.clone()), diff: None });
+                return Ok(Outcome { did: format!("PASS {} after {ms} ms: {what}", x.describe(target)), screen: Some(s.clone()), ..Default::default() });
             }
             let left = timeout.saturating_sub(t0.elapsed());
             if left.is_zero() {

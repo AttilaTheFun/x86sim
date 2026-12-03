@@ -310,7 +310,9 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
             };
             let a = hub.aot();
             let p = a.view(false);
+            // (x86sim_hubapi::HubState)
             ok(json!({
+                "schema": 1,
                 "running": on.len(), "memory_mb": instance::total_mb(&on), "n": n, "messages": msgs,
                 "aot": {"building": p["building"], "progress": p["progress"]},
                 "update": hub.update_view(),
@@ -490,10 +492,7 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
             let build = req.query.get("build").cloned().unwrap_or_default();
             match crate::rtdelete::find(&build) {
                 Ok(r) => {
-                    let p = crate::rtdelete::plan(&r);
-                    let mut v = serde_json::to_value(&p).unwrap_or_default();
-                    v["blocker"] = json!(p.blocker());
-                    ok(v)
+                    ok(serde_json::to_value(crate::rtdelete::plan(&r)).unwrap_or_default())
                 }
                 Err(e) => err(404, format!("{e:#}")),
             }
@@ -1011,7 +1010,7 @@ fn device_post(srv: &Arc<Server>, inst: &instance::Instance, act: &str, req: &mu
     let b = body(req);
     let r = match act {
         "rename" => instance::rename(inst, b["name"].as_str().unwrap_or("")).map(|_| json!({"name": b["name"].as_str().unwrap_or("").trim()})),
-        "remove" => crate::devdelete::delete(inst, false, false).map(|d| json!({"message": format!("Removed {}", d.name), "freed": d.freed_bytes, "left": d.left})),
+        "remove" => crate::devdelete::delete(inst, false, false).map(|d| json!({"message": format!("Removed {}", d.phone), "freed": d.freed_bytes, "left": d.left})),
         "clone" => {
             let name = b["name"].as_str().unwrap_or("").trim();
             let mut args = vec!["clone"];

@@ -42,7 +42,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 };
                 let json = a["json"].as_bool().unwrap_or(false);
                 Ok(match el {
-                    Some(e) => (axinspect::describe(&e), json.then(|| axinspect::element_json(&e))),
+                    Some(e) => (axinspect::describe(&e), json.then(|| serde_json::to_value(axinspect::inspected(&e)).unwrap_or_default())),
                     None => {
                         let mut t = snap.text();
                         if !snap.hidden.is_empty() {

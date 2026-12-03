@@ -168,7 +168,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             let offline = take_flag(&mut args, "--offline");
             let s = account::status(!offline)?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&s)?);
+                x86sim_core::json::print(&s)?;
             } else {
                 print_status(&s);
             }

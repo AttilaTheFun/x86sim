@@ -415,10 +415,10 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         return r.map(|t| Answer::Text(t, None));
     }
     if matches!(name, "phones_list" | "sim_status") {
-        return Ok(Answer::Json(json!({"phones": instance::summaries(1000), "limits": x86sim_core::limits::status().ok()})));
+        return Ok(Answer::Json(x86sim_core::json::value(&instance::Phones::now())?));
     }
     if name == "sim_devices" {
-        return Ok(Answer::Json(json!({"devices": instance::list().into_iter().map(|i| json!({"name": i.name, "id": i.id, "label": format!("{} · {}", i.model, i.name), "path": i.dir, "ios": i.ios, "installed": i.runtime_present, "unavailable": i.unavailable})).collect::<Vec<_>>(),
+        return Ok(Answer::Json(json!({"devices": instance::list().into_iter().map(|i| json!({"name": i.name, "id": i.id, "label": format!("{} · {}", i.model, i.name), "path": i.dir, "os": i.ios, "installed": i.runtime_present, "unavailable": i.unavailable})).collect::<Vec<_>>(),
                          "models": sim::models().into_iter().map(|m| m.0).collect::<Vec<_>>(),
                          "runtimes": sim::runtimes().into_iter().map(|r| r.0).collect::<Vec<_>>()})));
     }
@@ -457,7 +457,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
     let inst = phone_of(a, &cfg)?;
     let device = inst.dir.clone();
     Ok(Answer::Json(match name {
-        "features_list" => json!({"phone": inst.name, "preset": features::preset_of(&features::load(&device)), "features": features::list(&device)}),
+        "features_list" => x86sim_core::json::value(&features::Features::of(&inst))?,
         "feature_get" => {
             let id = a["id"].as_str().unwrap_or("");
             json!({"id": id, "enabled": features::load(&device).enabled(id)})
@@ -715,7 +715,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             cfg.device = Some(device.clone());
             let st = aot::plan(&p, &cfg)?.status(&p);
             let attention: Vec<_> = st.chunks.iter().filter(|c| c.state != "up-to-date").take(50).collect();
-            json!({"phone": inst.name, "ios": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
+            json!({"phone": inst.name, "os": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
                    "stale": st.stale, "missing": st.missing, "failed": st.failed, "codegen": format!("{:#x}", st.codegen), "codegen_source": st.codegen_source,
                    "image_mb": st.image_mb, "process_room_mb": st.process_room_mb, "room_low": st.room_low, "need_rebuild": attention})
         }
@@ -769,10 +769,20 @@ fn call_result(name: &str, args: &Value) -> Value {
         tracing::error!("{name}: panic: {m}");
         Err(anyhow::anyhow!("{name}: internal error (panic: {m})"))
     });
+    // a tool whose result is not one of docs/JSON.md's types answers fields its description names, at schema 1
+    let versioned = |mut v: Value| {
+        if let Some(o) = v.as_object_mut() {
+            o.entry("schema").or_insert(json!(1));
+        }
+        v
+    };
     match r {
-        Ok(Answer::Json(v)) => json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v}),
+        Ok(Answer::Json(v)) => {
+            let v = versioned(v);
+            json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v})
+        }
         Ok(Answer::Text(t, None)) => json!({"content": [{"type": "text", "text": t}]}),
-        Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": v}),
+        Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": versioned(v)}),
         Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
         Ok(Answer::Parts(p)) => json!({"content": p}),
         Err(e) => {

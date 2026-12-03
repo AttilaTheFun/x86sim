@@ -59,6 +59,9 @@ x86sim privacy qa grant photos com.example.myapp     # skip the permission promp
 
 FairPlay-encrypted App Store downloads and binaries without arm64 are refused; `x86sim devapp inspect X.ipa` says why.
 
+Every `--json` output and MCP structured result is an object with `"schema"` (its layout version); docs/JSON.md lists
+the fields of each. Durations are milliseconds (`_ms`), a device is `phone`, its OS version `os`.
+
 ## 3. The loop: snapshot, act, read the answer
 
 ```sh

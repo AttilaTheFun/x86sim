@@ -6,12 +6,14 @@
 use crate::instance::Instance;
 use anyhow::{bail, Result};
 use serde::Serialize;
+use crate::json::Schema;
+use schemars::JsonSchema;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-#[derive(Debug, Clone, Serialize, Default)]
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
 pub struct Proc {
     /// the pid inside the phone (Darling's pid namespace)
     pub pid: u32,
@@ -22,10 +24,10 @@ pub struct Proc {
     pub memory_mb: f64,
     /// over the last fraction of a second
     pub cpu_pct: f64,
-    pub uptime_s: f64,
+    pub uptime_ms: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Default)]
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
 pub struct Exit {
     /// launchd's time of the line (the phone's clock)
     pub when: String,
@@ -38,7 +40,7 @@ pub struct Exit {
     pub reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Default)]
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
 pub struct AppState {
     pub bundle_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -52,6 +54,15 @@ pub struct AppState {
     /// not an installed app but a process of the system (SpringBoard, a daemon), found by its launchd label
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub system: bool,
+}
+
+/// `x86sim app-state --json`, MCP app_state: what the apps are doing
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
+pub struct AppStates {
+    pub schema: Schema<1>,
+    pub phone: String,
+    /// the app asked for, or every running app
+    pub apps: Vec<AppState>,
 }
 
 /// Installed apps (simctl listapps --json): bundle id -> its Info (Path, CFBundleExecutable, CFBundleDisplayName ...)
@@ -302,7 +313,7 @@ pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>>
                 let pid = ns_pid(p);
                 let start = procs2.get(&p).map(|r| r.start).unwrap_or(0) as f64 / hz + btime;
                 let cpu = (t1.get(&p).copied().unwrap_or(0).saturating_sub(t0.get(&p).copied().unwrap_or(0))) as f64 / hz / 0.3 * 100.0;
-                Proc { pid, host_pid: p, state: ui_state(inst, pid, p, &procs2), memory_mb: (rss_mb(p) * 10.0).round() / 10.0, cpu_pct: cpu.round(), uptime_s: (now - start).max(0.0).round() }
+                Proc { pid, host_pid: p, state: ui_state(inst, pid, p, &procs2), memory_mb: (rss_mb(p) * 10.0).round() / 10.0, cpu_pct: cpu.round(), uptime_ms: ((now - start).max(0.0) * 1000.0) as u64 }
             })
             .collect();
         out.push(AppState {
@@ -339,7 +350,7 @@ fn system_state(inst: &Instance, b: &str) -> AppState {
         system: !ps.is_empty(),
         processes: ps
             .iter()
-            .map(|p| Proc { pid: p.pid, host_pid: p.host_pid, state: if p.state == "T" { "suspended".into() } else { "running".into() }, memory_mb: p.rss_mb, cpu_pct: p.cpu_pct, uptime_s: p.uptime_s })
+            .map(|p| Proc { pid: p.pid, host_pid: p.host_pid, state: if p.state == "T" { "suspended".into() } else { "running".into() }, memory_mb: p.rss_mb, cpu_pct: p.cpu_pct, uptime_ms: p.uptime_ms })
             .collect(),
         last_exit: None,
     }
@@ -433,7 +444,7 @@ impl AppState {
             s += &self
                 .processes
                 .iter()
-                .map(|p| format!("system process, pid {} {}, {:.0} MB, {:.0}% CPU, up {:.0} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_s))
+                .map(|p| format!("system process, pid {} {}, {:.0} MB, {:.0}% CPU, up {} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_ms / 1000))
                 .collect::<Vec<_>>()
                 .join("; ");
         } else if !self.installed {
@@ -444,7 +455,7 @@ impl AppState {
             s += &self
                 .processes
                 .iter()
-                .map(|p| format!("running, pid {} {}, {:.0} MB, {:.0}% CPU, up {:.0} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_s))
+                .map(|p| format!("running, pid {} {}, {:.0} MB, {:.0}% CPU, up {} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_ms / 1000))
                 .collect::<Vec<_>>()
                 .join("; ");
         }

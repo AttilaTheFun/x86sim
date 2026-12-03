@@ -61,8 +61,8 @@ pub fn main(a: Vec<String>) -> Result<i32> {
             let d = lim::device_of(&device);
             let out = lim::device_settings(&d, &ch)?;
             if json {
-                let name = d.file_name().map(|f| f.to_string_lossy().into_owned());
-                println!("{}", serde_json::json!({"device": name, "limits": out.into_iter().collect::<std::collections::BTreeMap<_, _>>()}));
+                let phone = x86sim_core::instance::load(&d).name;
+                x86sim_core::json::print(&lim::DeviceLimits { phone, limits: out.into_iter().collect(), ..Default::default() })?;
             } else {
                 for (k, v) in &out {
                     println!("{k:<10} {}", if v.is_empty() { "(host default)" } else { v });
@@ -85,18 +85,19 @@ pub fn main(a: Vec<String>) -> Result<i32> {
         }
         Cmd::Release { device, owner } => lim::release(&lim::device_of(&device).display().to_string(), owner)?,
         Cmd::DeviceEnv { device } => lim::device_vars(&lim::device_of(&device)).iter().for_each(|(k, v)| println!("export {k}={v}")),
-        Cmd::Status { json: true } => println!("{}", serde_json::to_string_pretty(&lim::status_now()?)?),
+        Cmd::Status { json: true } => x86sim_core::json::print(&lim::status_now()?)?,
         Cmd::Status { json: false } => print!("{}", lim::status_now()?),
     }
     Ok(0)
 }
 
 fn verdict(dev: &str, why: Vec<String>, json: bool) -> Result<i32> {
+    let code = if why.is_empty() { 0 } else { EXIT_LIMIT };
     if json {
-        println!("{}", serde_json::json!({"ok": why.is_empty(), "reasons": why}));
+        x86sim_core::json::print(&lim::Verdict { ok: why.is_empty(), reasons: why, ..Default::default() })?;
     } else if !why.is_empty() {
         let name = std::path::Path::new(dev).file_name().map_or("a device".into(), |f| f.to_string_lossy());
         eprintln!("x86sim: not booting {name}: {}", why.join("; "));
     }
-    Ok(if why.is_empty() { 0 } else { EXIT_LIMIT })
+    Ok(code)
 }

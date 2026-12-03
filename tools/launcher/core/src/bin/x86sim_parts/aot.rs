@@ -185,8 +185,8 @@ fn run(mut args: Vec<String>) -> Result<()> {
                             pr.chunks_skipped,
                             pr.blocks,
                             pr.mb_written,
-                            fmt_s(pr.elapsed_s),
-                            pr.eta_s.map(|e| format!(", ETA {}", fmt_s(e))).unwrap_or_default(),
+                            fmt_s(pr.elapsed_ms as f64 / 1000.0),
+                            pr.eta_ms.map(|e| format!(", ETA {}", fmt_s(e as f64 / 1000.0))).unwrap_or_default(),
                             if pr.current.is_empty() { String::new() } else { format!(" — {}", pr.current.join(", ")) }
                         );
                     }
@@ -251,7 +251,8 @@ fn run(mut args: Vec<String>) -> Result<()> {
                 "list" => {
                     let l = features::list(&dev);
                     if json {
-                        println!("{}", serde_json::to_string_pretty(&l)?);
+                        let inst = instance::load(&dev);
+                        x86sim_core::json::print(&features::Features::of(&inst))?;
                     } else {
                         let prof = features::load(&dev);
                         println!("device {} (preset: {}); changes apply at the next boot", dev.display(), features::preset_of(&prof).unwrap_or("custom".into()));
@@ -292,18 +293,7 @@ fn run(mut args: Vec<String>) -> Result<()> {
             // cheap (the library's symbol table only, no plan): the boot logs this line before the phone starts
             let (f, why, behind) = (x86sim_core::key::translator_facts(), x86sim_core::key::translator_mismatch(), x86sim_core::key::translator_behind_source());
             if json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&serde_json::json!({
-                        "path": x86sim_core::key::translator(),
-                        "codegen": f.codegen,
-                        "key_scheme": f.key_scheme,
-                        "expected_key_scheme": x86sim_core::key::KEY_SCHEME,
-                        "usable": why.is_none(),
-                        "mismatch": why,
-                        "behind": behind,
-                    }))?
-                );
+                x86sim_core::json::print(&x86sim_core::key::translator_check())?;
             } else if let Some(w) = &why {
                 println!("translator mismatch: {w}");
             } else if f.key_scheme.is_none() {
@@ -334,7 +324,7 @@ fn run(mut args: Vec<String>) -> Result<()> {
                 "check" => {
                     let c = setup::checks();
                     if json {
-                        println!("{}", serde_json::to_string_pretty(&c)?);
+                        x86sim_core::json::print(&setup::Checks { version: setup::version(), data: aot::repo_root(), checks: c, needed: setup::needed(), ..Default::default() })?;
                     } else {
                         println!("x86Sim {} · data {}", setup::version(), aot::repo_root().display());
                         for k in &c {
@@ -373,13 +363,13 @@ fn run(mut args: Vec<String>) -> Result<()> {
                 "status" => {
                     let all = instance::summaries(1000);
                     if json {
-                        println!("{}", serde_json::to_string_pretty(&all)?);
+                        x86sim_core::json::print(&instance::Phones { phones: all, limits: x86sim_core::limits::status_now().ok(), ..Default::default() })?;
                     } else {
                         for s in all {
                             let live = if s.state == "off" { String::new() } else { format!("  {:.0} MB  {:.0}% CPU  {} procs{}", s.memory_mb, s.cpu_pct, s.processes, if s.home { "  home" } else { "" }) };
                             // running, but SpringBoard does not answer (core liveness.rs): say so, and why
                             let (state, why) = if s.hung { ("hung".to_string(), format!("  (SpringBoard does not answer: {}; restart it)", s.hung_reason)) } else { (s.state.clone(), String::new()) };
-                            println!("{:20} {:18} {:10} {:9}{}{}{}", s.name, s.model, s.ios, state, if s.installed { "" } else { "  (iOS not installed)" }, live, why);
+                            println!("{:20} {:18} {:10} {:9}{}{}{}", s.name, s.model, s.os, state, if s.installed { "" } else { "  (iOS not installed)" }, live, why);
                         }
                     }
                 }

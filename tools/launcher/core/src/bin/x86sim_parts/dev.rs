@@ -136,7 +136,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "status" => {
             let st = dev::status();
             if take_flag(&mut args, "--json") {
-                println!("{}", serde_json::to_string_pretty(&st)?);
+                x86sim_core::json::print(&st)?;
             } else {
                 for p in &st.pieces {
                     println!("{} {:<18} {}", state_mark(p.state), p.title, p.detail);
@@ -257,7 +257,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "projects" => {
             let r = dev::recent();
             if take_flag(&mut args, "--json") {
-                println!("{}", serde_json::to_string_pretty(&r)?);
+                x86sim_core::json::print(&dev::Projects { projects: r, ..Default::default() })?;
             } else {
                 for p in r {
                     println!("{:<20} {:<8} {:<32} {}", p.name, p.kind, p.bundle_id, p.dir.display());
