@@ -811,6 +811,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
     let _ = s.set_nodelay(true);
     let Some(mut req) = read_req(&mut s, peer) else { return };
     let p = req.path.clone();
+    tracing::debug!(%peer, "{} {p}", req.method);
     // static files: the page itself carries no data, the token check comes with the API / socket
     match p.as_str() {
         "/" | "/index.html" => {
@@ -1280,7 +1281,7 @@ fn pair_action(inst: &Instance, act: &str, b: &Value) -> anyhow::Result<Value> {
         std::thread::spawn(move || {
             let t: Vec<&str> = touched.iter().map(String::as_str).collect();
             if let Err(e) = pairs::apply(&t) {
-                eprintln!("x86sim serve: restarting for the pairing: {e:#}");
+                tracing::warn!("restarting for the pairing: {e:#}");
             }
         });
     }

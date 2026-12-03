@@ -58,7 +58,7 @@ pub fn stop(base: &Path, own_prefix: Option<&Path>) {
     if let Some(pid) = live(base) {
         let n = users(&with(base, "sock"), own_prefix);
         if n > 0 {
-            eprintln!("x86sim boot: keeping mtlvk (pid {pid}): {n} other phone(s) render through it");
+            tracing::info!("keeping mtlvk (pid {pid}): {n} other phone(s) render through it");
             return;
         }
     }
@@ -120,12 +120,8 @@ pub fn watch(bin: &Path, base: &Path, prefix: &Path, env: &[(String, String)], l
     });
     let Some(ds) = ds else { return };
     let sock = with(base, "sock");
-    let say = |m: String| {
-        use std::io::Write;
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(log) {
-            let _ = writeln!(f, "{} {m}", crate::services::hms());
-        }
-    };
+    crate::log::to_file("mtlvk", log, true);
+    let _c = crate::log::component("mtlvk");
     while proc::is(ds, "darlingserver") {
         std::thread::sleep(Duration::from_secs(1));
         if live(base).is_some() {
@@ -139,13 +135,13 @@ pub fn watch(bin: &Path, base: &Path, prefix: &Path, env: &[(String, String)], l
         if live(base).is_some() {
             continue;
         }
-        say(format!("mtlvk gone under a running phone (pid {:?}, {}): starting a new one", proc::pidfile(&with(base, "pid")), sock.display()));
+        tracing::warn!("mtlvk gone under a running phone (pid {:?}, {}): starting a new one", proc::pidfile(&with(base, "pid")), sock.display());
         let _ = std::fs::remove_file(&sock);
         start(bin, base, env, true);
-        say(match live(base) {
-            Some(p) => format!("mtlvk up (pid {p})"),
-            None => "mtlvk did not start".into(),
-        });
+        match live(base) {
+            Some(p) => tracing::info!("mtlvk up (pid {p})"),
+            None => tracing::warn!("mtlvk did not start"),
+        }
     }
 }
 

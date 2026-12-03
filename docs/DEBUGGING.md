@@ -189,3 +189,16 @@ console messages or requests (with status codes).
   WebKitGTK package, sha256 checked), then the host's WebKitGTK (webkit2gtk-4.1 or webkitgtk-6.0, extracted once into
   `~/.cache/x86sim/webinspector`). `x86sim serve`'s log names the copy in use. It is a newer or older WebKit than the
   phone's, so a panel may miss a command now and then. The MCP tools work without it.
+
+## x86Sim's own logs
+
+x86Sim's host programs (the boot, its services, the hub, the MCP server, the pool) log through one layer (core
+`log.rs`). A line names its device and part: `12:00:01 [qa] boot: mtlvk up (pid 4242, GPU auto), Metal for: all`. The
+boot's log is `~/scratch/x86sim/launcher-boot-<device id>.log`; a service's is `<state dir>/<service>.log` (jetsam,
+simaudio, mdnsresponder, fmrelay; also bootwatch.log, mtlvk-watch.log, prefetch.log); the hub's is
+`~/.local/state/x86sim/serve.log`.
+
+- `X86SIM_LOG=debug` adds detail (services started, each MCP call with its time, each hub request); levels per
+  module: `X86SIM_LOG=info,x86sim_core::pool=debug`.
+- `X86SIM_LOG_FORMAT=json`: one JSON object per line (`ts`, `level`, `component`, `device`, `target`, `message` and
+  the other fields), for agents and CI.

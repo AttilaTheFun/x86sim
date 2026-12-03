@@ -2,6 +2,7 @@
 //! formats the simulator's own programs read).
 use crate::mksimdevice::{read_dict, write_binary, write_xml};
 use anyhow::Result;
+use tracing::{info, warn};
 use plist::{Dictionary, Uid, Value};
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -109,7 +110,7 @@ pub fn icon_state(sb: &Path, suffix: &str, sbapp: &Path) -> Result<()> {
                 "ignored": ["com.apple.TVRemoteApp"], "listUniqueIdentifiers": ids(2), "today": [], "uniqueIdentifier": uuid4()}),
         };
         write_xml(&seed, plist::to_value(&layout)?)?;
-        println!("  seeded a widget-free IconState.plist (fresh {})", if suffix.is_empty() { "device" } else { suffix });
+        info!("seeded a widget-free IconState.plist (fresh {})", if suffix.is_empty() { "device" } else { suffix });
     }
     for name in ["IconState.plist", "DesiredIconState.plist"] {
         let path = sb.join(name);
@@ -117,7 +118,7 @@ pub fn icon_state(sb: &Path, suffix: &str, sbapp: &Path) -> Result<()> {
         let s = strip(v.clone());
         if s != v {
             write_xml(&path, s)?;
-            println!("  stripped widgets from {name}");
+            info!("stripped widgets from {name}");
         }
     }
     Ok(())
@@ -138,7 +139,7 @@ pub fn accessibility_off(path: &Path) -> Result<()> {
     let new = path.with_extension("plist.new");
     write_binary(&new, d)?;
     std::fs::rename(&new, path)?;
-    println!("  accessibility automation off (left on by an inspection: {})", on.join(", "));
+    info!("accessibility automation off (left on by an inspection: {})", on.join(", "));
     Ok(())
 }
 
@@ -319,7 +320,7 @@ fn install(bytes: &[u8], when: Option<std::time::SystemTime>, dst: &Path) -> Res
         std::fs::File::options().write(true).open(&tmp)?.set_modified(t)?;
     }
     std::fs::rename(&tmp, dst)?;
-    println!("  prefix heal: installed {}", dst.display());
+    info!("prefix heal: installed {}", dst.display());
     Ok(())
 }
 
@@ -343,13 +344,13 @@ pub fn heal(root: &Path, lower: &Path, prefix: &Path, force: bool) {
     let b = root.join("external/darling/build");
     let (rpc, ds) = (root.join("external/darling/src/external/darlingserver/scripts/generate-rpc-wrappers.py"), b.join(PIECES[4].0));
     if mtime(&rpc).zip(mtime(&ds)).is_some_and(|(r, d)| r > d) {
-        println!("  prefix heal: WARNING: {} is older than its RPC table: rebuild it (ninja -C {} darlingserver)", ds.display(), b.display());
+        warn!("prefix heal: {} is older than its RPC table: rebuild it (ninja -C {} darlingserver)", ds.display(), b.display());
     }
     let mut kern_new = None;
     for (src, dst) in PIECES {
         let (built, inst) = (b.join(src), lower.join(dst));
         let Ok(mut bytes) = std::fs::read(&built) else {
-            println!("  prefix heal: no build output {src} (not built?)");
+            warn!("prefix heal: no build output {src} (not built?)");
             continue;
         };
         if dst.ends_with("libkqueue_sim.dylib") {
@@ -367,10 +368,10 @@ pub fn heal(root: &Path, lower: &Path, prefix: &Path, force: bool) {
             }
             if new {
                 if let Err(e) = install(&bytes, mtime(&built), &inst) {
-                    println!("  prefix heal: {}: {e:#}", inst.display());
+                    warn!("prefix heal: {}: {e:#}", inst.display());
                 }
             } else {
-                println!("  prefix heal: kept the installed {} (newer than this checkout's build)", Path::new(dst).file_name().unwrap_or_default().to_string_lossy());
+                info!("prefix heal: kept the installed {} (newer than this checkout's build)", Path::new(dst).file_name().unwrap_or_default().to_string_lossy());
             }
         }
         let p = prefix.join(dst);
@@ -401,7 +402,7 @@ pub fn metal_framework(runtime: &Path, scratch: &Path) -> Result<()> {
     let tmp = scratch.join("metal-framework-extract");
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp)?;
-    eprintln!("x86sim boot: extracting Metal from the dyld cache...");
+    info!("extracting Metal from the dyld cache...");
     let ok = std::process::Command::new("ipsw").args(["dyld", "extract"]).arg(&cache).args(["Metal", "-o"]).arg(&tmp).status().map_err(|e| anyhow::anyhow!("need ipsw (dyld extract): {e}"))?;
     anyhow::ensure!(ok.success() && tmp.join("Metal").is_file(), "ipsw dyld extract gave no Metal binary");
     std::fs::copy(tmp.join("Metal"), &out)?;

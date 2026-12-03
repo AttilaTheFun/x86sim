@@ -62,6 +62,7 @@ pub mod key;
 pub mod keymap;
 /// simctl diagnose's archive
 pub mod diagnose;
+pub mod log;
 pub mod logs;
 /// Watch / iPhone pairs (simctl pair): together boots, pending changes, a new watch for a phone
 pub mod pairs;

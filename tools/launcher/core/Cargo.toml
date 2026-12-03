@@ -88,3 +88,7 @@ blake2 = "0.10"
 regex-lite = "0.1"
 indexmap = { version = "2", features = ["serde"] }
 shlex = "1"
+# one logging layer for every binary (log.rs): tracing's macros and spans; the subscriber's registry only (its own
+# lines and JSON are log.rs's: no fmt, ansi, regex filter or json features)
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }

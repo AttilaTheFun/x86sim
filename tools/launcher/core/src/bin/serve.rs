@@ -81,6 +81,7 @@ fn main() {
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
+    x86sim_core::log::init("serve");
     let args: Vec<String> = std::env::args().skip(1).collect();
     // x86sim profile: CPU profile of an app (profile.rs)
     if args.first().map(String::as_str) == Some("profile") {

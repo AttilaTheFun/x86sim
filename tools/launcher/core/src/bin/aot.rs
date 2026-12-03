@@ -32,6 +32,7 @@ fn main() {
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL); // `| head` ends quietly
     }
+    x86sim_core::log::init("aot");
     if let Err(e) = run() {
         eprintln!("x86sim-aot: {e:#}");
         std::process::exit(x86sim_core::exit::code(&e));

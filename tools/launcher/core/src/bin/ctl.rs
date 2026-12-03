@@ -8,6 +8,7 @@ const TOOLS: &str = "boot, debug, simctl, simdevice, devctl, simtouch, fbring, f
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
     let tool = if a.is_empty() { String::new() } else { a.remove(0) };
+    x86sim_core::log::init(&tool);
     let r = match tool.as_str() {
         "boot" => boot::main(a),
         "debug" => debug::main(a),

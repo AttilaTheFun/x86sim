@@ -45,6 +45,7 @@ fn main() -> ExitCode {
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
     let ring_given = std::env::var_os("SIMFB_RING_LINUX").is_some();
     config::apply();
+    x86sim_core::log::init("x86sim");
     let cli = Cli::parse();
     if let Some(p) = &cli.phone {
         let Some(i) = pick(p) else {
