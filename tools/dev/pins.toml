@@ -60,3 +60,26 @@ commit = "d6ea260c244b3221900880ccfbd4a5c081c85a31"
 [dotnet]
 version = "10.0"
 url = "https://dot.net/v1/dotnet-install.sh"
+
+# the no-Xcode mode (setup/nosdk.rs): the linker toolset, the Objective-C runtime headers, the iOS update reader, and
+# the open sources its Darwin include tree and Swift overlays are built from
+[sdkfree_toolset]
+version = "v1.1.0"
+url = "https://github.com/xtool-org/darwin-tools-linux-llvm/releases/download/{version}/toolset-{arch}.tar.gz"
+sha256 = { x86_64 = "a5166f2d56ac45707e5ef2f3c20a41a94af8ef0c0456354224dd08656e874188", aarch64 = "a6fc628a1db47ff6f209d32e66aec72eb77112d3f0b1ac1fcf5f6af7f34a9d08" }
+
+[objc4]
+repo = "https://github.com/apple-oss-distributions/objc4"
+commit = "fb265098298302243cd7eeaa1f63f0ba7786dd9a"
+
+[apfs_fuse]
+repo = "https://github.com/sgan81/apfs-fuse"
+commit = "66b86bd525e8cb90f9012543be89b1f092b75cf3"
+
+# apple-oss-distributions/<repo> at these tags; swift53: the last open Foundation / Dispatch overlay
+[oss]
+tags = { Libc = "Libc-1752.100.10", xnu = "xnu-12377.1.9", libpthread = "libpthread-539", libplatform = "libplatform-375.100.10", libclosure = "libclosure-96", libmalloc = "libmalloc-812.100.31", CarbonHeaders = "CarbonHeaders-18.1", AvailabilityVersions = "AvailabilityVersions-157.2", Libm = "Libm-2026", libdispatch = "libdispatch-1542.0.4", CF = "CF-1153.18" }
+
+[swift53]
+repo = "https://github.com/swiftlang/swift"
+version = "swift-5.3-RELEASE"

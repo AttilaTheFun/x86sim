@@ -329,12 +329,17 @@ fn actool_bin() -> PathBuf {
     actool_build().join("release/actool")
 }
 
-/// Builds actool (tools/dev/actool, Swift) and installs the SDK tools; patches the SDK and the toolchain for Swift
-/// Build on Linux
-pub fn install_darwin_tools(say: Say) -> Result<()> {
-    let bundle = sdk_bundle();
+/// Builds actool (tools/dev/actool, a Swift package); returns it
+pub fn build_actool(say: Say) -> Result<PathBuf> {
     let pkg = assets().join("actool");
     swift_build(&pkg, &["-c", "release", "--product", "actool", "--package-path", &pkg.to_string_lossy(), "--scratch-path", &actool_build().to_string_lossy()], say)?;
+    Ok(actool_bin())
+}
+
+/// Builds actool and installs the SDK tools; patches the SDK and the toolchain for Swift Build on Linux
+pub fn install_darwin_tools(say: Say) -> Result<()> {
+    let bundle = sdk_bundle();
+    build_actool(say)?;
     sdk_tools(&bundle)?;
     patch_sdk(&bundle)?;
     for w in patch_toolchain(&toolchain_root()?)? {

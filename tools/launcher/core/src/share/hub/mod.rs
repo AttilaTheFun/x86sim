@@ -726,7 +726,7 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
             v["swift_version"] = json!(crate::dev::SWIFT_VERSION);
             v["xip"] = json!(crate::dev::load_settings().xip);
             v["sign_in_expired"] = json!(st.job.as_ref().is_some_and(|j| !j.running && j.last.contains(crate::account::SIGN_IN_EXPIRED)));
-            v["tools"] = json!(st.pieces.iter().filter(|p| p.id == "lldb" || crate::dev::setup::gen::is_tool(p.id)).map(|p| p.id).collect::<Vec<_>>());
+            v["tools"] = json!(st.pieces.iter().filter(|p| p.id == "lldb" || p.id == "rust" || crate::dev::setup::gen::is_tool(p.id)).map(|p| p.id).collect::<Vec<_>>());
             ok(v)
         }
         ("POST", ["develop", "start"]) => {

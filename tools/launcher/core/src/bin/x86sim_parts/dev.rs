@@ -11,8 +11,9 @@ Toolchain (Swift, xtool, the iOS SDK; nothing needs root)
   setup [STEP] [--mode full|no-xcode] [--xip Xcode.xip] [--bg]
                        STEP: all (default: Swift if missing, then the installer), swift (swift.org's toolchain into
                        ~/.local/share/x86sim-dev), toolchain (xtool, rcodesign, ipsw, pymobiledevice3; the SDK too with
-                       --xip; --mode no-xcode: the sysroot from an iPhone or Apple's iOS update instead), sdk --xip
-                       PATH, repair (after a Swift swap), verify (build a new app end to end),
+                       --xip; --mode no-xcode: the sysroot from a connected iPhone, or Apple's iOS update with
+                       --ipsw[=BUILD] [--device MODEL]), sdk --xip PATH, repair (after a Swift swap), verify (build a
+                       new app end to end),
                        lldb (the Swift toolchain's lldb for x86sim debug: a private libpython, about 75 MB; also
                        done on the first x86sim debug), xcode [VERSION] [--dir D] [--delete-xip] (download Xcode.xip
                        with the Apple Account sign-in, then the SDK from it: x86sim account download-xcode),
@@ -164,6 +165,14 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
                 return Ok(ExitCode::SUCCESS);
             }
             let mode = take_opt(&mut args, "--mode");
+            // the no-Xcode sysroot's source: Apple's iOS update (latest or a build) for a device model
+            if let Some(d) = take_opt(&mut args, "--device") {
+                std::env::set_var("SDKFREE_DEVICE", d);
+            }
+            if let Some(i) = args.iter().position(|a| a == "--ipsw" || a.starts_with("--ipsw=")) {
+                let a = args.remove(i);
+                std::env::set_var("SDKFREE_IPSW", a.strip_prefix("--ipsw=").unwrap_or("auto"));
+            }
             let xip = take_opt(&mut args, "--xip").map(PathBuf::from).or_else(|| std::env::var_os("XCODE_XIP").map(PathBuf::from));
             if let Some(x) = &xip {
                 let mut s = dev::load_settings();

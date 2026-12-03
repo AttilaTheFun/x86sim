@@ -208,7 +208,7 @@ fn toolchain(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: Say) -> 
         device::ensure_venv(say)?;
         if mode == "no-xcode" {
             say("Mode no-xcode: rebuilding the sysroot (from a connected iPhone, or Apple's public iOS update download)");
-            return nosdk::setup(&[], say);
+            return nosdk::setup(say);
         }
         let (p, v) = swift().context("no swift on PATH: x86sim dev setup swift")?;
         say(&format!("Swift {v} ({})", p.display()));
@@ -252,7 +252,7 @@ fn toolchain(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: Say) -> 
 
     if mode == "no-xcode" {
         say("== 5. Build files, no Xcode download (iPhone or Apple's public iOS update)");
-        let rc = nosdk::setup(&[], say)?;
+        let rc = nosdk::setup(say)?;
         if rc != 0 {
             return Ok(rc);
         }

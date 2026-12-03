@@ -17,6 +17,8 @@ pub struct Pin {
     pub sha256: BTreeMap<String, String>,
     /// NAME -> machine -> what that project calls it ({arch_NAME} in url)
     pub arch_names: BTreeMap<String, BTreeMap<String, String>>,
+    /// several repositories' tags (oss)
+    pub tags: BTreeMap<String, String>,
 }
 
 /// This machine as the pins name it
