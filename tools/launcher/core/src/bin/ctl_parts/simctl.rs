@@ -36,7 +36,71 @@ answer is the log line "result <id> <json>" in <data>/var/log/x86sim-openurl.log
 
 const CMDS: &[&str] = &["spawn", "launch", "terminate", "get_app_container", "listapps", "push", "pidof", "location", "privacy", "addmedia", "log", "io", "appinfo", "install_app_data", "icloud_sync"];
 
+/// The internal commands, for the Python not ported yet (xctest.py, simdevice.py, lldbattach.py, the IDE agent driver):
+/// JSON in, JSON out, on the configured device. Errors as the commands': the message on stderr, its exit status.
+///   _request <cmd> [<json object>] [--timeout S]   one host/openurl request; its answer (ok or not) as JSON
+///   _app <bundle id>                               the installed app's record (Path, CFBundleExecutable, ...) as JSON
+///   _pidof <bundle id> [wait S]                    the running app's Darwin pid; nothing and exit 1 when none
+///   _nsdesc                                        the JSON on stdin as Foundation's description (monitor's lines)
+fn internal(dev: &Dev, cmd: &str, a: &[String]) -> Res<i32> {
+    match cmd {
+        "_request" => {
+            let (Some(c), rest) = (a.first(), a.get(1..).unwrap_or_default()) else { return die("usage: x86sim-ctl simctl _request <cmd> [<json>] [--timeout S]", 2) };
+            let mut kw = Value::Object(Map::new());
+            let mut timeout = 60u64;
+            let mut i = 0;
+            while i < rest.len() {
+                if rest[i] == "--timeout" {
+                    timeout = rest.get(i + 1).and_then(|t| t.parse::<f64>().ok()).map(|t| t.ceil().max(1.0) as u64).ok_or_else(|| Fail { msg: "x86sim-ctl simctl _request: --timeout needs seconds".into(), code: 2 })?;
+                    i += 2;
+                } else {
+                    kw = serde_json::from_str(&rest[i]).map_err(|e| Fail { msg: format!("x86sim-ctl simctl _request: {e}"), code: 2 })?;
+                    i += 1;
+                }
+            }
+            out(&sc::request(dev, c, kw, timeout)?.to_string());
+            Ok(0)
+        }
+        "_app" => {
+            let [bid] = a else { return die("usage: x86sim-ctl simctl _app <bundle id>", 2) };
+            out(&sc::app_info(dev, bid)?.to_string());
+            Ok(0)
+        }
+        "_pidof" => {
+            let wait = match a {
+                [_] => 0.0,
+                [_, w] => w.parse::<f64>().map_err(|_| Fail { msg: format!("x86sim-ctl simctl _pidof: not seconds: {w}"), code: 2 })?,
+                _ => return die("usage: x86sim-ctl simctl _pidof <bundle id> [wait S]", 2),
+            };
+            match sc::pidof(dev, &a[0], wait)? {
+                Some(p) => {
+                    out(&p.to_string());
+                    Ok(0)
+                }
+                None => Ok(1),
+            }
+        }
+        _ => {
+            let mut s = String::new();
+            std::io::Read::read_to_string(&mut std::io::stdin(), &mut s).map_err(|e| Fail { msg: format!("x86sim-ctl simctl _nsdesc: {e}"), code: 1 })?;
+            let v: Value = serde_json::from_str(&s).map_err(|e| Fail { msg: format!("x86sim-ctl simctl _nsdesc: {e}"), code: 2 })?;
+            out(&sc::nsdesc(&v));
+            Ok(0)
+        }
+    }
+}
+
 pub fn main(args: Vec<String>) -> i32 {
+    if let Some(cmd) = args.first().filter(|c| matches!(c.as_str(), "_request" | "_app" | "_pidof" | "_nsdesc")) {
+        return match internal(&Dev::configured(), cmd, &args[1..]) {
+            Ok(code) => code,
+            Err(f) => {
+                let _ = std::io::stdout().flush();
+                eprintln!("{}", f.msg);
+                f.code
+            }
+        };
+    }
     let Some(cmd) = args.first().filter(|c| CMDS.contains(&c.as_str())).cloned() else {
         eprintln!("{USAGE}");
         return 2;

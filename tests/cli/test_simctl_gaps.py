@@ -4,7 +4,8 @@ logverbose / upgrade / monitor / diagnose / darwinup): their output and exit sta
 
 Rows:
   1  nsdesc: an app's info printed as simctl appinfo prints it (Apple's WebSheet answer, its paths swapped for ours):
-     keys sorted, quoting, empty / nested containers; a dictionary inside an array (Foundation's double indent)
+     keys sorted, quoting, empty / nested containers; a dictionary inside an array (Foundation's double indent): a
+     unit test of the Rust port (core/src/simctl.rs nsdesc_websheet, cargo test -p x86sim-core simctl)
   2  appinfo's dictionary from the bundle's files: a unit test of the Rust port (core/src/simctl.rs
      appinfo_from_bundle, cargo test -p x86sim-core simctl)
   3  exit statuses: Invalid device (148); off device: 405 -> 149 for appinfo / install_app_data / icloud_sync / logverbose
@@ -66,45 +67,6 @@ def x86sim(root, *args, stdin=subprocess.DEVNULL):
 
 
 sys.path.insert(0, LIBEXEC)
-
-
-class Format(unittest.TestCase):
-    def test_nsdesc_websheet(self):
-        # the Python nsdesc simdevice.py's monitor prints with (the Rust one: core/src/simctl.rs nsdesc_websheet)
-        import simctl
-        d = {"ApplicationType": "System", "Bundle": "file:///r/iOS%2027.2.simruntime/RuntimeRoot/Applications/WebSheet.app/",
-             "CFBundleDisplayName": "WebSheet", "CFBundleExecutable": "WebSheet", "CFBundleIdentifier": "com.apple.WebSheet",
-             "CFBundleName": "WebSheet", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1.0", "GroupContainers": {},
-             "IsAppClip": 0, "IsDeveloperApp": 0, "IsFirstParty": 1, "IsHidden": 1, "IsRemovable": 0,
-             "Path": "/r/iOS 27.2.simruntime/RuntimeRoot/Applications/WebSheet.app", "SBAppTags": ["hidden"]}
-        want = """{
-    ApplicationType = System;
-    Bundle = "file:///r/iOS%2027.2.simruntime/RuntimeRoot/Applications/WebSheet.app/";
-    CFBundleDisplayName = WebSheet;
-    CFBundleExecutable = WebSheet;
-    CFBundleIdentifier = "com.apple.WebSheet";
-    CFBundleName = WebSheet;
-    CFBundleShortVersionString = "1.0";
-    CFBundleVersion = "1.0";
-    GroupContainers =     {
-    };
-    IsAppClip = 0;
-    IsDeveloperApp = 0;
-    IsFirstParty = 1;
-    IsHidden = 1;
-    IsRemovable = 0;
-    Path = "/r/iOS 27.2.simruntime/RuntimeRoot/Applications/WebSheet.app";
-    SBAppTags =     (
-        hidden
-    );
-}"""
-        self.assertEqual(simctl.nsdesc(d), want)
-        # Apple's monitor lines: quoted keys with '_', numbers bare; Foundation's array-of-dictionary indent
-        self.assertEqual(simctl.nsdesc({"new_state": 2, "notification": "device_state"}),
-                         '{\n    "new_state" = 2;\n    notification = "device_state";\n}')
-        self.assertEqual(simctl.nsdesc([{"a": 1}]), "(\n        {\n        a = 1;\n    }\n)")
-        self.assertEqual(simctl.nsdesc("café \"x\""), '"caf\\U00e9 \\"x\\""')
-
 
 
 class Cli(unittest.TestCase):

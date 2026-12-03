@@ -2476,6 +2476,40 @@ class SwtRuns:
         return self.started > self.ended
 
 
+class Simctl:
+    """The device's host/openurl requests through `x86sim-ctl simctl`'s internal JSON commands (core simctl.rs): a
+    failure prints its message and exits with its status (SystemExit), as simctl's own commands do."""
+
+    def __init__(self, dev):
+        self.ctl = os.path.join(x86config.ROOT, "tools/launcher/target/release/x86sim-ctl")
+        self.env = dict(os.environ, X86SIM_DEVICE=dev)
+
+    def _run(self, args, timeout):
+        r = subprocess.run([self.ctl, "simctl"] + args, env=self.env, capture_output=True, text=True, timeout=timeout)
+        if r.returncode not in (0, 1) or (r.returncode == 1 and r.stderr.strip()):
+            print(r.stderr.rstrip("\n"), file=sys.stderr)
+            sys.exit(r.returncode)
+        return r
+
+    def request(self, cmd, timeout=60, **kw):
+        """One request; its answer (a dict, ok or not)"""
+        return json.loads(self._run(["_request", cmd, json.dumps(kw), "--timeout", str(timeout)], timeout + 30).stdout)
+
+    def check(self, r, what):
+        if not r.get("ok"):
+            print("x86sim %s: %s" % (what, r.get("error", r)), file=sys.stderr)
+            sys.exit(1)
+        return r
+
+    def app_info(self, bid):
+        return json.loads(self._run(["_app", bid], 90).stdout)
+
+    def pidof(self, bid, wait=0):
+        """The running app's Darwin pid, or None"""
+        r = self._run(["_pidof", bid, str(wait)], wait + 90)
+        return int(r.stdout) if r.returncode == 0 else None
+
+
 class Runner:
     def __init__(self, a):
         self.a = a
@@ -2484,8 +2518,7 @@ class Runner:
         self.plat, self.rt = device_platform(self.dev)
         self.pname = PLATFORMS[self.plat]
         self.rtroot = runtime_root(self.rt)
-        import simctl
-        self.simctl = simctl
+        self.simctl = Simctl(self.dev)
         self.phone = (open(os.path.join(self.dev, "name")).read().strip()
                       if os.path.exists(os.path.join(self.dev, "name")) else os.path.basename(self.dev))
         self.work = os.path.join(self.data, "tmp", "x86sim-xctest", uuid.uuid4().hex[:8])

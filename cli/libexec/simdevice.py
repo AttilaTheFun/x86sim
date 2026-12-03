@@ -42,9 +42,23 @@ def device_a64():
     return m
 
 
-def sim_error(*a, **kw):
-    import simctl
-    simctl.sim_error(*a, **kw)
+CTL = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ctl")
+
+
+def sim_error(domain, code, lines):
+    """An error as simctl prints it (stderr) and its exit status: a CoreSimulator SimError's (40x) less 256 (405 -> 149),
+    as core simctl.rs sim_error"""
+    print("\n".join(["An error was encountered processing the command (domain=%s, code=%d):" % (domain, code)] + list(lines)),
+          file=sys.stderr)
+    sys.exit(code - 256 if code > 255 else code)
+
+
+def nsdesc(d):
+    """A value as Foundation's -[NSDictionary description] prints it (core simctl.rs nsdesc)"""
+    r = subprocess.run([CTL, "simctl", "_nsdesc"], input=json.dumps(d), capture_output=True, text=True, timeout=30)
+    if r.returncode:
+        die(r.stderr.strip() or "x86sim: %s simctl _nsdesc failed" % CTL, r.returncode)
+    return r.stdout.rstrip("\n")
 
 
 def read_env(dev):
@@ -223,7 +237,7 @@ def logverbose(a):
             print("There are no booted devices!", file=sys.stderr)
             sim_error(SIM_ERR, 405, ["Invalid device state"])
     for dev in targets:
-        # one process per device: simctl.py's request queue is the configured device's
+        # one process per device (its X86SIM_DEVICE)
         r = subprocess.run([sys.executable, os.path.abspath(__file__), "_logverbose1", a[-1]],
                            env=dict(os.environ, X86SIM_DEVICE=dev))
         if r.returncode:
@@ -232,13 +246,14 @@ def logverbose(a):
 
 
 def logverbose1(a):
-    import simctl
     on = a[0] == "enable"
-    root = read_env(os.path.realpath(x86config.device())).get("SIMULATOR_ROOT", "")
-    tool = root + "/usr/bin/defaults"
     for dom, keys in VERBOSE:
         for k, v in keys:
-            st = simctl.run_in_device(tool, ["write", dom, k, v] if on else ["delete", dom, k], timeout=60)
+            # the runtime's defaults in the device (x86sim-ctl simctl spawn: its exit status; cwd /, so no file here is
+            # taken for the program)
+            st = subprocess.run([CTL, "simctl", "spawn", "--timeout", "60", "defaults"] +
+                                (["write", dom, k, v] if on else ["delete", dom, k]),
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd="/", timeout=120).returncode
             # Apple's prints this for each failed defaults (a delete of a key that is not there, too)
             if st and on:
                 print("Error writing to %s, defaults exited with %d" % (describe(os.path.realpath(x86config.device())), st),
@@ -276,8 +291,8 @@ def vkey(v):
 
 def boot_processes(dev):
     """Pids of anything booting, running or stopping the device (-1: its launchd_sim): x86sim-ctl's (core devlife.rs),
-    the one implementation (devctl.py, which had it, is a shim of x86sim-ctl now)"""
-    ctl = os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools/launcher/target/release/x86sim-ctl")
+    the one implementation"""
+    ctl = CTL
     r = subprocess.run([ctl, "devctl", "boot_processes"], env=dict(os.environ, X86SIM_DEVICE=dev), capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
         die("x86sim: %s devctl boot_processes: %s" % (ctl, r.stderr.strip() or r.returncode))
@@ -358,10 +373,9 @@ def monitor(a, interval=1.0, ticks=None, out=None):
     device folders (added / removed / renamed), each device's state (boot-a64.sh and its launchd_sim) and the pairs.
     Starts, as Apple's does, with a device_pair_added for each pair there is. Not here: Apple's boot-status and
     disk-image notifications."""
-    import simctl
     if a:
         die("List notifications as they arrive.\nUsage: x86sim monitor", 2)
-    out = out or (lambda d: (print(simctl.nsdesc(d), flush=True)))
+    out = out or (lambda d: (print(nsdesc(d), flush=True)))
 
     def desc(dev, st):
         i = info(dev)
