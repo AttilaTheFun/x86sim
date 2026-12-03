@@ -69,6 +69,7 @@ pub mod rtdelete;
 pub mod rundir;
 pub mod saved;
 pub mod setup;
+pub mod simenv;
 /// Share: phones in a browser (x86sim serve)
 pub mod share;
 pub mod sim;

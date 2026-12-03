@@ -70,8 +70,8 @@ Devices
       [--timezone Z] [--status-bar K=V,...] [--location LAT,LON] [--grant SERVICE=BUNDLEID]... [--keychain-reset]
       [--restart] [--dry-run] [--json] | env [PHONE] show
                        a test run's known setup in one command: the ui, locale, timezone, status_bar, location,
-                       privacy and keychain commands above, in an order that works (simenv.py; MCP sim_env). The clock
-                       cannot be set (nor in Apple's simctl): status_bar --time changes only the time shown
+                       privacy and keychain commands above, in an order that works (x86sim-ctl simenv; MCP sim_env).
+                       The clock cannot be set (nor in Apple's simctl): status_bar --time changes only the time shown
   saved save PHONE NAME [--replace] | saved list [--sizes] [--json] | saved delete NAME
   saved restore NAME NEWPHONE [--replace] | saved test NAME [test args...]
                        saved device states (var/saved, reflink copies): keep an off device's apps, data and settings
@@ -541,11 +541,11 @@ case $c in
 		esac
 		exec python3 "$L/devctl.py" "$c" "$@" ;;
 	env)
-		# a device's test environment in one command (simenv.py): a leading <device> as for ui
+		# a device's test environment in one command (x86sim-ctl simenv): a leading <device> as for ui
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && case $1 in -*|show|help) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
-		exec python3 "$L/simenv.py" "$@" ;;
+		ctl simenv "$@" ;;
 	saved) ctl saved "$@" ;;
 	appinfo|install_app_data|icloud_sync|getenv|upgrade)
 		# simctl's <device> first, always (Apple's "Invalid device: X", exit 148, when it names none)
