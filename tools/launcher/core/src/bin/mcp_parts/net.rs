@@ -61,12 +61,12 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 let v = net::set_capture(&inst, app, on, a["body_limit"].as_u64(), a["relaunch"].as_bool().unwrap_or(false))?;
                 let t = if !on {
                     format!("capture off for {app}")
-                } else if v["hooked"] == json!(false) {
+                } else if v.hooked == Some(false) {
                     format!("capture on for {app}, relaunched, but the hook did not start within 15 s (a third-party app? the device's guest libraries up to date?)")
                 } else {
-                    format!("capture on for {app}: {}", v["note"].as_str().unwrap_or(""))
+                    format!("capture on for {app}: {}", v.note)
                 };
-                Ok((t, Some(v)))
+                Ok((t, Some(serde_json::to_value(v)?)))
             }
             "net_log" => {
                 if a["clear"].as_bool().unwrap_or(false) {
@@ -86,7 +86,8 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 let limit = a["limit"].as_u64().unwrap_or(200).max(1) as usize;
                 let shown = &v[v.len().saturating_sub(limit)..];
                 if a["json"].as_bool().unwrap_or(false) {
-                    return Ok((format!("{} of {} requests", shown.len(), v.len()), Some(json!({"requests": shown, "total": v.len()}))));
+                    let l = net::Log { phone: inst.name.clone(), requests: shown.to_vec(), total: v.len(), ..Default::default() };
+                    return Ok((format!("{} of {} requests", shown.len(), v.len()), Some(serde_json::to_value(l)?)));
                 }
                 let mut t: String = shown.iter().map(|e| e.line() + "\n").collect();
                 if v.len() > shown.len() {

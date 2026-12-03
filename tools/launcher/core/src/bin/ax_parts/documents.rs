@@ -21,12 +21,12 @@ pub fn run(inst: &instance::Instance, mut args: Vec<String>) -> Result<()> {
         None => String::new(),
     };
     let title = documents::title(inst);
-    let show = |v: serde_json::Value| println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+    let show = |d: documents::Documents| x86sim_core::json::print(&d);
     match args.first().map(String::as_str) {
         None | Some("list" | "ls") => {
             let (dir, entries) = documents::list(inst, &folder)?;
             if json {
-                show(serde_json::json!({"phone": inst.name, "storage": title, "host_dir": dir, "entries": entries}));
+                show(documents::Documents { host_dir: Some(dir), entries: Some(entries), ..documents::Documents::of(inst) })?;
             } else {
                 println!("{}: {title} ({})", inst.name, dir.display());
                 for e in &entries {
@@ -41,7 +41,7 @@ pub fn run(inst: &instance::Instance, mut args: Vec<String>) -> Result<()> {
             let paths: Vec<std::path::PathBuf> = args[1..].iter().map(Into::into).collect();
             let added = documents::add(inst, &paths, &folder)?;
             if json {
-                show(serde_json::json!({"phone": inst.name, "storage": title, "added": added}));
+                show(documents::Documents { added: Some(added), ..documents::Documents::of(inst) })?;
             } else {
                 for e in &added {
                     println!("{}: added {} to {title}", inst.name, e.path);
@@ -52,7 +52,7 @@ pub fn run(inst: &instance::Instance, mut args: Vec<String>) -> Result<()> {
             let Some(p) = args.get(1) else { bail!("documents remove PATH") };
             let e = documents::remove(inst, p)?;
             if json {
-                show(serde_json::json!({"phone": inst.name, "storage": title, "removed": e}));
+                show(documents::Documents { removed: Some(e), ..documents::Documents::of(inst) })?;
             } else {
                 println!("{}: removed {} from {title}", inst.name, e.path);
             }

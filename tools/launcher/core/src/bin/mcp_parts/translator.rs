@@ -36,16 +36,15 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             jitconf::set(&inst.dir, program, &pairs)?;
             changed = true;
         }
-        let v = jitconf::load(&inst.dir);
-        let running = instance::summaries_unprobed(0).into_iter().find(|s| s.id == inst.id).is_some_and(|s| s.state != "off");
-        let reads = jitconf::boot_reads_it(&inst.dir);
-        let mut text = format!("{}: {}", inst.name, jitconf::describe(&v));
-        if changed && running && !reads {
+        let t = jitconf::info(&inst, changed);
+        let mut text = format!("{}: {}", inst.name, jitconf::describe(&t.settings));
+        if t.needs_restart {
             text += "\nthis boot predates per-device settings: restart to apply (sim_restart)";
-        } else if changed && running {
+        } else if changed && t.running {
             text += "\napplies to processes started from now on: relaunch the app, or sim_restart for daemons";
         }
-        Ok(json!({"phone": inst.name, "settings": v, "file": jitconf::path(&inst.dir), "running": running, "changed": changed,
-                  "needs_restart": changed && running && !reads, "text": text}))
+        let mut v = x86sim_core::json::value(&t)?;
+        v["text"] = json!(text);
+        Ok(v)
     })())
 }

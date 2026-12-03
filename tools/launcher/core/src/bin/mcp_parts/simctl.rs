@@ -230,9 +230,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 "sim_fidelity" => opt("preset").map(|z| positional("preset", z)).transpose().and_then(|z| devctl(&d, "fidelity", &z.into_iter().collect::<Vec<_>>())).map(|t| json!({"phone": inst.name, "fidelity": t})),
                 // start / stop / status: a recording in the background (x86sim_core::record)
                 "sim_record_video" if a["action"].is_string() => match a["action"].as_str().unwrap_or("") {
-                    "start" => x86sim_core::record::start(&inst, std::path::Path::new(&opt("path").unwrap_or_default()), a["max_secs"].as_f64().unwrap_or(300.0), &opt("codec").unwrap_or_else(|| "h264".into())),
-                    "stop" => x86sim_core::record::stop(&inst),
-                    "status" => x86sim_core::record::status(&inst),
+                    "start" => x86sim_core::record::start(&inst, std::path::Path::new(&opt("path").unwrap_or_default()), a["max_secs"].as_f64().unwrap_or(300.0), &opt("codec").unwrap_or_else(|| "h264".into())).and_then(|r| x86sim_core::json::value(&r)),
+                    "stop" => x86sim_core::record::stop(&inst).and_then(|r| x86sim_core::json::value(&r)),
+                    "status" => x86sim_core::record::status(&inst).and_then(|r| x86sim_core::json::value(&r)),
                     o => Err(anyhow::anyhow!("action {o:?}: start, stop or status")),
                 },
                 "sim_record_video" => {

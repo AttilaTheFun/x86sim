@@ -17,6 +17,9 @@ use crate::ax::{self, SnapOpts};
 use crate::instance::{self, Instance};
 use crate::ring::Ring;
 use anyhow::{anyhow, bail, Context, Result};
+use crate::json::Schema;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Write};
@@ -26,6 +29,104 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// A frame keeper's state, as it answers it
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
+pub struct Keeper {
+    pub pid: u32,
+    /// how much screen it keeps
+    pub window_ms: u64,
+    /// frames a second it keeps
+    pub fps: f64,
+    /// frames kept now
+    pub frames: usize,
+    /// the time from the oldest kept frame to the newest
+    pub span_ms: u64,
+    pub kept_kb: usize,
+    /// when it started (unix seconds)
+    pub since: f64,
+    /// the processes it runs for: it ends when they all have (none: until stopped)
+    pub owners: Vec<u32>,
+}
+
+/// `x86sim capture ring start|stop|status --json`, MCP sim_capture ring_*: a device's frame keeper
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
+pub struct RingState {
+    pub schema: Schema<1>,
+    pub phone: String,
+    pub running: bool,
+    /// start: this call started it (false: one ran already)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub started: bool,
+    /// stop: this call stopped one
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stopped: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keeper: Option<Keeper>,
+}
+
+/// `x86sim capture ring dump --json`: the kept frames as a video, or (no ffmpeg) as JPEGs
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
+pub struct Dump {
+    #[serde(default)]
+    pub schema: Schema<1>,
+    /// the .mp4
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub path: Option<PathBuf>,
+    /// the frames as JPEGs, named by their time, when no video could be made
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub frames_dir: Option<PathBuf>,
+    /// frames written
+    pub frames: usize,
+    /// different frames among them (the video)
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub distinct: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub duration_ms: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub bytes: Option<u64>,
+    #[serde(skip_serializing_if = "String::is_empty", default)]
+    pub note: String,
+}
+
+/// A capture bundle's capture.json
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
+pub struct Manifest {
+    #[serde(default)]
+    pub schema: Schema<1>,
+    pub phone: String,
+    pub model: String,
+    pub os: String,
+    pub label: Option<String>,
+    pub note: Option<String>,
+    /// the app captured (bundle id)
+    pub app: Option<String>,
+    /// when (unix seconds)
+    pub time: f64,
+    pub took_ms: u64,
+    /// what each part wrote (screenshot, accessibility, video, state, app_log, attached:NAME): its file and details
+    pub files: std::collections::BTreeMap<String, Value>,
+    /// the parts that failed, and why
+    pub errors: std::collections::BTreeMap<String, String>,
+}
+
+/// `x86sim capture --json`, MCP sim_capture: one bundle
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
+pub struct Capture {
+    pub schema: Schema<1>,
+    pub dir: PathBuf,
+    /// its capture.json
+    pub capture: Manifest,
+}
+
+/// `x86sim capture index DIR --json`
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
+pub struct CaptureIndex {
+    pub schema: Schema<1>,
+    pub dir: PathBuf,
+    /// bundles in it
+    pub captures: usize,
+}
 
 pub const DEFAULT_SECS: f64 = 12.0;
 pub const DEFAULT_FPS: f64 = 8.0;
@@ -61,22 +162,26 @@ pub fn ask(inst: &Instance, req: &Value, timeout: Duration) -> Result<Value> {
     Ok(v)
 }
 
-/// The keeper's state: {"running": false} when none runs
-pub fn ring_status(inst: &Instance) -> Value {
-    ask(inst, &json!({"op": "status"}), Duration::from_secs(3)).unwrap_or_else(|_| json!({"phone": inst.name, "running": false}))
+fn keeper(inst: &Instance, req: &Value) -> Option<Keeper> {
+    ask(inst, req, Duration::from_secs(3)).ok().and_then(|v| serde_json::from_value(v).ok())
+}
+
+/// The keeper's state (`running` false: none runs)
+pub fn ring_status(inst: &Instance) -> RingState {
+    let keeper = keeper(inst, &json!({"op": "status"}));
+    RingState { phone: inst.name.clone(), running: keeper.is_some(), keeper, ..Default::default() }
 }
 
 /// Starts the device's frame keeper (or answers the one that runs). owner: it ends when that process does.
-pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life: f64) -> Result<Value> {
+pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life: f64) -> Result<RingState> {
     let st = ring_status(inst);
-    if st["running"] == true {
+    if st.running {
         // one more owner: the keeper runs until every owner it has is gone (a share's run ending while the next
         // one starts does not end it under the new one)
-        let st = match owner {
-            Some(o) => ask(inst, &json!({"op": "adopt", "pid": o}), Duration::from_secs(3)).unwrap_or(st),
+        return Ok(match owner.and_then(|o| keeper(inst, &json!({"op": "adopt", "pid": o}))) {
+            Some(k) => RingState { keeper: Some(k), ..st },
             None => st,
-        };
-        return Ok(json!({"phone": inst.name, "running": true, "started": false, "keeper": st}));
+        });
     }
     let _ = std::fs::remove_file(sock_path(inst));   // a dead keeper's socket: nobody answers it
     // x86sim-mcp / x86sim-serve start it too: the keeper is x86sim's, beside them
@@ -102,8 +207,8 @@ pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_
     while t0.elapsed() < Duration::from_secs(5) {
         std::thread::sleep(Duration::from_millis(50));
         let st = ring_status(inst);
-        if st["running"] == true {
-            return Ok(json!({"phone": inst.name, "running": true, "started": true, "pid": pid, "keeper": st}));
+        if st.running {
+            return Ok(RingState { started: true, ..st });
         }
         if std::fs::read_to_string(format!("/proc/{pid}/stat")).map(|s| s.rsplit(')').next().is_some_and(|x| x.trim_start().starts_with('Z'))).unwrap_or(true) {
             break;
@@ -113,22 +218,20 @@ pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_
     bail!("{}: the frame keeper did not start: {}", inst.name, tail.lines().last().unwrap_or("no message"))
 }
 
-pub fn ring_stop(inst: &Instance) -> Result<Value> {
-    match ask(inst, &json!({"op": "stop"}), Duration::from_secs(5)) {
-        Ok(v) => Ok(json!({"phone": inst.name, "stopped": true, "keeper": v})),
-        Err(_) => Ok(json!({"phone": inst.name, "stopped": false, "running": false})),
-    }
+pub fn ring_stop(inst: &Instance) -> RingState {
+    let stopped = ask(inst, &json!({"op": "stop"}), Duration::from_secs(5)).is_ok();
+    RingState { phone: inst.name.clone(), stopped, ..Default::default() }
 }
 
 /// The keeper's frames as an MP4 at `path` (its last `secs`, default all it keeps)
-pub fn ring_dump(inst: &Instance, path: &Path, secs: Option<f64>) -> Result<Value> {
+pub fn ring_dump(inst: &Instance, path: &Path, secs: Option<f64>) -> Result<Dump> {
     ring_dump_until(inst, path, secs, None)
 }
 
 /// The same, the video ending at `until` (unix seconds; default now)
-pub fn ring_dump_until(inst: &Instance, path: &Path, secs: Option<f64>, until: Option<f64>) -> Result<Value> {
+pub fn ring_dump_until(inst: &Instance, path: &Path, secs: Option<f64>, until: Option<f64>) -> Result<Dump> {
     let path = std::path::absolute(path)?;
-    ask(inst, &json!({"op": "dump", "path": path, "secs": secs, "until": until}), Duration::from_secs(60))
+    Ok(serde_json::from_value(ask(inst, &json!({"op": "dump", "path": path, "secs": secs, "until": until}), Duration::from_secs(60))?)?)
 }
 
 #[derive(Clone)]
@@ -235,9 +338,16 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
         _ => 0.0,
     };
     let bytes: usize = snap.iter().map(|k| k.jpeg.len()).sum();
-    let base = json!({"phone": inst.name, "running": true, "pid": std::process::id(), "secs": secs, "fps": fps,
-                      "frames": snap.len(), "span_s": (span * 10.0).round() / 10.0, "kept_kb": bytes / 1024,
-                      "since": started, "owners": *owners.lock().unwrap()});
+    let base = serde_json::to_value(Keeper {
+        pid: std::process::id(),
+        window_ms: (secs * 1000.0) as u64,
+        fps,
+        frames: snap.len(),
+        span_ms: (span * 1000.0) as u64,
+        kept_kb: bytes / 1024,
+        since: started,
+        owners: owners.lock().unwrap().clone(),
+    })?;
     let ans = match req["op"].as_str() {
         Some("status") => base,
         Some("adopt") => {
@@ -258,7 +368,7 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
         Some("dump") => {
             let path = PathBuf::from(req["path"].as_str().unwrap_or(""));
             match dump(&snap, &path, req["secs"].as_f64().unwrap_or(secs), fps, req["until"].as_f64()) {
-                Ok(v) => v,
+                Ok(v) => serde_json::to_value(v)?,
                 Err(e) => json!({"error": format!("{e:#}")}),
             }
         }
@@ -270,7 +380,7 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
 }
 
 /// The kept frames of the last `secs` as a constant-rate MP4 (each tick shows the newest frame at that time)
-fn dump(snap: &[Kept], path: &Path, secs: f64, fps: f64, until: Option<f64>) -> Result<Value> {
+fn dump(snap: &[Kept], path: &Path, secs: f64, fps: f64, until: Option<f64>) -> Result<Dump> {
     if !path.is_absolute() || path.as_os_str().is_empty() {
         bail!("dump: an absolute path, not {path:?}");
     }
@@ -312,8 +422,14 @@ fn dump(snap: &[Kept], path: &Path, secs: f64, fps: f64, until: Option<f64>) -> 
         (fed && o.status.success()).then_some(())
     });
     if encoded.is_some() {
-        return Ok(json!({"path": path, "frames": ticks.len(), "distinct": snap.len(), "secs": (n as f64 / fps * 10.0).round() / 10.0,
-                         "bytes": std::fs::metadata(path).map(|m| m.len()).unwrap_or(0)}));
+        return Ok(Dump {
+            path: Some(path.to_path_buf()),
+            frames: ticks.len(),
+            distinct: Some(snap.len()),
+            duration_ms: Some((n as f64 / fps * 1000.0) as u64),
+            bytes: Some(std::fs::metadata(path).map(|m| m.len()).unwrap_or(0)),
+            ..Default::default()
+        });
     }
     // no ffmpeg (or it failed): the frames themselves, one JPEG each, named by their time
     let _ = std::fs::remove_file(path);
@@ -322,7 +438,7 @@ fn dump(snap: &[Kept], path: &Path, secs: f64, fps: f64, until: Option<f64>) -> 
     for k in &snap {
         std::fs::write(dir.join(format!("{:.3}.jpg", k.t)), &*k.jpeg)?;
     }
-    Ok(json!({"frames_dir": dir, "frames": snap.len(), "note": "ffmpeg not available or failed: frames as JPEGs"}))
+    Ok(Dump { frames_dir: Some(dir), frames: snap.len(), note: "ffmpeg not available or failed: frames as JPEGs".into(), ..Default::default() })
 }
 
 /// Waits for a child at most `d`, then kills it (by its pid)
@@ -358,18 +474,18 @@ pub struct BundleOpts {
 }
 
 /// A capture bundle of the device into `dir` (made; files in it are replaced): see the module's doc
-pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Value> {
+pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Capture> {
     let dir = std::path::absolute(dir)?;
     std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
     let t_start = now();
-    let mut files = serde_json::Map::new();
-    let mut errors = serde_json::Map::new();
+    let mut files = std::collections::BTreeMap::new();
+    let mut errors = std::collections::BTreeMap::new();
     let mut put = |key: &str, r: Result<Value>| match r {
         Ok(v) => {
             files.insert(key.into(), v);
         }
         Err(e) => {
-            errors.insert(key.into(), json!(format!("{e:#}")));
+            errors.insert(key.into(), format!("{e:#}"));
         }
     };
     // the screen first: the moment of the failure, before the test (or anything) moves it on
@@ -386,13 +502,12 @@ pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Value> {
         Ok(json!({"file": "ax.txt", "json": "ax.json", "elements": s.elements.len(), "front": s.front}))
     }));
     put("video", (|| {
-        let st = ring_status(inst);
-        if st["running"] != true {
+        if !ring_status(inst).running {
             bail!("no frame keeper ran on this device (x86sim capture ring start, or x86sim test --capture-on-failure)");
         }
         // (the seconds up to the bundle's start: the moment it is about, not the snapshot's time after it)
         let v = ring_dump_until(inst, &dir.join("video.mp4"), o.secs, Some(t_start))?;
-        Ok(if v["path"].is_string() { json!({"file": "video.mp4", "secs": v["secs"], "frames": v["distinct"]}) } else { json!({"dir": "video.frames", "frames": v["frames"], "note": v["note"]}) })
+        Ok(if v.path.is_some() { json!({"file": "video.mp4", "duration_ms": v.duration_ms, "frames": v.distinct}) } else { json!({"dir": "video.frames", "frames": v.frames, "note": v.note}) })
     })());
     let app = o.app.clone().filter(|a| !a.is_empty()).or(front);
     put("state", (|| {
@@ -426,12 +541,24 @@ pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Value> {
         let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "attached".into());
         put(&format!("attached:{name}"), std::fs::copy(f, dir.join(&name)).map(|_| json!({"file": name})).with_context(|| format!("copying {}", f.display())));
     }
-    let m = json!({"phone": inst.name, "model": inst.model, "os": inst.ios, "label": o.label, "note": o.note, "app": app,
-                   "time": t_start, "took_s": ((now() - t_start) * 10.0).round() / 10.0, "files": files, "errors": errors});
+    let m = Manifest {
+        phone: inst.name.clone(),
+        model: inst.model.clone(),
+        os: inst.ios.clone(),
+        label: o.label.clone(),
+        note: o.note.clone(),
+        app,
+        time: t_start,
+        took_ms: ((now() - t_start) * 1000.0) as u64,
+        files,
+        errors,
+        ..Default::default()
+    };
+    let v = serde_json::to_value(&m)?;
     std::fs::write(dir.join("capture.json"), serde_json::to_vec_pretty(&m)?)?;
-    std::fs::write(dir.join("summary.md"), summary_md(&m))?;
-    std::fs::write(dir.join("index.html"), index_html(&m))?;
-    Ok(json!({"dir": dir, "capture": m}))
+    std::fs::write(dir.join("summary.md"), summary_md(&v))?;
+    std::fs::write(dir.join("index.html"), index_html(&v))?;
+    Ok(Capture { dir, capture: m, ..Default::default() })
 }
 
 /// "%Y-%m-%d %H:%M:%S" in local time
@@ -506,7 +633,7 @@ fn index_html(m: &Value) -> String {
 }
 
 /// index.html and summary.md of a folder of bundles (each subfolder with a capture.json), newest last
-pub fn index(dir: &Path) -> Result<Value> {
+pub fn index(dir: &Path) -> Result<CaptureIndex> {
     let mut caps: Vec<(String, Value)> = vec![];
     for e in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))?.flatten() {
         let p = e.path().join("capture.json");
@@ -528,7 +655,7 @@ pub fn index(dir: &Path) -> Result<Value> {
     html += "</ul></body></html>\n";
     std::fs::write(dir.join("summary.md"), md)?;
     std::fs::write(dir.join("index.html"), html)?;
-    Ok(json!({"dir": dir, "captures": caps.len()}))
+    Ok(CaptureIndex { dir: dir.to_path_buf(), captures: caps.len(), ..Default::default() })
 }
 
 #[cfg(test)]
@@ -551,7 +678,7 @@ mod tests {
         assert!(h.contains("p&lt;1&gt;") && h.contains("screen.png") && !h.contains("video.mp4") && h.contains("no frame keeper"));
         assert!(summary_md(&m).contains("## Not captured"));
         let v = index(&d).unwrap();
-        assert_eq!(v["captures"], 1);
+        assert_eq!(v.captures, 1);
         assert!(std::fs::read_to_string(d.join("summary.md")).unwrap().contains("[-[A testB]](A.testB/summary.md)"));
         std::fs::remove_dir_all(&d).unwrap();
     }

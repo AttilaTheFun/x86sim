@@ -96,9 +96,6 @@ fn screen_compare(inst: Option<&instance::Instance>, a: &Value) -> anyhow::Resul
     let r = compare::compare(inst, &o)?;
     let mut v = serde_json::to_value(&r)?;
     v["text"] = json!(r.text());
-    if let Some(i) = inst {
-        v["phone"] = json!(i.name);
-    }
     Ok(v)
 }
 

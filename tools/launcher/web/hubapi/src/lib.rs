@@ -3,6 +3,36 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// The `schema` field of a documented JSON output (docs/JSON.md): writes N, the layout version of its type. Reading
+/// takes any number, so a reader of an older or newer file still gets the rest.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct Schema<const N: u32>;
+
+impl<const N: u32> Serialize for Schema<N> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_u32(N)
+    }
+}
+
+impl<'de, const N: u32> Deserialize<'de> for Schema<N> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        u32::deserialize(d).map(|_| Schema)
+    }
+}
+
+#[cfg(feature = "schema")]
+impl<const N: u32> schemars::JsonSchema for Schema<N> {
+    fn inline_schema() -> bool {
+        true
+    }
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        format!("Schema{N}").into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({"type": "integer", "const": N, "description": "the layout version of this JSON"})
+    }
+}
+
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
 #[serde(default)]

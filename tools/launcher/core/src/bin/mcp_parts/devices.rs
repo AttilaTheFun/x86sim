@@ -48,7 +48,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 let b = a["bundle_id"].as_str().filter(|b| !b.is_empty());
                 let v = appstate::app_state(&inst, b)?;
                 let text = if v.is_empty() { "no app running".to_string() } else { v.iter().map(|x| x.text()).collect::<Vec<_>>().join("\n") };
-                Ok(json!({"phone": inst.name, "apps": v, "text": text}))
+                let mut r = x86sim_core::json::value(&appstate::AppStates { phone: inst.name.clone(), apps: v, ..Default::default() })?;
+                r["text"] = json!(text);
+                Ok(r)
             }
             "sim_processes" => {
                 let inst = phone()?;
@@ -61,7 +63,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 if v.len() < total {
                     text += &format!(" (first {} of {total})", v.len());
                 }
-                Ok(json!({"phone": inst.name, "processes": v, "total": total, "text": text}))
+                let mut r = x86sim_core::json::value(&procs::Procs { phone: inst.name.clone(), processes: v, total, ..Default::default() })?;
+                r["text"] = json!(text);
+                Ok(r)
             }
             "app_terminate" => {
                 let inst = phone()?;

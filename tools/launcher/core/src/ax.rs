@@ -13,6 +13,8 @@ use crate::hid::{self, Hid};
 use crate::instance::Instance;
 use crate::ring::Ring;
 use anyhow::{anyhow, bail, Context, Result};
+use crate::json::Schema;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -57,7 +59,7 @@ fn is_zero(v: &u32) -> bool {
 }
 
 /// One element on screen. Frames are in screen points (UIKit's, of the current interface orientation).
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
 pub struct El {
     #[serde(rename = "ref")]
     pub r: String,
@@ -173,11 +175,10 @@ pub(crate) fn quote(s: &str) -> String {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
 pub struct Snapshot {
-    /// the layout version of this JSON (1). Tools that read it can check it before they rely on a field.
     #[serde(default)]
-    pub schema: u32,
+    pub schema: Schema<1>,
     pub phone: String,
     /// ios, tvos, watchos, xros
     #[serde(skip_serializing_if = "String::is_empty", default)]
@@ -226,9 +227,6 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    /// Layout version written in `schema`.
-    pub const SCHEMA: u32 = 1;
-
     /// FNV-1a 64 bit over each element's ref, role, label, value and frame (rounded to whole points). The status bar
     /// (its clock changes every minute) and OCR text are left out. Hex, 16 digits.
     pub fn signature(&self) -> String {
@@ -283,9 +281,8 @@ impl Snapshot {
         Ok(v)
     }
 
-    /// Fill `schema` and `rev` once the snapshot is final.
+    /// Fill `rev` once the snapshot is final.
     fn finish(&mut self) {
-        self.schema = Self::SCHEMA;
         self.rev = self.signature();
     }
 
@@ -1616,8 +1613,18 @@ pub fn resolve(inst: &Instance, target: &str) -> Result<(El, Snapshot)> {
     Err(err)
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim find TARGET --json`: the elements a target matches, best first
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
+pub struct Found {
+    pub schema: Schema<1>,
+    pub phone: String,
+    pub elements: Vec<El>,
+}
+
+/// What an action (tap, type, scroll ...) answers: `--json` on the command line
+#[derive(Debug, Clone, Serialize, Default, JsonSchema)]
 pub struct Outcome {
+    pub schema: Schema<1>,
     /// what was done, one line
     pub did: String,
     /// the screen after it settled (None when the action asked for none)
@@ -1647,7 +1654,7 @@ impl After {
 
 pub fn outcome(inst: &Instance, did: String, before: Option<Snapshot>, after: After) -> Outcome {
     if after == After::None {
-        return Outcome { did, screen: None, diff: None };
+        return Outcome { did, ..Default::default() };
     }
     let t0 = Instant::now();
     settle(inst, Duration::from_millis(350), Duration::from_millis(4000));
@@ -1660,9 +1667,9 @@ pub fn outcome(inst: &Instance, did: String, before: Option<Snapshot>, after: Af
     match snap {
         Ok(s) => {
             let diff = (after == After::Diff).then(|| before.map(|b| s.diff(&b)).unwrap_or_else(|| s.text()));
-            Outcome { did, screen: Some(s), diff }
+            Outcome { did, screen: Some(s), diff, ..Default::default() }
         }
-        Err(e) => Outcome { did: format!("{did}; then no snapshot: {e:#}"), screen: None, diff: None },
+        Err(e) => Outcome { did: format!("{did}; then no snapshot: {e:#}"), ..Default::default() },
     }
 }
 
@@ -2430,7 +2437,7 @@ pub fn wait_for(inst: &Instance, target: &str, gone: bool, timeout: Duration) ->
                     Some(e) => format!("{target:?} appeared after {ms} ms: {}", e.line(snap.screen)),
                     None => format!("{target:?} gone after {ms} ms"),
                 };
-                return Ok(Outcome { did, screen: Some(snap.clone()), diff: None });
+                return Ok(Outcome { did, screen: Some(snap.clone()), ..Default::default() });
             }
         }
         // a device that is off (never booted, or its boot died) answers nothing for the whole timeout: say so now

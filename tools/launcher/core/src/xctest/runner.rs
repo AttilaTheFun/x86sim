@@ -153,7 +153,7 @@ impl Captures {
         let mut inst = crate::instance::load(dev);
         inst.name = phone.into();
         let keeper = match crate::capture::ring_start(&inst, crate::capture::DEFAULT_SECS, crate::capture::DEFAULT_FPS, Some(std::process::id()), crate::capture::DEFAULT_LIFE) {
-            Ok(v) => v["started"] == true,
+            Ok(v) => v.started,
             Err(e) => {
                 eprintln!("x86sim test: no video in failure captures: {e:#}");
                 false

@@ -88,10 +88,27 @@ pub fn capture_on(inst: &Instance, app: &str) -> bool {
 /// Turns capture on (with a body limit) or off for an app. On: the hook is loaded at the app's next launch, so
 /// `relaunch` restarts it now (its first requests are then in the log). Off: at once (requests go to the system's
 /// loader again; the loaded hook stays inert).
-pub fn set_capture(inst: &Instance, app: &str, on: bool, body_limit: Option<u64>, relaunch: bool) -> Result<Value> {
+/// `x86sim net capture APP on|off`, MCP net_capture on/off
+#[derive(Serialize, Clone, Debug, Default, schemars::JsonSchema)]
+pub struct CaptureSet {
+    pub schema: crate::json::Schema<1>,
+    pub app: String,
+    /// recording is on for it
+    pub capture: bool,
+    /// on: the largest body kept, in bytes
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub body_limit: Option<u64>,
+    /// relaunched: its hook started (false: not within 15 s)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hooked: Option<bool>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub note: String,
+}
+
+pub fn set_capture(inst: &Instance, app: &str, on: bool, body_limit: Option<u64>, relaunch: bool) -> Result<CaptureSet> {
     valid_bundle(app)?;
     let f = cap_dir(inst).join(app);
-    let mut hooked = Value::Null;
+    let mut hooked = None;
     if on {
         // the hook loads only in third-party apps and their extensions (libsimshim: under
         // Containers/Bundle/Application); one of Apple's would stay at "no requests" for good. Ids not on the
@@ -108,24 +125,24 @@ pub fn set_capture(inst: &Instance, app: &str, on: bool, body_limit: Option<u64>
             crate::apps::launch(inst, app, &[]).with_context(|| format!("relaunch {app}"))?;
             // the hook says hello when it starts
             let until = Instant::now() + Duration::from_secs(15);
-            hooked = json!(false);
+            hooked = Some(false);
             while Instant::now() < until {
                 if hellos(inst).iter().any(|h| h.app == app && h.ts >= t0 - 1.0) {
-                    hooked = json!(true);
+                    hooked = Some(true);
                     break;
                 }
                 std::thread::sleep(Duration::from_millis(200));
             }
         }
         let note = if relaunch { "relaunched" } else { "applies from the app's next launch (relaunch=true restarts it now)" };
-        Ok(json!({"app": app, "capture": true, "body_limit": limit, "hooked": hooked, "note": note}))
+        Ok(CaptureSet { app: app.into(), capture: true, body_limit: Some(limit), hooked, note: note.into(), ..Default::default() })
     } else {
         match std::fs::remove_file(&f) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
         }
-        Ok(json!({"app": app, "capture": false}))
+        Ok(CaptureSet { app: app.into(), ..Default::default() })
     }
 }
 
@@ -139,7 +156,7 @@ pub struct Hello {
 }
 
 /// One request (URLSession) or connection (other stacks)
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Clone, Debug, schemars::JsonSchema)]
 pub struct Entry {
     /// <pid>.<n> for a request, <pid>.c<n> for a connection
     pub id: String,
@@ -159,6 +176,33 @@ pub struct Entry {
     pub pending: bool,
     #[serde(skip)]
     pub raw: Value,
+}
+
+/// `x86sim net log --json`, MCP net_log json=true: the recorded requests, oldest first
+#[derive(Serialize, Clone, Debug, Default, schemars::JsonSchema)]
+pub struct Log {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    pub requests: Vec<Entry>,
+    /// how many matched (MCP `limit` lists the newest ones)
+    pub total: usize,
+}
+
+/// `x86sim net show ID`, MCP net_request: one request in full. Besides these fields, the record as the app's hook
+/// wrote it (docs/protocols/NET.md: headers both ways, bodies, timings)
+#[derive(Serialize, Clone, Debug, Default, schemars::JsonSchema)]
+pub struct Request {
+    pub schema: crate::json::Schema<1>,
+    pub id: String,
+    /// request or connection
+    pub kind: String,
+    pub app: String,
+    pub pid: u32,
+    /// still in flight
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pending: bool,
+    #[serde(flatten)]
+    pub record: serde_json::Map<String, Value>,
 }
 
 impl Entry {
@@ -192,19 +236,12 @@ impl Entry {
     }
 
     /// Everything about it, bodies included
-    pub fn full(&self) -> Value {
-        let mut v = self.raw.clone();
-        if let Value::Object(m) = &mut v {
-            m.remove("k");
-            m.insert("id".into(), json!(self.id));
-            m.insert("kind".into(), json!(self.kind));
-            m.insert("app".into(), json!(self.app));
-            m.insert("pid".into(), json!(self.pid));
-            if self.pending {
-                m.insert("pending".into(), json!(true));
-            }
+    pub fn full(&self) -> Request {
+        let mut record = self.raw.as_object().cloned().unwrap_or_default();
+        for k in ["k", "schema", "id", "kind", "app", "pid", "pending"] {
+            record.remove(k);
         }
-        v
+        Request { id: self.id.clone(), kind: self.kind.into(), app: self.app.clone(), pid: self.pid, pending: self.pending, record, ..Default::default() }
     }
 }
 

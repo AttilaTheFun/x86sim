@@ -1,6 +1,6 @@
 //! x86sim-mcp: capture bundles and the frame keeper (core capture.rs): sim_capture.
 use serde_json::{json, Value};
-use x86sim_core::{capture, instance};
+use x86sim_core::{capture, instance, json};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     vec![json!({"name": "sim_capture", "description": "Everything about the device's state now, in one folder for a bug report or a failed test: screen.png, video.mp4 (the last seconds of screen, when the frame keeper runs), ax.txt / ax.json (the accessibility snapshot), app.log (the app's crash report and os_log), state.json (device and app state), summary.md and index.html. Answers the folder and what could not be captured. action=ring_start keeps the device's last `secs` seconds (default 12) of screen in memory from now on, so a later capture has the video (ring_stop / ring_status). x86sim test --capture-on-failure does this for each failed test.",
@@ -25,18 +25,16 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
         let s = |k: &str| a[k].as_str().filter(|v| !v.is_empty()).map(String::from);
         match a["action"].as_str().unwrap_or("capture") {
             // (no owner: the MCP server's tools return at once; the keeper ends at ring_stop or after its max life)
-            "ring_start" => capture::ring_start(&inst, a["secs"].as_f64().unwrap_or(capture::DEFAULT_SECS), a["fps"].as_f64().unwrap_or(capture::DEFAULT_FPS), None, capture::DEFAULT_LIFE),
-            "ring_stop" => capture::ring_stop(&inst),
-            "ring_status" => Ok(capture::ring_status(&inst)),
+            "ring_start" => json::value(&capture::ring_start(&inst, a["secs"].as_f64().unwrap_or(capture::DEFAULT_SECS), a["fps"].as_f64().unwrap_or(capture::DEFAULT_FPS), None, capture::DEFAULT_LIFE)?),
+            "ring_stop" => json::value(&capture::ring_stop(&inst)),
+            "ring_status" => json::value(&capture::ring_status(&inst)),
             "capture" => {
                 let dir = s("out").map(std::path::PathBuf::from).unwrap_or_else(|| {
                     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
                     x86sim_core::aot::scratch().join("captures").join(format!("{}-{t}", inst.name.replace(['/', ' '], "_")))
                 });
                 let o = capture::BundleOpts { app: s("bundle_id"), label: s("label"), note: s("note"), secs: a["secs"].as_f64(), ..Default::default() };
-                let v = capture::bundle(&inst, &dir, &o)?;
-                let m = &v["capture"];
-                Ok(json!({"dir": v["dir"], "index": dir.join("index.html"), "files": m["files"], "errors": m["errors"], "app": m["app"], "took_s": m["took_s"]}))
+                json::value(&capture::bundle(&inst, &dir, &o)?)
             }
             o => Err(anyhow::anyhow!("action: capture, ring_start, ring_stop or ring_status, not {o}")),
         }

@@ -6,9 +6,9 @@
 //! dir (record-<device id>.json).
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
+use crate::json::Schema;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -42,12 +42,45 @@ fn load(inst: &Instance) -> Option<Rec> {
     serde_json::from_slice(&std::fs::read(state_file(inst)).ok()?).ok()
 }
 
-fn file_info(p: &Path) -> Value {
-    json!({"path": p, "bytes": std::fs::metadata(p).map(|m| m.len()).unwrap_or(0)})
+/// A recording's state (`x86sim record`, MCP sim_record_video action=start|stop|status)
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Recording {
+    pub schema: Schema<1>,
+    pub phone: String,
+    /// the recorder is running
+    pub recording: bool,
+    /// it ended: stop's answer
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stopped: bool,
+    /// the recorder's pid (start)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u32>,
+    /// the .mp4
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<PathBuf>,
+    /// its size so far
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+    /// how long it has recorded
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    /// when it stops by itself
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_ms: Option<u64>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub note: String,
+}
+
+fn ms(secs: f64) -> Option<u64> {
+    Some((secs * 1000.0).round() as u64)
+}
+
+fn file_info(inst: &Instance, p: &Path) -> Recording {
+    Recording { phone: inst.name.clone(), path: Some(p.to_path_buf()), bytes: Some(std::fs::metadata(p).map(|m| m.len()).unwrap_or(0)), ..Default::default() }
 }
 
 /// Starts recording into `path` (an .mp4), at most `max_secs`; returns at once
-pub fn start(inst: &Instance, path: &Path, max_secs: f64, codec: &str) -> Result<Value> {
+pub fn start(inst: &Instance, path: &Path, max_secs: f64, codec: &str) -> Result<Recording> {
     if let Some(r) = load(inst).filter(ours) {
         bail!("{} is already being recorded into {} (pid {}): stop it first", inst.name, r.path.display(), r.pid);
     }
@@ -92,31 +125,24 @@ pub fn start(inst: &Instance, path: &Path, max_secs: f64, codec: &str) -> Result
     std::thread::spawn(move || {
         let _ = child.wait();
     });
-    Ok(json!({"phone": inst.name, "recording": true, "pid": r.pid, "path": path, "max_secs": max_secs}))
+    Ok(Recording { phone: inst.name.clone(), recording: true, pid: Some(r.pid), path: Some(path), max_ms: ms(max_secs), ..Default::default() })
 }
 
 /// Where the recording is: running or not, how long so far, the file
-pub fn status(inst: &Instance) -> Result<Value> {
-    match load(inst) {
+pub fn status(inst: &Instance) -> Result<Recording> {
+    Ok(match load(inst) {
         Some(r) => {
-            let running = ours(&r);
-            let mut v = file_info(&r.path);
-            v["phone"] = json!(inst.name);
-            v["recording"] = json!(running);
-            v["secs"] = json!(((now() - r.started).min(r.max_secs) * 10.0).round() / 10.0);
-            v["max_secs"] = json!(r.max_secs);
-            if !running {
-                v["note"] = json!("ended (max_secs reached, or stopped): stop answers the file");
-            }
-            Ok(v)
+            let recording = ours(&r);
+            let note = if recording { "" } else { "ended (max_secs reached, or stopped): stop answers the file" };
+            Recording { recording, duration_ms: ms((now() - r.started).min(r.max_secs)), max_ms: ms(r.max_secs), note: note.into(), ..file_info(inst, &r.path) }
         }
-        None => Ok(json!({"phone": inst.name, "recording": false})),
-    }
+        None => Recording { phone: inst.name.clone(), ..Default::default() },
+    })
 }
 
 /// Stops the recording (SIGTERM to the recorder it started: ffmpeg finishes the file) and answers the file: path,
 /// length, size
-pub fn stop(inst: &Instance) -> Result<Value> {
+pub fn stop(inst: &Instance) -> Result<Recording> {
     let Some(r) = load(inst) else { bail!("{} is not being recorded (sim_record_video action=start)", inst.name) };
     if ours(&r) {
         unsafe {
@@ -132,10 +158,7 @@ pub fn stop(inst: &Instance) -> Result<Value> {
     let log = std::fs::read_to_string(&r.log).unwrap_or_default();
     // "x86sim: wrote <path> (<n> frames, <s> s)"
     let secs = log.lines().filter_map(|l| l.strip_prefix("x86sim: wrote ")).filter_map(|l| l.rsplit_once(", ")).filter_map(|(_, t)| t.trim_end_matches(')').trim_end_matches(" s").parse::<f64>().ok()).last();
-    let mut v = file_info(&r.path);
-    anyhow::ensure!(v["bytes"].as_u64().unwrap_or(0) > 0, "no video written: {}", log.trim());
-    v["phone"] = json!(inst.name);
-    v["secs"] = json!(secs.unwrap_or(((now() - r.started).min(r.max_secs) * 10.0).round() / 10.0));
-    v["stopped"] = json!(true);
-    Ok(v)
+    let v = file_info(inst, &r.path);
+    anyhow::ensure!(v.bytes.unwrap_or(0) > 0, "no video written: {}", log.trim());
+    Ok(Recording { stopped: true, duration_ms: ms(secs.unwrap_or((now() - r.started).min(r.max_secs))), ..v })
 }

@@ -42,10 +42,10 @@ pub fn handle(req: &Req, inst: &Instance, what: &str, control: bool) -> (u16, Va
             Ok(json!({"entries": &v[skip..], "apps": apps, "captures": net::captures(inst), "mocks": net::mocks(inst).iter().map(net::mock_line).collect::<Vec<_>>()}))
         }
         ("GET", "apps") => Ok(json!({"apps": crate::apps::on_disk(inst)})),
-        ("GET", "request") => net::request(inst, &q("id")).map(|e| e.full()),
+        ("GET", "request") => net::request(inst, &q("id")).and_then(|e| crate::json::value(&e.full())),
         ("POST", "capture") => {
             let app = body["app"].as_str().unwrap_or("");
-            net::set_capture(inst, app, body["on"].as_bool().unwrap_or(true), body["body_limit"].as_u64(), body["relaunch"].as_bool().unwrap_or(false))
+            net::set_capture(inst, app, body["on"].as_bool().unwrap_or(true), body["body_limit"].as_u64(), body["relaunch"].as_bool().unwrap_or(false)).and_then(|c| crate::json::value(&c))
         }
         ("POST", "clear") => net::clear_log(inst, body["app"].as_str()).map(|n| json!({"cleared": n})),
         ("POST", "mock") => {

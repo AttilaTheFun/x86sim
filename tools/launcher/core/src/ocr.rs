@@ -288,7 +288,7 @@ pub struct Region {
 }
 
 /// What OCR did for a snapshot
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, schemars::JsonSchema)]
 pub struct OcrInfo {
     /// the frame read (the frame ring's sequence number)
     pub frame: u64,

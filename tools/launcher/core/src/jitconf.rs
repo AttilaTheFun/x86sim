@@ -21,7 +21,7 @@ pub const RUNTIME_ONLY: &[&str] = &[
 /// Set by the boot or the translator itself: never from the file
 const RESERVED: &[&str] = &["EXE", "LOG", "DEVICE_CONF", "PENV_FILE"];
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct Setting {
     /// a program's file name (SpringBoard, backboardd, an app's executable) or "*" for every program
     pub program: String,
@@ -30,6 +30,28 @@ pub struct Setting {
     pub value: String,
     /// may change translated code: that program runs without the shared pre-translated image
     pub code_shaping: bool,
+}
+
+/// `x86sim translator --json`, MCP sim_translator: a device's translator settings
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct TranslatorInfo {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    pub settings: Vec<Setting>,
+    /// <device>/translator.conf
+    pub file: PathBuf,
+    pub running: bool,
+    /// this call changed them
+    pub changed: bool,
+    /// the running boot predates per-device settings: the change applies after a restart
+    pub needs_restart: bool,
+}
+
+/// The settings of `inst` (`changed`: the caller has just changed them)
+pub fn info(inst: &crate::instance::Instance, changed: bool) -> TranslatorInfo {
+    let running = crate::instance::summaries_unprobed(0).into_iter().find(|s| s.id == inst.id).is_some_and(|s| s.state != "off");
+    let needs_restart = changed && running && !boot_reads_it(&inst.dir);
+    TranslatorInfo { phone: inst.name.clone(), settings: load(&inst.dir), file: path(&inst.dir), running, changed, needs_restart, ..Default::default() }
 }
 
 pub fn path(dir: &Path) -> PathBuf {

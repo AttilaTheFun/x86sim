@@ -71,15 +71,20 @@ impl Default for Opts {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct MaskUsed {
     pub source: String,
     /// x, y, width, height in pixels
     pub rect: [u32; 4],
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim compare --json`, MCP screen_compare: the screen (or an image) against a baseline PNG
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Outcome {
+    pub schema: crate::json::Schema<1>,
+    /// the device whose screen was compared (none: an image)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phone: Option<String>,
     pub pass: bool,
     pub baseline: String,
     pub image: String,
@@ -245,42 +250,28 @@ pub fn compare(inst: Option<&Instance>, o: &Opts) -> Result<Outcome> {
         anyhow::ensure!(o.record_missing, "{}: no baseline (record_missing / --record-missing saves this screen as it)", o.baseline.display());
         write_png(&o.baseline, &img, iw, ih)?;
         return Ok(Outcome {
+            phone: inst.map(|i| i.name.clone()),
             pass: true,
             baseline: o.baseline.display().to_string(),
             image: img_name,
             width: iw,
             height: ih,
-            compared: 0,
-            changed: 0,
-            changed_pct: 0.0,
-            max_delta: 0,
             tolerance: o.tolerance,
             threshold: o.threshold.text(),
-            changed_box: None,
-            masks: vec![],
-            diff: None,
             recorded: true,
-            reason: None,
+            ..Default::default()
         });
     }
     let (base, bw, bh) = read_png(&o.baseline)?;
     let mut out = Outcome {
-        pass: false,
+        phone: inst.map(|i| i.name.clone()),
         baseline: o.baseline.display().to_string(),
         image: img_name,
         width: bw,
         height: bh,
-        compared: 0,
-        changed: 0,
-        changed_pct: 0.0,
-        max_delta: 0,
         tolerance: o.tolerance,
         threshold: o.threshold.text(),
-        changed_box: None,
-        masks: vec![],
-        diff: None,
-        recorded: false,
-        reason: None,
+        ..Default::default()
     };
     if (bw, bh) != (iw, ih) {
         out.reason = Some(format!("sizes differ: baseline {bw}x{bh}, screen {iw}x{ih} (another model, scale or orientation?)"));
