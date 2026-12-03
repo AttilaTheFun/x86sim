@@ -23,6 +23,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub mod metro;
+pub mod pbxproj;
 pub mod pins;
 pub mod setup;
 pub mod status;
