@@ -180,15 +180,19 @@ pub fn on_disk(inst: &Instance) -> Vec<AppEntry> {
     if plists.is_empty() {
         return vec![];
     }
-    const PY: &str = "import plistlib,sys\nfor a in sys.argv[1:]:\n  k,p=a.split(':',1)\n  try: d=plistlib.load(open(p,'rb'))\n  except Exception: continue\n  if k=='s' and ('hidden' in (d.get('SBAppTags') or []) or d.get('LSApplicationLaunchProhibited') or not (d.get('CFBundleIcons') or d.get('CFBundleIconFiles') or d.get('CFBundleIconName')) or 'Poster' in str(d.get('CFBundleIdentifier'))): continue\n  b=d.get('CFBundleIdentifier')\n  if b: print(k+'\\t'+b+'\\t'+str(d.get('CFBundleDisplayName') or d.get('CFBundleName') or b))";
-    let out = std::process::Command::new("python3").args(["-I", "-c", PY]).args(plists.iter().map(|(k, p)| format!("{k}:{}", p.display()))).output();
-    let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
-    let mut v: Vec<AppEntry> = text
-        .lines()
-        .filter_map(|l| {
-            let mut it = l.splitn(3, '\t');
-            let (k, b, n) = (it.next()?, it.next()?, it.next()?);
-            Some(AppEntry { bundle_id: b.to_string(), name: n.to_string(), user: k == "u" })
+    let mut v: Vec<AppEntry> = plists
+        .iter()
+        .filter_map(|(k, p)| {
+            let d = plist::Value::from_file(p).ok()?.into_dictionary()?;
+            let s = |k: &str| d.get(k).and_then(|v| v.as_string()).filter(|s| !s.is_empty());
+            let b = s("CFBundleIdentifier")?;
+            let hidden = d.get("SBAppTags").and_then(|v| v.as_array()).is_some_and(|t| t.iter().any(|x| x.as_string() == Some("hidden")));
+            let prohibited = d.get("LSApplicationLaunchProhibited").is_some_and(|v| v.as_boolean() != Some(false));
+            let icon = ["CFBundleIcons", "CFBundleIconFiles", "CFBundleIconName"].iter().any(|k| d.get(k).is_some());
+            if *k == "s" && (hidden || prohibited || !icon || b.contains("Poster")) {
+                return None;
+            }
+            Some(AppEntry { bundle_id: b.to_string(), name: s("CFBundleDisplayName").or(s("CFBundleName")).unwrap_or(b).to_string(), user: *k == "u" })
         })
         .collect();
     v.sort_by(|a, b| b.user.cmp(&a.user).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
