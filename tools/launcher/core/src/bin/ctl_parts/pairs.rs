@@ -43,7 +43,7 @@ fn run(c: Cmd) -> Result<()> {
         Cmd::Unpair { pair } => pairs::unpair(&pair)?,
         Cmd::PairActivate { pair } => pairs::activate(&pair)?,
         Cmd::PairSet { pair, together } => pairs::set_together(&pair, together == "on")?,
-        Cmd::List { json: true } => println!("{}", serde_json::to_string_pretty(&serde_json::json!({"pairs": pairs::info()}))?),
+        Cmd::List { json: true } => x86sim_core::json::print(&pairs::Pairs::now())?,
         Cmd::List { json: false } => {
             println!("== Device Pairs ==");
             for i in pairs::info() {

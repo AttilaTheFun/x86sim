@@ -139,7 +139,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             pairs::set_together(&pr.id, on)?;
             Ok(json!({"pair": pr.id, "together": on}))
         })(),
-        "sim_pairs" => Ok(json!({"pairs": pairs::info()})),
+        "sim_pairs" => x86sim_core::json::value(&pairs::Pairs::now()),
         "sim_diagnose" => (|| {
             use x86sim_core::diagnose::Opts;
             let mut o = Opts { all_logs: a["all_logs"].as_bool().unwrap_or(false), data_containers: a["data_containers"].as_bool().unwrap_or(false), archive: a["archive"].as_bool().unwrap_or(true), ..Opts::default() };

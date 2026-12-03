@@ -41,7 +41,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 anyhow::ensure!(a["phone"].as_str().or(a["device"].as_str()).is_some_and(|s| !s.is_empty()), "sim_delete needs phone: the device's name (phones_list)");
                 let inst = phone()?;
                 let d = devdelete::delete(&inst, a["stop"].as_bool().unwrap_or(false), a["privileged"].as_bool().unwrap_or(false))?;
-                Ok(json!({"deleted": d.name, "stopped": d.stopped, "removed": d.removed, "freed_bytes": d.freed_bytes, "left": d.left, "text": d.text()}))
+                let mut v = x86sim_core::json::value(&d)?;
+                v["text"] = json!(d.text());
+                Ok(v)
             }
             "app_state" => {
                 let inst = phone()?;

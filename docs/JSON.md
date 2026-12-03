@@ -637,3 +637,304 @@ One request (URLSession) or connection (other stacks)
 | `pid` | integer | always |  |
 | `schema` | 1 | always | the layout version of this JSON |
 <!-- /fields -->
+
+<!-- fields device-delete -->
+`device-delete`
+
+`x86sim device delete --json`, MCP sim_delete
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `freed_bytes` | integer | always |  |
+| `left` | [string] | optional | what could not go (the root-owned overlay work folder without `privileged`), with how to remove it |
+| `phone` | string | always | the device deleted |
+| `removed` | [string] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `stopped` | boolean | always | it ran and was stopped first |
+<!-- /fields -->
+
+<!-- fields device-prune -->
+`device-prune`
+
+An angels folder of a runtime (crate::mksimdevice::angels_dir) and the device it was made for `x86sim device prune --json`: the LaunchAngels folders of deleted devices
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `dry_run` | boolean | always | --dry-run: listed, nothing removed |
+| `removed` | [Angels] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Angels`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `owner` | string or null | always | the device folder its plists log to (None: no plist says) |
+| `path` | string | always |  |
+<!-- /fields -->
+
+<!-- fields runtime-list -->
+`runtime-list`
+
+`x86sim runtime list --json`: the runtimes in Apple's catalogue
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `runtimes` | [Row] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Row`
+
+A runtime in Apple's catalogue
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `alt_of` | string | always | a build for particular devices: the general build it stands beside (iOS 27.2 24B91016s, the iPhone Duo's, beside 24B8117), from Apple's sdkToSimulatorMappings: the group's "preferred" build is the general one |
+| `beta` | boolean | always | a beta or release candidate |
+| `build` | string | always |  |
+| `downloaded` | boolean | always |  |
+| `gb` | number | always |  |
+| `name` | string | always |  |
+| `platform` | string | always |  |
+| `version` | string | always |  |
+<!-- /fields -->
+
+<!-- fields runtime-plan -->
+`runtime-plan`
+
+`x86sim runtime delete --json` (with --dry-run, or without --yes): what deleting an installed version frees
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `aot_running` | integer or null | always | an AOT run on its cache dir is live (pid) |
+| `blocker` | string or null | always | why it can't be deleted now (none: it can) |
+| `build` | string | always |  |
+| `caches` | [Item] | always | added by "Delete everything" |
+| `caches_bytes` | integer | always |  |
+| `devices` | [Device] | always | phones on this version |
+| `dir` | string | always | its folder in runtimes/ |
+| `downloading` | boolean | always | a download of this build is running |
+| `kept` | [string] | always | what is kept although it looks related, and why |
+| `label` | string | always |  |
+| `runtime` | [Item] | always | "Delete the version only" |
+| `runtime_bytes` | integer | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Device`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `id` | string | always |  |
+| `name` | string | always |  |
+| `state` | string | always | "off" \| "starting" \| "running" \| "stopping" |
+
+`Item`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `bytes` | integer | always |  |
+| `path` | string | always |  |
+| `what` | string | always | what it is, for the confirmation ("runtime files", "pre-translated code", ...) |
+<!-- /fields -->
+
+<!-- fields runtime-deleted -->
+`runtime-deleted`
+
+`x86sim runtime delete --yes --json`: what was deleted
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `all` | boolean | always | its pre-translated code went too |
+| `dir` | string | always | the folder in runtimes/ |
+| `freed_bytes` | integer | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+<!-- /fields -->
+
+<!-- fields limits -->
+`limits`
+
+`x86sim limits --json`: the host-wide limits and their use
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `can_boot` | boolean | always | a device may start now |
+| `limits` | StatusLimits | always |  |
+| `reasons` | [string] | always | why not |
+| `schema` | 1 | always | the layout version of this JSON |
+| `usage` | Usage | always |  |
+
+`Slice`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `memory_current` | integer or null | always |  |
+| `memory_max` | integer or null | always |  |
+
+`StatusLimits`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `count_watches` | boolean | always |  |
+| `device_swap` | boolean | always |  |
+| `device_swap_why` | string | always |  |
+| `max_devices` | integer | always |  |
+| `max_load` | number | always |  |
+| `min_free_mb` | integer | always |  |
+| `settings` | {string: string} | always |  |
+| `total_mem_max` | string | always |  |
+
+`Usage`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `devices` | integer | always |  |
+| `load1` | number | always |  |
+| `mem_available_mb` | integer | always |  |
+| `nproc` | integer | always |  |
+| `running` | [string] | always |  |
+| `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
+| `starting` | [string] | always |  |
+| `watches` | [string] | always |  |
+<!-- /fields -->
+
+<!-- fields limits-check -->
+`limits-check`
+
+`x86sim limits check|gate --json`: may the device start
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `ok` | boolean | always |  |
+| `reasons` | [string] | always | why not |
+| `schema` | 1 | always | the layout version of this JSON |
+<!-- /fields -->
+
+<!-- fields limits-device -->
+`limits-device`
+
+`x86sim limits device NAME --json`: a device's own caps (empty: the host-wide default)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `limits` | {string: string} | always | mem_max, cpu_quota, cpu_weight, io_max, io_iops |
+| `phone` | string | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+<!-- /fields -->
+
+<!-- fields pairs -->
+`pairs`
+
+`x86sim list pairs --json`, MCP sim_pairs: the watch / phone pairs
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `pairs` | [Info] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Info`
+
+A pair, plus the devices a restart is pending on
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `active` | boolean | always |  |
+| `connected` | boolean | always |  |
+| `pair` | string | always | the pair's UUID |
+| `phone` | Side | always |  |
+| `restart_pending` | [string] | always | running devices of the pair whose pairing changed since they booted (it applies at their restart) |
+| `together` | boolean | always |  |
+| `watch` | Side | always |  |
+
+`Side`
+
+One device of a pair, as tools show it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `id` | string or null | always | its folder (device-a64-NAME), None when the device is gone |
+| `name` | string | always |  |
+| `udid` | string | always |  |
+<!-- /fields -->
+
+<!-- fields saved -->
+`saved`
+
+`x86sim saved list --json`, MCP sim_saved list: the saved device states
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `saved` | [Entry] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Entry`
+
+A saved state
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `created` | integer | always | unix seconds |
+| `from` | string | always | the device's name, and its folder |
+| `from_path` | string | always |  |
+| `home_reached` | boolean | always | it had reached its home screen: its copies boot without the first boot's work |
+| `id` | string | always | its folder name |
+| `model` | string | always |  |
+| `name` | string | always |  |
+| `path` | string | always |  |
+| `runtime` | string | always |  |
+| `size_mb` | integer | optional |  |
+<!-- /fields -->
+
+<!-- fields env -->
+`env`
+
+`x86sim env --json`, MCP sim_env: what it did (or, dry run, would do)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `failed` | integer | always |  |
+| `ok` | boolean | always |  |
+| `phone` | string | always |  |
+| `restart_needed` | boolean | always |  |
+| `restarted` | boolean | always |  |
+| `running` | boolean | optional |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `steps` | [StepResult] | always |  |
+
+`StepResult`
+
+A step of the plan (--dry-run) or of its run
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `applies` | string | optional |  |
+| `command` | string | optional | --dry-run: the command it would run |
+| `error` | string | optional |  |
+| `ok` | boolean | optional |  |
+| `output` | string | optional |  |
+| `setting` | string | always |  |
+<!-- /fields -->
+
+<!-- fields env-show -->
+`env-show`
+
+`x86sim env show --json`: the device's settings now, each as its command prints it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `phone` | string | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `settings` | {string: Shown} | always | ui, locale, timezone, status_bar |
+
+`Shown`: string or object
+<!-- /fields -->
+
+<!-- fields listapps -->
+`listapps`
+
+`x86sim listapps --json`: the installed apps
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `apps` | object | always | bundle id -> its record, Apple's keys as simctl listapps gives them (ApplicationType, CFBundleIdentifier, CFBundleDisplayName, CFBundleName, Path, GroupContainers ...) |
+| `phone` | string | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+<!-- /fields -->

@@ -359,15 +359,37 @@ pub fn device_swap(setting: &str) -> (bool, String) {
     }
 }
 
-#[derive(Debug, Serialize)]
+/// `x86sim limits --json`: the host-wide limits and their use
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
 pub struct Status {
+    pub schema: crate::json::Schema<1>,
     pub limits: StatusLimits,
     pub usage: Usage,
+    /// a device may start now
     pub can_boot: bool,
+    /// why not
     pub reasons: Vec<String>,
 }
 
-#[derive(Debug, Serialize)]
+/// `x86sim limits check|gate --json`: may the device start
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+pub struct Verdict {
+    pub schema: crate::json::Schema<1>,
+    pub ok: bool,
+    /// why not
+    pub reasons: Vec<String>,
+}
+
+/// `x86sim limits device NAME --json`: a device's own caps (empty: the host-wide default)
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+pub struct DeviceLimits {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    /// mem_max, cpu_quota, cpu_weight, io_max, io_iops
+    pub limits: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
 pub struct StatusLimits {
     pub max_devices: u64,
     pub count_watches: bool,
@@ -379,7 +401,7 @@ pub struct StatusLimits {
     pub settings: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
 pub struct Usage {
     pub devices: usize,
     pub running: Vec<String>,
@@ -392,7 +414,7 @@ pub struct Usage {
     pub slice: Slice,
 }
 
-#[derive(Debug, Default, Serialize)]
+#[derive(Debug, Default, Serialize, schemars::JsonSchema)]
 pub struct Slice {
     pub memory_current: Option<u64>,
     pub memory_max: Option<u64>,
@@ -429,6 +451,7 @@ pub fn status_now() -> Result<Status> {
     let (swap, swap_why) = device_swap(lim.raw("X86SIM_DEVICE_SWAP"));
     let reasons = reasons_for(&lim, "", &counted);
     Ok(Status {
+        schema: Default::default(),
         limits: StatusLimits {
             max_devices: lim.max_devices,
             count_watches: lim.count_watches,

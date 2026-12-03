@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "Slice": {
+      "properties": {
+        "memory_current": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "memory_max": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "memory_current",
+        "memory_max"
+      ],
+      "type": "object"
+    },
+    "StatusLimits": {
+      "properties": {
+        "count_watches": {
+          "type": "boolean"
+        },
+        "device_swap": {
+          "type": "boolean"
+        },
+        "device_swap_why": {
+          "type": "string"
+        },
+        "max_devices": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_load": {
+          "format": "double",
+          "type": "number"
+        },
+        "min_free_mb": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "settings": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "total_mem_max": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "max_devices",
+        "count_watches",
+        "min_free_mb",
+        "max_load",
+        "total_mem_max",
+        "device_swap",
+        "device_swap_why",
+        "settings"
+      ],
+      "type": "object"
+    },
+    "Usage": {
+      "properties": {
+        "devices": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "load1": {
+          "format": "double",
+          "type": "number"
+        },
+        "mem_available_mb": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "nproc": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "running": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "slice": {
+          "$ref": "#/$defs/Slice",
+          "description": "x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd"
+        },
+        "starting": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "watches": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "devices",
+        "running",
+        "starting",
+        "watches",
+        "mem_available_mb",
+        "load1",
+        "nproc",
+        "slice"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "`x86sim limits --json`: the host-wide limits and their use",
+  "properties": {
+    "can_boot": {
+      "description": "a device may start now",
+      "type": "boolean"
+    },
+    "limits": {
+      "$ref": "#/$defs/StatusLimits"
+    },
+    "reasons": {
+      "description": "why not",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema": {
+      "const": 1,
+      "description": "the layout version of this JSON",
+      "type": "integer"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
+    }
+  },
+  "required": [
+    "schema",
+    "limits",
+    "usage",
+    "can_boot",
+    "reasons"
+  ],
+  "title": "Status",
+  "type": "object"
+}

@@ -44,8 +44,15 @@ pub fn index() -> Result<plist::Dictionary> {
     Value::from_reader(std::io::Cursor::new(curl(&[INDEX])?))?.into_dictionary().context("the catalogue is not a dictionary")
 }
 
+/// `x86sim runtime list --json`: the runtimes in Apple's catalogue
+#[derive(Serialize, Default, schemars::JsonSchema)]
+pub struct Catalogue {
+    pub schema: crate::json::Schema<1>,
+    pub runtimes: Vec<Row>,
+}
+
 /// A runtime in Apple's catalogue
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, schemars::JsonSchema)]
 pub struct Row {
     pub version: String,
     pub build: String,

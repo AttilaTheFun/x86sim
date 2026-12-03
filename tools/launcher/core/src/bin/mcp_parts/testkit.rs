@@ -104,7 +104,7 @@ fn saved(a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> a
     let name = || s("name").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("name: the saved state's name"));
     let replace = a["replace"].as_bool() == Some(true);
     Ok(match a["action"].as_str().unwrap_or("") {
-        "list" => json!({"saved": saved::entries(true)}),
+        "list" => x86sim_core::json::value(&saved::Saved { saved: saved::entries(true), ..Default::default() })?,
         "delete" => json!({"done": "delete", "name": a["name"], "log": saved::delete(&name()?)?}),
         // the device named, never a default one
         "save" => {

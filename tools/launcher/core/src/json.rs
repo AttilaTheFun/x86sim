@@ -57,6 +57,19 @@ mod tests {
             "net-capture" => net::CaptureSet,
             "net-log" => net::Log,
             "net-request" => net::Request,
+            "device-delete" => devdelete::Deleted,
+            "device-prune" => devdelete::Pruned,
+            "runtime-list" => runtimefetch::Catalogue,
+            "runtime-plan" => rtdelete::Plan,
+            "runtime-deleted" => rtdelete::Deleted,
+            "limits" => limits::Status,
+            "limits-check" => limits::Verdict,
+            "limits-device" => limits::DeviceLimits,
+            "pairs" => pairs::Pairs,
+            "saved" => saved::Saved,
+            "env" => simenv::Summary,
+            "env-show" => simenv::Settings,
+            "listapps" => simctl::Apps,
         }
     }
 

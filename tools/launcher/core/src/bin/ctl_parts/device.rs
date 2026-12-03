@@ -79,7 +79,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
             let inst = instance::find(&name).ok_or_else(|| anyhow::anyhow!("no device {name:?} (x86sim device list)"))?;
             let d = x86sim_core::devdelete::delete(&inst, stop, privileged)?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&d)?);
+                x86sim_core::json::print(&d)?;
             } else {
                 print!("{}", d.text());
             }
@@ -88,7 +88,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
         Cmd::Prune { dry_run, json } => {
             let v = x86sim_core::devdelete::prune_angels(dry_run)?;
             if json {
-                println!("{}", serde_json::to_string_pretty(&v)?);
+                x86sim_core::json::print(&x86sim_core::devdelete::Pruned { dry_run, removed: v, ..Default::default() })?;
             } else {
                 for a in &v {
                     println!("{}", a.path.display());
