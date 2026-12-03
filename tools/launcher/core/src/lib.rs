@@ -1,5 +1,5 @@
 //! x86Sim launcher core: the chunked AOT image (static discovery, incremental builds driven through libarm64jit's
-//! builder), per-device feature toggles and sim control. Shared by the `x86sim-aot` CLI, the `x86sim-mcp` server and
+//! builder), per-device feature toggles and sim control. Shared by the `x86sim aot` CLI, the `x86sim mcp` server and
 //! the egui launcher.
 pub mod aar;
 pub mod account;
@@ -27,7 +27,7 @@ pub mod devicetypes;
 pub mod debug;
 pub mod dev;
 pub mod devlife;
-/// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim-ctl devctl
+/// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim ctl devctl
 pub mod devctl;
 pub mod devices;
 pub mod devapp;
@@ -38,7 +38,7 @@ pub mod devrust;
 pub mod devxcode;
 pub mod discover;
 pub mod dyldcache;
-/// a command's failure with its exit status (x86sim-ctl)
+/// a command's failure with its exit status (x86sim ctl)
 pub mod exit;
 pub mod features;
 pub mod framecheck;
@@ -54,6 +54,7 @@ pub mod config;
 pub mod hot;
 pub mod instance;
 pub mod jitconf;
+pub mod json;
 pub mod limits;
 /// SpringBoard liveness: a phone whose shell stopped answering is "hung"
 pub mod liveness;
@@ -62,6 +63,7 @@ pub mod key;
 pub mod keymap;
 /// simctl diagnose's archive
 pub mod diagnose;
+pub mod log;
 pub mod logs;
 /// Watch / iPhone pairs (simctl pair): together boots, pending changes, a new watch for a phone
 pub mod pairs;
@@ -93,18 +95,18 @@ pub mod rundir;
 pub mod saved;
 /// x86sim test: XCTest / XCUITest / Swift Testing runs in a device, as xcodebuild test-without-building; the .xcresult
 pub mod xctest;
-/// the services a phone's boot starts (jetsam, simaudio, mdnsresponder, fmrelay, prefetch): x86sim-ctl <tool>
+/// the services a phone's boot starts (jetsam, simaudio, mdnsresponder, fmrelay, prefetch): x86sim ctl <tool>
 pub mod services;
 pub mod setup;
 pub mod simenv;
 /// Share: phones in a browser (x86sim serve)
 pub mod share;
 pub mod sim;
-/// simctl's developer commands for a device (x86sim-ctl simctl): host/openurl requests, apps, the screen, spawn
+/// simctl's developer commands for a device (x86sim ctl simctl): host/openurl requests, apps, the screen, spawn
 pub mod simctl;
 /// the Swift toolchain's lldb set up for x86sim debug
 pub mod swiftlldb;
-/// simctl getenv / logverbose / upgrade / monitor / darwinup for a device (x86sim-ctl simdevice)
+/// simctl getenv / logverbose / upgrade / monitor / darwinup for a device (x86sim ctl simdevice)
 pub mod simdevice;
 pub mod update;
 pub mod xip;

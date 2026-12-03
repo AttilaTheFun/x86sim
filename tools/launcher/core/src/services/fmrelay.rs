@@ -1,4 +1,4 @@
-//! FoundationModels relay to a Mac with Apple Intelligence (`x86sim-ctl fmrelay SOCKET USER@MAC`, the boot with
+//! FoundationModels relay to a Mac with Apple Intelligence (`x86sim ctl fmrelay SOCKET USER@MAC`, the boot with
 //! X86SIM_FM_RELAY). com.x86sim.mmhost (host/mmhost) plays the Mac's com.apple.modelmanager.simulator in the phone and
 //! hands each connection's serialized XPC to SOCKET; each is pumped unchanged through ssh to fmrelay-mac
 //! (host/mmhost/fmrelay-mac.c), built on the Mac at start into ~/Library/Caches/x86sim-fmrelay/<hash>/ over one shared
@@ -76,7 +76,7 @@ impl Relay {
         st.remote = self.connect(&mut st);
         if st.remote.is_none() {
             st.failed = Some(Instant::now());
-            eprintln!("fmrelay: cannot reach {} or build fmrelay-mac there", self.mac);
+            tracing::warn!("cannot reach {} or build fmrelay-mac there", self.mac);
         }
         st.remote.clone()
     }
@@ -117,7 +117,7 @@ impl Relay {
             return None;
         }
         let tr: String = std::env::var("X86SIM_FMRELAY_TRACE").unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
-        eprintln!("fmrelay: relaying to {} (fmrelay-mac {})", self.mac, self.tag);
+        tracing::info!("relaying to {} (fmrelay-mac {})", self.mac, self.tag);
         Some(format!("X86SIM_FMRELAY_TRACE={tr} exec $HOME/{d}/fmrelay-mac"))
     }
 
@@ -126,7 +126,7 @@ impl Relay {
         let Some(remote) = self.ready() else { return };
         let Ok(mut p) = self.ssh(&[]).arg(&remote).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() else { return };
         let pid = p.id();
-        eprintln!("fmrelay: connection -> ssh pid {pid}");
+        tracing::debug!("connection -> ssh pid {pid}");
         let (mut si, mut so) = (p.stdin.take().unwrap(), p.stdout.take().unwrap());
         let up = c.try_clone().map(|mut r| std::thread::spawn(move || std::io::copy(&mut r, &mut si)));
         let _ = std::io::copy(&mut so, &mut &c);
@@ -137,7 +137,7 @@ impl Relay {
             let _ = p.kill();
             let _ = p.wait();
         }
-        eprintln!("fmrelay: connection ended (ssh pid {pid}, {})", st.map_or("killed".into(), |s| s.to_string()));
+        tracing::debug!("connection ended (ssh pid {pid}, {})", st.map_or("killed".into(), |s| s.to_string()));
     }
 
     /// SIGTERM / SIGINT / SIGHUP: the ssh master ends, the socket goes
@@ -179,7 +179,7 @@ pub fn run(sock: PathBuf, mac: String, src: PathBuf) -> std::io::Result<()> {
     let _ = std::fs::remove_file(&sock);
     let l = UnixListener::bind(&sock)?;
     std::fs::set_permissions(&sock, std::fs::Permissions::from_mode(0o777))?;
-    eprintln!("fmrelay: listening on {} for {}", sock.display(), relay.mac);
+    tracing::info!("listening on {} for {}", sock.display(), relay.mac);
     // connect and build ahead of the first request
     let r = relay.clone();
     std::thread::spawn(move || r.ready());

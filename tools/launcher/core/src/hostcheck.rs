@@ -6,7 +6,7 @@
 use crate::setup::Level;
 use serde::Serialize;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Item {
     pub name: String,
     pub level: Level,
@@ -16,11 +16,12 @@ pub struct Item {
     pub fix: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Phone {
     pub name: String,
     pub model: String,
-    pub ios: String,
+    /// its OS version
+    pub os: String,
     /// off | starting | running | stopping | unresponsive
     pub state: String,
     pub home: bool,
@@ -30,15 +31,17 @@ pub struct Phone {
     pub detail: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim check --json`, MCP host_check: can phones run on this host
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Report {
+    pub schema: crate::json::Schema<1>,
     /// nothing failed: a phone can boot here
     pub ready: bool,
     pub checks: Vec<Item>,
     pub phones: Vec<Phone>,
     /// the host limits and their use (crate::limits::status)
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub limits: Option<serde_json::Value>,
+    pub limits: Option<crate::limits::Status>,
 }
 
 fn item(name: impl Into<String>, level: Level, detail: impl Into<String>, fix: impl Into<String>) -> Item {
@@ -64,7 +67,7 @@ pub fn run(aot: bool) -> Report {
         },
         Err(e) => item("GPU for phones", Level::Warn, format!("{e:#}"), "x86sim gpu lists the GPUs the helper sees."),
     });
-    // the installed translator against the images x86sim-aot names (its symbol table only: cheap, also with --no-aot)
+    // the installed translator against the images x86sim aot names (its symbol table only: cheap, also with --no-aot)
     checks.extend(translator_item(crate::key::translator().exists(), crate::key::translator_mismatch(), crate::key::translator_behind_source()));
     // runtimes on disk and their AOT image
     let rts = crate::host::runtimes();
@@ -81,7 +84,7 @@ pub fn run(aot: bool) -> Report {
         .into_iter()
         .map(|s| {
             let (level, detail) = if !s.installed {
-                (Level::Warn, format!("its iOS {} is not installed", s.ios))
+                (Level::Warn, format!("its iOS {} is not installed", s.os))
             } else if let Some(u) = &s.unavailable {
                 (Level::Warn, u.clone())
             } else if s.hung {
@@ -96,17 +99,17 @@ pub fn run(aot: bool) -> Report {
                     (st, ..) => (Level::Ok, st.to_string()),
                 }
             };
-            Phone { name: s.name, model: s.model, ios: s.ios, state: s.state, home: s.home, responsive: s.responsive, level, detail }
+            Phone { name: s.name, model: s.model, os: s.os, state: s.state, home: s.home, responsive: s.responsive, level, detail }
         })
         .collect();
     // the host limits (crate::limits): a Warn while a boot would be refused now (not a Fail: it passes with time)
-    let limits = crate::limits::status().ok();
+    let limits = crate::limits::status_now().ok();
     match &limits {
-        Some(l) => checks.push(limits_item(l)),
+        Some(l) => checks.push(limits_item(&serde_json::to_value(l).unwrap_or_default())),
         None => checks.push(item("Limits", Level::Warn, "the limits state could not be read", "x86sim limits status")),
     }
     let ready = !checks.iter().any(|c| c.level == Level::Fail);
-    Report { ready, checks, phones, limits }
+    Report { ready, checks, phones, limits, ..Default::default() }
 }
 
 /// "Limits: 2 of 3 devices, 6.1 GB free (needs 5.0), load 12.0 (under 32.0), all devices 9.8 of 24 GB"
@@ -162,13 +165,13 @@ fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
             if st.translator_mismatch.is_some() {
                 item(name, Level::Warn, format!("{}, AOT image not usable by the installed translator", r.build), "Reinstall the translator: linux/arm64jit/install.sh")
             } else if let Some(w) = st.coverage_low.as_ref().filter(|_| st.image_present) {
-                item(name, Level::Warn, format!("{}, AOT image small: {w}", r.build), format!("Update it: x86sim-aot --jc {} update", r.jc.display()))
+                item(name, Level::Warn, format!("{}, AOT image small: {w}", r.build), format!("Update it: x86sim aot --jc {} update", r.jc.display()))
             } else if st.image_present && st.image_current {
                 item(name, Level::Ok, format!("{}, AOT image current ({} chunks)", r.build, st.total), "")
             } else if st.image_present {
-                item(name, Level::Warn, format!("{}, AOT image out of date ({} of {} chunks current)", r.build, st.up_to_date, st.total), format!("Phones boot, partly translated live. Update it: the launcher's Pre-translate, or x86sim-aot --jc {} update", r.jc.display()))
+                item(name, Level::Warn, format!("{}, AOT image out of date ({} of {} chunks current)", r.build, st.up_to_date, st.total), format!("Phones boot, partly translated live. Update it: the launcher's Pre-translate, or x86sim aot --jc {} update", r.jc.display()))
             } else {
-                item(name, Level::Warn, format!("{}, no AOT image", r.build), format!("Phones boot but translate everything live (slow first boots). Build it: the launcher's Pre-translate, or x86sim-aot --jc {} build", r.jc.display()))
+                item(name, Level::Warn, format!("{}, no AOT image", r.build), format!("Phones boot but translate everything live (slow first boots). Build it: the launcher's Pre-translate, or x86sim aot --jc {} build", r.jc.display()))
             }
         }
         Err(e) => item(name, Level::Warn, format!("{}, AOT state unknown: {e:#}", r.build), ""),
@@ -192,7 +195,7 @@ pub fn text(r: &Report) -> String {
     let up: Vec<&Phone> = r.phones.iter().filter(|p| p.state != "off" || p.level != Level::Ok).collect();
     let off = r.phones.len() - up.len();
     for p in &up {
-        out += &format!("{} phone {} ({}, {}): {}\n", mark(p.level), p.name, p.model, p.ios, p.detail);
+        out += &format!("{} phone {} ({}, {}): {}\n", mark(p.level), p.name, p.model, p.os, p.detail);
     }
     if off > 0 {
         out += &format!("ok   {off} other device(s) off\n");

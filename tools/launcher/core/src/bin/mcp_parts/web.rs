@@ -1,4 +1,4 @@
-//! x86sim-mcp: web_targets, web_eval, web_console, web_dom, web_network: Safari pages and apps' WKWebViews through the
+//! x86sim mcp: web_targets, web_eval, web_console, web_dom, web_network: Safari pages and apps' WKWebViews through the
 //! phone's webinspectord (x86sim_core::rwi; the WebKit inspector protocol). Kept apart from mcp.rs like mcp_parts/simctl.rs.
 use serde_json::{json, Value};
 use std::time::Duration;

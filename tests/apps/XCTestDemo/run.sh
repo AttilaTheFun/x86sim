@@ -5,7 +5,7 @@
 # Watch, Vision Pro), UI tests included unless --no-ui. --linux builds the products here instead of on the Mac (the
 # dev toolchain's xcodebuild stand-in on Swift Build: x86sim dev setup swiftbuild, and an SDK from Xcode.xip).
 #   tests/apps/XCTestDemo/run.sh <phone> [--no-build] [--no-ui] [--linux]
-# UI tests need the phone's xctest feature (x86sim-aot --device <phone> features set xctest on; restart the phone).
+# UI tests need the phone's xctest feature (x86sim aot --device <phone> features set xctest on; restart the phone).
 set -uo pipefail
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}
 . "$X86SIM_ROOT/cli/lib/config.sh"

@@ -245,7 +245,7 @@ pub(super) fn files(srv: &Arc<Server>, mut s: TcpStream, req: Req) {
             })();
             match r {
                 Ok(n) => {
-                    eprintln!("x86sim serve: MCP upload {} ({n} bytes)", path.display());
+                    tracing::info!("MCP upload {} ({n} bytes)", path.display());
                     reply(&mut s, 200, &[], Some(&json!({"path": path, "size": n})))
                 }
                 Err(e) => {

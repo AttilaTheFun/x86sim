@@ -6,7 +6,7 @@ Web Inspector [DEBUGGING.md](DEBUGGING.md); for building apps [BUILDING-APPS.md]
 
 ## The hub
 
-The hub is x86Sim's window: a web page served by `x86sim-serve` on this machine (127.0.0.1:7380), opened in an app
+The hub is x86Sim's window: a web page served by `x86sim serve` on this machine (127.0.0.1:7380), opened in an app
 window of its own. The AppImage opens it (no command, or its app menu entry), and so does `x86sim open [PAGE|DEVICE]`
 (PAGE: `versions`, `aot`, `settings`, `setup`, `develop`); either starts the server when it is not running. The app
 window is a Chromium-family browser's (`--app`, a profile of its own in `~/.local/share/x86sim/app-window`; the first
@@ -38,7 +38,7 @@ Its pages:
   and see what it takes on disk. While the hub is in use (a page of it open in the last 10 minutes) it keeps the
   images up to date by itself (Options > Automatic off: only when you press Start or Update). A chunk whose build
   failed because of the host (no socket, no disk space, Darling gone) is retried by the next update, and an update
-  where many chunks failed keeps the previous image rather than a much smaller one. `x86sim-aot status` and
+  where many chunks failed keeps the previous image rather than a much smaller one. `x86sim aot status` and
   `x86sim check` warn when an image holds far fewer chunks than it should; a boot then updates it.
 - **Settings**: appearance (System, Dark or Light), the Apple Account sign-in
   ([BUILDING-APPS.md](BUILDING-APPS.md#apple-account); in this machine's own browser only), updates (AppImage), GPU
@@ -103,8 +103,8 @@ x86sim account status                         # the Apple Account sign-in (Xcode
 ```
 
 `x86sim help` lists every command; `--phone NAME` (a name, folder or path) before a command picks the device, and
-most simctl-style commands also take it as their first argument. A second tool, `x86sim-aot`
-(`./x86sim-*.AppImage aot`), starts and stops devices (`x86sim-aot --device work sim start|stop|restart`, `sim status`
+most simctl-style commands also take it as their first argument. `x86sim aot`
+(`./x86sim-*.AppImage aot`) starts and stops devices (`x86sim aot --device work sim start|stop|restart`, `sim status`
 lists them), edits feature sets and builds the pre-translated image from a terminal.
 
 A model can be created only on a runtime that takes it (the runtime's own profile says which, as in CoreSimulator):
@@ -157,9 +157,9 @@ rows in the device list carry a pair badge.
 
 - **Pairing from the UI**: the device menu (the device page's Pair fold) has Pair with watch (a free watch, or
   New watch: made for the iPhone) / Pair with iPhone, Make active, Together and Unpair; the web page has the same in
-  its Pair section. They run the same code as `x86sim pair` (x86sim-ctl pairs, core pairs.rs).
+  its Pair section. They run the same code as `x86sim pair` (x86sim ctl pairs, core pairs.rs).
 - **Together** (per pair, default on): starting either device of the iPhone's active pair starts the other (the watch
-  shares the iPhone's GPU helper), stopping one stops the other. Everywhere: the hub, MCP, `x86sim-aot sim`.
+  shares the iPhone's GPU helper), stopping one stops the other. Everywhere: the hub, MCP, `x86sim aot sim`.
 - **Applying a change**: the pairing is set when a device boots. The hub and MCP restart the booted
   devices a pair / unpair / make active changes; one changed another way shows Restart to apply (`restart_pending` in
   MCP `sim_pairs`).
@@ -210,7 +210,7 @@ x86sim pool down --delete
 
 ## The device screen, locally and shared
 
-The hub (`x86sim-serve`, above) is also how devices are shared: the same page in any browser, here or elsewhere.
+The hub (`x86sim serve`, above) is also how devices are shared: the same page in any browser, here or elsewhere.
 A device's live screen comes with its controls. The screen streams as H.264 decoded by WebCodecs (JPEG where the browser
 lacks it, e.g. plain HTTP on the LAN); quality, size and frame rate are picked on the page.
 

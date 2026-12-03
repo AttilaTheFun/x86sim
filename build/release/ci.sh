@@ -58,8 +58,8 @@ collect)
 	mtlvk)
 		cp -p "$OUT/cargo-mtlvk/release/mtlvk" "$P/"
 		for f in "$X"/external/metal2vulkan/LICENSE*; do cp "$f" "$P/licenses/metal2vulkan-$(basename "$f")"; done ;;
-	# x86sim and x86sim-*: the command and the tools beside it
-	launcher) find "$OUT/cargo-launcher/release" -maxdepth 1 -type f -name 'x86sim*' ! -name '*.d' -perm -u+x -exec cp -p -t "$P/" {} + ;;
+	# x86sim: the one program (appimage.sh copies only it)
+	launcher) cp -p "$OUT/cargo-launcher/release/x86sim" "$P/" ;;
 	lavapipe) cp -a "$OUT/lavapipe" "$P/lavapipe" ;;  # its LICENSE is inside
 	esac
 	# mtlvk's and the launcher's debug info (appimage.sh strips it too): a smaller cache. Nothing in destdir: appimage.sh
@@ -76,7 +76,7 @@ stage)
 		(cd "$OUT/destdir" && while read -r m f; do chmod "$m" "$f"; done) < "$P/modes" ;;
 	arm64jit) mkdir -p "$L" && cp -p "$P/libarm64jit.so" "$P/a64hugecopy" "$L/" ;;
 	mtlvk) mkdir -p "$OUT/cargo-mtlvk/release" && cp -p "$P/mtlvk" "$OUT/cargo-mtlvk/release/" ;;
-	launcher) mkdir -p "$OUT/cargo-launcher/release" && cp -p "$P"/x86sim "$P"/x86sim-* "$OUT/cargo-launcher/release/" ;;
+	launcher) mkdir -p "$OUT/cargo-launcher/release" && cp -p "$P/x86sim" "$OUT/cargo-launcher/release/" ;;
 	lavapipe) rm -rf "$OUT/lavapipe" && cp -a "$P/lavapipe" "$OUT/lavapipe" ;;
 	esac
 	echo "ci: $2: staged from the cache"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of the device and app tools (round 2) through x86sim-mcp:
+"""x86Sim: end-to-end checks of the device and app tools (round 2) through x86sim mcp:
 
   delete   sim_add_device + sim_start a scratch device, sim_delete refuses it running, deletes it with stop=true:
            its folder, state dir, prefix and ring are gone; the overlay's root-owned work folder is gone too
@@ -126,7 +126,7 @@ class Run:
         p = (a.get("processes") or [{}])[0]
         self.check("state: running with the launch's pid, in front", a.get("running") and p.get("pid") == pid and p.get("state", "").startswith("foreground"),
                    "launch pid %s | %s" % (pid, text[:240]))
-        self.check("state: memory and uptime", p.get("memory_mb", 0) > 5 and p.get("uptime_s", -1) >= 0, "%s MB, %s s" % (p.get("memory_mb"), p.get("uptime_s")))
+        self.check("state: memory and uptime", p.get("memory_mb", 0) > 5 and p.get("uptime_ms", -1) >= 0, "%s MB, %s ms" % (p.get("memory_mb"), p.get("uptime_ms")))
         text, st, err, _ = self.m.call("app_state")
         self.check("state: without bundle_id the running apps", not err and APP in text, text[:200])
         self.m.call("press", button="home", after="none")
@@ -206,14 +206,14 @@ class Run:
         self.m.call("swipe", direction="left", after="none")
         time.sleep(2)
         text, st, err, _ = self.m.call("sim_record_video", action="status")
-        self.check("record: status: recording", not err and (st or {}).get("recording") and (st or {}).get("secs", 0) >= 2, text[:200])
+        self.check("record: status: recording", not err and (st or {}).get("recording") and (st or {}).get("duration_ms", 0) >= 2000, text[:200])
         self.m.call("swipe", direction="right", after="none")
         time.sleep(1.5)
         text, st, err, dt = self.m.call("sim_record_video", action="stop")
         st = st or {}
-        self.check("record: stop answers the file, its length and size", not err and st.get("bytes", 0) > 1000 and st.get("secs", 0) >= 2.5, "%.1f s: %s" % (dt, text[:240]))
+        self.check("record: stop answers the file, its length and size", not err and st.get("bytes", 0) > 1000 and st.get("duration_ms", 0) >= 2500, "%.1f s: %s" % (dt, text[:240]))
         dur = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip()
-        self.check("record: the MP4 plays (ffprobe reads its length)", dur and abs(float(dur) - st.get("secs", 0)) < 1.5, "ffprobe %s s, answer %s s" % (dur, st.get("secs")))
+        self.check("record: the MP4 plays (ffprobe reads its length)", dur and abs(float(dur) - st.get("duration_ms", 0) / 1000) < 1.5, "ffprobe %s s, answer %s ms" % (dur, st.get("duration_ms")))
         text, _, err, _ = self.m.call("sim_record_video", action="stop")
         self.check("record: stop with nothing recording is an error", err, text[:120])
         text, st, err, dt = self.m.call("sim_record_video", path=path + ".fixed.mp4", secs=2)
@@ -226,7 +226,7 @@ class Run:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-devices"))
     ap.add_argument("--app", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps/x86forms.app"))

@@ -1,4 +1,4 @@
-//! x86sim-mcp: test setup tools. sim_env (a device's test environment in one call: core simenv.rs, which runs the ui /
+//! x86sim mcp: test setup tools. sim_env (a device's test environment in one call: core simenv.rs, which runs the ui /
 //! locale / timezone / status_bar / location / privacy / keychain commands), screen_compare (core compare.rs),
 //! sim_saved (saved device states: core saved.rs).
 //! Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks `call()`.
@@ -96,9 +96,6 @@ fn screen_compare(inst: Option<&instance::Instance>, a: &Value) -> anyhow::Resul
     let r = compare::compare(inst, &o)?;
     let mut v = serde_json::to_value(&r)?;
     v["text"] = json!(r.text());
-    if let Some(i) = inst {
-        v["phone"] = json!(i.name);
-    }
     Ok(v)
 }
 
@@ -107,7 +104,7 @@ fn saved(a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> a
     let name = || s("name").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("name: the saved state's name"));
     let replace = a["replace"].as_bool() == Some(true);
     Ok(match a["action"].as_str().unwrap_or("") {
-        "list" => json!({"saved": saved::entries(true)}),
+        "list" => x86sim_core::json::value(&saved::Saved { saved: saved::entries(true), ..Default::default() })?,
         "delete" => json!({"done": "delete", "name": a["name"], "log": saved::delete(&name()?)?}),
         // the device named, never a default one
         "save" => {

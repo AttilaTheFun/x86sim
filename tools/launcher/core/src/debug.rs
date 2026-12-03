@@ -282,7 +282,7 @@ pub fn session_alive(dev: &Dev) -> bool {
     pid.is_some_and(|p| unsafe { libc::kill(p, 0) } == 0) && session_sock(dev).exists()
 }
 
-/// Starts the background session (`x86sim-ctl debug --serve-session`): its first answer (setup, state, threads)
+/// Starts the background session (`x86sim ctl debug --serve-session`): its first answer (setup, state, threads)
 pub fn start(dev: &Dev, a: &Attach, ll: &Lldb, extra: &[String]) -> Result<Value> {
     if session_alive(dev) {
         return Err(anyhow!("a debug session is already running on this device (x86sim debug --stop)"));
@@ -291,8 +291,8 @@ pub fn start(dev: &Dev, a: &Attach, ll: &Lldb, extra: &[String]) -> Result<Value
     let log = dev.data().join("tmp/x86sim-lldb.log");
     let logf = std::fs::File::create(&log).with_context(|| log.display().to_string())?;
     let cfg = json!({"dap": dap, "setup": a.setup, "extra": extra, "device": dev.dir});
-    let mut c = ll.command(&sc::ctl_bin());
-    c.args(["debug", "--serve-session", &cfg.to_string()]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(logf);
+    let mut c = ll.command(&crate::aot::bin());
+    c.args(["ctl", "debug", "--serve-session", &cfg.to_string()]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(logf);
     // its own session: it outlives this command (and an MCP call's process group)
     unsafe { std::os::unix::process::CommandExt::pre_exec(&mut c, || (libc::setsid() >= 0).then_some(()).ok_or_else(std::io::Error::last_os_error)) };
     let mut child = c.spawn().context("starting the session")?;
@@ -476,7 +476,7 @@ fn split_setup(console: &str, cmds: &[String]) -> Vec<(String, String)> {
     out
 }
 
-/// The session process (`x86sim-ctl debug --serve-session CONFIG`): attaches through lldb-dap, prints its first
+/// The session process (`x86sim ctl debug --serve-session CONFIG`): attaches through lldb-dap, prints its first
 /// answer on stdout, then serves the session socket until --stop
 pub fn serve(cfg: &Value) -> Result<()> {
     let dev = Dev::new(cfg["device"].as_str().unwrap_or_default());

@@ -1,6 +1,6 @@
 #!/bin/sh
 # The hub's page (tools/launcher/web: Rust, Dioxus, compiled to WebAssembly) built into tools/launcher/core/src/share/dist,
-# which x86sim-serve embeds. No Node: cargo builds the WebAssembly (the toolchain in web/rust-toolchain.toml),
+# which x86sim serve embeds. No Node: cargo builds the WebAssembly (the toolchain in web/rust-toolchain.toml),
 # wasm-bindgen-cli (cargo-installed, the version the page's Cargo.lock pins) makes its JS glue, and Tailwind's standalone
 # binary (pinned version and checksum) the CSS. dist is committed, so building the Rust side needs none of this.
 #   build/web.sh           build into dist

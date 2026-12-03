@@ -23,17 +23,17 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# the asset query (gdmf.apple.com, Apple's root CA) and the Apple Archive reader: x86sim-ctl runtime (core
+# the asset query (gdmf.apple.com, Apple's root CA) and the Apple Archive reader: x86sim ctl runtime (core
 # runtimefetch.rs, aar.rs), so this needs tools/launcher built (cargo build --release)
-CTL = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim-ctl")
+X86SIM = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim")
 INDEX = "https://devimages-cdn.apple.com/downloads/xcode/simulators/index2.dvtdownloadableindex"
 XCODE_SIM_AUDIENCE = "02d8e57e-dd1c-4090-aa50-b4ed2aef0062"
 
 
 def ctl(*args, **kw):
-    if not os.access(CTL, os.X_OK):
+    if not os.access(X86SIM, os.X_OK):
         sys.exit("metal-toolchain: build the launcher first: cd tools/launcher && cargo build --release")
-    return subprocess.run([CTL, *args], check=True, **kw)
+    return subprocess.run([X86SIM, "ctl", *args], check=True, **kw)
 
 # Xcode 27.2's toolchain (the SDKs and runtimes in use are 27.2)
 PINNED = "27B47"

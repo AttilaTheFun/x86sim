@@ -57,8 +57,7 @@ pub fn run(inst: &Instance, mut args: Vec<String>) -> Result<()> {
                         "off" => false,
                         x => bail!("net capture APP on|off, not {x}"),
                     };
-                    let v = net::set_capture(inst, app, on, limit, relaunch)?;
-                    println!("{}", serde_json::to_string_pretty(&v)?);
+                    x86sim_core::json::print(&net::set_capture(inst, app, on, limit, relaunch)?)?;
                 }
             }
         }
@@ -70,13 +69,13 @@ pub fn run(inst: &Instance, mut args: Vec<String>) -> Result<()> {
             let all = net::entries(inst);
             let mut q = net::Query { app: args.first().cloned(), filter, since_ts: None };
             q.since(&since, &all)?;
-            let print = |v: &[net::Entry]| {
-                for e in v {
-                    if json {
-                        println!("{}", e.full());
-                    } else {
-                        println!("{}", e.line());
-                    }
+            // --json: one log (with --follow: one a line, each with what came)
+            let print = |v: Vec<net::Entry>| {
+                if json {
+                    let l = net::Log { phone: inst.name.clone(), total: v.len(), requests: v, ..Default::default() };
+                    println!("{}", if follow.is_some() { serde_json::to_string(&l) } else { serde_json::to_string_pretty(&l) }.unwrap_or_default());
+                } else {
+                    v.iter().for_each(|e| println!("{}", e.line()));
                 }
             };
             match follow {
@@ -84,7 +83,7 @@ pub fn run(inst: &Instance, mut args: Vec<String>) -> Result<()> {
                 Some(s) => {
                     let end = std::time::Instant::now() + Duration::from_secs_f64(s);
                     if q.since_ts.is_none() {
-                        print(&net::log(inst, &q, None));
+                        print(net::log(inst, &q, None));
                     }
                     let mut seen: std::collections::HashSet<String> = net::log(inst, &q, None).into_iter().filter(|e| !e.pending).map(|e| e.id).collect();
                     while std::time::Instant::now() < end {
@@ -93,15 +92,17 @@ pub fn run(inst: &Instance, mut args: Vec<String>) -> Result<()> {
                         for e in &new {
                             seen.insert(e.id.clone());
                         }
-                        print(&new);
+                        if !new.is_empty() || !json {
+                            print(new);
+                        }
                     }
                 }
-                None => print(&net::log(inst, &q, None)),
+                None => print(net::log(inst, &q, None)),
             }
         }
         "show" | "request" => {
             let id = args.first().ok_or_else(|| anyhow::anyhow!("net show ID"))?;
-            println!("{}", serde_json::to_string_pretty(&net::request(inst, id)?.full())?);
+            x86sim_core::json::print(&net::request(inst, id)?.full())?;
         }
         "clear" => {
             let n = net::clear_log(inst, args.first().map(String::as_str))?;

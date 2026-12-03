@@ -1,4 +1,4 @@
-//! x86sim-ctl boot: boots or stops a phone (core boot/; A64_DEVICE and the A64_* / X86SIM_* knobs from the environment)
+//! x86sim ctl boot: boots or stops a phone (core boot/; A64_DEVICE and the A64_* / X86SIM_* knobs from the environment)
 use anyhow::Result;
 use clap::Parser;
 use x86sim_core::boot;
@@ -27,7 +27,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
         }
         _ => {}
     }
-    let a: Args = super::parse("x86sim-ctl boot", a);
+    let a: Args = super::parse("x86sim ctl boot", a);
     if a.stop {
         boot::stop_cli()
     } else {

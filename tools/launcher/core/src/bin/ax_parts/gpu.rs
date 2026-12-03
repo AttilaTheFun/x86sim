@@ -17,8 +17,7 @@ pub fn run(phone: Option<instance::Instance>, mut args: Vec<String>) -> Result<(
             let setting = phone.as_ref().map(|i| instance::load_settings(&i.dir).gpu);
             let now = phone.as_ref().and_then(|i| instance::summaries_unprobed(0).into_iter().find(|s| s.id == i.id)).and_then(|s| s.gpu_name);
             if json {
-                println!("{}", serde_json::to_string_pretty(&serde_json::json!({"gpus": l, "device": phone.as_ref().map(|i| &i.name), "gpu": setting, "renders_on": now}))?);
-                return Ok(());
+                return x86sim_core::json::print(&gpu::info(phone.as_ref(), false)?);
             }
             let chosen = setting.as_deref().map(|s| gpu::resolve(s, &l).map(|g| g.index));
             println!("   #  type        name");

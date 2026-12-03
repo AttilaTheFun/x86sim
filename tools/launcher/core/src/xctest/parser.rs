@@ -97,9 +97,7 @@ impl Parser {
             let t = &mut self.tests[k];
             t.result = m[3].into();
             t.duration = m[4].parse().ok();
-            if t.result == "passed" && !t.expected_failures.is_empty() {
-                t.result = "expected_failure".into(); // (XCTest says passed; Xcode: Expected Failure)
-            }
+            t.passed_expecting(); // (XCTest says passed; Xcode: Expected Failure)
             self.last_fail = None;
             self.events.push(Ev::Ended(k));
             return true;
@@ -151,9 +149,7 @@ impl Parser {
                 let k = self.test("SwiftTesting", &m[1]);
                 let t = &mut self.tests[k];
                 t.result = m[2].into();
-                if t.result == "passed" && !t.expected_failures.is_empty() {
-                    t.result = "expected_failure".into();
-                }
+                t.passed_expecting();
                 if let Some(d) = m.get(3) {
                     t.duration = d.as_str().parse().ok();
                 }
@@ -178,15 +174,8 @@ impl Parser {
     }
 
     fn run_of(t: &Test, k: i64) -> Iteration {
-        Iteration {
-            iteration: k,
-            result: t.result.clone(),
-            duration: t.duration,
-            failures: t.failures.clone(),
-            expected_failures: t.expected_failures.clone(),
-            skip_message: t.skip_message.clone(),
-            started: None,
-        }
+        let (failures, expected_failures) = (t.failures.clone(), t.expected_failures.clone());
+        Iteration { iteration: k, result: t.result.clone(), duration: t.duration, failures, expected_failures, skip_message: t.skip_message.clone(), started: None }
     }
 
     /// Iteration k of a repeated test starts: the one before it is kept in its iterations
@@ -332,12 +321,8 @@ impl Parser {
             let Some(i) = i else { continue };
             taken.push((k, i));
             let f = &mut self.tests[k].failures[i];
-            if let Some(t) = e["time"].as_f64() {
-                f.time = Some(t);
-            }
-            if let Some(t) = e["type"].as_i64() {
-                f.issue_type = Some(t);
-            }
+            f.time = e["time"].as_f64().or(f.time);
+            f.issue_type = e["type"].as_i64().or(f.issue_type);
             if e["error"].is_object() {
                 f.error = Some(ErrorInfo { domain: e["error"]["domain"].as_str().unwrap_or("").into(), code: e["error"]["code"].as_i64().unwrap_or(0), user_info: Default::default() });
             }
@@ -351,9 +336,18 @@ impl Parser {
             }
         }
         for t in &mut self.tests {
-            if std::mem::take(&mut t.xfail_hook) && t.result == "passed" && !t.expected_failures.is_empty() {
-                t.result = "expected_failure".into();
+            if std::mem::take(&mut t.xfail_hook) {
+                t.passed_expecting();
             }
+        }
+    }
+}
+
+impl Test {
+    /// a passed test with expected failures is an expected failure (Xcode's verdict)
+    fn passed_expecting(&mut self) {
+        if self.result == "passed" && !self.expected_failures.is_empty() {
+            self.result = "expected_failure".into();
         }
     }
 }
@@ -380,18 +374,19 @@ fn st_source(e: &Value) -> String {
     e["sourceCode"].as_str().unwrap_or("").into()
 }
 
+/// an enum's case as Swift's Codable writes it ({"case": payload}): its name and payload
 fn first_kind(v: &Value) -> (String, &Value) {
-    v.as_object().and_then(|m| m.iter().next()).map(|(k, v)| (k.clone(), v)).unwrap_or_default_ref()
+    v.as_object().and_then(|m| m.iter().next()).map_or((String::new(), &Value::Null), |(k, v)| (k.clone(), v))
 }
 
-trait OrEmpty<'a> {
-    fn unwrap_or_default_ref(self) -> (String, &'a Value);
-}
-
-impl<'a> OrEmpty<'a> for Option<(String, &'a Value)> {
-    fn unwrap_or_default_ref(self) -> (String, &'a Value) {
-        self.unwrap_or((String::new(), &Value::Null))
+/// a finished test's result by its issues
+fn verdict(failures: &[Issue], expected: &[Issue]) -> String {
+    match (failures.is_empty(), expected.is_empty()) {
+        (false, _) => "failed",
+        (_, false) => "expected_failure",
+        _ => "passed",
     }
+    .into()
 }
 
 /// An issue's text as Xcode 27.2 shows it: "Expectation failed: <expression>", then "<subexpression> → <value>" for
@@ -607,14 +602,7 @@ pub fn swift_testing_results(lines: &[&str]) -> Option<Vec<Test>> {
             }
             "testCaseEnded" if case.is_some() => {
                 let (c, s) = st.cases.get_mut(case.as_ref().unwrap()).unwrap();
-                c.result = if !c.failures.is_empty() {
-                    "failed"
-                } else if !c.expected_failures.is_empty() {
-                    "expected_failure"
-                } else {
-                    "passed"
-                }
-                .into();
+                c.result = verdict(&c.failures, &c.expected_failures);
                 if let Some(s) = s {
                     c.duration = Some(super::round(now - *s, 6));
                 }
@@ -661,14 +649,7 @@ pub fn swift_testing_results(lines: &[&str]) -> Option<Vec<Test>> {
             }
             "testEnded" => {
                 if st.t.result != "skipped" {
-                    st.t.result = if !st.t.failures.is_empty() {
-                        "failed"
-                    } else if !st.t.expected_failures.is_empty() {
-                        "expected_failure"
-                    } else {
-                        "passed"
-                    }
-                    .into();
+                    st.t.result = verdict(&st.t.failures, &st.t.expected_failures);
                 }
                 if let Some(s) = st.start {
                     st.t.duration = Some(super::round(now - s, 6));
@@ -1062,17 +1043,11 @@ pub fn ide_issues(events: &Path, tests: &mut [Test]) {
                     f.message = m.into();
                 }
             }
-            if let Some(d) = i["detailedDescription"].as_str() {
-                f.detail = Some(d.into());
+            f.detail = i["detailedDescription"].as_str().map(String::from).or(f.detail.take());
+            if let Some(e) = Some(&i["error"]).filter(|e| e.is_object()).and_then(|e| serde_json::from_value::<ErrorInfo>(e.clone()).ok()) {
+                f.error = Some(e);
             }
-            if let Ok(e) = serde_json::from_value::<ErrorInfo>(i["error"].clone()) {
-                if i["error"].is_object() {
-                    f.error = Some(e);
-                }
-            }
-            if let Some(a) = i["_activity"].as_str() {
-                f.activity = Some(a.into());
-            }
+            f.activity = i["_activity"].as_str().map(String::from).or(f.activity.take());
         }
     }
 }

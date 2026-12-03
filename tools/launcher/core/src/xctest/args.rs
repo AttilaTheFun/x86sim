@@ -1,4 +1,4 @@
-//! `x86sim test` (x86sim-ctl test): its options (xcodebuild test-without-building's, as the xcodebuild stand-in passes
+//! `x86sim test` (x86sim ctl test): its options (xcodebuild test-without-building's, as the xcodebuild stand-in passes
 //! them), the run on one device or several (xcodebuild with several -destination), results.json, junit.xml, the result
 //! bundle and stream, the closing lines and xcodebuild's exit statuses (0 passed, 1 a test failed, 2 nothing ran, 70 a
 //! selection Xcode refuses). The MCP server's xctest_run calls run_json.
@@ -487,7 +487,7 @@ fn concurrent_destinations(a: &Args, devs: Vec<PathBuf>, names: &[String], con: 
         if let Some(o) = &a.out {
             cmd.extend(["--out".into(), if i == 0 { o.clone() } else { format!("{}-{}", o.trim_end_matches('/'), names[i]) }]);
         }
-        let _ = std::process::Command::new(crate::simctl::ctl_bin()).arg("test").args(&cmd).env("X86SIM_DEVICE", &devs[i]).status();
+        let _ = crate::aot::tool("ctl").arg("test").args(&cmd).env("X86SIM_DEVICE", &devs[i]).status();
         serde_json::from_slice(&std::fs::read(&js).ok()?).ok()
     };
     let mut res: Vec<Option<Summary>> = vec![];
@@ -515,9 +515,10 @@ fn concurrent_destinations(a: &Args, devs: Vec<PathBuf>, names: &[String], con: 
             Err(e) => eprintln!("x86sim test: result bundle not written: {e:#}"),
         }
     }
+    let all = super::model::Destinations { destinations: sums.clone(), ..Default::default() };
     match a.json.as_deref() {
-        Some("-") => println!("{}", serde_json::to_string_pretty(&sums)?),
-        Some(j) => write_json(j, &sums)?,
+        Some("-") => println!("{}", serde_json::to_string_pretty(&all)?),
+        Some(j) => write_json(j, &all)?,
         None => {}
     }
     if let Some(s) = sums.iter().find(|x| x.start_error.is_some()) {
@@ -598,14 +599,14 @@ fn run(argv: &[String], dev0: &Path, con: &Console) -> Result<(Vec<Summary>, i32
             if sums.len() == 1 {
                 println!("{}", serde_json::to_string_pretty(&sums[0])?);
             } else {
-                println!("{}", serde_json::to_string_pretty(&sums)?);
+                println!("{}", serde_json::to_string_pretty(&super::model::Destinations { destinations: sums.clone(), ..Default::default() })?);
             }
         }
         Some(j) if j != "-" => {
             if sums.len() == 1 {
                 write_json(j, &sums[0])?
             } else {
-                write_json(j, &sums)?
+                write_json(j, &super::model::Destinations { destinations: sums.clone(), ..Default::default() })?
             }
         }
         _ => {}
@@ -641,7 +642,7 @@ fn run(argv: &[String], dev0: &Path, con: &Console) -> Result<(Vec<Summary>, i32
     Ok((sums, code))
 }
 
-/// x86sim-ctl test ARGS (the device: $X86SIM_DEVICE)
+/// x86sim ctl test ARGS (the device: $X86SIM_DEVICE)
 pub fn main(argv: Vec<String>) -> Result<i32> {
     let _ = *report::STARTED;
     if argv.first().map(String::as_str) == Some("fetch-platform") {

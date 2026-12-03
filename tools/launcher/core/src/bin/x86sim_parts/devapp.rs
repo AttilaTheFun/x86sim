@@ -19,7 +19,7 @@ pub fn main(a: Vec<String>) -> ExitCode {
     match r {
         Ok(p) => {
             if json {
-                println!("{}", serde_json::to_string_pretty(&p).unwrap_or_default());
+                let _ = x86sim_core::json::print(&p);
             } else if cmd == "inspect" {
                 println!("{}: {}", input, p.kind);
                 for b in &p.binaries {

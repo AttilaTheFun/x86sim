@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """x86Sim: real Xcode projects built on Linux (x86sim dev + the dev toolchain's Swift Build and xcodebuild), checked
-end to end through x86sim-mcp on a phone. One app per project shape, each from its unchanged checkout:
+end to end through x86sim mcp on a phone. One app per project shape, each from its unchanged checkout:
 
   objc     RDVTabBarController's example (Objective-C only, storyboard launch screen)     github.com/robbdimitrov/RDVTabBarController
   mixed    Charts' iOS demo (workspace: Swift framework project + Objective-C/Swift app, bridging header, 26 xibs)
@@ -123,7 +123,7 @@ def main():
     for k in APPS:
         ap.add_argument("--" + k)
     ap.add_argument("--fastlane")
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--log", default="xcode_e2e.log")
     a = ap.parse_args()
     m = Mcp(a.mcp, a.phone, open(a.log, "a"))

@@ -37,12 +37,12 @@ fn num(args: &mut Vec<String>, name: &str, default: f64) -> Result<f64> {
     })
 }
 
-fn print(v: &serde_json::Value, json: bool, text: String) {
+fn print<T: serde::Serialize>(v: &T, json: bool, text: String) -> Result<()> {
     if json {
-        println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
-    } else {
-        println!("{text}");
+        return x86sim_core::json::print(v);
     }
+    println!("{text}");
+    Ok(())
 }
 
 /// `args`: what follows `capture`; `inst`: the device (index needs none)
@@ -56,8 +56,7 @@ pub fn run(inst: impl FnOnce() -> Result<instance::Instance>, mut args: Vec<Stri
         Some("index") => {
             let Some(d) = args.get(1) else { bail!("capture index DIR") };
             let v = capture::index(std::path::Path::new(d))?;
-            print(&v, json, format!("{} captures: {}/index.html", v["captures"], d));
-            Ok(())
+            print(&v, json, format!("{} captures: {}/index.html", v.captures, d))
         }
         Some("ring") => {
             let inst = inst()?;
@@ -70,7 +69,8 @@ pub fn run(inst: impl FnOnce() -> Result<instance::Instance>, mut args: Vec<Stri
                     let life = num(&mut args, "--max-life", capture::DEFAULT_LIFE)?;
                     let owner = opt(&mut args, "--owner")?.map(|o| o.parse::<u32>()).transpose().map_err(|_| anyhow::anyhow!("--owner: a pid"))?;
                     let v = capture::ring_start(&inst, secs, fps, owner, life)?;
-                    print(&v, json, format!("{}: frame keeper {} ({} s at {} fps)", inst.name, if v["started"] == true { "started" } else { "already running" }, v["keeper"]["secs"], v["keeper"]["fps"]));
+                    let k = v.keeper.clone().unwrap_or_default();
+                    print(&v, json, format!("{}: frame keeper {} ({} s at {} fps)", inst.name, if v.started { "started" } else { "already running" }, k.window_ms / 1000, k.fps))?;
                 }
                 "serve" => {
                     let secs = num(&mut args, "--secs", capture::DEFAULT_SECS)?;
@@ -80,19 +80,23 @@ pub fn run(inst: impl FnOnce() -> Result<instance::Instance>, mut args: Vec<Stri
                     capture::serve(&inst, secs, fps, owner, life)?;
                 }
                 "stop" => {
-                    let v = capture::ring_stop(&inst)?;
-                    print(&v, json, format!("{}: {}", inst.name, if v["stopped"] == true { "frame keeper stopped" } else { "no frame keeper ran" }));
+                    let v = capture::ring_stop(&inst);
+                    print(&v, json, format!("{}: {}", inst.name, if v.stopped { "frame keeper stopped" } else { "no frame keeper ran" }))?;
                 }
                 "status" => {
                     let v = capture::ring_status(&inst);
-                    let t = if v["running"] == true { format!("{}: keeping {} frames over {} s ({} KB), pid {}", inst.name, v["frames"], v["span_s"], v["kept_kb"], v["pid"]) } else { format!("{}: no frame keeper", inst.name) };
-                    print(&v, json, t);
+                    let t = match &v.keeper {
+                        Some(k) => format!("{}: keeping {} frames over {:.1} s ({} KB), pid {}", inst.name, k.frames, k.span_ms as f64 / 1000.0, k.kept_kb, k.pid),
+                        None => format!("{}: no frame keeper", inst.name),
+                    };
+                    print(&v, json, t)?;
                 }
                 "dump" => {
                     let secs = opt(&mut args, "--secs")?.and_then(|s| s.parse().ok());
                     let Some(out) = args.first() else { bail!("capture ring dump OUT.mp4 [--secs S]") };
                     let v = capture::ring_dump(&inst, std::path::Path::new(out), secs)?;
-                    print(&v, json, format!("{}", v["path"].as_str().or(v["frames_dir"].as_str()).unwrap_or("")));
+                    let p = v.path.as_ref().or(v.frames_dir.as_ref()).map(|p| p.display().to_string()).unwrap_or_default();
+                    print(&v, json, p)?;
                 }
                 o => bail!("capture ring start|stop|status|dump, not {o}"),
             }
@@ -120,13 +124,11 @@ pub fn run(inst: impl FnOnce() -> Result<instance::Instance>, mut args: Vec<Stri
                 x86sim_core::aot::scratch().join("captures").join(format!("{}-{t}", inst.name.replace(['/', ' '], "_")))
             });
             let v = capture::bundle(&inst, &dir, &o)?;
-            let m = &v["capture"];
             let mut t = format!("{}/index.html", dir.display());
-            for (k, e) in m["errors"].as_object().into_iter().flatten() {
-                t += &format!("\nnot captured: {k}: {}", e.as_str().unwrap_or(""));
+            for (k, e) in &v.capture.errors {
+                t += &format!("\nnot captured: {k}: {e}");
             }
-            print(&v, json, t);
-            Ok(())
+            print(&v, json, t)
         }
     }
 }

@@ -1,4 +1,4 @@
-//! x86sim-ctl fpsmeter [SECS] [LABEL]: how often simfb publishes frames (`x86sim fps`), polling every 2 ms for SECS
+//! x86sim ctl fpsmeter [SECS] [LABEL]: how often simfb publishes frames (`x86sim fps`), polling every 2 ms for SECS
 //! (default 10): frames seen and published, the peak 1 s window, frame-gap percentiles and simfb's own statistics.
 //! Source: $SIMFB_RING_LINUX's ring if it has frames, else the device's framebuffer.bgra header seq.
 use anyhow::{Context, Result};

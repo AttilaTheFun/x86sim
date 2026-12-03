@@ -126,7 +126,31 @@ fn copy_tree(src: &Path, dst: &Path) -> Result<u64> {
     }
 }
 
-#[derive(Debug, Serialize)]
+/// `x86sim documents --json`, MCP sim_documents: list gives `host_dir` and `entries`, add `added`, remove `removed`
+#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+pub struct Documents {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    /// the storage's name in the Files app (On My iPhone, On My iPad ...)
+    pub storage: String,
+    /// where it is on this host
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub host_dir: Option<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entries: Option<Vec<Entry>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub added: Option<Vec<Entry>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub removed: Option<Entry>,
+}
+
+impl Documents {
+    pub fn of(inst: &Instance) -> Documents {
+        Documents { phone: inst.name.clone(), storage: title(inst), ..Default::default() }
+    }
+}
+
+#[derive(Debug, Serialize, schemars::JsonSchema)]
 pub struct Entry {
     /// the path inside the storage, composed (as typed, as Files shows it)
     pub path: String,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: checks of the agent tools' MCP layer (x86sim-mcp over stdio): what every tool shares, before any one tool's
+"""x86Sim: checks of the agent tools' MCP layer (x86sim mcp over stdio): what every tool shares, before any one tool's
 own work. Most need no running phone; `shot` needs one.
 
   schema   tools/list: every tool has a description and an object schema, its required arguments are among its
@@ -11,7 +11,7 @@ own work. Most need no running phone; `shot` needs one.
   off      on a device that is off, snapshot / tap / wait_for / expect / type / app_launch answer at once that it is
            off (wait_for used to wait its whole timeout and say "no app answers")
   sweep    every tool that is safe to call on an off device answers (an error is fine) within its time, and the server
-           is still up after each: no hang, no panic, no exit
+           is still up after each: no hang, no panic, no exit; a structured answer carries its schema (docs/JSON.md)
   shot     (--phone, a running phone) screenshot path= writes the PNG it answers; the file is that image
 
 Usage: tests/ax/tools_e2e.py [--phone NAME] [--off NAME] [--mcp PATH] [--only schema,args,...] [--out DIR]
@@ -105,7 +105,7 @@ class Run:
 
     def sweep(self):
         off = self.a.off
-        hung, died = [], []
+        hung, died, bare = [], [], []
         n = 0
         for t in self.tools():
             name = t["name"]
@@ -114,7 +114,7 @@ class Run:
             n += 1
             t0 = time.monotonic()
             try:
-                text, _, err, _ = self.m.call(name, phone=off)
+                text, st, err, _ = self.m.call(name, phone=off)
             except Exception as e:  # the server exited
                 died.append("%s: %s" % (name, e))
                 self.m = self.m.restart()
@@ -124,8 +124,11 @@ class Run:
                 hung.append("%s %.0f s" % (name, dt))
             if "internal error (panic" in text:
                 died.append("%s: %s" % (name, text[:120]))
+            if st is not None and not isinstance(st.get("schema"), int):
+                bare.append(name)
         self.check("sweep: every tool answered in time", not hung, "%d tools; slow: %s" % (n, hung))
         self.check("sweep: no panic, the server stayed up", not died, died)
+        self.check("sweep: structured answers carry schema", not bare, bare)
         r = self.m.rpc("ping", {})
         self.check("sweep: still answers ping after", "result" in r, r)
 
@@ -188,7 +191,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone")
     ap.add_argument("--off")
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "tools_e2e"))
     a = ap.parse_args()

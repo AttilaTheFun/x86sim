@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: check x86sim test's result bundle writer (x86sim-ctl xcresult: results.json -> Xcode .xcresult) with Apple's
+"""x86Sim: check x86sim test's result bundle writer (x86sim ctl xcresult: results.json -> Xcode .xcresult) with Apple's
 xcresulttool.
 
 Builds a bundle from each results.json given (and from a synthetic one made here: an ObjC test, a failure without a
@@ -22,7 +22,7 @@ import base64, hashlib, json, os, plistlib, re, shlex, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-CTL = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ctl")
+X86SIM = os.path.join(ROOT, "tools/launcher/target/release/x86sim")
 
 
 def write_bundle(runs, bundle, products):
@@ -34,7 +34,7 @@ def write_bundle(runs, bundle, products):
             json.dump(r, h)
         files.append(f)
     try:
-        subprocess.run([CTL, "xcresult"] + files + [bundle] + (["--products", products] if products else []), check=True,
+        subprocess.run([X86SIM, "ctl", "xcresult"] + files + [bundle] + (["--products", products] if products else []), check=True,
                        capture_output=True)
     finally:
         for f in files:

@@ -1,23 +1,23 @@
-//! x86sim: the command line of x86Sim's devices (cli/x86sim links here; `x86sim help`). It picks the device (--phone,
-//! a leading device name, $X86SIM_DEVICE, else the configured one), takes cli/lib/config.sh's settings into its
-//! environment, and runs each command in this process: x86sim-ctl's tools, the agent commands (ax), pool, dev,
-//! account, devapp, the test engine (core xctest/). The hub server (x86sim-serve), make and repos.sh are exec'd.
-#[allow(dead_code)]
+//! x86sim: x86Sim's one program (cli/x86sim links here; `x86sim help`). Its device commands pick the device (--phone,
+//! a leading device name, $X86SIM_DEVICE, else the configured one), take cli/lib/config.sh's settings into the
+//! environment, and run in this process: the ctl tools, the agent commands (ax), pool, dev, account, devapp, the test
+//! engine (core xctest/), the hub (serve). `x86sim ctl|aot|mcp` are the tools that were programs of their own; they
+//! run as those did. make and repos.sh are exec'd.
+#![recursion_limit = "512"]
 #[path = "ax_parts/mod.rs"]
 mod ax;
-#[allow(dead_code)]
 #[path = "ctl_parts/mod.rs"]
-mod ctl_parts;
+mod ctl;
+#[path = "mcp_parts/mod.rs"]
+mod mcp;
 mod x86sim_parts;
 
 use anyhow::{bail, Context, Result};
 use clap::Parser;
-use ctl_parts as ctl;
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 use x86sim_core::{aot, config, devlife, exit, instance};
-use x86sim_parts::{account, dev, devapp, pool};
+use x86sim_parts::{account, aot as aot_cmd, dev, devapp, pool, serve};
 
 const HELP: &str = include_str!("x86sim_parts/help.txt");
 
@@ -32,15 +32,26 @@ struct Cli {
     args: Vec<String>,
 }
 
-// simctl-style commands (x86sim-ctl simctl) and the device settings (x86sim-ctl devctl): a leading <device>
+// simctl-style commands (x86sim ctl simctl) and the device settings (x86sim ctl devctl): a leading <device>
 const SIMCTL: &[&str] = &["install", "uninstall", "launch", "terminate", "get_app_container", "listapps", "push", "location", "privacy", "addmedia", "log", "io", "pidof", "spawn"];
 const SETTINGS: &[&str] = &["ui", "status_bar", "statusbar", "pbcopy", "pbpaste", "pbsync", "keychain", "locale", "timezone", "fidelity", "erase", "clone"];
-// input through the SimulatorHID stand-in, in device pixels (x86sim-ctl simtouch)
+// input through the SimulatorHID stand-in, in device pixels (x86sim ctl simtouch)
 const SIMTOUCH: &[&str] = &["pinch", "pan2", "home", "lock", "crown", "openurl", "app", "dismiss", "raw", "button", "shake", "rotate", "orientation", "biometric", "gamepad", "memwarn", "pointer", "gesture", "appswitcher", "standby", "trackpad"];
 // the agent commands, in points (ax)
-const AX: &[&str] = &["snapshot", "snap", "find", "long-press", "scroll", "scroll-to", "wait-for", "press", "fill", "drag", "set-value", "expect", "app-state", "ps", "type", "keyboard", "gpu", "translator", "capture", "compare", "documents", "docs", "net"];
+const AX: &[&str] = &["snapshot", "snap", "find", "long-press", "scroll", "scroll-to", "wait-for", "press", "fill", "drag", "set-value", "expect", "app-state", "ps", "type", "keyboard", "gpu", "translator", "capture", "compare", "documents", "docs", "net", "record"];
 
 fn main() -> ExitCode {
+    // the tools that were programs of their own: their arguments, signals and environment as then
+    let tool = std::env::args().nth(1).filter(|t| ["ctl", "aot", "mcp"].contains(&t.as_str()));
+    if let Some(t) = tool {
+        name_process(&t);
+        let a = std::env::args().skip(2).collect();
+        return match t.as_str() {
+            "ctl" => ctl::main(a),
+            "aot" => aot_cmd::main(a),
+            _ => mcp::main(),
+        };
+    }
     // SAFETY: before any thread; `| head` ends quietly
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
     let ring_given = std::env::var_os("SIMFB_RING_LINUX").is_some();
@@ -61,6 +72,7 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let c = a.remove(0);
+    x86sim_core::log::init(if matches!(c.as_str(), "serve" | "share") { "serve" } else { "x86sim" });
     // a leading <device> (x86sim launch qa com.foo): that device for this command
     let mut picked = false;
     if leading(&c, &a) {
@@ -106,6 +118,7 @@ fn leading(c: &str, a: &[String]) -> bool {
         "gpu" => not(&["list", "ls", "set"]),
         "translator" => not(&["show", "list", "ls", "set", "unset", "rm", "clear"]),
         "capture" => not(&["ring", "index"]),
+        "record" => not(&["start", "stop", "status"]),
         "compare" => n >= 2 && not(&[]) && !f.ends_with(".png") && !f.ends_with(".PNG"),
         "documents" | "docs" => not(&["list", "ls", "add", "remove", "rm"]),
         "net" => not(&["capture", "log", "ls", "show", "request", "clear", "mock", "mocks"]),
@@ -157,8 +170,15 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
         "ax-audit" | "ax-inspect" | "ax-action" => Ok(Done::Exit(ax::main(with(&c[3..], a)))),
         // open URL: on the device (a scheme:...); else the hub
         "open" if a.first().is_some_and(|u| u.contains(':')) => Ok(Done::Exit(ax::main(with("open", a)))),
-        "open" | "gui" | "launcher" | "view" => exec(serve(with("open", a))),
-        "serve" | "share" => exec(serve(a)),
+        "open" | "gui" | "launcher" | "view" => {
+            serve::main(with("open", a));
+            Ok(Done::Code(0))
+        }
+        "serve" | "share" => {
+            name_process("serve");
+            serve::main(a);
+            Ok(Done::Code(0))
+        }
         "inspect" => Ok(Done::Code(x86sim_core::share::inspect::cli(&a))),
         "profile" => Ok(Done::Code(x86sim_core::profile::cli(&a))),
         "text" => ctl(ctl::simtouch::main, vec!["text".into(), a.join(" ")]),
@@ -248,11 +268,11 @@ fn exec(mut c: Command) -> Result<Done> {
     Err(e).with_context(|| format!("x86sim: {}", c.get_program().to_string_lossy()))
 }
 
-/// The hub server, x86sim-serve (X86SIM_SERVE: another build of it)
-fn serve(a: Vec<String>) -> Command {
-    let mut c = Command::new(std::env::var_os("X86SIM_SERVE").map_or_else(|| aot::bin("x86sim-serve"), PathBuf::from));
-    c.args(a);
-    c
+/// Names this process x86sim-TOOL (its comm: what ps shows and what finds a boot's services, a hub or an AOT run)
+fn name_process(tool: &str) {
+    let name = std::ffi::CString::new(format!("x86sim-{tool}")).unwrap_or_default();
+    // SAFETY: plain libc call with a NUL-terminated name (the kernel keeps its first 15 bytes)
+    unsafe { libc::prctl(libc::PR_SET_NAME, name.as_ptr()) };
 }
 
 /// start [--wait S] / stop / restart the device (core sim.rs; a boot obeys the host limits)
@@ -331,6 +351,7 @@ mod tests {
         assert!(!l("compare", &["base.png", "--json"]) && l("compare", &["qa", "base.png"]));
         assert!(!l("test", &["a.xctestrun", "--json"]) && !l("test", &["--spm"]) && l("test", &["qa", "--spm"]));
         assert!(l("erase", &["qa"]) && !l("pbcopy", &["text"]) && !l("env", &["--dry-run"]) && !l("env", &["show"]));
+        assert!(l("record", &["qa", "stop"]) && !l("record", &["start", "a.mp4"]));
         assert!(!l("snapshot", &["qa"]) && !l("logs", &["job"]) && l("logs", &["qa", "job"]));
     }
 }

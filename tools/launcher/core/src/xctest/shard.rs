@@ -344,7 +344,7 @@ fn child(base: &[String], out: &Path, timeout: f64, k: usize, attempt: usize, de
     let js = d.join("summary.json");
     let Ok(log) = std::fs::File::create(d.join("console.log")) else { return (None, "no-result") };
     use std::os::unix::process::CommandExt;
-    let mut cmd = std::process::Command::new(crate::simctl::ctl_bin());
+    let mut cmd = crate::aot::tool("ctl");
     cmd.arg("test")
         .args(base)
         .args(args)
@@ -397,7 +397,7 @@ fn child(base: &[String], out: &Path, timeout: f64, k: usize, attempt: usize, de
 /// The run's enabled tests (Target/Class/test() identifiers), listed on dev
 fn enumerate_tests(base: &[String], dev: &Path, work: &Path) -> Result<Vec<String>> {
     let out = work.join("enumeration.json");
-    let mut cmd = std::process::Command::new(crate::simctl::ctl_bin());
+    let mut cmd = crate::aot::tool("ctl");
     cmd.arg("test")
         .args(base)
         .args(["--enumerate-tests", "--enumeration-format", "json", "--enumeration-style", "flat", "--enumeration-output"])
@@ -539,7 +539,7 @@ pub fn main(a: &Args, con: &Console) -> Result<i32> {
             }
         }
         let infra: Vec<&Attempt> = attempts.iter().filter(|x| x.infra.is_some()).collect();
-        let mut report = json!({"out": out, "shards": shares.iter().enumerate().map(|(i, s)| json!({"share": i + 1, "units": s.iter().map(|u| &u.key).collect::<Vec<_>>(), "tests": s.iter().map(|u| u.tests.len()).sum::<usize>()})).collect::<Vec<_>>(),
+        let mut report = json!({"schema": 1, "out": out, "shards": shares.iter().enumerate().map(|(i, s)| json!({"share": i + 1, "units": s.iter().map(|u| &u.key).collect::<Vec<_>>(), "tests": s.iter().map(|u| u.tests.len()).sum::<usize>()})).collect::<Vec<_>>(),
             "attempts": attempts, "infra_retries": infra, "not_run": not_run, "reruns": reruns, "flaky": flaky, "duration": super::round(t0.elapsed().as_secs_f64(), 1)});
         if let Some(m) = merged.as_mut() {
             m.out = out.display().to_string();

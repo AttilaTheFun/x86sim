@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of everyday device tools through x86sim-mcp:
+"""x86Sim: end-to-end checks of everyday device tools through x86sim mcp:
 
   check      host_check (aot=false): ready, the host checks there (Darling, GPU for phones, runtimes) and the phone
              listed as running with SpringBoard answering
@@ -290,7 +290,7 @@ class Run:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-everyday"))
     a = ap.parse_args()

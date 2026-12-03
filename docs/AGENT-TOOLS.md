@@ -23,8 +23,8 @@ status bar: 2:23 AM | Cellular: No signal | 100% battery power: Not charging
 - **Refs are stable.** An element keeps its ref for as long as it is on screen, across snapshots and CLI calls,
   so an agent can act on a ref it saw a few steps back. `snapshot diff=true` shows only what changed (`+` new,
   `-` gone, `~` a label, value or state changed).
-- **JSON has a version and a change signature.** `snapshot --json` (and the MCP snapshot) carry `"schema": 1`, the layout
-  version of the JSON, and `"rev"`, a 16-digit hash of what is on screen (each element's ref, role, label, value and
+- **JSON has a version and a change signature.** Every `--json` output and MCP structured result carries `"schema"`,
+  its layout version ([JSON.md](JSON.md) documents each one); `snapshot` also carries `"rev"`, a 16-digit hash of what is on screen (each element's ref, role, label, value and
   frame rounded to whole points; the status bar and OCR text are left out). The same screen gives the same `rev`, so a
   caller can ask "did my tap change the screen" by comparing two short strings.
 - **Compact JSON.** `snapshot --compact` (MCP: `compact=true`) is the JSON on one line, smaller: the most common `app`,
@@ -159,12 +159,12 @@ Per platform:
 
 ## MCP server
 
-`x86sim-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio for AI agents and
+`x86sim mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio for AI agents and
 other MCP clients.
 
 ```sh
 claude mcp add x86sim -- /path/to/x86sim-*.AppImage mcp    # AppImage
-claude mcp add x86sim -- /path/to/x86sim-mcp               # built from source (tools/launcher/target/release)
+claude mcp add x86sim -- /path/to/x86sim mcp               # built from source (tools/launcher/target/release)
 ```
 
 Tools that act on a device take `phone` (a name, a folder or a path); without it they use the only running device,
@@ -180,7 +180,7 @@ approve the read-only ones by itself.
 
 `x86sim serve` also answers MCP at `/mcp` ([Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http)),
 over the same ways in as the hub: Tailscale (`--tailscale`, `--funnel`), cloudflared or the LAN. Each MCP session is its
-own `x86sim-mcp` process, so every tool works the same, and `phone_take` leases end with the session.
+own `x86sim mcp` process, so every tool works the same, and `phone_take` leases end with the session.
 
 ```sh
 x86sim serve --bg --tailscale
@@ -230,7 +230,7 @@ holds no pool device and runs no call (clients that never say goodbye), and afte
 session's start and end go to `~/.local/state/x86sim/mcp-audit.log`; the hub's Share shows the agents connected and
 their recent calls.
 
-**Without Tailscale or a tunnel.** `x86sim-mcp` speaks stdio, so SSH carries it too:
+**Without Tailscale or a tunnel.** `x86sim mcp` speaks stdio, so SSH carries it too:
 `claude mcp add x86sim -- ssh you@host /path/to/x86sim-*.AppImage mcp`.
 
 | Group | Tools |
@@ -254,7 +254,7 @@ their recent calls.
 | Web content | `web_targets`, `web_eval`, `web_console`, `web_dom`, `web_network` (Safari's pages and inspectable WKWebViews, see [Web Inspector](DEBUGGING.md#web-inspector)) |
 | Develop | `dev_status`, `dev_setup`, `dev_setup_cancel`, `dev_new`, `dev_projects`, `dev_build`, `dev_run`, `dev_test`, `dev_reload`, `dev_device`, `dev_ship`, `dev_convert` |
 
-119 tools in all (`tools/list` of `x86sim-mcp`, with the watch pairing tools).
+119 tools in all (`tools/list` of `x86sim mcp`, with the watch pairing tools).
 
 ### A WatchConnectivity app end to end
 

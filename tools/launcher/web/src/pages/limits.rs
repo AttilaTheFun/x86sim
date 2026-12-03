@@ -1,4 +1,4 @@
-//! Resource limits (core limits.rs, x86sim-ctl limits, docs/LIMITS.md): the Devices page's badge (devices running
+//! Resource limits (core limits.rs, x86sim ctl limits, docs/LIMITS.md): the Devices page's badge (devices running
 //! of the limit, free memory, load), Settings › Limits (the host-wide settings, the owner's) and the device page's
 //! Limits fold (its own caps). Labels and values only; what each one is goes in its tooltip.
 use crate::api;

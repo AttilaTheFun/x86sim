@@ -1,4 +1,4 @@
-//! x86sim-mcp: simctl-parity tools (deleting an OS version, ui / status bar / pasteboard / keychain / language / time
+//! x86sim mcp: simctl-parity tools (deleting an OS version, ui / status bar / pasteboard / keychain / language / time
 //! zone / fidelity, erase / clone, app logs, video recording). Kept apart from mcp.rs's own tools so the two merge
 //! easily; mcp.rs adds `tools()` to its list and asks `call()` first.
 //! The device settings, erase / clone and app logs are core devctl.rs; simctl's commands (screenshot, recordVideo,
@@ -34,7 +34,7 @@ pub fn tools(phone: &Value) -> Vec<Value> {
                "inputSchema": {"type": "object", "properties": {"phone": phone, "zone": {"type": "string"}}}}),
         json!({"name": "sim_fidelity", "description": "Speed vs looks per device: fast = a 3x iPhone drawn at 2x (same layout, 4/9 of the pixels) plus Reduce Transparency and Reduce Motion; high = native scale and every effect. Effects change at once on a running device, the scale at its next boot (sim_restart). Without preset: reads it.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "preset": {"type": "string", "enum": ["fast", "high"]}}}}),
-        json!({"name": "sim_record_video", "description": "Record the running device's screen to an MP4 (simctl io recordVideo). action=start begins recording into path and returns at once (it ends by itself after max_secs, default 300); action=stop finishes the file and answers its path, length (secs) and size; action=status says whether it is recording and for how long. Without action: records for secs seconds (default 5, max 300) and answers when done.",
+        json!({"name": "sim_record_video", "description": "Record the running device's screen to an MP4 (simctl io recordVideo). action=start begins recording into path and returns at once (it ends by itself after max_secs, default 300); action=stop finishes the file and answers its path, length (duration_ms) and size; action=status says whether it is recording and for how long. Without action: records for secs seconds (default 5, max 300) and answers when done.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "action": {"type": "string", "enum": ["start", "stop", "status"]}, "path": {"type": "string"}, "secs": {"type": "number"}, "max_secs": {"type": "number"}, "codec": {"type": "string", "enum": ["h264", "hevc"]}}}}),
         json!({"name": "sim_pair", "description": "Pair an Apple Watch device with an iPhone device (simctl pair): answers the pair's UUID; it becomes the iPhone's active pair. Without watch: a new watch is made for the iPhone (its iOS version's watchOS, the newest model) and paired. Booted devices restart to pair (apply=false: they pair at their next boot). With both booted, WatchConnectivity / IDS work between them (WCSession paired, the watch app installed). A watch is in one pair at most. together (default true): starting or stopping either device of the phone's active pair starts / stops the other.",
                "inputSchema": {"type": "object", "properties": {"watch": {"type": "string"}, "phone": {"type": "string"}, "together": {"type": "boolean"}, "apply": {"type": "boolean"}}, "required": ["phone"]}}),
@@ -91,14 +91,14 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             let mut plan = rtdelete::plan(&r);
             let all = a["all"].as_bool().unwrap_or(false);
             if !a["confirm"].as_bool().unwrap_or(false) {
-                return Ok(json!({"plan": plan, "would_free_bytes": plan.runtime_bytes + if all { plan.caches_bytes } else { 0 }, "note": "nothing deleted: call again with confirm=true"}));
+                return x86sim_core::json::value(&plan);
             }
             if a["stop_running"].as_bool().unwrap_or(false) && !plan.running_devices().is_empty() {
                 rtdelete::stop_devices(&plan, 120)?;
                 plan = rtdelete::plan(&r);
             }
             let freed = rtdelete::delete(&plan, all)?;
-            Ok(json!({"deleted": plan.dir, "label": plan.label, "all": all, "freed_bytes": freed, "phones_on_it": plan.devices}))
+            x86sim_core::json::value(&rtdelete::Deleted { dir: plan.dir, label: plan.label, all, freed_bytes: freed, ..Default::default() })
         })(),
         "sim_pair" => (|| {
             let p = instance::find(&s(a, "phone").unwrap_or_default()).ok_or_else(|| anyhow::anyhow!("phone: no such device (phones_list)"))?;
@@ -139,7 +139,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             pairs::set_together(&pr.id, on)?;
             Ok(json!({"pair": pr.id, "together": on}))
         })(),
-        "sim_pairs" => Ok(json!({"pairs": pairs::info()})),
+        "sim_pairs" => x86sim_core::json::value(&pairs::Pairs::now()),
         "sim_diagnose" => (|| {
             use x86sim_core::diagnose::Opts;
             let mut o = Opts { all_logs: a["all_logs"].as_bool().unwrap_or(false), data_containers: a["data_containers"].as_bool().unwrap_or(false), archive: a["archive"].as_bool().unwrap_or(true), ..Opts::default() };
@@ -230,9 +230,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 "sim_fidelity" => opt("preset").map(|z| positional("preset", z)).transpose().and_then(|z| devctl(&d, "fidelity", &z.into_iter().collect::<Vec<_>>())).map(|t| json!({"phone": inst.name, "fidelity": t})),
                 // start / stop / status: a recording in the background (x86sim_core::record)
                 "sim_record_video" if a["action"].is_string() => match a["action"].as_str().unwrap_or("") {
-                    "start" => x86sim_core::record::start(&inst, std::path::Path::new(&opt("path").unwrap_or_default()), a["max_secs"].as_f64().unwrap_or(300.0), &opt("codec").unwrap_or_else(|| "h264".into())),
-                    "stop" => x86sim_core::record::stop(&inst),
-                    "status" => x86sim_core::record::status(&inst),
+                    "start" => x86sim_core::record::start(&inst, std::path::Path::new(&opt("path").unwrap_or_default()), a["max_secs"].as_f64().unwrap_or(300.0), &opt("codec").unwrap_or_else(|| "h264".into())).and_then(|r| x86sim_core::json::value(&r)),
+                    "stop" => x86sim_core::record::stop(&inst).and_then(|r| x86sim_core::json::value(&r)),
+                    "status" => x86sim_core::record::status(&inst).and_then(|r| x86sim_core::json::value(&r)),
                     o => Err(anyhow::anyhow!("action {o:?}: start, stop or status")),
                 },
                 "sim_record_video" => {
@@ -243,8 +243,14 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     }
                     let o = x86sim_core::simctl::Record { codec: opt("codec").unwrap_or_else(|| "h264".into()), secs: Some(secs), fps: 60 };
                     x86sim_core::simctl::record(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path), &o, &x86sim_core::cancel::requested, &mut |_| {}).map_err(anyhow::Error::from).and_then(|_| {
-                        let len = std::fs::metadata(&path)?.len();
-                        Ok(json!({"phone": inst.name, "path": path, "bytes": len, "secs": secs}))
+                        x86sim_core::json::value(&x86sim_core::record::Recording {
+                            phone: inst.name.clone(),
+                            stopped: true,
+                            bytes: Some(std::fs::metadata(&path)?.len()),
+                            path: Some(path.into()),
+                            duration_ms: Some((secs * 1000.0) as u64),
+                            ..Default::default()
+                        })
                     })
                 }
                 "sim_appinfo" => {

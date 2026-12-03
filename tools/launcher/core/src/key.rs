@@ -30,9 +30,10 @@ pub fn translator() -> PathBuf {
 }
 
 /// Where the codegen version came from, for status lines.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, schemars::JsonSchema)]
 pub enum CodegenSource {
     /// read from the installed libarm64jit.so (its g_build's initial value)
+    #[default]
     Translator,
     /// kCodegenVersion in linux/arm64jit/jitcache.cpp (no readable translator)
     Source,
@@ -49,6 +50,29 @@ pub struct TranslatorFacts {
     /// x86sim_a64_key_scheme; for a library from before that symbol, 2 when it has Jit::HostFeatures (a663a2dd put the
     /// host features in the key and added that function), else 1
     pub key_scheme: Option<u64>,
+}
+
+/// `x86sim aot translator --json`: can the installed translator use this checkout's pre-translated images
+#[derive(Debug, Clone, Default, serde::Serialize, schemars::JsonSchema)]
+pub struct TranslatorCheck {
+    pub schema: crate::json::Schema<1>,
+    /// the translator library
+    pub path: std::path::PathBuf,
+    /// its kCodegenVersion
+    pub codegen: Option<u64>,
+    /// what it puts in a cache key, and what this program's images hold
+    pub key_scheme: Option<u64>,
+    pub expected_key_scheme: u64,
+    pub usable: bool,
+    /// why not, with the fix
+    pub mismatch: Option<String>,
+    /// it is older than the checkout's source (a note: it still uses its own images)
+    pub behind: Option<String>,
+}
+
+pub fn translator_check() -> TranslatorCheck {
+    let (f, mismatch) = (translator_facts(), translator_mismatch());
+    TranslatorCheck { path: translator(), codegen: f.codegen, key_scheme: f.key_scheme, expected_key_scheme: KEY_SCHEME, usable: mismatch.is_none(), mismatch, behind: translator_behind_source(), ..Default::default() }
 }
 
 /// The installed translator's facts, re-read when the file changes (size, mtime, inode).

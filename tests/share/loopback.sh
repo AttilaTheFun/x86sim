@@ -1,5 +1,5 @@
 #!/bin/bash
-# x86Sim: the share server's access rules over loopback, against the built x86sim-serve (a server of its own: its
+# x86Sim: the share server's access rules over loopback, against the built x86sim serve (a server of its own: its
 # state and log in a scratch XDG_RUNTIME_DIR / XDG_STATE_HOME, a port from 7391 up; the user's server is not touched).
 #   - a phone-limited control link can't read the main tokens (/api/urls), start a tunnel, list / make / revoke links
 #   - a link made with a phone's NAME is limited to that phone (stored as its id)
@@ -10,12 +10,12 @@
 set -u
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}
 . "$X86SIM_ROOT/cli/lib/config.sh"
-BIN=$X86SIM_ROOT/tools/launcher/target/release/x86sim-serve
+BIN=$X86SIM_ROOT/tools/launcher/target/release/x86sim
 W=$X86SIM_SCRATCH/share-loopback; rm -rf "$W"; mkdir -p "$W/run" "$W/state/x86sim"; chmod 700 "$W/run"
 export XDG_RUNTIME_DIR=$W/run XDG_STATE_HOME=$W/state
 # an old 0644 log, as earlier versions left it: share::start narrows it to 0600
 touch "$W/state/x86sim/serve.log"; chmod 644 "$W/state/x86sim/serve.log"
-"$BIN" --bg --listen 127.0.0.1:7391 > "$W/start.out" 2>&1 || { cat "$W/start.out"; exit 1; }
+"$BIN" serve --bg --listen 127.0.0.1:7391 > "$W/start.out" 2>&1 || { cat "$W/start.out"; exit 1; }
 pid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pid"])' "$W/run/x86sim-serve.json")
 trap 'kill $pid 2>/dev/null; for _ in $(seq 50); do kill -0 $pid 2>/dev/null || break; sleep 0.1; done; rm -rf "$W"' EXIT
 python3 -I - "$W/run/x86sim-serve.json" "$W/state/x86sim/serve.log" <<'PY'
@@ -34,6 +34,7 @@ def check(ok, what):
     print(("ok   " if ok else "FAIL ") + what)
     if not ok: fail.append(what)
 code, phones = call("GET", "/api/phones", main)
+phones = phones.get("phones", [])
 check(code == 200, "owner lists phones (%d)" % len(phones))
 ph = phones[0] if phones else None
 # a link made by NAME, control, expiring
@@ -43,7 +44,7 @@ tok = l["token"]
 if ph:
     check(l["phone"] == ph["id"], "a link made with the name %r is stored as the id %r" % (ph["name"], l["phone"]))
     code, seen = call("GET", "/api/phones", tok)
-    check(code == 200 and [p["id"] for p in seen] == [ph["id"]], "the link sees its phone only")
+    check(code == 200 and [p["id"] for p in seen["phones"]] == [ph["id"]], "the link sees its phone only")
 for m, p, b in [("GET", "/api/urls", None), ("GET", "/api/urls?role=view", None), ("GET", "/api/status", None), ("GET", "/api/links", None),
                 ("POST", "/api/tunnel", {"kind": "funnel"}), ("POST", "/api/links", {"role": "control"}), ("POST", "/api/links/revoke", {"id": ""}),
                 ("POST", "/api/links/revoke", {"id": "all"})]:

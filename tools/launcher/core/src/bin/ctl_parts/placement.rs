@@ -1,4 +1,4 @@
-//! x86sim-ctl placeapp / mkplacement: the placement table by hand (core placement.rs; installs do it themselves)
+//! x86sim ctl placeapp / mkplacement: the placement table by hand (core placement.rs; installs do it themselves)
 use anyhow::Result;
 use std::path::PathBuf;
 use x86sim_core::placement::{self, Job};
@@ -16,7 +16,7 @@ struct PlaceApp {
 }
 
 pub fn placeapp(a: Vec<String>) -> Result<i32> {
-    let a: PlaceApp = super::parse("x86sim-ctl placeapp", a);
+    let a: PlaceApp = super::parse("x86sim ctl placeapp", a);
     let job = if a.prune { Job::Prune(a.apps.first().map(PathBuf::as_path)) } else { Job::Install(&a.apps) };
     let changed = placement::place_apps(&a.dir, a.jc.as_deref().unwrap_or(&a.dir), job, &mut |l| println!("{l}"))?;
     Ok(if a.prune && !changed { 3 } else { 0 })
@@ -30,7 +30,7 @@ struct MkPlacement {
 }
 
 pub fn mkplacement(a: Vec<String>) -> Result<i32> {
-    let a: MkPlacement = super::parse("x86sim-ctl mkplacement", a);
+    let a: MkPlacement = super::parse("x86sim ctl mkplacement", a);
     let runtime = std::env::var_os("PLACEMENT_RUNTIME").map(PathBuf::from);
     let (n, used, warn) = placement::build(&a.out, a.list.as_deref(), runtime.as_deref())?;
     warn.iter().for_each(|w| eprintln!("{w}"));

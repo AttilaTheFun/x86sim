@@ -5,7 +5,7 @@ use crate::macho::{function_entries, FileImage};
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 pub enum Kind {
     /// a dylib of the dyld shared cache (system tier)
     Cache,

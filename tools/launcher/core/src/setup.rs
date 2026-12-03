@@ -15,14 +15,29 @@ pub const DOWNLOAD_NEED_GB: f64 = 45.0;
 /// /opt/x86sim/darling: the install prefix the release's Darling is built with (build/release/build.sh)
 pub const OPT_DARLING: &str = "/opt/x86sim/darling";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
 pub enum Level {
+    #[default]
     Ok,
     Warn,
     Fail,
 }
 
-#[derive(Debug, Clone, serde::Serialize)]
+/// `x86sim aot setup check --json`: what the first-run setup still needs
+#[derive(Debug, Clone, Default, serde::Serialize, schemars::JsonSchema)]
+pub struct Checks {
+    pub schema: crate::json::Schema<1>,
+    /// x86Sim's version
+    pub version: String,
+    /// the checkout / data folder
+    pub data: std::path::PathBuf,
+    pub checks: Vec<Check>,
+    /// setup has something to do
+    pub needed: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
 pub struct Check {
     pub name: &'static str,
     pub level: Level,

@@ -1,4 +1,4 @@
-//! Sim control for the arm64 device: start / stop (x86sim-ctl boot) and
+//! Sim control for the arm64 device: start / stop (x86sim ctl boot) and
 //! status (booted, home reached, CPU, PSS) read from /proc. Processes are found by exact checks (the darlingserver
 //! of the sim's prefix and its descendants), never by pattern kills.
 use crate::aot::{repo_root, scratch};

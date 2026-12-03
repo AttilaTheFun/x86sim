@@ -153,7 +153,7 @@ impl Captures {
         let mut inst = crate::instance::load(dev);
         inst.name = phone.into();
         let keeper = match crate::capture::ring_start(&inst, crate::capture::DEFAULT_SECS, crate::capture::DEFAULT_FPS, Some(std::process::id()), crate::capture::DEFAULT_LIFE) {
-            Ok(v) => v["started"] == true,
+            Ok(v) => v.started,
             Err(e) => {
                 eprintln!("x86sim test: no video in failure captures: {e:#}");
                 false
@@ -509,7 +509,7 @@ impl<'c> Runner<'c> {
         self.say(&format!("Installing {} ({bid})", file_name(&app)));
         let t0 = super::now();
         // (its own process, its output kept: the installer's placement / AOT progress is not the test run's)
-        let r = std::process::Command::new(crate::simctl::ctl_bin()).args(["simctl", "install"]).arg(&app).env("X86SIM_DEVICE", &self.dev).stdin(std::process::Stdio::null()).output()?;
+        let r = crate::aot::tool("ctl").args(["simctl", "install"]).arg(&app).env("X86SIM_DEVICE", &self.dev).stdin(std::process::Stdio::null()).output()?;
         if !r.status.success() {
             let t = if r.stderr.is_empty() { &r.stdout } else { &r.stderr };
             let t = String::from_utf8_lossy(t);
@@ -1175,7 +1175,7 @@ impl<'c> Runner<'c> {
                 let mut tpath = String::new();
                 if kind == "ui" {
                     anyhow::ensure!(self.dev.join("LaunchDaemons/com.apple.testmanagerd.plist").exists(),
-                        "UI tests need testmanagerd, which this device was not booted with: turn on its xctest feature (x86sim-aot --device {} features set xctest on, or MCP feature_set id=xctest) and restart it", self.phone);
+                        "UI tests need testmanagerd, which this device was not booted with: turn on its xctest feature (x86sim aot --device {} features set xctest on, or MCP feature_set id=xctest) and restart it", self.phone);
                     tapp = self.local(&t.s("UITargetAppPath").unwrap_or_default());
                     let (b, p) = self.install(&tapp)?;
                     tbid = Some(b);
@@ -1895,7 +1895,7 @@ impl<'c> Runner<'c> {
             for c in g {
                 cmd.extend(["--only-testing".into(), format!("{}/{c}", t.name)]);
             }
-            let _ = std::process::Command::new(crate::simctl::ctl_bin()).arg("test").args(&cmd).env("X86SIM_DEVICE", super::device_path(name)?).status();
+            let _ = crate::aot::tool("ctl").arg("test").args(&cmd).env("X86SIM_DEVICE", super::device_path(name)?).status();
             let s: Value = serde_json::from_slice(&std::fs::read(&js).ok()?).ok()?;
             let mut r: Target = serde_json::from_value(s["targets"].as_array()?.iter().find(|r| r["name"] == t.name.as_str())?.clone()).ok()?;
             r.device_name = Some(label); // (the scheduling log's worker: "Clone 1 of <phone>")

@@ -17,7 +17,7 @@ pub fn handle(req: &Req, inst: &Instance, what: &str, control: bool) -> (u16, Va
     let r: anyhow::Result<Value> = match (req.method.as_str(), what) {
         ("GET", "tree") => axinspect::inspect(inst, false).map(|s| {
             json!({"phone": s.phone, "platform": s.platform, "screen": [s.screen.0, s.screen.1], "front": s.front, "focus": s.focus, "ms": s.ms,
-                   "elements": s.elements.iter().map(axinspect::element_json).collect::<Vec<_>>(), "hidden": s.hidden})
+                   "elements": s.elements.iter().map(axinspect::inspected).collect::<Vec<_>>(), "hidden": s.hidden})
         }),
         ("GET", "audit") => {
             if flag("dynamic_type") && !control {

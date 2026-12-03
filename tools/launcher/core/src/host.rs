@@ -91,7 +91,7 @@ impl Catalogue {
     }
 }
 
-/// Apple's catalogue (network; `x86sim runtime list all json`: every platform), cached in scratch
+/// Apple's catalogue (network; `x86sim runtime list all --json`: every platform), cached in scratch
 pub fn catalogue(refresh: bool) -> Vec<Catalogue> {
     // a new file name for each new shape, so an older cache (iOS only; no beta / alt_of) is not taken for this one
     let cache = scratch().join("launcher-runtimes-all-2.json");
@@ -235,7 +235,7 @@ pub fn save_hub(s: &HubSettings) -> Result<()> {
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Fetch {
     pub build: String,
-    /// the process group leader (setsid by `fetch`), or the `x86sim-ctl runtime fetch` process
+    /// the process group leader (setsid by `fetch`), or the `x86sim runtime fetch` process
     pub pid: u32,
     /// "starting" | "downloading" | "decrypting" | "unpacking"
     pub phase: String,
@@ -244,7 +244,7 @@ pub struct Fetch {
     pub total_bytes: u64,
     /// bytes per second (curl's current speed)
     pub speed: u64,
-    pub eta_s: Option<u64>,
+    pub eta_ms: Option<u64>,
 }
 
 fn proc_read(pid: u32, f: &str) -> String {
@@ -270,7 +270,7 @@ fn curl_time(s: &str) -> Option<u64> {
     Some(p.iter().fold(0, |a, v| a * 60 + v))
 }
 
-/// Downloads in progress (`x86sim-ctl runtime fetch BUILD` processes), with progress from curl's meter in the log.
+/// Downloads in progress (`x86sim ctl runtime fetch BUILD` processes), with progress from curl's meter in the log.
 pub fn fetches() -> Vec<Fetch> {
     let mut out: Vec<Fetch> = vec![];
     let mut groups: std::collections::HashMap<u32, Vec<String>> = std::collections::HashMap::new(); // pgid -> comms
@@ -282,12 +282,11 @@ pub fn fetches() -> Vec<Fetch> {
         let pgid: u32 = rest.split_whitespace().nth(2).and_then(|x| x.parse().ok()).unwrap_or(0);
         let comm = proc_read(pid, "comm").trim().to_string();
         groups.entry(pgid).or_default().push(comm.clone());
-        if comm == "x86sim-ctl" {
+        // `x86sim runtime fetch BUILD` (fetch), or `x86sim ctl runtime fetch BUILD`
+        if comm.starts_with("x86sim") {
             let args: Vec<String> = proc_read(pid, "cmdline").split('\0').map(String::from).collect();
-            if let [_, r, f, b, ..] = args.as_slice() {
-                if r == "runtime" && f == "fetch" {
-                    found.push((pid, pgid, b.clone()));
-                }
+            if let Some([_, _, b]) = args.windows(3).find(|w| w[0] == "runtime" && w[1] == "fetch") {
+                found.push((pid, pgid, b.clone()));
             }
         }
     }
@@ -322,7 +321,7 @@ pub fn fetches() -> Vec<Fetch> {
                     f.done_bytes = curl_size(w[3]).unwrap_or(0) + resumed;
                     f.pct = (f.total_bytes > 0).then(|| f.done_bytes as f32 / f.total_bytes as f32 * 100.0);
                     f.speed = curl_size(w[11]).unwrap_or(0);
-                    f.eta_s = curl_time(w[10]);
+                    f.eta_ms = curl_time(w[10]).map(|s| s * 1000);
                 }
             }
         }

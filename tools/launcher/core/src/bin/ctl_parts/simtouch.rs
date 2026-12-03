@@ -1,4 +1,4 @@
-//! x86sim-ctl simtouch VERB ARGS: touches, keys, buttons and text through host/indigohid's socket (core hid.rs), in
+//! x86sim ctl simtouch VERB ARGS: touches, keys, buttons and text through host/indigohid's socket (core hid.rs), in
 //! device pixels, plus openurl / app (host/openurl's queue), memwarn and dismiss (permission prompts). The socket:
 //! $SIMHID_SOCKET, else the configured device's; the screen size: the frame ring's, else $SIMULATOR_MAINSCREEN_*.
 use anyhow::{Context, Result};

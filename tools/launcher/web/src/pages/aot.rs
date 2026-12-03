@@ -33,7 +33,7 @@ pub fn Pretranslate() -> Element {
     let (total, need, upd) = (n("total"), n("stale") + n("missing"), n("up_to_date"));
     let present = s.as_ref().is_some_and(|s| s["image_present"] == true);
     let current = s.as_ref().is_some_and(|s| s["image_current"] == true);
-    // the installed translator can't use the image x86sim-aot names (key.rs translator_mismatch): nothing to run here
+    // the installed translator can't use the image x86sim aot names (key.rs translator_mismatch): nothing to run here
     let mismatch = v["translator_mismatch"].as_str().map(String::from);
     let building = v["building"] == true;
     let auto = v["auto"] == true;
@@ -104,8 +104,8 @@ pub fn Pretranslate() -> Element {
     let message = v["message"].as_str().unwrap_or("").to_string();
     let pmsg = p["message"].as_str().unwrap_or("").to_string();
     let updated = p["updated"].as_f64().unwrap_or(0.0);
-    let elapsed = p["elapsed_s"].as_f64().unwrap_or(0.0);
-    let eta = p["eta_s"].as_f64();
+    let elapsed = p["elapsed_ms"].as_f64().unwrap_or(0.0) / 1000.0;
+    let eta = p["eta_ms"].as_f64().map(|ms| ms / 1000.0);
     let last_run = if ptotal == 0 { "Last run · Nothing to do".to_string() } else { format!("Last run · {done} part{} · {}", if done == 1 { "" } else { "s" }, fmt::secs(elapsed)) };
     let current_parts: Vec<String> = p["current"].as_array().cloned().unwrap_or_default().iter().filter_map(|c| c.as_str().map(String::from)).collect();
     rsx! {

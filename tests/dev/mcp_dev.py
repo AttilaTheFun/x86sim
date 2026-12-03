@@ -1,6 +1,6 @@
 """x86Sim dev checks (tests/dev/*): the MCP client and the phone session they share.
 
-A check drives x86sim-mcp over stdio JSON-RPC, as an agent does. The phone is the check's own (created when missing),
+A check drives x86sim mcp over stdio JSON-RPC, as an agent does. The phone is the check's own (created when missing),
 booted while this process holds one of the two phone slot locks (~/scratch/phone-slot-{1,2}.lock, or $X86SIM_PHONE_SLOTS,
 colon separated) and stopped before the lock is let go.
 """
@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 class Mcp:
     def __init__(self, path, phone, log):
-        self.p = subprocess.Popen([path], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.p = subprocess.Popen([path, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.phone, self.log, self.n = phone, log, 0
         self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "dev_e2e", "version": "1"}})
 
@@ -26,7 +26,7 @@ class Mcp:
         while True:
             line = self.p.stdout.readline()
             if not line:
-                raise RuntimeError("x86sim-mcp exited")
+                raise RuntimeError("x86sim mcp exited")
             m = json.loads(line)
             if m.get("id") == self.n:
                 return m
@@ -65,7 +65,7 @@ class Mcp:
 
 
 def default_mcp():
-    return os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp")
+    return os.path.join(ROOT, "tools/launcher/target/release/x86sim")
 
 
 @contextlib.contextmanager

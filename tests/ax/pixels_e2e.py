@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """x86Sim: end-to-end checks of text read from pixels (OCR) and of screenshots that point at elements, through the MCP
-server (x86sim-mcp over stdio) on a running phone, with tests/apps/x86pixels and tests/ax/pixels/canvas.html (served
+server (x86sim mcp over stdio) on a running phone, with tests/apps/x86pixels and tests/ax/pixels/canvas.html (served
 from this machine; the phone reaches it at 127.0.0.1).
 
   metal     a full-screen MTKView with no accessibility: snapshot reads its text by itself ([ocr] elements: precision
@@ -11,7 +11,7 @@ from this machine; the phone reaches it at 127.0.0.1).
   canvas    a canvas game menu in Safari: the canvas is read by itself, the page's heading stays a DOM element; a tap on
             the drawn "Play Now" reaches the page's click handler
   marks     screenshot marks=true / actionable: a PNG with as many marks as elements, the refs listed beside it;
-            target=@ref: a crop of that element; the browser page's screenshot with marks (a private x86sim-serve)
+            target=@ref: a crop of that element; the browser page's screenshot with marks (a private x86sim serve)
 
 Usage: tests/ax/pixels_e2e.py --phone NAME [--mcp PATH] [--app PATH] [--out DIR] [--port 7441] [--only metal,drawn,...]
 The app: tests/apps/build.sh x86pixels (default $X86SIM_SCRATCH/apps/x86pixels.app). Results: OUT/results.json
@@ -38,7 +38,7 @@ CANVAS = ["CANVAS GAME", "Level 3", "Play Now", "Settings", "Quit", "Pick one"]
 
 class Mcp:
     def __init__(self, path, phone, log):
-        self.p = subprocess.Popen([path], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.p = subprocess.Popen([path, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.phone, self.log, self.n = phone, log, 0
         self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "pixels_e2e", "version": "1"}})
 
@@ -48,7 +48,7 @@ class Mcp:
         while True:
             line = self.p.stdout.readline()
             if not line:
-                raise RuntimeError("x86sim-mcp exited")
+                raise RuntimeError("x86sim mcp exited")
             m = json.loads(line)
             if m.get("id") == self.n:
                 return m
@@ -207,7 +207,7 @@ def t_marks(m, a):
         rt = os.path.join(a.out, "serve")
         env = dict(os.environ, XDG_RUNTIME_DIR=rt + "/rt", XDG_STATE_HOME=rt + "/state")
         os.makedirs(rt + "/rt", mode=0o700, exist_ok=True)
-        p = subprocess.Popen([a.serve, "--listen", "127.0.0.1:%d" % port], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        p = subprocess.Popen([a.serve, "serve", "--listen", "127.0.0.1:%d" % port], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             import urllib.request
             st = None
@@ -217,7 +217,7 @@ def t_marks(m, a):
                     break
                 except Exception:
                     time.sleep(0.5)
-            pid = next((x["id"] for x in st or [] if x.get("name") == a.phone), None)
+            pid = next((x["id"] for x in (st or {}).get("phones", []) if x.get("name") == a.phone), None)
             b = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/api/phones/%s/screenshot.png?marks=all" % (port, pid), headers={"X-X86sim": "1"}), timeout=60).read()
             open(os.path.join(a.out, "share-marks.png"), "wb").write(b)
             check("share-marks", png_size(b)[0] > 0, "%dx%d" % png_size(b))
@@ -231,8 +231,8 @@ def t_marks(m, a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
-    ap.add_argument("--serve", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-serve"), help="x86sim-serve for the share check ('' to skip)")
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
+    ap.add_argument("--serve", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"), help="the x86sim program whose hub the share check runs ('' to skip)")
     ap.add_argument("--app", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps/x86pixels.app"))
     ap.add_argument("--out", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "pixels-e2e"))
     ap.add_argument("--port", type=int, default=7441)

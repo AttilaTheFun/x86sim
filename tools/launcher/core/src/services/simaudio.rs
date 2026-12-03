@@ -1,4 +1,4 @@
-//! The phone's audio devices on Linux (the Mac's coreaudiod): `x86sim-ctl simaudio SOCKET`, started on every boot.
+//! The phone's audio devices on Linux (the Mac's coreaudiod): `x86sim ctl simaudio SOCKET`, started on every boot.
 //! libsimaudio (host/simaudio, in every simulator process) connects once a stream: a 16-byte header ("x86A", u32
 //! direction 0 out / 1 in, u32 rate, u32 channels, little endian), then float32 interleaved PCM. With
 //! X86SIM_AUDIO_PLAYBACK=1 each output stream plays through its own `pw-cat --playback` (or pacat on PipeWire < 1.4)
@@ -9,7 +9,8 @@
 //! the input streams' source while it arrives), 5 microphone off. A slow tap loses data, never slows a stream.
 //! <state>/simaudio-out/<Linux pid> marks a process with an output stream open (jetsam keeps audio apps that play).
 //! env: X86SIM_AUDIO_VOLUME (0..1, 0.5), X86SIM_AUDIO_PLAYER (pw-cat | pacat)
-use super::{hms, wait_timeout};
+use super::wait_timeout;
+use tracing::{info, warn};
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -28,10 +29,6 @@ pub const MIC_DATA: u8 = 4;
 pub const MIC_OFF: u8 = 5;
 const TAP_HDR: usize = 9;
 const TAP_QUEUE: usize = 400;
-
-macro_rules! log {
-    ($($a:tt)*) => { println!("{} {}", hms(), format!($($a)*)) };
-}
 
 /// A tap message: u8 op, u32 stream id, u32 length (little endian), payload
 pub fn tap_msg(op: u8, sid: u32, payload: &[u8]) -> Vec<u8> {
@@ -57,7 +54,7 @@ pub fn pick_player() -> Option<Player> {
     }
     let found = |t: &str| Command::new(t).arg("--version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok();
     if !(found("pacat") && found("parec")) {
-        log!("no audio player: pw-cat has no raw mode (PipeWire < 1.4) and pacat / parec are missing");
+        warn!("no audio player: pw-cat has no raw mode (PipeWire < 1.4) and pacat / parec are missing");
         return None;
     }
     Some(Player::Pacat)
@@ -184,7 +181,7 @@ impl Taps {
             st.taps.push((id, tx));
             id
         };
-        log!("tap connected");
+        info!("tap connected");
         if let Ok(mut w) = conn.try_clone() {
             std::thread::spawn(move || rx.iter().try_for_each(|m| w.write_all(&m)));
         }
@@ -217,7 +214,7 @@ impl Taps {
         // (its sender dropped: the writer ends)
         self.st.lock().unwrap().taps.retain(|t| t.0 != id);
         let _ = conn.shutdown(std::net::Shutdown::Both);
-        log!("tap gone");
+        info!("tap gone");
     }
 }
 
@@ -236,7 +233,7 @@ struct Service {
 /// a player that stopped while its stream still ran (once a connection): its exit status, if it ends within 1 s
 fn ended(n: u64, p: &mut Child, what: &str) {
     let st = wait_timeout(p, Duration::from_secs(1));
-    log!("conn {n}: {what} stopped ({}); the stream goes on without it", st.map_or("still running".into(), |s| s.to_string()));
+    info!("conn {n}: {what} stopped ({}); the stream goes on without it", st.map_or("still running".into(), |s| s.to_string()));
 }
 
 /// SIGTERM, then reaped in the background (the player may take a moment)
@@ -272,7 +269,7 @@ impl Service {
         let mut p = match c.spawn() {
             Ok(p) => p,
             Err(e) => {
-                log!("conn {n}: {}: {e}", cmd[0]);
+                warn!("conn {n}: {}: {e}", cmd[0]);
                 return None;
             }
         };
@@ -282,7 +279,7 @@ impl Service {
                 let mut r = BufReader::new(err);
                 let mut line = Vec::new();
                 while r.read_until(b'\n', &mut line).is_ok_and(|k| k > 0) {
-                    log!("conn {n}: {tool}: {}", String::from_utf8_lossy(&line).trim_end());
+                    info!("conn {n}: {tool}: {}", String::from_utf8_lossy(&line).trim_end());
                     line.clear();
                 }
             });
@@ -312,10 +309,10 @@ impl Service {
         let u = |i: usize| u32::from_le_bytes(hdr[i..i + 4].try_into().unwrap());
         let (direction, rate, ch) = (u(4), u(8), u(12));
         if &hdr[..4] != b"x86A" || !(ch == 1 || ch == 2) || !(rate == 44100 || rate == 48000) {
-            log!("conn {n}: bad header {hdr:02x?}");
+            warn!("conn {n}: bad header {hdr:02x?}");
             return;
         }
-        log!("conn {n}: {} {rate} Hz {ch} ch", if direction != 0 { "input" } else { "output" });
+        info!("conn {n}: {} {rate} Hz {ch} ch", if direction != 0 { "input" } else { "output" });
         if direction == 0 {
             let pid = peer_pid(&conn);
             self.out_mark(pid, 1);
@@ -370,7 +367,7 @@ impl Service {
             }
         }
         self.taps.send(CLOSE, n as u32, &[]);
-        log!("conn {n}: output ended ({:.1} s)", total as f64 / (4 * ch * rate) as f64);
+        info!("conn {n}: output ended ({:.1} s)", total as f64 / (4 * ch * rate) as f64);
         drop(stdin);
         if let Some(pp) = p {
             terminate(pp);
@@ -429,7 +426,7 @@ impl Service {
             }
         };
         let _ = run(&mut p, &mut pos, &mut w);
-        log!("conn {n}: input ended");
+        info!("conn {n}: input ended");
         if let Some(pp) = p {
             terminate(pp);
         }
@@ -447,7 +444,7 @@ fn abs_dir(path: &Path) -> PathBuf {
     std::path::absolute(path).ok().and_then(|p| Some(p.parent()?.to_path_buf())).unwrap_or_else(|| "/".into())
 }
 
-/// `x86sim-ctl simaudio SOCKET`: serves until killed
+/// `x86sim ctl simaudio SOCKET`: serves until killed
 pub fn run(path: &Path) -> std::io::Result<()> {
     let volume = std::env::var("X86SIM_AUDIO_VOLUME").unwrap_or_else(|_| "0.5".into());
     let playback = std::env::var("X86SIM_AUDIO_PLAYBACK").map(|v| v != "0").unwrap_or(true);
@@ -472,7 +469,7 @@ pub fn run(path: &Path) -> std::io::Result<()> {
             }
         });
     }
-    log!("listening on {} tap {} playback {playback} player {player:?} volume {volume} mic {mic}", path.display(), tap_path.display());
+    info!("listening on {} tap {} playback {playback} player {player:?} volume {volume} mic {mic}", path.display(), tap_path.display());
     let mut n = 0u64;
     for c in s.incoming().flatten() {
         n += 1;

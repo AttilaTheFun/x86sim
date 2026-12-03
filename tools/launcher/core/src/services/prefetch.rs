@@ -125,7 +125,7 @@ pub fn record(hot: &str, files: &[String]) -> std::io::Result<()> {
         .filter_map(|(path, mask)| {
             let size = std::fs::metadata(&path).ok()?.len();
             let ranges = ranges_of(&mask, size, page());
-            println!("prefetch: {path}: {} MB used, {} ranges", mb(ones(&mask)), ranges.len());
+            tracing::debug!("{path}: {} MB used, {} ranges", mb(ones(&mask)), ranges.len());
             Some(Entry { path, size, ranges, timed: vec![] })
         })
         .collect();
@@ -170,7 +170,7 @@ pub fn record_seq(hot: &str, secs: f64, step: f64, files: &[String]) -> std::io:
         })
         .collect();
     let total: u64 = out.iter().flat_map(|e| &e.ranges).map(|r| r[1] - r[0]).sum();
-    println!("prefetch: {} files, {} MB by {secs:.0} s", out.len(), total >> 20);
+    tracing::info!("{} files, {} MB by {secs:.0} s", out.len(), total >> 20);
     write_hot(hot, &out)
 }
 

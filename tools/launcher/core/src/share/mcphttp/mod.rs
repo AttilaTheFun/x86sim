@@ -1,7 +1,7 @@
 //! MCP over HTTP at /mcp (Streamable HTTP, MCP 2025-06-18): the same tools as `x86sim mcp` (stdio) for an agent on
 //! another machine, through the server's tunnels (tailscale serve / funnel, cloudflared) or the LAN.
 //!
-//! Sessions: each MCP session is its own x86sim-mcp process (its stdio bridged here), started by `initialize` and
+//! Sessions: each MCP session is its own x86sim mcp process (its stdio bridged here), started by `initialize` and
 //! named by the `Mcp-Session-Id` header: pool leases (phone_take) end with the session, as they do with a stdio client.
 //! The process runs calls at once (same device: in turn), so an agent's parallel calls don't queue behind a long one.
 //! A session ends on DELETE, when its token is revoked or expires, when the server stops, or when it goes quiet:
@@ -209,7 +209,7 @@ impl Session {
         self.dead.store(true, Ordering::SeqCst);
         let left: Vec<(String, Pending)> = self.pending.lock().unwrap().drain().collect();
         for (id, p) in left {
-            p.stream.push(rpc_error(serde_json::from_str(&id).unwrap_or(Value::Null), -32603, "x86sim-mcp exited"), true);
+            p.stream.push(rpc_error(serde_json::from_str(&id).unwrap_or(Value::Null), -32603, "x86sim mcp exited"), true);
         }
     }
 }
@@ -273,8 +273,8 @@ pub fn allowed(g: &Grant) -> bool {
 }
 
 fn spawn(srv: &Arc<Server>, g: &Grant, base: String) -> Result<Arc<Session>, String> {
-    let exe = crate::aot::bin("x86sim-mcp");
-    let mut child = Command::new(&exe).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn().map_err(|e| format!("starting {}: {e}", exe.display()))?;
+    let exe = crate::aot::bin();
+    let mut child = Command::new(&exe).arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn().map_err(|e| format!("starting {}: {e}", exe.display()))?;
     let stdin = child.stdin.take();
     let out = child.stdout.take().ok_or("x86sim-mcp: no stdout")?;
     let id = super::random_token();
@@ -298,7 +298,7 @@ fn spawn(srv: &Arc<Server>, g: &Grant, base: String) -> Result<Arc<Session>, Str
     let r = x.clone();
     std::thread::spawn(move || r.read(out));
     srv.mcp.map.lock().unwrap().insert(id.clone(), x.clone());
-    eprintln!("x86sim serve: MCP session {} started ({}, {})", &id[..6], x.who, x.scope.describe());
+    tracing::info!(session = &id[..6], "MCP session started ({}, {})", x.who, x.scope.describe());
     audit::event(&x, "session started");
     Ok(x)
 }
@@ -626,7 +626,7 @@ fn reap(srv: &Arc<Server>) {
             ids.into_iter().filter_map(|(k, w)| m.remove(&k).map(|x| (x, w))).collect()
         };
         for (x, why) in gone {
-            eprintln!("x86sim serve: MCP session {} ended ({why})", &x.id[..6]);
+            tracing::info!(session = &x.id[..6], "MCP session ended ({why})");
             audit::event(&x, &format!("session ended ({why})"));
             std::thread::spawn(move || x.end());
         }

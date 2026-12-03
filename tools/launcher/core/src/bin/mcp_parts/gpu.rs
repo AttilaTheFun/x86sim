@@ -1,4 +1,4 @@
-//! x86sim-mcp: the GPU a device renders on (core gpu.rs; BootSettings::gpu): sim_gpu lists the host's GPUs and sets a
+//! x86sim mcp: the GPU a device renders on (core gpu.rs; BootSettings::gpu): sim_gpu lists the host's GPUs and sets a
 //! device's. Kept apart from mcp.rs's own tools so the two merge easily.
 use serde_json::{json, Value};
 use x86sim_core::{gpu, instance};
@@ -15,31 +15,23 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
     }
     Some((|| -> anyhow::Result<Value> {
         let inst = phone()?;
-        let list = gpu::list()?;
         let mut changed = false;
         if let Some(w) = a["gpu"].as_str().filter(|w| !w.trim().is_empty()) {
             let before = instance::load_settings(&inst.dir).gpu;
             changed = gpu::set(&inst.dir, w)? != before;
         }
-        let setting = instance::load_settings(&inst.dir).gpu;
-        let sum = instance::summaries_unprobed(0).into_iter().find(|s| s.id == inst.id);
-        let running = sum.as_ref().is_some_and(|s| s.state != "off");
-        let now = sum.as_ref().and_then(|s| s.gpu_name.clone());
-        let label = gpu::setting_label(&setting, &list);
-        let mut text = format!("{}: GPU {label}", inst.name);
-        if let Some(n) = &now {
+        let g = gpu::info(Some(&inst), changed)?;
+        let mut text = format!("{}: GPU {}", inst.name, g.gpu_label.as_deref().unwrap_or(""));
+        if let Some(n) = &g.renders_on {
             text += &format!("; renders on {n} now");
         }
-        if changed && running {
+        if g.needs_restart {
             text += "; restart to apply (sim_restart)";
         } else if changed {
             text += "; applies at the next start";
         }
-        Ok(json!({
-            "phone": inst.name, "gpu": setting, "gpu_label": label, "renders_on": now, "running": running,
-            "changed": changed, "needs_restart": changed && running,
-            "gpus": list.iter().filter(|g| g.usable).map(|g| json!({"index": g.index, "id": if g.kind == "cpu" { "cpu".to_string() } else { g.id.clone() }, "name": g.name, "label": g.label(), "type": g.kind, "driver": g.driver, "auto": g.auto})).collect::<Vec<_>>(),
-            "text": text,
-        }))
+        let mut v = x86sim_core::json::value(&g)?;
+        v["text"] = json!(text);
+        Ok(v)
     })())
 }

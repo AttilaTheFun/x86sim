@@ -1,23 +1,24 @@
-//! x86sim-aot: the chunked AOT image, feature toggles and sim control from the command line.
+//! x86sim aot: the chunked AOT image, feature toggles and sim control from the command line.
 //!
-//!   x86sim-aot [--jc DIR] status [--json] [--all]       per-chunk state: up to date / stale (why) / missing; exit 2
+//!   x86sim aot [--jc DIR] status [--json] [--all]       per-chunk state: up to date / stale (why) / missing; exit 2
 //!                                                        when the installed translator can't use the image
-//!   x86sim-aot translator [--json]                      can the installed translator use the images x86sim-aot names
+//!   x86sim aot translator [--json]                      can the installed translator use the images x86sim aot names
 //!                                                        (one line; exit 2 when not; the boot logs it)
-//!   x86sim-aot [--jc DIR] update [--workers N]          rebuild only stale and missing chunks, then assemble
-//!   x86sim-aot [--jc DIR] build [--full] [--workers N] [--only NAME]
-//!   x86sim-aot [--jc DIR] measure [--workers N]         every chunk of the scope, unlimited, sizes only
-//!   x86sim-aot [--jc DIR] config [KEY VALUE]            scope (hot|loaded|all), budget_mb, follow_features, training
-//!   x86sim-aot [--jc DIR] --device D app install APP...  place an installed app and build its chunks (one transaction)
-//!   x86sim-aot [--jc DIR] --device D app prune [DATA]     drop the rows / chunks of apps that exist on no phone
-//!   x86sim-aot [--jc DIR] maintain                        boot upkeep: an image for the current placement, cleanup
-//!   x86sim-aot [--jc DIR] gc                              the cleanup alone (AOT cache 1: appcache.rs)
-//!   x86sim-aot features list|get ID|set ID on|off|preset full|lean|minimal [--device DIR]
-//!   x86sim-aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
-//!   x86sim-aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
-//!   x86sim-aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
+//!   x86sim aot [--jc DIR] update [--workers N]          rebuild only stale and missing chunks, then assemble
+//!   x86sim aot [--jc DIR] build [--full] [--workers N] [--only NAME]
+//!   x86sim aot [--jc DIR] measure [--workers N]         every chunk of the scope, unlimited, sizes only
+//!   x86sim aot [--jc DIR] config [KEY VALUE]            scope (hot|loaded|all), budget_mb, follow_features, training
+//!   x86sim aot [--jc DIR] --device D app install APP...  place an installed app and build its chunks (one transaction)
+//!   x86sim aot [--jc DIR] --device D app prune [DATA]     drop the rows / chunks of apps that exist on no phone
+//!   x86sim aot [--jc DIR] maintain                        boot upkeep: an image for the current placement, cleanup
+//!   x86sim aot [--jc DIR] gc                              the cleanup alone (AOT cache 1: appcache.rs)
+//!   x86sim aot features list|get ID|set ID on|off|preset full|lean|minimal [--device DIR]
+//!   x86sim aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
+//!   x86sim aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
+//!   x86sim aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
 use anyhow::{bail, Context, Result};
 use std::path::PathBuf;
+use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use x86sim_core::{aot, features, instance, sim};
@@ -28,13 +29,16 @@ extern "C" fn on_signal(_: libc::c_int) {
     CANCEL.store(true, Ordering::Relaxed);
 }
 
-fn main() {
-    unsafe {
-        libc::signal(libc::SIGPIPE, libc::SIG_DFL); // `| head` ends quietly
-    }
-    if let Err(e) = run() {
-        eprintln!("x86sim-aot: {e:#}");
-        std::process::exit(x86sim_core::exit::code(&e));
+pub fn main(args: Vec<String>) -> ExitCode {
+    // `| head` ends quietly
+    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    x86sim_core::log::init("aot");
+    match run(args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("x86sim-aot: {e:#}");
+            ExitCode::from(x86sim_core::exit::code(&e) as u8)
+        }
     }
 }
 
@@ -56,8 +60,7 @@ fn fmt_s(s: f64) -> String {
     }
 }
 
-fn run() -> Result<()> {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+fn run(mut args: Vec<String>) -> Result<()> {
     // a phone brings its iOS version, and with it the cache dir (27.0: the default one, others jc-<build>)
     // --device: a path, a folder (device-a64-qa) or a phone's name ("QA")
     // an existing path is made absolute: it ends up inside Darling under /Volumes/SystemRoot, where a relative
@@ -109,7 +112,7 @@ fn run() -> Result<()> {
                     "image code {} MB: {} MB of each process's code cache left for its own code{}",
                     st.image_mb,
                     st.process_room_mb,
-                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim-aot maintain, at every boot, trims it)" } else { "" }
+                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim aot maintain, at every boot, trims it)" } else { "" }
                 );
             }
             println!(
@@ -130,7 +133,7 @@ fn run() -> Result<()> {
             }
             let need = st.stale + st.missing;
             if need > 0 {
-                println!("{need} of {} chunks need rebuilding (x86sim-aot update)", st.total);
+                println!("{need} of {} chunks need rebuilding (x86sim aot update)", st.total);
             }
             for c in st.chunks.iter().filter(|c| all || c.state != "up-to-date") {
                 println!("  {:10} {:6.1} MB  {}{}", c.state, c.slot_mb, c.name, if c.reasons.is_empty() { String::new() } else { format!("  [{}]", c.reasons.join("; ")) });
@@ -182,8 +185,8 @@ fn run() -> Result<()> {
                             pr.chunks_skipped,
                             pr.blocks,
                             pr.mb_written,
-                            fmt_s(pr.elapsed_s),
-                            pr.eta_s.map(|e| format!(", ETA {}", fmt_s(e))).unwrap_or_default(),
+                            fmt_s(pr.elapsed_ms as f64 / 1000.0),
+                            pr.eta_ms.map(|e| format!(", ETA {}", fmt_s(e as f64 / 1000.0))).unwrap_or_default(),
                             if pr.current.is_empty() { String::new() } else { format!(" — {}", pr.current.join(", ")) }
                         );
                     }
@@ -248,7 +251,8 @@ fn run() -> Result<()> {
                 "list" => {
                     let l = features::list(&dev);
                     if json {
-                        println!("{}", serde_json::to_string_pretty(&l)?);
+                        let inst = instance::load(&dev);
+                        x86sim_core::json::print(&features::Features::of(&inst))?;
                     } else {
                         let prof = features::load(&dev);
                         println!("device {} (preset: {}); changes apply at the next boot", dev.display(), features::preset_of(&prof).unwrap_or("custom".into()));
@@ -289,18 +293,7 @@ fn run() -> Result<()> {
             // cheap (the library's symbol table only, no plan): the boot logs this line before the phone starts
             let (f, why, behind) = (x86sim_core::key::translator_facts(), x86sim_core::key::translator_mismatch(), x86sim_core::key::translator_behind_source());
             if json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&serde_json::json!({
-                        "path": x86sim_core::key::translator(),
-                        "codegen": f.codegen,
-                        "key_scheme": f.key_scheme,
-                        "expected_key_scheme": x86sim_core::key::KEY_SCHEME,
-                        "usable": why.is_none(),
-                        "mismatch": why,
-                        "behind": behind,
-                    }))?
-                );
+                x86sim_core::json::print(&x86sim_core::key::translator_check())?;
             } else if let Some(w) = &why {
                 println!("translator mismatch: {w}");
             } else if f.key_scheme.is_none() {
@@ -331,7 +324,7 @@ fn run() -> Result<()> {
                 "check" => {
                     let c = setup::checks();
                     if json {
-                        println!("{}", serde_json::to_string_pretty(&c)?);
+                        x86sim_core::json::print(&setup::Checks { version: setup::version(), data: aot::repo_root(), checks: c, needed: setup::needed(), ..Default::default() })?;
                     } else {
                         println!("x86Sim {} · data {}", setup::version(), aot::repo_root().display());
                         for k in &c {
@@ -370,13 +363,13 @@ fn run() -> Result<()> {
                 "status" => {
                     let all = instance::summaries(1000);
                     if json {
-                        println!("{}", serde_json::to_string_pretty(&all)?);
+                        x86sim_core::json::print(&instance::Phones { phones: all, limits: x86sim_core::limits::status_now().ok(), ..Default::default() })?;
                     } else {
                         for s in all {
                             let live = if s.state == "off" { String::new() } else { format!("  {:.0} MB  {:.0}% CPU  {} procs{}", s.memory_mb, s.cpu_pct, s.processes, if s.home { "  home" } else { "" }) };
                             // running, but SpringBoard does not answer (core liveness.rs): say so, and why
                             let (state, why) = if s.hung { ("hung".to_string(), format!("  (SpringBoard does not answer: {}; restart it)", s.hung_reason)) } else { (s.state.clone(), String::new()) };
-                            println!("{:20} {:18} {:10} {:9}{}{}{}", s.name, s.model, s.ios, state, if s.installed { "" } else { "  (iOS not installed)" }, live, why);
+                            println!("{:20} {:18} {:10} {:9}{}{}{}", s.name, s.model, s.os, state, if s.installed { "" } else { "  (iOS not installed)" }, live, why);
                         }
                     }
                 }

@@ -1,4 +1,4 @@
-//! x86sim-ctl framecheck [RING] stats | home | app [ref.json] | wait home|app <secs> [ref.json]: coarse checks of the
+//! x86sim ctl framecheck [RING] stats | home | app [ref.json] | wait home|app <secs> [ref.json]: coarse checks of the
 //! device's newest frame (core framecheck.rs); `wait` polls every 2 s until it passes (home: the input too). RING: a
 //! path ending in .ring (checked as its device's), else $SIMFB_RING_LINUX's or the device's framebuffer.bgra. Exit 0
 //! when the check passes.
@@ -20,7 +20,7 @@ pub fn main(mut a: Vec<String>) -> Result<i32> {
         }
         ["wait", kind, secs, ..] => src.wait(kind, secs.parse().with_context(|| format!("framecheck: wait: not a number of seconds: {secs}"))?, reference(a.get(3))?.as_ref()),
         [kind @ ("home" | "app"), ..] => src.check(kind, reference(a.get(1))?.as_ref()),
-        _ => return Err(x86sim_core::exit::fail(2, "usage: x86sim-ctl framecheck [RING] stats | home | app [ref.json] | wait home|app <secs> [ref.json]")),
+        _ => return Err(x86sim_core::exit::fail(2, "usage: x86sim ctl framecheck [RING] stats | home | app [ref.json] | wait home|app <secs> [ref.json]")),
     };
     println!("{info}");
     Ok(if ok { 0 } else { 1 })

@@ -56,7 +56,7 @@ pub fn Setup() -> Element {
         spawn(async move { post("aot", json!({})).await; });
     }
     let checks = v["checks"].as_array().cloned();
-    let host_ok = checks.as_ref().is_some_and(|c| c.iter().all(|c| c["level"] != "Fail"));
+    let host_ok = checks.as_ref().is_some_and(|c| c.iter().all(|c| c["level"] != "fail"));
     let devices = v["devices"].as_u64().unwrap_or(0) as usize;
     let fetch: Option<Fetch> = if ios["fetch"].is_null() { None } else { serde_json::from_value(ios["fetch"].clone()).ok() };
     let (build, version) = (ios["build"].as_str().unwrap_or("").to_string(), ios["version"].as_str().unwrap_or("").to_string());
@@ -89,7 +89,7 @@ pub fn Setup() -> Element {
                         for c in cs {
                             {
                                 let level = c["level"].as_str().unwrap_or("").to_string();
-                                let (icon, tone, word) = match level.as_str() { "Ok" => ("circle-check", "success", "Ready"), "Warn" => ("triangle-exclamation-point", "warning", "Optional"), _ => ("circle-exclamation-point", "error", "Needed") };
+                                let (icon, tone, word) = match level.as_str() { "ok" => ("circle-check", "success", "Ready"), "warn" => ("triangle-exclamation-point", "warning", "Optional"), _ => ("circle-exclamation-point", "error", "Needed") };
                                 rsx! { Row { key: "{c[\"name\"].as_str().unwrap_or(\"\")}", item: true, icon, title: c["name"].as_str().unwrap_or("").to_string(), detail: c["detail"].as_str().unwrap_or("").to_string(),
                                     trailing: rsx! { Badge { tone, tip: c["fix"].as_str().unwrap_or("").to_string(), "{word}" } } } }
                             }

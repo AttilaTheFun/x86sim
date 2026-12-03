@@ -1,4 +1,4 @@
-"""simctl's commands that were gaps (x86sim-ctl simctl appinfo / install_app_data / icloud_sync, x86sim-ctl simdevice
+"""simctl's commands that were gaps (x86sim ctl simctl appinfo / install_app_data / icloud_sync, x86sim ctl simdevice
 getenv / logverbose / upgrade / monitor / diagnose / darwinup): their output and exit statuses as Xcode 27.2's simctl gives them
 (captured on a Mac, 2026-11-29). Offline: fake devices in a temporary X86SIM_ROOT, nothing runs on a phone.
 
@@ -31,7 +31,7 @@ def fake_root():
     """a temporary X86SIM_ROOT: the repo's cli/ and runtimes/, a var/ of its own"""
     r = tempfile.mkdtemp(prefix="simctlgaps-", dir=os.path.expanduser("~/scratch") if os.path.isdir(os.path.expanduser("~/scratch")) else None)
     os.symlink(os.path.join(REPO, "cli"), os.path.join(r, "cli"))
-    # the built tools (x86sim-ctl: cli/x86sim's simctl commands)
+    # the built tools (x86sim ctl: cli/x86sim's simctl commands)
     os.symlink(os.path.join(REPO, "tools"), os.path.join(r, "tools"))
     if os.path.isdir(os.path.join(REPO, "runtimes")):
         os.symlink(os.path.realpath(os.path.join(REPO, "runtimes")), os.path.join(r, "runtimes"))

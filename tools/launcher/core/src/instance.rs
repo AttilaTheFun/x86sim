@@ -302,13 +302,31 @@ pub fn pick(key: &str) -> Option<Instance> {
     find(key).or_else(|| list().into_iter().find(|i| !i.udid.is_empty() && i.udid.eq_ignore_ascii_case(key)))
 }
 
-/// One line per phone for tools: what the hub shows on a card.
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim device list --json`, MCP phones_list / sim_status, `x86sim aot sim status --json`: every device
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Phones {
+    pub schema: crate::json::Schema<1>,
+    pub phones: Vec<Summary>,
+    /// the host limits and their use
+    pub limits: Option<crate::limits::Status>,
+}
+
+impl Phones {
+    /// Every device, its CPU sampled over a second, its SpringBoard probed
+    pub fn now() -> Phones {
+        Phones { phones: summaries(1000), limits: crate::limits::status_now().ok(), ..Default::default() }
+    }
+}
+
+/// One device for tools: what the hub shows on a card.
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Summary {
+    /// its folder (device-a64-NAME)
     pub id: String,
     pub name: String,
     pub model: String,
-    pub ios: String,
+    /// its OS version
+    pub os: String,
     pub installed: bool,
     /// "off" | "starting" | "running" | "stopping", or "unresponsive": running, but SpringBoard has not answered for
     /// a while (`hung`; sim_restart)
@@ -333,7 +351,7 @@ pub struct Summary {
     pub gpu_short: Option<String>,
     pub cpu_pct: f64,
     pub processes: usize,
-    pub uptime_s: Option<f64>,
+    pub uptime_ms: Option<u64>,
     pub path: PathBuf,
     /// its SpringBoard answers (crate::liveness): None while not known (booting, or the shell never answered)
     pub responsive: Option<bool>,
@@ -422,7 +440,7 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
             id: i.id.clone(),
             name: i.name.clone(),
             model: i.model.clone(),
-            ios: i.ios.clone(),
+            os: i.ios.clone(),
             installed: i.runtime_present,
             // processes running, SpringBoard stuck (liveness): not "running", whatever the processes say
             state: if hung { "unresponsive".into() } else { format!("{:?}", s.phase).to_lowercase() },
@@ -436,7 +454,7 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
             gpu_buffers: s.gpu.as_ref().and_then(|g| g.buffers.as_ref()).map(|b| b.summary()),
             cpu_pct: s.cpu_pct.round(),
             processes: s.procs.len(),
-            uptime_s: s.uptime_s.map(|u| u.round()),
+            uptime_ms: s.uptime_s.map(|u| (u * 1000.0) as u64),
             path: i.dir.clone(),
             responsive: l.as_ref().and_then(|l| l.responsive),
             hung,
@@ -839,7 +857,7 @@ pub fn start_wait(inst: &Instance, others: &[Status], wait_s: u64) -> Result<u32
             // A64_MTLVK_WAIT), unless this boot itself shares a running one (then the partner finds that one too)
             let wait = (a.gpu == b.gpu && a.share_mtlvk && b.share_mtlvk && a.metal != "0").then(|| inst.state_dir.clone());
             if let Err(e) = start_one(&p, others, wait.as_deref(), wait_s) {
-                eprintln!("x86sim: starting {} with {}: {e:#}", p.name, inst.name);
+                tracing::warn!(device = %inst.name, "starting {} with {}: {e:#}", p.name, inst.name);
             }
         }
     }
@@ -859,8 +877,8 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
     let s = load_settings(&inst.dir);
     let log = std::fs::File::create(boot_log(inst))?;
     let mut cmd = Command::new("setsid");
-    cmd.arg(crate::aot::bin("x86sim-ctl"))
-        .arg("boot")
+    cmd.arg(crate::aot::bin())
+        .args(["ctl", "boot"])
         .current_dir(repo_root())
         .env("A64_KEEP", "1")
         .env("X86SIM_METAL", &s.metal)
@@ -896,7 +914,9 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
             cmd.env("A64_MTLVK_WAIT", std::fs::canonicalize(w).unwrap_or_else(|_| w.to_path_buf()));
         }
     }
-    Ok(cmd.spawn().context("starting x86sim-ctl boot")?.id())
+    let pid = cmd.spawn().context("starting x86sim ctl boot")?.id();
+    tracing::debug!(device = %inst.name, pid, log = %boot_log(inst).display(), "boot started");
+    Ok(pid)
 }
 
 /// Stops a phone: its container, then every GPU helper (mtlvk) no running phone uses any more: its own, unless another
@@ -920,7 +940,7 @@ pub fn stop(inst: &Instance, st: Option<&Status>) -> Result<()> {
     // after the partner's stop: its darlingserver, while still up, counts as a user of the helper it shares
     if let Some(t) = other {
         if let Ok(Err(e)) = t.join() {
-            eprintln!("x86sim: stopping {}'s paired device: {e:#}", inst.name);
+            tracing::warn!(device = %inst.name, "stopping {}'s paired device: {e:#}", inst.name);
         }
     }
     stop_gpu_helper(&state_dir);
@@ -1078,7 +1098,7 @@ pub fn delete(inst: &Instance, st: Option<&Status>) -> Result<()> {
     // its watch / iPhone pairs go with it (as Xcode drops a deleted simulator's pairs)
     for p in crate::pairs::list().into_iter().filter(|p| !inst.udid.is_empty() && p.peer_of(&inst.udid).is_some()) {
         if let Err(e) = crate::pairs::unpair(&p.id) {
-            eprintln!("x86sim: removing {}'s pair {}: {e:#}", inst.name, p.id);
+            tracing::warn!(device = %inst.name, "removing {}'s pair {}: {e:#}", inst.name, p.id);
         }
     }
     Ok(())

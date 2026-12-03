@@ -9,15 +9,15 @@ X=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}
 PH=${1:?usage: tests/metal/vision-frame.sh <phone> [seconds]}; SECS=${2:-120}; MIN=${MIN:-20}
 OUT=${OUT:-${X86SIM_SCRATCH:-$HOME/scratch/x86sim}/vision-frame}; mkdir -p "$OUT"
 ST=$X/var/run-a64-$PH; FAILED=$X/var/metal/failed; mkdir -p "$ST" "$FAILED"
-mcp() {  # mcp TOOL JSON: one x86sim-mcp call, its text printed
-	X86SIM_ROOT=$X python3 - "$X/tools/launcher/target/release/x86sim-mcp" "$@" <<'EOF'
+mcp() {  # mcp TOOL JSON: one x86sim mcp call, its text printed
+	X86SIM_ROOT=$X python3 - "$X/tools/launcher/target/release/x86sim" "$@" <<'EOF'
 import json, subprocess, sys
-p = subprocess.Popen([sys.argv[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+p = subprocess.Popen([sys.argv[1], "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 def send(m): p.stdin.write(json.dumps(m) + "\n"); p.stdin.flush()
 def recv(i):
     while True:
         line = p.stdout.readline()
-        if not line: sys.exit("x86sim-mcp closed")
+        if not line: sys.exit("x86sim mcp closed")
         m = json.loads(line)
         if m.get("id") == i: return m
 send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "vision-frame", "version": "1"}}})
@@ -29,7 +29,7 @@ p.stdin.close(); p.wait()
 EOF
 }
 mpid=
-if [ -n "${MTLVK:-}" ]; then  # a phone whose state dir holds a live mtlvk pid uses it (x86sim-ctl boot); sim_stop ends it
+if [ -n "${MTLVK:-}" ]; then  # a phone whose state dir holds a live mtlvk pid uses it (x86sim ctl boot); sim_stop ends it
 	rm -f "$ST/mtlvk.sock"
 	(cd "$X" && MTLVK_IDLE_EXIT=0 exec setsid "$MTLVK" "$ST/mtlvk.sock" > "$OUT/mtlvk.log" 2>&1 < /dev/null) &
 	mpid=$!; echo $mpid > "$ST/mtlvk.pid"

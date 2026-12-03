@@ -47,8 +47,7 @@ pub fn run(inst: &instance::Instance, mut args: Vec<String>) -> Result<()> {
         c => bail!("translator {c}: show, set, unset or clear\n{USAGE}"),
     };
     if json {
-        println!("{}", serde_json::to_string_pretty(&serde_json::json!({"device": inst.name, "settings": v, "file": jitconf::path(&inst.dir), "boot_reads_it": jitconf::boot_reads_it(&inst.dir)}))?);
-        return Ok(());
+        return x86sim_core::json::print(&jitconf::info(inst, !matches!(cmd.as_str(), "show" | "list" | "ls")));
     }
     println!("{}: {}", inst.name, jitconf::describe(&v).replace('\n', &format!("\n{}  ", " ".repeat(inst.name.len()))));
     if cmd != "show" && cmd != "list" && cmd != "ls" {

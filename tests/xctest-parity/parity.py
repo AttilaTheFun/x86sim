@@ -726,7 +726,7 @@ def phone_running(plat):
         d = json.load(urllib.request.urlopen("http://127.0.0.1:7380/api/phones", timeout=5))
     except Exception:
         return None
-    for ph in (d if isinstance(d, list) else d.get("phones", [])):
+    for ph in d.get("phones", []):
         if ph.get("name") == linux_device(plat):
             return ph.get("state") == "running"
     return None
@@ -734,7 +734,7 @@ def phone_running(plat):
 
 def stop_phone_argv(plat):
     dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
-    return [os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), "--device", dev, "sim", "stop"]
+    return [os.path.join(ROOT, "tools/launcher/target/release/x86sim"), "aot", "--device", dev, "sim", "stop"]
 
 
 def start_phone_argv(plat):
@@ -742,9 +742,9 @@ def start_phone_argv(plat):
     dev = os.path.join(ROOT, "var", "device-a64-" + linux_device(plat))
     # (sim start of a phone already up boots it again: the launcher does not check, the boot stops the old one,
     # and wait home could answer from the old boot's state while the new one starts: a running phone is left alone)
-    return ["sh", "-c", '"$0" --device "$1" sim status 2>/dev/null | grep -q "^$3 .* running " || '
-            '"$0" --device "$1" sim start >/dev/null 2>&1; "$2" --phone "$1" wait home %d >/dev/null' % BOOT,
-            os.path.join(ROOT, "tools/launcher/target/release/x86sim-aot"), dev, os.path.join(ROOT, "cli/x86sim"),
+    return ["sh", "-c", '"$0" aot --device "$1" sim status 2>/dev/null | grep -q "^$3 .* running " || '
+            '"$0" aot --device "$1" sim start >/dev/null 2>&1; "$2" --phone "$1" wait home %d >/dev/null' % BOOT,
+            os.path.join(ROOT, "tools/launcher/target/release/x86sim"), dev, os.path.join(ROOT, "cli/x86sim"),
             linux_device(plat)]
 
 
@@ -823,7 +823,7 @@ def run_linux(args, plat, scens):
             except OSError:
                 pass
         if bundles:
-            # Apple's xcresulttool, from the user's Xcode.xip, in the phone (x86sim-ctl xcrt): no Mac
+            # Apple's xcresulttool, from the user's Xcode.xip, in the phone (x86sim ctl xcrt): no Mac
             t1 = time.time()
             import collect
             start_phone(plat)   # (a scenario that builds leaves it off when the build failed)
@@ -841,11 +841,11 @@ def run_linux(args, plat, scens):
     return base
 
 
-CTL = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ctl")
+X86SIM = os.path.join(ROOT, "tools/launcher/target/release/x86sim")
 
 
 class Xcrt:
-    """Apple's xcresulttool in a device (x86sim-ctl xcrt _batch): many(argument lists) -> [(rc, stdout, stderr)]"""
+    """Apple's xcresulttool in a device (x86sim ctl xcrt _batch): many(argument lists) -> [(rc, stdout, stderr)]"""
 
     def __init__(self, phone, jobs=6):
         self.env = dict(os.environ, X86SIM_XCRT_PHONE=phone, XCRT_JOBS=str(jobs), X86SIM_ROOT=ROOT)
@@ -853,7 +853,7 @@ class Xcrt:
     def many(self, cmds):
         if not cmds:
             return []
-        r = subprocess.run([CTL, "xcrt", "_batch"], input=json.dumps(cmds), capture_output=True, text=True, env=self.env,
+        r = subprocess.run([X86SIM, "ctl", "xcrt", "_batch"], input=json.dumps(cmds), capture_output=True, text=True, env=self.env,
                            timeout=max(300, 3 * len(cmds)) + 120)
         try:
             return [tuple(x) for x in json.loads(r.stdout)]
@@ -873,7 +873,7 @@ def rewrite_bundles(scens, env):
         argv = s["argv"]
         dd = argv[argv.index("-derivedDataPath") + 1].replace("{W}", w) if "-derivedDataPath" in argv else None
         prod = os.path.join(dd, "Build", "Products") if dd else None
-        r = subprocess.run([CTL, "xcresult", rj, os.path.join(w, "R.xcresult")]
+        r = subprocess.run([X86SIM, "ctl", "xcresult", rj, os.path.join(w, "R.xcresult")]
                            + (["--products", prod] if prod and os.path.isdir(prod) else []),
                            capture_output=True, text=True, env=env)
         if r.returncode:

@@ -1,7 +1,7 @@
 //! Xcode's 3D device models, as its DeviceHub draws them: V68.usdz is the iPhone Duo (iPhone19,4). They are Apple's:
 //! never committed or shipped with x86Sim. `extract` copies them out of the user's
 //! own Xcode.xip (`x86sim account download-xcode`, `x86sim dev setup sdk --xip` do it) into `dir()`, and the launcher's
-//! 3D phone (gui duo3d) and the web page's (share/web/duo3d.js, served by `x86sim-serve`) draw them when they are
+//! 3D phone (gui duo3d) and the web page's (share/web/duo3d.js, served by `x86sim serve`) draw them when they are
 //! there; without them both show the phone flat.
 //!
 //! The model is read with a pure Rust USD reader (openusd) and turned into one skinned mesh in the 3D phone's space

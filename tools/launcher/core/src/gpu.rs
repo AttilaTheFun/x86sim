@@ -16,7 +16,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// A Vulkan device, as `mtlvk --list-gpus` lists it
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default, schemars::JsonSchema)]
 pub struct Gpu {
     /// in the loader's order (changes between boots; never stored)
     pub index: usize,
@@ -43,6 +43,47 @@ impl Gpu {
         }
         format!("{} · {}", short_name(&self.name), self.kind)
     }
+}
+
+/// `x86sim gpu --json`, MCP sim_gpu: the host's GPUs and the device's GPU
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct GpuInfo {
+    pub schema: crate::json::Schema<1>,
+    /// the device (none: `gpu list` without one)
+    pub phone: Option<String>,
+    /// its GPU setting: auto, cpu or a GPU's id
+    pub gpu: Option<String>,
+    /// that setting in words
+    pub gpu_label: Option<String>,
+    /// the GPU it renders on now (running)
+    pub renders_on: Option<String>,
+    pub running: bool,
+    /// this call changed the setting
+    pub changed: bool,
+    /// changed while running: it applies at the next start
+    pub needs_restart: bool,
+    /// the host's Vulkan devices
+    pub gpus: Vec<Gpu>,
+}
+
+/// The GPUs and `phone`'s GPU (`changed`: the caller has just set it)
+pub fn info(phone: Option<&crate::instance::Instance>, changed: bool) -> Result<GpuInfo> {
+    let gpus = list()?;
+    let Some(i) = phone else { return Ok(GpuInfo { gpus, ..Default::default() }) };
+    let setting = crate::instance::load_settings(&i.dir).gpu;
+    let sum = crate::instance::summaries_unprobed(0).into_iter().find(|s| s.id == i.id);
+    let running = sum.as_ref().is_some_and(|s| s.state != "off");
+    Ok(GpuInfo {
+        phone: Some(i.name.clone()),
+        gpu_label: Some(setting_label(&setting, &gpus)),
+        gpu: Some(setting),
+        renders_on: sum.and_then(|s| s.gpu_name),
+        running,
+        changed,
+        needs_restart: changed && running,
+        gpus,
+        ..Default::default()
+    })
 }
 
 /// "AMD Ryzen 7 9800X3D 8-Core Processor (RADV RAPHAEL_MENDOCINO)" -> "AMD Radeon (RADV RAPHAEL_MENDOCINO)",

@@ -9,29 +9,16 @@ description = "x86Sim launcher core: chunked AOT image (static discovery, increm
 name = "x86sim_core"
 path = "src/lib.rs"
 
-[[bin]]
-name = "x86sim-aot"
-path = "src/bin/aot.rs"
-
-[[bin]]
-name = "x86sim-mcp"
-path = "src/bin/mcp.rs"
-
-[[bin]]
-name = "x86sim-serve"
-path = "src/bin/serve.rs"
-
+# one program: the tools that were programs of their own are its subcommands (x86sim ctl|aot|mcp|serve)
 [[bin]]
 name = "x86sim"
 path = "src/bin/x86sim.rs"
 
-[[bin]]
-name = "x86sim-ctl"
-path = "src/bin/ctl.rs"
-
 [dependencies]
 # the hub's JSON API types, shared with the page (web/)
-x86sim-hubapi = { path = "../web/hubapi" }
+x86sim-hubapi = { path = "../web/hubapi", features = ["schema"] }
+# the documented JSON outputs' JSON Schema (json.rs, docs/schema/), from the types
+schemars = { version = "1", default-features = false, features = ["derive", "std", "indexmap2"] }
 anyhow = "1"
 memmap2 = "0.9"
 serde = { version = "1", features = ["derive"] }
@@ -72,7 +59,7 @@ toml = { version = "1", default-features = false, features = ["std", "parse", "s
 plist = { version = "1", default-features = false, features = ["serde"] }
 # Xcode.xip and its packages (xip.rs): the xar table of contents (the XML reader plist already uses)
 quick-xml = { version = "0.42", features = ["serialize", "overlapped-lists"] }
-# x86sim-ctl's command lines (no colour, no suggestions: small)
+# the command lines of x86sim's tools (no colour, no suggestions: small)
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
 # device repath (repath.rs): byte search in the device's files, and its sqlite stores rewritten (SQLite built in, as
 # the binaries link nothing beyond libc / libstdc++)
@@ -88,3 +75,7 @@ blake2 = "0.10"
 regex-lite = "0.1"
 indexmap = { version = "2", features = ["serde"] }
 shlex = "1"
+# one logging layer for every binary (log.rs): tracing's macros and spans; the subscriber's registry only (its own
+# lines and JSON are log.rs's: no fmt, ansi, regex filter or json features)
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }

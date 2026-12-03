@@ -214,6 +214,9 @@ Apps (as xcrun simctl install/uninstall/launch)
   capture [PHONE] ring start [--secs 12] [--fps 8] | ring stop | ring status | ring dump OUT.mp4
                        the frame keeper: the device's last seconds of screen in memory, for the video
   capture index DIR    index.html and summary.md over a folder of captures
+  record [PHONE] start OUT.mp4 [--max S] | stop | status
+                       record the screen in the background until stop (at most --max s, 300); JSON answers (MCP
+                       sim_record_video)
   compare [PHONE] BASELINE.png [--image SHOT.png] [--tolerance N] [--threshold 0.1%|PIXELS] [--mask X,Y,W,H]...
           [--mask-element TARGET]... [--diff DIFF.png] [--record-missing] [--json]
                        the screen (or a PNG) against a baseline: per-pixel tolerance, a changed-pixel threshold, masks
@@ -277,7 +280,7 @@ Apple Account (`x86sim account help`; the hub's Settings › Apple Account)
                        Xcode.xip from developer.apple.com (resumable, Apple's signature checked), then the dev SDK
                        and the device types from it
 
-Limits (docs/LIMITS.md; every boot checks them: the hub, MCP, pool, x86sim test, x86sim-ctl boot)
+Limits (docs/LIMITS.md; every boot checks them: the hub, MCP, pool, x86sim test, x86sim ctl boot)
   limits [--json]      host-wide limits and their use: devices running / X86SIM_MAX_DEVICES, free memory /
                        X86SIM_MIN_FREE_MEM, load / X86SIM_MAX_LOAD, all devices' memory / X86SIM_TOTAL_MEM_MAX
   limits set KEY=VALUE...
@@ -295,6 +298,12 @@ Pool (devices kept booted for agents / CI; `x86sim pool help`)
                        a booted free device's name; the lease ends at the TTL or when the holder process exits
   pool release PHONE [--reset MODE] | renew PHONE | status | down [--delete] | ksm [on|off]
                        (--pool NAME for another pool; default "pool")
+
+Tools
+  mcp                  the MCP server for AI agents (stdio): claude mcp add x86sim -- /path/to/x86sim mcp
+  aot [--jc DIR] [--device D] status|update|build|config|features|sim|check|setup ...
+                       the pre-translated (AOT) image, feature toggles, sim control
+  ctl TOOL [ARGS]      the device-driving tools the boot and scripts run (`x86sim ctl help`)
 
 Build
   build [target]       make [target] in the repo root (mtlvk, darling, ...; see `make help`)

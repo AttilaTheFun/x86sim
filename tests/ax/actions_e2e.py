@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of the agent tools' actions (round 2) through x86sim-mcp on a running phone, with the
+"""x86Sim: end-to-end checks of the agent tools' actions (round 2) through x86sim mcp on a running phone, with the
 test app tests/apps/x86forms (tests/apps/build.sh x86forms):
 
   focus    type target= waits for the tapped field: two fields typed back to back with no pause between, each gets
@@ -281,7 +281,7 @@ class Run:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-actions"))
     ap.add_argument("--app", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps/x86forms.app"))

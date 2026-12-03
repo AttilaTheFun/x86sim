@@ -1,4 +1,4 @@
-//! x86sim-ctl fbring: simfb's frame ring ($SIMFB_RING_LINUX, core ring.rs), for people and for the measuring tools in
+//! x86sim ctl fbring: simfb's frame ring ($SIMFB_RING_LINUX, core ring.rs), for people and for the measuring tools in
 //! tests/ (perf.py, simrecord.py, kblat.py). SIGINT / SIGTERM, or the parent's end, stop a follow or a capture.
 use super::{catch, stopped};
 use anyhow::{Context, Result};
@@ -39,7 +39,7 @@ fn crop(s: &str) -> Result<[usize; 4], String> {
 pub fn main(a: Vec<String>) -> Result<i32> {
     let path = ring::default_path();
     let mut r = ring::Ring::new(&path);
-    let cmd = super::parse::<Args>("x86sim-ctl fbring", a).cmd;
+    let cmd = super::parse::<Args>("x86sim ctl fbring", a).cmd;
     if cmd.as_ref().is_some_and(|c| !matches!(c, Cmd::Size)) {
         // SAFETY: plain libc call: a test tool that exits without stopping us ends us too
         unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) };

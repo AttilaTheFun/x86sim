@@ -1,4 +1,4 @@
-//! x86sim-mcp: the Accessibility Inspector's tools (ax_inspect, ax_audit, ax_action; x86sim_core::axinspect /
+//! x86sim mcp: the Accessibility Inspector's tools (ax_inspect, ax_audit, ax_action; x86sim_core::axinspect /
 //! axaudit). Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks
 //! `call()` first.
 use serde_json::{json, Value};
@@ -42,7 +42,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 };
                 let json = a["json"].as_bool().unwrap_or(false);
                 Ok(match el {
-                    Some(e) => (axinspect::describe(&e), json.then(|| axinspect::element_json(&e))),
+                    Some(e) => (axinspect::describe(&e), json.then(|| serde_json::to_value(axinspect::inspected(&e)).unwrap_or_default())),
                     None => {
                         let mut t = snap.text();
                         if !snap.hidden.is_empty() {

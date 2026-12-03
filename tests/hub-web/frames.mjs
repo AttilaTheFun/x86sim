@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The device frames in a real browser (headless Chrome over the DevTools protocol), against a private x86sim-serve
+// The device frames in a real browser (headless Chrome over the DevTools protocol), against a private x86sim serve
 // with a stopped fake device of every type (fakedevices.mjs) and an iPhone with its watch beside it. For each device
 // page, each screen on it (the device's and a paired watch's or iPhone's), three window sizes and both themes:
 //   - the bezel is a ring of even width round the screen (box-shadow spreads, no offset), one ring inside the other;
@@ -11,7 +11,7 @@
 //   node tests/hub-web/frames.mjs [--shots DIR]
 //   node tests/hub-web/frames.mjs --hub http://127.0.0.1:PORT --devices ID,ID   the same checks on a hub's own (running)
 //     devices, their live screens (it sets that hub's Settings › Appearance; use a hub of your own)
-// X86SIM_SERVE, X86SIM_BROWSER, X86SIM_TEST_TMP as tests/hub-web/run.mjs.
+// X86SIM_BIN, X86SIM_BROWSER, X86SIM_TEST_TMP as tests/hub-web/run.mjs.
 import { spawn } from "node:child_process";
 import { mkdtempSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -24,8 +24,8 @@ const arg = (k) => (process.argv.includes(k) ? process.argv[process.argv.indexOf
 const shots = arg("--shots");
 const liveHub = arg("--hub");
 const liveDevices = (arg("--devices") || "").split(",").filter(Boolean);
-const serve = [process.env.X86SIM_SERVE, join(X, "tools/launcher/target/release/x86sim-serve"), process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "release/x86sim-serve")].find((p) => p && existsSync(p));
-if (!serve) { console.error("frames: x86sim-serve is not built (cd tools/launcher && cargo build --release)"); process.exit(2); }
+const x86sim = [process.env.X86SIM_BIN, join(X, "tools/launcher/target/release/x86sim"), process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "release/x86sim")].find((p) => p && existsSync(p));
+if (!x86sim) { console.error("frames: x86sim is not built (cd tools/launcher && cargo build --release)"); process.exit(2); }
 const browser = [process.env.X86SIM_BROWSER, "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome-stable", "/usr/bin/google-chrome"].find((p) => p && existsSync(p));
 if (!browser) { console.error("frames: no Chrome / Chromium (X86SIM_BROWSER)"); process.exit(2); }
 
@@ -43,10 +43,10 @@ process.on("exit", () => { cleanup(); try { rmSync(T, { recursive: true, force: 
 const deadline = setTimeout(() => { console.error("frames: timed out"); cleanup(); process.exit(3); }, 300000);
 
 const env = { ...process.env, XDG_RUNTIME_DIR: join(T, "rt"), XDG_CONFIG_HOME: join(T, "cfg"), XDG_STATE_HOME: join(T, "state"), X86SIM_ROOT: join(T, "root"), X86SIM_SCRATCH: join(T, "scratch"), X86SIM_NO_AUTO_AOT: "1" };
-if (!liveHub) procs.push(spawn(serve, ["run", "--listen", `127.0.0.1:${port}`], { env, stdio: ["ignore", "ignore", "ignore"] }));
+if (!liveHub) procs.push(spawn(x86sim, ["serve", "run", "--listen", `127.0.0.1:${port}`], { env, stdio: ["ignore", "ignore", "ignore"] }));
 const base = liveHub || `http://127.0.0.1:${port}`;
 for (let i = 0; i < 100; i++) { try { if ((await fetch(base + "/api/me", { headers: { "X-X86sim": "1" } })).ok) break; } catch {} await sleep(100); }
-const phones = await (await fetch(base + "/api/phones", { headers: { "X-X86sim": "1" } })).json();
+const { phones } = await (await fetch(base + "/api/phones", { headers: { "X-X86sim": "1" } })).json();
 
 const chrome = spawn(browser, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${join(T, "chrome")}`, "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
 procs.push(chrome);

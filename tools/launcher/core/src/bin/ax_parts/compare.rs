@@ -63,7 +63,7 @@ pub fn run(pick: impl Fn() -> Result<instance::Instance>, args: Vec<String>) -> 
     match r {
         Ok(r) => {
             if json {
-                println!("{}", serde_json::to_string_pretty(&r)?);
+                x86sim_core::json::print(&r)?;
             } else {
                 println!("{}", r.text());
             }

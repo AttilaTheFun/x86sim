@@ -1,4 +1,4 @@
-//! x86sim-ctl simctl: simctl's developer commands for the configured device (core simctl.rs)
+//! x86sim ctl simctl: simctl's developer commands for the configured device (core simctl.rs)
 use super::{catch, stopped};
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
@@ -194,7 +194,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
         }
         Cmd::Terminate { bundle } => sc::terminate(&dev, &bundle)?,
         Cmd::GetAppContainer { bundle, kind } => sc::container(&dev, &bundle, &kind)?.iter().for_each(|l| out(l)),
-        Cmd::Listapps { json: true } => out(&serde_json::to_string_pretty(&sc::listapps(&dev)?)?),
+        Cmd::Listapps { json: true } => out(&serde_json::to_string_pretty(&sc::Apps { phone: x86sim_core::instance::load(&dev.dir).name, apps: sc::listapps(&dev)?, ..Default::default() })?),
         Cmd::Listapps { json: false } => out_bytes(sc::listapps_text(&sc::listapps(&dev)?).as_bytes()),
         Cmd::Push { args } => {
             let (bid, src) = if args.len() == 2 { (Some(args[0].as_str()), &args[1]) } else { (None, &args[0]) };

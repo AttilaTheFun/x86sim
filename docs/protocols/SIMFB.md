@@ -2,7 +2,7 @@
 
 `host/simfb/simfb.c` builds `SimFramebuffer.framework`, a stand-in for CoreSimulator's framework of the same name.
 backboardd (CoreAnimation's render server) loads it from `SIMULATOR_FRAMEBUFFER_FRAMEWORK` (set by
-`x86sim-ctl mksimdevice` (core mksimdevice.rs)). The API it implements is declared in `host/simfb/SimFramebuffer.h` (reconstructed from
+`x86sim ctl mksimdevice` (core mksimdevice.rs)). The API it implements is declared in `host/simfb/SimFramebuffer.h` (reconstructed from
 the runtime's QuartzCore/backboardd callers). The main display must be named `LCD`: QuartzCore treats any other
 name as no main display.
 
@@ -34,7 +34,7 @@ One ring per display, written in the user's runtime directory: `sim.env`'s `SIMF
 The boot links it from `/dev/shm/<same name>`, and `$SIMFB_RING_LINUX` (default
 `/dev/shm/x86sim-a64-simfb.ring`, the default device's) names the ring for the command-line readers. The reader is
 `tools/launcher/core/src/ring.rs`: the hub and the launcher (which read a booted device's ring path from its
-`sim.env`), and `x86sim-ctl` `fb2png` (`x86sim screenshot`), `framecheck` (`x86sim wait`), `fpsmeter` (`x86sim fps`)
+`sim.env`), and `x86sim ctl` `fb2png` (`x86sim screenshot`), `framecheck` (`x86sim wait`), `fpsmeter` (`x86sim fps`)
 and `fbring` (the ring's state; `size`, `follow` and `capture` for the measuring tools in tests/: `tests/perf.py`,
 `tests/arm64/gate/simrecord.py`, `kblat.py`).
 

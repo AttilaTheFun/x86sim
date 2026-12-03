@@ -17,7 +17,7 @@ use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Item {
     pub path: PathBuf,
     pub bytes: u64,
@@ -25,7 +25,7 @@ pub struct Item {
     pub what: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Device {
     pub id: String,
     pub name: String,
@@ -33,8 +33,12 @@ pub struct Device {
     pub state: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim runtime delete --json` (with --dry-run, or without --yes), MCP runtime_delete without confirm: what deleting
+/// an installed version frees (nothing is deleted)
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Plan {
+    pub schema: crate::json::Schema<1>,
+    /// its folder in runtimes/
     pub dir: String,
     pub label: String,
     pub build: String,
@@ -52,6 +56,20 @@ pub struct Plan {
     pub aot_running: Option<u32>,
     /// what is kept although it looks related, and why
     pub kept: Vec<String>,
+    /// why it can't be deleted now (none: it can)
+    pub blocker: Option<String>,
+}
+
+/// `x86sim runtime delete --yes --json`, MCP runtime_delete confirm=true: what was deleted
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Deleted {
+    pub schema: crate::json::Schema<1>,
+    /// the folder in runtimes/
+    pub dir: String,
+    pub label: String,
+    /// its pre-translated code went too
+    pub all: bool,
+    pub freed_bytes: u64,
 }
 
 impl Plan {
@@ -68,7 +86,7 @@ impl Plan {
             return Some("it is downloading: stop the download first".into());
         }
         if let Some(p) = self.aot_running {
-            return Some(format!("its code is being pre-translated (x86sim-aot pid {p}): stop that first"));
+            return Some(format!("its code is being pre-translated (x86sim aot pid {p}): stop that first"));
         }
         None
     }
@@ -225,7 +243,7 @@ pub fn plan(r: &Runtime) -> Plan {
         .and_then(|b| serde_json::from_slice::<crate::aot::Progress>(&b).ok())
         .filter(|p| matches!(p.state.as_str(), "planning" | "building" | "assembling") && p.pid != 0 && Path::new(&format!("/proc/{}", p.pid)).exists())
         .map(|p| p.pid);
-    Plan {
+    let mut p = Plan {
         dir: r.dir.clone(),
         label: if gone { format!("build {} (already deleted; its leftover data)", r.build) } else { r.label() },
         build: r.build.clone(),
@@ -237,7 +255,10 @@ pub fn plan(r: &Runtime) -> Plan {
         downloading: crate::host::fetches().iter().any(|f| f.build == r.build),
         aot_running,
         kept,
-    }
+        ..Default::default()
+    };
+    p.blocker = p.blocker();
+    p
 }
 
 /// Only runtimes/<dir> and paths under the scratch dir (or /tmp/x86sim-a64-img) are ever removed
@@ -335,7 +356,7 @@ mod tests {
         let inside = d.join("a");
         std::fs::write(&inside, b"x").unwrap();
         let item = |p: &Path| Item { path: p.to_path_buf(), bytes: 1, what: String::new() };
-        let mut p = Plan { dir: "x".into(), label: "x".into(), build: "x".into(), runtime: vec![], runtime_bytes: 0, caches: vec![item(&inside), item(Path::new("/etc/hostname"))], caches_bytes: 2, devices: vec![], downloading: false, aot_running: None, kept: vec![] };
+        let mut p = Plan { dir: "x".into(), label: "x".into(), build: "x".into(), caches: vec![item(&inside), item(Path::new("/etc/hostname"))], caches_bytes: 2, ..Default::default() };
         assert!(delete(&p, true).is_err());
         assert!(inside.exists(), "the item inside stayed: the check came before any removal");
         // a running phone blocks it (aot.rs re-plans after its y/N prompt so a phone started meanwhile is seen)

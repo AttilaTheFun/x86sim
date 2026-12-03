@@ -5,7 +5,7 @@
 use super::bundle::{o, vb, vd, vi, vs, vso, vt, vto, Val};
 use super::model::*;
 use super::short_class;
-use super::writer::{issue_url, py, read_text, skip_locations, text_location, uid, Writer, RUN_NAME};
+use super::writer::{issue_url, py, read_text, skip_locations, text_doc, text_location, uid, Writer, RUN_NAME};
 use anyhow::Result;
 use regex_lite::Regex;
 use std::path::Path;
@@ -49,6 +49,19 @@ pub fn lines_keep(text: &str) -> Vec<&str> {
 
 fn bare(l: &str) -> &str {
     l.strip_suffix('\n').unwrap_or(l)
+}
+
+fn message(kind: &str, title: &str, location: Option<Val>) -> Val {
+    o! { "ActivityLogMessage", r#type = vs(kind), title = vs(title), shortTitle = vs(title), location = location, annotations = [] }
+}
+
+/// A launch's details: its arguments, then its environment
+fn launch_details(env: &[String], args: &[String]) -> String {
+    let mut details = if env.is_empty() { String::new() } else { format!("Environment variables:\n{}", env.join("\n")) };
+    if !args.is_empty() {
+        details = format!("Launch arguments:\n{}\n{details}", args.iter().map(|a| format!("{a}\n")).collect::<String>());
+    }
+    details
 }
 
 /// A target's runs as Xcode shows them: one, or each repetition run in a new process as a target of its own
@@ -540,7 +553,7 @@ impl Writer<'_> {
         let subs = views.iter().map(|v| self.worker_section(v, start)).collect::<Result<Vec<_>>>()?;
         Ok(o! {
             "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.unit.cocoaUnitTest"), title = vs(format!("Test target {}", t.name)), startTime = vt(start), duration = vd(t.duration),
-            result = vs("succeeded"), subsections = subs, messages = Vec::<Val>::new(), attachments = Vec::<Val>::new(), wasSkipped = vb(false)
+            result = vs("succeeded"), subsections = subs, messages = [], attachments = [], wasSkipped = vb(false)
         })
     }
 
@@ -579,7 +592,7 @@ impl Writer<'_> {
             let line = format!("{} ({})", sf.name, sf.message);
             out = line.clone();
             passed = "0 tests total, 0 passed".into();
-            msgs.push(o! { "ActivityLogMessage", r#type = vs("error"), title = vs(&line), shortTitle = vs(&line), annotations = Vec::<Val>::new() });
+            msgs.push(message("error", &line, None));
         }
         if tg.session_log.is_some() {
             // Xcode: where it writes the session log (in the bundle's staging area; action 2 after a separate build)
@@ -590,9 +603,8 @@ impl Writer<'_> {
                 0,
                 o! {
                     "ActivityLogCommandInvocationSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection"), title = vs("Writing diagnostic log for test runner launch."), startTime = vt(start),
-                    duration = vd(0.0), result = vs("succeeded"), subsections = Vec::<Val>::new(), attachments = Vec::<Val>::new(), commandDetails = vs(&sess), emittedOutput = vs(""),
-                    exitCode = vi(0),
-                    messages = vec![o! { "ActivityLogMessage", r#type = vs("notice"), title = vs(&sess), shortTitle = vs(&sess), location = o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(format!("file://{}", super::quote(&sess, "/"))) }, annotations = Vec::<Val>::new() }]
+                    duration = vd(0.0), result = vs("succeeded"), subsections = [], attachments = [], commandDetails = vs(&sess), emittedOutput = vs(""),
+                    exitCode = vi(0), messages = vec![message("notice", &sess, Some(text_doc(format!("file://{}", super::quote(&sess, "/")))))]
                 },
             );
         }
@@ -603,8 +615,7 @@ impl Writer<'_> {
         Ok(o! {
             "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Worker"),
             title = vs(format!("{} ({})", tg.process.clone().unwrap_or(tg.name.clone()), tg.pid.unwrap_or(0))), startTime = vt(start), duration = vd(tg.duration), result = vs("succeeded"),
-            subsections = subs, messages = msgs, attachments = Vec::<Val>::new(), emittedOutput = emitted, testsPassedString = vs(passed), wasSkipped = vb(false), runnablePath = vso(runnable),
-            runnableUTI = uti
+            subsections = subs, messages = msgs, attachments = [], emittedOutput = emitted, testsPassedString = vs(passed), wasSkipped = vb(false), runnablePath = vso(runnable), runnableUTI = uti
         })
     }
 
@@ -618,12 +629,12 @@ impl Writer<'_> {
                     Some(f) => {
                         let u = issue_url(f, m.line);
                         first = first.take().or(Some(u.clone()));
-                        Some(o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(u) })
+                        Some(text_doc(u))
                     }
-                    None if m.bare_location => Some(o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs("") }),
+                    None if m.bare_location => Some(text_doc(String::new())),
                     None => None,
                 };
-                o! { "ActivityLogMessage", r#type = vs(&m.kind), title = vs(&m.title), shortTitle = vs(&m.title), location = loc, annotations = Vec::<Val>::new() }
+                message(&m.kind, &m.title, loc)
             })
             .collect();
         // Xcode 27.2: a test case's section has a location once an earlier run of the same test failed somewhere
@@ -635,7 +646,7 @@ impl Writer<'_> {
         let kids: Vec<Val> = n.children.iter().map(|c| self.log_node(c)).collect();
         let mut v = o! {
             "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection"), title = vs(&n.title), startTime = vt(n.start), duration = vd(n.duration), result = vs("succeeded"),
-            subsections = kids, messages = msgs, attachments = Vec::<Val>::new(), emittedOutput = vs(&n.output), summary = vs(&n.summary), suiteName = vso(n.suite.clone()), wasSkipped = vb(n.skipped)
+            subsections = kids, messages = msgs, attachments = [], emittedOutput = vs(&n.output), summary = vs(&n.summary), suiteName = vso(n.suite.clone()), wasSkipped = vb(n.skipped)
         };
         let o = v.obj_mut();
         if n.suite_kind {
@@ -645,7 +656,7 @@ impl Writer<'_> {
                 o.set("testName", vs(tn));
             }
             if let Some(k) = known {
-                o.set("location", o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(k) });
+                o.set("location", text_doc(k));
             }
         }
         v
@@ -686,12 +697,20 @@ impl Writer<'_> {
             if di.code.is_empty() { format!("Model: {}", di.model) } else { format!("Model: {} ({})", di.model, di.code) },
             format!("Target Architecture: {}", di.arch),
         ];
-        let notes = |ls: &[String]| -> Vec<Val> { ls.iter().map(|x| o! { "ActivityLogMessage", r#type = vs("notice"), title = vs(x), shortTitle = vs(x), annotations = Vec::<Val>::new() }).collect() };
+        let notes = |ls: &[String]| -> Vec<Val> { ls.iter().map(|x| message("notice", x, None)).collect() };
         let section = |title: String, start: f64, dur: f64, details: String, msgs: Vec<Val>| {
             o! {
                 "ActivityLogCommandInvocationSection", domainType = vs("com.apple.dt.IDE.LogSection"), title = vs(title), startTime = vt(start), duration = vd(dur), result = vs("succeeded"),
-                subsections = Vec::<Val>::new(), attachments = Vec::<Val>::new(), commandDetails = vs(details), emittedOutput = vs(""), exitCode = vi(0), messages = msgs
+                subsections = [], attachments = [], commandDetails = vs(details), emittedOutput = vs(""), exitCode = vi(0), messages = msgs
             }
+        };
+        let installing = |at: f64, dur: f64| section("Installing built products".into(), at, dur, String::new(), notes(&[format!("Installing on {}", di.name), "Successfully installed".into()]));
+        // "Launching <bid>", from, launched, its pid, the console policy
+        let launching = |bid: &str, path: &str, name: &str, pid: Option<i64>| {
+            let mut m = vec![format!("Launching {bid}"), format!("Launching from {path}"), format!("Successfully launched {name}")];
+            m.extend(pid.map(|p| format!("Process with pid {p} launched")));
+            m.push(CONSOLE_POLICY.into());
+            notes(&m)
         };
         let mut subs = vec![];
         for tg in targets {
@@ -700,25 +719,19 @@ impl Writer<'_> {
                 let start = ln.time;
                 // Xcode installs before every launch (a logic test's: nothing)
                 let ins = ln.install.clone().filter(|v| v.len() == 2).unwrap_or(vec![start, start]);
-                let mut kids =
-                    vec![section("Installing built products".into(), ins[0], ins[1] - ins[0], String::new(), notes(&[format!("Installing on {}", di.name), "Successfully installed".into()]))];
                 let env: Vec<String> = ln.env.iter().filter(|(k, _)| !k.starts_with("X86SIM_")).map(|(k, v)| format!("{k}={v}")).collect();
-                let mut details = format!("Environment variables:\n{}", env.join("\n"));
                 let mut args = ln.args.clone();
                 if args.ends_with(&["-DisableDiagnosticScreenshots".to_string(), "YES".to_string()]) {
                     args.truncate(args.len() - 2); // (x86sim test's own, not Xcode's)
                 }
-                if !args.is_empty() {
-                    details = format!("Launch arguments:\n{}\n{details}", args.iter().map(|a| format!("{a}\n")).collect::<String>());
-                }
-                let mut m = vec![format!("Launching {}", ln.bid.clone().unwrap_or(tg.name.clone())), format!("Launching from {}", ln.path), format!("Successfully launched {}", tg.name)];
-                m.extend(ln.pid.map(|p| format!("Process with pid {p} launched")));
-                m.push(CONSOLE_POLICY.into());
-                kids.push(section(format!("Launching {}", tg.name), start, ln.duration, details, notes(&m)));
+                // (always an environment: x86sim test's launches have one)
+                let details = launch_details(&[env.join("\n")], &args);
+                let msgs = launching(ln.bid.as_deref().unwrap_or(&tg.name), &ln.path, &tg.name, ln.pid);
+                let kids = vec![installing(ins[0], ins[1] - ins[0]), section(format!("Launching {}", tg.name), start, ln.duration, details, msgs)];
                 let first = start.min(ins[0]);
                 subs.push(o! {
                     "ActivityLogSection", domainType = vs("com.apple.dt.IDE.LogSection"), title = vs(format!("Launch {}", tg.name)), startTime = vt(first), duration = vd(start + ln.duration - first),
-                    result = vs("succeeded"), subsections = kids, messages = notes(&dev), attachments = Vec::<Val>::new()
+                    result = vs("succeeded"), subsections = kids, messages = notes(&dev), attachments = []
                 });
                 // each launch of the app under test (XCUIApplication: the tests' "Launch <bundle id>" activities), once
                 let Some(tgt) = ln.target.as_ref().filter(|_| k + 1 == lns.len()) else { continue };
@@ -736,17 +749,12 @@ impl Writer<'_> {
                         env.extend(r.shown_env.clone().unwrap_or_default());
                         largs = r.args.clone();
                     }
-                    let mut details = if env.is_empty() { String::new() } else { format!("Environment variables:\n{}", env.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("\n")) };
-                    if !largs.is_empty() {
-                        details = format!("Launch arguments:\n{}\n{details}", largs.iter().map(|a| format!("{a}\n")).collect::<String>());
-                    }
-                    let mut m = vec![format!("Launching {}", tgt.bid), format!("Launching from {}", tgt.path), format!("Successfully launched {app}")];
-                    m.extend(pid.map(|p| format!("Process with pid {p} launched")));
-                    m.push(CONSOLE_POLICY.into());
+                    let env: Vec<String> = env.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                    let details = launch_details(&env, &largs);
+                    let kids = vec![installing(x.0, 0.0), section(format!("Launching {app}"), x.0, x.1 - x.0, details, launching(&tgt.bid, &tgt.path, &app, pid))];
                     subs.push(o! {
                         "ActivityLogSection", domainType = vs("com.apple.dt.IDE.LogSection"), title = vs(format!("Launch {app}")), startTime = vt(x.0), duration = vd(x.1 - x.0),
-                        result = vs("succeeded"), messages = notes(&dev), attachments = Vec::<Val>::new(),
-                        subsections = vec![section("Installing built products".into(), x.0, 0.0, String::new(), notes(&[format!("Installing on {}", di.name), "Successfully installed".into()])), section(format!("Launching {app}"), x.0, x.1 - x.0, details, notes(&m))]
+                        result = vs("succeeded"), messages = notes(&dev), attachments = [], subsections = kids
                     });
                 }
             }
@@ -759,7 +767,7 @@ impl Writer<'_> {
         let t1 = with.iter().map(|l| l.time + l.duration).fold(f64::NEG_INFINITY, f64::max);
         Some(o! {
             "ActivityLogSection", domainType = vs("Xcode.IDEActivityLogDomainType.LaunchLog"), title = vs("Launch actions"), startTime = vt(t0), duration = vd(t1 - t0), result = vs("succeeded"),
-            subsections = subs, messages = Vec::<Val>::new(), attachments = Vec::<Val>::new()
+            subsections = subs, messages = [], attachments = []
         })
     }
 
@@ -787,12 +795,11 @@ impl Writer<'_> {
     /// Xcode's "Generating coverage report" steps: the profiles, their merge, the files with line coverage, a product each
     pub fn coverage_log(&self, cov: Option<&Coverage>, targets: &[Target]) -> Option<Val> {
         let cov = cov.filter(|c| c.started.is_some() && !c.products.is_empty())?;
-        let notes =
-            |ls: Vec<String>| -> Vec<Val> { ls.iter().map(|x| o! { "ActivityLogMessage", r#type = vs("notice"), title = vs(x), shortTitle = vs(x), annotations = Vec::<Val>::new() }).collect() };
+        let notes = |ls: Vec<String>| -> Vec<Val> { ls.iter().map(|x| message("notice", x, None)).collect() };
         let step = |title: String, a: f64, z: f64, msgs: Vec<String>, details: bool| {
             let mut v = o! {
                 "ActivityLogSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Coverage"), title = vs(title), startTime = vt(a), duration = vd((z - a).max(0.0)), result = vs("succeeded"),
-                subsections = Vec::<Val>::new(), attachments = Vec::<Val>::new(), messages = notes(msgs)
+                subsections = [], attachments = [], messages = notes(msgs)
             };
             if details {
                 // (Xcode 27.2: the merge step is a plain section, no test details)
@@ -821,7 +828,7 @@ impl Writer<'_> {
         ];
         Some(o! {
             "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Coverage"), title = vs("Generating coverage report"), startTime = vt(t0),
-            duration = vd((t1 - t0).max(0.0)), result = vs("succeeded"), subsections = subs, messages = Vec::<Val>::new(), attachments = Vec::<Val>::new(), wasSkipped = vb(false)
+            duration = vd((t1 - t0).max(0.0)), result = vs("succeeded"), subsections = subs, messages = [], attachments = [], wasSkipped = vb(false)
         })
     }
 

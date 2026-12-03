@@ -127,7 +127,7 @@ fn installer_value(key: &str) -> Option<String> {
 // ---------------------------------------------------------------------------------------------------------------
 // status
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Piece {
     /// fork, packages, swift, xtool, sdk, device
     pub id: &'static str,
@@ -139,8 +139,11 @@ pub struct Piece {
     pub fix: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim dev status --json`, MCP dev_status: the app toolchain's state
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Status {
+    pub schema: crate::json::Schema<1>,
+    /// the omarchy-apple-dev checkout
     pub fork: PathBuf,
     /// the fork's version (CHANGELOG's newest entry) and commit
     pub fork_version: String,
@@ -352,13 +355,13 @@ pub fn status() -> Status {
     let ok = |id: &str| v.iter().any(|p| p.id == id && (p.state == "ok" || (id == "xtool" && p.state == "warn")));
     let ready_sim = fork_ok && ok("swift") && ok("xtool") && ok("sdk");
     let ready_device = ready_sim && platforms.iter().any(|p| p == "iPhoneOS") && venv && auth;
-    Status { fork: dir.clone(), fork_version: if fork_ok { fork_version(&dir) } else { String::new() }, mode: md, pieces: v, platforms, ready_sim, ready_device, job: job() }
+    Status { fork: dir.clone(), fork_version: if fork_ok { fork_version(&dir) } else { String::new() }, mode: md, pieces: v, platforms, ready_sim, ready_device, job: job(), ..Default::default() }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // the setup job: one at a time, in the background, shared by the GUI, MCP and the CLI's --bg
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Job {
     /// what runs: swift, toolchain, sdk, repair, verify, all
     pub kind: String,
@@ -459,7 +462,7 @@ pub fn start_job(kind: &str, args: &[String]) -> Result<Job> {
         .arg("sh")
         .arg(d.join("job.log"))
         .arg(d.join("job.rc"))
-        .arg(crate::aot::bin("x86sim"))
+        .arg(crate::aot::bin())
         .args(["dev", "setup"])
         .arg(kind)
         .args(args)
@@ -743,7 +746,14 @@ pub fn remember(dir: &Path, phone: Option<&str>) {
     let _ = save_settings(&s);
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// `x86sim dev projects --json`: the recent app projects
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Projects {
+    pub schema: crate::json::Schema<1>,
+    pub projects: Vec<Project>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Project {
     pub dir: PathBuf,
     pub name: String,
@@ -1080,7 +1090,7 @@ pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
         "device" if matches!(kind.as_str(), "expo" | "reactnative") => {
             // a Release device build (its JavaScript bundled by the build), then xtool signs it with the Apple ID
             // and installs it, as flutter/build.sh --install does
-            let mut c = command(crate::aot::bin("x86sim"));
+            let mut c = command(crate::aot::bin());
             c.args(["dev", "rn-device"]);
             c
         }
@@ -1144,7 +1154,7 @@ pub fn pick_phone(key: Option<&str>) -> Result<Instance> {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// MCP tools (x86sim-mcp merges these into its list and sends dev_* calls here)
+// MCP tools (x86sim mcp merges these into its list and sends dev_* calls here)
 
 pub fn mcp_tools() -> Vec<serde_json::Value> {
     use serde_json::json;

@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 pub const RULES: &[&str] = &["missing-label", "label-not-readable", "hit-region", "contrast", "text-clipped", "dynamic-type", "duplicate-label", "hidden-interactive", "trait-mismatch"];
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Finding {
     pub rule: String,
     /// error, warning or info
@@ -39,8 +39,10 @@ pub struct Finding {
     pub detail: Value,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim ax-audit --json`, MCP ax_audit: the accessibility audit of the screen
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Report {
+    pub schema: crate::json::Schema<1>,
     pub phone: String,
     pub platform: String,
     /// the apps audited (bundle ids)
@@ -416,6 +418,7 @@ pub fn audit(inst: &Instance, opts: &AuditOpts) -> Result<Report> {
     apps.dedup();
     let count = |s: &str| findings.iter().filter(|f| f.severity == s).count();
     Ok(Report {
+        schema: Default::default(),
         phone: inst.name.clone(),
         platform: snap.platform.clone(),
         apps,

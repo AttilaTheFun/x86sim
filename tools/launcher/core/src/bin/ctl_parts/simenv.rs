@@ -1,4 +1,4 @@
-//! x86sim-ctl simenv: a device's test environment in one command (core simenv.rs) on $X86SIM_DEVICE. Exit 0: every
+//! x86sim ctl simenv: a device's test environment in one command (core simenv.rs) on $X86SIM_DEVICE. Exit 0: every
 //! setting applied; 1: one failed (the others still ran); 2: a bad argument or file.
 use anyhow::Result;
 use clap::Parser;
@@ -71,6 +71,7 @@ pub fn main(argv: Vec<String>) -> Result<i32> {
     if a.show.is_some() {
         let s = simenv::show(&dev);
         let text: Vec<String> = s
+            .settings
             .iter()
             .map(|(k, v)| {
                 let t = match v {

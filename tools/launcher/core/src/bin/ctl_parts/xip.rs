@@ -1,4 +1,4 @@
-//! x86sim-ctl xip: what x86Sim takes from the user's Xcode.xip (an Xcode.app or XcodeSystemResources.pkg too), on
+//! x86sim ctl xip: what x86Sim takes from the user's Xcode.xip (an Xcode.app or XcodeSystemResources.pkg too), on
 //! Linux. `x86sim account download-xcode` and `x86sim dev setup sdk --xip` run these; here to redo one by hand.
 use anyhow::Result;
 use clap::Parser;
@@ -44,7 +44,7 @@ fn member(s: &str) -> Result<(String, PathBuf), String> {
 
 pub fn main(a: Vec<String>) -> Result<i32> {
     let mut say = |l: &str| eprintln!("{l}");
-    match super::parse("x86sim-ctl xip", a) {
+    match super::parse("x86sim ctl xip", a) {
         Cmd::Devicetypes { source, runtime, include_unsupported, out } => {
             let lib = x86sim_core::aot::repo_root().join("cli/lib");
             println!("{}", x86sim_core::devicetypes::extract(&source, out.as_ref().unwrap_or(&lib), &lib, &runtime, include_unsupported, &mut say)?);

@@ -31,7 +31,7 @@ fn sorter(s: &str) -> fn(&Phone, &Phone) -> std::cmp::Ordering {
         "oldest" => |a, b| a.created.cmp(&b.created).then(by_name(a, b)),
         "memory" => |a, b| b.memory_mb.unwrap_or(0.0).total_cmp(&a.memory_mb.unwrap_or(0.0)).then(by_name(a, b)),
         "cpu" => |a, b| b.cpu_pct.unwrap_or(0.0).total_cmp(&a.cpu_pct.unwrap_or(0.0)).then(by_name(a, b)),
-        "uptime" => |a, b| a.uptime_s.unwrap_or(f64::MAX).total_cmp(&b.uptime_s.unwrap_or(f64::MAX)).then(by_name(a, b)),
+        "uptime" => |a, b| a.uptime_ms.unwrap_or(u64::MAX).cmp(&b.uptime_ms.unwrap_or(u64::MAX)).then(by_name(a, b)),
         _ => by_name,
     }
 }

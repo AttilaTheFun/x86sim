@@ -689,7 +689,7 @@ impl Server {
                     installed: i.runtime_present,
                     state: s.map(|s| s.state.clone()).unwrap_or_else(|| "off".into()),
                     home: s.is_some_and(|s| s.home),
-                    memory_mb: s.map(|s| s.memory_mb), cpu_pct: s.map(|s| s.cpu_pct), uptime_s: s.and_then(|s| s.uptime_s),
+                    memory_mb: s.map(|s| s.memory_mb), cpu_pct: s.map(|s| s.cpu_pct), uptime_ms: s.and_then(|s| s.uptime_ms),
                     // the GPU it renders on (its GPU helper's)
                     gpu: s.and_then(|s| s.gpu_name.as_ref().map(|n| x86sim_hubapi::Gpu { name: n.clone(), short: s.gpu_short.clone().unwrap_or_default() })),
                     screen: vec![t.size.0 as f64, t.size.1 as f64], corner: Some(i.corner as f64), two_screens: i.inner.is_some(), inner_active: i.inner_active(),
@@ -811,6 +811,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
     let _ = s.set_nodelay(true);
     let Some(mut req) = read_req(&mut s, peer) else { return };
     let p = req.path.clone();
+    tracing::debug!(%peer, "{} {p}", req.method);
     // static files: the page itself carries no data, the token check comes with the API / socket
     match p.as_str() {
         "/" | "/index.html" => {
@@ -895,14 +896,15 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             None => respond(&mut s, 404, "text/plain", &[], b"no device model: x86sim account download-xcode"),
         },
         ("GET", ["api", "me"]) => {
-            let mut v = serde_json::to_value(x86sim_hubapi::Me { role: if control { "control".into() } else { "view".into() }, phone: g.phone.clone(), expires: g.expires, local: g.token.is_none(), owner }).unwrap_or_default();
-            v["server"] = json!({"started": srv.started, "version": env!("CARGO_PKG_VERSION")});
-            json_resp(&mut s, 200, &v)
+            let server = json!({"started": srv.started, "version": env!("CARGO_PKG_VERSION")});
+            let me = x86sim_hubapi::Me { role: if control { "control".into() } else { "view".into() }, phone: g.phone.clone(), expires: g.expires, local: g.token.is_none(), owner, server, ..Default::default() };
+            json_resp(&mut s, 200, &serde_json::to_value(me).unwrap_or_default())
         }
         ("GET", ["api", "phones"]) => {
             let all = srv.phones();
             let v: Vec<Value> = all.as_array().into_iter().flatten().filter(|p| srv.visible(&g, p["id"].as_str().unwrap_or(""))).cloned().collect();
-            json_resp(&mut s, 200, &Value::Array(v))
+            // (x86sim_hubapi::PhoneList)
+            json_resp(&mut s, 200, &json!({"schema": 1, "phones": v}))
         }
         ("GET", ["api", "status"]) if owner => {
             let streams: Vec<Value> = video::streams().into_iter().map(|(k, st)| json!({"phone": k.phone, "codec": format!("{:?}", k.codec), "width": k.width, "quality": k.quality, "fps": k.fps, "screen": format!("{:?}", k.screen), "stats": st})).collect();
@@ -1280,7 +1282,7 @@ fn pair_action(inst: &Instance, act: &str, b: &Value) -> anyhow::Result<Value> {
         std::thread::spawn(move || {
             let t: Vec<&str> = touched.iter().map(String::as_str).collect();
             if let Err(e) = pairs::apply(&t) {
-                eprintln!("x86sim serve: restarting for the pairing: {e:#}");
+                tracing::warn!("restarting for the pairing: {e:#}");
             }
         });
     }

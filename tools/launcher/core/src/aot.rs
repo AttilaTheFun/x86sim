@@ -87,9 +87,16 @@ pub fn scratch() -> PathBuf {
     crate::config::get("X86SIM_SCRATCH").map_or_else(|| std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join("scratch/x86sim"), PathBuf::from)
 }
 
-/// The launcher binary `name` beside the running one, else the repo's build
-pub fn bin(name: &str) -> PathBuf {
-    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(name))).filter(|p| p.is_file()).unwrap_or_else(|| repo_root().join("tools/launcher/target/release").join(name))
+/// The x86sim program: beside the running one (a build in place), else the repo's build
+pub fn bin() -> PathBuf {
+    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("x86sim"))).filter(|p| p.is_file()).unwrap_or_else(|| repo_root().join("tools/launcher/target/release/x86sim"))
+}
+
+/// `x86sim TOOL` (ctl, aot, mcp, serve: a process named x86sim-TOOL)
+pub fn tool(t: &str) -> std::process::Command {
+    let mut c = std::process::Command::new(bin());
+    c.arg(t);
+    c
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -316,7 +323,7 @@ pub struct PlanChunk {
     pub foreign: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct ChunkStatus {
     pub name: String,
     pub kind: Kind,
@@ -331,8 +338,10 @@ pub struct ChunkStatus {
     pub feature: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim aot status --json`: the pre-translated image of a runtime and its chunks
+#[derive(Debug, Clone, Default, Serialize, schemars::JsonSchema)]
 pub struct Status {
+    pub schema: crate::json::Schema<1>,
     pub cache_uuid: String,
     pub image: String,
     pub image_present: bool,
@@ -525,7 +534,7 @@ pub fn plan(p: &Paths, cfg: &Config) -> Result<Plan> {
         .filter(|r| r.blocks >= 256 && r.used > 0 && (r.state == "built" || r.state == "truncated"))
         .map(|r| (r.name.clone(), r.used as f64 / r.blocks as f64))
         .collect();
-    // a measurement (x86sim-aot measure: every chunk translated without a size limit) gives real sizes
+    // a measurement (x86sim aot measure: every chunk translated without a size limit) gives real sizes
     let measured: HashMap<String, (u64, u64)> = std::fs::read(p.aot.join("measure.json"))
         .ok()
         .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -798,6 +807,7 @@ impl Plan {
     pub fn status(&self, p: &Paths) -> Status {
         let m = p.load_manifest();
         let mut st = Status {
+            schema: Default::default(),
             cache_uuid: self.cache_uuid.clone(),
             image: self.image_name.clone(),
             image_present: p.jc.join(&self.image_name).exists(),
@@ -873,7 +883,7 @@ impl Plan {
             .count();
         if st.image_present && image_coverage_low(st.image_chunks, trained) {
             st.coverage_low = Some(format!(
-                "the image holds {} chunks of the {} with training: phones translate the rest live (slower); x86sim-aot update builds them{}",
+                "the image holds {} chunks of the {} with training: phones translate the rest live (slower); x86sim aot update builds them{}",
                 st.image_chunks,
                 trained,
                 if st.failed > 0 { format!(" ({} recorded as failed: update --force retries them)", st.failed) } else { String::new() }
@@ -921,7 +931,7 @@ fn chunk_state(p: &Paths, m: &Manifest, c: &PlanChunk) -> (String, Vec<String>) 
             if host_error(why) {
                 return ("stale".into(), vec![format!("failed for a host reason, retried: {why}")]);
             }
-            return ("failed".into(), vec![format!("build failed: {why}"), format!("retry: x86sim-aot update --only '{}' --force", c.src.name)]);
+            return ("failed".into(), vec![format!("build failed: {why}"), format!("retry: x86sim aot update --only '{}' --force", c.src.name)]);
         }
         if r.state == "conflict" {
             return ("stale".into(), vec!["left out of the image: its constant pool clashed with another chunk's".into()]);
@@ -974,8 +984,11 @@ fn chunk_state(p: &Paths, m: &Manifest, c: &PlanChunk) -> (String, Vec<String>) 
 // ---------------------------------------------------------------------------------------------------------------
 // Building
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// An AOT build's progress (`x86sim aot update --json`: one a line; also <cache>/progress.json)
+#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Progress {
+    #[serde(default)]
+    pub schema: crate::json::Schema<1>,
     /// "idle" | "planning" | "building" | "assembling" | "done" | "cancelled" | "error"
     pub state: String,
     pub message: String,
@@ -985,8 +998,8 @@ pub struct Progress {
     pub chunks_skipped: usize,
     pub blocks: u64,
     pub mb_written: f64,
-    pub elapsed_s: f64,
-    pub eta_s: Option<f64>,
+    pub elapsed_ms: u64,
+    pub eta_ms: Option<u64>,
     pub workers: usize,
     pub pid: u32,
     pub updated: u64,
@@ -1139,7 +1152,7 @@ fn build_failed_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mu
         if !opts.force && shrinks_too_much(old.chunks, new_chunks) {
             let mut r = r;
             r.message = format!(
-                "kept the image of {} chunks: this update would leave {} ({} failed: {}); run the update again (x86sim-aot update), or --force to build it anyway",
+                "kept the image of {} chunks: this update would leave {} ({} failed: {}); run the update again (x86sim aot update), or --force to build it anyway",
                 old.chunks, new_chunks, failed.len(), host_reason(&failed, &r.failed_why)
             );
             eprintln!("x86sim-aot: {}", r.message);
@@ -1327,7 +1340,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     let t0 = Instant::now();
     let mut prog = Progress { state: "planning".into(), pid: std::process::id(), workers: opts.workers, ..Default::default() };
     let publish = |prog: &mut Progress, on: &mut dyn FnMut(&Progress)| {
-        prog.elapsed_s = t0.elapsed().as_secs_f64();
+        prog.elapsed_ms = t0.elapsed().as_millis() as u64;
         prog.updated = now();
         let _ = write_json(&p.progress(), prog);
         on(prog);
@@ -1537,7 +1550,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                         lazy.push(c.src.name.clone());
                         break;
                     }
-                    bail!("the slab is full ({} MB used) and nothing is left to evict: run a full rebuild (x86sim-aot build --full)", place_limit >> 20);
+                    bail!("the slab is full ({} MB used) and nothing is left to evict: run a full rebuild (x86sim aot build --full)", place_limit >> 20);
                 };
                 let (_, _, n) = occ.remove(i);
                 evicted.push(n);
@@ -1632,7 +1645,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     let mut w = opts.workers.clamp(1, 16).min(todo.len().max(1));
     if (w as u64) > room {
         if room == 0 {
-            bail!("{POOL_FULL}: run a full rebuild (x86sim-aot build --full)");
+            bail!("{POOL_FULL}: run a full rebuild (x86sim aot build --full)");
         }
         eprintln!("x86sim-aot: constant pool room for {room} of {w} workers");
         w = room as usize;
@@ -1873,7 +1886,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
         prog.current = cur;
         let frac = (done_est + pu) as f64 / total_est.max(1) as f64;
         let el = t0.elapsed().as_secs_f64();
-        prog.eta_s = (frac > 0.02).then(|| el / frac * (1.0 - frac).max(0.0));
+        prog.eta_ms = (frac > 0.02).then(|| (el / frac * (1.0 - frac).max(0.0) * 1000.0) as u64);
         publish(&mut prog, on_progress);
         if opts.cancel.load(Ordering::Relaxed) {
             cancelled = true;
@@ -1946,7 +1959,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     // (not for a staged table: an install that prunes a replaced / uninstalled app's rows has fewer chunks by design)
     if opts.only.is_some() && !p.is_staged() && prog.pool_clash.is_empty() && prev_chunks.is_some_and(|n| img.chunks < n) {
         eprintln!(
-            "x86sim-aot: this --only image has {} chunks, the one before had {}: run `x86sim-aot update` (processes on an incomplete image use more memory)",
+            "x86sim-aot: this --only image has {} chunks, the one before had {}: run `x86sim aot update` (processes on an incomplete image use more memory)",
             img.chunks,
             prev_chunks.unwrap_or(0)
         );
@@ -2317,7 +2330,7 @@ fn merge_pools(pools: &[&[u8]]) -> (Vec<u8>, Vec<usize>) {
 
 /// Marks a chunk record evicted: same key, no slot, no file (up to date, not in the image; a later update re-admits it
 /// into free space). Its chunk file stays until the chunk is rebuilt.
-/// x86sim-aot maintain: an image that leaves each process under FULL_LIVE_ROOM_MB of its code cache (slots an update
+/// x86sim aot maintain: an image that leaves each process under FULL_LIVE_ROOM_MB of its code cache (slots an update
 /// placed up to the slab end before every placement kept that room) loses its topmost chunks until its code (which
 /// ends where the highest chunk's code ends: slot offset + used) ends within the limit, and no more. They are recorded
 /// as evicted (files in aot/evicted, which the cleanup removes): a later update re-admits them into free space under

@@ -1,5 +1,5 @@
 //! simctl's developer commands for a device (`x86sim launch|terminate|get_app_container|listapps|push|location|
-//! privacy|addmedia|log|io|pidof|spawn|appinfo|install_app_data|icloud_sync`), for x86sim-ctl and the MCP server.
+//! privacy|addmedia|log|io|pidof|spawn|appinfo|install_app_data|icloud_sync`), for x86sim ctl and the MCP server.
 //! Requests go to host/openurl in the device (crate::openurl), which does what CoreSimulatorBridge does on a Mac.
 //! The commands that answer as Apple's simctl does fail as it does: its message and exit status ([`sim_error`]).
 use crate::appstate::linux_path;
@@ -75,11 +75,6 @@ fn nspid(pid: u32) -> Option<u32> {
 /// `n` (up to 32) random lowercase hex digits
 pub fn rand_hex(n: usize) -> String {
     crate::share::random_token()[..n].to_string()
-}
-
-/// The x86sim-ctl binary: next to the running one, else the checkout's
-pub fn ctl_bin() -> PathBuf {
-    crate::aot::bin("x86sim-ctl")
 }
 
 /// One request to the device's host/openurl and its answer (a JSON object, ok or not)
@@ -230,6 +225,16 @@ pub fn container(dev: &Dev, bid: &str, kind: &str) -> Result<Vec<String>> {
         "groups" => groups.iter().map(|(k, p)| format!("{k}\t{}", s(p))).collect(),
         g => vec![s(groups.get(g).with_context(|| format!("x86sim get_app_container: no group container {g} for {bid}"))?)],
     })
+}
+
+/// `x86sim listapps --json`: the installed apps
+#[derive(Debug, serde::Serialize, Default, schemars::JsonSchema)]
+pub struct Apps {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    /// bundle id -> its record, Apple's keys as simctl listapps gives them (ApplicationType, CFBundleIdentifier,
+    /// CFBundleDisplayName, CFBundleName, Path, GroupContainers ...)
+    pub apps: Map<String, Value>,
 }
 
 /// Installed apps (simctl listapps): bundle id -> its record

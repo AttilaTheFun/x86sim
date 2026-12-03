@@ -2,7 +2,7 @@
 # tests/arm64/gate/openm.sh TAG [APPS...] (Speed 25): frame-timed cold and warm opens by tapping the home-screen
 # icon. Cold = the app's process is killed first (SIGKILL on the host pid) and the open starts from home; warm = home,
 # then tap again (app suspended). All times are from the simhid touch-down, read from the frame ring timestamps
-# (x86sim-ctl fbring capture, scale 4): response = first changed frame, black = the launch gap (frames >95% black), content =
+# (x86sim ctl fbring capture, scale 4): response = first changed frame, black = the launch gap (frames >95% black), content =
 # first frame of the settled screen (simrecord.py open). Default apps: Settings Messages Health Wallet Maps.
 # iPhone 17 (1206x2622), 27.2 home with the Shortcuts widget top-left (Nov 2026 layout: Settings 3rd row right).
 # Speed 31: x86ui / Cadence (installed with x86sim install) open by bundle id; t0 = the trigger write.
@@ -17,7 +17,7 @@ APPS=("$@"); [ ${#APPS[@]} = 0 ] && APPS=(Settings Messages Health Wallet Maps)
 # RAM 2: labelled icons are found on the home screen (lib.sh icon_xy); the table is the fallback (and the dock)
 home 4; for a in "${APPS[@]}"; do case ${XY[$a]} in id*) ;; *) XY[$a]=$(icon_xy "$a" "${XY[$a]}") ;; esac; done
 measure() { # LABEL X Y
-	tools/launcher/target/release/x86sim-ctl fbring capture "$O/m.frames" "${SECS:-16}" 4 >/dev/null & local cp=$!; sleep 0.8
+	tools/launcher/target/release/x86sim ctl fbring capture "$O/m.frames" "${SECS:-16}" 4 >/dev/null & local cp=$!; sleep 0.8
 	local t0
 	if [ "$2" = id ]; then t0=$(date +%s%N); app "$3"; wait $cp  # Speed 31: by bundle id (openurl trigger)
 	else touch_ tap $2 $3; wait $cp; t0=$(grep "simhid: touch down" "$HL" | tail -1 | awk '{print $1}'); fi

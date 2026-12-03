@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of the agent tools (x86sim-mcp over stdio: snapshot, tap, scroll, open_url, ...) on a
+"""x86Sim: end-to-end checks of the agent tools (x86sim mcp over stdio: snapshot, tap, scroll, open_url, ...) on a
 running phone. Covers what host/simax + tools/launcher/core/src/ax.rs promise (docs/protocols/SIMAX.md):
 
   refs     a ref stays with its element across scrolls, also for repeated web text ("by", "|" on every row)
@@ -37,7 +37,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 class Mcp:
     def __init__(self, path, phone, log):
-        self.p = subprocess.Popen([path], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.p = subprocess.Popen([path, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.phone, self.log, self.n = phone, log, 0
         self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "mcp_e2e", "version": "1"}})
 
@@ -47,7 +47,7 @@ class Mcp:
         while True:
             line = self.p.stdout.readline()
             if not line:
-                raise RuntimeError("x86sim-mcp exited")
+                raise RuntimeError("x86sim mcp exited")
             m = json.loads(line)
             if m.get("id") == self.n:
                 return m
@@ -477,7 +477,7 @@ INPUT = "com.x86sim.test.x86input"
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-e2e"))
     ap.add_argument("--input-app", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps/x86input.app"))

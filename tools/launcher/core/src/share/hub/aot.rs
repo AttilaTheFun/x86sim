@@ -125,7 +125,7 @@ impl Aot {
         });
     }
 
-    /// A run of ours, or one started elsewhere (x86sim-aot, the MCP server) that is still alive.
+    /// A run of ours, or one started elsewhere (x86sim aot, the MCP server) that is still alive.
     pub fn building(&self) -> bool {
         self.child.is_some() || self.external_run().is_some()
     }
@@ -245,10 +245,9 @@ impl Aot {
 
     pub fn start_build(&mut self, full: bool) {
         self.save_cfg();
-        let exe = aot::bin("x86sim-aot");
         // background work: niced, so devices and the desktop stay responsive while it runs
         let mut cmd = Command::new("nice");
-        cmd.args(["-n", "10"]).arg(exe).arg("--jc").arg(&self.jc);
+        cmd.args(["-n", "10"]).arg(aot::bin()).arg("aot").arg("--jc").arg(&self.jc);
         if let Some(d) = &self.device {
             cmd.arg("--device").arg(d);
         }
@@ -276,7 +275,7 @@ impl Aot {
         }
     }
 
-    /// Stops the run (ours or another's): x86sim-aot ends its builders and records what finished (resumable).
+    /// Stops the run (ours or another's): x86sim aot ends its builders and records what finished (resumable).
     pub fn cancel(&mut self) {
         let pid = self.child.as_ref().map(|c| c.id()).or_else(|| self.external_run());
         self.auto_paused = true;
@@ -337,7 +336,7 @@ impl Aot {
             "auto": !self.auto_off,
             "paused": self.auto_paused,
             "built": self.manifest_exists(),
-            // the installed translator can't use any image x86sim-aot names (key.rs; its symbols, cached by the file's
+            // the installed translator can't use any image x86sim aot names (key.rs; its symbols, cached by the file's
             // stamp: a reinstall shows without a re-check, and it shows when no version could be planned too)
             "translator_mismatch": crate::key::translator_mismatch(),
         })
@@ -357,7 +356,7 @@ fn device_for(rt: &Path, cfg: &aot::Config) -> Option<PathBuf> {
     cfg.device.clone().filter(|d| sim::device_runtime(d) == rt).or_else(|| sim::devices().into_iter().map(|d| d.1).find(|d| sim::device_runtime(d) == rt))
 }
 
-/// The pid is an x86sim-aot (a reused pid is not a run)
+/// The pid is an x86sim aot (a reused pid is not a run)
 fn pid_is_aot(pid: u32) -> bool {
     std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|c| c.trim().starts_with("x86sim-aot"))
 }

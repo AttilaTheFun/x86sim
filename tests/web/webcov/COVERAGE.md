@@ -46,7 +46,7 @@ and on x86Sim). All 9 checks pass now, and the media checks run in one session a
 (`media.audio.flac` / `.mp3` stall at 0 s on both; PiP is unsupported on both).
 
 WebGL: in the second run the WebGL checks failed (`shader: null`, no context) because that device was booted by
-hand through `x86sim-ctl boot`, which leaves Metal off on iPhone / iPad unless `X86SIM_METAL` is set; ANGLE then has no
+hand through `x86sim ctl boot`, which leaves Metal off on iPhone / iPad unless `X86SIM_METAL` is set; ANGLE then has no
 Metal device. Booted through the launcher / MCP `sim_start` (Metal on) every WebGL check passes as in the first run.
 `run.sh` now records the phone's Metal mode in `OUT/metal.txt` and warns when it is off.
 

@@ -1,4 +1,4 @@
-//! x86sim-mcp: the agent tools' actions of round 2 (x86sim_core::axact): fill, drag, set_value, expect; wait_for with expect's conditions;
+//! x86sim mcp: the agent tools' actions of round 2 (x86sim_core::axact): fill, drag, set_value, expect; wait_for with expect's conditions;
 //! batch (steps of the other tools, run through mcp.rs's dispatch). Kept apart from mcp.rs's own tools so
 //! the two merge easily; mcp.rs adds `tools()` to its list and asks `call()` first.
 use serde_json::{json, Value};

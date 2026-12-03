@@ -136,7 +136,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "status" => {
             let st = dev::status();
             if take_flag(&mut args, "--json") {
-                println!("{}", serde_json::to_string_pretty(&st)?);
+                x86sim_core::json::print(&st)?;
             } else {
                 for p in &st.pieces {
                     println!("{} {:<18} {}", state_mark(p.state), p.title, p.detail);
@@ -257,7 +257,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "projects" => {
             let r = dev::recent();
             if take_flag(&mut args, "--json") {
-                println!("{}", serde_json::to_string_pretty(&r)?);
+                x86sim_core::json::print(&dev::Projects { projects: r, ..Default::default() })?;
             } else {
                 for p in r {
                     println!("{:<20} {:<8} {:<32} {}", p.name, p.kind, p.bundle_id, p.dir.display());
@@ -280,14 +280,14 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             ExitCode::SUCCESS
         }
         "test" if take_flag(&mut args, "--xctest") => {
-            // XCTest bundles of a Swift package, run by x86sim test --spm (x86sim-ctl test, core xctest/)
+            // XCTest bundles of a Swift package, run by x86sim test --spm (x86sim ctl test, core xctest/)
             let phone = take_opt(&mut args, "--phone");
             let dir = take_dir(&mut args);
             anyhow::ensure!(args.is_empty(), "unexpected arguments: {} (x86sim test options go after --)", args.join(" "));
             let inst = dev::pick_phone(phone.as_deref())?;
             let dir = dir.canonicalize().unwrap_or(dir);
-            let mut c = dev::command(x86sim_core::simctl::ctl_bin());
-            c.env("X86SIM_DEVICE", &inst.dir).arg("test").arg("--spm").arg(&dir).args(&app_args);
+            let mut c = dev::command(x86sim_core::aot::bin());
+            c.env("X86SIM_DEVICE", &inst.dir).args(["ctl", "test"]).arg("--spm").arg(&dir).args(&app_args);
             exec(c)
         }
         "run" | "test" => {

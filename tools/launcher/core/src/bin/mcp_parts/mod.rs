@@ -1,59 +1,58 @@
-//! x86sim-mcp: a small MCP server (JSON-RPC 2.0 over stdio, one message per line) for the x86Sim arm64 simulator:
+//! x86sim mcp: a small MCP server (JSON-RPC 2.0 over stdio, one message per line) for the x86Sim arm64 simulator:
 //! feature toggles (list / get / set / preset), sim control (status / start / stop / restart to apply) and the AOT
 //! image status. Uses x86sim-core like the CLI and the GUI.
 //!
-//! Register it with an MCP client, e.g. `claude mcp add x86sim -- /path/to/x86sim-mcp`.
-#![recursion_limit = "512"]
+//! Register it with an MCP client, e.g. `claude mcp add x86sim -- /path/to/x86sim mcp`.
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use x86sim_core::{aot, apps, ax, features, instance, sim};
 // ---- simctl parity (feat/ap-simctl): runtime_delete, sim_ui, sim_status_bar, ... in their own module ----
-#[path = "mcp_parts/simctl.rs"]
+#[path = "simctl.rs"]
 mod mcp_simctl;
 // ---- XCTest (feat/ap-xctest): xctest_run ----
-#[path = "mcp_parts/xctest.rs"]
+#[path = "xctest.rs"]
 mod mcp_xctest;
 // ---- Accessibility Inspector (feat/r2-axinspect): ax_inspect, ax_audit, ax_action ----
-#[path = "mcp_parts/axinspect.rs"]
+#[path = "axinspect.rs"]
 mod mcp_axinspect;
 // ---- Web Inspector (feat/r2-webinspect): web_targets, web_eval, web_console, web_dom, web_network ----
-#[path = "mcp_parts/web.rs"]
+#[path = "web.rs"]
 mod mcp_web;
 // ---- LLDB (feat/r2-lldb): debug_start, debug_command, debug_stop ----
-#[path = "mcp_parts/debug.rs"]
+#[path = "debug.rs"]
 mod mcp_debug;
 // ---- CPU profiler (feat/r2-profiler): profile_start, profile_stop ----
-#[path = "mcp_parts/profile.rs"]
+#[path = "profile.rs"]
 mod mcp_profile;
 // ---- device services (simctl location / privacy / push / addmedia): sim_location, sim_privacy, sim_push, sim_addmedia ----
-#[path = "mcp_parts/services.rs"]
+#[path = "services.rs"]
 mod mcp_services;
 // ---- network capture of native apps: net_capture, net_log, net_request, net_mock ----
-#[path = "mcp_parts/net.rs"]
+#[path = "net.rs"]
 mod mcp_net;
 // ---- agent actions, round 2 (feat/agent-tools-2 C/D): fill, ... ----
-#[path = "mcp_parts/actions.rs"]
+#[path = "actions.rs"]
 mod mcp_actions;
 // ---- devices and apps, round 2 (feat/agent-tools-2 D): sim_delete, ... ----
-#[path = "mcp_parts/devices.rs"]
+#[path = "devices.rs"]
 mod mcp_devices;
 // ---- the GPU a device renders on: sim_gpu ----
-#[path = "mcp_parts/gpu.rs"]
+#[path = "gpu.rs"]
 mod mcp_gpu;
-#[path = "mcp_parts/documents.rs"]
+#[path = "documents.rs"]
 mod mcp_documents;
-#[path = "mcp_parts/hostcheck.rs"]
+#[path = "hostcheck.rs"]
 mod mcp_hostcheck;
 // ---- test setup: sim_env, screen_compare ----
-#[path = "mcp_parts/testkit.rs"]
+#[path = "testkit.rs"]
 mod mcp_testkit;
 // ---- a device's translator settings: sim_translator ----
-#[path = "mcp_parts/translator.rs"]
+#[path = "translator.rs"]
 mod mcp_translator;
-#[path = "mcp_parts/targets.rs"]
+#[path = "targets.rs"]
 mod mcp_targets;
 // ---- capture bundles and the frame keeper: sim_capture ----
-#[path = "mcp_parts/capture.rs"]
+#[path = "capture.rs"]
 mod mcp_capture;
 
 fn tools() -> Value {
@@ -248,7 +247,7 @@ fn phone_of(a: &Value, cfg: &aot::Config) -> anyhow::Result<instance::Instance> 
         return instance::find(k).ok_or_else(|| {
             let names = instance::list().iter().map(|i| i.name.clone()).collect::<Vec<_>>().join(", ");
             if names.is_empty() {
-                // a copy of x86sim-mcp outside the checkout (a worktree's build) finds no var/ of devices
+                // a copy of x86sim mcp outside the checkout (a worktree's build) finds no var/ of devices
                 anyhow::anyhow!("no device {k:?}: no devices at all under {} (set X86SIM_ROOT to the x86Sim checkout)", aot::repo_root().join("var").display())
             } else {
                 anyhow::anyhow!("no device {k:?} (devices: {names})")
@@ -327,7 +326,7 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     r
 }
 
-/// Issue #60: jetsam (x86sim-ctl jetsam) spares the app that was in front when the device was last used: host/indigohid marks
+/// Issue #60: jetsam (x86sim ctl jetsam) spares the app that was in front when the device was last used: host/indigohid marks
 /// it (<device>/data/tmp/x86sim-input's mtime) for touches, keys and buttons. These tools drive the app in front
 /// without simhid (in-app accessibility actions, simctl launches / URLs, page scripts, LLDB), so they mark it too.
 fn note_use(name: &str, a: &Value) {
@@ -416,10 +415,10 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         return r.map(|t| Answer::Text(t, None));
     }
     if matches!(name, "phones_list" | "sim_status") {
-        return Ok(Answer::Json(json!({"phones": instance::summaries(1000), "limits": x86sim_core::limits::status().ok()})));
+        return Ok(Answer::Json(x86sim_core::json::value(&instance::Phones::now())?));
     }
     if name == "sim_devices" {
-        return Ok(Answer::Json(json!({"devices": instance::list().into_iter().map(|i| json!({"name": i.name, "id": i.id, "label": format!("{} · {}", i.model, i.name), "path": i.dir, "ios": i.ios, "installed": i.runtime_present, "unavailable": i.unavailable})).collect::<Vec<_>>(),
+        return Ok(Answer::Json(json!({"devices": instance::list().into_iter().map(|i| json!({"name": i.name, "id": i.id, "label": format!("{} · {}", i.model, i.name), "path": i.dir, "os": i.ios, "installed": i.runtime_present, "unavailable": i.unavailable})).collect::<Vec<_>>(),
                          "models": sim::models().into_iter().map(|m| m.0).collect::<Vec<_>>(),
                          "runtimes": sim::runtimes().into_iter().map(|r| r.0).collect::<Vec<_>>()})));
     }
@@ -458,7 +457,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
     let inst = phone_of(a, &cfg)?;
     let device = inst.dir.clone();
     Ok(Answer::Json(match name {
-        "features_list" => json!({"phone": inst.name, "preset": features::preset_of(&features::load(&device)), "features": features::list(&device)}),
+        "features_list" => x86sim_core::json::value(&features::Features::of(&inst))?,
         "feature_get" => {
             let id = a["id"].as_str().unwrap_or("");
             json!({"id": id, "enabled": features::load(&device).enabled(id)})
@@ -716,7 +715,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             cfg.device = Some(device.clone());
             let st = aot::plan(&p, &cfg)?.status(&p);
             let attention: Vec<_> = st.chunks.iter().filter(|c| c.state != "up-to-date").take(50).collect();
-            json!({"phone": inst.name, "ios": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
+            json!({"phone": inst.name, "os": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
                    "stale": st.stale, "missing": st.missing, "failed": st.failed, "codegen": format!("{:#x}", st.codegen), "codegen_source": st.codegen_source,
                    "image_mb": st.image_mb, "process_room_mb": st.process_room_mb, "room_low": st.room_low, "need_rebuild": attention})
         }
@@ -767,12 +766,23 @@ fn call_result(name: &str, args: &Value) -> Value {
     // the pool leases its process holds
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(name, args))).unwrap_or_else(|p| {
         let m = p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_default();
+        tracing::error!("{name}: panic: {m}");
         Err(anyhow::anyhow!("{name}: internal error (panic: {m})"))
     });
+    // a tool whose result is not one of docs/JSON.md's types answers fields its description names, at schema 1
+    let versioned = |mut v: Value| {
+        if let Some(o) = v.as_object_mut() {
+            o.entry("schema").or_insert(json!(1));
+        }
+        v
+    };
     match r {
-        Ok(Answer::Json(v)) => json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v}),
+        Ok(Answer::Json(v)) => {
+            let v = versioned(v);
+            json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v})
+        }
         Ok(Answer::Text(t, None)) => json!({"content": [{"type": "text", "text": t}]}),
-        Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": v}),
+        Ok(Answer::Text(t, Some(v))) => json!({"content": [{"type": "text", "text": t}], "structuredContent": versioned(v)}),
         Ok(Answer::Image(b64, caption)) => json!({"content": [{"type": "image", "data": b64, "mimeType": "image/png"}, {"type": "text", "text": caption}]}),
         Ok(Answer::Parts(p)) => json!({"content": p}),
         Err(e) => {
@@ -798,7 +808,8 @@ fn write_msg(out: &Out, v: &Value) {
 /// agent's parallel snapshot and tap on two devices don't wait for each other while two taps on one device never
 /// interleave. notifications/cancelled ends a call's waits and the commands it runs, and its answer is not sent.
 /// A call with a progressToken gets notifications/progress every 5 s while it runs.
-fn main() {
+pub fn main() -> std::process::ExitCode {
+    x86sim_core::log::init("mcp");
     use std::collections::HashMap;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -865,7 +876,10 @@ fn main() {
                         turns.lock().unwrap().entry(key).or_default().clone()
                     });
                     let guard = turn.as_ref().map(|m| m.lock().unwrap_or_else(|e| e.into_inner()));
+                    let t0 = std::time::Instant::now();
                     let r = if flag.load(Ordering::Relaxed) { json!({"content": [{"type": "text", "text": "cancelled"}], "isError": true}) } else { call_result(&name, &args) };
+                    let phone = args["phone"].as_str().or(args["device"].as_str()).unwrap_or("");
+                    tracing::debug!(device = phone, ms = t0.elapsed().as_millis() as u64, error = r["isError"].as_bool().unwrap_or(false), "{name}");
                     drop(guard);
                     done.store(true, Ordering::Relaxed);
                     inflight.lock().unwrap().remove(&id.to_string());
@@ -890,6 +904,7 @@ fn main() {
     while !inflight.lock().unwrap().is_empty() {
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+    std::process::ExitCode::SUCCESS
 }
 
 // ==== Phone pool + device builds (feat/ap-ipa-pool): pool_status / phone_take / phone_release, app_install of an .ipa

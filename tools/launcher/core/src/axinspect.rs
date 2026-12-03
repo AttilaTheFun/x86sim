@@ -201,12 +201,21 @@ pub fn describe(e: &El) -> String {
     p.iter().map(|(k, v)| format!("{k:w$}  {v}\n")).collect()
 }
 
-/// An element as JSON for the inspector panes: the El plus its properties and actions
-pub fn element_json(e: &El) -> Value {
-    let mut v = serde_json::to_value(e).unwrap_or_default();
-    v["properties"] = json!(properties(e).into_iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>());
-    v["actions"] = json!(actions_of(e));
-    v
+/// `x86sim ax-inspect TARGET --json`, MCP ax_inspect json=true: one element with what an inspector shows of it (the
+/// element, its properties and actions)
+#[derive(Debug, Clone, serde::Serialize, Default, schemars::JsonSchema)]
+pub struct Inspected {
+    pub schema: crate::json::Schema<1>,
+    #[serde(flatten)]
+    pub element: El,
+    /// what an inspector lists of it, name and value, in its order
+    pub properties: Vec<(String, String)>,
+    /// the accessibility actions it takes (ax-action)
+    pub actions: Vec<String>,
+}
+
+pub fn inspected(e: &El) -> Inspected {
+    Inspected { element: e.clone(), properties: properties(e), actions: actions_of(e), ..Default::default() }
 }
 
 /// Performs an accessibility action on an element (target as tap: @ref, id:..., label text). `arg`: the scroll

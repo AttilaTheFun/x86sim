@@ -1,4 +1,4 @@
-//! Coarse checks of a device's newest frame, for boot waits and smoke tests (`x86sim wait home`, `x86sim-ctl
+//! Coarse checks of a device's newest frame, for boot waits and smoke tests (`x86sim wait home`, `x86sim ctl
 //! framecheck`, the launcher's sim status), on a 118x256 grid of samples:
 //! - home: not the boot logo (~98% dark) and either colourful wallpaper (mean saturation > 25) or enough bright pixels
 //!   (icons / dock, > 5%) for a black wallpaper; tvOS: the dim grey shelf, under 90% dark;

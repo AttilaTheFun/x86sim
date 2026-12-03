@@ -1,4 +1,4 @@
-//! x86sim-ctl debug: `x86sim debug [PHONE]`, LLDB on an app in the phone (core debug.rs)
+//! x86sim ctl debug: `x86sim debug [PHONE]`, LLDB on an app in the phone (core debug.rs)
 use anyhow::Result;
 use clap::Parser;
 use serde_json::json;

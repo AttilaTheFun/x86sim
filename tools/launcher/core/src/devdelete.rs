@@ -13,9 +13,13 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim device delete --json`, MCP sim_delete
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Deleted {
-    pub name: String,
+    pub schema: crate::json::Schema<1>,
+    /// the device deleted
+    pub phone: String,
+    /// it ran and was stopped first
     pub stopped: bool,
     pub removed: Vec<PathBuf>,
     pub freed_bytes: u64,
@@ -162,11 +166,20 @@ pub fn delete(inst: &Instance, stop: bool, privileged: bool) -> Result<Deleted> 
     let all = if angels.is_dir() && std::fs::remove_dir_all(&angels).is_ok() { all.into_iter().chain([angels]).collect() } else { all };
     let removed: Vec<PathBuf> = all.into_iter().filter(|p| p.symlink_metadata().is_err()).collect();
     let freed = freed_before.saturating_sub(w.as_ref().filter(|w| w.exists()).map(|w| size(w)).unwrap_or(0));
-    Ok(Deleted { name: inst.name.clone(), stopped, removed, freed_bytes: freed, left })
+    Ok(Deleted { phone: inst.name.clone(), stopped, removed, freed_bytes: freed, left, ..Default::default() })
+}
+
+/// `x86sim device prune --json`: the LaunchAngels folders of deleted devices
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Pruned {
+    pub schema: crate::json::Schema<1>,
+    /// --dry-run: listed, nothing removed
+    pub dry_run: bool,
+    pub removed: Vec<Angels>,
 }
 
 /// An angels folder of a runtime (crate::mksimdevice::angels_dir) and the device it was made for
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Angels {
     pub path: PathBuf,
     /// the device folder its plists log to (None: no plist says)
@@ -235,7 +248,7 @@ pub fn prune_angels(dry_run: bool) -> Result<Vec<Angels>> {
 
 impl Deleted {
     pub fn text(&self) -> String {
-        let mut s = format!("deleted {}{}: {} path(s), {:.1} MB freed\n", self.name, if self.stopped { " (stopped first)" } else { "" }, self.removed.len(), self.freed_bytes as f64 / 1e6);
+        let mut s = format!("deleted {}{}: {} path(s), {:.1} MB freed\n", self.phone, if self.stopped { " (stopped first)" } else { "" }, self.removed.len(), self.freed_bytes as f64 / 1e6);
         for p in &self.removed {
             s += &format!("  {}\n", p.display());
         }
