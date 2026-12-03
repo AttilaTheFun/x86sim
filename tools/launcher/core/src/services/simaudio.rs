@@ -1,0 +1,596 @@
+//! The phone's audio devices on Linux (the Mac's coreaudiod): `x86sim-ctl simaudio SOCKET`, started on every boot.
+//! libsimaudio (host/simaudio, in every simulator process) connects once a stream: a 16-byte header ("x86A", u32
+//! direction 0 out / 1 in, u32 rate, u32 channels, little endian), then float32 interleaved PCM. With
+//! X86SIM_AUDIO_PLAYBACK=1 each output stream plays through its own `pw-cat --playback` (or pacat on PipeWire < 1.4)
+//! and input streams record the host's default source (X86SIM_AUDIO_MIC=0: silence); a player that fails leaves its
+//! stream connected (output dropped, input silent) so the phone never reconnects in a loop.
+//! The tap (SOCKET's folder/simaudio-tap.sock, x86sim serve's share/audio.rs): messages u8 op, u32 stream id, u32
+//! length, payload. Out: 1 open (u32 rate, u32 channels), 2 data, 3 close; in: 4 microphone (f32 mono 48 kHz, replaces
+//! the input streams' source while it arrives), 5 microphone off. A slow tap loses data, never slows a stream.
+//! <state>/simaudio-out/<Linux pid> marks a process with an output stream open (jetsam keeps audio apps that play).
+//! env: X86SIM_AUDIO_VOLUME (0..1, 0.5), X86SIM_AUDIO_PLAYER (pw-cat | pacat)
+use super::hms;
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::io::AsRawFd;
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{sync_channel, SyncSender, TrySendError};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+pub const OPEN: u8 = 1;
+pub const DATA: u8 = 2;
+pub const CLOSE: u8 = 3;
+pub const MIC_DATA: u8 = 4;
+pub const MIC_OFF: u8 = 5;
+const TAP_HDR: usize = 9;
+const TAP_QUEUE: usize = 400;
+
+macro_rules! log {
+    ($($a:tt)*) => { println!("{} {}", hms(), format!($($a)*)) };
+}
+
+/// A tap message: u8 op, u32 stream id, u32 length (little endian), payload
+pub fn tap_msg(op: u8, sid: u32, payload: &[u8]) -> Vec<u8> {
+    let mut m = Vec::with_capacity(TAP_HDR + payload.len());
+    m.push(op);
+    m.extend_from_slice(&sid.to_le_bytes());
+    m.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    m.extend_from_slice(payload);
+    m
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Player {
+    PwCat,
+    Pacat,
+}
+
+/// pw-cat when it has raw mode (-a: PipeWire 1.4+), else pacat/parec (pipewire-pulse), else none
+pub fn pick_player() -> Option<Player> {
+    match std::env::var("X86SIM_AUDIO_PLAYER").as_deref() {
+        Ok("pw-cat") => return Some(Player::PwCat),
+        Ok("pacat") => return Some(Player::Pacat),
+        _ => {}
+    }
+    if let Ok(o) = Command::new("pw-cat").arg("--help").stdin(Stdio::null()).output() {
+        if String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).contains("--raw") {
+            return Some(Player::PwCat);
+        }
+    }
+    for tool in ["pacat", "parec"] {
+        if !Command::new("sh").arg("-c").arg(format!("command -v {tool}")).stdout(Stdio::null()).status().is_ok_and(|s| s.success()) {
+            log!("no audio player: pw-cat has no raw mode (PipeWire < 1.4) and {tool} is missing");
+            return None;
+        }
+    }
+    Some(Player::Pacat)
+}
+
+/// The command that plays (output) or records float32 interleaved PCM on stdin/stdout
+pub fn player_cmd(player: Player, output: bool, rate: u32, ch: u32, name: &str, volume: &str) -> Vec<String> {
+    let mut cmd: Vec<String>;
+    match player {
+        Player::PwCat => {
+            cmd = vec!["pw-cat".into(), if output { "--playback" } else { "--record" }.into(), "-a".into(), "--format".into(), "f32".into(), "--rate".into(), rate.to_string(), "--channels".into(), ch.to_string(), "--latency".into(), "40ms".into(), "-P".into(), format!("{{ node.name = \"{name}\" media.name = \"iOS Simulator\" application.name = \"x86sim\" }}")];
+            if output {
+                cmd.extend(["--volume".into(), volume.to_string()]);
+            }
+            cmd.push("-".into());
+        }
+        Player::Pacat => {
+            cmd = vec![if output { "pacat" } else { "parec" }.into(), "--raw".into(), "--format=float32le".into(), format!("--rate={rate}"), format!("--channels={ch}"), "--latency-msec=40".into(), "--client-name=x86sim".into(), "--stream-name=iOS Simulator".into(), format!("--property=node.name={name}"), "--property=state.restore-props=false".into()];
+            if output {
+                // the volume goes into the samples (serve(), GAIN), the stream's own is 100% and opts out of
+                // WirePlumber's stream restore: that keeps a stream volume per application.name (x86sim) and puts it on
+                // later streams, so pw-cat's --volume would land on pacat's too (twice the attenuation) and a pacat
+                // --volume on pw-cat's
+                cmd.push("--volume=65536".into());
+            }
+        }
+    }
+    cmd
+}
+
+/// A browser's microphone: float32 mono 48 kHz, kept for half a second; each input stream reads at its own place
+pub struct MicFeed {
+    buf: Vec<f32>,
+    /// samples ever written
+    end: u64,
+    /// when the last frames came
+    last: Option<Instant>,
+}
+
+impl MicFeed {
+    const KEEP: usize = 24000;
+
+    pub fn new() -> MicFeed {
+        MicFeed { buf: Vec::new(), end: 0, last: None }
+    }
+
+    pub fn write(&mut self, b: &[u8]) {
+        let a = b.chunks_exact(4).map(|c| f32::from_ne_bytes([c[0], c[1], c[2], c[3]]));
+        let before = self.buf.len();
+        self.buf.extend(a);
+        self.end += (self.buf.len() - before) as u64;
+        if self.buf.len() > Self::KEEP {
+            let cut = self.buf.len() - Self::KEEP;
+            self.buf.drain(..cut);
+        }
+        self.last = Some(Instant::now());
+    }
+
+    pub fn off(&mut self) {
+        self.last = None;
+    }
+
+    pub fn active(&self) -> bool {
+        self.last.is_some_and(|t| t.elapsed() < Duration::from_millis(500))
+    }
+
+    /// n samples from `pos` (None: start near the newest); returns (samples, new pos). Latency stays bounded: a reader
+    /// more than 60 ms behind skips ahead to 20 ms behind
+    pub fn read(&self, pos: Option<u64>, n: usize) -> (Vec<f32>, u64) {
+        let start = self.end - self.buf.len() as u64;
+        let pos = match pos {
+            Some(p) if p >= start && self.end - p <= 2880 => p,
+            _ => start.max(self.end.saturating_sub(960)),
+        };
+        let i = (pos - start) as usize;
+        let got = &self.buf[i.min(self.buf.len())..(i + n).min(self.buf.len())];
+        let mut out = got.to_vec();
+        out.resize(n, 0.0);
+        (out, pos + got.len() as u64)
+    }
+}
+
+impl Default for MicFeed {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// nframes of the browser's microphone at the stream's rate and channels (float32 bytes) and the new read place
+pub fn mic_frames(feed: &MicFeed, pos: Option<u64>, rate: u32, ch: u32, nframes: usize) -> (Vec<u8>, u64) {
+    let need = if rate == 48000 { nframes } else { (nframes as f64 * 48000.0 / rate as f64 + 0.5) as usize };
+    let (mut m, pos) = feed.read(pos, need);
+    if rate != 48000 {
+        m = (0..nframes).map(|i| m[(need as i64 - 1).min(((i * need) as f64 / nframes as f64) as i64).max(0) as usize]).collect();
+    }
+    if ch == 2 {
+        m = m.iter().flat_map(|&x| [x, x]).collect();
+    }
+    (m.iter().flat_map(|x| x.to_ne_bytes()).collect(), pos)
+}
+
+struct TapState {
+    taps: Vec<(u64, SyncSender<Vec<u8>>)>,
+    /// output stream id -> its open payload (rate, ch): told to a tap that connects later
+    streams: Vec<(u32, Vec<u8>)>,
+    next: u64,
+}
+
+/// The tap: output streams out, a browser's microphone in
+pub struct Taps {
+    st: Mutex<TapState>,
+}
+
+impl Taps {
+    fn new() -> Taps {
+        Taps { st: Mutex::new(TapState { taps: Vec::new(), streams: Vec::new(), next: 0 }) }
+    }
+
+    pub fn send(&self, op: u8, sid: u32, payload: &[u8]) {
+        let msg = tap_msg(op, sid, payload);
+        let taps: Vec<SyncSender<Vec<u8>>> = {
+            let mut st = self.st.lock().unwrap();
+            if op == OPEN {
+                match st.streams.iter_mut().find(|s| s.0 == sid) {
+                    Some(s) => s.1 = payload.to_vec(),
+                    None => st.streams.push((sid, payload.to_vec())),
+                }
+            } else if op == CLOSE {
+                st.streams.retain(|s| s.0 != sid);
+            }
+            st.taps.iter().map(|t| t.1.clone()).collect()
+        };
+        for q in taps {
+            if let Err(TrySendError::Full(_)) | Err(TrySendError::Disconnected(_)) = q.try_send(msg.clone()) {}
+        }
+    }
+
+    fn add(&self, conn: UnixStream, mic: &Mutex<MicFeed>) {
+        let (tx, rx) = sync_channel::<Vec<u8>>(TAP_QUEUE);
+        let id = {
+            let mut st = self.st.lock().unwrap();
+            for (sid, p) in &st.streams {
+                let _ = tx.try_send(tap_msg(OPEN, *sid, p));
+            }
+            st.next += 1;
+            let id = st.next;
+            st.taps.push((id, tx));
+            id
+        };
+        log!("tap connected");
+        if let Ok(mut w) = conn.try_clone() {
+            std::thread::spawn(move || {
+                for m in rx {
+                    if w.write_all(&m).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        let mut r = &conn;
+        let mut hdr: Vec<u8> = Vec::new();
+        let mut b = vec![0u8; 65536];
+        loop {
+            let n = match r.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => n,
+            };
+            hdr.extend_from_slice(&b[..n]);
+            let mut at = 0;
+            while hdr.len() - at >= TAP_HDR {
+                let op = hdr[at];
+                let len = u32::from_le_bytes([hdr[at + 5], hdr[at + 6], hdr[at + 7], hdr[at + 8]]) as usize;
+                if hdr.len() - at < TAP_HDR + len {
+                    break;
+                }
+                let payload = &hdr[at + TAP_HDR..at + TAP_HDR + len];
+                if op == MIC_DATA {
+                    mic.lock().unwrap().write(payload);
+                } else if op == MIC_OFF {
+                    mic.lock().unwrap().off();
+                }
+                at += TAP_HDR + len;
+            }
+            hdr.drain(..at);
+        }
+        mic.lock().unwrap().off();
+        // (its sender dropped: the writer ends)
+        self.st.lock().unwrap().taps.retain(|t| t.0 != id);
+        let _ = conn.shutdown(std::net::Shutdown::Both);
+        log!("tap gone");
+    }
+}
+
+struct Service {
+    playback: bool,
+    mic: bool,
+    player: Option<Player>,
+    volume: String,
+    gain: f32,
+    taps: Taps,
+    micfeed: Mutex<MicFeed>,
+    out_dir: Option<PathBuf>,
+    out_n: Mutex<HashMap<i32, i64>>,
+}
+
+/// a player that stopped while its stream still ran (once a connection): its exit status, if it ends within 1 s
+fn ended(n: u64, p: &mut Child, what: &str) {
+    let t0 = Instant::now();
+    let mut st = None;
+    while t0.elapsed() < Duration::from_secs(1) {
+        if let Ok(Some(s)) = p.try_wait() {
+            st = Some(s);
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    log!("conn {n}: {what} stopped ({}); the stream goes on without it", st.map_or("still running".into(), |s| s.to_string()));
+}
+
+/// SIGTERM, then reaped in the background (the player may take a moment)
+fn terminate(mut p: Child) {
+    // SAFETY: kill(2) on our own child's pid
+    unsafe { libc::kill(p.id() as i32, libc::SIGTERM) };
+    std::thread::spawn(move || {
+        let _ = p.wait();
+    });
+}
+
+fn peer_pid(c: &UnixStream) -> i32 {
+    let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
+    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: cred and len are valid out-parameters of the right size
+    let r = unsafe { libc::getsockopt(c.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, &mut cred as *mut _ as *mut libc::c_void, &mut len) };
+    if r == 0 { cred.pid } else { 0 }
+}
+
+impl Service {
+    /// start the player for connection n, its stderr copied to this log; None when there is none or it can't start
+    fn spawn(&self, n: u64, output: bool, rate: u32, ch: u32) -> Option<Child> {
+        let player = self.player?;
+        let name = format!("x86sim-{}-{n}", if output { "out" } else { "in" });
+        let cmd = player_cmd(player, output, rate, ch, &name, &self.volume);
+        let mut c = Command::new(&cmd[0]);
+        c.args(&cmd[1..]).stderr(Stdio::piped());
+        if output {
+            c.stdin(Stdio::piped()).stdout(Stdio::null());
+        } else {
+            c.stdin(Stdio::null()).stdout(Stdio::piped());
+        }
+        let mut p = match c.spawn() {
+            Ok(p) => p,
+            Err(e) => {
+                log!("conn {n}: {}: {e}", cmd[0]);
+                return None;
+            }
+        };
+        if let Some(err) = p.stderr.take() {
+            let tool = cmd[0].clone();
+            std::thread::spawn(move || {
+                let mut r = BufReader::new(err);
+                let mut line = Vec::new();
+                while r.read_until(b'\n', &mut line).is_ok_and(|k| k > 0) {
+                    log!("conn {n}: {tool}: {}", String::from_utf8_lossy(&line).trim_end());
+                    line.clear();
+                }
+            });
+        }
+        Some(p)
+    }
+
+    fn out_mark(&self, pid: i32, d: i64) {
+        let Some(dir) = &self.out_dir else { return };
+        if pid == 0 {
+            return;
+        }
+        let mut m = self.out_n.lock().unwrap();
+        let v = m.entry(pid).or_insert(0);
+        *v += d;
+        let f = dir.join(pid.to_string());
+        if *v > 0 {
+            let _ = std::fs::File::create(&f);
+        } else {
+            m.remove(&pid);
+            let _ = std::fs::remove_file(&f);
+        }
+    }
+
+    fn serve(&self, conn: UnixStream, n: u64) {
+        let mut hdr = [0u8; 16];
+        let mut got = 0;
+        while got < 16 {
+            match (&conn).read(&mut hdr[got..]) {
+                Ok(0) | Err(_) => return,
+                Ok(k) => got += k,
+            }
+        }
+        let u = |i: usize| u32::from_le_bytes([hdr[i], hdr[i + 1], hdr[i + 2], hdr[i + 3]]);
+        let (direction, rate, ch) = (u(4), u(8), u(12));
+        if &hdr[..4] != b"x86A" || !(ch == 1 || ch == 2) || !(rate == 44100 || rate == 48000) {
+            log!("conn {n}: bad header {hdr:02x?}");
+            return;
+        }
+        log!("conn {n}: {} {rate} Hz {ch} ch", if direction != 0 { "input" } else { "output" });
+        if direction == 0 {
+            let pid = peer_pid(&conn);
+            self.out_mark(pid, 1);
+            self.output(&conn, n, rate, ch);
+            self.out_mark(pid, -1);
+        } else {
+            self.input(&conn, n, rate, ch);
+        }
+    }
+
+    fn output(&self, conn: &UnixStream, n: u64, rate: u32, ch: u32) {
+        let mut p = if self.playback { self.spawn(n, true, rate, ch) } else { None };
+        let mut stdin = p.as_mut().and_then(|p| p.stdin.take());
+        let mut fmt = Vec::with_capacity(8);
+        fmt.extend_from_slice(&rate.to_le_bytes());
+        fmt.extend_from_slice(&ch.to_le_bytes());
+        self.taps.send(OPEN, n as u32, &fmt);
+        let frame = 4 * ch as usize;
+        let mut rest: Vec<u8> = Vec::new();
+        let mut total: u64 = 0;
+        let scale = self.player == Some(Player::Pacat) && self.gain != 1.0;
+        let mut odd: Vec<u8> = Vec::new();
+        let mut b = vec![0u8; 65536];
+        let mut r = conn;
+        loop {
+            let k = match r.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(k) => k,
+            };
+            let chunk = &b[..k];
+            total += k as u64;
+            if let Some(si) = stdin.as_mut() {
+                let wrote = if scale {
+                    odd.extend_from_slice(chunk);
+                    let cut = odd.len() / 4 * 4;
+                    let out: Vec<u8> = odd[..cut].chunks_exact(4).flat_map(|c| ((f32::from_ne_bytes([c[0], c[1], c[2], c[3]]) as f64 * self.gain as f64) as f32).to_ne_bytes()).collect();
+                    odd.drain(..cut);
+                    si.write_all(&out)
+                } else {
+                    si.write_all(chunk)
+                };
+                if wrote.is_err() {
+                    if let Some(pp) = p.as_mut() {
+                        ended(n, pp, "player");
+                    }
+                    // what it still buffered goes nowhere
+                    stdin = None;
+                    if let Some(pp) = p.take() {
+                        std::thread::spawn(move || {
+                            let mut pp = pp;
+                            let _ = pp.wait();
+                        });
+                    }
+                }
+            }
+            // the tap gets whole frames only
+            rest.extend_from_slice(chunk);
+            let cut = rest.len() / frame * frame;
+            if cut > 0 {
+                self.taps.send(DATA, n as u32, &rest[..cut]);
+                rest.drain(..cut);
+            }
+        }
+        self.taps.send(CLOSE, n as u32, &[]);
+        log!("conn {n}: output ended ({:.1} s)", total as f64 / (4 * ch * rate) as f64);
+        drop(stdin);
+        if let Some(pp) = p {
+            terminate(pp);
+        }
+    }
+
+    fn input(&self, conn: &UnixStream, n: u64, rate: u32, ch: u32) {
+        // 10 ms blocks: the browser's microphone while it sends, else the host's (the recorder), else silence
+        let block = (rate / 100) as usize;
+        let mut pos: Option<u64> = None;
+        let mut p = if self.mic { self.spawn(n, false, rate, ch) } else { None };
+        let mut w = conn;
+        let run = |p: &mut Option<Child>, pos: &mut Option<u64>, w: &mut &UnixStream| -> std::io::Result<()> {
+            if let Some(pp) = p.as_mut() {
+                let mut out = pp.stdout.take();
+                let mut b = vec![0u8; 4096];
+                loop {
+                    let k = out.as_mut().map(|o| o.read(&mut b).unwrap_or(0)).unwrap_or(0);
+                    if k == 0 {
+                        // the recorder failed or quit: silence from here (closing would have the simulator reconnect
+                        // at once, and again, many times a second)
+                        ended(n, pp, "recorder");
+                        break;
+                    }
+                    let feed = self.micfeed.lock().unwrap();
+                    let data = if feed.active() {
+                        let (d, np) = mic_frames(&feed, *pos, rate, ch, k / (4 * ch as usize));
+                        *pos = Some(np);
+                        d
+                    } else {
+                        *pos = None;
+                        b[..k].to_vec()
+                    };
+                    drop(feed);
+                    w.write_all(&data)?;
+                }
+            }
+            let silence = vec![0u8; 4 * ch as usize * block];
+            let mut t = Instant::now();
+            loop {
+                let feed = self.micfeed.lock().unwrap();
+                let data = if feed.active() {
+                    let (d, np) = mic_frames(&feed, *pos, rate, ch, block);
+                    *pos = Some(np);
+                    d
+                } else {
+                    *pos = None;
+                    silence.clone()
+                };
+                drop(feed);
+                w.write_all(&data)?;
+                t += Duration::from_millis(10);
+                if let Some(d) = t.checked_duration_since(Instant::now()) {
+                    std::thread::sleep(d);
+                }
+            }
+        };
+        let _ = run(&mut p, &mut pos, &mut w);
+        log!("conn {n}: input ended");
+        if let Some(pp) = p {
+            terminate(pp);
+        }
+    }
+}
+
+fn listen(path: &Path, mode: u32) -> std::io::Result<UnixListener> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let l = UnixListener::bind(path)?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
+    Ok(l)
+}
+
+fn abs_dir(path: &Path) -> PathBuf {
+    let abs = if path.is_absolute() { path.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(path) };
+    abs.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("/"))
+}
+
+/// `x86sim-ctl simaudio SOCKET`: serves until killed
+pub fn run(path: &Path) -> std::io::Result<()> {
+    let volume = std::env::var("X86SIM_AUDIO_VOLUME").unwrap_or_else(|_| "0.5".into());
+    let playback = std::env::var("X86SIM_AUDIO_PLAYBACK").map(|v| v != "0").unwrap_or(true);
+    let mic = std::env::var("X86SIM_AUDIO_MIC").map(|v| v != "0").unwrap_or(true) && playback;
+    let player = if playback { pick_player() } else { None };
+    // pacat: the volume, applied to the samples (pw-cat: --volume)
+    let gain = volume.trim().parse::<f32>().ok().filter(|g| !g.is_nan()).map_or(0.5, |g| g.clamp(0.0, 1.0));
+    let s = listen(path, 0o777)?;
+    let tap_path = abs_dir(path).join("simaudio-tap.sock");
+    let t = listen(&tap_path, 0o700)?;
+    let mut out_dir = Some(abs_dir(path).join("simaudio-out"));
+    let ok = (|| -> std::io::Result<()> {
+        let d = out_dir.as_ref().unwrap();
+        std::fs::create_dir_all(d)?;
+        // a previous boot's
+        for e in std::fs::read_dir(d)? {
+            std::fs::remove_file(e?.path())?;
+        }
+        Ok(())
+    })();
+    if ok.is_err() {
+        out_dir = None;
+    }
+    let svc = Arc::new(Service { playback, mic, player, volume: volume.clone(), gain, taps: Taps::new(), micfeed: Mutex::new(MicFeed::new()), out_dir, out_n: Mutex::new(HashMap::new()) });
+    {
+        let svc = svc.clone();
+        std::thread::spawn(move || {
+            for c in t.incoming().flatten() {
+                let svc = svc.clone();
+                std::thread::spawn(move || svc.taps.add(c, &svc.micfeed));
+            }
+        });
+    }
+    log!("listening on {} tap {} playback {playback} player {player:?} volume {volume} mic {mic}", path.display(), tap_path.display());
+    let mut n = 0u64;
+    for c in s.incoming() {
+        let Ok(c) = c else { continue };
+        n += 1;
+        let svc = svc.clone();
+        std::thread::spawn(move || svc.serve(c, n));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn players() {
+        let c = player_cmd(Player::PwCat, true, 48000, 2, "x86sim-out-3", "0.5");
+        assert_eq!(c.join(" "), "pw-cat --playback -a --format f32 --rate 48000 --channels 2 --latency 40ms -P { node.name = \"x86sim-out-3\" media.name = \"iOS Simulator\" application.name = \"x86sim\" } --volume 0.5 -");
+        let c = player_cmd(Player::Pacat, false, 44100, 1, "x86sim-in-4", "0.5");
+        assert_eq!(c.join(" "), "parec --raw --format=float32le --rate=44100 --channels=1 --latency-msec=40 --client-name=x86sim --stream-name=iOS Simulator --property=node.name=x86sim-in-4 --property=state.restore-props=false");
+        assert_eq!(tap_msg(OPEN, 7, &[1, 2]), vec![1, 7, 0, 0, 0, 2, 0, 0, 0, 1, 2]);
+    }
+
+    #[test]
+    fn mic_feed() {
+        let mut f = MicFeed::new();
+        let samples: Vec<u8> = (0..3000).flat_map(|i| (i as f32).to_ne_bytes()).collect();
+        f.write(&samples);
+        assert!(f.active());
+        // a new reader starts 20 ms behind the newest
+        let (s, pos) = f.read(None, 10);
+        assert_eq!(s[0], 2040.0);
+        assert_eq!(pos, 2050);
+        // at 44.1 kHz stereo: resampled by nearest sample, each one twice
+        let (b, _) = mic_frames(&f, Some(2950), 44100, 2, 4);
+        let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_ne_bytes([c[0], c[1], c[2], c[3]])).collect();
+        assert_eq!(v, vec![2950.0, 2950.0, 2951.0, 2951.0, 2952.0, 2952.0, 2953.0, 2953.0]);
+        // past the end: zeros
+        let (s, pos) = f.read(Some(2995), 10);
+        assert_eq!(&s[..5], &[2995.0, 2996.0, 2997.0, 2998.0, 2999.0]);
+        assert_eq!(&s[5..], &[0.0; 5]);
+        assert_eq!(pos, 3000);
+        f.off();
+        assert!(!f.active());
+    }
+}

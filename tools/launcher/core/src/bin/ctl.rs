@@ -5,7 +5,9 @@
 mod ctl_parts;
 
 /// The tools (each was cli/libexec/<tool>.py)
-const TOOLS: [&str; 8] = ["simctl", "devctl", "simtouch", "fbring", "limits", "saved", "pairs", "simenv"];
+const TOOLS: [&str; 13] = [
+    "simctl", "devctl", "simtouch", "fbring", "limits", "saved", "pairs", "simenv", "jetsam", "simaudio", "mdnsresponder", "fmrelay", "prefetch",
+];
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
@@ -23,6 +25,12 @@ fn main() {
         "saved" => ctl_parts::saved::main(a),
         "pairs" => ctl_parts::pairs::main(a),
         "simenv" => ctl_parts::simenv::main(a),
+        // the services a boot starts (boot-a64.sh), each a long-running process
+        "jetsam" => ctl_parts::jetsam::main(a),
+        "simaudio" => ctl_parts::simaudio::main(a),
+        "mdnsresponder" => ctl_parts::mdnsresponder::main(a),
+        "fmrelay" => ctl_parts::fmrelay::main(a),
+        "prefetch" => ctl_parts::prefetch::main(a),
         _ => {
             eprintln!("x86sim-ctl: unknown tool {tool:?}");
             2
