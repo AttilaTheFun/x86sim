@@ -12,7 +12,7 @@
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
 //! Modules to come (round 7): project.rs + build/ (detection, xtool / KMP / Rust / .NET builds), xcodebuild/,
-//! xcrun.rs, pbxproj.rs, ib/, momc.rs, xcstrings.rs, xcbuild/, shims.rs, build/{xcode,gen,tuist,pods,shells}.rs.
+//! xcrun.rs, pbxproj.rs, xcbuild/, shims.rs, build/{xcode,gen,tuist,pods,shells}.rs.
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
@@ -22,11 +22,16 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+// the SDK tools Swift Build runs (ibtool, momc, xcstringstool) and their Python-compatible pieces (py, pyplist, xmltree)
+pub mod ib;
 pub mod metro;
 pub mod pins;
+pub mod py;
+pub mod pyplist;
 pub mod setup;
 pub mod status;
 pub mod tools;
+pub mod xmltree;
 
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
 pub use setup::{install_swift, run_installer, setup_lldb, swift_url, verify};
