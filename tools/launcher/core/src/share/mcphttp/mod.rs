@@ -298,7 +298,7 @@ fn spawn(srv: &Arc<Server>, g: &Grant, base: String) -> Result<Arc<Session>, Str
     let r = x.clone();
     std::thread::spawn(move || r.read(out));
     srv.mcp.map.lock().unwrap().insert(id.clone(), x.clone());
-    eprintln!("x86sim serve: MCP session {} started ({}, {})", &id[..6], x.who, x.scope.describe());
+    tracing::info!(session = &id[..6], "MCP session started ({}, {})", x.who, x.scope.describe());
     audit::event(&x, "session started");
     Ok(x)
 }
@@ -626,7 +626,7 @@ fn reap(srv: &Arc<Server>) {
             ids.into_iter().filter_map(|(k, w)| m.remove(&k).map(|x| (x, w))).collect()
         };
         for (x, why) in gone {
-            eprintln!("x86sim serve: MCP session {} ended ({why})", &x.id[..6]);
+            tracing::info!(session = &x.id[..6], "MCP session ended ({why})");
             audit::event(&x, &format!("session ended ({why})"));
             std::thread::spawn(move || x.end());
         }

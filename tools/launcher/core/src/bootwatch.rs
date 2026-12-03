@@ -160,17 +160,13 @@ pub fn last_restart(dir: &Path) -> Option<(f64, String)> {
 /// registers name the lock; their signal handlers may swallow one signal, so QUIT, then ABRT, then SEGV.
 pub fn guard(dev: &Path, st: &Path, prefix: &Path) {
     let inst = instance::load(dev);
-    let say = |m: &str| {
-        use std::io::Write;
-        let line = format!("{} bootwatch: {m}", crate::services::hms());
-        println!("{line}");
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(st.join("bootwatch.log")) {
-            let _ = writeln!(f, "{line}");
-        }
-    };
-    let Verdict::Stalled(why) = watch(&inst, std::env::var("A64_STALL_TEST").is_ok_and(|v| v == "1")) else { return };
+    crate::log::to_file("bootwatch", &st.join("bootwatch.log"), true);
+    let _c = crate::log::component("bootwatch");
+    let v = watch(&inst, std::env::var("A64_STALL_TEST").is_ok_and(|v| v == "1"));
+    tracing::debug!("{v:?}");
+    let Verdict::Stalled(why) = v else { return };
     if restarted_recently(dev) {
-        return say(&format!("{}: stalled again ({why}), within {:.0} s of the last restart: left as it is", inst.name, env_s("A64_STALL_COOLDOWN", 600.0)));
+        return tracing::warn!("{}: stalled again ({why}), within {:.0} s of the last restart: left as it is", inst.name, env_s("A64_STALL_COOLDOWN", 600.0));
     }
     note_restart(dev, &why);
     let now = crate::capture::local_time(now()).replace('-', "").replace(' ', "-").replace(':', "");
@@ -203,7 +199,7 @@ pub fn guard(dev: &Path, st: &Path, prefix: &Path) {
             let _ = std::process::Command::new("coredumpctl").args(["--no-pager", "dump", &p.0.to_string(), "-o"]).arg(out.join(format!("core.{}", p.0))).output();
         }
     }
-    say(&format!("{}: boot stalled ({why}): restarting it once (diagnostics in {})", inst.name, out.display()));
+    tracing::warn!("{}: boot stalled ({why}): restarting it once (diagnostics in {})", inst.name, out.display());
     let aot = crate::aot::bin();
     let ph = dev.file_name().unwrap_or_default().to_string_lossy();
     let unit = format!("--unit=x86sim-bootwatch-{}-{now}", ph.strip_prefix("device-a64-").unwrap_or(&ph));

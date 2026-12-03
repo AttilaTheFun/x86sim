@@ -32,6 +32,7 @@ extern "C" fn on_signal(_: libc::c_int) {
 pub fn main(args: Vec<String>) -> ExitCode {
     // `| head` ends quietly
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    x86sim_core::log::init("aot");
     match run(args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

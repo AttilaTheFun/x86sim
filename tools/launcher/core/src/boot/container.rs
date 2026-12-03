@@ -79,7 +79,7 @@ pub fn stop(darling: &Path, dev: &Path, st: &Path, prefix: &Path) {
             break;
         }
         if i == 0 || i == 19 {
-            eprintln!("x86sim boot: ending leftover container processes of {}: {left:?}", prefix.display());
+            tracing::info!("ending leftover container processes of {}: {left:?}", prefix.display());
         }
         left.iter().for_each(|p| proc::kill(*p, libc::SIGKILL));
         std::thread::sleep(Duration::from_millis(100));
@@ -116,7 +116,7 @@ pub fn scope(var: &dyn Fn(&str) -> String, unit: &str, argv: &[&std::ffi::OsStr]
     }
     if !crate::sim::user_systemd() {
         if ["X86SIM_MEM_MAX", "X86SIM_CPU_QUOTA", "X86SIM_TOTAL_MEM_MAX"].iter().any(|k| !var(k).is_empty()) {
-            eprintln!("x86sim: no systemd user manager: X86SIM_MEM_MAX / X86SIM_CPU_QUOTA / X86SIM_TOTAL_MEM_MAX not applied (no disk IO cap either)");
+            tracing::warn!("no systemd user manager: X86SIM_MEM_MAX / X86SIM_CPU_QUOTA / X86SIM_TOTAL_MEM_MAX not applied (no disk IO cap either)");
         }
         return plain();
     }

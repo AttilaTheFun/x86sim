@@ -839,7 +839,7 @@ pub fn start_wait(inst: &Instance, others: &[Status], wait_s: u64) -> Result<u32
             // A64_MTLVK_WAIT), unless this boot itself shares a running one (then the partner finds that one too)
             let wait = (a.gpu == b.gpu && a.share_mtlvk && b.share_mtlvk && a.metal != "0").then(|| inst.state_dir.clone());
             if let Err(e) = start_one(&p, others, wait.as_deref(), wait_s) {
-                eprintln!("x86sim: starting {} with {}: {e:#}", p.name, inst.name);
+                tracing::warn!(device = %inst.name, "starting {} with {}: {e:#}", p.name, inst.name);
             }
         }
     }
@@ -896,7 +896,9 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
             cmd.env("A64_MTLVK_WAIT", std::fs::canonicalize(w).unwrap_or_else(|_| w.to_path_buf()));
         }
     }
-    Ok(cmd.spawn().context("starting x86sim ctl boot")?.id())
+    let pid = cmd.spawn().context("starting x86sim ctl boot")?.id();
+    tracing::debug!(device = %inst.name, pid, log = %boot_log(inst).display(), "boot started");
+    Ok(pid)
 }
 
 /// Stops a phone: its container, then every GPU helper (mtlvk) no running phone uses any more: its own, unless another
@@ -920,7 +922,7 @@ pub fn stop(inst: &Instance, st: Option<&Status>) -> Result<()> {
     // after the partner's stop: its darlingserver, while still up, counts as a user of the helper it shares
     if let Some(t) = other {
         if let Ok(Err(e)) = t.join() {
-            eprintln!("x86sim: stopping {}'s paired device: {e:#}", inst.name);
+            tracing::warn!(device = %inst.name, "stopping {}'s paired device: {e:#}", inst.name);
         }
     }
     stop_gpu_helper(&state_dir);
@@ -1078,7 +1080,7 @@ pub fn delete(inst: &Instance, st: Option<&Status>) -> Result<()> {
     // its watch / iPhone pairs go with it (as Xcode drops a deleted simulator's pairs)
     for p in crate::pairs::list().into_iter().filter(|p| !inst.udid.is_empty() && p.peer_of(&inst.udid).is_some()) {
         if let Err(e) = crate::pairs::unpair(&p.id) {
-            eprintln!("x86sim: removing {}'s pair {}: {e:#}", inst.name, p.id);
+            tracing::warn!(device = %inst.name, "removing {}'s pair {}: {e:#}", inst.name, p.id);
         }
     }
     Ok(())

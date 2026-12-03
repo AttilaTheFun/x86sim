@@ -72,6 +72,7 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let c = a.remove(0);
+    x86sim_core::log::init(if matches!(c.as_str(), "serve" | "share") { "serve" } else { "x86sim" });
     // a leading <device> (x86sim launch qa com.foo): that device for this command
     let mut picked = false;
     if leading(&c, &a) {

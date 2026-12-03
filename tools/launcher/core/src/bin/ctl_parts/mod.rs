@@ -36,6 +36,7 @@ const TOOLS: &str = "boot, debug, simctl, simdevice, devctl, simtouch, fbring, f
 
 pub fn main(mut a: Vec<String>) -> std::process::ExitCode {
     let tool = if a.is_empty() { String::new() } else { a.remove(0) };
+    x86sim_core::log::init(&tool);
     let r = match tool.as_str() {
         "boot" => boot::main(a),
         "debug" => debug::main(a),

@@ -29,6 +29,7 @@ pub mod proc;
 
 use crate::exit::fail;
 use anyhow::{Context, Result};
+use tracing::{debug, info, warn};
 use proc::{same_path, spawn_detached, Proc};
 use std::collections::{BTreeMap, HashMap};
 use std::os::unix::process::CommandExt;
@@ -148,7 +149,7 @@ fn raise_nofile() {
         }
     }
     if r.rlim_max <= 1024 {
-        eprintln!("x86sim boot: WARNING: the open files limit is {} (hard): phones abort at 1024 (raise it: ulimit -Hn / LimitNOFILE)", r.rlim_max);
+        warn!("the open files limit is {} (hard): phones abort at 1024 (raise it: ulimit -Hn / LimitNOFILE)", r.rlim_max);
     }
 }
 
@@ -166,6 +167,7 @@ fn service(cfg: &Cfg, st: &Path, name: &str, args: &[&std::ffi::OsStr], extra: &
     let mut c = cfg.cmd(crate::aot::bin());
     c.arg("ctl").args(args).envs(extra.iter().copied()).stdout(out).stderr(err);
     if let Ok(pid) = spawn_detached(&mut c, true, false) {
+        debug!(pid, "started {name}");
         let pidname = if name == "mdnsresponder" { "mdns" } else { name };
         let _ = std::fs::write(st.join(format!("{pidname}.pid")), format!("{pid}\n"));
     }
@@ -270,7 +272,7 @@ pub fn start(extra: &[String]) -> Result<i32> {
     let devs = dev.display().to_string();
     if env("X86SIM_LIMITS") != "0" {
         let wait = env("X86SIM_LIMITS_WAIT").parse().unwrap_or(0.0);
-        let why = crate::limits::gate_wait(&devs, std::process::id() as i64, 0.0, wait, true, Some(&|m: &str| eprintln!("{m}")))?;
+        let why = crate::limits::gate_wait(&devs, std::process::id() as i64, 0.0, wait, true, Some(&|m: &str| info!("{m}")))?;
         if !why.is_empty() {
             return Err(fail(crate::limits::EXIT_LIMIT, format!("x86sim: not booting {}: {}", dev.file_name().unwrap_or_default().to_string_lossy(), why.join("; "))));
         }
@@ -309,6 +311,7 @@ pub fn start(extra: &[String]) -> Result<i32> {
     }
     let cfg = Cfg::load(&pre)?;
     let d = dirs(&root, &dev, &cfg);
+    debug!(runtime = %runtime.display(), state = %d.st.display(), prefix = %d.prefix.display(), "booting {}", dev.display());
     Boot { cfg, d, runtime, platform, build, hostdir, secs: env("SECS").parse().unwrap_or(90), keep: env("A64_KEEP") == "1" }.run(extra)
 }
 
@@ -363,6 +366,7 @@ impl Boot {
                 let _ = std::fs::remove_file(e.path());
             }
         }
+        crate::log::to_file("prefetch", &st.join("prefetch.log"), false);
         let mtlvk_bin = self.gpu_helper(&st, &prefix, &scratch);
         if self.platform == "xros" && !self.metal() {
             return Err(fail(1, "x86sim boot: visionOS needs Metal (X86SIM_METAL=all and a working mtlvk); not booting without it"));
@@ -415,10 +419,11 @@ impl Boot {
         let prefetch = self.cfg.var("A64_PREFETCH") != "0";
         let mut hot = vec![st.join("prefetch.early"), st.join("prefetch.hot")];
         if prefetch && self.cfg.var("A64_PREFETCH_EARLY_CAPPED") != "1" && hot[0].exists() {
-            let (early, log) = (hot.remove(0), st.join("prefetch-read.log"));
+            let early = hot.remove(0);
             std::thread::spawn(move || {
-                let n = crate::services::prefetch::read_ordered(&early.to_string_lossy());
-                let _ = std::fs::write(log, n.map(|n| format!("prefetch: read {} MB\n", n >> 20)).unwrap_or_default());
+                if let Some(n) = crate::services::prefetch::read_ordered(&early.to_string_lossy()) {
+                    info!(component = "prefetch", "read {} MB", n >> 20);
+                }
             });
         }
         let hot = if prefetch { hot.iter().map(|p| p.to_string_lossy()).collect::<Vec<_>>().join(" ") } else { String::new() };
@@ -438,7 +443,7 @@ impl Boot {
         }
         // a boot that stalls before home (no frame in 3 min, or no CPU for 30 s): diagnostics + one restart
         if let Some(why) = crate::bootwatch::last_restart(&dev).filter(|(t, _)| crate::services::now() - t < 120.0).map(|(_, w)| w) {
-            println!("bootwatch: this boot restarts one that stalled: {why}");
+            info!(component = "bootwatch", "this boot restarts one that stalled: {why}");
         }
         if self.cfg.or("A64_BOOTWATCH", "1") == "1" {
             let (dev, st, p) = (dev.clone(), st.clone(), prefix.clone());
@@ -467,7 +472,7 @@ impl Boot {
         // past sockaddr_un's 104 bytes no process in the phone gets a Metal device: said loudly, it degrades silently
         let inside = format!("{DV}{}", sock(&m).display());
         if inside.len() > 103 {
-            eprintln!("x86sim boot: WARNING: Metal will be off in this phone: its GPU helper's socket path is {} bytes in the phone (more than 103): {inside}", inside.len());
+            warn!("Metal will be off in this phone: its GPU helper's socket path is {} bytes in the phone (more than 103): {inside}", inside.len());
         }
         if !self.metal() {
             return None;
@@ -484,21 +489,21 @@ impl Boot {
                 mtlvk::live(&w)
             }) {
                 Some(_) => self.cfg.set("A64_MTLVK_SOCKET", sock(&w).to_string_lossy()),
-                None => eprintln!("x86sim boot: no mtlvk at {} after 30 s: starting this boot's own", w.display()),
+                None => info!("no mtlvk at {} after 30 s: starting this boot's own", w.display()),
             }
         }
         // On-disk Metal binary so xpc_bundle can find MTLCompilerService.xpc
         if let Err(e) = prep::metal_framework(&self.runtime, scratch) {
-            eprintln!("x86sim boot: Metal.framework: {e:#}; pipelines will not compile");
+            warn!("Metal.framework: {e:#}; pipelines will not compile");
         }
         let bin = PathBuf::from(self.cfg.or("MTLVK", &self.cfg.var("X86SIM_MTLVK")));
         let shared = self.cfg.var("A64_MTLVK_SOCKET");
         if !shared.is_empty() {
             if std::fs::metadata(&shared).is_ok_and(|m| std::os::unix::fs::FileTypeExt::is_socket(&m.file_type())) {
                 self.cfg.set("X86SIM_MTLVK_SOCKET", &*shared);
-                eprintln!("x86sim boot: sharing mtlvk at {shared}, Metal for: {}", self.cfg.var("X86SIM_METAL"));
+                info!("sharing mtlvk at {shared}, Metal for: {}", self.cfg.var("X86SIM_METAL"));
             } else {
-                eprintln!("x86sim boot: A64_MTLVK_SOCKET {shared} is not a socket: software rendering");
+                warn!("A64_MTLVK_SOCKET {shared} is not a socket: software rendering");
                 self.cfg.set("X86SIM_METAL", "0");
             }
             return Some(bin);
@@ -507,7 +512,7 @@ impl Boot {
         match mtlvk::live(&m) {
             // another phone renders through this state dir's helper for this GPU: use it too (a new one would take
             // theirs down)
-            Some(pid) if mtlvk::users(&sock(&m), Some(prefix)) > 0 => eprintln!("x86sim boot: reusing mtlvk (pid {pid}), other phones use it"),
+            Some(pid) if mtlvk::users(&sock(&m), Some(prefix)) > 0 => info!("reusing mtlvk (pid {pid}), other phones use it"),
             _ => {
                 mtlvk::stop(&m, Some(prefix));
                 if is_exec(&bin) {
@@ -516,14 +521,14 @@ impl Boot {
             }
         }
         match mtlvk::live(&m) {
-            Some(pid) => eprintln!("x86sim boot: mtlvk up (pid {pid}, GPU {}), Metal for: {}", self.cfg.or("MTLVK_DEVICE_ID", "auto"), self.cfg.var("X86SIM_METAL")),
+            Some(pid) => info!("mtlvk up (pid {pid}, GPU {}), Metal for: {}", self.cfg.or("MTLVK_DEVICE_ID", "auto"), self.cfg.var("X86SIM_METAL")),
             None => {
                 // without Metal Core Image has no images either, and UI tests' accessibility audits crash testmanagerd
                 if is_exec(&bin) {
-                    eprintln!("x86sim boot: WARNING: Metal off in this phone: mtlvk did not start ({}, see {}.log): software rendering", bin.display(), m.display());
+                    warn!("Metal off in this phone: mtlvk did not start ({}, see {}.log): software rendering", bin.display(), m.display());
                 } else {
-                    eprintln!(
-                        "x86sim boot: WARNING: Metal off in this phone: no mtlvk at {} (build it: cd linux/mtlvk && cargo build --release; or set X86SIM_MTLVK): software rendering",
+                    warn!(
+                        "Metal off in this phone: no mtlvk at {} (build it: cd linux/mtlvk && cargo build --release; or set X86SIM_MTLVK): software rendering",
                         bin.display()
                     );
                 }
@@ -538,16 +543,16 @@ impl Boot {
     fn write_device(&mut self, dev: &Path, fm_mac: &str, extra: &[String]) -> Result<jobs::Features> {
         let hid_problem = crate::applesim::problem(Some(self.platform));
         if let Some(p) = &hid_problem {
-            eprintln!("x86sim boot: NO INPUT on this phone (no touches, keys or buttons): {p}");
+            warn!("NO INPUT on this phone (no touches, keys or buttons): {p}");
         }
         let hid = hid_problem.is_none() && self.cfg.var("X86SIM_HID") != "0";
         let mut jobs = jobs::list(self.platform, &self.hostdir, &self.cfg.or("A64_JOBS", "std"), !fm_mac.is_empty(), hid);
         let f = jobs::features(dev);
         if !f.changed.is_empty() {
-            println!("  features changed from the defaults: {}", f.changed.join(" "));
+            info!("features changed from the defaults: {}", f.changed.join(" "));
         }
         if f.wallpaper_once {
-            println!("  no wallpaper snapshot for this screen: PosterBoard runs this boot to make one");
+            info!("no wallpaper snapshot for this screen: PosterBoard runs this boot to make one");
         }
         jobs.extend(f.add.iter().cloned());
         for j in self.cfg.var("A64_DROP").split_whitespace().map(str::to_string).chain(f.drop.iter().cloned()) {
@@ -556,7 +561,7 @@ impl Boot {
         if self.platform != "ios" {
             let gone = jobs::keep_shipped(&mut jobs, &self.runtime);
             if !gone.is_empty() {
-                println!("  not in this {} runtime: {}", self.platform, gone.join(" "));
+                info!("not in this {} runtime: {}", self.platform, gone.join(" "));
             }
         }
         // Speed 10: A64_CLONE_FROM=<device dir> starts a new device (no data/ yet) from a copy of that device's data/,
@@ -572,7 +577,7 @@ impl Boot {
                 let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
             }
             ["var/log", "var/run", "tmp"].iter().for_each(|g| drop(std::fs::create_dir_all(dev.join("data").join(g))));
-            println!("  cloned data/ from {from}");
+            info!("cloned data/ from {from}");
         }
         if matches!(self.platform, "ios" | "watchos") {
             self.pair_jobs(dev, &mut jobs)?;
@@ -627,7 +632,7 @@ impl Boot {
         let eager = self.cfg.var("X86SIM_EAGER_JOBS");
         self.cfg.set("X86SIM_EAGER_JOBS", if eager.is_empty() { "com.apple.appconduitd".into() } else { format!("{eager},com.apple.appconduitd") });
         if !peer.is_empty() {
-            println!("  paired ({role}) with {peer}{}", if active { "" } else { ", inactive pair" });
+            info!("paired ({role}) with {peer}{}", if active { "" } else { ", inactive pair" });
         }
         Ok(())
     }
@@ -711,7 +716,7 @@ impl Boot {
         let r = r.and_then(|_| prep::drop_prefs(&dev.join("data/Library/Preferences/com.apple.SpeakSelection.plist"), &["PreferencesLastLoadedOn"], None));
         let r = r.and_then(|_| prep::network_extension(&prefix.join("Library/Preferences/com.apple.networkextension.plist")));
         if let Err(e) = r {
-            eprintln!("x86sim boot: prefix: {e:#}");
+            warn!("prefix: {e:#}");
         }
     }
 
@@ -831,7 +836,7 @@ impl Boot {
         }
         // the installed translator must key its cache as x86sim aot names the image (core key.rs): said at once
         if let Some(w) = crate::key::translator_mismatch() {
-            eprintln!("x86sim boot: NO AOT IMAGE for this phone's processes: {w}");
+            warn!("NO AOT IMAGE for this phone's processes: {w}");
         }
         let (dev, st, prefix, jc, env) = (dev.to_path_buf(), st.to_path_buf(), prefix.to_path_buf(), jc.to_path_buf(), self.cfg.env.clone());
         let au = self.cfg.or("X86SIM_AOT_AUTOUPDATE", "translator");
@@ -903,13 +908,14 @@ impl Boot {
         let secs: f64 = self.cfg.or("A64_PREFETCH_EARLY_SECS", "24").parse().unwrap_or(24.0);
         let st = st.to_path_buf();
         std::thread::spawn(move || {
+            let _c = crate::log::component("prefetch");
             // SAFETY: plain libc calls on this thread
             unsafe { libc::setpriority(libc::PRIO_PROCESS, libc::gettid() as u32, 19) };
             let e = crate::services::prefetch::record_seq(&st.join("prefetch.early").to_string_lossy(), secs, 3.0, &early);
             std::thread::sleep(Duration::from_secs_f64((60.0 - secs).max(0.0)));
             let h = crate::services::prefetch::record(&st.join("prefetch.hot").to_string_lossy(), &files);
             if let Some(err) = e.err().or(h.err()) {
-                let _ = std::fs::write(st.join("prefetch.log"), format!("{err}\n"));
+                warn!("{err}");
             }
         })
     }

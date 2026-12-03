@@ -766,6 +766,7 @@ fn call_result(name: &str, args: &Value) -> Value {
     // the pool leases its process holds
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(name, args))).unwrap_or_else(|p| {
         let m = p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_default();
+        tracing::error!("{name}: panic: {m}");
         Err(anyhow::anyhow!("{name}: internal error (panic: {m})"))
     });
     match r {
@@ -798,6 +799,7 @@ fn write_msg(out: &Out, v: &Value) {
 /// interleave. notifications/cancelled ends a call's waits and the commands it runs, and its answer is not sent.
 /// A call with a progressToken gets notifications/progress every 5 s while it runs.
 pub fn main() -> std::process::ExitCode {
+    x86sim_core::log::init("mcp");
     use std::collections::HashMap;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -864,7 +866,10 @@ pub fn main() -> std::process::ExitCode {
                         turns.lock().unwrap().entry(key).or_default().clone()
                     });
                     let guard = turn.as_ref().map(|m| m.lock().unwrap_or_else(|e| e.into_inner()));
+                    let t0 = std::time::Instant::now();
                     let r = if flag.load(Ordering::Relaxed) { json!({"content": [{"type": "text", "text": "cancelled"}], "isError": true}) } else { call_result(&name, &args) };
+                    let phone = args["phone"].as_str().or(args["device"].as_str()).unwrap_or("");
+                    tracing::debug!(device = phone, ms = t0.elapsed().as_millis() as u64, error = r["isError"].as_bool().unwrap_or(false), "{name}");
                     drop(guard);
                     done.store(true, Ordering::Relaxed);
                     inflight.lock().unwrap().remove(&id.to_string());

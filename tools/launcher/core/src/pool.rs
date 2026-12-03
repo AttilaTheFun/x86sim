@@ -883,7 +883,7 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
         })?;
         if let (Some(mut t), Some(id)) = (got.clone(), provision) {
             let r = (|| -> Result<String> {
-                let w = ensure_watch(pool, &id, &mut |s| eprintln!("pool: {s}"))?;
+                let w = ensure_watch(pool, &id, &mut |s| tracing::info!(component = "pool", device = %id, "{s}"))?;
                 bring_up(&id, Some(&w))?;
                 Ok(w)
             })();
@@ -983,7 +983,8 @@ pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String], w
     opt_in_ksm();
     let inst = instance::find(id).context("device vanished")?;
     let watch = with_state(pool, |st| Ok(st.members.get(id).and_then(|m| m.watch.clone())))?.and_then(|w| instance::find(&w));
-    let say = |s: &str| println!("[{}] {id}: {s}", now());
+    let _s = tracing::info_span!("reset", component = "pool", device = %inst.name, mode).entered();
+    let say = |s: &str| tracing::info!("{s}");
     // a phone whose SpringBoard stopped answering is restarted whatever the mode: uninstalling and Home need it
     let hung = instance::summaries(0).into_iter().any(|s| s.id == id && s.hung);
     if hung {
