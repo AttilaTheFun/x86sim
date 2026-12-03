@@ -51,6 +51,8 @@ pub mod logs;
 pub mod pairs;
 pub mod pool;
 pub mod procs;
+/// Permission prompts answered from the screen's text (x86sim dismiss)
+pub mod prompts;
 pub mod profile;
 pub mod record;
 pub mod macho;
@@ -60,6 +62,8 @@ pub mod marks;
 pub mod net;
 /// Text in pixels: OCR of frames (snapshot ocr=true, views with no elements)
 pub mod ocr;
+/// host/openurl's queue: URLs to open, requests and their answers (simctl / devctl), os_log files
+pub mod openurl;
 pub mod ring;
 /// Web Inspector: Safari and WKWebView pages over webinspectord (RWI)
 pub mod rwi;

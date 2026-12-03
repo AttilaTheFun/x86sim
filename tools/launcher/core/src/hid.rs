@@ -117,27 +117,118 @@ impl Hid {
             eprintln!("hid {}: {line}", self.path.display());
         }
         for _ in 0..2 {
-            if self.sock.is_none() {
-                // a device path too long for sun_path is a symlink to a short socket (host/indigohid listen_socket)
-                let path = std::fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
-                match UnixStream::connect(&path) {
-                    Ok(mut s) => {
-                        let _ = s.set_write_timeout(Some(Duration::from_millis(500)));
-                        // a human types with pauses: keep simhid's on-demand keyboard attached for 5 min after this
-                        // client's last key (default 30 s, then the next key pays a re-attach + 1.5 s settle).
-                        // X86SIM_VIEWER_KB_IDLE_S overrides; older simhids log it as an unknown command.
-                        let idle = std::env::var("X86SIM_VIEWER_KB_IDLE_S").ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or(300);
-                        let _ = s.write_all(format!("kbidle {idle}\n").as_bytes());
-                        self.sock = Some(s);
-                    }
-                    Err(_) => return,
-                }
+            if self.connect().is_err() {
+                return;
             }
             if self.sock.as_mut().unwrap().write_all(format!("{line}\n").as_bytes()).is_ok() {
                 return;
             }
             self.sock = None;
         }
+    }
+
+    /// Connects now (send connects on demand and drops a line it cannot deliver): for a caller that reports a phone
+    /// whose input socket is missing (x86sim-ctl simtouch)
+    pub fn connect(&mut self) -> std::io::Result<()> {
+        if self.sock.is_some() {
+            return Ok(());
+        }
+        // a device path too long for sun_path is a symlink to a short socket (host/indigohid listen_socket)
+        let path = std::fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
+        let mut s = UnixStream::connect(&path)?;
+        let _ = s.set_write_timeout(Some(Duration::from_millis(500)));
+        // a human types with pauses: keep simhid's on-demand keyboard attached for 5 min after this
+        // client's last key (default 30 s, then the next key pays a re-attach + 1.5 s settle).
+        // X86SIM_VIEWER_KB_IDLE_S overrides; older simhids log it as an unknown command.
+        let idle = std::env::var("X86SIM_VIEWER_KB_IDLE_S").ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or(300);
+        let _ = s.write_all(format!("kbidle {idle}\n").as_bytes());
+        self.sock = Some(s);
+        Ok(())
+    }
+
+    /// A tap at normalized (x, y): down, 80 ms, up (Apple's Simulator's click)
+    pub fn tap(&mut self, x: f32, y: f32) {
+        self.touch("down", x, y, None);
+        std::thread::sleep(Duration::from_millis(80));
+        self.touch("up", x, y, None);
+    }
+
+    /// One finger from `a` to `b` (normalized) over `ms`, a move every ~16 ms, starting on `edge` (hid::edge_at's rule
+    /// gives the one Apple's Simulator marks). `hold_ms`: still at `b` before it lifts, reported at a digitizer's
+    /// ~60 Hz; with a hold the finger also slows into the stop (ease-out), as a hand does: UIKit's pan velocity only
+    /// changes when the touch moves, so a constant-speed drag that stops dead keeps its full velocity and SpringBoard
+    /// never sees the pause (pauseVelocityThresholdForAppSwitcher) that opens the app switcher.
+    pub fn swipe(&mut self, a: (f32, f32), b: (f32, f32), ms: f64, hold_ms: f64, edge: Option<&str>) {
+        self.swipe_path(ms, hold_ms, edge, |f| (a.0 + ((b.0 - a.0) as f64 * f) as f32, a.1 + ((b.1 - a.1) as f64 * f) as f32));
+    }
+
+    /// `swipe` along `at(f)` (f 0..1 the progress, the point normalized)
+    pub fn swipe_path(&mut self, ms: f64, hold_ms: f64, edge: Option<&str>, at: impl Fn(f64) -> (f32, f32)) {
+        let n = ((ms / 16.0) as i64).max(2);
+        let (x, y) = at(0.0);
+        self.touch("down", x, y, edge);
+        for i in 1..=n {
+            std::thread::sleep(Duration::from_secs_f64((ms / 1000.0 / n as f64).max(0.0)));
+            let f = i as f64 / n as f64;
+            let (x, y) = at(if hold_ms > 0.0 { 1.0 - (1.0 - f).powi(3) } else { f });
+            self.touch("move", x, y, None);
+        }
+        let (x, y) = at(1.0);
+        let end = std::time::Instant::now() + Duration::from_secs_f64((hold_ms / 1000.0).max(0.0));
+        while std::time::Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(16));
+            self.touch("move", x, y, None);
+        }
+        self.touch("up", x, y, None);
+    }
+
+    /// Two fingers along a path over `ms` in `n` moves: `at(t)` (t 0..1) gives both fingers, normalized. They rest
+    /// 50 ms at the end before lifting, so the gesture ends without a fling.
+    pub fn touch2_path(&mut self, ms: f64, n: u64, at: impl Fn(f64) -> (f32, f32, f32, f32)) {
+        let n = n.max(1);
+        let (x1, y1, x2, y2) = at(0.0);
+        self.touch2("down", x1, y1, x2, y2);
+        for i in 1..=n {
+            std::thread::sleep(Duration::from_secs_f64((ms / 1000.0 / n as f64).max(0.0)));
+            let (x1, y1, x2, y2) = at(i as f64 / n as f64);
+            self.touch2("move", x1, y1, x2, y2);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+        let (x1, y1, x2, y2) = at(1.0);
+        self.touch2("up", x1, y1, x2, y2);
+    }
+
+    /// Types US-ASCII text as hardware key presses (keymap::us_stroke, plus backspace for '\b'), Shift held for
+    /// shifted characters. Err(c): a character no US key types (nothing is sent then).
+    /// simhid holds the first key command of a session for up to SIMHID_KB_TOUCH_GUARD_MS (1000 ms) after a touch lift
+    /// or SIMHID_KB_FIRST_SETTLE_MS (800 ms) on first attach: more than one key (or a shifted one) starts with a
+    /// harmless Shift release and waits for that settle, so the keystrokes don't queue up and scramble Shift.
+    pub fn type_keys(&mut self, text: &str) -> Result<(), char> {
+        let strokes: Vec<crate::keymap::Stroke> = text
+            .chars()
+            .map(|c| if c == '\u{8}' { Some(crate::keymap::Stroke { usage: 0x2a, shift: false }) } else { crate::keymap::us_stroke(c) }.ok_or(c))
+            .collect::<Result<_, _>>()?;
+        let (hold, gap) = (Duration::from_millis(25), Duration::from_millis(40));
+        if strokes.len() > 1 || strokes.first().is_some_and(|s| s.shift) {
+            self.key(false, 225);
+            std::thread::sleep(Duration::from_millis(1050));
+        }
+        for s in strokes {
+            if s.shift {
+                self.key(true, 225);
+                std::thread::sleep(hold);
+            }
+            self.key(true, s.usage);
+            std::thread::sleep(hold);
+            self.key(false, s.usage);
+            if s.shift {
+                std::thread::sleep(hold);
+                self.key(false, 225);
+                std::thread::sleep(hold);
+            }
+            std::thread::sleep(gap);
+        }
+        Ok(())
     }
 
     /// x, y normalized 0..1; screen (w, h) in device pixels for the edge rule
@@ -204,6 +295,14 @@ impl Hid {
     /// Platforms 1: turns an Apple Watch's Digital Crown by `delta` (positive: towards the bottom), host/indigohid "crown"
     pub fn crown(&mut self, delta: f32) {
         self.send(&format!("crown {delta:.2} y"));
+    }
+
+    /// The crown turned in `steps` steps of `delta` 30 ms apart (x86sim crown; Python's float repr: "2.5", "-1.0")
+    pub fn crown_steps(&mut self, delta: f64, steps: u32) {
+        for _ in 0..steps {
+            self.send(&format!("crown {} y", py_float(delta)));
+            std::thread::sleep(Duration::from_millis(30));
+        }
     }
 
     pub fn key(&mut self, down: bool, usage: u32) {
@@ -296,6 +395,15 @@ impl Hid {
             std::thread::sleep(Duration::from_millis(ms));
             h.button(&name, false);
         });
+    }
+}
+
+/// A float as Python's str() writes it ("2.5", "-1.0", "30.0"): simtouch's protocol lines kept as they were
+pub fn py_float(v: f64) -> String {
+    if v.is_finite() && v.fract() == 0.0 && v.abs() < 1e16 {
+        format!("{v:.1}")
+    } else {
+        format!("{v}")
     }
 }
 

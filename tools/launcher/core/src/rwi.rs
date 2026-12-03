@@ -320,41 +320,11 @@ pub fn socket_path(inst: &Instance) -> PathBuf {
 /// One request to host/openurl (the com.x86sim.openurl job), as cli/libexec/simctl.py sends it: a line
 /// "req <id> <json>" in <data>/tmp/x86sim-openurl, the answer a line "result <id> <json>" in its log
 pub fn helper_request(inst: &Instance, req: &Value, timeout: Duration) -> Result<Value> {
-    let data = inst.dir.join("data");
-    let q = data.join("tmp/x86sim-openurl");
-    let log = data.join("var/log/x86sim-openurl.log");
-    let rid = format!("{:012x}", rand_u64() & 0xffff_ffff_ffff);
-    let start = std::fs::metadata(&log).map(|m| m.len()).unwrap_or(0);
-    let staging = q.with_extension(format!("new.{}.{rid}", std::process::id()));
-    std::fs::write(&staging, format!("req {rid} {req}\n"))?;
-    let lock = std::fs::OpenOptions::new().create(true).append(true).open(q.with_extension("lock"))?;
-    use std::os::fd::AsRawFd;
-    unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) };
-    for _ in 0..100 {
-        if !q.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
+    let cmd = req["cmd"].as_str().unwrap_or_default().to_string();
+    match crate::openurl::request(&inst.dir.join("data"), &cmd, req, timeout)? {
+        Some(v) => Ok(v),
+        None => bail!("{}: no answer from the device's helper in {} s (is it running?)", inst.name, timeout.as_secs()),
     }
-    let r = std::fs::rename(&staging, &q);
-    unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_UN) };
-    r?;
-    let key = format!("result {rid} ");
-    let end = Instant::now() + timeout;
-    while Instant::now() < end {
-        std::thread::sleep(Duration::from_millis(50));
-        let Ok(mut f) = std::fs::File::open(&log) else { continue };
-        use std::io::{Seek, SeekFrom};
-        let _ = f.seek(SeekFrom::Start(start));
-        let mut s = String::new();
-        let _ = f.read_to_string(&mut s);
-        if let Some(l) = s.lines().find(|l| l.starts_with(&key)) {
-            if let Ok(v) = serde_json::from_str::<Value>(&l[key.len()..]) {
-                return Ok(v);
-            }
-        }
-    }
-    bail!("{}: no answer from the device's helper in {} s (is it running?)", inst.name, timeout.as_secs())
 }
 
 fn rand_u64() -> u64 {
