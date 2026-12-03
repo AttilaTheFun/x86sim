@@ -374,13 +374,13 @@ case $c in
 	device)
 		# delete: core/src/devdelete.rs (shared with the MCP tool sim_delete)
 		if [ "${1:-}" = delete ]; then shift; ax device-delete "$@"; fi
-		exec python3 "$L/arm64/device-a64.py" "$@" ;;
+		ctl device "$@" ;;
 	runtime)
 		if [ "${1:-}" = delete ]; then
 			# core rtdelete.rs (shared with the hub's Versions page and the MCP tool runtime_delete)
 			exec "$X/tools/launcher/target/release/x86sim-aot" runtime "$@"
 		fi
-		exec python3 "$L/arm64/runtime-fetch.py" "$@" ;;
+		ctl runtime "$@" ;;
 	logs) cmd_logs "$@" ;;
 	# marks / one element: the agent screenshot (x86sim-ax, points)
 	screenshot|shot) case " $* " in *" --marks"*|*" --target "*) ax screenshot "$@" ;; *) cmd_screenshot "$@" ;; esac ;;

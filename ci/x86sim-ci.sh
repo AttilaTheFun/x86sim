@@ -105,7 +105,7 @@ version() {
 cmd_cache_keys() {
 	local v
 	v=$(version)
-	# Apple's runtime: the same for every x86Sim version (unpacked as runtime-fetch.py does)
+	# Apple's runtime: the same for every x86Sim version (unpacked as x86sim runtime fetch does)
 	echo "runtime-path=$DATA/runtimes"
 	echo "runtime-key=x86sim-runtime-$RUNTIME-v1"
 	# the pre-translated code is x86Sim's own (its translator), the base device the model's and fidelity's

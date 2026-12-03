@@ -17,7 +17,7 @@ design, see [ARCHITECTURE.md](ARCHITECTURE.md), which also has the map of all do
   Darling's [build list](https://docs.darlinghq.org/build-instructions.html); dynarmic also needs boost headers.
 - **Rust** (stable, via rustup) for `linux/mtlvk` and metal2vulkan.
 - **Python 3** with `PIL` (Pillow). `x86sim io recordVideo` needs `ffmpeg`, and `x86sim dismiss` needs `tesseract`.
-- **Apple's simulator runtimes**, not included: `runtime-fetch.py` downloads them straight from Apple's catalogue
+- **Apple's simulator runtimes**, not included: `x86sim runtime fetch` downloads them straight from Apple's catalogue
   (no Mac, no Apple ID). It needs [`ipsw`](https://github.com/blacktop/ipsw) and 7-Zip.
 - **No Mac.** Everything builds on Linux (AGENTS.md, [LINUX-BUILD.md](LINUX-BUILD.md)). The simulator-side binaries in
   `host/` and `tests/` are committed, and rebuilding them works here: `make sdks` sets up the SDKs without an Apple ID
@@ -64,13 +64,13 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
    ```
 2. **Get the iOS 27.2 runtime** straight from Apple (about 8 GB download, ~23 GB unpacked):
    ```sh
-   cli/libexec/arm64/runtime-fetch.py list            # iOS 27.x runtimes in Apple's catalogue
-   cli/libexec/arm64/runtime-fetch.py fetch 24B8117   # iOS 27.2 -> runtimes/ios-27.2-24B8117-arm64/
+   cli/x86sim runtime list            # iOS 27.x runtimes in Apple's catalogue
+   cli/x86sim runtime fetch 24B8117   # iOS 27.2 -> runtimes/ios-27.2-24B8117-arm64/
    echo ios-27.2-24B8117-arm64 > var/device-a64/runtime
    ```
    It decrypts Apple's archive (`ipsw`), unpacks the APFS image (`7z`), and remakes every symlink 7-Zip gets wrong
    (`tools/runtime/extract-runtime.py --links`, then `--check`).
-   Apple TV, Apple Watch and Vision Pro: `runtime-fetch.py list all`, then e.g. `fetch 24K150` (tvOS 27.2, about
+   Apple TV, Apple Watch and Vision Pro: `x86sim runtime list all`, then e.g. `fetch 24K150` (tvOS 27.2, about
    4 GB), `fetch 24S118` (watchOS 27.2) or `fetch 24N120` (visionOS 27.2) into `runtimes/tvos-...` /
    `runtimes/watchos-...` / `runtimes/xros-...`, and
    `x86sim device create --model "Apple TV 4K (3rd generation) (at 1080p)" tv` or `--model "Apple Watch Series 11 (46mm)"
@@ -165,7 +165,7 @@ clang + ld64.lld, `build/linux-swiftc.sh`). Two ways to fill `sdks/`:
 - **`make sdks`: no Mac, no Xcode, no Apple ID.** `build/sdk/macos-sdk.py` downloads `MacOSX.sdk` from Apple's public
   software-update CDN (the Command Line Tools SDK package `xcode-select --install` fetches; about 70 MB).
   `build/sdk/sim-sdk.py` then assembles a substitute `iPhoneSimulator.sdk`: link stubs (`.tbd`) generated from the
-  `dyld_sim_shared_cache` of a runtime in `runtimes/` (which `runtime-fetch.py` downloads), plus the macOS SDK's headers,
+  `dyld_sim_shared_cache` of a runtime in `runtimes/` (which `x86sim runtime fetch` downloads), plus the macOS SDK's headers,
   which are the same for everything our C and Objective-C code includes (where iOS differs, a patched copy or a minimal
   header of our own). Against the 27.2 runtime and macOS 27.2 SDK it rebuilds every C / Objective-C binary in `host/`
   and `tests/` byte-identically to Xcode's SDK (apart from clang's random temp-object names). Not covered: Swift and

@@ -2,7 +2,7 @@
 
 A phone's input runs through Apple's own `SimulatorHID.framework`, the one Xcode's simulators load, taken from the
 user's Xcode.xip (`tools/applesim/extract-applesim.py`: CoreSimulator 1174.21's `Resources/Platforms/<platform>`, into
-`$XDG_DATA_HOME/x86sim/applesim`; `cli/lib/applesim.py`). backboardd loads it from `SIMULATOR_HID_SYSTEM_MANAGER`
+`$XDG_DATA_HOME/x86sim/applesim`; core applesim.rs). backboardd loads it from `SIMULATOR_HID_SYSTEM_MANAGER`
 (SimulatorClient's `IndigoHIDSystemSpawnLoopback`); its `SimHIDSystem` adds the virtual HID services Apple's simulator
 has (table below) and looks up `IndigoHIDRegistrationPort` to register its receive port. On a Mac the host's SimulatorKit
 (Simulator / DeviceHub, through CoreSimulator's IndigoLegacyHIDServices) holds that port and sends "Indigo" Mach messages

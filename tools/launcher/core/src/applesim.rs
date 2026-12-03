@@ -1,12 +1,13 @@
 //! Apple's own simulator parts the phones run (SimulatorHID, CoreSimulatorBridge, ...): taken from the user's
 //! Xcode.xip by `tools/applesim/extract-applesim.py` into `$XDG_DATA_HOME/x86sim/applesim` (X86SIM_APPLESIM
-//! overrides), never committed or shipped. cli/lib/applesim.py is the boot's side of the same checks.
+//! overrides), never committed or shipped. boot-a64.sh checks them with `x86sim-ctl applesim problem PLATFORM`.
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 /// tools/applesim/extract-applesim.py's FORMAT: an older tree counts as missing
 const FORMAT: u64 = 1;
-const PLATFORMS: [&str; 4] = ["iphoneos", "appletvos", "watchos", "xros"];
+/// x86Sim's platform names and CoreSimulator's Platforms/<name>
+const PLATFORMS: [(&str, &str); 4] = [("ios", "iphoneos"), ("tvos", "appletvos"), ("watchos", "watchos"), ("xros", "xros")];
 const REQUIRED: [&str; 2] = ["Library/Frameworks/SimulatorHID.framework/SimulatorHID", "usr/libexec/CoreSimulatorBridge"];
 pub const FIX: &str = "x86sim dev setup sdk --xip <Xcode.xip> (or x86sim account download-xcode)";
 
@@ -18,20 +19,34 @@ pub fn dir() -> PathBuf {
     data.join("x86sim/applesim")
 }
 
-/// None when every platform's parts are there, else why not
-pub fn problem() -> Option<String> {
+/// A platform's dir of them ("ios": .../Platforms/iphoneos)
+pub fn platform_dir(platform: &str) -> PathBuf {
+    let name = PLATFORMS.iter().find(|p| p.0 == platform).map_or(platform, |p| p.1);
+    dir().join("Platforms").join(name)
+}
+
+/// Apple's SimulatorHID.framework for the platform (backboardd's SIMULATOR_HID_SYSTEM_MANAGER), when it is there
+pub fn simulator_hid(platform: &str) -> Option<PathBuf> {
+    let p = platform_dir(platform).join("Library/Frameworks/SimulatorHID.framework");
+    p.join("SimulatorHID").is_file().then_some(p)
+}
+
+/// None when the parts are there, else why not and the fix. `platform` ("ios", ...): what a phone of it needs for input
+/// (SimulatorHID; the boot leaves the Bridge out on its own when missing); None: every part of every platform.
+pub fn problem(platform: Option<&str>) -> Option<String> {
     let d = dir();
     let stamp: Option<serde_json::Value> = std::fs::read(d.join("stamp.json")).ok().and_then(|b| serde_json::from_slice(&b).ok());
     let Some(stamp) = stamp else {
-        return Some(format!("not set up ({} has none)", d.display()));
+        return Some(format!("Apple's simulator parts (SimulatorHID, CoreSimulatorBridge) are not set up: {FIX}"));
     };
     if stamp.get("format").and_then(|v| v.as_u64()) != Some(FORMAT) {
-        return Some(format!("{} is from an older x86Sim", d.display()));
+        return Some(format!("Apple's simulator parts in {} are from an older x86Sim: {FIX}", d.display()));
     }
-    for p in PLATFORMS {
-        for r in REQUIRED {
-            if !d.join("Platforms").join(p).join(r).exists() {
-                return Some(format!("{} is missing Platforms/{p}/{r}", d.display()));
+    let required = if platform.is_some() { &REQUIRED[..1] } else { &REQUIRED[..] };
+    for (p, _) in PLATFORMS.iter().filter(|p| platform.is_none_or(|x| x == p.0)) {
+        for r in required {
+            if !platform_dir(p).join(r).exists() {
+                return Some(format!("{} is missing for {p} in {}: {FIX}", r.rsplit('/').next().unwrap_or(r), d.display()));
             }
         }
     }

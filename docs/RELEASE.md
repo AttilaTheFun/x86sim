@@ -19,10 +19,10 @@ runtime from Apple, pre-translates it and creates the first device.
 | arm64jit | `linux/arm64jit/install.sh`: libarm64jit.so, a64hugecopy and host/arm64host (built with Darling's in-tree ld64 and Darling's own SDK) copied into the prefix | no | no |
 | mtlvk | `make mtlvk` (Rust, Vulkan through the loader) | no | needs the user's Vulkan driver at run time |
 | Launcher | `cargo build --release` in tools/launcher (x86sim-serve with the hub's page built in, x86sim-aot, x86sim-mcp, x86sim-ax, x86sim-dev, x86sim-pool, x86sim-account, x86sim-devapp; the page: build/web.sh, committed) | no | no |
-| iOS runtime | `runtime-fetch.py fetch 24B8117`: Apple catalogue + gdmf, 8 GB download (curl, resumable), `ipsw fw aea` decrypt, aaextract.py, `7z x -snld`, symlink repair (extract-runtime.py). ~45 GB free during, ~27 GB after | no | Apple content: per machine, never redistributed |
+| iOS runtime | `x86sim runtime fetch 24B8117`: Apple catalogue + gdmf, 8 GB download (curl, resumable), `ipsw fw aea` decrypt, the Apple Archive reader (core aar.rs), `7z x -snld`, symlink repair (extract-runtime.py). ~45 GB free during, ~27 GB after | no | Apple content: per machine, never redistributed |
 | Maps seed | boot-a64.sh writes `runtimes/geo-seed` (geod's seed manifest; geod downloads Apple's resources itself) | no | nothing to ship |
 | AOT image | x86sim-aot / Pre-translate page: built from the runtime, keyed by the translator's codegen version (read from libarm64jit.so's `g_build`, core/src/key.rs) | no | derived from Apple's code: local only |
-| First phone | `device-a64.py create` / the hub's Add device; a fresh phone's first boot can stall once (the hub restarts it automatically) | no | |
+| First phone | `x86sim device create` / the hub's Add device; a fresh phone's first boot can stall once (the hub restarts it automatically) | no | |
 | Kernel | overlayfs (Darling's container), 6.11+ for PROCMAP_QUERY (faster darlingserver; older kernels fall back), no binfmt, no kernel module, no ptrace needs for normal use | - | |
 | GPU | Vulkan driver (NVIDIA proprietary, Mesa RADV/ANV) + loader; without one, software rendering. AMD (RADV): read-write access to `/dev/udmabuf`, else buffers are copied ([METAL.md](METAL.md)) | - | yes |
 

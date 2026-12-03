@@ -2,7 +2,7 @@
 //
 // On a Mac, CoreSimulator's SimRenderServer hosts IOSurfaceRemoteServer and every simulator process's
 // IOSurface.framework talks to it (docs/protocols/IOSURFACE.md). Here the simulator's own IOSurface clients
-// talk to this process instead: a launchd job of the device (cli/libexec/mksimdevice.py, X86SIM_IOSURFACE=1).
+// talk to this process instead: a launchd job of the device (core mksimdevice.rs, X86SIM_IOSURFACE=1).
 //
 // Surfaces are mmap(MAP_SHARED|MAP_ANON) memory handed out as xpc_shmem ("MemoryObject"). darlingserver moves
 // shared anonymous memory into a memfd when it is first shared, so every process that maps the surface (and

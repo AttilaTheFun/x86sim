@@ -598,9 +598,9 @@ impl Ctx<'_, '_> {
     fn clone_to(&mut self, name: &str) -> Result<()> {
         self.own_phone("clone")?;
         let dev = self.dev.clone();
-        // as simctl clone: not a device its runtime refuses (device-a64.py check says why)
-        if !self.forward(Command::new("python3").arg(repo_root().join("cli/libexec/arm64/device-a64.py")).arg("check").arg(&dev), true) {
-            return Err(fail(1, ""));
+        // as simctl clone: not a device its runtime refuses (CoreSimulator's "unavailable")
+        if let Some(why) = crate::sim::device_unavailable(&dev) {
+            anyhow::bail!("{} is unavailable: {why}", dev.file_name().unwrap_or_default().to_string_lossy());
         }
         let slug = crate::devlife::slug(name);
         anyhow::ensure!(!slug.is_empty(), fail(2, "x86sim clone: give the new device a name"));
@@ -623,7 +623,7 @@ impl Ctx<'_, '_> {
         std::fs::write(new.join("name"), format!("{name}\n")).context("x86sim clone")?;
         // its stores keep the source's absolute paths (lsd's csstore, FrontBoard's db): rewritten to the clone's own,
         // then its sim.env with its own paths and UDID
-        self.forward(&mut crate::devlife::repath_command(&new, &dev, &repo_root()), false);
+        let _ = crate::repath::repath(&new, &dev, false, &mut std::io::sink());
         crate::devlife::regenerate(&new, &repo_root()).context("x86sim")?;
         self.out(&new.display().to_string());
         Ok(())

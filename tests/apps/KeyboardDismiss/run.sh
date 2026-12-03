@@ -6,7 +6,7 @@
 # software keyboard is up ({{0, 590}, {402, 226}}) and the drag takes it away. A device that has had a key from a
 # hardware keyboard (UIKit then writes HardwareKeyboardLastSeen) fails the hw case on Apple too: the keyboard stays
 # minimized below the screen ({{0, 918}, ...}) and in the accessibility tree, and no drag dismisses it (mac.sh hw-used).
-# x86sim device create used to copy that state from the main phone (fixed: device-a64.py FRESH_KEYBOARD).
+# x86sim device create used to copy that state from the main phone (fixed: core devices.rs FRESH_KEYBOARD).
 # mac.sh uses a new device per case; for the same here, run one case per boot (`run.sh PHONE sw` with the phone off):
 # switching the hardware keyboard off on a running phone, sw's keyboard was still below the screen right after typing.
 set -uo pipefail

@@ -56,7 +56,7 @@ DT_RE = re.compile(r"(?:^|/)DeviceTypes/([^/]+\.simdevicetype)/Contents/Resource
 
 # x86Sim's own device types, not Apple's: name -> (the Apple device type it is drawn from, divisor of its pixel size, scale
 # and pitch). Apple Vision Pro (at 1080p): the same 1920x1080 points at scale 1, a quarter of the pixels, as Apple's Apple
-# TV "(at 1080p)" variants (mksimdevice.py takes the entry's scale and pitch over the model's capabilities)
+# TV "(at 1080p)" variants (mksimdevice takes the entry's scale and pitch over the model's capabilities)
 X86SIM_TYPES = {"Apple Vision Pro (at 1080p)": ("Apple Vision Pro", 2)}
 
 
@@ -342,7 +342,7 @@ def main():
             e["platform"] = plat[b]
         elif b not in supported:
             e["note"] = (f"iOS {rtver} lists it as unsupported (Xcode can't create it on this runtime); it has a build of its "
-                         f"own (iPhone Duo: 27.2 24B91016s, runtime-fetch.py fetch 24B91016s)")
+                         f"own (iPhone Duo: 27.2 24B91016s, x86sim runtime fetch 24B91016s)")
         if js not in written:
             written.add(js)
             with open(os.path.join(out_dir, js), "w") as f:

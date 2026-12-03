@@ -6,7 +6,7 @@
 #endif
 
 // x86Sim (RAM 5): the data directory at run time, so one build serves every phone. Daemons run with HOME (and
-// CFFIXED_USER_HOME) = the device's data directory (mksimdevice.py child_defaults); an app's HOME is its container
+// CFFIXED_USER_HOME) = the device's data directory (mksimdevice child_defaults); an app's HOME is its container
 // below it (<data>/Containers/...), cut there. Neither set: the build-time X86SIM_DATA_DIR.
 #include <stdlib.h>
 #include <string.h>

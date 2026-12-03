@@ -35,7 +35,7 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
  Linux host                                             Darling container (one prefix per phone)
  ---------------------------------------------          -------------------------------------------------------------
  launcher (tools/launcher) / x86sim-aot                 darling shell -> simhost (host/simhost, x86_64)
-   boot-a64.sh: mksimdevice.py, mtlvk, x86sim-ctl           -> launchd_sim (runtime)  [device: <device>/data]
+   boot-a64.sh: mksimdevice, mtlvk, x86sim-ctl               -> launchd_sim (runtime)  [device: <device>/data]
                 mdnsresponder / simaudio / jetsam              -> the runtime's daemons and agents (backboardd, SpringBoard,
    limited.sh scope -> boot-inner.sh -> darling shell             cfprefsd, lsd, runningboardd, ..., apps)
                                                                -> our jobs: metalhostd, iosurfaced, netconfig,
@@ -64,7 +64,7 @@ simulator runtime is far more demanding than the macOS userland Darling targets:
 (Swift concurrency), ulock, Mach memory entries, guarded fds, getattrlist/fsctl/chflags, PF_ROUTE, csops and more.
 All changes are on the `x86sim` branches of our forks ([REPOS.md](REPOS.md)), each marked `x86Sim:` in the source.
 
-Inside Darling the Linux root is `/Volumes/SystemRoot`; the scripts translate paths (`mksimdevice.py darling()`).
+Inside Darling the Linux root is `/Volumes/SystemRoot`; the scripts translate paths (`mksimdevice.rs dv()`).
 Each phone has its own Darling prefix (`A64_DPREFIX`, default `$X86SIM_SCRATCH/a64prefix`); stopping a phone stops only
 that prefix's container.
 
@@ -165,7 +165,7 @@ every change to what a key holds.
    an mtlvk other phones render through is never stopped, and a stop (`A64_STOP_ONLY=1`) starts none;
 2. picks the job list (`A64_JOBS=min|slim|std|full`, default `std`; each job's reason is in a comment), applies the
    device's feature toggles (`<device>/features.json`, definitions in `cli/libexec/arm64/features-def.json`) and
-   `A64_DROP`, and runs `cli/libexec/mksimdevice.py`;
+   `A64_DROP`, and runs `x86sim-ctl mksimdevice` (core mksimdevice.rs);
 3. stops this prefix's previous container (its own processes only, found by exact checks), then starts
    `x86sim-ctl mdnsresponder`, `jetsam` and `simaudio` (core `src/services/`);
 4. runs `cli/libexec/arm64/boot-inner.sh` inside the systemd scope of `cli/libexec/limited.sh` (IO cap, memory cap
@@ -176,9 +176,9 @@ Darling's own macOS launchd jobs that the simulator never needs at load start on
 locationd, launchservicesd, securityd, aslmanager, diskarbitrationd) or not at all (eventmonitor, settingsd);
 `A64_HOST_DAEMONS=all` keeps every job as installed. A device whose runtime does not take its model (the runtime
 profile's `unsupportedDeviceTypes` / `restrictedToDeviceTypes`, e.g. the iPhone Duo on iOS 27.2) is "unavailable", as
-in CoreSimulator: `device-a64.py check` refuses to boot it, create it or clone it; stopping is always allowed.
+in CoreSimulator: `x86sim device check` refuses to boot it, create it or clone it; stopping is always allowed.
 
-`mksimdevice.py` writes the device the way CoreSimulator does on a Mac: `<device>/data` (the device's home),
+`mksimdevice` writes the device the way CoreSimulator does on a Mac: `<device>/data` (the device's home),
 `LaunchDaemons/` and `LaunchAngels/` with only the requested jobs (copied from the runtime, or synthetic
 `label=program` jobs for our binaries: arm64 builds from `host/<name>/arm64`, left out when there is none),
 `data/var/run/launchd_bootstrap.plist`, and `sim.env` (the `SIMULATOR_*`, `DYLD_*` environment, UDID). Device models
@@ -195,13 +195,13 @@ descendants). Its window is the hub page (`x86sim open`).
 ## Apple TV, Apple Watch and Apple Vision Pro (tvOS / watchOS / visionOS)
 
 The same pieces run Apple's tvOS 27, watchOS 27 and visionOS 27 simulator runtimes (`runtimes/tvos-<ver>-<build>-arm64`,
-`watchos-...`, `xros-...`; `runtime-fetch.py fetch 24K150` / `24S118` / `24N120`). iPads run the iOS runtime. What
+`watchos-...`, `xros-...`; `x86sim runtime fetch 24K150` / `24S118` / `24N120`). iPads run the iOS runtime. What
 differs from iOS:
 
 - **Our in-simulator binaries are built per platform** (`host/<name>/arm64-tvos`, `arm64-watchos`, `arm64-xros`;
   `X86SIM_PLATFORM=tvos|watchos|xros build/mac-build-arm64-shims.sh`, on Linux): dyld_sim loads only Mach-Os of its
   own platform.
-  mksimdevice.py picks the platform's build from the runtime's SystemVersion.plist. libarm64jit's stub dylibs take
+  mksimdevice picks the platform's build from the runtime's SystemVersion.plist. libarm64jit's stub dylibs take
   the dyld cache's platform (its header's `platform` field).
 - **launchd_sim has only the system domain.** iOS's launchd_sim runs the jobs in `user/<uid>`, which ends its own
   bootstrap mode once loaded; tvOS's and watchOS's put every job in `system`, which stays in bootstrap mode (every

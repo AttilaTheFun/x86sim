@@ -6,7 +6,7 @@
     build/metal-toolchain.py path            the installed toolchain dir (exit 1 if none)
 
 Xcode 26+ no longer ships the Metal compiler: `xcodebuild -downloadComponent MetalToolchain` fetches it as a MobileAsset,
-exactly like the simulator runtimes (cli/libexec/arm64/runtime-fetch.py): the catalogue lists it under
+exactly like the simulator runtimes (`x86sim runtime`): the catalogue lists it under
 otherDownloadables (assetType metalToolchain, downloadMethod mobileAsset), gdmf.apple.com answers the asset query with
 an updates.cdn-apple.com URL to an encrypted Apple Archive and its key. Inside: a cryptex disk image holding
 Metal.xctoolchain. Only what compiling and linking need is kept (usr/metal/<n>/bin/metal, air-lld = metallib,
@@ -14,24 +14,26 @@ lib/clang, lib/metalfe: about 360 MB), the binaries thinned to x86_64: build/lin
 Plus build/metal-shim.c built here (two symbols the toolchain imports that Darling's libSystem / libc++ lack).
 The toolchain is Apple's: never committed (sdks/ is gitignored), fetched per machine.
 """
-import base64
 import json
 import os
 import plistlib
 import shutil
 import subprocess
 import sys
-import tempfile
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RF = os.path.join(ROOT, "cli", "libexec", "arm64")
-sys.path.insert(0, RF)
-import importlib.util  # noqa: E402
+# the asset query (gdmf.apple.com, Apple's root CA) and the Apple Archive reader: x86sim-ctl runtime (core
+# runtimefetch.rs, aar.rs), so this needs tools/launcher built (cargo build --release)
+CTL = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim-ctl")
+INDEX = "https://devimages-cdn.apple.com/downloads/xcode/simulators/index2.dvtdownloadableindex"
+XCODE_SIM_AUDIENCE = "02d8e57e-dd1c-4090-aa50-b4ed2aef0062"
 
-_spec = importlib.util.spec_from_file_location("runtime_fetch", os.path.join(RF, "runtime-fetch.py"))
-rf = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rf)
+
+def ctl(*args, **kw):
+    if not os.access(CTL, os.X_OK):
+        sys.exit("metal-toolchain: build the launcher first: cd tools/launcher && cargo build --release")
+    return subprocess.run([CTL, *args], check=True, **kw)
 
 # Xcode 27.2's toolchain (the SDKs and runtimes in use are 27.2)
 PINNED = "27B47"
@@ -40,20 +42,15 @@ KEEP = ["bin/metal", "bin/air-lld", "bin/metallib", "lib/clang", "lib/metalfe", 
 
 
 def catalogue():
-    with urllib.request.urlopen(rf.INDEX) as r:
+    with urllib.request.urlopen(INDEX) as r:
         d = plistlib.loads(r.read())
     return [x for x in d.get("otherDownloadables", []) if x.get("assetType") == "metalToolchain"]
 
 
 def asset(build):
-    body = {"AssetAudience": rf.XCODE_SIM_AUDIENCE, "AssetType": ASSET_TYPE, "ClientVersion": 2,
+    body = {"AssetAudience": XCODE_SIM_AUDIENCE, "AssetType": ASSET_TYPE, "ClientVersion": 2,
             "CertIssuanceDay": "2023-12-10", "RequestedBuild": build, "Build": build, "BuildVersion": build}
-    with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run(["curl", "-sf", "--cacert", rf.apple_ca(tmp), "-H", "Content-Type: application/json",
-                            "-X", "POST", "--data", json.dumps(body), rf.GDMF], capture_output=True, text=True,
-                           check=True).stdout
-    p = r.strip().split(".")
-    d = json.loads(base64.urlsafe_b64decode(p[1] + "=" * (-len(p[1]) % 4)))
+    d = json.loads(ctl("runtime", "gdmf", json.dumps(body), capture_output=True, text=True).stdout)
     for a in d.get("Assets", []):
         if a.get("Build") == build:
             return a
@@ -101,8 +98,7 @@ def fetch(build):
     subprocess.run(["ipsw", "fw", "aea", aar, "-b", a["ArchiveDecryptionKey"], "-o", dec], check=True)
     os.unlink(aar)
     for f in os.listdir(dec):
-        subprocess.run([sys.executable, "-I", os.path.join(RF, "aaextract.py"), os.path.join(dec, f), "extract",
-                        os.path.join(work, "bundle")], check=True, stdout=subprocess.DEVNULL)
+        ctl("runtime", "aa", os.path.join(dec, f), "extract", os.path.join(work, "bundle"), stdout=subprocess.DEVNULL)
     shutil.rmtree(dec)
     dmgs = [os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(work, "bundle")) for f in fs if f.endswith(".dmg")]
     if not dmgs:

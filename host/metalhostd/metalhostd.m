@@ -7,7 +7,7 @@
 // (vkmtl.m), forwarding to mtlvk on Vulkan.
 //
 // Service names: the MTLSimDriver client looks up "com.apple.metal.simulator.<progname>" first and then
-// "com.apple.metal.simulator". The launchd job (cli/libexec/mksimdevice.py, X86SIM_METAL) lists the names it
+// "com.apple.metal.simulator". The launchd job (core mksimdevice.rs, X86SIM_METAL) lists the names it
 // owns as MachServices; X86SIM_METAL_NAMES (comma-separated) tells us which ones to listen on. Keeping the
 // generic name unregistered keeps system processes (backboardd, SpringBoard: CoreAnimation) on their
 // software renderer while only opted-in processes get a device.

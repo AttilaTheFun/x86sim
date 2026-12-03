@@ -1,6 +1,7 @@
 //! x86Sim launcher core: the chunked AOT image (static discovery, incremental builds driven through libarm64jit's
 //! builder), per-device feature toggles and sim control. Shared by the `x86sim-aot` CLI, the `x86sim-mcp` server and
 //! the egui launcher.
+pub mod aar;
 pub mod account;
 pub mod aot;
 pub mod ax;
@@ -26,6 +27,7 @@ pub mod dev;
 pub mod devlife;
 /// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim-ctl devctl
 pub mod devctl;
+pub mod devices;
 pub mod devapp;
 pub mod devdelete;
 pub mod devpods;
@@ -70,6 +72,7 @@ pub mod record;
 pub mod macho;
 /// Screenshots that point at elements: marks (outlines with refs), one element cropped
 pub mod marks;
+pub mod mksimdevice;
 /// Network capture of native apps (host/simnet): records, capture on / off, mocks
 pub mod net;
 /// Text in pixels: OCR of frames (snapshot ocr=true, views with no elements)
@@ -79,7 +82,9 @@ pub mod openurl;
 pub mod ring;
 /// Web Inspector: Safari and WKWebView pages over webinspectord (RWI)
 pub mod rwi;
+pub mod repath;
 pub mod rtdelete;
+pub mod runtimefetch;
 pub mod rundir;
 pub mod saved;
 /// the services a phone's boot starts (jetsam, simaudio, mdnsresponder, fmrelay, prefetch): x86sim-ctl <tool>

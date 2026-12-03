@@ -30,7 +30,7 @@
 #define WIDTH0 1179
 #define HEIGHT0 2556
 #endif
-// Speed 22: the device's screen from sim.env (SIMULATOR_MAINSCREEN_WIDTH/HEIGHT, set per model by mksimdevice.py);
+// Speed 22: the device's screen from sim.env (SIMULATOR_MAINSCREEN_WIDTH/HEIGHT, set per model by mksimdevice);
 // the build's size when unset.
 static uint32_t screen_dim(const char* var, uint32_t dflt) {
 	const char* v = getenv(var);

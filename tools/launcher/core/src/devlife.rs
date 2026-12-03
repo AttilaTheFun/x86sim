@@ -136,9 +136,15 @@ pub fn configured_device() -> PathBuf {
     }
 }
 
-/// A copied device's folder name from its name (device-a64-<slug>; clone, saved): lower case letters and digits, "-"
+/// A copied device's folder name from its name (device-a64-<slug>; create, clone, saved): lower case letters and digits, "-"
 /// between, 24 at most. Empty when the name has no letter or digit.
 pub fn slug(name: &str) -> String {
+    let s: String = slug_full(name).chars().take(24).collect();
+    s.trim_matches('-').to_string()
+}
+
+/// [`slug`] before it is cut to 24
+pub fn slug_full(name: &str) -> String {
     let mut s = String::new();
     for c in name.to_lowercase().chars() {
         if c.is_ascii_lowercase() || c.is_ascii_digit() {
@@ -147,7 +153,6 @@ pub fn slug(name: &str) -> String {
             s.push('-');
         }
     }
-    let s: String = s.trim_matches('-').chars().take(24).collect();
     s.trim_matches('-').to_string()
 }
 
@@ -170,31 +175,30 @@ pub fn runtime_dir(dev: &Path) -> String {
     std::fs::read_to_string(dev.join("runtime")).map(|s| s.trim().to_string()).unwrap_or_else(|_| "ios-27.2-24B8117-arm64".into())
 }
 
-/// sim.env, capabilities and LaunchDaemons made anew for a device (mksimdevice.py; erase, clone, saved restore). Its
-/// stdout is dropped, its stderr passed on.
+/// sim.env, capabilities and LaunchDaemons made anew for a device (crate::mksimdevice, as device create runs it;
+/// erase, clone, saved restore), on its own runtime
 pub fn regenerate(dev: &Path, root: &Path) -> anyhow::Result<()> {
-    use std::process::Stdio;
-    let st = std::process::Command::new("python3")
-        .arg(root.join("cli/libexec/mksimdevice.py"))
-        .arg(dev)
-        .env("X86SIM_ARCH", "arm64")
-        .env("X86SIM_DEVICE", dev)
-        .env("X86SIM_RUNTIME", root.join("runtimes").join(runtime_dir(dev)).join("RuntimeRoot"))
-        .env("X86SIM_JOBLOG", "1")
-        .env_remove("X86SIM_STATE")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .status();
-    anyhow::ensure!(st.as_ref().is_ok_and(|s| s.success()), "mksimdevice.py {} failed ({})", dev.display(), st.map_or_else(|e| e.to_string(), |s| s.to_string()));
-    Ok(())
+    let env = crate::mksimdevice::Env::process()
+        .set("X86SIM_ARCH", "arm64")
+        .set("X86SIM_DEVICE", dev)
+        .set("X86SIM_RUNTIME", root.join("runtimes").join(runtime_dir(dev)).join("RuntimeRoot"))
+        .set("X86SIM_JOBLOG", "1")
+        .unset("X86SIM_STATE");
+    crate::mksimdevice::make(dev, &[], &env).map(drop)
 }
 
-/// device-repath.py: a copied device's stores (lsd's csstore, FrontBoard's db) rewritten from `from`'s absolute
-/// paths to `dev`'s own (clone, saved restore)
-pub fn repath_command(dev: &Path, from: &Path, root: &Path) -> std::process::Command {
-    let mut c = std::process::Command::new("python3");
-    c.arg(root.join("cli/libexec/arm64/device-repath.py")).arg(dev).arg(from);
-    c
+/// Processes whose command line names the phone's data dir (as boot-a64.sh's check): not shells, interpreters or
+/// tools whose command line merely mentions the path (a script running `grep ... <dev>/data/...` is not the phone)
+pub fn data_procs(dev: &Path) -> usize {
+    let key = format!("{}/data/", dev.canonicalize().unwrap_or_else(|_| dev.to_path_buf()).display());
+    std::fs::read_dir("/proc")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit()))
+        .filter(|e| !matches!(std::fs::read_to_string(e.path().join("comm")).unwrap_or_default().trim(), "bash" | "sh" | "dash" | "zsh" | "fish" | "python3" | "python" | "grep" | "find" | "cp" | "rm" | "x86sim-pool" | "x86sim-mcp" | "x86sim-ctl" | "timeout" | "sleep" | "tail"))
+        .filter(|e| std::fs::read(e.path().join("cmdline")).is_ok_and(|c| c.windows(key.len()).any(|w| w == key.as_bytes())))
+        .count()
 }
 
 /// Runs `cmd` with stdin closed and its output captured, for up to `limit`. Err: it did not start; Ok(None): still
