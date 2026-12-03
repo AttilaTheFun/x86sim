@@ -11,7 +11,7 @@ use super::report::{self, Console};
 use super::symbols::{self, Llvm};
 use super::targets::Spec;
 use super::{dv, file_name, safe_name, undv, Platform, DV};
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, bail, Result};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -508,7 +508,14 @@ impl<'c> Runner<'c> {
         let bid = super::targets::bundle_id(&app)?;
         self.say(&format!("Installing {} ({bid})", file_name(&app)));
         let t0 = super::now();
-        crate::apps::install_at(&self.dev, &app.display().to_string()).map_err(|e| anyhow!("install {} failed: {e:#}", app.display()))?;
+        // (its own process, its output kept: the installer's placement / AOT progress is not the test run's)
+        let r = std::process::Command::new(crate::simctl::ctl_bin()).args(["simctl", "install"]).arg(&app).env("X86SIM_DEVICE", &self.dev).stdin(std::process::Stdio::null()).output()?;
+        if !r.status.success() {
+            let t = if r.stderr.is_empty() { &r.stdout } else { &r.stderr };
+            let t = String::from_utf8_lossy(t);
+            let t = t.trim();
+            bail!("install {} failed: {}", app.display(), &t[t.floor_char_boundary(t.len().saturating_sub(500))..]);
+        }
         let path = crate::simctl::app_info(&self.d, &bid).map_err(|e| anyhow!(NoAnswer(format!("{e:#}"))))?["Path"].as_str().unwrap_or("").to_string();
         self.installed.lock().unwrap().insert(app.clone(), (bid.clone(), path.clone()));
         self.install_times.lock().unwrap().insert(app, (t0, super::now()));
