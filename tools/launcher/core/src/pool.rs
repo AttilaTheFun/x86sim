@@ -323,14 +323,10 @@ pub fn installed_apps(dev: &Path) -> Vec<String> {
             }
         }
     }
-    if plists.is_empty() {
-        return vec![];
-    }
-    let out = Command::new("python3")
-        .args(["-I", "-c", "import plistlib,sys\nfor p in sys.argv[1:]:\n  try: print(plistlib.load(open(p,'rb'))['CFBundleIdentifier'])\n  except Exception: pass"])
-        .args(&plists)
-        .output();
-    let mut v: Vec<String> = out.map(|o| String::from_utf8_lossy(&o.stdout).lines().map(String::from).collect()).unwrap_or_default();
+    let mut v: Vec<String> = plists
+        .iter()
+        .filter_map(|p| plist::Value::from_file(p).ok()?.into_dictionary()?.get("CFBundleIdentifier")?.as_string().map(String::from))
+        .collect();
     v.sort();
     v.dedup();
     v

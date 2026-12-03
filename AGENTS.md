@@ -20,12 +20,12 @@
   - Fixtures only an Apple framework can write are made by guest programs built here and run on a phone (sdkcov's
     `res/*.mov` / `res/sdkcovGK.sks`: `tests/apps/sdkcov/res/sdkcovRes.sh`).
   - Simulator device types (`cli/lib/devicetype*.json`) come from Xcode.xip too (its XcodeSystemResources.pkg), read
-    on Linux by `tools/devicetypes/extract-devicetypes.py`; which ones a runtime takes comes from the runtime's profile.
+    on Linux by core `devicetypes.rs` (`x86sim-ctl xip devicetypes`); which ones a runtime takes comes from the runtime's profile.
   - The iPhone Duo's 3D model (Xcode DeviceHub's `V68.usdz`, Apple's) is never committed or shipped: each user's own
-    Xcode.xip gives it (`tools/devicemodels/extract-devicemodels.py`, run by `account download-xcode` / `dev setup sdk
+    Xcode.xip gives it (core `devicemodel.rs`, run by `account download-xcode` / `dev setup sdk
     --xip`) into ~/.local/share/x86sim/devicemodels; without it the launcher and web page show the Duo flat.
   - What the phones run of CoreSimulator's own in-device parts (SimulatorHID, CoreSimulatorBridge, ...) is Apple's, from
-    each user's Xcode.xip (`tools/applesim/extract-applesim.py`, run by `account download-xcode` / `dev setup sdk --xip`,
+    each user's Xcode.xip (core `applesim.rs`, run by `account download-xcode` / `dev setup sdk --xip`,
     into ~/.local/share/x86sim/applesim), never committed; x86Sim's code only talks to them (`host/indigohid`). Without
     it a phone has no input.
 

@@ -43,7 +43,7 @@ mkdir -p "$P" "$S/bin"
 
 echo "== payload (version $VERSION)"
 # our files, as committed (no gitignored Apple data can come along)
-git -C "$X" ls-files -z -- cli host linux tools/debug tools/devicetypes tools/devicemodels tests docs/RELEASE.md README.md LICENSE* \
+git -C "$X" ls-files -z -- cli host linux tools/debug tests docs/RELEASE.md README.md LICENSE* \
 	| (cd "$X" && xargs -0 cp -P --parents -t "$P" 2>/dev/null) || true
 rm -rf "$P/linux/mtlvk/src" "$P/tests/metal/shaders"
 # omarchy-apple-dev (submodule, our fork): the scripts and tools `x86sim dev` runs, not its receipts, docs, tests or

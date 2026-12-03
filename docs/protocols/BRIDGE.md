@@ -1,6 +1,6 @@
 # CoreSimulatorBridge: simctl's device side
 
-A device runs Apple's own `CoreSimulatorBridge` (from the user's Xcode.xip, `tools/applesim`: CoreSimulator 1174.21's
+A device runs Apple's own `CoreSimulatorBridge` (from the user's Xcode.xip, core `applesim.rs`: CoreSimulator 1174.21's
 `Resources/Platforms/<platform>/usr/libexec/CoreSimulatorBridge`) as its launchd job `com.apple.CoreSimulator.bridge`,
 with Apple's plist (`Library/LaunchDaemons/com.apple.CoreSimulator.bridge.plist`: KeepAlive, MachServices
 `com.apple.CoreSimulator.host_support`, `.accessibility`, `.SimPasteboardInterface`, `.darwin_notification_bridge`,

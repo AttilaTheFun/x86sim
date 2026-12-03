@@ -26,6 +26,7 @@ pub mod simtouch;
 pub mod test;
 pub mod xcresult;
 pub mod xcrt;
+pub mod xip;
 
 use std::sync::atomic::{AtomicI32, Ordering};
 

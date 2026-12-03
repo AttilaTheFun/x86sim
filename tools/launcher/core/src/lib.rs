@@ -22,6 +22,7 @@ pub mod desktop;
 /// Xcode's 3D device models (the iPhone Duo's), read from the user's own Xcode.xip
 pub mod applesim;
 pub mod devicemodel;
+pub mod devicetypes;
 /// x86sim debug: LLDB on an app in a phone (the stub in libarm64jit; the MCP session through lldb-dap)
 pub mod debug;
 pub mod dev;
@@ -106,3 +107,4 @@ pub mod swiftlldb;
 /// simctl getenv / logverbose / upgrade / monitor / darwinup for a device (x86sim-ctl simdevice)
 pub mod simdevice;
 pub mod update;
+pub mod xip;

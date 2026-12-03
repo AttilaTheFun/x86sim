@@ -318,7 +318,7 @@ the ring's seq word (ring version 2), so they sleep while the screen doesn't cha
 
 ## Input: Apple's SimulatorHID and host/indigohid
 
-backboardd loads Apple's own `SimulatorHID.framework` (from the user's Xcode.xip, `tools/applesim`) from
+backboardd loads Apple's own `SimulatorHID.framework` (from the user's Xcode.xip, core `applesim.rs`) from
 `SIMULATOR_HID_SYSTEM_MANAGER`: Apple's virtual touchscreens, buttons, keyboard, Digital Crown / Dial, game controller,
 mouse and trackpad. It registers at `IndigoHIDRegistrationPort`, which `host/indigohid` (a launchd job) holds as a
 Mac's SimulatorKit does, and gets the Indigo messages SimulatorKit would send for x86Sim's input lines from
@@ -411,8 +411,8 @@ Apple's Remote Web Inspector protocol (`core/src/rwi.rs`). All three are describ
 ## Device types and models
 
 `cli/lib/devicetypes-a64.json` and `cli/lib/devicetype-<model>.json` (capabilities) come from Xcode's device type
-plists, read on Linux by `tools/devicetypes/extract-devicetypes.py` from Xcode.xip (its `XcodeSystemResources.pkg`),
-an Xcode.app, the bare package or a DeviceTypes directory. Which models a runtime takes comes from the runtime's own
+plists, read on Linux by `core/src/devicetypes.rs` (`x86sim-ctl xip devicetypes`) from Xcode.xip (its
+`XcodeSystemResources.pkg`, streamed by `core/src/xip.rs`), an Xcode.app or the bare package. Which models a runtime takes comes from the runtime's own
 profile. `x86sim account download-xcode` compares a downloaded Xcode's device types with the committed ones
 (`--update-devicetypes` writes `cli/lib`).
 
@@ -421,7 +421,7 @@ The hub's page takes the screen's corner radius from the device type (`Instance:
 each get their own corners.
 
 The iPhone Duo is drawn in 3D from Apple's own model, Xcode DeviceHub's `V68.usdz`. It is never committed or shipped:
-`tools/devicemodels/extract-devicemodels.py` (run by `x86sim account download-xcode` and `x86sim dev setup sdk --xip`)
+`devicemodel::extract` (run by `x86sim account download-xcode` and `x86sim dev setup sdk --xip`)
 copies it from the user's Xcode.xip into `~/.local/share/x86sim/devicemodels` (`$X86SIM_DEVICEMODELS`).
 `core/src/devicemodel.rs` reads it with a pure Rust USD reader into one skinned mesh; the model's animation (1.5
 degrees a frame from flat to closed) gives the pose for a hinge angle. The hub's page draws it with WebGL2
