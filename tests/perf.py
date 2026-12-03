@@ -14,7 +14,6 @@ presentation is not included). CPU: utime+stime from /proc for Darling processes
 mtlvk, the viewer and the stream."""
 import os, subprocess, sys, threading, time
 L = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cli", "libexec")
-CTL = os.path.join(os.path.dirname(os.path.dirname(L)), "tools/launcher/target/release/x86sim-ctl")
 
 ROOT = os.environ.get("X86SIM_ROOT") or os.path.dirname(os.path.dirname(L))
 
@@ -27,7 +26,7 @@ def config(key):
 
 
 class Touches:
-    """A finger on simhid's socket, in device pixels: the protocol lines x86sim-ctl simtouch sends, written here so
+    """A finger on simhid's socket, in device pixels: the protocol lines x86sim ctl simtouch sends, written here so
     each move's send time is known (the latency is measured from it)."""
 
     def __init__(self):
@@ -36,7 +35,7 @@ class Touches:
         self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.s.connect(os.path.realpath(sock))   # a long device path is a symlink to a short socket
         self.w, self.h = 1206, 2622
-        r = subprocess.run([CTL, "fbring", "size"], capture_output=True, text=True)
+        r = subprocess.run([X86SIM, "ctl", "fbring", "size"], capture_output=True, text=True)
         if r.returncode == 0 and len(r.stdout.split()) == 2:
             self.w, self.h = map(int, r.stdout.split())
 
@@ -73,11 +72,11 @@ def procs():
             out[int(p)] = "simstream"
         elif comm == "ffmpeg" and any(b"simfb" in x or b"rawvideo" in x for x in a):
             out[int(p)] = "ffmpeg(stream)"
-        elif any(k in b" ".join(a) for k in (b"progress_site.py", b"progress_tunnel.sh", b"x86sim-ctl mdnsresponder",
-                                             b"x86sim-ctl simaudio", b"x86sim-ctl jetsam", b"http.server")):
+        elif any(k in b" ".join(a) for k in (b"progress_site.py", b"progress_tunnel.sh", b"ctl mdnsresponder",
+                                             b"ctl simaudio", b"ctl jetsam", b"http.server")):
             j = b" ".join(a)
-            out[int(p)] = next(k for k in ("progress_site.py", "progress_tunnel.sh", "x86sim-ctl mdnsresponder",
-                                                     "x86sim-ctl simaudio", "x86sim-ctl jetsam", "http.server") if k.encode() in j)
+            out[int(p)] = next(k for k in ("progress_site.py", "progress_tunnel.sh", "ctl mdnsresponder",
+                                                     "ctl simaudio", "ctl jetsam", "http.server") if k.encode() in j)
         elif comm == "cloudflared" and b"8765" in b" ".join(a):
             out[int(p)] = "cloudflared(site)"
         elif "/Volumes/SystemRoot" in a0 or "RuntimeRoot" in a0 or comm == "mldr" or a0.startswith("/usr/libexec/darling"):
@@ -171,13 +170,13 @@ class CPU:
 
 
 class Frames:
-    """Publish times of every frame (seq -> time_ns), from the ring's slots as `x86sim-ctl fbring follow` reports them
+    """Publish times of every frame (seq -> time_ns), from the ring's slots as `x86sim ctl fbring follow` reports them
     (one line per frame, as it is published), read by a thread."""
     def __init__(self):
         self.t = {}
         self.age = {}   # seq -> submit -> publish (ms), simfb's slot age_us (0 from an older simfb)
         self.last = 0
-        self.p = subprocess.Popen([CTL, "fbring", "follow"], stdout=subprocess.PIPE, text=True)
+        self.p = subprocess.Popen([X86SIM, "ctl", "fbring", "follow"], stdout=subprocess.PIPE, text=True)
         threading.Thread(target=self._read, daemon=True).start()
         time.sleep(0.05)   # (the slots the ring holds now)
 

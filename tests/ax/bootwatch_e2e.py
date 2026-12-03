@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """x86Sim: end-to-end check of the boot watchdog (tools/launcher/core/src/bootwatch.rs, run by every boot)
-through x86sim-mcp, on a phone of your own that is off:
+through x86sim mcp, on a phone of your own that is off:
 
   restart  booted with A64_STALL_TEST=1 (home never counts) and a short idle limit, the phone counts as stalled once
            it idles: <state>/bootwatch.log says why and that it restarts it, a stall-<time>/ folder has the
@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-bootwatch"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The hub's accessibility in a real browser (headless Chrome over the DevTools protocol; Node's own WebSocket, no
-// packages), against a private x86sim-serve with stopped fake devices of every type. People with assistive technology
+// packages), against a private x86sim serve with stopped fake devices of every type. People with assistive technology
 // and AI agents both drive the hub through what Chrome exposes, so every page and dialog is checked on Chrome's own
 // accessibility tree, in light and dark and at phone width, against WCAG 2.2 A/AA:
 //   - every control has a name, and no two controls on a page share role and name (4.1.2, 2.4.6)
@@ -13,7 +13,7 @@
 // It never touches a real device.
 //
 //   node tests/hub-web/a11y.mjs [--shots DIR] [--only light-1280-devices,...]
-// X86SIM_SERVE, X86SIM_BROWSER, X86SIM_TEST_TMP: as tests/hub-web/run.mjs.
+// X86SIM_BIN, X86SIM_BROWSER, X86SIM_TEST_TMP: as tests/hub-web/run.mjs.
 import { spawn } from "node:child_process";
 import { mkdtempSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -25,8 +25,8 @@ const X = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const arg = (n) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : null);
 const shots = arg("--shots");
 const only = arg("--only")?.split(",");
-const serve = [process.env.X86SIM_SERVE, join(X, "tools/launcher/target/release/x86sim-serve"), process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "release/x86sim-serve")].find((p) => p && existsSync(p));
-if (!serve) { console.error("hub-a11y: x86sim-serve is not built (cd tools/launcher && cargo build --release)"); process.exit(2); }
+const x86sim = [process.env.X86SIM_BIN, join(X, "tools/launcher/target/release/x86sim"), process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "release/x86sim")].find((p) => p && existsSync(p));
+if (!x86sim) { console.error("hub-a11y: x86sim is not built (cd tools/launcher && cargo build --release)"); process.exit(2); }
 const browser = [process.env.X86SIM_BROWSER, "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome-stable", "/usr/bin/google-chrome"].find((p) => p && existsSync(p));
 if (!browser) { console.error("hub-a11y: no Chrome / Chromium (X86SIM_BROWSER)"); process.exit(2); }
 
@@ -80,7 +80,7 @@ process.on("exit", () => { cleanup(); try { rmSync(T, { recursive: true, force: 
 const deadline = setTimeout(() => { console.error("hub-a11y: timed out"); cleanup(); process.exit(3); }, 480000);
 
 const env = { ...process.env, XDG_RUNTIME_DIR: join(T, "rt"), XDG_CONFIG_HOME: join(T, "cfg"), XDG_STATE_HOME: join(T, "state"), X86SIM_ROOT: join(T, "root"), X86SIM_SCRATCH: join(T, "scratch"), X86SIM_NO_AUTO_AOT: "1" };
-const srv = spawn(serve, ["run", "--listen", `127.0.0.1:${port}`], { env, stdio: ["ignore", "pipe", "pipe"] });
+const srv = spawn(x86sim, ["serve", "run", "--listen", `127.0.0.1:${port}`], { env, stdio: ["ignore", "pipe", "pipe"] });
 procs.push(srv);
 const base = `http://127.0.0.1:${port}`;
 for (let i = 0; i < 100; i++) { try { if ((await fetch(base + "/api/me", { headers: { "X-X86sim": "1" } })).ok) break; } catch {} await sleep(100); }
@@ -348,7 +348,7 @@ for (const [p, path, title] of [...PAGES, ["phone", "/?nodesync#/phone/device-a6
   await go(path);
   await checkState(`light-320-${p}`, { title, reflow: true, tab: false, narrow: true });
 }
-// the stand-in translator above can't use the images x86sim-aot names: the page says so and offers no run
+// the stand-in translator above can't use the images x86sim aot names: the page says so and offers no run
 await vp(1280, 860);
 await go("/#/aot", "document.body.innerText.includes('Translator outdated')");
 ok(await ev("document.querySelector('#aot-head')?.textContent === 'Translator outdated'"), "aot: an outdated translator is the page's state");

@@ -13,7 +13,6 @@ build=1 settings=0 standalone=0 PHONE=
 for a; do case $a in --no-build) build=0 ;; --settings) settings=1 ;; --standalone) standalone=1 ;; -*) ;; *) PHONE=$a ;; esac; done
 [ -n "$PHONE" ] || [ $standalone = 1 ] || { echo "usage: $0 PHONE [--no-build] [--settings] | --standalone" >&2; exit 2; }
 X=$X86SIM_ROOT/cli/x86sim
-SERVE=${X86SIM_SERVE:-$X86SIM_ROOT/tools/launcher/target/release/x86sim-serve}
 . "$(dirname "$0")/../apps/platform.sh"
 plat=ios; [ -n "$PHONE" ] && plat=$(phone_platform "$PHONE")
 X86SIM_PLATFORM=$plat . "$(dirname "$0")/../apps/platform.sh"  # PSUF: the phone's build of profapp (tvOS, watchOS, visionOS)
@@ -35,8 +34,8 @@ top_self() {  # top_self NAME FILE FUNC
 formats() {  # formats RAW TAG FUNC
 	local raw=$1 tag=$2 fn=$3 n
 	n=$(sed -n 's/.* \([0-9]*\) samples of .*/\1/p' "$OUT/$tag.txt" | head -1)
-	"$SERVE" profile --raw "$raw" --format speedscope --out "$OUT/$tag.speedscope.json" > /dev/null &&
-	"$SERVE" profile --raw "$raw" --format gecko --out "$OUT/$tag.gecko.json" > /dev/null || { echo "X86TEST profile $tag-formats FAIL (conversion)"; fail=1; return; }
+	"$X" profile --raw "$raw" --format speedscope --out "$OUT/$tag.speedscope.json" > /dev/null &&
+	"$X" profile --raw "$raw" --format gecko --out "$OUT/$tag.gecko.json" > /dev/null || { echo "X86TEST profile $tag-formats FAIL (conversion)"; fail=1; return; }
 	if python3 -I - "$OUT/$tag.speedscope.json" "$OUT/$tag.gecko.json" "$n" "$fn" <<'PY'
 import json, sys
 ss, gk, n, fn = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])), int(sys.argv[3]), sys.argv[4]
@@ -64,7 +63,7 @@ if [ $standalone = 1 ]; then
 	for i in $(seq 1 60); do grep -q "profhot: pid" "$OUT/profhot.out" && break; sleep 1; done
 	G=$(sed -n 's/^profhot: pid //p' "$OUT/profhot.out" | head -1)
 	sleep 2
-	"$SERVE" profile --udid none "$G" --secs 4 --format text --out "$OUT/profhot.txt" > "$OUT/profhot.cli" 2>&1
+	"$X" profile --udid none "$G" --secs 4 --format text --out "$OUT/profhot.txt" > "$OUT/profhot.cli" 2>&1
 	top_self standalone-top "$OUT/profhot.txt" prof_leaf
 	check standalone-stack "$OUT/profhot.txt" "prof_hot " "prof_round " "prof\.worker \(tid"
 	formats "$(raw_of "$OUT/profhot.cli")" profhot prof_leaf
@@ -76,7 +75,7 @@ P() { "$X" --phone "$PHONE" "$@"; }
 P install "$X86SIM_SCRATCH/apps/profapp$PSUF.app" >&2 || exit 1
 P launch --terminate-running-process com.x86sim.test.profapp >&2 || exit 1
 sleep 6
-X86SIM_SERVE=$SERVE timeout 120 "$X" profile "$PHONE" com.x86sim.test.profapp --secs 5 --format text --out "$OUT/profapp.txt" > "$OUT/profapp.cli" 2>&1
+timeout 120 "$X" profile "$PHONE" com.x86sim.test.profapp --secs 5 --format text --out "$OUT/profapp.txt" > "$OUT/profapp.cli" 2>&1
 top_self app-top "$OUT/profapp.txt" prof_leaf
 check app-stack "$OUT/profapp.txt" "prof_hot " "prof_round " "prof_worker " "prof\.worker \(tid"
 check app-main "$OUT/profapp.txt" "main \(tid" "\[(UIKitCore|QuartzCore|CoreFoundation|Foundation)\]"
@@ -86,10 +85,10 @@ P terminate com.x86sim.test.profapp >/dev/null 2>&1
 if [ $settings = 1 ]; then
 	P launch --terminate-running-process com.apple.Preferences >&2
 	sleep 8
-	# raw drags in device pixels (x86sim-ctl simtouch: no accessibility snapshot per swipe), up and down the list
+	# raw drags in device pixels (x86sim ctl simtouch: no accessibility snapshot per swipe), up and down the list
 	( sleep 0.5; for k in 1 2 3 4 5; do P swipe 600 2000 600 800 250 >/dev/null 2>&1; P swipe 600 800 600 2000 250 >/dev/null 2>&1; done ) &
 	SW=$!
-	X86SIM_SERVE=$SERVE timeout 120 "$X" profile "$PHONE" com.apple.Preferences --secs 6 --format text --out "$OUT/settings.txt" > "$OUT/settings.cli" 2>&1
+	timeout 120 "$X" profile "$PHONE" com.apple.Preferences --secs 6 --format text --out "$OUT/settings.txt" > "$OUT/settings.cli" 2>&1
 	wait $SW
 	check settings "$OUT/settings.txt" "Preferences \(pid" "\[UIKitCore\]" "main \(tid"
 	awk '/^Threads:/{getline; getline; print; exit}' "$OUT/settings.txt" | grep -q "^  main (tid" &&

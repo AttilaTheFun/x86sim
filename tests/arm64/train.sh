@@ -2,7 +2,7 @@
 # tests/arm64/train.sh [TAG] (Speed 25): a training pass for a phone's AOT image. Cold boot, the gate's app pass
 # (Settings + General > About, Calendar, Photos, Maps, keyboard, Siri, Files, Health, Wallet), then Messages (compose +
 # keyboard), News, Safari (a page), more Settings pages and the app switcher; the phone is stopped (every process
-# saves its JIT profile into the cache dir) and `x86sim-aot --device D update` rebuilds the image from them.
+# saves its JIT profile into the cache dir) and `x86sim aot --device D update` rebuilds the image from them.
 # A64_DEVICE=<device> (default var/device-a64). NOUPDATE=1: no image rebuild. NOSTOP=1: leave the phone running
 # (no update then). Logs in $GATE_OUT/<TAG> (default ~/scratch/x86sim/gate/train).
 . "$(dirname "$0")/gate/lib.sh"
@@ -30,6 +30,6 @@ home 4; touch_ swipe 603 2615 603 1700 400 300; sleep 4; shot "$O/switcher.png";
 c=$(crashes); [ -n "$c" ] && say "CRASH in: $c"
 say "--- extra training done $(date +%T)"
 [ "${NOSTOP:-0}" = 1 ] && exit 0
-A64_DEVICE="$DEV" tools/launcher/target/release/x86sim-ctl boot --stop >/dev/null 2>&1
+A64_DEVICE="$DEV" tools/launcher/target/release/x86sim ctl boot --stop >/dev/null 2>&1
 [ "${NOUPDATE:-0}" = 1 ] && exit 0
 nice -n 10 "$AOT" --device "$DEV" update 2>&1 | tail -5 | tee -a "$O/gate.log"

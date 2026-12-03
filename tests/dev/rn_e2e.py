@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """x86Sim: React Native and Expo apps built on Linux (x86sim dev + omarchy-apple-dev's CocoaPods support), checked
-end to end through x86sim-mcp on a phone:
+end to end through x86sim mcp on a phone:
 
   expo   a fresh create-expo-app project: dev_run (npm install if needed, expo prebuild, pod install, the CocoaPods
          workspace built on Linux, install, launch, Metro) shows "Welcome to Expo"; a tap on the Explore tab shows
@@ -115,7 +115,7 @@ def main():
     ap.add_argument("--phone", required=True)
     ap.add_argument("--expo")
     ap.add_argument("--bare")
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--log", default="rn_e2e.log")
     a = ap.parse_args()
     x86sim = os.path.join(os.path.dirname(a.mcp), "x86sim")

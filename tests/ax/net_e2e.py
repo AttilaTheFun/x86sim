@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of the network capture tools (x86sim-mcp over stdio: net_capture, net_log, net_request,
+"""x86Sim: end-to-end checks of the network capture tools (x86sim mcp over stdio: net_capture, net_log, net_request,
 net_mock; host/simnet + libsimshim's connection records, docs/protocols/NET.md) on a running phone, with
 tests/apps/x86netcap talking to tests/ax/netserve.py on this machine (the phone reaches it at 127.0.0.1).
 
@@ -12,7 +12,7 @@ tests/apps/x86netcap talking to tests/ax/netserve.py on this machine (the phone 
   request   net_request: headers both ways, bodies, timings, sizes
   mock      net_mock: an answer (status + JSON body), a body_file, offline / dns / timeout failures, latency on a real
             request, rules applied to the running app at once; clear restores the real answers
-  share     the browser page's Network routes (a private x86sim-serve): the list, a poll made while a connection was
+  share     the browser page's Network routes (a private x86sim serve): the list, a poll made while a connection was
             open still gets its record (after= goes by end_ts), one request, mocks; a view link is refused (requests
             carry tokens and bodies)
   off       capture off: new requests are not recorded and still work
@@ -36,7 +36,7 @@ BID = "com.x86sim.test.x86netcap"
 
 class Mcp:
     def __init__(self, path, phone, log):
-        self.p = subprocess.Popen([path], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.p = subprocess.Popen([path, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.phone, self.log, self.n = phone, log, 0
         self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "net_e2e", "version": "1"}})
 
@@ -46,7 +46,7 @@ class Mcp:
         while True:
             line = self.p.stdout.readline()
             if not line:
-                raise RuntimeError("x86sim-mcp exited")
+                raise RuntimeError("x86sim mcp exited")
             m = json.loads(line)
             if m.get("id") == self.n:
                 return m
@@ -120,7 +120,7 @@ def share_check(a, bindir, es):
     os.makedirs(os.path.join(w, "run"), mode=0o700, exist_ok=True)
     os.makedirs(os.path.join(w, "state"), exist_ok=True)
     env = dict(os.environ, XDG_RUNTIME_DIR=os.path.join(w, "run"), XDG_STATE_HOME=os.path.join(w, "state"))
-    r = subprocess.run([os.path.join(bindir, "x86sim-serve"), "--bg", "--listen", "127.0.0.1:%d" % a.serve_port], env=env, capture_output=True, text=True)
+    r = subprocess.run([os.path.join(bindir, "x86sim"), "serve", "--bg", "--listen", "127.0.0.1:%d" % a.serve_port], env=env, capture_output=True, text=True)
     stf = os.path.join(w, "run", "x86sim-serve.json")
     if r.returncode != 0 or not os.path.exists(stf):
         return check("share.start", False, r.stdout + r.stderr)
@@ -173,11 +173,11 @@ def share_check(a, bindir, es):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--app", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps/x86netcap.app"))
     ap.add_argument("--out", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "net_e2e"))
     ap.add_argument("--port", type=int, default=7431)
-    ap.add_argument("--serve-port", type=int, default=7394, help="the private x86sim-serve of the share checks")
+    ap.add_argument("--serve-port", type=int, default=7394, help="the private x86sim serve of the share checks")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "tests/ax/netserve.py"), "--port", str(a.port)],

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """x86Sim: record the simulator's frame ring to video at real timing, with touches drawn like Xcode's "Show Touches",
 and measure app-open latency frame-accurately (tests/arm64/gate tapm.sh, openm.sh). Needs numpy.
-    x86sim-ctl fbring capture OUT.frames SECS [SCALE]
+    x86sim ctl fbring capture OUT.frames SECS [SCALE]
                                                       (the recording) every published ring frame (slot t_ns,
                                                       CLOCK_REALTIME) to OUT.frames, downscaled by SCALE (default 2).
                                                       Run it around a tap/launch.

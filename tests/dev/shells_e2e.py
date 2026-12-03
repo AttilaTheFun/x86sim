@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """x86Sim: cross-platform app shells built on Linux (x86sim dev through the dev toolchain's tools/build-project: the
-shell's own CLI writes the Xcode project, Swift Build builds it), run on a phone and driven through x86sim-mcp.
+shell's own CLI writes the Xcode project, Swift Build builds it), run on a phone and driven through x86sim mcp.
 
 Each check copies the dev toolchain's sample (shells/samples/<name>) to OUT/work/<name>, then dev_run installs its
 packages, runs the shell's iOS step, builds the Xcode project with Swift Build, installs and launches the app; the
@@ -120,7 +120,7 @@ class Run:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--start", action="store_true", help="boot the phone if it is off, and stop it at the end")
     ap.add_argument("--only", default=",".join(n for n in SAMPLES if n != "unity"))
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/shells_e2e"))

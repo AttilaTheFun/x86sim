@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86sim-ctl limits (core limits.rs): the host-wide boot gate (no device is booted).
+"""x86sim ctl limits (core limits.rs): the host-wide boot gate (no device is booted).
 
 Each test runs the CLI in its own state dir with /proc scanning off (X86SIM_LIMITS_SCAN=0: the devices running on
 this host do not count) and its own limits in the environment. Run: python3 tests/cli/test_limits.py
@@ -14,8 +14,8 @@ import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CTL = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim-ctl")
-LIMITS = [CTL, "limits"]
+X86SIM = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim")
+LIMITS = [X86SIM, "ctl", "limits"]
 EXIT_LIMIT = 3   # at a limit
 
 
@@ -59,7 +59,7 @@ class Base(unittest.TestCase):
 
 
 class Inherited(Base):
-    """a long-lived parent (the hub's x86sim-serve) inherits limits config.sh read from limits.env: a later change to
+    """a long-lived parent (the hub's x86sim serve) inherits limits config.sh read from limits.env: a later change to
     the file still applies to what it starts; a value the caller exports still wins"""
 
     def show(self, script, env):
@@ -228,7 +228,7 @@ class Race(Base):
             go = os.path.join(self.tmp, "go%d" % i)
             code = ("import os,sys,time\n"
                     "while not os.path.exists(%r): time.sleep(0.001)\n"
-                    "os.execv(%r, [%r, 'limits'] + sys.argv[1:])\n") % (go, CTL, CTL)
+                    "os.execv(%r, [%r, 'ctl', 'limits'] + sys.argv[1:])\n") % (go, X86SIM, X86SIM)
             ps = [subprocess.Popen([sys.executable, "-I", "-c", code, "gate", d, "--owner", str(h.pid)], env=self.env,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                   for d, h in ((a, ha), (b, hb))]

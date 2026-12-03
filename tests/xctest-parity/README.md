@@ -99,7 +99,7 @@ Re-run it after a new Xcode or runtime, a fixture change (stale goldens) or a ne
 ## Mac-free mode
 
 A run needs no Mac: the goldens are in the repo, and x86Sim's bundles are read by **Apple's own xcresulttool** run in
-the phone (`x86sim-ctl xcrt`, `x86sim xcresulttool`; set up from the user's Xcode.xip by `x86sim dev setup sdk
+the phone (`x86sim ctl xcrt`, `x86sim xcresulttool`; set up from the user's Xcode.xip by `x86sim dev setup sdk
 --xip`). It is only a reader: nothing x86Sim outputs comes from it. Its output equals the Mac's byte for byte (cmp on a
 summary; the self-check below on whole bundles).
 

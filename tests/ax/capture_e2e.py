@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end check of capture bundles and the frame keeper (core capture.rs) through x86sim-mcp's
+"""x86Sim: end-to-end check of capture bundles and the frame keeper (core capture.rs) through x86sim mcp's
 sim_capture, on a running phone of your own:
 
   keeper    ring_start keeps frames while the screen changes (Settings opened and scrolled): ring_status counts them
@@ -27,7 +27,7 @@ SETTINGS = "com.apple.Preferences"
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-capture"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

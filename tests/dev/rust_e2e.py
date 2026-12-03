@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: Rust iOS apps built on Linux (the dev toolchain's rust/), run on a phone and driven through x86sim-mcp.
+"""x86Sim: Rust iOS apps built on Linux (the dev toolchain's rust/), run on a phone and driven through x86sim mcp.
 
 Each check: dev_run builds the sample with cargo for aarch64-apple-ios-sim (rust/build.py: the Darwin SDK, ld64.lld,
 the .app around the binary), installs and launches it; then the app's UI is read and tapped through MCP.
@@ -85,7 +85,7 @@ class Run:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--start", action="store_true", help="boot the phone if it is off, and stop it at the end")
     ap.add_argument("--only", default=",".join(SAMPLES))
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/rust_e2e"))

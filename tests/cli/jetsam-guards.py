@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""x86Sim: the jetsam stand-in's app guards (x86sim-ctl jetsam, core services/jetsam.rs), on a fake device (no phone
-needed): sweeps over a recorded scenario (`x86sim-ctl jetsam --simulate`: the processes, RunningBoard marks and
+"""x86Sim: the jetsam stand-in's app guards (x86sim ctl jetsam, core services/jetsam.rs), on a fake device (no phone
+needed): sweeps over a recorded scenario (`x86sim ctl jetsam --simulate`: the processes, RunningBoard marks and
 openurl answers given, the rest read for real). Issue #60 and its audit:
   - a background app is reclaimed after X86SIM_JETSAM_APP s (the normal case still works)
   - while a UI test's runner (<Target>-Runner.app, or any app with PlugIns/*.xctest) is alive, no app is reclaimed
   - an app LLDB attached to (its debug socket newer than the process) is not reclaimed
   - an app with the audio background mode is not reclaimed while it streams output (simaudio-out/<pid>)
   - without a fresh openurl answer right before the kill, RunningBoard's old view alone kills nothing
-  - openurl's "dump" lines are parsed per pid (`x86sim-ctl jetsam --front`)
+  - openurl's "dump" lines are parsed per pid (`x86sim ctl jetsam --front`)
     tests/cli/jetsam-guards.py"""
 import json, os, plistlib, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CTL = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim-ctl")
+X86SIM = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim")
 T = tempfile.mkdtemp(prefix="jetsam-guards.", dir=os.path.expanduser("~/scratch") if os.path.isdir(os.path.expanduser("~/scratch")) else None)
 DEV, PREFIX, STATE, DBG = (os.path.join(T, x) for x in ("device", "prefix", "state", "dbg"))
 for d in (DEV + "/data/tmp", PREFIX, STATE + "/simaudio-out", DBG):
@@ -52,7 +52,7 @@ def sweeps(procs, answers, fresh=True, n=2, gap=11):
                       "susp": [], "jetsam": [], "front": front, "fresh": front if fresh else None} for i in range(n)]}
     path = os.path.join(T, "scenario.json")
     json.dump(sc, open(path, "w"))
-    r = subprocess.run([CTL, "jetsam", "--simulate", path], env=ENV, capture_output=True, text=True, timeout=30)
+    r = subprocess.run([X86SIM, "ctl", "jetsam", "--simulate", path], env=ENV, capture_output=True, text=True, timeout=30)
     if r.returncode:
         print(r.stdout + r.stderr)
     return {int(x) for x in re.findall(r"^sweep \d+ killed: \[(.*)\]$", r.stdout, re.M) for x in x.split(", ") if x}
@@ -101,7 +101,7 @@ check("no fresh openurl answer: not killed on the old view", sweeps({101: (5101,
 # 6. openurl's dump lines
 open(os.path.join(DEV, "data/tmp/x86sim-frontmost"), "w").write(
     "\npid 7 1 4 0\ndump 7 state <RBSProcessState| task:running\n  endowments: x>\ndump 7 bks 8 (null)\npid 8 0 3 0\n")
-r = subprocess.run([CTL, "jetsam", "--front"], env=ENV, capture_output=True, text=True, timeout=30)
+r = subprocess.run([X86SIM, "ctl", "jetsam", "--front"], env=ENV, capture_output=True, text=True, timeout=30)
 fresh = json.loads(r.stdout or "null")
 dumps, pids = (fresh or {}).get("dumps", {}), (fresh or {}).get("pids", {})
 check("dump lines parsed per pid", fresh is not None and dumps.get("7", [""])[0].startswith("dump 7 state")

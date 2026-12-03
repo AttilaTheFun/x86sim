@@ -77,7 +77,7 @@ xs location set 37.3349,-122.0090 >/dev/null 2>&1 || echo "  note: no simulated 
 echo "sdkcov $plat on $(basename "$X86SIM_DEVICE"): results $RES"
 # WidgetKit needs chronod, which is the device's "widgets" feature (off by default: ~350-750 MB): on for sdkcov devices
 grep -qs '"widgets": *true' "$X86SIM_DEVICE/features.json" ||
-	echo "  note: feature \"widgets\" is off on this device: WidgetKit fails (x86sim-aot features, or features.json)"
+	echo "  note: feature \"widgets\" is off on this device: WidgetKit fails (x86sim aot features, or features.json)"
 # is the app running? Not running only after 3 misses in a row, 1 s apart: a single empty `x86sim pidof` (a failed
 # request, the app between execs) ended --only runs with "no result" while the app went on (and cost full runs a
 # relaunch). pidof's complaints go to OUT/pidof.log.

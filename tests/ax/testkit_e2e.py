@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end check of the test setup tools through x86sim-mcp, on a running phone of your own:
+"""x86Sim: end-to-end check of the test setup tools through x86sim mcp, on a running phone of your own:
 
   sim_env         dark appearance, a language, a fixed status bar time and a photos grant in one call: every step ok;
                   sim_ui reads dark back; the clock is refused (it cannot be set)
@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-testkit"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
