@@ -66,7 +66,7 @@ coverage), **F** = faithful fix listed for contrast because it replaced an earli
 
 `host/simshim/diag/*` (via `X86SIM_INSERT`), `X86SIM_SHIMLOG`, `X86SIM_JOBLOG` (default on in the boot),
 `X86SIM_KEEPALIVE`, `MTLVK_LOG`, `MTLVK_DUMP_PASSES`/`MTLVK_DUMP_REPLACE`, `X86SIM_VKMTL_LOG`/`X86SIM_VKMTL_DUMP`,
-`X86SIM_IOSURFACE_LOG`, `X86SIM_MDNS_LOG`. They are not workarounds but are listed so they are not mistaken for
+`X86SIM_IOSURFACE_LOG`. They are not workarounds but are listed so they are not mistaken for
 required parts.
 
 ## Replaced workarounds (F, for history)

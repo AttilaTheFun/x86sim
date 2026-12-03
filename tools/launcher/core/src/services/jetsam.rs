@@ -13,7 +13,8 @@
 //! Inputs, from Darling's libsystem_kernel: private/var/run/x86sim-suspended/<pid> and x86sim-jetsam/<pid> ("<band>
 //! <dirty flags: 1 tracked, 2 idle exit, 4 dirty> <user data> <darwin bg> <role>"). The policy runs over a [`World`]:
 //! the phone ([`Live`]) or a recorded scenario (`--simulate`, tests/cli/jetsam-guards.py).
-use super::{hms, now, realpath};
+use super::{now, realpath};
+use tracing::info;
 use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -525,7 +526,7 @@ impl Jetsam {
         let Ok(c) = std::ffi::CString::new(self.cfg.data.join("var/run/memory_warning_simulation").into_os_string().into_encoded_bytes()) else { return };
         // SAFETY: a valid path; NULL times means now
         if unsafe { libc::utimes(c.as_ptr(), std::ptr::null()) } == 0 {
-            println!("{} jetsam: memory warning", hms());
+            info!("memory warning");
         }
     }
 
@@ -567,10 +568,10 @@ impl Jetsam {
             if p.start < k + self.cfg.k("INSTANT") && !p.exe.contains(".app/") && !p.exe.contains(".appex/") {
                 let i = *self.instant.entry(p.exe.clone()).and_modify(|n| *n += 1).or_insert(1);
                 if i >= 2 && self.cfg.resident.insert(name.to_string()) {
-                    println!("{} jetsam: {name} is in use (back at once twice): kept from now on", hms());
+                    info!("{name} is in use (back at once twice): kept from now on");
                 }
             }
-            println!("{} jetsam: {name} came back {:.0} s after its kill; grace now x{}", hms(), p.start - k, 1u64 << n.min(63));
+            info!("{name} came back {:.0} s after its kill; grace now x{}", p.start - k, 1u64 << n.min(63));
         }
     }
 
@@ -667,7 +668,7 @@ impl Jetsam {
                 }
                 if !fore.is_empty() || back.is_empty() {
                     let what = if fore.is_empty() { "no background signal any more".into() } else { format!("foreground ({})", fore.join(", ")) };
-                    println!("{} jetsam: kept {} (pid {}): {what}", hms(), name_of(&r.exe), r.dpid);
+                    info!("kept {} (pid {}): {what}", name_of(&r.exe), r.dpid);
                     self.seen.get_mut(&r.key).unwrap().bg = None;
                     continue;
                 }
@@ -675,7 +676,7 @@ impl Jetsam {
                 if !(sm2 || back.iter().any(|b| b == "darwin bg" || b.starts_with("role"))) {
                     let d = fresh.as_ref().and_then(|f| f.dumps.get(&r.dpid)).map(|v| v.join(" ")).unwrap_or_default();
                     let flat: String = d.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(4000).collect();
-                    println!("{} jetsam: {} (pid {}) state: {}", hms(), name_of(&r.exe), r.dpid, if flat.is_empty() { "-" } else { &flat });
+                    info!("{} (pid {}) state: {}", name_of(&r.exe), r.dpid, if flat.is_empty() { "-" } else { &flat });
                 }
                 killed.push((r.lpid, r.dpid, r.exe.clone(), why));
             }
@@ -728,7 +729,7 @@ impl Jetsam {
         for (lpid, dpid, exe, why) in &killed {
             if w.kill(*lpid) {
                 self.killed_at.insert(exe.clone(), w.now());
-                println!("{} jetsam: killed {} (pid {dpid}, {why})", hms(), name_of(exe));
+                info!("killed {} (pid {dpid}, {why})", name_of(exe));
                 done.push(*lpid);
             }
         }

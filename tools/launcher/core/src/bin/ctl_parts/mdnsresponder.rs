@@ -1,5 +1,5 @@
 //! x86sim ctl mdnsresponder SOCKET: a phone's host mDNSResponder (core services/mdns.rs; the boot, X86SIM_MDNS=0
-//! off). X86SIM_MDNS_LOG=1 logs every request.
+//! off). Requests are logged at debug (X86SIM_LOG=x86sim_core::services::mdns=debug).
 use anyhow::{Context, Result};
 use std::path::PathBuf;
 

@@ -7,9 +7,9 @@
 //! Answered: GetAddrInfo and QueryRecord (real DNS, services::dns; /etc/hosts as a fallback), GetProperty, GetPID, and
 //! Bonjour on the device itself (no multicast DNS): registered services are found by Browse, Resolve and QueryRecord
 //! SRV/TXT, the registering host's "<hostname>.local." is loopback. Record operations, Reconfirm, SetDomain, NAT port
-//! mapping (unsupported) and EnumerateDomains ("local.") are accepted. X86SIM_MDNS_LOG=1 logs every request.
+//! mapping (unsupported) and EnumerateDomains ("local.") are accepted. Every request is logged at debug
+//! (X86SIM_LOG=x86sim_core::services::mdns=debug).
 use super::dns::{self, Lookup, Record};
-use super::hms;
 use std::collections::HashSet;
 use std::io::Write;
 use std::net::{Ipv4Addr, Ipv6Addr};
@@ -21,6 +21,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
+use tracing::debug;
 
 const VERSION: u32 = 1;
 const IPC_FLAGS_NOREPLY: u32 = 1;
@@ -69,19 +70,6 @@ const T_TXT: u16 = 16;
 const T_SRV: u16 = 33;
 /// mDNSResponder's probing before a registration is answered
 const REG_PROBE: Duration = Duration::from_millis(750);
-
-fn logging() -> bool {
-    static L: OnceLock<bool> = OnceLock::new();
-    *L.get_or_init(|| std::env::var("X86SIM_MDNS_LOG").as_deref() == Ok("1"))
-}
-
-macro_rules! log {
-    ($($a:expr),* $(,)?) => {
-        if logging() {
-            eprintln!("{} {}", hms(), [$($a.to_string()),*].join(" "));
-        }
-    };
-}
 
 /// The Linux interface of the IPv4 default route (answers carry the interface they came in on, as the real daemon's
 /// do). Darling's interface list (NET_RT_IFLIST, getifaddrs) is Linux's, so the index means the same.
@@ -360,7 +348,7 @@ fn do_addrinfo(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, pr
             let rdata = if t == T_A { Ipv4Addr::LOCALHOST.octets().to_vec() } else { Ipv6Addr::LOCALHOST.octets().to_vec() };
             conn.reply(reply_op(ADDRINFO), &ctx, F_ADD, iface, ERR_NONE, &rr(&hostdot, t, 1, &rdata, 120));
         }
-        log!("  ->", host, "local service host: loopback");
+        debug!("  -> {host} local service host: loopback");
         return;
     }
     for &t in &want {
@@ -374,11 +362,11 @@ fn do_addrinfo(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, pr
             for (rdata, ttl) in &got {
                 conn.reply(reply_op(ADDRINFO), &ctx, F_ADD, iface, ERR_NONE, &rr(&hostdot, t, 1, rdata, *ttl));
             }
-            log!("  ->", host, t, got.len(), "answers");
+            debug!("  -> {host} {t} {} answers", got.len());
         } else if flags & F_RETURN_INTERMEDIATES != 0 || flags & F_TIMEOUT != 0 {
             let err = if recs.is_none() { ERR_NOSUCHNAME } else { ERR_NOSUCHRECORD };
             conn.reply(reply_op(ADDRINFO), &ctx, 0, iface, err, &rr(&hostdot, t, 1, &[], 0));
-            log!("  ->", host, t, "negative", err);
+            debug!("  -> {host} {t} negative {err}");
         }
     }
 }
@@ -389,7 +377,7 @@ fn do_query(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, name:
         for rdata in &local {
             conn.reply(reply_op(QUERY), &ctx, F_ADD, iface, ERR_NONE, &rr(&dotted(&name), rrtype, rrclass, rdata, 120));
         }
-        log!("  ->", name, rrtype, local.len(), "local answers");
+        debug!("  -> {name} {rrtype} {} local answers", local.len());
         if !local.is_empty() || flags & (F_RETURN_INTERMEDIATES | F_TIMEOUT) == 0 {
             return;
         }
@@ -400,11 +388,11 @@ fn do_query(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, name:
         for x in &got {
             conn.reply(reply_op(QUERY), &ctx, F_ADD, iface, ERR_NONE, &rr(&x.owner, x.rtype, rrclass, &x.rdata, x.ttl));
         }
-        log!("  ->", name, rrtype, got.len(), "answers");
+        debug!("  -> {name} {rrtype} {} answers", got.len());
     } else if flags & (F_RETURN_INTERMEDIATES | F_TIMEOUT) != 0 {
         let err = if recs.is_none() { ERR_NOSUCHNAME } else { ERR_NOSUCHRECORD };
         conn.reply(reply_op(QUERY), &ctx, 0, iface, err, &rr(&dotted(&name), rrtype, rrclass, &[], 0));
-        log!("  ->", name, rrtype, "negative", err);
+        debug!("  -> {name} {rrtype} negative {err}");
     }
 }
 
@@ -477,7 +465,7 @@ impl Session {
         let op = req.op;
         let separate = !req.fds.is_empty() || sub_ops.contains(&op) || (self.shared && op != CANCEL && op != CONNECTION);
         if separate && op != CANCEL && !req.data.is_empty() {
-            r.string().map_err(|_| log!("bad request op", op, "(no control path)"))?;
+            r.string().map_err(|_| debug!("bad request op {op} (no control path)"))?;
         }
         let mut fds = req.fds.into_iter();
         // (the others are closed as they drop)
@@ -493,7 +481,7 @@ impl Session {
             }
         };
         if let Err(Short) = self.dispatch(op, req.ipc_flags, req.ctx, &mut r, &answer_error) {
-            log!("bad request op", op, "(too short)");
+            debug!("bad request op {op} (too short)");
             answer_error(ERR_BADPARAM);
         }
         Ok(())
@@ -504,18 +492,18 @@ impl Session {
         match op {
             CONNECTION | CONNECTION_DELEGATE => {
                 self.shared = true;
-                log!("connection", if op == CONNECTION_DELEGATE { "delegate" } else { "" });
+                debug!("connection{}", if op == CONNECTION_DELEGATE { " delegate" } else { "" });
                 answer_error(ERR_NONE);
             }
             CANCEL => {
-                log!("cancel", ctx.iter().map(|b| format!("{b:02x}")).collect::<String>());
+                debug!("cancel {}", ctx.iter().map(|b| format!("{b:02x}")).collect::<String>());
                 conn.cancelled.lock().unwrap().insert(ctx);
                 srv.forget(&conn, Some(ctx));
             }
             ADDRINFO => {
                 let (flags, ifindex, proto) = (r.u32()?, r.u32()?, r.u32()?);
                 let host = r.string()?;
-                log!("getaddrinfo", host, format!("flags={flags:#x} proto={proto} if={ifindex}"));
+                debug!("getaddrinfo {host} flags={flags:#x} proto={proto} if={ifindex}");
                 answer_error(ERR_NONE);
                 std::thread::spawn(move || do_addrinfo(&srv, &conn, ctx, flags, ifindex, proto, host));
             }
@@ -523,13 +511,13 @@ impl Session {
                 let (flags, ifindex) = (r.u32()?, r.u32()?);
                 let name = r.string()?;
                 let (rrtype, rrclass) = (r.u16()?, r.u16()?);
-                log!("query", name, rrtype, rrclass, format!("flags={flags:#x}"));
+                debug!("query {name} {rrtype} {rrclass} flags={flags:#x}");
                 answer_error(ERR_NONE);
                 std::thread::spawn(move || do_query(&srv, &conn, ctx, flags, ifindex, name, rrtype, rrclass));
             }
             GETPROPERTY => {
                 let prop = r.string()?;
-                log!("getproperty", prop);
+                debug!("getproperty {prop}");
                 answer_error(ERR_NONE);
                 if prop == "DaemonVersion" {
                     conn.send(&[4u32.to_be_bytes(), (2881u32 * 10000 + 1200 + 11).to_be_bytes()].concat());
@@ -553,7 +541,7 @@ impl Session {
                     Vec::new()
                 };
                 let port_n = if port.len() == 2 { u16::from_be_bytes([port[0], port[1]]) } else { 0 };
-                log!("register", format!("{name:?}"), regtype, domain, host, port_n, txt.len());
+                debug!("register {name:?} {regtype} {domain} {host} {port_n} {}", txt.len());
                 answer_error(ERR_NONE);
                 let name = if name.is_empty() { short_host() } else { name };
                 srv.register(
@@ -581,7 +569,7 @@ impl Session {
                 }
             }
             REG_RECORD => {
-                log!("register record");
+                debug!("register record");
                 answer_error(ERR_NONE);
                 if ipc_flags & IPC_FLAGS_NOREPLY == 0 {
                     // the reply's context is the record's (create_hdr put its uid there)
@@ -589,14 +577,14 @@ impl Session {
                 }
             }
             ADD_RECORD | UPDATE_RECORD | REMOVE_RECORD | RECONFIRM | SETDOMAIN | RELEASE => {
-                log!("record/domain op", op);
+                debug!("record/domain op {op}");
                 answer_error(ERR_NONE);
             }
             BROWSE => {
                 let (_flags, _ifindex) = (r.u32()?, r.u32()?);
                 let (regtype, domain) = (r.string()?, r.string()?);
                 // services registered through this daemon (no multicast DNS here)
-                log!("browse", regtype, domain);
+                debug!("browse {regtype} {domain}");
                 answer_error(ERR_NONE);
                 srv.browse(&conn, ctx, norm_type(&regtype), norm_domain(&domain));
             }
@@ -604,7 +592,7 @@ impl Session {
                 let (_flags, ifindex) = (r.u32()?, r.u32()?);
                 let (name, regtype, domain) = (r.string()?, r.string()?, r.string()?);
                 let reg = srv.find(&name, &norm_type(&regtype), &norm_domain(&domain));
-                log!("resolve", format!("{name:?}"), regtype, domain, "->", if reg.is_some() { "found" } else { "unknown" });
+                debug!("resolve {name:?} {regtype} {domain} -> {}", if reg.is_some() { "found" } else { "unknown" });
                 answer_error(ERR_NONE);
                 if let Some(reg) = reg {
                     let full = escape_label(&reg.name) + "." + &reg.rtype + &reg.domain;
@@ -622,7 +610,7 @@ impl Session {
                 conn.reply(reply_op(PORT_MAPPING), &ctx, 0, 0, ERR_NATPM_UNSUPPORTED, &[0u8; 13]);
             }
             _ => {
-                log!("unsupported op", op);
+                debug!("unsupported op {op}");
                 answer_error(ERR_NONE);
             }
         }
@@ -638,7 +626,7 @@ impl Session {
             let mut ctx = [0u8; 8];
             ctx.copy_from_slice(&hdr[16..24]);
             if version != VERSION || datalen > 70000 {
-                log!("bad header", version, datalen);
+                debug!("bad header {version} {datalen}");
                 break;
             }
             let Some(data) = (if datalen > 0 { recv_exact(&sock, datalen as usize, &mut fds) } else { Some(vec![]) }) else { break };
@@ -665,7 +653,7 @@ pub fn run(path: &Path) -> std::io::Result<()> {
     let l = UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o666))?;
     let srv = Arc::new(Server { ifindex, reg: Mutex::new(Registry::default()), next: AtomicU64::new(1) });
-    log!("listening on", path.display(), "default interface", ifindex);
+    debug!("listening on {} default interface {ifindex}", path.display());
     for c in l.incoming() {
         let Ok(c) = c else { continue };
         let Ok(w) = c.try_clone() else { continue };
