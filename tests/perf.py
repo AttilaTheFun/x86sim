@@ -67,11 +67,11 @@ def procs():
             out[int(p)] = "simstream"
         elif comm == "ffmpeg" and any(b"simfb" in x or b"rawvideo" in x for x in a):
             out[int(p)] = "ffmpeg(stream)"
-        elif any(k in b" ".join(a) for k in (b"progress_site.py", b"progress_tunnel.sh", b"mdnsresponder.py",
-                                             b"simaudio.py", b"http.server")):
+        elif any(k in b" ".join(a) for k in (b"progress_site.py", b"progress_tunnel.sh", b"x86sim-ctl mdnsresponder",
+                                             b"x86sim-ctl simaudio", b"x86sim-ctl jetsam", b"http.server")):
             j = b" ".join(a)
-            out[int(p)] = next(k for k in ("progress_site.py", "progress_tunnel.sh", "mdnsresponder.py",
-                                                     "simaudio.py", "http.server") if k.encode() in j)
+            out[int(p)] = next(k for k in ("progress_site.py", "progress_tunnel.sh", "x86sim-ctl mdnsresponder",
+                                                     "x86sim-ctl simaudio", "x86sim-ctl jetsam", "http.server") if k.encode() in j)
         elif comm == "cloudflared" and b"8765" in b" ".join(a):
             out[int(p)] = "cloudflared(site)"
         elif "/Volumes/SystemRoot" in a0 or "RuntimeRoot" in a0 or comm == "mldr" or a0.startswith("/usr/libexec/darling"):
