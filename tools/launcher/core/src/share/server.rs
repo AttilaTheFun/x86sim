@@ -689,7 +689,7 @@ impl Server {
                     installed: i.runtime_present,
                     state: s.map(|s| s.state.clone()).unwrap_or_else(|| "off".into()),
                     home: s.is_some_and(|s| s.home),
-                    memory_mb: s.map(|s| s.memory_mb), cpu_pct: s.map(|s| s.cpu_pct), uptime_s: s.and_then(|s| s.uptime_s),
+                    memory_mb: s.map(|s| s.memory_mb), cpu_pct: s.map(|s| s.cpu_pct), uptime_ms: s.and_then(|s| s.uptime_ms),
                     // the GPU it renders on (its GPU helper's)
                     gpu: s.and_then(|s| s.gpu_name.as_ref().map(|n| x86sim_hubapi::Gpu { name: n.clone(), short: s.gpu_short.clone().unwrap_or_default() })),
                     screen: vec![t.size.0 as f64, t.size.1 as f64], corner: Some(i.corner as f64), two_screens: i.inner.is_some(), inner_active: i.inner_active(),

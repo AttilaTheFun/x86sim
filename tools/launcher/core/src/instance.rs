@@ -302,13 +302,31 @@ pub fn pick(key: &str) -> Option<Instance> {
     find(key).or_else(|| list().into_iter().find(|i| !i.udid.is_empty() && i.udid.eq_ignore_ascii_case(key)))
 }
 
-/// One line per phone for tools: what the hub shows on a card.
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim device list --json`, MCP phones_list / sim_status, `x86sim-aot sim status --json`: every device
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Phones {
+    pub schema: crate::json::Schema<1>,
+    pub phones: Vec<Summary>,
+    /// the host limits and their use
+    pub limits: Option<crate::limits::Status>,
+}
+
+impl Phones {
+    /// Every device, its CPU sampled over a second, its SpringBoard probed
+    pub fn now() -> Phones {
+        Phones { phones: summaries(1000), limits: crate::limits::status_now().ok(), ..Default::default() }
+    }
+}
+
+/// One device for tools: what the hub shows on a card.
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Summary {
+    /// its folder (device-a64-NAME)
     pub id: String,
     pub name: String,
     pub model: String,
-    pub ios: String,
+    /// its OS version
+    pub os: String,
     pub installed: bool,
     /// "off" | "starting" | "running" | "stopping", or "unresponsive": running, but SpringBoard has not answered for
     /// a while (`hung`; sim_restart)
@@ -333,7 +351,7 @@ pub struct Summary {
     pub gpu_short: Option<String>,
     pub cpu_pct: f64,
     pub processes: usize,
-    pub uptime_s: Option<f64>,
+    pub uptime_ms: Option<u64>,
     pub path: PathBuf,
     /// its SpringBoard answers (crate::liveness): None while not known (booting, or the shell never answered)
     pub responsive: Option<bool>,
@@ -422,7 +440,7 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
             id: i.id.clone(),
             name: i.name.clone(),
             model: i.model.clone(),
-            ios: i.ios.clone(),
+            os: i.ios.clone(),
             installed: i.runtime_present,
             // processes running, SpringBoard stuck (liveness): not "running", whatever the processes say
             state: if hung { "unresponsive".into() } else { format!("{:?}", s.phase).to_lowercase() },
@@ -436,7 +454,7 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
             gpu_buffers: s.gpu.as_ref().and_then(|g| g.buffers.as_ref()).map(|b| b.summary()),
             cpu_pct: s.cpu_pct.round(),
             processes: s.procs.len(),
-            uptime_s: s.uptime_s.map(|u| u.round()),
+            uptime_ms: s.uptime_s.map(|u| (u * 1000.0) as u64),
             path: i.dir.clone(),
             responsive: l.as_ref().and_then(|l| l.responsive),
             hung,

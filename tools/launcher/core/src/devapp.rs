@@ -93,7 +93,7 @@ fn wr32(b: &mut [u8], o: usize, v: u32) -> Result<()> {
 }
 
 /// What one Mach-O file is and what the conversion did to it.
-#[derive(Debug, Clone, Serialize, Default)]
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Binary {
     /// path inside the bundle
     pub path: String,
@@ -338,9 +338,10 @@ fn machos(app: &Path) -> Result<Vec<PathBuf>> {
         .collect())
 }
 
-/// The result of `prepare`.
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim devapp convert|inspect --json`: what the input is, and the simulator .app made of it
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Prepared {
+    pub schema: crate::json::Schema<1>,
     /// the .app to install (the input itself for a simulator .app)
     pub app: PathBuf,
     /// what the input was: "simulator app", "device app", "ipa", "xcarchive"
@@ -714,14 +715,14 @@ fn prepare_opts(input: &Path, work: &Path, convert: bool) -> Result<Prepared> {
     let needs = bins.iter().any(|b| simulator_of(b.platform).is_some() || !b.dropped_slices.is_empty());
     if !needs {
         kind = if kind == "app" { "simulator app" } else { kind };
-        return Ok(Prepared { app: src, kind: kind.into(), converted: false, binaries: bins, notes });
+        return Ok(Prepared { app: src, kind: kind.into(), converted: false, binaries: bins, notes, ..Default::default() });
     }
     if kind == "app" {
         kind = "device app";
     }
     if !convert {
         notes.push("a device build: install converts it for the simulator".into());
-        return Ok(Prepared { app: src, kind: kind.into(), converted: false, binaries: bins, notes });
+        return Ok(Prepared { app: src, kind: kind.into(), converted: false, binaries: bins, notes, ..Default::default() });
     }
 
     // convert a copy
@@ -766,7 +767,7 @@ fn prepare_opts(input: &Path, work: &Path, convert: bool) -> Result<Prepared> {
     if dst.join("embedded.mobileprovision").exists() {
         notes.push("embedded.mobileprovision left in place (the simulator does not read it)".into());
     }
-    Ok(Prepared { app: dst, kind: kind.into(), converted: true, binaries: bins, notes })
+    Ok(Prepared { app: dst, kind: kind.into(), converted: true, binaries: bins, notes, ..Default::default() })
 }
 
 /// Rewrites the platform keys of every bundle's Info.plist (XML or binary, kept in its format). Returns how many.

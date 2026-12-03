@@ -938,3 +938,600 @@ A step of the plan (--dry-run) or of its run
 | `phone` | string | always |  |
 | `schema` | 1 | always | the layout version of this JSON |
 <!-- /fields -->
+
+<!-- fields phones -->
+`phones`
+
+`x86sim device list --json`, MCP phones_list / sim_status, `x86sim-aot sim status --json`: every device
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `limits` | Status or null | always | the host limits and their use |
+| `phones` | [Summary] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Slice`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `memory_current` | integer or null | always |  |
+| `memory_max` | integer or null | always |  |
+
+`Status`
+
+`x86sim limits --json`: the host-wide limits and their use
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `can_boot` | boolean | always | a device may start now |
+| `limits` | StatusLimits | always |  |
+| `reasons` | [string] | always | why not |
+| `schema` | 1 | always | the layout version of this JSON |
+| `usage` | Usage | always |  |
+
+`StatusLimits`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `count_watches` | boolean | always |  |
+| `device_swap` | boolean | always |  |
+| `device_swap_why` | string | always |  |
+| `max_devices` | integer | always |  |
+| `max_load` | number | always |  |
+| `min_free_mb` | integer | always |  |
+| `settings` | {string: string} | always |  |
+| `total_mem_max` | string | always |  |
+
+`Summary`
+
+One device for tools: what the hub shows on a card.
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `backboardd` | boolean | optional | at home: its backboardd runs (Apple's launchd_sim restarts it at once when it dies); None: not checked |
+| `cpu_pct` | number | always |  |
+| `gpu_buffers` | string | optional | how its guest buffers reach the GPU: "Shared", "Shared (udmabuf)", "Copied (why)" (None: not known) |
+| `gpu_id` | string | optional | its id ("<uuid>,<vendor>:<device>"), the GPU setting's form |
+| `gpu_memory_mb` | number or null | always | the GPU helper it renders through (not in memory_mb: one helper may serve several phones) |
+| `gpu_name` | string | optional | the GPU that helper renders on ("NVIDIA GeForce RTX 5090 · discrete", "CPU (llvmpipe)") |
+| `gpu_shared_by` | integer or null | always | how many running phones share that helper |
+| `gpu_short` | string | optional | that GPU in a word or two ("RTX 5090", "Radeon", "CPU") |
+| `home` | boolean | always |  |
+| `hung` | boolean | always | running, but SpringBoard has not answered for a while: the phone needs a restart |
+| `hung_reason` | string | optional | why the last check failed (empty when it answered) |
+| `id` | string | always | its folder (device-a64-NAME) |
+| `input` | string | optional | at home: its input (health.rs): "ready", or what is wrong ("down: ...", "none: ..."); None: not checked |
+| `installed` | boolean | always |  |
+| `memory_mb` | number | always |  |
+| `model` | string | always |  |
+| `name` | string | always |  |
+| `os` | string | always | its OS version |
+| `path` | string | always |  |
+| `processes` | integer | always |  |
+| `responsive` | boolean or null | always | its SpringBoard answers (crate::liveness): None while not known (booting, or the shell never answered) |
+| `state` | string | always | "off" \| "starting" \| "running" \| "stopping", or "unresponsive": running, but SpringBoard has not answered for a while (`hung`; sim_restart) |
+| `unavailable` | string | optional | why the device can't boot on its runtime (Instance::unavailable) |
+| `uptime_ms` | integer or null | always |  |
+
+`Usage`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `devices` | integer | always |  |
+| `load1` | number | always |  |
+| `mem_available_mb` | integer | always |  |
+| `nproc` | integer | always |  |
+| `running` | [string] | always |  |
+| `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
+| `starting` | [string] | always |  |
+| `watches` | [string] | always |  |
+<!-- /fields -->
+
+<!-- fields host-check -->
+`host-check`
+
+`x86sim check --json`, MCP host_check: can phones run on this host
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `checks` | [Item] | always |  |
+| `limits` | Status | optional | the host limits and their use (crate::limits::status) |
+| `phones` | [Phone] | always |  |
+| `ready` | boolean | always | nothing failed: a phone can boot here |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Item`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `detail` | string | always |  |
+| `fix` | string | optional | what to do about it (empty when nothing) |
+| `level` | Level | always |  |
+| `name` | string | always |  |
+
+`Level`: "ok" | "warn" | "fail"
+
+`Phone`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `detail` | string | always |  |
+| `home` | boolean | always |  |
+| `level` | Level | always |  |
+| `model` | string | always |  |
+| `name` | string | always |  |
+| `os` | string | always | its OS version |
+| `responsive` | boolean or null | always | SpringBoard answers (None: not known: not at home, or not asked yet) |
+| `state` | string | always | off \| starting \| running \| stopping \| unresponsive |
+
+`Slice`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `memory_current` | integer or null | always |  |
+| `memory_max` | integer or null | always |  |
+
+`Status`
+
+`x86sim limits --json`: the host-wide limits and their use
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `can_boot` | boolean | always | a device may start now |
+| `limits` | StatusLimits | always |  |
+| `reasons` | [string] | always | why not |
+| `schema` | 1 | always | the layout version of this JSON |
+| `usage` | Usage | always |  |
+
+`StatusLimits`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `count_watches` | boolean | always |  |
+| `device_swap` | boolean | always |  |
+| `device_swap_why` | string | always |  |
+| `max_devices` | integer | always |  |
+| `max_load` | number | always |  |
+| `min_free_mb` | integer | always |  |
+| `settings` | {string: string} | always |  |
+| `total_mem_max` | string | always |  |
+
+`Usage`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `devices` | integer | always |  |
+| `load1` | number | always |  |
+| `mem_available_mb` | integer | always |  |
+| `nproc` | integer | always |  |
+| `running` | [string] | always |  |
+| `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
+| `starting` | [string] | always |  |
+| `watches` | [string] | always |  |
+<!-- /fields -->
+
+<!-- fields pool-status -->
+`pool-status`
+
+`x86sim pool status --json`, MCP pool_status
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `cost_mb` | number | always |  |
+| `free` | integer | always |  |
+| `free_pairs` | integer | always | members whose phone and paired watch are both free and ready (phone_take paired_watch) |
+| `ksm` | Ksm | always |  |
+| `limits` | Status | optional | the host limits and their use (crate::limits::status) |
+| `mem_available_mb` | number | always |  |
+| `members` | [MemberStatus] | always |  |
+| `model` | string | always |  |
+| `pool` | string | always |  |
+| `reflink` | boolean | always |  |
+| `room_for` | integer | always | phones that could still boot now (by available memory, the cost and the default reserve, and the host's device limit) |
+| `schema` | 1 | always | the layout version of this JSON |
+| `template` | string or null | always |  |
+| `watch_model` | string | always | the members' paired watch model ("" = no watches) |
+
+`Ksm`
+
+`x86sim pool ksm --json`: the kernel's same-page merging, which pool devices opt in to
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `available` | boolean | always | /sys/kernel/mm/ksm exists |
+| `enable` | [string] | always | the commands that turn it on (root), scanning at the boot rate |
+| `idle` | [string] | always | the commands that slow it to idle_pages (root) |
+| `idle_pages` | integer | always | the pages a scan once the pool's devices are up (X86SIM_KSM_IDLE_SCAN, default 100) |
+| `pages_to_scan` | integer | always |  |
+| `running` | boolean | always | /sys/kernel/mm/ksm/run == 1 |
+| `saved_mb` | number | always | MB saved now (pages_sharing * page size) |
+| `schema` | 1 | always | the layout version of this JSON |
+| `sleep_millisecs` | integer | always |  |
+
+`MemberStatus`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expires_in_ms` | integer or null | always | the time left on the lease |
+| `holder` | string or null | always |  |
+| `holder_pid` | integer or null | always |  |
+| `hung` | boolean | always | running but its SpringBoard does not answer (it is restarted when free) |
+| `id` | string | always |  |
+| `memory_mb` | number | always |  |
+| `note` | string | always |  |
+| `phase` | string | always | off \| starting \| running \| stopping |
+| `phone` | string | always |  |
+| `ready` | boolean | always | booted, at its home screen and its SpringBoard answers |
+| `reset` | string or null | always |  |
+| `state` | string | always | free \| leased \| resetting |
+| `watch` | WatchStatus | optional | its paired watch, if it has one |
+
+`Slice`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `memory_current` | integer or null | always |  |
+| `memory_max` | integer or null | always |  |
+
+`Status`
+
+`x86sim limits --json`: the host-wide limits and their use
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `can_boot` | boolean | always | a device may start now |
+| `limits` | StatusLimits | always |  |
+| `reasons` | [string] | always | why not |
+| `schema` | 1 | always | the layout version of this JSON |
+| `usage` | Usage | always |  |
+
+`StatusLimits`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `count_watches` | boolean | always |  |
+| `device_swap` | boolean | always |  |
+| `device_swap_why` | string | always |  |
+| `max_devices` | integer | always |  |
+| `max_load` | number | always |  |
+| `min_free_mb` | integer | always |  |
+| `settings` | {string: string} | always |  |
+| `total_mem_max` | string | always |  |
+
+`Usage`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `devices` | integer | always |  |
+| `load1` | number | always |  |
+| `mem_available_mb` | integer | always |  |
+| `nproc` | integer | always |  |
+| `running` | [string] | always |  |
+| `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
+| `starting` | [string] | always |  |
+| `watches` | [string] | always |  |
+
+`WatchStatus`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `id` | string | always |  |
+| `memory_mb` | number | always |  |
+| `phase` | string | always |  |
+| `phone` | string | always |  |
+| `ready` | boolean | always |  |
+<!-- /fields -->
+
+<!-- fields pool-take -->
+`pool-take`
+
+`x86sim pool take --json`, MCP phone_take: a leased device
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expires` | integer | always | when the lease ends (unix seconds) |
+| `id` | string | always |  |
+| `path` | string | always |  |
+| `phone` | string | always | the phone's name (as x86sim / MCP tools take it) |
+| `reset` | string | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `ttl_ms` | integer | always |  |
+| `watch` | string | optional | its paired watch's name (paired_watch), released and reset with it |
+| `watch_id` | string | optional |  |
+| `watch_path` | string | optional |  |
+<!-- /fields -->
+
+<!-- fields pool-up -->
+`pool-up`
+
+`x86sim pool up N --json`: the pool's devices at their home screen
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `pool` | string | always |  |
+| `running` | [string] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+<!-- /fields -->
+
+<!-- fields pool-ksm -->
+`pool-ksm`
+
+`x86sim pool ksm --json`: the kernel's same-page merging, which pool devices opt in to
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `available` | boolean | always | /sys/kernel/mm/ksm exists |
+| `enable` | [string] | always | the commands that turn it on (root), scanning at the boot rate |
+| `idle` | [string] | always | the commands that slow it to idle_pages (root) |
+| `idle_pages` | integer | always | the pages a scan once the pool's devices are up (X86SIM_KSM_IDLE_SCAN, default 100) |
+| `pages_to_scan` | integer | always |  |
+| `running` | boolean | always | /sys/kernel/mm/ksm/run == 1 |
+| `saved_mb` | number | always | MB saved now (pages_sharing * page size) |
+| `schema` | 1 | always | the layout version of this JSON |
+| `sleep_millisecs` | integer | always |  |
+<!-- /fields -->
+
+<!-- fields dev-status -->
+`dev-status`
+
+`x86sim dev status --json`, MCP dev_status: the app toolchain's state
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `fork` | string | always | the omarchy-apple-dev checkout |
+| `fork_version` | string | always | the fork's version (CHANGELOG's newest entry) and commit |
+| `job` | Job or null | always |  |
+| `mode` | string | always | install-toolchain.sh's mode (~/.config/omarchy-apple-dev/mode): full, no-xcode, or "" before the first run |
+| `pieces` | [Piece] | always |  |
+| `platforms` | [string] | always | SDK platforms (iPhoneSimulator, AppleTVSimulator, ...) |
+| `ready_device` | boolean | always | device installs work (ready_sim's pieces with iPhoneOS, plus pymobiledevice3 and an xtool sign-in) |
+| `ready_sim` | boolean | always | simulator builds work (Swift, current xtool, a current SDK with the simulator platforms) |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Job`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `kind` | string | always | what runs: swift, toolchain, sdk, repair, verify, all |
+| `last` | string | always | the last line (a download's progress included) |
+| `log` | string | always |  |
+| `pid` | integer | always |  |
+| `progress` | number | always | 0..1 from the steps seen so far |
+| `rc` | integer or null | always | the exit code once finished |
+| `running` | boolean | always |  |
+| `started` | integer | always |  |
+| `step` | string | always | the installer's last "== N. step ==" heading |
+
+`Piece`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `detail` | string | always |  |
+| `fix` | string | always | what to do (empty when nothing); `x86sim dev setup <piece>` when x86Sim can do it |
+| `id` | string | always | fork, packages, swift, xtool, sdk, device |
+| `state` | string | always | ok, missing, stale (installed, but not what the fork pins), warn (optional / partly there) |
+| `title` | string | always |  |
+<!-- /fields -->
+
+<!-- fields dev-projects -->
+`dev-projects`
+
+`x86sim dev projects --json`: the recent app projects
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `projects` | [Project] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Project`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `app` | string or null | always | the last simulator build's .app, if any |
+| `bundle_id` | string | always |  |
+| `dir` | string | always |  |
+| `kind` | string | always | The fork's tools/build-project detects it (its buildproject/detect.py has the rules): xtool (Package.swift + xtool.yml), dotnet (a net*-ios .csproj), flutter, expo / reactnative, rust (a cargo package), carthage / xcodegen / tuist / bazel, swiftpm (no xtool.yml), xcodeproj (an .xcodeproj / .xcworkspace), capacitor, cordova, nativescript, godot, unity (shell apps and engine exports) |
+| `name` | string | always |  |
+<!-- /fields -->
+
+<!-- fields account -->
+`account`
+
+`x86sim account status --json`: the Apple Account sign-in
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `apple_id` | string | always |  |
+| `downloads` | string | always | developer downloads: "ok", or why not |
+| `expired` | boolean | always | Apple ended the sign-in (listDownloads' resultCode 1100): signing in again is the only way back, the password is never kept (with the password only while two-factor is still skipped: `trusted_until`) |
+| `keyring` | boolean | always | a keyring is there to keep the password in |
+| `name` | string | always |  |
+| `renew` | string | always | what to do when (renewal) |
+| `renew_error` | string | always | why the last renewal didn't work ("" when it did or none ran) |
+| `renews` | boolean | always | renewal is on (the password is in the keyring) |
+| `schema` | 1 | always | the layout version of this JSON |
+| `session_ok` | boolean or null | always | the session still works with Apple (checked live when asked) |
+| `signed_in` | boolean | always |  |
+| `signed_in_on` | string | always |  |
+| `signing` | string | always | signing (xtool): "ok: Apple ID, team T, until D", or why not |
+| `store` | string | always | "keyring" / "file" |
+| `trusted_until` | string | always | two-factor is skipped until (YYYY-MM-DD), "" when unknown |
+<!-- /fields -->
+
+<!-- fields devapp -->
+`devapp`
+
+`x86sim devapp convert|inspect --json`: what the input is, and the simulator .app made of it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `app` | string | always | the .app to install (the input itself for a simulator .app) |
+| `binaries` | [Binary] | always |  |
+| `converted` | boolean | always | a device build was turned into a simulator one |
+| `kind` | string | always | what the input was: "simulator app", "device app", "ipa", "xcarchive" |
+| `notes` | [string] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Binary`
+
+What one Mach-O file is and what the conversion did to it.
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `changed` | boolean | always |  |
+| `dropped_slices` | [string] | always | slices of a fat file other than arm64 that were dropped (armv7, arm64e, x86_64) |
+| `encrypted` | boolean | always | FairPlay: cryptid != 0 |
+| `entitlements` | boolean | always | has entitlements in its signature (kept) |
+| `path` | string | always | path inside the bundle |
+| `platform` | integer | always | platform before (LC_BUILD_VERSION / LC_VERSION_MIN_*), 0 = none recorded |
+| `platform_name` | string | always |  |
+<!-- /fields -->
+
+<!-- fields aot-progress -->
+`aot-progress`
+
+An AOT build's progress (`x86sim-aot update --json`: one a line; also <cache>/progress.json)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `blocks` | integer | always |  |
+| `chunks_done` | integer | always |  |
+| `chunks_skipped` | integer | always |  |
+| `chunks_total` | integer | always |  |
+| `current` | [string] | always |  |
+| `elapsed_ms` | integer | always |  |
+| `eta_ms` | integer or null | always |  |
+| `failed` | [string] | always | AOT cache 1: chunks whose builder failed (left out of this image; the next update retries them) |
+| `failed_reached` | [string] | optional | of `failed`, the chunks a builder was working on when it stopped (the others were never reached) |
+| `failed_why` | {string: string} | optional | the error a builder reported for a failed chunk |
+| `mb_written` | number | always |  |
+| `message` | string | always |  |
+| `pid` | integer | always |  |
+| `pool_clash` | [string] | optional | chunks left out of this image because their constant pool clashed with another chunk's (rebuilt next) |
+| `schema` | 1 | always | the layout version of this JSON |
+| `state` | string | always | "idle" \| "planning" \| "building" \| "assembling" \| "done" \| "cancelled" \| "error" |
+| `updated` | integer | always |  |
+| `workers` | integer | always |  |
+<!-- /fields -->
+
+<!-- fields aot-translator -->
+`aot-translator`
+
+`x86sim-aot translator --json`: can the installed translator use this checkout's pre-translated images
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `behind` | string or null | always | it is older than the checkout's source (a note: it still uses its own images) |
+| `codegen` | integer or null | always | its kCodegenVersion |
+| `expected_key_scheme` | integer | always |  |
+| `key_scheme` | integer or null | always | what it puts in a cache key, and what this program's images hold |
+| `mismatch` | string or null | always | why not, with the fix |
+| `path` | string | always | the translator library |
+| `schema` | 1 | always | the layout version of this JSON |
+| `usable` | boolean | always |  |
+<!-- /fields -->
+
+<!-- fields features -->
+`features`
+
+`x86sim-aot features list --json`, MCP features_list: a device's features
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `features` | [FeatureState] | always |  |
+| `phone` | string | always |  |
+| `preset` | string or null | always | the preset the features match (none: custom) |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`FeatureState`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `cost_mb` | integer | always |  |
+| `default` | boolean | always |  |
+| `desc` | string | always |  |
+| `enabled` | boolean | always |  |
+| `id` | string | always |  |
+| `tech` | string | always |  |
+| `title` | string | always |  |
+| `when` | string | always |  |
+<!-- /fields -->
+
+<!-- fields setup-check -->
+`setup-check`
+
+`x86sim-aot setup check --json`: what the first-run setup still needs
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `checks` | [Check] | always |  |
+| `data` | string | always | the checkout / data folder |
+| `needed` | boolean | always | setup has something to do |
+| `schema` | 1 | always | the layout version of this JSON |
+| `version` | string | always | x86Sim's version |
+
+`Check`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `detail` | string | always |  |
+| `fix` | string | always | what to do about it (empty when nothing) |
+| `level` | Level | always |  |
+| `name` | string | always |  |
+
+`Level`: "ok" | "warn" | "fail"
+<!-- /fields -->
+
+<!-- fields aot-status -->
+`aot-status`
+
+`x86sim-aot status --json`: the pre-translated image of a runtime and its chunks
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `budget_mb` | integer | always |  |
+| `cache_uuid` | string | always |  |
+| `chunks` | [ChunkStatus] | always |  |
+| `codegen` | integer | always | the installed translator's codegen version (and where it was read): keys and the image name follow it |
+| `codegen_source` | CodegenSource | always |  |
+| `coverage_low` | string | optional |  |
+| `dropped` | integer | always |  |
+| `failed` | integer | always | chunks whose build failed with their current key (left out until the key changes; not counted as stale) |
+| `hot_blocks` | integer | always |  |
+| `image` | string | always |  |
+| `image_chunks` | integer | always | chunks in the image on disk (0: none), and a warning when that is far fewer than the plan wants |
+| `image_current` | boolean | always | the image on disk was assembled from exactly the up-to-date chunks |
+| `image_mb` | integer | always | MB of code in the image on disk (0: none) and what that leaves each process's code cache for its own code; room_low: under FULL_LIVE_ROOM_MB (busy apps continue in the overflow region; a full build trims the image) |
+| `image_present` | boolean | always |  |
+| `key_scheme` | integer | always |  |
+| `missing` | integer | always |  |
+| `process_room_mb` | integer | always |  |
+| `room_low` | boolean | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `scope` | string | always |  |
+| `stale` | integer | always |  |
+| `total` | integer | always |  |
+| `training_files` | integer | always |  |
+| `translator_behind` | string | optional | the installed translator is older than the checkout's source (a note: it still uses its own images) |
+| `translator_key_scheme` | integer or null | always | what the installed translator puts in a cache key (key::TranslatorFacts; None: not readable) and what this program's image and chunk names hold (key::KEY_SCHEME) |
+| `translator_mismatch` | string | optional | the installed translator can't use the image this program names (image_current is false then): why, with the fix |
+| `up_to_date` | integer | always |  |
+
+`ChunkStatus`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `blocks` | integer | always |  |
+| `bytes` | integer | always |  |
+| `feature` | string or null | always |  |
+| `hot_blocks` | integer | always |  |
+| `kind` | Kind | always |  |
+| `name` | string | always |  |
+| `reasons` | [string] | always |  |
+| `slot_mb` | number | always |  |
+| `state` | string | always | "up-to-date" \| "stale" \| "missing" \| "failed" (its build failed with this key: left out, translated live, retried when the key changes or by `update --only NAME --force`) |
+
+`CodegenSource`: "Translator" or "Source" or "Builtin"
+
+`Kind`: "Cache" or "Placed" or "App"
+<!-- /fields -->

@@ -360,7 +360,7 @@ pub fn device_swap(setting: &str) -> (bool, String) {
 }
 
 /// `x86sim limits --json`: the host-wide limits and their use
-#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Status {
     pub schema: crate::json::Schema<1>,
     pub limits: StatusLimits,
@@ -372,7 +372,7 @@ pub struct Status {
 }
 
 /// `x86sim limits check|gate --json`: may the device start
-#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Verdict {
     pub schema: crate::json::Schema<1>,
     pub ok: bool,
@@ -381,7 +381,7 @@ pub struct Verdict {
 }
 
 /// `x86sim limits device NAME --json`: a device's own caps (empty: the host-wide default)
-#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct DeviceLimits {
     pub schema: crate::json::Schema<1>,
     pub phone: String,
@@ -389,7 +389,7 @@ pub struct DeviceLimits {
     pub limits: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct StatusLimits {
     pub max_devices: u64,
     pub count_watches: bool,
@@ -401,7 +401,7 @@ pub struct StatusLimits {
     pub settings: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Serialize, Default, schemars::JsonSchema)]
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
 pub struct Usage {
     pub devices: usize,
     pub running: Vec<String>,
@@ -414,7 +414,7 @@ pub struct Usage {
     pub slice: Slice,
 }
 
-#[derive(Debug, Default, Serialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Default, Serialize, schemars::JsonSchema)]
 pub struct Slice {
     pub memory_current: Option<u64>,
     pub memory_max: Option<u64>,

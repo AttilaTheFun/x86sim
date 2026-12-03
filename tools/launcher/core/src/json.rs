@@ -70,6 +70,21 @@ mod tests {
             "env" => simenv::Summary,
             "env-show" => simenv::Settings,
             "listapps" => simctl::Apps,
+            "phones" => instance::Phones,
+            "host-check" => hostcheck::Report,
+            "pool-status" => pool::PoolStatus,
+            "pool-take" => pool::Taken,
+            "pool-up" => pool::Up,
+            "pool-ksm" => pool::Ksm,
+            "dev-status" => dev::Status,
+            "dev-projects" => dev::Projects,
+            "account" => account::Status,
+            "devapp" => devapp::Prepared,
+            "aot-status" => aot::Status,
+            "aot-progress" => aot::Progress,
+            "aot-translator" => key::TranslatorCheck,
+            "features" => features::Features,
+            "setup-check" => setup::Checks,
         }
     }
 

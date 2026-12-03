@@ -60,7 +60,7 @@ impl Devices {
         Ok(json!({
             "phase": st.as_ref().map(|s| s.phase),
             "screen": [inst.screen.0, inst.screen.1],
-            "memory_mb": s.map(|s| s.pss_mb), "cpu_pct": s.map(|s| s.cpu_pct), "uptime_s": s.and_then(|s| s.uptime_s),
+            "memory_mb": s.map(|s| s.pss_mb), "cpu_pct": s.map(|s| s.cpu_pct), "uptime_ms": s.and_then(|s| s.uptime_s).map(|u| (u * 1000.0) as u64),
             "processes": s.map(|s| s.procs.len()),
             "procs": procs.iter().take(25).map(|p| json!({"pid": p.pid, "name": p.comm, "memory_mb": p.pss_mb, "cpu_pct": p.cpu_pct})).collect::<Vec<_>>(),
             "gpu": s.and_then(|s| s.gpu.as_ref()).map(|g| json!({"pid": g.pid, "memory_mb": g.pss_mb, "cpu_pct": g.cpu_pct, "users": g.users,

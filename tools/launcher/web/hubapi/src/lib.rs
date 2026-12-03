@@ -87,7 +87,7 @@ pub struct Phone {
     pub home: bool,
     pub memory_mb: Option<f64>,
     pub cpu_pct: Option<f64>,
-    pub uptime_s: Option<f64>,
+    pub uptime_ms: Option<u64>,
     pub gpu: Option<Gpu>,
     pub screen: Vec<f64>,
     pub corner: Option<f64>,

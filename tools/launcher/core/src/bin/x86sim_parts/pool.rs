@@ -68,7 +68,7 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
             let n: usize = a.first().and_then(|s| s.parse().ok()).ok_or_else(|| anyhow::anyhow!("up N: how many devices"))?;
             let up = pool::up(&name, n, &o, &mut say)?;
             if json {
-                println!("{}", serde_json::json!({"pool": name, "running": up}));
+                x86sim_core::json::print(&pool::Up { pool: name.clone(), running: up, ..Default::default() })?;
             } else {
                 println!("{} of {n} devices of pool {name} at their home screen", up.len());
             }
@@ -117,7 +117,7 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
             }
             println!("pool {} ({}{}): {} members, {} free and ready", s.pool, if s.model.is_empty() { "no model yet" } else { &s.model }, s.template.as_ref().map(|t| format!(", template {t}")).unwrap_or_default(), s.members.len(), s.free);
             for m in &s.members {
-                let lease = match (&m.holder, m.expires_in_s) {
+                let lease = match (&m.holder, m.expires_in_ms.map(|e| e / 1000)) {
                     (Some(h), Some(e)) => format!(" held by {h}{} for {e} s more, reset {}", m.holder_pid.map(|p| format!(" (pid {p})")).unwrap_or_default(), m.reset.clone().unwrap_or_default()),
                     _ => String::new(),
                 };

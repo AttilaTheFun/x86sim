@@ -117,7 +117,23 @@ pub fn feature_of_chunk(name: &str) -> Option<String> {
     defs().features.into_iter().find(|f| f.chunks.iter().any(|c| name.contains(c.as_str()))).map(|f| f.id)
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim-aot features list --json`, MCP features_list: a device's features
+#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
+pub struct Features {
+    pub schema: crate::json::Schema<1>,
+    pub phone: String,
+    /// the preset the features match (none: custom)
+    pub preset: Option<String>,
+    pub features: Vec<FeatureState>,
+}
+
+impl Features {
+    pub fn of(inst: &crate::instance::Instance) -> Features {
+        Features { phone: inst.name.clone(), preset: preset_of(&load(&inst.dir)), features: list(&inst.dir), ..Default::default() }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct FeatureState {
     pub id: String,
     pub title: String,

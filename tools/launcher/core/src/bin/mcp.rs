@@ -416,10 +416,10 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         return r.map(|t| Answer::Text(t, None));
     }
     if matches!(name, "phones_list" | "sim_status") {
-        return Ok(Answer::Json(json!({"phones": instance::summaries(1000), "limits": x86sim_core::limits::status().ok()})));
+        return Ok(Answer::Json(x86sim_core::json::value(&instance::Phones::now())?));
     }
     if name == "sim_devices" {
-        return Ok(Answer::Json(json!({"devices": instance::list().into_iter().map(|i| json!({"name": i.name, "id": i.id, "label": format!("{} · {}", i.model, i.name), "path": i.dir, "ios": i.ios, "installed": i.runtime_present, "unavailable": i.unavailable})).collect::<Vec<_>>(),
+        return Ok(Answer::Json(json!({"devices": instance::list().into_iter().map(|i| json!({"name": i.name, "id": i.id, "label": format!("{} · {}", i.model, i.name), "path": i.dir, "os": i.ios, "installed": i.runtime_present, "unavailable": i.unavailable})).collect::<Vec<_>>(),
                          "models": sim::models().into_iter().map(|m| m.0).collect::<Vec<_>>(),
                          "runtimes": sim::runtimes().into_iter().map(|r| r.0).collect::<Vec<_>>()})));
     }
@@ -458,7 +458,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
     let inst = phone_of(a, &cfg)?;
     let device = inst.dir.clone();
     Ok(Answer::Json(match name {
-        "features_list" => json!({"phone": inst.name, "preset": features::preset_of(&features::load(&device)), "features": features::list(&device)}),
+        "features_list" => x86sim_core::json::value(&features::Features::of(&inst))?,
         "feature_get" => {
             let id = a["id"].as_str().unwrap_or("");
             json!({"id": id, "enabled": features::load(&device).enabled(id)})
@@ -716,7 +716,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             cfg.device = Some(device.clone());
             let st = aot::plan(&p, &cfg)?.status(&p);
             let attention: Vec<_> = st.chunks.iter().filter(|c| c.state != "up-to-date").take(50).collect();
-            json!({"phone": inst.name, "ios": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
+            json!({"phone": inst.name, "os": inst.ios, "image": st.image, "image_current": st.image_current, "total": st.total, "up_to_date": st.up_to_date,
                    "stale": st.stale, "missing": st.missing, "failed": st.failed, "codegen": format!("{:#x}", st.codegen), "codegen_source": st.codegen_source,
                    "image_mb": st.image_mb, "process_room_mb": st.process_room_mb, "room_low": st.room_low, "need_rebuild": attention})
         }

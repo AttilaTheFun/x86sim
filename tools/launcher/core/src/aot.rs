@@ -316,7 +316,7 @@ pub struct PlanChunk {
     pub foreign: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct ChunkStatus {
     pub name: String,
     pub kind: Kind,
@@ -331,8 +331,10 @@ pub struct ChunkStatus {
     pub feature: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// `x86sim-aot status --json`: the pre-translated image of a runtime and its chunks
+#[derive(Debug, Clone, Default, Serialize, schemars::JsonSchema)]
 pub struct Status {
+    pub schema: crate::json::Schema<1>,
     pub cache_uuid: String,
     pub image: String,
     pub image_present: bool,
@@ -798,6 +800,7 @@ impl Plan {
     pub fn status(&self, p: &Paths) -> Status {
         let m = p.load_manifest();
         let mut st = Status {
+            schema: Default::default(),
             cache_uuid: self.cache_uuid.clone(),
             image: self.image_name.clone(),
             image_present: p.jc.join(&self.image_name).exists(),
@@ -974,8 +977,11 @@ fn chunk_state(p: &Paths, m: &Manifest, c: &PlanChunk) -> (String, Vec<String>) 
 // ---------------------------------------------------------------------------------------------------------------
 // Building
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// An AOT build's progress (`x86sim-aot update --json`: one a line; also <cache>/progress.json)
+#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Progress {
+    #[serde(default)]
+    pub schema: crate::json::Schema<1>,
     /// "idle" | "planning" | "building" | "assembling" | "done" | "cancelled" | "error"
     pub state: String,
     pub message: String,
@@ -985,8 +991,8 @@ pub struct Progress {
     pub chunks_skipped: usize,
     pub blocks: u64,
     pub mb_written: f64,
-    pub elapsed_s: f64,
-    pub eta_s: Option<f64>,
+    pub elapsed_ms: u64,
+    pub eta_ms: Option<u64>,
     pub workers: usize,
     pub pid: u32,
     pub updated: u64,
@@ -1327,7 +1333,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     let t0 = Instant::now();
     let mut prog = Progress { state: "planning".into(), pid: std::process::id(), workers: opts.workers, ..Default::default() };
     let publish = |prog: &mut Progress, on: &mut dyn FnMut(&Progress)| {
-        prog.elapsed_s = t0.elapsed().as_secs_f64();
+        prog.elapsed_ms = t0.elapsed().as_millis() as u64;
         prog.updated = now();
         let _ = write_json(&p.progress(), prog);
         on(prog);
@@ -1873,7 +1879,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
         prog.current = cur;
         let frac = (done_est + pu) as f64 / total_est.max(1) as f64;
         let el = t0.elapsed().as_secs_f64();
-        prog.eta_s = (frac > 0.02).then(|| el / frac * (1.0 - frac).max(0.0));
+        prog.eta_ms = (frac > 0.02).then(|| (el / frac * (1.0 - frac).max(0.0) * 1000.0) as u64);
         publish(&mut prog, on_progress);
         if opts.cancel.load(Ordering::Relaxed) {
             cancelled = true;
