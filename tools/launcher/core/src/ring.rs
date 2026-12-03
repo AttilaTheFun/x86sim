@@ -1,26 +1,7 @@
-//! Reader for host/simfb's shared-memory frame ring (<rundir>/x86sim-<device>-simfb.ring, linked as $SIMFB_RING_LINUX).
-//! Frames are BGRA; `latest` copies the newest slot and checks its seq afterwards (torn read -> None). `wait` sleeps on
-//! the header's seq word with a futex (version-2 rings), so nothing runs while the screen does not change.
-//!
-//! Layout (little-endian), written by simfb in SFBSwapchainSwapSubmit's copy (host/simfb/simfb.c; change both together,
-//! docs/protocols/SIMFB.md describes it too):
-//!   header (4096 bytes): magic 'SFBR' u32, version u32, nslots u32, slot_bytes u32, width u32, height u32,
-//!       stride u32, pad u32, seq u64 (frames published), latest u32 (slot of frame seq), pad u32,
-//!       then per slot (at 64 + 32*i): seq u64 (0 while being written), time_ns u64 (CLOCK_REALTIME at publish),
-//!       width u32, height u32, stride u32, age_us u32 (submit -> publish; 0 from an older simfb)
-//!   statistics at 192 (u64 each, since simfb's process started): submits, superseded (a newer present came while
-//!       waiting for the GPU), watchdog (copied after 1 s without GPU completion), copied, ready_at_submit, wait_ns
-//!       (sum of submit->GPU-complete waits of copied presents), wait_max_ns, copy_ns (sum of copy times), copy_max_ns, pid
-//!   slot i at 4096 + i*slot_bytes: BGRA rows (stride bytes each).
-//!   want_ns u64 at 48 (Load 1): CLOCK_REALTIME ns until which a reader wants frames; every read moves it 3 s ahead. Past
-//!       it, simfb publishes a changed screen at most once a second (it holds the newest present, published then or as
-//!       soon as a reader comes back) instead of copying frames no one reads. held u64 at 56: 1 while it holds one; a
-//!       reader that finds it set after its stamp waits (<= 0.25 s) for that frame before reading pixels.
-//! simfb writes a slot other than the latest, then sets its slot seq and the header's latest/seq. A reader copies the
-//! latest slot and checks the slot's seq is unchanged afterwards (it only changes once nslots-1 newer frames came).
-//! Version 2: simfb wakes FUTEX_WAIT waiters on the low 32 bits of seq (header offset 32) at every publish.
-//! Fallback: the old framebuffer.bgra file ({w, h, stride, seq} u32 + rows) in the device's data/, which simfb still
-//! writes every 2 s ([`latest_frame`]).
+//! Reader for host/simfb's shared-memory frame ring (<rundir>/x86sim-<device>-simfb.ring, linked as $SIMFB_RING_LINUX;
+//! layout: docs/protocols/SIMFB.md and host/simfb/simfb.c). Frames are BGRA; `latest` copies the newest slot and checks
+//! its seq afterwards (torn read -> None). `wait` sleeps on the header's seq word with a futex (version-2 rings). The
+//! fallback is the framebuffer.bgra dump ({w, h, stride, seq} u32 + rows) simfb writes every 2 s ([`latest_frame`]).
 use memmap2::{Mmap, MmapMut};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -43,8 +24,8 @@ impl Frame {
         self.png_reduced(rot, 1)
     }
 
-    /// The frame as an RGB PNG, `div` times smaller (each output pixel the mean of its div x div box, as Pillow's
-    /// Image.reduce: a partial box at the right / bottom edge averaged over the pixels it has, sizes rounded up)
+    /// The frame as an RGB PNG, `div` times smaller (each output pixel the mean of its div x div box; a partial box at
+    /// the right / bottom edge averaged over the pixels it has)
     pub fn png_reduced(&self, rot: u32, div: u32) -> anyhow::Result<Vec<u8>> {
         let (ow, oh, rgb) = self.rgb(rot, div);
         let mut out = Vec::new();
@@ -96,11 +77,7 @@ impl Frame {
                         }
                     }
                 }
-                // Pillow's Reduce.c: (sum + n/2) * multiplier >> 24, multiplier = 2^32 / (256 n) in float32
-                let mul = (4294967296.0f32 / (256 * n) as f32) as u64;
-                for c in sum {
-                    red.push((((c + n / 2) as u64 * mul) >> 24).min(255) as u8);
-                }
+                red.extend(sum.map(|c| ((c + n / 2) / n) as u8));
             }
         }
         (rw, rh, red)

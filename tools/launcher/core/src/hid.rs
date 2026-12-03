@@ -297,10 +297,10 @@ impl Hid {
         self.send(&format!("crown {delta:.2} y"));
     }
 
-    /// The crown turned in `steps` steps of `delta` 30 ms apart (x86sim crown; Python's float repr: "2.5", "-1.0")
+    /// The crown turned in `steps` steps of `delta` 30 ms apart (x86sim crown)
     pub fn crown_steps(&mut self, delta: f64, steps: u32) {
         for _ in 0..steps {
-            self.send(&format!("crown {} y", py_float(delta)));
+            self.send(&format!("crown {delta} y"));
             std::thread::sleep(Duration::from_millis(30));
         }
     }
@@ -396,11 +396,6 @@ impl Hid {
             h.button(&name, false);
         });
     }
-}
-
-/// A float as Python's str() writes it ("2.5", "-1.0", "30.0"): simtouch's protocol lines kept as they were
-pub fn py_float(v: f64) -> String {
-    crate::pyjson::float_repr(v)
 }
 
 /// The edge a touch at normalized (x, y) begins on, for a screen of w x h device pixels.
