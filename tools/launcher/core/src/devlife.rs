@@ -14,7 +14,11 @@ pub fn realpath(p: &Path) -> PathBuf {
         }
         n
     });
-    norm.ancestors().find_map(|a| Some(std::fs::canonicalize(a).ok()?.join(norm.strip_prefix(a).ok()?))).unwrap_or(norm)
+    let resolved = |a: &Path| {
+        let (real, rest) = (std::fs::canonicalize(a).ok()?, norm.strip_prefix(a).ok()?);
+        Some(if rest.as_os_str().is_empty() { real } else { real.join(rest) })
+    };
+    norm.ancestors().find_map(resolved).unwrap_or(norm)
 }
 
 fn read(p: impl AsRef<Path>) -> Option<String> {
@@ -235,6 +239,7 @@ mod tests {
     #[test]
     fn realpath_of_missing_paths() {
         assert_eq!(realpath(Path::new("/v/device-a64-phone")), PathBuf::from("/v/device-a64-phone"));
+        assert_eq!(realpath(Path::new("/tmp/")), std::fs::canonicalize("/tmp").unwrap(), "no trailing slash");
         assert_eq!(realpath(Path::new("/tmp/../tmp/./nope/x")), std::fs::canonicalize("/tmp").unwrap().join("nope/x"));
         assert_eq!(realpath(Path::new("/no-such-dir-x86sim/../tmp/x")), std::fs::canonicalize("/tmp").unwrap().join("x"));
     }

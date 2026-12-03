@@ -288,6 +288,9 @@ impl std::fmt::Display for Summary {
                 }
             }
         }
+        if self.restarted {
+            writeln!(f, "restarted {}", self.phone)?;
+        }
         if self.restart_needed {
             writeln!(f, "restart the device for the time zone / language to take effect everywhere (or pass --restart)")?;
         }
