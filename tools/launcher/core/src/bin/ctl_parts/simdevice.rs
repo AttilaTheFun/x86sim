@@ -3,7 +3,7 @@
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use x86sim_core::exit::fail;
 use x86sim_core::{diagnose, simdevice as sd};
 
@@ -61,9 +61,6 @@ enum Cmd {
         command: String,
         archives: Vec<String>,
     },
-    /// One device's diagnose files (xcresult.py), progress on stdout
-    #[command(name = "_gather", hide = true)]
-    Gather { device: PathBuf, out: PathBuf, secs: f64 },
 }
 
 pub fn main(a: Vec<String>) -> Result<i32> {
@@ -103,10 +100,6 @@ pub fn main(a: Vec<String>) -> Result<i32> {
             println!("Successfully wrote {} '{}'", if o.archive { "simctl diagnose archive to" } else { "files to" }, p.display());
         }
         Cmd::Darwinup { f, n, s, v, platform, command, archives } => println!("{}", sd::darwinup(sd::Darwinup { force: f, dry_run: n, sdk: s, verbose: v }, &platform, &command, &archives)?),
-        Cmd::Gather { device, out, secs } => {
-            let deadline = Instant::now() + Duration::from_secs_f64(secs);
-            diagnose::gather(&out, &[x86sim_core::instance::load(&device)], &sd::Scan::now(), &mut |l| println!("{l}"), Some(deadline), true);
-        }
     }
     Ok(0)
 }

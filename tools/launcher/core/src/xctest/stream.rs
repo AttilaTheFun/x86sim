@@ -34,7 +34,7 @@ fn typ(name: &str, chain: &[&str]) -> Value {
 }
 
 fn typedef(name: &str, chain: &[&str]) -> Val {
-    o!("TypeDefinition", name = vs(name), supertype = chain.split_first().map(|(f, r)| typedef(f, r)))
+    o! { "TypeDefinition", name = vs(name), supertype = chain.split_first().map(|(f, r)| typedef(f, r)) }
 }
 
 /// A value in the stream's typed JSON; sup: the object's supertype chain when not its type's own
@@ -48,7 +48,7 @@ fn js(x: &Val, sup: Option<&[&str]>) -> Value {
             m
         }
         Val::Leaf(t, v) => json!({"_type": {"_name": t}, "_value": v}),
-        Val::Ref(id, target) => js(&o!("Reference", id = vs(id), targetType = target.map(|t| typedef(t, supers(t)))), None),
+        Val::Ref(id, target) => js(&o! { "Reference", id = vs(id), targetType = target.map(|t| typedef(t, supers(t))) }, None),
         Val::Obj(o) => {
             let mut m = Map::new();
             m.insert("_type".into(), typ(o.t, sup.unwrap_or_else(|| supers(o.t))));
@@ -229,7 +229,7 @@ impl Stream<'_> {
     }
 
     fn test_started(&mut self, ident: &str, test: &str) {
-        self.ev("testStarted", "TestEventPayload", vec![("resultInfo", self.info.clone()), ("testIdentifier", o!("ActionTestSummaryIdentifiableObject", identifier = vs(ident), name = vs(test)))]);
+        self.ev("testStarted", "TestEventPayload", vec![("resultInfo", self.info.clone()), ("testIdentifier", o! { "ActionTestSummaryIdentifiableObject", identifier = vs(ident), name = vs(test) })]);
     }
 
     fn flush(&mut self, which: u8) {
@@ -411,12 +411,12 @@ pub fn lines(w: &Writer, root: &str) -> Vec<String> {
             issues.entry(n.into()).or_default().push(iss.clone());
         }
     }
-    let info = o!("StreamedActionResultInfo", actionIndex = vi(p.action_index as i64), resultIndex = vi(1));
+    let info = o! { "StreamedActionResultInfo", actionIndex = vi(p.action_index as i64), resultIndex = vi(1) };
     let mut st = Stream { w, out: vec![], n: 0, info, announced: HashSet::new(), started_early: HashSet::new(), after_start: vec![], after_finish: vec![], batched: vec![], issues };
     st.ev("invocationStarted", "InvocationStartedEventPayload", p.meta.clone().map(|m| vec![("metadata", m)]).unwrap_or_default());
     let rec = p.record.as_ref().and_then(Val::as_obj).cloned().unwrap_or(Obj { t: "ActionRecord", f: vec![] });
     let head = Obj { t: "ActionRecordHead", f: rec.f.iter().filter(|(k, _)| ["runDestination", "schemeCommandName", "schemeTaskName", "startedTime", "title"].contains(k)).cloned().collect() };
-    let action_info = || o!("StreamedActionInfo", actionIndex = vi(p.action_index as i64));
+    let action_info = || o! { "StreamedActionInfo", actionIndex = vi(p.action_index as i64) };
     st.ev("actionStarted", "ActionStartedEventPayload", vec![("actionInfo", action_info()), ("head", Val::Obj(head))]);
     let top = p.log.as_ref().and_then(Val::as_obj);
     if let Some(top) = top {
@@ -490,7 +490,7 @@ pub fn lines(w: &Writer, root: &str) -> Vec<String> {
             res.set("coverage", Val::Obj(Obj { t: c.t, f: c.f.into_iter().filter(|(k, _)| *k == "hasCoverageData").collect() }));
         }
         let build = p.build.as_ref().and_then(Val::as_obj).map(|b| Obj { t: b.t, f: b.f.iter().filter(|(k, _)| *k != "logRef").cloned().collect() });
-        let tail = o!("ActionRecordTail", actionResult = res, buildResult = build, endedTime = rec.get("endedTime").cloned());
+        let tail = o! { "ActionRecordTail", actionResult = res, buildResult = build, endedTime = rec.get("endedTime").cloned() };
         st.ev("actionFinished", "ActionFinishedEventPayload", vec![("actionInfo", action_info()), ("tail", tail)]);
     }
     if let Some(top) = top {

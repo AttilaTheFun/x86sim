@@ -538,18 +538,10 @@ impl Writer<'_> {
             vec![t.clone()]
         };
         let subs = views.iter().map(|v| self.worker_section(v, start)).collect::<Result<Vec<_>>>()?;
-        Ok(o!(
-            "ActivityLogUnitTestSection",
-            domainType = vs("com.apple.dt.unit.cocoaUnitTest"),
-            title = vs(format!("Test target {}", t.name)),
-            startTime = vt(start),
-            duration = vd(t.duration),
-            result = vs("succeeded"),
-            subsections = subs,
-            messages = Vec::<Val>::new(),
-            attachments = Vec::<Val>::new(),
-            wasSkipped = vb(false)
-        ))
+        Ok(o! {
+            "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.unit.cocoaUnitTest"), title = vs(format!("Test target {}", t.name)), startTime = vt(start), duration = vd(t.duration),
+            result = vs("succeeded"), subsections = subs, messages = Vec::<Val>::new(), attachments = Vec::<Val>::new(), wasSkipped = vb(false)
+        })
     }
 
     /// A test process's section. Xcode's sections say the run happened: "succeeded" even when its process crashed.
@@ -587,7 +579,7 @@ impl Writer<'_> {
             let line = format!("{} ({})", sf.name, sf.message);
             out = line.clone();
             passed = "0 tests total, 0 passed".into();
-            msgs.push(o!("ActivityLogMessage", r#type = vs("error"), title = vs(&line), shortTitle = vs(&line), annotations = Vec::<Val>::new()));
+            msgs.push(o! { "ActivityLogMessage", r#type = vs("error"), title = vs(&line), shortTitle = vs(&line), annotations = Vec::<Val>::new() });
         }
         if tg.session_log.is_some() {
             // Xcode: where it writes the session log (in the bundle's staging area; action 2 after a separate build)
@@ -596,49 +588,24 @@ impl Writer<'_> {
             let sess = format!("{}/Staging/{n}_Test/Diagnostics/{a}/{b2}/{}", self.fin.display(), Self::session_name(&tg.name, tg.started));
             subs.insert(
                 0,
-                o!(
-                    "ActivityLogCommandInvocationSection",
-                    domainType = vs("com.apple.dt.IDE.UnitTestLogSection"),
-                    title = vs("Writing diagnostic log for test runner launch."),
-                    startTime = vt(start),
-                    duration = vd(0.0),
-                    result = vs("succeeded"),
-                    subsections = Vec::<Val>::new(),
-                    attachments = Vec::<Val>::new(),
-                    commandDetails = vs(&sess),
-                    emittedOutput = vs(""),
+                o! {
+                    "ActivityLogCommandInvocationSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection"), title = vs("Writing diagnostic log for test runner launch."), startTime = vt(start),
+                    duration = vd(0.0), result = vs("succeeded"), subsections = Vec::<Val>::new(), attachments = Vec::<Val>::new(), commandDetails = vs(&sess), emittedOutput = vs(""),
                     exitCode = vi(0),
-                    messages = vec![o!(
-                        "ActivityLogMessage",
-                        r#type = vs("notice"),
-                        title = vs(&sess),
-                        shortTitle = vs(&sess),
-                        location = o!("DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(format!("file://{}", super::quote(&sess, "/")))),
-                        annotations = Vec::<Val>::new()
-                    )]
-                ),
+                    messages = vec![o! { "ActivityLogMessage", r#type = vs("notice"), title = vs(&sess), shortTitle = vs(&sess), location = o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(format!("file://{}", super::quote(&sess, "/"))) }, annotations = Vec::<Val>::new() }]
+                },
             );
         }
         let runnable = tg.runnable.clone();
         let uti = runnable.as_ref().map(|r| vs(if r.ends_with(".app") { "com.apple.application-bundle" } else { "public.unix-executable" }));
         // (a parallel worker that got no tests: no output at all, Xcode 27.2)
         let emitted = (!out.is_empty() || tg.workers.is_empty()).then(|| vs(worker_output(&out)));
-        Ok(o!(
-            "ActivityLogUnitTestSection",
-            domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Worker"),
-            title = vs(format!("{} ({})", tg.process.clone().unwrap_or(tg.name.clone()), tg.pid.unwrap_or(0))),
-            startTime = vt(start),
-            duration = vd(tg.duration),
-            result = vs("succeeded"),
-            subsections = subs,
-            messages = msgs,
-            attachments = Vec::<Val>::new(),
-            emittedOutput = emitted,
-            testsPassedString = vs(passed),
-            wasSkipped = vb(false),
-            runnablePath = vso(runnable),
+        Ok(o! {
+            "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Worker"),
+            title = vs(format!("{} ({})", tg.process.clone().unwrap_or(tg.name.clone()), tg.pid.unwrap_or(0))), startTime = vt(start), duration = vd(tg.duration), result = vs("succeeded"),
+            subsections = subs, messages = msgs, attachments = Vec::<Val>::new(), emittedOutput = emitted, testsPassedString = vs(passed), wasSkipped = vb(false), runnablePath = vso(runnable),
             runnableUTI = uti
-        ))
+        })
     }
 
     fn log_node(&mut self, n: &LogNode) -> Val {
@@ -651,12 +618,12 @@ impl Writer<'_> {
                     Some(f) => {
                         let u = issue_url(f, m.line);
                         first = first.take().or(Some(u.clone()));
-                        Some(o!("DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(u)))
+                        Some(o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(u) })
                     }
-                    None if m.bare_location => Some(o!("DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(""))),
+                    None if m.bare_location => Some(o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs("") }),
                     None => None,
                 };
-                o!("ActivityLogMessage", r#type = vs(&m.kind), title = vs(&m.title), shortTitle = vs(&m.title), location = loc, annotations = Vec::<Val>::new())
+                o! { "ActivityLogMessage", r#type = vs(&m.kind), title = vs(&m.title), shortTitle = vs(&m.title), location = loc, annotations = Vec::<Val>::new() }
             })
             .collect();
         // Xcode 27.2: a test case's section has a location once an earlier run of the same test failed somewhere
@@ -666,21 +633,10 @@ impl Writer<'_> {
             self.learned.entry(k).or_insert(f);
         }
         let kids: Vec<Val> = n.children.iter().map(|c| self.log_node(c)).collect();
-        let mut v = o!(
-            "ActivityLogUnitTestSection",
-            domainType = vs("com.apple.dt.IDE.UnitTestLogSection"),
-            title = vs(&n.title),
-            startTime = vt(n.start),
-            duration = vd(n.duration),
-            result = vs("succeeded"),
-            subsections = kids,
-            messages = msgs,
-            attachments = Vec::<Val>::new(),
-            emittedOutput = vs(&n.output),
-            summary = vs(&n.summary),
-            suiteName = vso(n.suite.clone()),
-            wasSkipped = vb(n.skipped)
-        );
+        let mut v = o! {
+            "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection"), title = vs(&n.title), startTime = vt(n.start), duration = vd(n.duration), result = vs("succeeded"),
+            subsections = kids, messages = msgs, attachments = Vec::<Val>::new(), emittedOutput = vs(&n.output), summary = vs(&n.summary), suiteName = vso(n.suite.clone()), wasSkipped = vb(n.skipped)
+        };
         let o = v.obj_mut();
         if n.suite_kind {
             o.set("testsPassedString", vs(&n.passed));
@@ -689,7 +645,7 @@ impl Writer<'_> {
                 o.set("testName", vs(tn));
             }
             if let Some(k) = known {
-                o.set("location", o!("DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(k)));
+                o.set("location", o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(k) });
             }
         }
         v
@@ -730,22 +686,12 @@ impl Writer<'_> {
             if di.code.is_empty() { format!("Model: {}", di.model) } else { format!("Model: {} ({})", di.model, di.code) },
             format!("Target Architecture: {}", di.arch),
         ];
-        let notes = |ls: &[String]| -> Vec<Val> { ls.iter().map(|x| o!("ActivityLogMessage", r#type = vs("notice"), title = vs(x), shortTitle = vs(x), annotations = Vec::<Val>::new())).collect() };
+        let notes = |ls: &[String]| -> Vec<Val> { ls.iter().map(|x| o! { "ActivityLogMessage", r#type = vs("notice"), title = vs(x), shortTitle = vs(x), annotations = Vec::<Val>::new() }).collect() };
         let section = |title: String, start: f64, dur: f64, details: String, msgs: Vec<Val>| {
-            o!(
-                "ActivityLogCommandInvocationSection",
-                domainType = vs("com.apple.dt.IDE.LogSection"),
-                title = vs(title),
-                startTime = vt(start),
-                duration = vd(dur),
-                result = vs("succeeded"),
-                subsections = Vec::<Val>::new(),
-                attachments = Vec::<Val>::new(),
-                commandDetails = vs(details),
-                emittedOutput = vs(""),
-                exitCode = vi(0),
-                messages = msgs
-            )
+            o! {
+                "ActivityLogCommandInvocationSection", domainType = vs("com.apple.dt.IDE.LogSection"), title = vs(title), startTime = vt(start), duration = vd(dur), result = vs("succeeded"),
+                subsections = Vec::<Val>::new(), attachments = Vec::<Val>::new(), commandDetails = vs(details), emittedOutput = vs(""), exitCode = vi(0), messages = msgs
+            }
         };
         let mut subs = vec![];
         for tg in targets {
@@ -770,17 +716,10 @@ impl Writer<'_> {
                 m.push(CONSOLE_POLICY.into());
                 kids.push(section(format!("Launching {}", tg.name), start, ln.duration, details, notes(&m)));
                 let first = start.min(ins[0]);
-                subs.push(o!(
-                    "ActivityLogSection",
-                    domainType = vs("com.apple.dt.IDE.LogSection"),
-                    title = vs(format!("Launch {}", tg.name)),
-                    startTime = vt(first),
-                    duration = vd(start + ln.duration - first),
-                    result = vs("succeeded"),
-                    subsections = kids,
-                    messages = notes(&dev),
-                    attachments = Vec::<Val>::new()
-                ));
+                subs.push(o! {
+                    "ActivityLogSection", domainType = vs("com.apple.dt.IDE.LogSection"), title = vs(format!("Launch {}", tg.name)), startTime = vt(first), duration = vd(start + ln.duration - first),
+                    result = vs("succeeded"), subsections = kids, messages = notes(&dev), attachments = Vec::<Val>::new()
+                });
                 // each launch of the app under test (XCUIApplication: the tests' "Launch <bundle id>" activities), once
                 let Some(tgt) = ln.target.as_ref().filter(|_| k + 1 == lns.len()) else { continue };
                 let app = Path::new(&tgt.path).file_stem().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
@@ -804,20 +743,11 @@ impl Writer<'_> {
                     let mut m = vec![format!("Launching {}", tgt.bid), format!("Launching from {}", tgt.path), format!("Successfully launched {app}")];
                     m.extend(pid.map(|p| format!("Process with pid {p} launched")));
                     m.push(CONSOLE_POLICY.into());
-                    subs.push(o!(
-                        "ActivityLogSection",
-                        domainType = vs("com.apple.dt.IDE.LogSection"),
-                        title = vs(format!("Launch {app}")),
-                        startTime = vt(x.0),
-                        duration = vd(x.1 - x.0),
-                        result = vs("succeeded"),
-                        messages = notes(&dev),
-                        attachments = Vec::<Val>::new(),
-                        subsections = vec![
-                            section("Installing built products".into(), x.0, 0.0, String::new(), notes(&[format!("Installing on {}", di.name), "Successfully installed".into()])),
-                            section(format!("Launching {app}"), x.0, x.1 - x.0, details, notes(&m))
-                        ]
-                    ));
+                    subs.push(o! {
+                        "ActivityLogSection", domainType = vs("com.apple.dt.IDE.LogSection"), title = vs(format!("Launch {app}")), startTime = vt(x.0), duration = vd(x.1 - x.0),
+                        result = vs("succeeded"), messages = notes(&dev), attachments = Vec::<Val>::new(),
+                        subsections = vec![section("Installing built products".into(), x.0, 0.0, String::new(), notes(&[format!("Installing on {}", di.name), "Successfully installed".into()])), section(format!("Launching {app}"), x.0, x.1 - x.0, details, notes(&m))]
+                    });
                 }
             }
         }
@@ -827,17 +757,10 @@ impl Writer<'_> {
         let with: Vec<&Launch> = targets.iter().filter_map(|t| t.launch.as_ref()).collect();
         let t0 = with.iter().map(|l| l.install.as_ref().and_then(|v| v.first().copied()).unwrap_or(l.time)).fold(f64::INFINITY, f64::min);
         let t1 = with.iter().map(|l| l.time + l.duration).fold(f64::NEG_INFINITY, f64::max);
-        Some(o!(
-            "ActivityLogSection",
-            domainType = vs("Xcode.IDEActivityLogDomainType.LaunchLog"),
-            title = vs("Launch actions"),
-            startTime = vt(t0),
-            duration = vd(t1 - t0),
-            result = vs("succeeded"),
-            subsections = subs,
-            messages = Vec::<Val>::new(),
-            attachments = Vec::<Val>::new()
-        ))
+        Some(o! {
+            "ActivityLogSection", domainType = vs("Xcode.IDEActivityLogDomainType.LaunchLog"), title = vs("Launch actions"), startTime = vt(t0), duration = vd(t1 - t0), result = vs("succeeded"),
+            subsections = subs, messages = Vec::<Val>::new(), attachments = Vec::<Val>::new()
+        })
     }
 
     /// Xcode's "Downloading profiles for <process> from N directories": each instrumented process with a profile
@@ -864,19 +787,13 @@ impl Writer<'_> {
     /// Xcode's "Generating coverage report" steps: the profiles, their merge, the files with line coverage, a product each
     pub fn coverage_log(&self, cov: Option<&Coverage>, targets: &[Target]) -> Option<Val> {
         let cov = cov.filter(|c| c.started.is_some() && !c.products.is_empty())?;
-        let notes = |ls: Vec<String>| -> Vec<Val> { ls.iter().map(|x| o!("ActivityLogMessage", r#type = vs("notice"), title = vs(x), shortTitle = vs(x), annotations = Vec::<Val>::new())).collect() };
+        let notes =
+            |ls: Vec<String>| -> Vec<Val> { ls.iter().map(|x| o! { "ActivityLogMessage", r#type = vs("notice"), title = vs(x), shortTitle = vs(x), annotations = Vec::<Val>::new() }).collect() };
         let step = |title: String, a: f64, z: f64, msgs: Vec<String>, details: bool| {
-            let mut v = o!(
-                "ActivityLogSection",
-                domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Coverage"),
-                title = vs(title),
-                startTime = vt(a),
-                duration = vd((z - a).max(0.0)),
-                result = vs("succeeded"),
-                subsections = Vec::<Val>::new(),
-                attachments = Vec::<Val>::new(),
-                messages = notes(msgs)
-            );
+            let mut v = o! {
+                "ActivityLogSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Coverage"), title = vs(title), startTime = vt(a), duration = vd((z - a).max(0.0)), result = vs("succeeded"),
+                subsections = Vec::<Val>::new(), attachments = Vec::<Val>::new(), messages = notes(msgs)
+            };
             if details {
                 // (Xcode 27.2: the merge step is a plain section, no test details)
                 let o = v.obj_mut();
@@ -902,18 +819,10 @@ impl Writer<'_> {
             step("Processing source file data".into(), tm, t1, vec![format!("Archived line-level coverage for {} file(s):\n{}", files.len(), files.join("\n"))], true),
             step("Generating target entries".into(), t1, t1, cov.products.iter().map(|p| format!("Generating entry for target {}", p.name)).collect(), true),
         ];
-        Some(o!(
-            "ActivityLogUnitTestSection",
-            domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Coverage"),
-            title = vs("Generating coverage report"),
-            startTime = vt(t0),
-            duration = vd((t1 - t0).max(0.0)),
-            result = vs("succeeded"),
-            subsections = subs,
-            messages = Vec::<Val>::new(),
-            attachments = Vec::<Val>::new(),
-            wasSkipped = vb(false)
-        ))
+        Some(o! {
+            "ActivityLogUnitTestSection", domainType = vs("com.apple.dt.IDE.UnitTestLogSection.Coverage"), title = vs("Generating coverage report"), startTime = vt(t0),
+            duration = vd((t1 - t0).max(0.0)), result = vs("succeeded"), subsections = subs, messages = Vec::<Val>::new(), attachments = Vec::<Val>::new(), wasSkipped = vb(false)
+        })
     }
 
     /// Xcode's name for a target's session log: Session-<Target>-<YYYY-MM-DD_HHMMSS>-<6 letters>.log
@@ -1129,41 +1038,21 @@ impl Writer<'_> {
             let loc = lc["path"]
                 .as_str()
                 .filter(|p| !p.is_empty())
-                .map(|p| o!("DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(text_location(p, lc["line"].as_i64(), lc["column"].as_i64(), lc["time"].as_f64()))));
-            o!(
-                "ActivityLogMessage",
-                r#type = vs(m["type"].as_str().filter(|x| !x.is_empty()).unwrap_or("notice")),
-                title = st(&m["title"]),
-                shortTitle = st(&m["shortTitle"]),
-                category = st(&m["category"]),
-                location = loc,
-                annotations = m["annotations"].as_array().into_iter().flatten().map(|a| o!("ActivityLogMessageAnnotation", title = st(&a["title"]))).collect::<Vec<_>>()
-            )
+                .map(|p| o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(text_location(p, lc["line"].as_i64(), lc["column"].as_i64(), lc["time"].as_f64())) });
+            o! {
+                "ActivityLogMessage", r#type = vs(m["type"].as_str().filter(|x| !x.is_empty()).unwrap_or("notice")), title = st(&m["title"]), shortTitle = st(&m["shortTitle"]),
+                category = st(&m["category"]), location = loc,
+                annotations = m["annotations"].as_array().into_iter().flatten().map(|a| o! { "ActivityLogMessageAnnotation", title = st(&a["title"]) }).collect::<Vec<_>>()
+            }
         };
         fn section(n: &J, top: bool, st: &dyn Fn(&J) -> Option<Val>, message: &dyn Fn(&J) -> Val) -> Val {
-            let mut v = o!(
-                "ActivityLogSection",
-                domainType = st(&n["domainType"]),
-                title = st(&n["title"]),
-                startTime = vto(n["startTime"].as_f64()),
-                duration = vd(n["duration"].as_f64().unwrap_or(0.0)),
-                result = st(&n["result"]),
-                subsections = n["subsections"].as_array().into_iter().flatten().map(|x| section(x, false, st, message)).collect::<Vec<_>>(),
+            let mut v = o! {
+                "ActivityLogSection", domainType = st(&n["domainType"]), title = st(&n["title"]), startTime = vto(n["startTime"].as_f64()), duration = vd(n["duration"].as_f64().unwrap_or(0.0)),
+                result = st(&n["result"]), subsections = n["subsections"].as_array().into_iter().flatten().map(|x| section(x, false, st, message)).collect::<Vec<_>>(),
                 messages = n["messages"].as_array().into_iter().flatten().map(message).collect::<Vec<_>>(),
                 // (a task's metrics: Swift Build's, "com.apple.dt.ActivityLogSectionAttachment.TaskMetrics")
-                attachments = n["attachments"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .map(|x| o!(
-                        "ActivityLogSectionAttachment",
-                        identifier = st(&x["uniformTypeIdentifier"]),
-                        majorVersion = Val::Leaf("UInt8", x.get("typeMajorVersion").map_or("1".into(), super::py_str)),
-                        minorVersion = Val::Leaf("UInt8", x.get("typeMinorVersion").map_or("0".into(), super::py_str)),
-                        data = Val::Leaf("Data", x["data"].as_str().unwrap_or("").to_string())
-                    ))
-                    .collect::<Vec<_>>()
-            );
+                attachments = n["attachments"].as_array().into_iter().flatten().map(|x| o! { "ActivityLogSectionAttachment", identifier = st(&x["uniformTypeIdentifier"]), majorVersion = Val::Leaf("UInt8", x.get("typeMajorVersion").map_or("1".into(), super::py_str)), minorVersion = Val::Leaf("UInt8", x.get("typeMinorVersion").map_or("0".into(), super::py_str)), data = Val::Leaf("Data", x["data"].as_str().unwrap_or("").to_string()) }).collect::<Vec<_>>()
+            };
             let c = &n["commandInvocationDetails"];
             if c.as_object().is_some_and(|c| !c.is_empty()) && !top {
                 let o = v.obj_mut();
@@ -1174,7 +1063,7 @@ impl Writer<'_> {
                 o.set("emittedOutput", vs(c["emittedOutput"].as_str().unwrap_or("")));
                 o.set("exitCode", vi(c["exitCode"].as_i64().unwrap_or(0)));
                 if let Some(l) = n["location"].as_str().filter(|l| !l.is_empty()) {
-                    o.set("location", o!("DocumentLocation", concreteTypeName = vs("DVTDocumentLocation"), url = vs(format!("file://{}", super::quote(l, "/")))));
+                    o.set("location", o! { "DocumentLocation", concreteTypeName = vs("DVTDocumentLocation"), url = vs(format!("file://{}", super::quote(l, "/"))) });
                 }
             }
             v
