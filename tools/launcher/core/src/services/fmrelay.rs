@@ -1,13 +1,12 @@
 //! FoundationModels relay to a Mac with Apple Intelligence (`x86sim-ctl fmrelay SOCKET USER@MAC`, boot-a64.sh with
-//! X86SIM_FM_RELAY). The simulator job com.x86sim.mmhost (host/mmhost) plays the Mac's com.apple.modelmanager.simulator
-//! and hands each connection's serialized XPC (host/mmhost/xpcwire.h) to this socket; each one is pumped unchanged
-//! through ssh to fmrelay-mac (host/mmhost/fmrelay-mac.c), built on the Mac at start into
-//! ~/Library/Caches/x86sim-fmrelay/<hash>/ over one shared ssh master. Mac unreachable: connections are closed at once
-//! (and for 30 s after), so mmhost cancels them as when the host service goes away. Nothing stays on the Mac.
+//! X86SIM_FM_RELAY). com.x86sim.mmhost (host/mmhost) plays the Mac's com.apple.modelmanager.simulator in the phone and
+//! hands each connection's serialized XPC to SOCKET; each is pumped unchanged through ssh to fmrelay-mac
+//! (host/mmhost/fmrelay-mac.c), built on the Mac at start into ~/Library/Caches/x86sim-fmrelay/<hash>/ over one shared
+//! ssh master. Mac unreachable: connections close at once (and for 30 s after), so mmhost cancels them.
 //! X86SIM_FMRELAY_TRACE=1|2: fmrelay-mac logs each frame.
 use sha2::{Digest, Sha256};
-use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::io::Write;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -15,31 +14,11 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-pub const FILES: [&str; 2] = ["xpcwire.h", "fmrelay-mac.c"];
-static STOP_FD: AtomicI32 = AtomicI32::new(-1);
+const FILES: [&str; 2] = ["xpcwire.h", "fmrelay-mac.c"];
 const RETRY: Duration = Duration::from_secs(30);
+static STOP_FD: AtomicI32 = AtomicI32::new(-1);
 
-pub const USAGE: &str = "usage: x86sim-ctl fmrelay <socket path> <user@mac>   (X86SIM_FMRELAY_TRACE=1|2: fmrelay-mac logs each frame to this log)";
-
-macro_rules! log {
-    ($($a:expr),* $(,)?) => {{
-        let parts: Vec<String> = vec![$($a.to_string()),*];
-        eprintln!("fmrelay: {}", parts.join(" "));
-    }};
-}
-
-/// a word the remote shell reads back as the same text
-pub fn sh_quote(s: &str) -> String {
-    if s.is_empty() {
-        return "''".into();
-    }
-    if s.bytes().all(|c| c.is_ascii_alphanumeric() || b"_@%+=:,./-".contains(&c)) {
-        return s.into();
-    }
-    format!("'{}'", s.replace('\'', "'\"'\"'"))
-}
-
-/// The build's tag: a hash of the Mac end's sources (a changed source builds it again)
+/// A hash of the Mac end's sources: a changed source builds it again
 pub fn tag_of(src: &Path) -> std::io::Result<String> {
     let mut h = Sha256::new();
     for f in FILES {
@@ -50,14 +29,15 @@ pub fn tag_of(src: &Path) -> std::io::Result<String> {
     Ok(h.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect())
 }
 
+#[derive(Default)]
 struct State {
     master: Option<Child>,
     remote: Option<String>,
-    /// when the Mac last could not be reached: connections fail at once for RETRY after
+    /// the Mac could not be reached then: connections fail at once for RETRY
     failed: Option<Instant>,
 }
 
-pub struct Relay {
+struct Relay {
     sock: PathBuf,
     mac: String,
     src: PathBuf,
@@ -67,34 +47,23 @@ pub struct Relay {
     master_pid: AtomicI32,
 }
 
-/// a new private directory for the ssh control socket
-fn ctl_dir() -> std::io::Result<PathBuf> {
-    use std::os::unix::fs::DirBuilderExt;
-    let d = std::env::temp_dir().join(format!("x86sim-fmrelay.{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&d);
-    std::fs::DirBuilder::new().mode(0o700).create(&d)?;
-    Ok(d)
-}
-
 fn alive(c: &mut Child) -> bool {
     matches!(c.try_wait(), Ok(None))
 }
 
-impl Relay {
-    pub fn new(sock: PathBuf, mac: String, src: PathBuf) -> std::io::Result<Relay> {
-        let ctl = ctl_dir()?.join("ssh");
-        let tag = tag_of(&src)?;
-        Ok(Relay { sock, mac, src, ctl, tag, st: Mutex::new(State { master: None, remote: None, failed: None }), master_pid: AtomicI32::new(0) })
-    }
+fn quiet(mut c: Command) -> bool {
+    c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+}
 
+impl Relay {
     fn ssh(&self, args: &[&str]) -> Command {
         let mut c = Command::new("ssh");
         c.args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=15", "-o"]).arg(format!("ControlPath={}", self.ctl.display())).args(args).arg(&self.mac);
         c
     }
 
-    /// the ssh master is up and fmrelay-mac built: the remote command, or None
-    pub fn ready(&self) -> Option<String> {
+    /// The remote command once the ssh master is up and fmrelay-mac built
+    fn ready(&self) -> Option<String> {
         let mut st = self.st.lock().unwrap();
         if let (Some(r), Some(m)) = (st.remote.clone(), st.master.as_mut()) {
             if alive(m) {
@@ -104,146 +73,79 @@ impl Relay {
         if st.failed.is_some_and(|f| f.elapsed() < RETRY) {
             return None;
         }
-        st.remote = None;
-        let r = self.connect(&mut st);
-        if r.is_none() {
+        st.remote = self.connect(&mut st);
+        if st.remote.is_none() {
             st.failed = Some(Instant::now());
+            eprintln!("fmrelay: cannot reach {} or build fmrelay-mac there", self.mac);
         }
-        r
+        st.remote.clone()
     }
 
-    /// start the ssh master and build fmrelay-mac on the Mac (under the state lock)
     fn connect(&self, st: &mut State) -> Option<String> {
         if let Some(mut m) = st.master.take() {
-            if alive(&mut m) {
-                // SAFETY: kill(2) on our own child
-                unsafe { libc::kill(m.id() as i32, libc::SIGTERM) };
-            }
-            std::thread::spawn(move || {
-                let _ = m.wait();
-            });
+            // SIGTERM: ssh removes its control socket
+            unsafe { libc::kill(m.id() as i32, libc::SIGTERM) };
+            std::thread::spawn(move || m.wait());
         }
-        let master = self.ssh(&["-M", "-N", "-o", "ControlPersist=no"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::inherit()).spawn();
-        let Ok(master) = master else {
-            log!("cannot reach", self.mac);
-            return None;
-        };
+        let master = self.ssh(&["-M", "-N", "-o", "ControlPersist=no"]).stdin(Stdio::null()).stdout(Stdio::null()).spawn().ok()?;
         self.master_pid.store(master.id() as i32, Ordering::SeqCst);
-        st.master = Some(master);
-        let mut up = false;
+        let m = st.master.insert(master);
         // up to 10 s for the master's socket
+        let mut up = false;
         for _ in 0..100 {
-            if !alive(st.master.as_mut().unwrap()) {
-                log!("cannot reach", self.mac);
-                st.master = None;
-                self.master_pid.store(0, Ordering::SeqCst);
+            if !alive(m) {
                 return None;
             }
-            if self.ssh(&["-O", "check"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success()) {
-                up = true;
+            up = quiet(self.ssh(&["-O", "check"]));
+            if up {
                 break;
             }
             std::thread::sleep(Duration::from_millis(100));
-        }
-        if !up {
-            log!("no ssh master to", self.mac);
-            return None;
         }
         let d = format!("Library/Caches/x86sim-fmrelay/{}", self.tag);
         let build = format!(
             "set -e; d=$HOME/{d}; [ -x $d/fmrelay-mac ] && exit 0; rm -rf $HOME/Library/Caches/x86sim-fmrelay; \
              mkdir -p $d; cd $d; tar xf -; clang -O1 -Wall -o fmrelay-mac.tmp fmrelay-mac.c >&2; mv fmrelay-mac.tmp fmrelay-mac"
         );
-        let tar = Command::new("tar").args(["cf", "-", "-C"]).arg(&self.src).args(FILES).stdin(Stdio::null()).stderr(Stdio::null()).output();
-        let tar = match tar {
-            Ok(o) if o.status.success() => o.stdout,
-            _ => {
-                log!("building fmrelay-mac on", self.mac, "failed");
-                return None;
-            }
-        };
-        let ok = self.ssh(&[]).arg(&build).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::inherit()).spawn().and_then(|mut c| {
-            let mut si = c.stdin.take().unwrap();
-            let w = std::thread::spawn(move || {
-                let _ = si.write_all(&tar);
-            });
-            let s = c.wait();
-            let _ = w.join();
-            s
-        });
-        if !ok.is_ok_and(|s| s.success()) {
-            log!("building fmrelay-mac on", self.mac, "failed");
+        let tar = Command::new("tar").args(["cf", "-", "-C"]).arg(&self.src).args(FILES).stderr(Stdio::null()).output().ok().filter(|o| up && o.status.success())?.stdout;
+        let mut c = self.ssh(&[]).arg(&build).stdin(Stdio::piped()).stdout(Stdio::null()).spawn().ok()?;
+        let mut si = c.stdin.take()?;
+        let w = std::thread::spawn(move || si.write_all(&tar));
+        let ok = c.wait().is_ok_and(|s| s.success());
+        let _ = w.join();
+        if !ok {
             return None;
         }
-        let tr = std::env::var("X86SIM_FMRELAY_TRACE").unwrap_or_default();
-        let remote = format!("X86SIM_FMRELAY_TRACE={} exec $HOME/{d}/fmrelay-mac", sh_quote(&tr));
-        st.remote = Some(remote.clone());
-        log!("relaying to", self.mac, format!("(fmrelay-mac {})", self.tag));
-        Some(remote)
+        let tr: String = std::env::var("X86SIM_FMRELAY_TRACE").unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
+        eprintln!("fmrelay: relaying to {} (fmrelay-mac {})", self.mac, self.tag);
+        Some(format!("X86SIM_FMRELAY_TRACE={tr} exec $HOME/{d}/fmrelay-mac"))
     }
 
+    /// One connection pumped both ways through its own ssh; without the Mac it is just closed (mmhost cancels it)
     fn serve(&self, c: UnixStream) {
-        let Some(remote) = self.ready() else {
-            // mmhost cancels the simulator's connection
-            drop(c);
-            return;
-        };
-        let p = self.ssh(&[]).arg(&remote).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn();
-        let Ok(mut p) = p else {
-            drop(c);
-            return;
-        };
+        let Some(remote) = self.ready() else { return };
+        let Ok(mut p) = self.ssh(&[]).arg(&remote).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() else { return };
         let pid = p.id();
-        log!("connection -> ssh pid", pid);
-        let mut si = p.stdin.take().unwrap();
-        let mut so = p.stdout.take().unwrap();
-        // simulator -> Mac
-        let up = c.try_clone().map(|mut r| {
-            std::thread::spawn(move || {
-                let mut b = vec![0u8; 65536];
-                loop {
-                    match r.read(&mut b) {
-                        Ok(0) | Err(_) => break,
-                        Ok(n) => {
-                            if si.write_all(&b[..n]).is_err() {
-                                break;
-                            }
-                        }
-                    }
-                }
-                drop(si);
-            })
-        });
-        // Mac -> simulator
-        let mut b = vec![0u8; 65536];
-        let mut w = &c;
-        loop {
-            match so.read(&mut b) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => {
-                    if w.write_all(&b[..n]).is_err() {
-                        break;
-                    }
-                }
-            }
-        }
+        eprintln!("fmrelay: connection -> ssh pid {pid}");
+        let (mut si, mut so) = (p.stdin.take().unwrap(), p.stdout.take().unwrap());
+        let up = c.try_clone().map(|mut r| std::thread::spawn(move || std::io::copy(&mut r, &mut si)));
+        let _ = std::io::copy(&mut so, &mut &c);
         let _ = c.shutdown(std::net::Shutdown::Both);
-        drop(c);
         let _ = up.map(|t| t.join());
         let st = super::wait_timeout(&mut p, Duration::from_secs(5));
         if st.is_none() {
             let _ = p.kill();
             let _ = p.wait();
         }
-        log!(format!("connection ended (ssh pid {pid}, {})", st.map_or("killed".into(), |s| s.to_string())));
+        eprintln!("fmrelay: connection ended (ssh pid {pid}, {})", st.map_or("killed".into(), |s| s.to_string()));
     }
 
     /// SIGTERM / SIGINT / SIGHUP: the ssh master ends, the socket goes
     fn stop(&self) -> ! {
         let pid = self.master_pid.load(Ordering::SeqCst);
-        // SAFETY: kill(pid, 0) only probes
+        // SAFETY: kill(2) on our own child's pid
         if pid > 0 && unsafe { libc::kill(pid, 0) } == 0 {
-            let _ = self.ssh(&["-O", "exit"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+            quiet(self.ssh(&["-O", "exit"]));
             unsafe { libc::kill(pid, libc::SIGTERM) };
         }
         let _ = std::fs::remove_file(&self.sock);
@@ -251,55 +153,39 @@ impl Relay {
     }
 }
 
-/// `x86sim-ctl fmrelay SOCKET MAC`: relays until killed. `src`: host/mmhost (the Mac end's sources).
+/// Relays until a stop signal. `src`: host/mmhost (the Mac end's sources).
 pub fn run(sock: PathBuf, mac: String, src: PathBuf) -> std::io::Result<()> {
-    let relay = Arc::new(Relay::new(sock.clone(), mac.clone(), src)?);
-    // the stop signals: a handler writes to a pipe, a thread reads it and stops (no signal mask: the children inherit it)
+    let d = std::env::temp_dir().join(format!("x86sim-fmrelay.{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::DirBuilder::new().mode(0o700).create(&d)?;
+    let relay = Arc::new(Relay { sock: sock.clone(), mac, tag: tag_of(&src)?, src, ctl: d.join("ssh"), st: Mutex::default(), master_pid: AtomicI32::new(0) });
+    // a handler writes to a pipe that a thread waits on: a blocked signal mask would pass to the ssh children
     let mut fds = [0i32; 2];
-    // SAFETY: fds has room for the two ends; the handler only calls write(2), which is async-signal-safe
+    // SAFETY: room for both ends; the handler only calls write(2)
     if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC) } == 0 {
         STOP_FD.store(fds[1], Ordering::SeqCst);
         extern "C" fn on_signal(_: libc::c_int) {
-            let b = 1u8;
-            unsafe { libc::write(STOP_FD.load(Ordering::SeqCst), &b as *const u8 as *const libc::c_void, 1) };
+            unsafe { libc::write(STOP_FD.load(Ordering::SeqCst), [1u8].as_ptr().cast(), 1) };
         }
         for s in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
             unsafe { libc::signal(s, on_signal as *const () as libc::sighandler_t) };
         }
         let relay = relay.clone();
         std::thread::spawn(move || {
-            let mut b = 0u8;
-            unsafe { libc::read(fds[0], &mut b as *mut u8 as *mut libc::c_void, 1) };
+            unsafe { libc::read(fds[0], [0u8].as_mut_ptr().cast(), 1) };
             relay.stop();
         });
     }
     let _ = std::fs::remove_file(&sock);
     let l = UnixListener::bind(&sock)?;
     std::fs::set_permissions(&sock, std::fs::Permissions::from_mode(0o777))?;
-    log!("listening on", sock.display(), "for", mac);
-    // build and connect ahead of the first request (the model's first availability check)
-    {
-        let relay = relay.clone();
-        std::thread::spawn(move || {
-            relay.ready();
-        });
-    }
-    for c in l.incoming() {
-        let Ok(c) = c else { continue };
+    eprintln!("fmrelay: listening on {} for {}", sock.display(), relay.mac);
+    // connect and build ahead of the first request
+    let r = relay.clone();
+    std::thread::spawn(move || r.ready());
+    for c in l.incoming().flatten() {
         let relay = relay.clone();
         std::thread::spawn(move || relay.serve(c));
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn quoting() {
-        assert_eq!(sh_quote(""), "''");
-        assert_eq!(sh_quote("2"), "2");
-        assert_eq!(sh_quote("a b'c"), "'a b'\"'\"'c'");
-    }
 }
