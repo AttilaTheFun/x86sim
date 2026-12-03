@@ -25,11 +25,7 @@ use tracing_subscriber::Layer;
 /// Sets up the process's logging (a second call changes nothing)
 pub fn init(component: &str) {
     let filter = std::env::var("X86SIM_LOG").unwrap_or_default();
-    let (targets, bad) = match filter.parse::<Targets>() {
-        Ok(t) => (t, false),
-        Err(_) => (Targets::new(), !filter.is_empty()),
-    };
-    let targets = if targets.default_level().is_none() { targets.with_default(Level::INFO) } else { targets };
+    let (targets, bad) = targets(&filter);
     let lines = Lines {
         component: component.into(),
         device: std::env::var_os("A64_DEVICE").map(|d| device_name(Path::new(&d))),
@@ -40,6 +36,16 @@ pub fn init(component: &str) {
     if tracing::subscriber::set_global_default(tracing_subscriber::registry().with(lines.with_filter(targets))).is_ok() && bad {
         tracing::warn!("X86SIM_LOG={filter:?} is not a level list (e.g. debug, or info,x86sim_core::pool=debug): info");
     }
+}
+
+/// X86SIM_LOG's filter, and whether it was not one (then: info). An empty one, or one naming targets only, shows the
+/// rest at info ("" parses as everything off).
+fn targets(s: &str) -> (Targets, bool) {
+    let (t, bad) = match s.trim() {
+        "" => (Targets::new(), false),
+        f => f.parse::<Targets>().map_or((Targets::new(), true), |t| (t, false)),
+    };
+    (if t.default_level().is_none() { t.with_default(Level::INFO) } else { t }, bad)
 }
 
 /// A span naming the component of the lines logged in it (on this thread)
@@ -191,6 +197,17 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for Lines {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filters() {
+        use tracing::level_filters::LevelFilter;
+        let at = |s: &str, target: &str| targets(s).0.iter().find(|(t, _)| *t == target).map(|(_, l)| l).or(targets(s).0.default_level());
+        assert_eq!(at("", "x"), Some(LevelFilter::INFO));
+        assert_eq!(at("debug", "x"), Some(LevelFilter::DEBUG));
+        assert_eq!(at("x86sim_core::pool=trace", "x"), Some(LevelFilter::INFO));
+        assert_eq!(at("x86sim_core::pool=trace", "x86sim_core::pool"), Some(LevelFilter::TRACE));
+        assert!(targets("a==").1);
+    }
 
     #[test]
     fn lines() {
