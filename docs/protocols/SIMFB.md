@@ -33,7 +33,7 @@ One ring per display, written in the user's runtime directory: `sim.env`'s `SIMF
 (`cli/lib/x86config.py` `run_dir`: `$XDG_RUNTIME_DIR`, else `/run/user/<uid>`, else a private `/tmp/x86sim-<uid>`).
 boot-a64.sh links it from `/dev/shm/<same name>`, and `$SIMFB_RING_LINUX` (default
 `/dev/shm/x86sim-a64-simfb.ring`, the default device's) names the ring for the Python readers. Readers:
-`cli/libexec/fbring.py` (library), `simview.py` (viewer), `fb2png.py`, `fpsmeter.py`, `framecheck.py`, and the
+`cli/libexec/fbring.py` (library), `fb2png.py`, `fpsmeter.py`, `framecheck.py`, and the
 launcher's `tools/launcher/core/src/ring.rs` (which reads a booted device's ring path from its `sim.env`).
 
 ```

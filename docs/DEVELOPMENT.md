@@ -16,8 +16,7 @@ design, see [ARCHITECTURE.md](ARCHITECTURE.md), which also has the map of all do
 - **Darling's build dependencies**: clang/LLVM, cmake, ninja, bison, flex, FUSE, libcap, Python 3, and the rest of
   Darling's [build list](https://docs.darlinghq.org/build-instructions.html); dynarmic also needs boost headers.
 - **Rust** (stable, via rustup) for `linux/mtlvk` and metal2vulkan.
-- **Python 3** with `PIL` (Pillow) and `dnspython`. The GTK viewer (`x86sim view`) needs PyGObject with GTK 4,
-  `x86sim io recordVideo` needs `ffmpeg`, and `x86sim dismiss` needs `tesseract`.
+- **Python 3** with `PIL` (Pillow) and `dnspython`. `x86sim io recordVideo` needs `ffmpeg`, and `x86sim dismiss` needs `tesseract`.
 - **Apple's simulator runtimes**, not included: `runtime-fetch.py` downloads them straight from Apple's catalogue
   (no Mac, no Apple ID). It needs [`ipsw`](https://github.com/blacktop/ipsw) and 7-Zip.
 - **No Mac.** Everything builds on Linux (AGENTS.md, [LINUX-BUILD.md](LINUX-BUILD.md)). The simulator-side binaries in
@@ -104,7 +103,7 @@ Phones are started from the hub, with `x86sim-aot --device NAME sim start|stop|r
 ones used most while developing, with a phone running:
 
 ```sh
-x86sim view [--bg]              # GTK window: mouse = touch, keyboard input
+x86sim open [DEVICE]            # the hub: the screen, mouse = touch, keyboard input
 x86sim wait home                # wait for the home screen on the framebuffer
 x86sim tap X Y                  # device pixels; also: swipe, pinch, pan2, key, type "text", home, lock
 x86sim openurl https://example.com

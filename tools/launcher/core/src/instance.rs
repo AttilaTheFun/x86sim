@@ -1,6 +1,6 @@
 //! Instances: every var/device-a64* dir is a phone with its own Darling prefix, state dir and frame ring, so several
 //! can run side by side. The default phone (var/device-a64) keeps the default dirs (a64prefix, var/run-a64, the
-//! default ring: the standalone simview and the round scripts keep working); device-a64<sfx> gets a64prefix-<sfx>,
+//! default ring: the round scripts keep working); device-a64<sfx> gets a64prefix-<sfx>,
 //! run-a64<sfx> and its own ring. A running instance is found by facts, never by patterns: its launchd_sim's
 //! command line names the device dir; its tree, darlingserver ancestor and mtlvk make up the instance's processes.
 use crate::aot::{repo_root, scratch};

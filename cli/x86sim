@@ -135,7 +135,7 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
                        keyboard shows on every focus as on a device; kept across boots). type works either way
 
 Display and input
-  view [--bg]          GTK viewer window with mouse/keyboard input (simview.py; DISPLAY defaults to :0)
+  view [DEVICE]        the same as open: the device in the hub
   screenshot [out.png] [divisor]
                        newest frame as PNG (fb2png.py; default ./x86sim-<time>.png, full size)
   screenshot [out.png] --marks [actionable] | --target TARGET [--scale N]
@@ -325,17 +325,6 @@ U
 
 alive_pidfile() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
-cmd_view() {
-	export DISPLAY=${DISPLAY:-:0}
-	if [ "${1:-}" = --bg ]; then
-		if alive_pidfile "$ST/view.pid"; then echo "x86sim: viewer already running"; return 0; fi
-		setsid python3 "$L/simview.py" > "$ST/view.log" 2>&1 < /dev/null &
-		echo $! > "$ST/view.pid"; echo "x86sim: viewer started (pid $!, DISPLAY=$DISPLAY)"
-	else
-		exec python3 "$L/simview.py" "$@"
-	fi
-}
-
 cmd_screenshot() {
 	local out=${1:-./x86sim-$(date +%Y%m%d-%H%M%S).png}
 	python3 "$L/fb2png.py" ring "$out" "${2:-1}" > /dev/null && echo "$out"
@@ -387,7 +376,6 @@ case $c in
 		fi
 		exec python3 "$L/arm64/runtime-fetch.py" "$@" ;;
 	logs) cmd_logs "$@" ;;
-	view) cmd_view "$@" ;;
 	# marks / one element: the agent screenshot (x86sim-ax, points)
 	screenshot|shot) case " $* " in *" --marks"*|*" --target "*) ax screenshot "$@" ;; *) cmd_screenshot "$@" ;; esac ;;
 	snapshot|snap|find|long-press|scroll|scroll-to|wait-for|press|open|fill|drag|set-value|expect|app-state|ps) ax "$c" "$@" ;;
@@ -449,7 +437,7 @@ case $c in
 	type) ax type "$@" ;;
 	text) exec python3 "$L/simtouch.py" text "$*" ;;
 	fps) exec python3 "$L/fpsmeter.py" "${1:-10}" ;;
-	open|app|gui|launcher)
+	open|app|gui|launcher|view)
 		# the hub in an app window (core share/app.rs)
 		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
 		[ -x "$b" ] || { echo "x86sim: $b is not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }

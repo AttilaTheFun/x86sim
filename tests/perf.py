@@ -41,8 +41,6 @@ def procs():
             out[int(p)] = "darlingserver"
         elif comm == "mtlvk":
             out[int(p)] = "mtlvk"
-        elif b"simview.py" in b" ".join(a):
-            out[int(p)] = "simview"
         elif b"simstream.py" in b" ".join(a):
             out[int(p)] = "simstream"
         elif comm == "ffmpeg" and any(b"simfb" in x or b"rawvideo" in x for x in a):

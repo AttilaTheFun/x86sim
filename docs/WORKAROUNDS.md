@@ -95,4 +95,4 @@ required parts.
 - Done since this list was started: the software keyboard toggle and Connect Hardware Keyboard (`x86sim keyboard`,
   Apple's Cmd-K / Shift-Cmd-K), clipboard sync (`x86sim pbcopy|pbpaste --host`, `pbsync`), rotation (`x86sim
   rotate`), the home swipe from the bottom edge (`x86sim swipe home`), the scroll wheel and touchpad in every viewer (one
-  gesture in host/indigohid/wheel.h that the launcher, the browser view and simview hand their wheel events to).
+  gesture in host/indigohid/wheel.h that the launcher and the browser view hand their wheel events to).

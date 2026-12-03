@@ -1,4 +1,4 @@
-//! Sim control for the arm64 device: start / stop (cli/libexec/arm64/boot-a64.sh), show (simview on DISPLAY=:0) and
+//! Sim control for the arm64 device: start / stop (cli/libexec/arm64/boot-a64.sh) and
 //! status (booted, home reached, CPU, PSS) read from /proc. Processes are found by exact checks (the darlingserver
 //! of the sim's prefix and its descendants), never by pattern kills.
 use crate::aot::{repo_root, scratch};
@@ -359,74 +359,6 @@ pub fn user_systemd() -> bool {
     })
 }
 
-/// A simview drawing `ring`, found in /proc (the viewer started without systemd, by `spawn_simview`)
-fn simview_proc(ring: &Path) -> bool {
-    let want = format!("SIMFB_RING_LINUX={}", ring.display());
-    std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|e| {
-        let p = e.path();
-        e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit())
-            && read(&format!("{}/cmdline", p.display())).split('\0').any(|a| a.ends_with("cli/libexec/simview.py"))
-            && read(&format!("{}/environ", p.display())).split('\0').any(|kv| kv == want)
-    })
-}
-
-/// The viewer's unit is active, or without systemd a simview process draws `ring`
-fn viewer_up(unit: &str, ring: &Path) -> bool {
-    if user_systemd() {
-        Command::new("systemctl").args(["--user", "is-active", "--quiet", unit]).status().is_ok_and(|s| s.success())
-    } else {
-        simview_proc(ring)
-    }
-}
-
-/// simview as a detached process of its own session (no systemd): `setsid -f` forks, so nothing is left to reap
-fn spawn_simview(env: &[(&str, String)]) -> Result<()> {
-    let mut cmd = Command::new("setsid");
-    cmd.args(["-f", "/usr/bin/python3", "cli/libexec/simview.py"]).current_dir(repo_root()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
-    anyhow::ensure!(cmd.status()?.success(), "starting simview failed");
-    Ok(())
-}
-
-/// simview as a systemd user service (it outlives the launcher, and `systemctl --user stop` ends it)
-fn run_simview_unit(unit: &str, env: &[(&str, String)]) -> Result<()> {
-    let mut cmd = Command::new("systemd-run");
-    cmd.args(["--user", "--unit", unit, "--collect"]);
-    for (k, v) in env {
-        cmd.args(["-E", &format!("{k}={v}")]);
-    }
-    cmd.args(["-p", &format!("WorkingDirectory={}", repo_root().display())])
-        .args(["/usr/bin/python3", "cli/libexec/simview.py"])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    anyhow::ensure!(cmd.status()?.success(), "systemd-run simview failed");
-    Ok(())
-}
-
-
-
-const DEFAULT_RING: &str = "/dev/shm/x86sim-a64-simfb.ring";
-
-pub fn simview_running() -> bool {
-    viewer_up("x86sim-simview", Path::new(DEFAULT_RING))
-}
-
-/// simview with the console pane on DISPLAY=:0 (a systemd user service, as the round scripts run it; without
-/// systemd a detached process)
-pub fn show() -> Result<()> {
-    if simview_running() {
-        return Ok(());
-    }
-    let env = [("DISPLAY", ":0".to_string()), ("SIMFB_RING_LINUX", DEFAULT_RING.to_string())];
-    if user_systemd() {
-        run_simview_unit("x86sim-simview", &env)
-    } else {
-        spawn_simview(&env)
-    }
-}
-
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SimStatus {
     pub booted: bool,
@@ -438,7 +370,6 @@ pub struct SimStatus {
     pub cpu_pct: f64,
     pub pss_mb: f64,
     pub pss_anon_mb: f64,
-    pub simview: bool,
 }
 
 fn read(p: &str) -> String {
@@ -490,7 +421,7 @@ fn cpu_ticks(pid: u32) -> u64 {
 /// Sim status; samples CPU over `sample_ms`.
 pub fn status(sample_ms: u64) -> SimStatus {
     let pids = sim_pids();
-    let mut st = SimStatus { simview: simview_running(), ..Default::default() };
+    let mut st = SimStatus::default();
     if pids.is_empty() {
         return st;
     }

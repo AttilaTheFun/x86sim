@@ -12,7 +12,7 @@ to SimulatorHID. Here `host/indigohid` (launchd job `com.x86sim.indigohid`, Mach
 
 Clients: the launcher (`tools/launcher/core/src/hid.rs`), `x86sim serve`'s page, the MCP tools (sim_button, sim_crown,
 sim_shake, sim_orientation, sim_biometric, sim_gamepad, sim_pointer, sim_system, sim_fold, tap, swipe, ...),
-`cli/libexec/simview.py` and `cli/libexec/simtouch.py` (`x86sim tap|swipe|pinch|key|type|home|lock|crown|button|...|raw`).
+`cli/libexec/simtouch.py` (`x86sim tap|swipe|pinch|key|type|home|lock|crown|button|...|raw`).
 
 What is ours, and why:
 - `host/indigohid/indigo.h`: SimulatorKit's `IndigoHIDMessageFor*` builders, byte for byte. `tests/indigo` checks 46
@@ -117,7 +117,7 @@ any client's message.
                                  touchpad's pixels as on the picture), an iPad with its mouse and a Vision Pro the
                                  pointer's phased scroll, an Apple Watch the crown (SimulatorKit's crown message has no phase; 40 a notch, a touchpad's
                                  pixels one for one), an Apple TV an arrow key a notch (40 px of touchpad). The launcher,
-                                 `x86sim serve`'s page and simview send it; a touch command lifts the wheel's finger
+                                 `x86sim serve`'s page sends it; a touch command lifts the wheel's finger
   crown <delta> [y]              Apple Watch: the Digital Crown turned by <delta> (IndigoHIDMessageForDigitalCrownEvent:
                                  the y axis only; positive = down). The crown service is Apple's: vendor page 0xff0b,
                                  usage 1, built in. Vision Pro: the same scroll event on its Dial service
