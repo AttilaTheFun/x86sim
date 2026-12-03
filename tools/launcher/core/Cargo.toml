@@ -51,7 +51,7 @@ x86sim-hubapi = { path = "../web/hubapi" }
 anyhow = "1"
 memmap2 = "0.9"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
 libc = "0.2"
 png = "0.18"
 # Share: the browser stream (x86sim serve): H.264 built from source (no ffmpeg in the AppImage), JPEG fallback,
@@ -94,3 +94,10 @@ memchr = "2"
 rusqlite = { version = "0.32", features = ["bundled"] }
 # Apple Archive (aar.rs): a runtime's pbzx chunks are xz (liblzma built in)
 xz2 = { version = "0.1", features = ["static"] }
+# x86sim test (xctest/): the .xcresult bundle's objects (zstd frames named by their BLAKE2b-512), XCTest's log lines,
+# launch environments in their order, an .xctestrun's arguments split as a shell does
+zstd = { version = "0.13", default-features = false }
+blake2 = "0.10"
+regex-lite = "0.1"
+indexmap = { version = "2", features = ["serde"] }
+shlex = "1"

@@ -343,7 +343,7 @@ pub fn status() -> Status {
     if let Some(p) = swift_lldb_status() {
         v.push(p);
     }
-    // Apple's xcresulttool from the same Xcode.xip, set up to run in a phone (cli/libexec/xcrt.py): it reads result
+    // Apple's xcresulttool from the same Xcode.xip, set up to run in a phone (core xctest::xcrt): it reads result
     // bundles (x86sim xcresulttool, xcrun xcresulttool); missing or from another Xcode than the SDK's is an error
     if let Some(p) = xcrt_status() {
         v.push(p);
@@ -645,21 +645,10 @@ pub fn setup_lldb(say: &mut dyn FnMut(&str)) -> Result<i32> {
     }
 }
 
-fn xcrt_script() -> PathBuf {
-    repo_root().join("cli/libexec/xcrt.py")
-}
-
-/// The "xcresulttool" status piece (xcrt.py check): None when the script is not there (an old payload)
+/// The "xcresulttool" status piece: Apple's xcresulttool set up to run in a phone (core xctest::xcrt)
 fn xcrt_status() -> Option<Piece> {
-    let script = xcrt_script();
-    if !script.exists() {
-        return None;
-    }
-    let out = command("python3").arg(&script).args(["check", "--json"]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
-    let ok = v["state"].as_str() == Some("ok");
-    Some(piece("xcresulttool", "Apple's xcresulttool (from Xcode.xip, in a phone)", if ok { "ok" } else { "missing" },
-               v["detail"].as_str().unwrap_or("").to_string(), if ok { "" } else { "x86sim dev setup sdk --xip Xcode.xip" }))
+    let (ok, detail) = crate::xctest::xcrt::check(true);
+    Some(piece("xcresulttool", "Apple's xcresulttool (from Xcode.xip, in a phone)", if ok { "ok" } else { "missing" }, detail, if ok { "" } else { "x86sim dev setup sdk --xip Xcode.xip" }))
 }
 
 /// install-toolchain.sh in user-only mode (no sudo, no system packages): xtool, rcodesign, ipsw, pymobiledevice3, and
@@ -680,22 +669,12 @@ pub fn run_installer(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: 
         c.env("XCODE_XIP", x);
     }
     let mut rc = stream(c, say)?;
-    // Apple's xcresulttool from the same Xcode, patched to run in a phone (xcrt.py setup): part of the SDK step, not
-    // optional (a failure fails the setup)
+    // Apple's simulator parts the phones run (SimulatorHID, CoreSimulatorBridge) and Apple's xcresulttool and xctest
+    // agents from the same Xcode, in one read of the archive: needed, so a failure fails the step
     if let Some(x) = xip.filter(|_| rc == 0) {
-        say("== xcode: xcresulttool for the phones (xcrt.py setup)");
-        let mut c = command("python3");
-        c.arg(xcrt_script()).args(["setup", "--xip"]).arg(x);
-        rc = stream(c, say)?;
-        if rc != 0 {
-            say("xcresulttool: its setup failed (above); retry: x86sim dev setup sdk --xip <Xcode.xip>");
-        }
-    }
-    // Apple's simulator parts the phones run (SimulatorHID, CoreSimulatorBridge): needed, so a failure fails the step
-    if let Some(x) = xip.filter(|_| rc == 0) {
-        say("== xcode: Apple's simulator parts (extract-applesim.py)");
-        if let Err(e) = crate::applesim::extract(x, say) {
-            say(&format!("Apple's simulator parts: {e:#}"));
+        say("== xcode: Apple's simulator parts, xcresulttool for the phones (extract-applesim.py, xcrt setup)");
+        if let Err(e) = crate::xctest::xcrt::setup(x, say) {
+            say(&format!("Apple's simulator parts / xcresulttool: {e:#}; retry: x86sim dev setup sdk --xip <Xcode.xip>"));
             rc = 1;
         }
     }

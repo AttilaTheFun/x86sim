@@ -87,6 +87,8 @@ pub mod rtdelete;
 pub mod runtimefetch;
 pub mod rundir;
 pub mod saved;
+/// x86sim test: XCTest / XCUITest / Swift Testing runs in a device, as xcodebuild test-without-building; the .xcresult
+pub mod xctest;
 /// the services a phone's boot starts (jetsam, simaudio, mdnsresponder, fmrelay, prefetch): x86sim-ctl <tool>
 pub mod services;
 pub mod setup;
