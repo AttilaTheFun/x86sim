@@ -42,11 +42,11 @@ if [ ! -S "$SOCK" ]; then
 	exit 1
 fi
 echo "mtlvk up pid=$(cat $ST/mtlvk.pid) sock=$SOCK"
-# Minimal boot via boot-a64 (rebuilds jobs; starts mtlvk on this ST). mksimdevice adds metal/iosurface from env.
+# Minimal boot via x86sim-ctl boot (rebuilds jobs; starts mtlvk on this ST). mksimdevice adds metal/iosurface from env.
 export A64_DEVICE=$D A64_STATE=$ST A64_DPREFIX=$DPREFIX A64_RUNTIME=$X86SIM_RUNTIME
 export A64_JOBS=min A64_SLIM=0 A64_KEEP=0 A64_KEEP_WIDGETS=1
 SECS=${SECS:-55} X86SIM_METAL=1 \
-	cli/libexec/arm64/boot-a64.sh "com.x86sim.mtlprobe=$X/tests/metal/arm64/mtlprobe" || true
+	tools/launcher/target/release/x86sim-ctl boot "com.x86sim.mtlprobe=$X/tests/metal/arm64/mtlprobe" || true
 echo "=== mtlprobe"; cat "$D/data/var/log/com.x86sim.mtlprobe.log" 2>/dev/null | tail -80
 echo "=== metalhostd"; tail -40 "$D/data/var/log/com.x86sim.metalhostd.log" 2>/dev/null
 echo "=== iosurfaced"; tail -20 "$D/data/var/log/com.x86sim.iosurfaced.log" 2>/dev/null

@@ -107,7 +107,7 @@ pub fn inner_display(model_id: &str, ring: &Path) -> Option<InnerDisplay> {
 }
 
 impl Instance {
-    /// The device dir as the launcher has it and as the kernel resolves it: boot-a64.sh boots the real path
+    /// The device dir as the launcher has it and as the kernel resolves it: the boot uses the real path
     /// (`realpath`), which differs where a parent is a symlink (Fedora Atomic / Bazzite: /home -> /var/home), and
     /// the processes, state files and environment carry that form
     pub fn dir_forms(&self) -> Vec<String> {
@@ -290,6 +290,16 @@ pub fn find(key: &str) -> Option<Instance> {
         .or_else(|| all.iter().find(|i| i.name.eq_ignore_ascii_case(k)))
         .or_else(|| all.iter().find(|i| i.id.strip_prefix("device-a64-").is_some_and(|s| s.eq_ignore_ascii_case(k))))
         .cloned()
+}
+
+/// A device named on a command line (simctl's <device>): its folder or path, name (any case), the name's suffix
+/// (device-a64-<suffix>) or UDID
+pub fn pick(key: &str) -> Option<Instance> {
+    let p = Path::new(key);
+    if !key.is_empty() && p.join("sim.env").is_file() && p.join("data").is_dir() {
+        return std::path::absolute(p).ok().map(|d| load(&d));
+    }
+    find(key).or_else(|| list().into_iter().find(|i| !i.udid.is_empty() && i.udid.eq_ignore_ascii_case(key)))
 }
 
 /// One line per phone for tools: what the hub shows on a card.
@@ -580,7 +590,7 @@ fn scan() -> HashMap<u32, ProcRow> {
         let ticks = f.get(11).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
         let start_ticks = f.get(19).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
         let comm = stat.split_once('(').and_then(|(_, r)| r.rsplit_once(')')).map(|(c, _)| c.to_string()).unwrap_or_default();
-        let cmd = if matches!(comm.as_str(), "launchd_sim" | "darlingserver" | "mtlvk" | "boot-a64.sh") { read(&format!("/proc/{pid}/cmdline")).replace('\0', " ") } else { String::new() };
+        let cmd = if matches!(comm.as_str(), "launchd_sim" | "darlingserver" | "mtlvk" | crate::boot::COMM) { read(&format!("/proc/{pid}/cmdline")).replace('\0', " ") } else { String::new() };
         m.insert(pid, ProcRow { comm, ppid, cmd, ticks, start_ticks });
     }
     m
@@ -688,8 +698,8 @@ impl Monitor {
                 let sock = env.split('\0').find_map(|kv| kv.strip_prefix("X86SIM_MTLVK_SOCKET="))?.to_string();
                 procs.iter().find(|(_, r)| r.comm == "mtlvk" && r.cmd.split_whitespace().any(|a| a == sock)).map(|(p, _)| (*p, PathBuf::from(&sock)))
             });
-            let booting = procs.iter().any(|(pid, r)| r.comm == "boot-a64.sh" && !r.cmd.is_empty() && {
-                // few bash processes: reading their environ is cheap
+            let booting = procs.iter().any(|(pid, r)| r.comm == crate::boot::COMM && {
+                // few boot processes: reading their environ is cheap
                 read(&format!("/proc/{pid}/environ")).split('\0').any(|kv| kv.strip_prefix("A64_DEVICE=").is_some_and(|d| forms.iter().any(|f| f == d)))
             });
             let mut plist = vec![];
@@ -779,10 +789,6 @@ impl Monitor {
 
 // ---- start / stop ----
 
-fn boot_script() -> PathBuf {
-    repo_root().join("cli/libexec/arm64/boot-a64.sh")
-}
-
 pub fn boot_log(inst: &Instance) -> PathBuf {
     scratch().join(format!("launcher-boot-{}.log", inst.id))
 }
@@ -829,7 +835,7 @@ pub fn start_wait(inst: &Instance, others: &[Status], wait_s: u64) -> Result<u32
         let st = Monitor::default().poll(std::slice::from_ref(&p));
         if st.first().is_none_or(|s| s.phase == Phase::Off) && p.runtime_present && p.unavailable.is_none() {
             let (a, b) = (load_settings(&inst.dir), load_settings(&p.dir));
-            // the same GPU wanted: the partner's boot waits for this one's helper and shares it (boot-a64.sh
+            // the same GPU wanted: the partner's boot waits for this one's helper and shares it (crate::boot
             // A64_MTLVK_WAIT), unless this boot itself shares a running one (then the partner finds that one too)
             let wait = (a.gpu == b.gpu && a.share_mtlvk && b.share_mtlvk && a.metal != "0").then(|| inst.state_dir.clone());
             if let Err(e) = start_one(&p, others, wait.as_deref(), wait_s) {
@@ -845,12 +851,13 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
     if let Some(why) = &inst.unavailable {
         anyhow::bail!("{} is unavailable: {why}", inst.name);
     }
-    // the host limits: refused here with the reason (boot-a64.sh checks again and takes this claim over)
+    // the host limits: refused here with the reason (the boot checks again and takes this claim over)
     crate::limits::gate(&inst.dir, wait_s).with_context(|| format!("not starting {}", inst.name))?;
     let s = load_settings(&inst.dir);
     let log = std::fs::File::create(boot_log(inst))?;
     let mut cmd = Command::new("setsid");
-    cmd.arg(boot_script())
+    cmd.arg(crate::aot::bin("x86sim-ctl"))
+        .arg("boot")
         .current_dir(repo_root())
         .env("A64_KEEP", "1")
         .env("X86SIM_METAL", &s.metal)
@@ -868,7 +875,7 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
     if !s.extra_env.trim().is_empty() {
         cmd.env("A64_ENV", s.extra_env.trim());
     }
-    // the device's own caps; unset ones: the host-wide defaults (x86sim.env / limits.env, limited.sh)
+    // the device's own caps; unset ones: the host-wide defaults (x86sim.env / limits.env, the boot's scope)
     for (k, v) in [("X86SIM_MEM_MAX", &s.mem_max), ("X86SIM_CPU_QUOTA", &s.cpu_quota), ("X86SIM_CPU_WEIGHT", &s.cpu_weight), ("X86SIM_IO_MAX", &s.io_max), ("X86SIM_IO_IOPS", &s.io_iops)] {
         if !v.trim().is_empty() && crate::limits::valid_value(v.trim()) {
             cmd.env(k, v.trim());
@@ -886,13 +893,12 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
             cmd.env("A64_MTLVK_WAIT", std::fs::canonicalize(w).unwrap_or_else(|_| w.to_path_buf()));
         }
     }
-    Ok(cmd.spawn().context("starting boot-a64.sh")?.id())
+    Ok(cmd.spawn().context("starting x86sim-ctl boot")?.id())
 }
 
 /// Stops a phone: its container, then every GPU helper (mtlvk) no running phone uses any more: its own, unless another
 /// phone shares it, and the one it shared if it was that one's last client (an mtlvk lives as long as its clients,
-/// whichever phone started it). boot-a64.sh's A64_STOP_ONLY stops the container only, so every Stop left a ~370 MB
-/// mtlvk behind. A restart keeps it (`restart`).
+/// whichever phone started it); a restart keeps it (`restart`).
 /// A device of a pair set to go together (crate::pairs) stops its running partner too, side by side.
 pub fn stop(inst: &Instance, st: Option<&Status>) -> Result<()> {
     let partner = crate::pairs::together_partner(inst).and_then(|p| {
@@ -957,84 +963,16 @@ pub fn stop_gpu_helper(state_dir: &Path) {
     }
 }
 
-/// Ends the mtlvk of `pidfile` (<state>/mtlvk<key>.pid) if no running container uses its socket (a darlingserver's
-/// environment names the socket its phone renders through) and no phone still booting was given it (its boot-a64.sh's
-/// A64_MTLVK_SOCKET, `start`: before its darlingserver is up, stopping the mtlvk's owner took the new phone's Metal away).
+/// Ends the mtlvk of `pidfile` (<state>/mtlvk<key>.pid) if no phone renders through it (crate::boot::mtlvk)
 fn stop_one_gpu_helper(pidfile: &Path) {
-    let Ok(pid) = read(&pidfile.display().to_string()).trim().parse::<u32>() else { return };
-    if read(&format!("/proc/{pid}/comm")).trim() != "mtlvk" {
-        return;
-    }
-    let sock = pidfile.with_extension("sock");
-    // Load 1: paths compared resolved (same_path), as boot-a64.sh's a64_mtlvk_users does since RAM 14. A phone booted
-    // through another root that reaches this state dir by a symlink (a worktree's var -> the main var, a mirror root)
-    // names its socket by that root's path; compared as text, any stop from the other root found the helper unused
-    // and SIGTERMed it: that phone's metalhostd, backboardd and SpringBoard went down and it came back on software
-    // rendering (backboardd ~2 cores under a scroll load instead of ~5% of one).
-    let used = std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|e| {
-        let p = e.path();
-        let env = || read(&format!("{}/environ", p.display()));
-        let names = |env: &str, key: &str| env.split('\0').filter_map(|kv| kv.strip_prefix(key)).any(|v| same_path(Path::new(v), &sock));
-        match read(&format!("{}/comm", p.display())).trim() {
-            "darlingserver" => names(&env(), "X86SIM_MTLVK_SOCKET="),
-            "boot-a64.sh" => {
-                let env = env();
-                !env.split('\0').any(|kv| kv == "A64_STOP_ONLY=1") && names(&env, "A64_MTLVK_SOCKET=")
-            }
-            _ => false,
-        }
-    });
-    if used {
-        return;
-    }
-    unsafe {
-        libc::kill(pid as i32, libc::SIGTERM);
-    }
-    for _ in 0..20 {
-        if read(&format!("/proc/{pid}/comm")).trim() != "mtlvk" {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    }
-    if read(&format!("/proc/{pid}/comm")).trim() == "mtlvk" {
-        unsafe {
-            libc::kill(pid as i32, libc::SIGKILL);
-        }
-    }
-    let _ = std::fs::remove_file(pidfile);
-    let _ = std::fs::remove_file(&sock);
-    let _ = std::fs::remove_file(pidfile.with_extension("gpu"));
-}
-
-/// Are `a` and `b` the same file? Text first, then both resolved (the directory, so a socket already unlinked still
-/// compares by where it was).
-fn same_path(a: &Path, b: &Path) -> bool {
-    if a == b {
-        return true;
-    }
-    let canon = |p: &Path| -> Option<PathBuf> {
-        std::fs::canonicalize(p).ok().or_else(|| Some(std::fs::canonicalize(p.parent()?).ok()?.join(p.file_name()?)))
-    };
-    matches!((canon(a), canon(b)), (Some(x), Some(y)) if x == y)
+    crate::boot::mtlvk::stop(&pidfile.with_extension(""), None);
 }
 
 /// Stops a phone's container only (the dirs the running boot really uses, from its status).
 fn stop_container(inst: &Instance, st: Option<&Status>) -> Result<()> {
     let state_dir = st.map(|s| s.state_dir.clone()).unwrap_or_else(|| inst.state_dir.clone());
     let prefix = st.map(|s| s.prefix.clone()).unwrap_or_else(|| inst.prefix.clone());
-    let out = Command::new(boot_script())
-        .current_dir(repo_root())
-        .env("A64_STOP_ONLY", "1")
-        .env("A64_KEEP_MTLVK", "1")
-        .env("A64_DEVICE", &inst.dir)
-        .env("A64_STATE", &state_dir)
-        .env("A64_DPREFIX", &prefix)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output()?;
-    anyhow::ensure!(out.status.success(), "stop failed: {}", String::from_utf8_lossy(&out.stderr).trim());
-    Ok(())
+    crate::boot::stop(&inst.dir, &state_dir, &prefix, true)
 }
 
 /// Log sources of a phone: its job logs, the per-process translator logs of its prefix, the boot's state files.
@@ -1168,9 +1106,9 @@ mod models2_tests {
         std::os::unix::fs::symlink(t.join("main/var"), t.join("wt/var")).unwrap();
         std::fs::write(real.join("mtlvk.sock"), b"").unwrap();
         let (a, b) = (real.join("mtlvk.sock"), t.join("wt/var/run-a64-p/mtlvk.sock"));
-        assert!(super::same_path(&a, &b));
-        assert!(super::same_path(&real.join("gone.sock"), &t.join("wt/var/run-a64-p/gone.sock")));  // unlinked
-        assert!(!super::same_path(&a, &real.join("mtlvk-cpu.sock")));
+        assert!(crate::boot::proc::same_path(&a, &b));
+        assert!(crate::boot::proc::same_path(&real.join("gone.sock"), &t.join("wt/var/run-a64-p/gone.sock")));  // unlinked
+        assert!(!crate::boot::proc::same_path(&a, &real.join("mtlvk-cpu.sock")));
         std::fs::remove_dir_all(&t).unwrap();
     }
 }

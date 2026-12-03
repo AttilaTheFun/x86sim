@@ -29,7 +29,7 @@ p.stdin.close(); p.wait()
 EOF
 }
 mpid=
-if [ -n "${MTLVK:-}" ]; then  # a phone whose state dir holds a live mtlvk pid uses it (boot-a64.sh); sim_stop ends it
+if [ -n "${MTLVK:-}" ]; then  # a phone whose state dir holds a live mtlvk pid uses it (x86sim-ctl boot); sim_stop ends it
 	rm -f "$ST/mtlvk.sock"
 	(cd "$X" && MTLVK_IDLE_EXIT=0 exec setsid "$MTLVK" "$ST/mtlvk.sock" > "$OUT/mtlvk.log" 2>&1 < /dev/null) &
 	mpid=$!; echo $mpid > "$ST/mtlvk.pid"

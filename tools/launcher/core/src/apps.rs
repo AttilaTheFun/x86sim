@@ -55,7 +55,7 @@ fn app_aot_jc(dev: &Path) -> Option<PathBuf> {
 /// `x86sim-aot --jc <jc> --device <dev> app ...` (crate::appcache): the app tier's placement and image for an
 /// install / uninstall, in one transaction. Its last output line; None when it failed (the app then runs live).
 fn aot_update(dev: &Path, jc: &Path, args: &[&std::ffi::OsStr]) -> Option<String> {
-    let aot = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("x86sim-aot"))).filter(|p| p.is_file()).unwrap_or_else(|| crate::aot::repo_root().join("tools/launcher/target/release/x86sim-aot"));
+    let aot = crate::aot::bin("x86sim-aot");
     // its progress goes to stderr; stdout's last line is the result
     let out = Command::new(aot).arg("--jc").arg(jc).arg("--device").arg(dev).arg("app").args(args).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).lines().last().unwrap_or_default().to_string())

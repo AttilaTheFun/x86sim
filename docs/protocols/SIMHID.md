@@ -27,7 +27,7 @@ What is ours, and why:
   Apple's has none of, the hinge sensor (0xff0c/0x21) and locationd's CLAVPMonitor relay (0xff61/0x5b). No Mac runs a Duo
   runtime; the glue drives them with the darwin notifications `com.x86sim.hinge.report` / `.pose`.
 
-Without Apple's parts (no Xcode.xip set up) a phone boots with no input at all: boot-a64.sh says so and the host check
+Without Apple's parts (no Xcode.xip set up) a phone boots with no input at all: the boot says so and the host check
 fails ("Apple's simulator parts"). Fix: `x86sim dev setup sdk --xip <Xcode.xip>` or `x86sim account download-xcode`.
 
 ## Indigo messages (CoreSimulator 1174.21, Xcode 27.2)

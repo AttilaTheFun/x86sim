@@ -18,9 +18,9 @@ runtime from Apple, pre-translates it and creates the first device.
 | Darling | `make darling-install`: ~26k ninja targets, installed to `darling-prefix/`, then `bin/darling` chowned root + setuid (`tools/debug/dinstall.sh`) | **yes**: setuid root | the install prefix is **compiled into** the binaries (`darling` execs `$PREFIX/bin/darlingserver`, darlingserver overlays `$PREFIX/libexec/darling`, mldr loads `$PREFIX/libexec/usr/lib/dyld`) |
 | arm64jit | `linux/arm64jit/install.sh`: libarm64jit.so, a64hugecopy and host/arm64host (built with Darling's in-tree ld64 and Darling's own SDK) copied into the prefix | no | no |
 | mtlvk | `make mtlvk` (Rust, Vulkan through the loader) | no | needs the user's Vulkan driver at run time |
-| Launcher | `cargo build --release` in tools/launcher (x86sim-serve with the hub's page built in, x86sim-aot, x86sim-mcp, x86sim-ax, x86sim-dev, x86sim-pool, x86sim-account, x86sim-devapp; the page: build/web.sh, committed) | no | no |
+| Launcher | `cargo build --release` in tools/launcher (x86sim, x86sim-ctl, x86sim-serve with the hub's page built in, x86sim-aot, x86sim-mcp; the page: build/web.sh, committed) | no | no |
 | iOS runtime | `x86sim runtime fetch 24B8117`: Apple catalogue + gdmf, 8 GB download (curl, resumable), `ipsw fw aea` decrypt, the Apple Archive reader (core aar.rs), `7z x -snld`, symlink repair. ~45 GB free during, ~27 GB after | no | Apple content: per machine, never redistributed |
-| Maps seed | boot-a64.sh writes `runtimes/geo-seed` (geod's seed manifest; geod downloads Apple's resources itself) | no | nothing to ship |
+| Maps seed | the boot writes `runtimes/geo-seed` (geod's seed manifest; geod downloads Apple's resources itself) | no | nothing to ship |
 | AOT image | x86sim-aot / Pre-translate page: built from the runtime, keyed by the translator's codegen version (read from libarm64jit.so's `g_build`, core/src/key.rs) | no | derived from Apple's code: local only |
 | First phone | `x86sim device create` / the hub's Add device; a fresh phone's first boot can stall once (the hub restarts it automatically) | no | |
 | Kernel | overlayfs (Darling's container), 6.11+ for PROCMAP_QUERY (faster darlingserver; older kernels fall back), no binfmt, no kernel module, no ptrace needs for normal use | - | |
@@ -75,11 +75,11 @@ Settings > Apple Account has the same sign-in built in) and omarchy-apple-dev's 
 `X86SIM_OAD=<dir>` points `x86sim dev` at a full checkout of the fork.
 
 **Fetched or built on the user's machine, never shipped:** the iOS runtime (straight from Apple's CDN with the same
-request Xcode makes; each user downloads their own copy), the Metal binary extracted from it (ensure-metal-framework.sh),
+request Xcode makes; each user downloads their own copy), the Metal binary extracted from it (by the boot, core boot/prep.rs),
 AOT images and JIT caches (derived from Apple's code), XCTest's frameworks, the device SDK and the iPhone Duo's 3D model
 (from the user's own Xcode.xip: `x86sim account download-xcode`, `x86sim dev setup sdk --xip`), the Metal toolchain
 (`build/metal-toolchain.py`, only for compiling shaders from source), the OCR models (`~/.cache/x86sim/ocr`). Maps
-needs nothing shipped: boot-a64.sh writes geod's seed manifest and geod downloads Apple's resources.
+needs nothing shipped: the boot writes geod's seed manifest and geod downloads Apple's resources.
 
 **On disk after setup** (the AppImage mount is read-only and lives only while the AppImage runs, but phones outlive the
 launcher, so AppRun copies the payload out once per version):

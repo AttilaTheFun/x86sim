@@ -1,4 +1,4 @@
-//! Screen recording you start and stop (MCP `sim_record_video action=start|stop|status`, CLI `x86sim-ax record`):
+//! Screen recording you start and stop (MCP `sim_record_video action=start|stop|status`, CLI `x86sim record`):
 //! the recorder is `x86sim-ctl simctl io recordVideo` (crate::simctl::record: simfb's frame ring to ffmpeg), run in the
 //! background with
 //! --secs = max_secs; stop sends it SIGTERM (by the pid recorded at start), which it takes as Ctrl-C: ffmpeg finishes

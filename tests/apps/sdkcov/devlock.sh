@@ -1,5 +1,5 @@
 # x86Sim sdkcov: one run.sh / inputs.sh per device at a time: each launch terminates the running app, so two runs on one
-# device kill each other's app. Sourced; `devlock <command...>` after pick_device runs the calling script again as
+# device kill each other's app. Sourced; `devlock <command...>` after the device is picked runs the calling script again as
 # <command...> under flock on sdkcov.lock in the device's state dir (var/run-a64<sfx>, whose `device` names it; else the
 # device dir) and exits with its status, or returns at once in the process tree that holds the lock (that run, or the
 # run.sh inputs.sh starts). flock -o: the locked descriptor is not inherited, so nothing the run starts (x86sim-aot, a

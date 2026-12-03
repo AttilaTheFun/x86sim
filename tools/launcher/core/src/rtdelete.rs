@@ -9,7 +9,7 @@
 //! Shared data is kept: a cache dir another installed version maps to (jc_for) is never removed whole, and files keyed
 //! by a dyld cache uuid another installed version has are kept. A running phone's version is never deleted; phones
 //! that are off but use the version are listed (they show "Files missing" and offer the download again).
-//! Used by `x86sim-aot runtime delete` (cli/x86sim runtime delete), the MCP tool runtime_delete and the launcher's
+//! Used by `x86sim runtime delete`, the MCP tool runtime_delete and the launcher's
 //! Versions page.
 use crate::aot::{repo_root, scratch, Paths};
 use crate::host::{dir_size, Runtime};

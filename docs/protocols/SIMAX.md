@@ -2,7 +2,7 @@
 
 `host/simax/simax.m` (`libsimax.dylib`, arm64 per platform) shows a phone's screen to agents as accessibility
 elements. The host side is `tools/launcher/core/src/ax.rs`: the MCP tools `snapshot`, `tap` and the others, and
-`x86sim snapshot` / `x86sim-ax`.
+`x86sim snapshot` and the other agent commands.
 
 ## Loading
 

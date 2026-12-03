@@ -24,3 +24,16 @@ pub fn code(e: &anyhow::Error) -> i32 {
 pub fn parse<T: clap::Parser>(prog: &str, args: &[String]) -> anyhow::Result<T> {
     T::try_parse_from(std::iter::once(prog).chain(args.iter().map(String::as_str))).map_err(|e| fail(if e.use_stderr() { 2 } else { 0 }, e.render().to_string().trim_end()))
 }
+
+/// A tool's result as its exit status: an error is printed (an [`Exit`] with status 0, help, to stdout)
+pub fn report(r: anyhow::Result<i32>) -> i32 {
+    r.unwrap_or_else(|e| {
+        let c = code(&e);
+        if c == 0 {
+            println!("{e}");
+        } else {
+            eprintln!("{e:#}");
+        }
+        c
+    })
+}

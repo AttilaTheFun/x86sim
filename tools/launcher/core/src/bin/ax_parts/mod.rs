@@ -1,99 +1,15 @@
-//! x86sim-ax: the agent commands of the CLI (cli/x86sim snapshot / tap / type / ...): read a phone's screen as text
-//! and act on its elements. Same core as the MCP server's tools (x86sim_core::ax).
+//! x86sim's agent commands (snapshot / tap / type / ...): read a phone's screen as text and act on its elements, in
+//! points. Same core as the MCP server's tools (x86sim_core::ax).
 use anyhow::{anyhow, bail, Result};
 use std::time::Duration;
 use x86sim_core::ax::{self, After, SnapOpts};
 use x86sim_core::instance;
-// ---- network capture (x86sim net): its own option parsing ----
-#[path = "ax_parts/net.rs"]
-mod ax_net;
-// ---- the GPU a device renders on (x86sim gpu) ----
-#[path = "ax_parts/gpu.rs"]
-mod ax_gpu;
-// ---- the Files app's On My iPhone (x86sim documents) ----
-#[path = "ax_parts/documents.rs"]
-mod ax_documents;
-// ---- screen compare against a baseline PNG (x86sim compare) ----
-#[path = "ax_parts/compare.rs"]
-mod ax_compare;
-// ---- a device's translator settings (x86sim translator) ----
-#[path = "ax_parts/translator.rs"]
-mod ax_translator;
-// ---- capture bundles and the frame keeper (x86sim capture) ----
-#[path = "ax_parts/capture.rs"]
-mod ax_capture;
-
-const USAGE: &str = "usage: x86sim-ax [--phone NAME] <command> [args]
-  snapshot [--json] [--all] [--diff] [--ocr]
-                                       the screen as text: one element per line with a ref (@e3), role, label, value,
-                                       id and its center point; --diff: only what changed since the last snapshot;
-                                       --all: also elements scrolled out of view; --json: everything (frames, states);
-                                       --ocr: also text read from the whole screen's pixels that no element says (large
-                                       Metal / game / canvas views with no elements are always read: [ocr] lines)
-  find TARGET                          the elements a target matches, best first
-  tap TARGET                           TARGET: @e3 | id:IDENTIFIER | \"label text\" | ROLE:text | X Y (points)
-                                       ROLE: icon, button, link, switch, field, cell, text, control ... (icon:Siri)
-  long-press TARGET [--ms N]           (default 800 ms)
-  type TEXT [--into TARGET] [--clear] [--submit] [--keys]
-                                       into the focused field (as the software keyboard: any text); --submit and a newline in TEXT
-                                       press the Return key; --keys: key presses; --into: tap TARGET first and wait (up to 2 s) until it
-                                       has the focus (an error when the text would land elsewhere)
-  fill TARGET=TEXT... [--submit] [--submit-tap TARGET] [--append]
-                                       a form in one call: each field (its label, placeholder, the label beside it,
-                                       @ref, id:) tapped, focused, emptied (not with --append) and typed; then Return
-                                       (--submit) or a tap (--submit-tap)
-  drag FROM TO [--hold MS] [--ms MS]   press FROM (a target or \"X,Y\"), hold (default 600 ms: lift), move to TO, drop
-  set-value TARGET VALUE               a slider (number, 50%), switch (on|off), stepper, segmented control (title),
-                                       wheel picker (\"Apple\" | \"10, 30\"), date picker (2026-05-01T14:30 | 14:30), any
-                                       adjustable; no VALUE: what the control is and the values it takes
-  key COMBO                            return | tab | escape | delete | up ... | cmd+a | shift+tab
-  scroll up|down|left|right [AMOUNT] [--at TARGET]
-                                       precise scroll (no fling), AMOUNT in screens (default 0.5)
-  swipe up|down|left|right|home|notifications|controlcenter|back | swipe X1 Y1 X2 Y2 [MS]
-  scroll-to TARGET [--dir down] [--max 10]
-  wait-for TARGET [--gone] [--timeout S] [conditions]   (default 20 s; conditions as expect's)
-  expect TARGET [--gone] [--label L] [--value V] [--contains T] [--enabled|--disabled] [--selected|--unselected]
-         [--focused|--unfocused] [--count N] [--timeout S]
-                                       PASS (exit 0) or FAIL (exit 1, with what was found instead or the nearest
-                                       by text); --timeout waits on new frames for it to become true
-  press BUTTON [MS]                    home lock side volup voldown siri action ...
-  keyboard software on|off|toggle | hardware connect|disconnect|toggle | status
-                                       Apple's I/O > Keyboard: Toggle Software Keyboard (Cmd-K), Connect Hardware
-                                       Keyboard (Shift-Cmd-K; kept across boots)
-  open URL | launch BUNDLEID [ARGS] | terminate BUNDLEID [--kill]   (--kill: SIGKILL its process, as a crash)
-  record start OUT.mp4 [--max S] | record stop | record status
-                                       screen recording in the background (default at most 300 s); stop finishes the
-                                       file and prints its path, length and size
-  app-state [BUNDLEID]                 installed, running, pid(s), foreground / background / suspended, memory, CPU,
-                                       uptime, last exit; no BUNDLEID: every running app; a launchd label (no app):
-                                       that system process
-{PS}
-  screenshot [OUT.png] [--scale N] [--marks [actionable]] [--target TARGET] [--ocr]
-                                       N: divisor (default: the device scale, a picture in points); --marks: every
-                                       element outlined with its @ref beside it (actionable: only controls, links,
-                                       fields and [ocr] text), the refs listed on stdout; --target: only that element
-                                       (@e3, id:..., text), cropped with a margin; --ocr: marks also on the whole
-                                       screen's text read from pixels
-  inspect [TARGET | X Y] [--json]      Accessibility Inspector: every property of an element (label, value, hint,
-                                       traits, actions, custom actions, rotors, language, class, view, controller,
-                                       hierarchy, font / color); no target: the screen + views VoiceOver cannot reach
-  audit [--dynamic-type] [--all] [--rules a,b] [--json]
-                                       accessibility audit of the app in front (labels, 44 pt targets, contrast,
-                                       Dynamic Type, duplicates, hidden controls, traits); --dynamic-type: re-check at
-                                       the largest text size (the phone's setting is put back)
-  action NAME [TARGET] [--dir up|down|left|right|next|previous] [--name CUSTOM]
-                                       an accessibility action: activate increment decrement scroll escape magic_tap
-                                       custom
-  compare BASELINE.png [--image P] [--tolerance N] [--threshold 0.1%|N] [--mask X,Y,W,H] [--mask-element T]
-          [--diff D.png] [--record-missing] [--json]
-                                       the screen against a baseline PNG (compare --help); exit 1 when it differs
-{NET}
-{GPU}
-{TRANSLATOR}
-{DOCUMENTS}
-{CAPTURE}
-Actions print what they did and the screen after it (--after diff: only changes, --after none: nothing; --json).
-The phone: --phone NAME (name, folder or path), else $X86SIM_DEVICE, else the only running phone.";
+mod capture;
+mod compare;
+mod documents;
+mod gpu;
+mod net;
+mod translator;
 
 fn pick(phone: Option<&str>) -> Result<instance::Instance> {
     if let Some(k) = phone {
@@ -111,51 +27,48 @@ fn pick(phone: Option<&str>) -> Result<instance::Instance> {
     bail!("say which device (--phone NAME)")
 }
 
-fn main() {
-    if let Err(e) = run() {
-        eprintln!("x86sim: {e:#}");
-        // an error on a phone whose SpringBoard is stuck: say so, and how to restart it
-        let a: Vec<String> = std::env::args().collect();
-        let phone = a.iter().position(|x| x == "--phone" || x == "-p").and_then(|i| a.get(i + 1)).map(String::as_str);
-        if let Some(h) = x86sim_core::liveness::unresponsive_hint(phone, &format!("{e:#}")) {
-            eprintln!("x86sim: {h}");
+/// One agent command (`[--phone NAME] COMMAND ARGS`); errors on a phone whose SpringBoard is stuck say so
+pub fn main(args: Vec<String>) -> std::process::ExitCode {
+    let phone = args.iter().position(|x| x == "--phone" || x == "-p").and_then(|i| args.get(i + 1)).cloned().or_else(|| std::env::var("X86SIM_DEVICE").ok());
+    match run(args) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("x86sim: {e:#}");
+            if let Some(h) = x86sim_core::liveness::unresponsive_hint(phone.as_deref(), &format!("{e:#}")) {
+                eprintln!("x86sim: {h}");
+            }
+            std::process::ExitCode::FAILURE
         }
-        std::process::exit(1);
     }
 }
 
-fn run() -> Result<()> {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+fn run(mut args: Vec<String>) -> Result<()> {
     // net: options of its own (x86sim net ...)
     let first = if matches!(args.first().map(String::as_str), Some("--phone" | "-p")) { 2 } else { 0 };
     if args.get(first).map(String::as_str) == Some("compare") {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
-        return ax_compare::run(|| pick(phone.as_deref()), rest);
+        return compare::run(|| pick(phone.as_deref()), rest);
     }
     if args.get(first).map(String::as_str) == Some("net") {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
-        return ax_net::run(&pick(phone.as_deref())?, rest);
+        return net::run(&pick(phone.as_deref())?, rest);
     }
     if args.get(first).map(String::as_str) == Some("documents") {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
-        return ax_documents::run(&pick(phone.as_deref())?, rest);
+        return documents::run(&pick(phone.as_deref())?, rest);
     }
     if args.get(first).map(String::as_str) == Some("capture") {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
-        return ax_capture::run(|| pick(phone.as_deref()), rest);
+        return capture::run(|| pick(phone.as_deref()), rest);
     }
     if args.get(first).map(String::as_str) == Some("translator") {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
-        return ax_translator::run(&pick(phone.as_deref())?, rest);
-    }
-    // the boot watchdog (cli/libexec/arm64/bootwatch.sh): a device dir, no phone lookup
-    if args.first().map(String::as_str) == Some("bootwatch") {
-        std::process::exit(x86sim_core::bootwatch::cli(&args[1..])?);
+        return translator::run(&pick(phone.as_deref())?, rest);
     }
     if args.get(first).map(String::as_str) == Some("ps") {
         let phone = (first == 2).then(|| args[1].clone());
@@ -171,7 +84,7 @@ fn run() -> Result<()> {
             Err(e) if phone.is_some() || rest.first().is_some_and(|c| c == "set") => return Err(e),
             Err(_) => None,
         };
-        return ax_gpu::run(inst, rest);
+        return gpu::run(inst, rest);
     }
     let mut flag = |name: &str| -> bool {
         if let Some(i) = args.iter().position(|a| a == name) {
@@ -189,8 +102,6 @@ fn run() -> Result<()> {
     let submit = flag("--submit");
     let keys = flag("--keys");
     let append = flag("--append");
-    let stop = flag("--stop");
-    let privileged = flag("--privileged");
     let kill = flag("--kill");
     let tri = |on: bool, off: bool| if on { Some(true) } else if off { Some(false) } else { None };
     let (en, dis) = (flag("--enabled"), flag("--disabled"));
@@ -236,32 +147,14 @@ fn run() -> Result<()> {
         }
         None => None,
     };
-    if args.is_empty() || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-        println!("{}", USAGE.replace("{NET}", ax_net::USAGE).replace("{GPU}", ax_gpu::USAGE).replace("{TRANSLATOR}", ax_translator::USAGE).replace("{DOCUMENTS}", ax_documents::USAGE).replace("{CAPTURE}", ax_capture::USAGE).replace("{PS}", x86sim_core::procs::USAGE));
-        return Ok(());
-    }
-    // device-delete NAME [--stop] [--privileged] (cli/x86sim device delete): the device named, never a default one
-    if args[0] == "device-delete" {
-        let name = args.get(1).cloned().or(phone.clone()).ok_or_else(|| anyhow!("device delete NAME [--stop] [--privileged]"))?;
-        let inst = instance::find(&name).ok_or_else(|| anyhow!("no device {name:?} (x86sim device list)"))?;
-        let d = x86sim_core::devdelete::delete(&inst, stop, privileged)?;
-        if json {
-            println!("{}", serde_json::to_string_pretty(&d)?);
-        } else {
-            print!("{}", d.text());
-        }
-        if !d.left.is_empty() {
-            std::process::exit(3);
-        }
-        return Ok(());
-    }
+    anyhow::ensure!(!args.is_empty(), "a command (x86sim help)");
     let inst = pick(phone.as_deref())?;
     let after = After::parse(after_s.as_deref());
     let cmd = args.remove(0);
     let rest = args.join(" ");
     let need = |what: &str| -> Result<()> {
         if rest.is_empty() {
-            bail!("{cmd}: {what} required\n{USAGE}");
+            bail!("{cmd}: {what} required");
         }
         Ok(())
     };
@@ -490,7 +383,7 @@ fn run() -> Result<()> {
             println!("{out} ({w}x{h})");
             print!("{listing}");
         }
-        o => bail!("unknown command {o}\n{USAGE}"),
+        o => bail!("unknown command {o} (x86sim help)"),
     }
     Ok(())
 }

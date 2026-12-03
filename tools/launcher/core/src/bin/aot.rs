@@ -3,7 +3,7 @@
 //!   x86sim-aot [--jc DIR] status [--json] [--all]       per-chunk state: up to date / stale (why) / missing; exit 2
 //!                                                        when the installed translator can't use the image
 //!   x86sim-aot translator [--json]                      can the installed translator use the images x86sim-aot names
-//!                                                        (one line; exit 2 when not; boot-a64.sh logs it)
+//!                                                        (one line; exit 2 when not; the boot logs it)
 //!   x86sim-aot [--jc DIR] update [--workers N]          rebuild only stale and missing chunks, then assemble
 //!   x86sim-aot [--jc DIR] build [--full] [--workers N] [--only NAME]
 //!   x86sim-aot [--jc DIR] measure [--workers N]         every chunk of the scope, unlimited, sizes only
@@ -16,7 +16,6 @@
 //!   x86sim-aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
 //!   x86sim-aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
 //!   x86sim-aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
-//!   x86sim-aot runtime delete BUILD [--all] [--stop] [--yes] [--dry-run] [--json]   delete an installed OS version
 use anyhow::{bail, Context, Result};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -195,7 +194,7 @@ fn run() -> Result<()> {
             }
         }
         // AOT cache 1 (appcache.rs): the app tier's transactions and the cache dir's upkeep, run by `x86sim install`,
-        // `x86sim uninstall` and boot-a64.sh; never needed by hand
+        // `x86sim uninstall` and the boot; never needed by hand
         "app" => {
             let sub = if args.is_empty() { String::new() } else { args.remove(0) };
             let workers = take(&mut args, "--workers").map(|w| w.parse()).transpose()?.unwrap_or(2);
@@ -287,7 +286,7 @@ fn run() -> Result<()> {
             }
         }
         "translator" => {
-            // cheap (the library's symbol table only, no plan): boot-a64.sh logs this line before the phone starts
+            // cheap (the library's symbol table only, no plan): the boot logs this line before the phone starts
             let (f, why, behind) = (x86sim_core::key::translator_facts(), x86sim_core::key::translator_mismatch(), x86sim_core::key::translator_behind_source());
             if json {
                 println!(
@@ -390,51 +389,7 @@ fn run() -> Result<()> {
                 _ => bail!("sim status|start [--wait S]|stop|restart"),
             }
         }
-        // an installed OS version: what deleting it frees, then the delete (x86sim runtime delete; core rtdelete.rs)
-        "runtime" => {
-            use x86sim_core::rtdelete;
-            let sub = if args.is_empty() { String::new() } else { args.remove(0) };
-            anyhow::ensure!(sub == "delete", "runtime delete BUILD [--all] [--stop] [--yes] [--dry-run] [--json]");
-            let all = has(&mut args, "--all");
-            let stop = has(&mut args, "--stop");
-            let yes = has(&mut args, "--yes") | has(&mut args, "-y");
-            let dry = has(&mut args, "--dry-run");
-            let key = args.first().cloned().ok_or_else(|| anyhow::anyhow!("runtime delete: which version (a build, e.g. 24K150)"))?;
-            let r = rtdelete::find(&key)?;
-            let mut plan = rtdelete::plan(&r);
-            if json && (dry || !yes) {
-                println!("{}", serde_json::to_string_pretty(&plan)?);
-                return Ok(());
-            }
-            eprint!("{}", rtdelete::describe(&plan));
-            if dry {
-                return Ok(());
-            }
-            let freeing = plan.runtime_bytes + if all { plan.caches_bytes } else { 0 };
-            if !yes {
-                use std::io::IsTerminal;
-                anyhow::ensure!(std::io::stdin().is_terminal(), "not deleted: add --yes (no terminal to ask on)");
-                eprint!("Delete {} ({}, {})? [y/N] ", plan.label, if all { "everything" } else { "the version only" }, rtdelete::gb(freeing));
-                let mut l = String::new();
-                std::io::stdin().read_line(&mut l)?;
-                if !l.trim().eq_ignore_ascii_case("y") && !l.trim().eq_ignore_ascii_case("yes") {
-                    bail!("not deleted");
-                }
-            }
-            // the answer may have taken a while: a phone started meanwhile must block the delete (as the GUI re-plans)
-            plan = rtdelete::plan(&r);
-            if stop && !plan.running_devices().is_empty() {
-                rtdelete::stop_devices(&plan, 120)?;
-                plan = rtdelete::plan(&r);
-            }
-            let freed = rtdelete::delete(&plan, all)?;
-            if json {
-                println!("{}", serde_json::json!({"deleted": plan.dir, "all": all, "freed_bytes": freed}));
-            } else {
-                println!("deleted {} ({}): {} freed", plan.label, if all { "everything" } else { "the version only" }, rtdelete::gb(freed));
-            }
-        }
-        _ => bail!("unknown command {cmd} (status, update, build, measure, config, features, sim, runtime)"),
+        _ => bail!("unknown command {cmd} (status, update, build, measure, config, features, sim)"),
     }
     Ok(())
 }

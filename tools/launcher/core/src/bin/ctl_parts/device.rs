@@ -2,7 +2,7 @@
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
-use x86sim_core::{devices, sim};
+use x86sim_core::{devices, instance, sim};
 
 #[derive(Parser)]
 enum Cmd {
@@ -21,6 +21,21 @@ enum Cmd {
         ios: Option<String>,
         name: Option<String>,
     },
+    /// Delete a device: its folder, state and run folders, prefix, overlay work folder and frame ring (exit 3: something
+    /// was left)
+    Delete {
+        name: Option<String>,
+        /// stop it first when it runs
+        #[arg(long)]
+        stop: bool,
+        /// remove what an older Darling left root-owned through pkexec
+        #[arg(long)]
+        privileged: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// The folder of a device named by its name, folder, path or UDID (exit 2: no such device)
+    Path { name: String },
     /// Exit 1 with the reason when DEVICE's runtime refuses its model
     Check { device: PathBuf },
     /// DEVICE's data copied from BASE (default var/device-a64): its paths rewritten to DEVICE's; exit 1 when files
@@ -50,6 +65,18 @@ pub fn main(a: Vec<String>) -> Result<i32> {
             let dev = devices::create(&model, ios.as_deref(), name.as_deref(), &mut std::io::stderr()).map_err(|e| e.context("device create"))?;
             println!("{}", dev.display());
         }
+        Cmd::Delete { name, stop, privileged, json } => {
+            let name = name.ok_or_else(|| anyhow::anyhow!("device delete NAME [--stop] [--privileged]"))?;
+            let inst = instance::find(&name).ok_or_else(|| anyhow::anyhow!("no device {name:?} (x86sim device list)"))?;
+            let d = x86sim_core::devdelete::delete(&inst, stop, privileged)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&d)?);
+            } else {
+                print!("{}", d.text());
+            }
+            return Ok(if d.left.is_empty() { 0 } else { 3 });
+        }
+        Cmd::Path { name } => println!("{}", instance::pick(&name).ok_or_else(|| x86sim_core::exit::fail(2, format!("no device {name} (x86sim device list)")))?.dir.display()),
         Cmd::Check { device } => {
             if let Some(why) = sim::device_unavailable(&device) {
                 anyhow::bail!("{} is unavailable: {why}", device.file_name().unwrap_or_default().to_string_lossy());

@@ -417,7 +417,7 @@ pub fn run(o: &Opts, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     };
     run_to("x86sim_version.log", Command::new("sh").args(["-c", "git -C \"$0\" describe --always --dirty --tags; git -C \"$0\" log -1 --format='%H %ci %s'; git -C \"$0\" submodule status"]).arg(&root));
     note("Collecting x86Sim host logs...", &mut log);
-    let aot = root.join("tools/launcher/target/release/x86sim-aot");
+    let aot = crate::aot::bin("x86sim-aot");
     if aot.exists() {
         run_to("host_check.log", Command::new(&aot).args(["check", "--no-aot"]));
     }

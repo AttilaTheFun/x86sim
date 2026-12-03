@@ -7,7 +7,8 @@
 //!   - plists (also ones nested as data: NSKeyedArchiver blobs, FrontBoard's values): rewritten value by value;
 //!   - sqlite dbs: text cells replaced, blob cells that are plists rewritten, then vacuumed (freed pages kept old rows);
 //!   - other text: replaced; symlinks with an absolute target (MobileAsset's *_latest.locker): relinked;
-//!   - lsd's csstores, CoreSpotlight indexes, e5rt caches and Biome stream segments: deleted (rebuilt, or past events);
+//!   - lsd's csstores, CoreSpotlight indexes, e5rt caches, Biome stream segments and os_log archives: deleted (rebuilt,
+//!     or past events);
 //!   - anything else that still has the old path is reported.
 //!
 //! Only the copy's files are written (a reflinked file is copied on write; the base phone is never touched).
@@ -142,6 +143,12 @@ pub fn repath(dev: &Path, base: &Path, force: bool, log: &mut dyn Write) -> Resu
         if name.contains("/db/biome/streams/") && segment {
             std::fs::remove_file(p)?;
             writeln!(log, "  deleted {} (Biome stream segment)", rel(p))?;
+            continue;
+        }
+        // os_log's archive (the base's past log entries) and the format strings they use
+        if rel(p).starts_with("var/db/diagnostics/") || rel(p).starts_with("var/db/uuidtext/") {
+            std::fs::remove_file(p)?;
+            writeln!(log, "  deleted {} (past os_log entries)", rel(p))?;
             continue;
         }
         let cache = ["/index.spotlightV2/", "/CoreSpotlight/Priority/", "/com.apple.e5rt.e5bundlecache/"].iter().filter_map(|k| name.find(k).map(|i| PathBuf::from(&name[..i + k.len() - 1]))).next_back();

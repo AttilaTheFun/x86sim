@@ -118,7 +118,7 @@ def main():
     ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
     ap.add_argument("--log", default="rn_e2e.log")
     a = ap.parse_args()
-    dev = os.path.join(os.path.dirname(a.mcp), "x86sim-dev")
+    x86sim = os.path.join(os.path.dirname(a.mcp), "x86sim")
     log = open(a.log, "a")
     m = Mcp(a.mcp, a.phone, log)
     r = Run(m)
@@ -131,8 +131,8 @@ def main():
                 getattr(r, kind)(d)
             finally:
                 # one Metro on 8081 at a time: stop this app's before the next
-                if os.path.exists(dev):
-                    subprocess.run([dev, "metro", d, "--stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if os.path.exists(x86sim):
+                    subprocess.run([x86sim, "dev", "metro", d, "--stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     time.sleep(2)
     finally:
         m.close()

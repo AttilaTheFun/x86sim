@@ -1,7 +1,7 @@
 //! A device's data dir and launchd setup for launchd_sim, laid out as CoreSimulator makes them on a Mac
 //! (research/macref/launchd_bootstrap.xml): <device>/data, LaunchDaemons holding only the given jobs (plus the device's
 //! own LaunchAngels dir inside the runtime's), capabilities.plist, data/var/run/launchd_bootstrap.plist and sim.env (the
-//! environment launchd_sim starts with). boot-a64.sh runs it at every boot (`x86sim-ctl mksimdevice`); device create,
+//! environment launchd_sim starts with). The boot runs it at every boot (`x86sim-ctl mksimdevice`); device create,
 //! erase, clone, saved restore and the pool run it in-process. Options come from an [`Env`] (X86SIM_* variables).
 use crate::devlife::realpath;
 use crate::rundir::DARLING_VIEW as DV;
@@ -38,6 +38,10 @@ impl Env {
         Env(std::env::vars().collect())
     }
 
+    pub fn of<'a>(vars: impl IntoIterator<Item = (&'a String, &'a String)>) -> Env {
+        Env(vars.into_iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+    }
+
     pub fn set(mut self, k: &str, v: impl AsRef<std::ffi::OsStr>) -> Env {
         let v = v.as_ref().to_string_lossy().into_owned();
         match self.0.iter_mut().find(|(n, _)| n == k) {
@@ -65,20 +69,12 @@ impl Env {
     }
 
     /// X86SIM_RUNTIME and X86SIM_STATE as cli/lib/config.sh settles them (environment > x86sim.env > default)
-    fn config(&self, root: &Path) -> Result<(PathBuf, PathBuf)> {
+    fn config(&self) -> Result<(PathBuf, PathBuf)> {
         if let (Some(r), Some(s)) = (self.get("X86SIM_RUNTIME"), self.get("X86SIM_STATE")) {
             return Ok((r.into(), s.into()));
         }
-        let out = std::process::Command::new("sh")
-            .args(["-c", r#". "$1" >/dev/null 2>&1; printf '%s\0%s' "$X86SIM_RUNTIME" "$X86SIM_STATE""#, "sh"])
-            .arg(root.join("cli/lib/config.sh"))
-            .env_clear()
-            .envs(self.0.iter().map(|(k, v)| (k, v)))
-            .env("X86SIM_ROOT", root)
-            .output()
-            .context("cli/lib/config.sh")?;
-        let s = String::from_utf8_lossy(&out.stdout);
-        let (r, st) = s.split_once('\0').context("cli/lib/config.sh gave no X86SIM_RUNTIME")?;
+        let cfg = crate::config::load_with(Some(&self.0.iter().cloned().collect()));
+        let (r, st) = cfg.get("X86SIM_RUNTIME").zip(cfg.get("X86SIM_STATE")).context("cli/lib/config.sh gave no X86SIM_RUNTIME")?;
         Ok((r.into(), st.into()))
     }
 }
@@ -98,7 +94,7 @@ pub fn write_xml(path: &Path, v: impl Into<Value>) -> Result<()> {
     std::fs::write(path, b).with_context(|| path.display().to_string())
 }
 
-fn write_binary(path: &Path, v: impl Into<Value>) -> Result<()> {
+pub fn write_binary(path: &Path, v: impl Into<Value>) -> Result<()> {
     let mut v = v.into();
     sort_keys(&mut v);
     v.to_file_binary(path).with_context(|| path.display().to_string())
@@ -115,7 +111,7 @@ fn sort_keys(v: &mut Value) {
     }
 }
 
-fn read_dict(path: &Path) -> Option<Dictionary> {
+pub fn read_dict(path: &Path) -> Option<Dictionary> {
     Value::from_file(path).ok()?.into_dictionary()
 }
 
@@ -656,9 +652,9 @@ fn runtime_job(c: &Ctx, flags: &mut Flags, job: &str, angels: &Path, udid: &str,
 /// Makes or refreshes `dev` with these jobs; returns its UDID
 pub fn make(dev: &Path, jobs: &[String], env: &Env) -> Result<String> {
     let root = crate::aot::repo_root();
-    // resolved, as boot-a64.sh resolves A64_DEVICE: the UDID comes from this path
+    // resolved, as the boot resolves A64_DEVICE: the UDID comes from this path
     let dev = realpath(dev);
-    let (runtime, state) = env.config(&root)?;
+    let (runtime, state) = env.config()?;
     runtime_root_shape(&runtime);
     let platform = Platform::of_runtime(&runtime);
     let udid = udid(&dev);

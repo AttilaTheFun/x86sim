@@ -57,7 +57,7 @@ x86sim get_app_container qa com.example.myapp data   # a Linux path: read the ap
 x86sim privacy qa grant photos com.example.myapp     # skip the permission prompt (as simctl privacy)
 ```
 
-FairPlay-encrypted App Store downloads and binaries without arm64 are refused; `x86sim-devapp inspect X.ipa` says why.
+FairPlay-encrypted App Store downloads and binaries without arm64 are refused; `x86sim devapp inspect X.ipa` says why.
 
 ## 3. The loop: snapshot, act, read the answer
 

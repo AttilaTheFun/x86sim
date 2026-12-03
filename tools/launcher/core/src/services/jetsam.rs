@@ -1,4 +1,4 @@
-//! Jetsam stand-in (`x86sim-ctl jetsam`, boot-a64.sh; X86SIM_JETSAM=0 off). The simulator has no memorystatus and
+//! Jetsam stand-in (`x86sim-ctl jetsam`, the boot; X86SIM_JETSAM=0 off). The simulator has no memorystatus and
 //! every process here carries 100-500 MB, so this reclaims what a device's jetsam would once it has been idle a while
 //! (X86SIM_JETSAM_<KNOB> seconds, [`KNOBS`]):
 //! - an extension suspended EXT s; WebKit's helpers go with their host app;
@@ -146,7 +146,7 @@ pub struct Config {
 impl Config {
     /// From the boot's environment and config.sh (X86SIM_DPREFIX, X86SIM_SCRATCH)
     pub fn from_env() -> anyhow::Result<Config> {
-        let cfg = crate::limits::config_env();
+        let cfg = crate::config::load();
         let prefix = cfg.get("X86SIM_DPREFIX").cloned().ok_or_else(|| anyhow::anyhow!("X86SIM_DPREFIX is not set"))?;
         let mut knobs = HashMap::new();
         for (k, d) in KNOBS {

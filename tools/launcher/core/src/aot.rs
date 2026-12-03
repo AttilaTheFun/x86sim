@@ -73,7 +73,7 @@ pub fn repo_root() -> PathBuf {
     }
     // a build in place (<root>/tools/launcher/target/release/<exe>, as in the AppImage's data dir): that root
     if let Some(r) = std::env::current_exe().ok().and_then(|e| e.ancestors().nth(5).map(Path::to_path_buf)) {
-        if r.join("cli/libexec/arm64/boot-a64.sh").exists() {
+        if r.join("cli/lib/config.sh").exists() {
             return r;
         }
     }
@@ -82,28 +82,14 @@ pub fn repo_root() -> PathBuf {
     here.ancestors().nth(3).map(Path::to_path_buf).unwrap_or(here)
 }
 
-/// $X86SIM_SCRATCH; else X86SIM_SCRATCH in the root's x86sim.env; else, for an AppImage install (its data dir holds
-/// app/<version>/ and cli -> app/...), ${XDG_CACHE_HOME:-~/.cache}/x86sim as its AppRun sets it; else ~/scratch/x86sim
-/// (a checkout). As cli/lib/config.sh: a tool started from a shell used to act on another cache than the launcher's
-/// phones (#51).
+/// $X86SIM_SCRATCH as config.sh settles it (an AppImage install: its cache dir; a checkout: ~/scratch/x86sim)
 pub fn scratch() -> PathBuf {
-    if let Some(s) = std::env::var_os("X86SIM_SCRATCH").filter(|s| !s.is_empty()) {
-        return PathBuf::from(s);
-    }
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-    let root = repo_root();
-    if let Some(v) = std::fs::read_to_string(root.join("x86sim.env")).ok().and_then(|t| {
-        t.lines().rev().find_map(|l| l.trim().strip_prefix("X86SIM_SCRATCH=").map(|v| v.trim().trim_matches(|c| c == '"' || c == '\'').to_string()))
-    }) {
-        if !v.is_empty() && !v.contains('$') {
-            return PathBuf::from(v.strip_prefix("~/").map(|r| home.join(r).to_string_lossy().into_owned()).unwrap_or(v));
-        }
-    }
-    if root.join("app").is_dir() && root.join("cli").is_symlink() {
-        let cache = std::env::var_os("XDG_CACHE_HOME").filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join(".cache"));
-        return cache.join("x86sim");
-    }
-    home.join("scratch/x86sim")
+    crate::config::get("X86SIM_SCRATCH").map_or_else(|| std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join("scratch/x86sim"), PathBuf::from)
+}
+
+/// The launcher binary `name` beside the running one, else the repo's build
+pub fn bin(name: &str) -> PathBuf {
+    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(name))).filter(|p| p.is_file()).unwrap_or_else(|| repo_root().join("tools/launcher/target/release").join(name))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -456,7 +442,7 @@ fn stub_sources(p: &Paths, uuid: &str) -> Vec<discover::Source> {
 /// Discover the chunk sources, the hot set and the scope (no translation).
 pub fn plan(p: &Paths, cfg: &Config) -> Result<Plan> {
     // the placement table is part of the image's key: a phone's first boot copies the committed one into the cache dir
-    // (boot-a64.sh). Pre-translating before any boot (the setup page) must use that same table, or it builds an image
+    // (the boot). Pre-translating before any boot (the setup page) must use that same table, or it builds an image
     // under a key no phone looks for.
     if !p.placement().exists() {
         let build = p.jc.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("jc-")).unwrap_or("");
@@ -2584,7 +2570,7 @@ mod tests {
     #[test]
     fn a_key_changed_by_the_translator_alone_reads_as_a_translator_update() {
         // same file, address and codegen, another key: the translator's flags or the host CPU features changed (as
-        // every chunk did with a663a2dd). boot-a64.sh rebuilds on "[translator update" by itself.
+        // every chunk did with a663a2dd). The boot rebuilds on "[translator update" by itself.
         let d = std::env::temp_dir().join(format!("aot-keychg-test-{}", std::process::id()));
         let p = Paths::new(&d);
         std::fs::create_dir_all(p.chunks()).unwrap();

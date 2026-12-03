@@ -18,28 +18,12 @@ name = "x86sim-mcp"
 path = "src/bin/mcp.rs"
 
 [[bin]]
-name = "x86sim-ax"
-path = "src/bin/ax.rs"
-
-[[bin]]
-name = "x86sim-dev"
-path = "src/bin/dev.rs"
-
-[[bin]]
 name = "x86sim-serve"
 path = "src/bin/serve.rs"
 
 [[bin]]
-name = "x86sim-pool"
-path = "src/bin/pool.rs"
-
-[[bin]]
-name = "x86sim-account"
-path = "src/bin/account.rs"
-
-[[bin]]
-name = "x86sim-devapp"
-path = "src/bin/devapp.rs"
+name = "x86sim"
+path = "src/bin/x86sim.rs"
 
 [[bin]]
 name = "x86sim-ctl"
@@ -85,7 +69,7 @@ unicode-normalization = "0.1"
 # x86sim env --file ENV.toml (simenv.rs)
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde", "preserve_order"] }
 # property lists (binary or XML): device preferences, app bundles, Web Inspector messages
-plist = { version = "1", default-features = false }
+plist = { version = "1", default-features = false, features = ["serde"] }
 # x86sim-ctl's command lines (no colour, no suggestions: small)
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
 # device repath (repath.rs): byte search in the device's files, and its sqlite stores rewritten (SQLite built in, as
