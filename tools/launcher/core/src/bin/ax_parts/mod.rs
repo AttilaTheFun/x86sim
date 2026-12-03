@@ -110,6 +110,7 @@ fn run(mut args: Vec<String>) -> Result<()> {
     let (enabled, selected, focused) = (tri(en, dis), tri(sel, unsel), tri(foc, unfoc));
     let dynamic_type = flag("--dynamic-type");
     let ocr = flag("--ocr");
+    let compact = flag("--compact");
     let mut opt = |name: &str| -> Option<String> {
         let i = args.iter().position(|a| a == name)?;
         if i + 1 >= args.len() {
@@ -169,7 +170,9 @@ fn run(mut args: Vec<String>) -> Result<()> {
         "snapshot" | "snap" | "ss" => {
             let prev = ax::last(&inst);
             let s = ax::snapshot(&inst, SnapOpts { all, ocr, ..Default::default() })?;
-            if json {
+            if compact {
+                println!("{}", serde_json::to_string(&s.compact()?)?);
+            } else if json {
                 println!("{}", serde_json::to_string_pretty(&s)?);
             } else if diff {
                 match prev {
@@ -179,7 +182,7 @@ fn run(mut args: Vec<String>) -> Result<()> {
             } else {
                 print!("{}", s.text());
             }
-            if !json {
+            if !json && !compact {
                 eprintln!("({} elements, {} ms)", s.elements.len(), s.ms);
             }
         }
