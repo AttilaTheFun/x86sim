@@ -44,17 +44,12 @@ const GETPID: u32 = 17;
 const RELEASE: u32 = 18;
 const CONNECTION_DELEGATE: u32 = 19;
 const CANCEL: u32 = 63;
+/// enumeration_reply_op (64) .. addrinfo_reply_op (72)
 fn reply_op(op: u32) -> u32 {
     match op {
-        ENUMERATION => 64,
-        REG_SERVICE => 65,
-        BROWSE => 66,
-        RESOLVE => 67,
-        QUERY => 68,
+        ENUMERATION..=QUERY => op + 60,
         REG_RECORD => 69,
-        GETPROPERTY => 70,
-        PORT_MAPPING => 71,
-        ADDRINFO => 72,
+        GETPROPERTY..=ADDRINFO => op + 57,
         _ => 0,
     }
 }
@@ -141,13 +136,19 @@ fn s(v: &str) -> Vec<u8> {
 
 /// "_x._tcp" / "_x._tcp." -> "_x._tcp." (lower case: DNS names compare case-insensitively; subtypes ignored)
 pub fn norm_type(regtype: &str) -> String {
-    let t = regtype.split(',').next().unwrap_or("").to_lowercase();
-    if t.ends_with('.') { t } else { t + "." }
+    dotted(&regtype.split(',').next().unwrap_or("").to_lowercase())
 }
 
 pub fn norm_domain(domain: &str) -> String {
-    let d = if domain.is_empty() { "local.".to_string() } else { domain.to_lowercase() };
-    if d.ends_with('.') { d } else { d + "." }
+    dotted(&if domain.is_empty() { "local.".to_string() } else { domain.to_lowercase() })
+}
+
+fn dotted(name: &str) -> String {
+    if name.ends_with('.') {
+        name.to_string()
+    } else {
+        name.to_string() + "."
+    }
 }
 
 /// DNSServiceConstructFullName's escaping of a service instance name
@@ -271,15 +272,9 @@ impl Server {
     fn forget(&self, conn: &Conn, ctx: Option<Ctx>) {
         let mut rg = self.reg.lock().unwrap();
         let hit = |k: &Key| k.0 == conn.id && ctx.is_none_or(|c| k.1 == c);
-        let mut i = 0;
-        while i < rg.regs.len() {
-            if hit(&rg.regs[i].0) {
-                let (_, reg) = rg.regs.remove(i);
-                if reg.live {
-                    self.notify(&rg, &reg, false);
-                }
-            } else {
-                i += 1;
+        for (_, reg) in rg.regs.extract_if(.., |r| hit(&r.0)).collect::<Vec<_>>() {
+            if reg.live {
+                self.notify(&rg, &reg, false);
             }
         }
         rg.browses.retain(|b| !hit(&b.0));
@@ -296,7 +291,7 @@ impl Server {
     /// rdata list for SRV / TXT of a registered service's full name, A / AAAA of a registering host; None if the name
     /// is not ours
     fn local_records(&self, name: &str, rrtype: u16) -> Option<Vec<Vec<u8>>> {
-        let n = if name.ends_with('.') { name.to_lowercase() } else { (name.to_string() + ".").to_lowercase() };
+        let n = dotted(name).to_lowercase();
         let rg = self.reg.lock().unwrap();
         for (_, reg) in &rg.regs {
             let full = (escape_label(&reg.name) + "." + &reg.rtype + &reg.domain).to_lowercase();
@@ -342,29 +337,21 @@ fn lookup(name: &str, rrtype: u16) -> Option<Vec<Record>> {
 fn system_addrs(host: &str, v6: bool) -> Vec<Vec<u8>> {
     use std::net::{IpAddr, ToSocketAddrs};
     let addrs = (host, 0).to_socket_addrs().into_iter().flatten();
-    addrs.filter_map(|a| match a.ip() {
-        IpAddr::V4(ip) if !v6 => Some(ip.octets().to_vec()),
-        IpAddr::V6(ip) if v6 => Some(ip.octets().to_vec()),
-        _ => None,
-    }).collect()
+    addrs
+        .filter_map(|a| match a.ip() {
+            IpAddr::V4(ip) if !v6 => Some(ip.octets().to_vec()),
+            IpAddr::V6(ip) if v6 => Some(ip.octets().to_vec()),
+            _ => None,
+        })
+        .collect()
 }
 
 fn rr(name: &str, t: u16, class: u16, rdata: &[u8], ttl: u32) -> Vec<u8> {
     [&s(name), &t.to_be_bytes()[..], &class.to_be_bytes(), &(rdata.len() as u16).to_be_bytes(), rdata, &ttl.to_be_bytes()].concat()
 }
 
-fn dotted(name: &str) -> String {
-    if name.ends_with('.') { name.to_string() } else { name.to_string() + "." }
-}
-
 fn do_addrinfo(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, proto: u32, host: String) {
-    let mut want = Vec::new();
-    if proto & 1 != 0 || proto == 0 {
-        want.push(T_A);
-    }
-    if proto & 2 != 0 || proto == 0 {
-        want.push(T_AAAA);
-    }
+    let want: Vec<u16> = [(1, T_A), (2, T_AAAA)].into_iter().filter(|(b, _)| proto & b != 0 || proto == 0).map(|(_, t)| t).collect();
     let iface = if ifindex != 0 { ifindex } else { srv.ifindex };
     let hostdot = dotted(&host);
     if srv.local_hosts().contains(&hostdot.to_lowercase()) {
@@ -501,12 +488,8 @@ impl Session {
                 return;
             }
             match &errsock {
-                Some(e) => {
-                    let _ = (&*e).write_all(&err.to_be_bytes());
-                }
-                None => {
-                    conn.send(&err.to_be_bytes());
-                }
+                Some(e) => drop((&*e).write_all(&err.to_be_bytes())),
+                None => drop(conn.send(&err.to_be_bytes())),
             }
         };
         if let Err(Short) = self.dispatch(op, req.ipc_flags, req.ctx, &mut r, &answer_error) {
@@ -573,16 +556,20 @@ impl Session {
                 log!("register", format!("{name:?}"), regtype, domain, host, port_n, txt.len());
                 answer_error(ERR_NONE);
                 let name = if name.is_empty() { short_host() } else { name };
-                srv.register(&conn, ctx, Reg {
-                    name: name.clone(),
-                    rtype: norm_type(&regtype),
-                    domain: norm_domain(&domain),
-                    host: if host.is_empty() { local_host() } else { dotted(&host) },
-                    port,
-                    txt: if txt.is_empty() { vec![0] } else { txt },
-                    ifindex,
-                    live: false,
-                });
+                srv.register(
+                    &conn,
+                    ctx,
+                    Reg {
+                        name: name.clone(),
+                        rtype: norm_type(&regtype),
+                        domain: norm_domain(&domain),
+                        host: if host.is_empty() { local_host() } else { dotted(&host) },
+                        port,
+                        txt: if txt.is_empty() { vec![0] } else { txt },
+                        ifindex,
+                        live: false,
+                    },
+                );
                 if ipc_flags & IPC_FLAGS_NOREPLY == 0 {
                     // as mDNSResponder, which answers a registration only once its name is probed (3 probes, 250 ms
                     // apart): an immediate reply raced a client that registers and cancels at once (MCNearbyService-
@@ -657,14 +644,7 @@ impl Session {
                 log!("bad header", version, datalen);
                 break;
             }
-            let data = if datalen > 0 {
-                match recv_exact(&sock, datalen as usize, &mut fds) {
-                    Some(d) => d,
-                    None => break,
-                }
-            } else {
-                Vec::new()
-            };
+            let Some(data) = (if datalen > 0 { recv_exact(&sock, datalen as usize, &mut fds) } else { Some(vec![]) }) else { break };
             if self.handle(Request { op, ipc_flags, ctx, data, fds }).is_err() {
                 break;
             }
