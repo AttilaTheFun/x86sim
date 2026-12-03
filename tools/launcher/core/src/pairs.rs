@@ -4,7 +4,7 @@
 //! - The pairs are var/device_pairs.json (Apple's device_set.plist DevicePairs): `{"pairs": {UUID: {"companion": phone
 //!   UDID, "gizmo": watch UDID, "active": bool, "together": bool}}}`. This module is the one writer ([`pair_devices`],
 //!   [`unpair`], [`activate`], [`set_together`]), so the CLI, MCP, launcher and web page make the same checks; the file
-//!   keeps the layout and key order cli/libexec/pairs.py wrote (that script is now a shim that runs x86sim-ctl pairs).
+//!   keeps the layout and key order the former Python pairs tool wrote.
 //! - A device pairs at boot (boot-a64.sh, host/pairsimhost): boot-a64.sh evaluates [`boot_env`]'s shell assignments and
 //!   writes the pairing it runs with to `<device>/pair-boot` ("<peer UDID> <active>"). A running device whose file
 //!   differs from what boot_env would give now has a pending change (`pending`). `apply` restarts such devices, so a
@@ -323,7 +323,7 @@ pub fn unpair(id: &str) -> Result<()> {
     save_store(&st)?;
     let devs = devices();
     for u in [field(&pr, "companion"), field(&pr, "gizmo")] {
-        // the last device with that UDID, as pairs.py's dict of them
+        // the last device with that UDID, as the former Python's dict of them
         if let Some(d) = devs.iter().rev().find(|d| d.udid == u) {
             let _ = std::fs::File::create(d.dir.join("pair-cleanup"));
         }

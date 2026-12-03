@@ -1,6 +1,6 @@
 #!/bin/bash
 # tests/arm64/gate/lib.sh (Speed 24): helpers for the arm64 zero-crash gate. Sourced; reads the screen with
-# fb2png + tesseract (OCR), drives it with simtouch / the openurl trigger file. Output dir: $O.
+# x86sim-ctl fb2png + tesseract (OCR), drives it with x86sim-ctl simtouch / the openurl trigger file. Output dir: $O.
 # Speed 24 note: the earlier gate scripts lived only in scratch and were lost with it; these are kept in the repo.
 X=${X86SIM_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}
 SCR=${X86SIM_SCRATCH:-$HOME/scratch/x86sim}
@@ -13,9 +13,9 @@ AOT=$X/tools/launcher/target/release/x86sim-aot
 cd "$X"
 say() { echo "$*" | tee -a "$O/gate.log"; }
 # shot PNG: the ring's newest frame; its frame number goes to $O/.frame
-shot() { timeout 12 python3 cli/libexec/fb2png.py "$SIMFB_RING_LINUX" "$1" 2>/dev/null | sed -n 's/^frame \([0-9]*\):.*/\1/p' > "$O/.frame"; }
+shot() { timeout 12 tools/launcher/target/release/x86sim-ctl fb2png "$SIMFB_RING_LINUX" "$1" 2>/dev/null | sed -n 's/^frame \([0-9]*\):.*/\1/p' > "$O/.frame"; }
 ocr() { shot "$O/now.png"; timeout 20 tesseract "$O/now.png" stdout --psm 11 2>/dev/null | tr '\n' ' ' | tr -s ' '; }
-touch_() { timeout 8 python3 cli/libexec/simtouch.py "$@" >/dev/null 2>&1; }
+touch_() { timeout 8 tools/launcher/target/release/x86sim-ctl simtouch "$@" >/dev/null 2>&1; }
 home() { touch_ home; sleep "${1:-5}"; }
 open_() { printf '%s\n' "$1" > "$DEV/data/tmp/x86sim-openurl.new"; mv "$DEV/data/tmp/x86sim-openurl.new" "$DEV/data/tmp/x86sim-openurl"; }
 app() { open_ "app $1"; }

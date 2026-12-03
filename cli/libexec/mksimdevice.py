@@ -85,7 +85,7 @@ def device_type(device):
         dt["name"] = open(os.path.join(device, "name")).read().strip() or "x86sim"
     except OSError:
         pass
-    # x86Sim: <device>/fidelity "fast" (x86sim fidelity, devctl.py): a 3x model's screen at 2x, the same points in 4/9
+    # x86Sim: <device>/fidelity "fast" (x86sim fidelity, x86sim-ctl devctl): a 3x model's screen at 2x, the same points in 4/9
     # of the pixels (as Apple's "at 1080p" device types do for Apple TV / Vision Pro): less to draw, composite and copy
     # per frame. 2x and 1x models keep theirs. "high" (or no file): the model's own screen.
     try:

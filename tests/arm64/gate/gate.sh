@@ -73,7 +73,7 @@ home 5; open_ 'https://en.wikipedia.org/wiki/Paris'; f wait_proc safari MobileSa
 # mid-page mapped one page short, darlingserver mach_vm_map RETURN_DATA_ADDR)
 google_search() {
 	open_ 'https://www.google.com'; wait_ocr google-home 'Google|Trending|Sign in' 90 || return 1
-	touch_ tap 400 805; sleep 4; timeout 30 python3 cli/libexec/simtouch.py text 'wikipedia linux' >/dev/null 2>&1; sleep 2
+	touch_ tap 400 805; sleep 4; timeout 30 tools/launcher/target/release/x86sim-ctl simtouch text 'wikipedia linux' >/dev/null 2>&1; sleep 2
 	touch_ key 40; PROC=MobileSafari wait_ocr google-results 'Wikipedia|Linux kernel|Torvalds' 90 || return 1
 	! crashed_proc com.apple.WebKit.WebContent || { say "CRASH google-search: WebContent"; return 5; }
 }

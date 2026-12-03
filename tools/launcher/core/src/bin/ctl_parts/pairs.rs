@@ -1,5 +1,5 @@
-//! x86sim-ctl pairs: a watch paired with an iPhone (core pairs.rs); the arguments, output and exit status of the old
-//! cli/libexec/pairs.py.
+//! x86sim-ctl pairs: a watch paired with an iPhone (core pairs.rs); the arguments, output and exit status of the
+//! Python tool it replaced.
 use x86sim_core::pairs;
 use x86sim_core::pyjson;
 

@@ -1,5 +1,5 @@
 //! x86sim-ctl simenv: a device's test environment in one command (core simenv.rs); the arguments, output and exit
-//! status of the old cli/libexec/simenv.py. The device is $X86SIM_DEVICE (cli/x86sim env picks it).
+//! status of the Python tool it replaced. The device is $X86SIM_DEVICE (cli/x86sim env picks it).
 use std::path::PathBuf;
 use x86sim_core::pyjson;
 use x86sim_core::simenv::{self, Bad};

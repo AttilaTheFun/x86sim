@@ -8,7 +8,7 @@ D=$(cd "$(dirname "$0")/../../.." && pwd); cd "$D"
 P=${PHONE:+-$PHONE}
 export SIMFB_RING_LINUX=/run/user/$(id -u)/x86sim-a64$P-simfb.ring SIMHID_SOCKET=$D/var/device-a64$P/data/simhid.sock A64_DEVICE=$D/var/device-a64$P
 . tests/arm64/gate/lib.sh 2>/dev/null; DEV=$A64_DEVICE
-fr() { python3 cli/libexec/fbring.py | sed -n 's/.*frame \([0-9]*\).*/\1/p'; }
+fr() { tools/launcher/target/release/x86sim-ctl fbring | sed -n 's/.*frame \([0-9]*\).*/\1/p'; }
 apps=(Preferences:com.apple.Preferences MobileSafari:com.apple.mobilesafari Maps:com.apple.Maps MobileCal:com.apple.mobilecal News:com.apple.news)
 for i in $(seq 1 "${1:-40}"); do
 	a=${apps[$((i % ${#apps[@]}))]}; p=${a%%:*}; id=${a#*:}
@@ -21,7 +21,7 @@ for i in $(seq 1 "${1:-40}"); do
 		sleep 20
 		[ "$(fr)" = "$fo" ] && { echo "$(date +%T) $i WEDGE: the open of $p drew nothing in 26 s"; exit 1; }
 	fi
-	f0=$(fr); python3 cli/libexec/simtouch.py home; sleep 3; f1=$(fr)
+	f0=$(fr); tools/launcher/target/release/x86sim-ctl simtouch home; sleep 3; f1=$(fr)
 	for q in $(pids_of "$p"); do kill -9 "$q"; done
 	echo "$(date +%T) $i $p: home frames $f0 -> $f1"
 	# Input 3: a home press that moved nothing is not a wedge by itself: one dropped while the app was still launching

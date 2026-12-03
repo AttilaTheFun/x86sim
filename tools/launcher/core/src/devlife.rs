@@ -1,7 +1,7 @@
 //! A device's life, for every tool that acts on a whole device folder (devctl's erase / clone, saved, simenv, simctl):
 //! is it running, is anything booting or stopping it, the lifecycle lock erase / clone / save hold, and what a copy
 //! of a device needs (its folder name, the run state it must not take along, its sim.env made anew). The one
-//! implementation of the former devctl.py's running(), boot_processes() and Lifecycle, and of boot-a64.sh's check of
+//! implementation of the former Python devctl's running(), boot_processes() and Lifecycle, and of boot-a64.sh's check of
 //! the lock.
 use std::os::unix::io::AsRawFd;
 use std::path::{Component, Path, PathBuf};
@@ -48,7 +48,7 @@ fn read(p: impl AsRef<Path>) -> Option<String> {
     std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
 }
 
-/// The device's launchd_sim is alive (devctl.py running(): as the launcher's Monitor finds it)
+/// The device's launchd_sim is alive (as the launcher's Monitor finds it)
 pub fn running(dev: &Path) -> bool {
     let real = realpath(dev);
     let marks: Vec<String> = [real.as_path(), dev].iter().map(|d| format!("/Volumes/SystemRoot{}/data/var/run/launchd_bootstrap.plist", d.display())).collect();
@@ -72,7 +72,7 @@ fn ppid_of(pid: i64) -> Option<i64> {
     s.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()
 }
 
-/// Pids of anything booting, running or stopping the device (devctl.py boot_processes): a process whose environment
+/// Pids of anything booting, running or stopping the device (devctl boot_processes): a process whose environment
 /// names it in A64_DEVICE (relative: against its cwd), a boot-a64.sh with no A64_DEVICE for the default device, or
 /// -1 for its launchd_sim. This process and its ancestors never count.
 pub fn boot_processes(dev: &Path, root: &Path) -> Vec<i64> {
@@ -121,14 +121,14 @@ pub fn boot_processes(dev: &Path, root: &Path) -> Vec<i64> {
     out
 }
 
-/// The exclusive flock on <device>/.lifecycle.lock that erase / clone / save hold while they work (devctl.py
+/// The exclusive flock on <device>/.lifecycle.lock that erase / clone / save hold while they work (devctl's
 /// Lifecycle): boot-a64.sh refuses to start a device whose lock is held. Let go when dropped.
 pub struct Lifecycle {
     _f: std::fs::File,
 }
 
 impl Lifecycle {
-    /// Takes the lock for `what` (erase, clone, save). Err with devctl.py's message when another holds it or the
+    /// Takes the lock for `what` (erase, clone, save). Err with devctl's message when another holds it or the
     /// device is running, starting or stopping.
     pub fn take(dev: &Path, root: &Path, what: &str) -> Result<Lifecycle, String> {
         let f = std::fs::OpenOptions::new().append(true).create(true).open(dev.join(".lifecycle.lock")).map_err(|e| format!("x86sim {what}: {e}"))?;

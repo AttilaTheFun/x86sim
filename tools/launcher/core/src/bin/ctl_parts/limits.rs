@@ -1,5 +1,5 @@
 //! x86sim-ctl limits: host resource limits for booting devices (core limits.rs, docs/LIMITS.md); the arguments,
-//! output and exit status of the old cli/libexec/limits.py (argparse's usage and errors included).
+//! output and exit status of the Python tool it replaced (argparse's usage and errors included, as `x86sim limits`).
 //!
 //!   gate DEVICE [--owner PID] [--ttl S] [--wait S] [--json]
 //!       may DEVICE boot now? Under a host-wide lock: count the running devices and the boots already let through
@@ -20,8 +20,9 @@ use x86sim_core::limits::{self as lim, EXIT_LIMIT};
 use x86sim_core::pyjson::{self, dict, Py};
 
 const SUBS: [&str; 7] = ["gate", "check", "release", "status", "device-env", "set", "device"];
-const TOP_USAGE: &str = "usage: limits.py [-h] {gate,check,release,status,device-env,set,device} ...";
-const TOP_HELP: &str = "usage: limits.py [-h] {gate,check,release,status,device-env,set,device} ...
+const TOP_USAGE: &str = "usage: x86sim limits [-h]\n                     {gate,check,release,status,device-env,set,device} ...";
+const TOP_HELP: &str = "usage: x86sim limits [-h]
+                     {gate,check,release,status,device-env,set,device} ...
 
 positional arguments:
   {gate,check,release,status,device-env,set,device}
@@ -55,38 +56,38 @@ struct Sub {
 fn sub(name: &str) -> Sub {
     match name {
         "gate" => Sub {
-            usage: "usage: limits.py gate [-h] [--owner OWNER] [--ttl TTL] [--wait WAIT] [--json]\n                      device",
+            usage: "usage: x86sim limits gate [-h] [--owner OWNER] [--ttl TTL] [--wait WAIT]\n                          [--json]\n                          device",
             help: "\npositional arguments:\n  device\n\noptions:\n  -h, --help     show this help message and exit\n  --owner OWNER\n  --ttl TTL\n  --wait WAIT\n  --json\n",
             opts: &[("--owner", Kind::Int), ("--ttl", Kind::Float), ("--wait", Kind::Float), ("--json", Kind::Flag)],
             pos: &[("device", Nargs::One)],
         },
         "check" => Sub {
-            usage: "usage: limits.py check [-h] [--json] [device]",
+            usage: "usage: x86sim limits check [-h] [--json] [device]",
             help: "\npositional arguments:\n  device\n\noptions:\n  -h, --help  show this help message and exit\n  --json\n",
             opts: &[("--json", Kind::Flag)],
             pos: &[("device", Nargs::Optional)],
         },
         "release" => Sub {
-            usage: "usage: limits.py release [-h] [--owner OWNER] device",
+            usage: "usage: x86sim limits release [-h] [--owner OWNER] device",
             help: "\npositional arguments:\n  device\n\noptions:\n  -h, --help     show this help message and exit\n  --owner OWNER\n",
             opts: &[("--owner", Kind::Int)],
             pos: &[("device", Nargs::One)],
         },
-        "status" => Sub { usage: "usage: limits.py status [-h] [--json]", help: "\noptions:\n  -h, --help  show this help message and exit\n  --json\n", opts: &[("--json", Kind::Flag)], pos: &[] },
+        "status" => Sub { usage: "usage: x86sim limits status [-h] [--json]", help: "\noptions:\n  -h, --help  show this help message and exit\n  --json\n", opts: &[("--json", Kind::Flag)], pos: &[] },
         "device-env" => Sub {
-            usage: "usage: limits.py device-env [-h] device",
+            usage: "usage: x86sim limits device-env [-h] device",
             help: "\npositional arguments:\n  device\n\noptions:\n  -h, --help  show this help message and exit\n",
             opts: &[],
             pos: &[("device", Nargs::One)],
         },
         "set" => Sub {
-            usage: "usage: limits.py set [-h] KEY=VALUE [KEY=VALUE ...]",
+            usage: "usage: x86sim limits set [-h] KEY=VALUE [KEY=VALUE ...]",
             help: "\npositional arguments:\n  KEY=VALUE\n\noptions:\n  -h, --help  show this help message and exit\n",
             opts: &[],
             pos: &[("KEY=VALUE", Nargs::Plus)],
         },
         _ => Sub {
-            usage: "usage: limits.py device [-h] [--json] device [FIELD=VALUE ...]",
+            usage: "usage: x86sim limits device [-h] [--json] device [FIELD=VALUE ...]",
             help: "\npositional arguments:\n  device\n  FIELD=VALUE\n\noptions:\n  -h, --help   show this help message and exit\n  --json\n",
             opts: &[("--json", Kind::Flag)],
             pos: &[("device", Nargs::One), ("FIELD=VALUE", Nargs::Star)],
@@ -135,7 +136,7 @@ fn negative_number(a: &str) -> bool {
 /// argparse over one subcommand's arguments: Ok(args) or Err(exit status, after printing help or the error)
 fn parse(name: &str, argv: &[String]) -> Result<Args, i32> {
     let s = sub(name);
-    let prog = format!("limits.py {name}");
+    let prog = format!("x86sim limits {name}");
     let mut out = Args::default();
     let mut pos: Vec<String> = vec![];
     let mut unknown: Vec<String> = vec![];
@@ -233,7 +234,7 @@ fn parse(name: &str, argv: &[String]) -> Result<Args, i32> {
     }
     unknown.extend(left);
     if !unknown.is_empty() {
-        return Err(ap_error(TOP_USAGE, "limits.py", &format!("unrecognized arguments: {}", unknown.join(" "))));
+        return Err(ap_error(TOP_USAGE, "x86sim limits", &format!("unrecognized arguments: {}", unknown.join(" "))));
     }
     Ok(out)
 }
@@ -259,18 +260,18 @@ fn fail(msg: String) -> i32 {
 
 pub fn main(argv: Vec<String>) -> i32 {
     let Some(first) = argv.first() else {
-        return ap_error(TOP_USAGE, "limits.py", "the following arguments are required: cmd");
+        return ap_error(TOP_USAGE, "x86sim limits", "the following arguments are required: cmd");
     };
     if first == "-h" || (first.starts_with("--") && first.len() > 2 && "--help".starts_with(first.as_str())) {
         print!("{TOP_HELP}");
         return 0;
     }
     if first.starts_with('-') {
-        return ap_error(TOP_USAGE, "limits.py", "the following arguments are required: cmd");
+        return ap_error(TOP_USAGE, "x86sim limits", "the following arguments are required: cmd");
     }
     if !SUBS.contains(&first.as_str()) {
         let choices: Vec<String> = SUBS.iter().map(|s| pyjson::str_repr(s)).collect();
-        return ap_error(TOP_USAGE, "limits.py", &format!("argument cmd: invalid choice: {} (choose from {})", pyjson::str_repr(first), choices.join(", ")));
+        return ap_error(TOP_USAGE, "x86sim limits", &format!("argument cmd: invalid choice: {} (choose from {})", pyjson::str_repr(first), choices.join(", ")));
     }
     let cmd = first.clone();
     let a = match parse(&cmd, &argv[1..]) {

@@ -86,7 +86,7 @@ P terminate com.x86sim.test.profapp >/dev/null 2>&1
 if [ $settings = 1 ]; then
 	P launch --terminate-running-process com.apple.Preferences >&2
 	sleep 8
-	# raw drags in device pixels (simtouch.py: no accessibility snapshot per swipe), up and down the list
+	# raw drags in device pixels (x86sim-ctl simtouch: no accessibility snapshot per swipe), up and down the list
 	( sleep 0.5; for k in 1 2 3 4 5; do P swipe 600 2000 600 800 250 >/dev/null 2>&1; P swipe 600 800 600 2000 250 >/dev/null 2>&1; done ) &
 	SW=$!
 	X86SIM_SERVE=$SERVE timeout 120 "$X" profile "$PHONE" com.apple.Preferences --secs 6 --format text --out "$OUT/settings.txt" > "$OUT/settings.cli" 2>&1

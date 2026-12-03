@@ -1,4 +1,4 @@
-//! x86sim-ctl simctl: simctl's developer commands for a device (was cli/libexec/simctl.py; the logic is
+//! x86sim-ctl simctl: simctl's developer commands for a device (was a Python script; the logic is
 //! x86sim_core::simctl, this is its command line: the same arguments, output and exit statuses).
 use serde_json::{json, Map, Value};
 use std::io::Write;

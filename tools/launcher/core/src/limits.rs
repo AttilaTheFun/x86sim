@@ -1,7 +1,6 @@
 //! Host resource limits (docs/LIMITS.md): how many devices run at once, the free memory and load a boot needs, all
 //! devices' memory together, and each device's caps. This is the one implementation: `x86sim-ctl limits` (the CLI's
 //! `x86sim limits`, boot-a64.sh's `gate` and `device-env`) and the launcher / web hub / MCP / pool call it.
-//! (cli/libexec/limits.py is a shim that runs `x86sim-ctl limits`.)
 //!
 //! Host-wide limits (x86sim.env, ~/.config/x86sim/limits.env, or the environment; cli/lib/config.sh reads them):
 //!   X86SIM_MAX_DEVICES     devices running at once, from every entry point and every checkout (0 = no limit)
@@ -17,7 +16,7 @@
 //!   X86SIM_IO_MAX (io_max), X86SIM_IO_IOPS (io_iops)
 //!
 //! State: <run dir>/x86sim-limits/{lock,claims.json} (the user's runtime dir: shared by every checkout and worktree,
-//! and by the Python limits.py of older checkouts: the same lock, the same claims). A device counts while its
+//! and by older checkouts' Python limits tool: the same lock, the same claims). A device counts while its
 //! darlingserver runs (X86SIM_DEVICE in its environment, hosting launchd_sim) or while a boot that passed the gate is
 //! still starting (its claim: the owner process lives, and its TTL has not run out). Two boots that race for the last
 //! slot take the lock in turn: the second sees the first's claim.

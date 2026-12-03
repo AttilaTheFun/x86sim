@@ -1,11 +1,11 @@
 //! Saved device states (x86sim saved; MCP sim_saved; pool up --from; x86sim test --from-saved): a device folder kept
 //! while the device is off, with its apps, data and settings, in var/saved/<slug>/device (a reflink copy: no space
 //! until one of them changes, on btrfs / XFS), and var/saved/<slug>/saved.json (name, from, from_path, model, runtime,
-//! home_reached, created). `x86sim-ctl saved` is the CLI; the old cli/libexec/saved.py is a shim that runs it.
+//! home_reached, created). `x86sim-ctl saved` is the CLI.
 //!
 //! A restore makes a new device of it the way clone does: the copy, its name, its stores' absolute paths rewritten to
 //! its own (cli/libexec/arm64/device-repath.py) and its sim.env / UDID made anew (cli/libexec/mksimdevice.py, as
-//! devctl.py regenerate). Those two are still Python and run as programs here.
+//! devctl's regenerate). Those two are still Python and run as programs here.
 use crate::aot::repo_root;
 use crate::devlife::{self, realpath, Lifecycle};
 use crate::pyjson::{self, dict, Py};
@@ -109,7 +109,7 @@ fn copy(src: &Path, dst: &Path) -> R<()> {
         let _ = std::fs::remove_dir_all(dst);
         return die(format!("copying {} failed", src.display()), 1);
     }
-    // (best effort, as saved.py: a folder it cannot make again is left out)
+    // (best effort, as the former Python: a folder it cannot make again is left out)
     let _ = devlife::clean_copy(dst);
     Ok(())
 }
@@ -124,7 +124,7 @@ fn now() -> f64 {
 }
 
 fn lifecycle_fail(e: String) -> Fail {
-    // devctl.py's message as it is (its own "x86sim save: ..." text), exit 1
+    // devctl's message as it is (its own "x86sim save: ..." text), exit 1
     Fail { text: e, code: 1 }
 }
 

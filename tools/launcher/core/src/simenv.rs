@@ -1,12 +1,11 @@
 //! A device's test environment in one command (x86sim env; MCP sim_env): appearance, Dynamic Type, accessibility
 //! switches, languages / locale, time zone, status bar, location, privacy grants and the keychain, each set by the
-//! x86sim command that already sets it, in an order that works. `x86sim-ctl simenv` is the CLI (the old
-//! cli/libexec/simenv.py is a shim that runs it); the MCP server calls [`plan`] and [`apply`] directly.
+//! x86sim command that already sets it, in an order that works. `x86sim-ctl simenv` is the CLI; the MCP server calls [`plan`] and [`apply`] directly.
 //!
 //! Each step is the x86sim command's own library call, in this process: ui, locale, timezone, keychain and status_bar
 //! are crate::devctl's, location and privacy crate::simctl's, so those stay the one place that sets each thing. The
 //! text a step reports and whether it worked are what `x86sim --phone DEVICE <command>` printed and exited with (the
-//! former simenv.py ran it as a process). --restart is crate::sim's stop and start, as `x86sim stop` / `x86sim start
+//! former Python ran it as a process). --restart is crate::sim's stop and start, as `x86sim stop` / `x86sim start
 //! --wait 120`.
 use crate::devlife;
 use crate::pyjson::{self, dict, Py};

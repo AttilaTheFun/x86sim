@@ -1,5 +1,5 @@
-//! x86sim-ctl saved: saved device states (core saved.rs); the arguments, output and exit status of the old
-//! cli/libexec/saved.py. `saved test` runs `x86sim test` (cli/libexec/xctest.py, still Python) on a fresh device made
+//! x86sim-ctl saved: saved device states (core saved.rs); the arguments, output and exit status of the
+//! Python tool it replaced. `saved test` runs `x86sim test` (cli/libexec/xctest.py, still Python) on a fresh device made
 //! from the state.
 use std::process::{Child, Command};
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -88,7 +88,7 @@ enum Wait {
 
 /// Waits for `c` up to `limit` (None: no limit) or until a signal comes. As Python's subprocess.run: a child still
 /// running at the limit or at an interrupt is killed, unless `keep_on_interrupt` (the tests' own run, which takes the
-/// interrupt itself: SIGTERM is passed to it as SIGINT, as saved.py did).
+/// interrupt itself: SIGTERM is passed to it as SIGINT, as the former Python did).
 fn wait(mut c: Child, limit: Option<Duration>, keep_on_interrupt: bool) -> Wait {
     let t0 = Instant::now();
     loop {

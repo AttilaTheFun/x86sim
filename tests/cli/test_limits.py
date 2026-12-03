@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86sim-ctl limits (core limits.rs; cli/libexec/limits.py runs it): the host-wide boot gate (no device is booted).
+"""x86sim-ctl limits (core limits.rs): the host-wide boot gate (no device is booted).
 
 Each test runs the CLI in its own state dir with /proc scanning off (X86SIM_LIMITS_SCAN=0: the devices running on
 this host do not count) and its own limits in the environment. Run: python3 tests/cli/test_limits.py

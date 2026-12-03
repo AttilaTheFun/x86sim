@@ -102,8 +102,7 @@ when it may write the setting, and otherwise says to run `x86sim pool ksm idle` 
 ## How the count works
 
 `tools/launcher/core/src/limits.rs` is the one implementation: `x86sim limits` and `boot-a64.sh` run it as
-`x86sim-ctl limits` (`cli/libexec/limits.py` is a shim that runs that), and the launcher, hub, MCP and pool call it
-directly.
+`x86sim-ctl limits`, and the launcher, hub, MCP and pool call it directly.
 
 - A device counts while its `darlingserver` runs (the one whose environment names `X86SIM_DEVICE`; AOT builders and
   other prefixes name no device), or while a boot that passed the check is still starting: a *claim* in
@@ -111,7 +110,7 @@ directly.
   TTL, until it runs out).
 - Every check takes `flock` on `$XDG_RUNTIME_DIR/x86sim-limits/lock`, counts, decides and writes its claim before
   letting go. Two boots racing for the last slot take the lock in turn and the second sees the first's claim
-  (`tests/cli/test_limits.py` races two processes for one slot). Older checkouts' Python `limits.py` uses the same
+  (`tests/cli/test_limits.py` races two processes for one slot). Older checkouts' Python limits tool uses the same
   lock and claims file, so boots from both honour each other's claims.
 - The hub, MCP and CLI check (and claim, for 2 minutes) in their own process before they spawn `boot-a64.sh`, so a
   refusal comes back at once; `boot-a64.sh` checks again, finds that claim for its device and takes it over with its

@@ -1,13 +1,13 @@
 //! simctl's developer commands for an x86Sim device (`x86sim-ctl simctl`, `x86sim launch|terminate|get_app_container|
 //! listapps|push|location|privacy|addmedia|log|io|pidof|spawn|appinfo|install_app_data|icloud_sync`), and the library
-//! the MCP server, apps.rs, appstate.rs and record.rs call for them. It was cli/libexec/simctl.py; the arguments,
-//! output, exit statuses and files written are the same.
+//! the MCP server, apps.rs, appstate.rs and record.rs call for them. It was a Python script; the arguments, output,
+//! exit statuses and files written are the same.
 //!
 //! Requests go to host/openurl (the com.x86sim.openurl job inside the device, which does what CoreSimulatorBridge does
 //! in a Mac's device) as one line "req <id> <json>" in <data>/tmp/x86sim-openurl; the answer is the log line
 //! "result <id> <json>" in <data>/var/log/x86sim-openurl.log.
 //!
-//! Errors are `Fail`: the message simctl.py printed on stderr and its exit status (simctl's own for the commands that
+//! Errors are `Fail`: the message printed on stderr and its exit status (simctl's own for the commands that
 //! answer as Apple's simctl does: "An error was encountered processing the command (domain=..., code=...)").
 use crate::instance::Instance;
 use crate::rwi::Pl;

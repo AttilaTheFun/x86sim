@@ -38,7 +38,7 @@ for n in $apps; do
 	for i in $(seq "$SECS"); do
 		sleep 1
 		# permission prompts (notifications, ...) are answered as a tester would: simtouch dismiss taps Allow (OCR)
-		[ $((i % 10)) = 0 ] && timeout 30 python3 "$X/cli/libexec/simtouch.py" dismiss 1 >>"$OUT/$n.prompts" 2>&1
+		[ $((i % 10)) = 0 ] && timeout 30 "$X/tools/launcher/target/release/x86sim-ctl" simtouch dismiss 1 >>"$OUT/$n.prompts" 2>&1
 		res=$(ls -t "$D"/Containers/Data/Application/*/Documents/x86test-results.txt 2>/dev/null | while read -r f; do
 			grep -q "^X86TEST $n " "$f" && { echo "$f"; break; }; done)
 		[ -n "$res" ] && grep -q "^X86TEST $n done" "$res" && break
@@ -52,7 +52,7 @@ for n in $apps; do
 	fi
 	c=$(crashes | grep -i "$n"); [ -n "$c" ] && { echo "  CRASH: $c"; cp $c "$OUT/" ; fail=1; }
 	sleep "${SETTLE:-6}"   # web views and animations paint a few seconds after the app reports done
-	python3 "$X/cli/libexec/fb2png.py" "$RING" "$OUT/$n.png" 2 >/dev/null 2>&1 && echo "  screen: $OUT/$n.png"
+	"$X/tools/launcher/target/release/x86sim-ctl" fb2png "$RING" "$OUT/$n.png" 2 >/dev/null 2>&1 && echo "  screen: $OUT/$n.png"
 done
 echo "results in $OUT"; [ $fail = 0 ] && echo PASS || echo FAIL
 exit $fail

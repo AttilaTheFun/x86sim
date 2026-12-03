@@ -4,7 +4,7 @@
 //! what CoreSimulatorBridge does in a Mac's simulator); a device that is off gets the same preferences written into
 //! its data directory (read at its next boot, as `simctl` does for a shutdown device).
 //!
-//! `run` is the command line (the same arguments, output, files and exit status as the former cli/libexec/devctl.py);
+//! `run` is the command line (the same arguments, output, files and exit status as the former Python devctl);
 //! its output goes to the writers of an `Io`, so the MCP server calls it without a process.
 use crate::aot::{repo_root, scratch};
 use serde_json::{json, Value};
