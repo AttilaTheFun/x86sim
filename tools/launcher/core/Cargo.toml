@@ -82,3 +82,5 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 # Unicode normalization: names in the Files app's storage matched in any form (documents.rs), labels compared
 # composed (ax.rs: Foundation hands file names out decomposed)
 unicode-normalization = "0.1"
+# x86sim env --file ENV.toml (simenv.rs): TOML read in file order, as Python's tomllib
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde", "preserve_order"] }

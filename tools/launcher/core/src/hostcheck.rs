@@ -103,7 +103,7 @@ pub fn run(aot: bool) -> Report {
     let limits = crate::limits::status().ok();
     match &limits {
         Some(l) => checks.push(limits_item(l)),
-        None => checks.push(item("Limits", Level::Warn, "limits.py did not answer", "python3 cli/libexec/limits.py status")),
+        None => checks.push(item("Limits", Level::Warn, "the limits state could not be read", "x86sim limits status")),
     }
     let ready = !checks.iter().any(|c| c.level == Level::Fail);
     Report { ready, checks, phones, limits }

@@ -6,7 +6,7 @@
 # block device holding the repo), X86SIM_CPU_WEIGHT (default 40; desktop apps are 100).
 # X86SIM_CPU_QUOTA (e.g. 400% = four cores; unset = none): CPUQuota. Every scope goes under x86sim.slice, whose
 # MemoryMax is X86SIM_TOTAL_MEM_MAX (all devices together; unset = none; set again at each boot, so a change applies
-# to the devices already running). Per-device values come from the device's settings (boot-a64.sh, limits.py).
+# to the devices already running). Per-device values come from the device's settings (boot-a64.sh, x86sim-ctl limits).
 # X86SIM_DEVICE_SWAP (auto|on|off, default auto): may the devices' memory go to swap (MemorySwapMax of the scopes and
 # the slice). Swap was always off (MemorySwapMax=0) because swap on a disk made a phone that hit it crawl (every touch
 # waited on page-ins) instead of failing clearly. zram is different: compressed RAM (phone memory packs ~4:1 with zstd),
