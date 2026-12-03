@@ -21,6 +21,8 @@ pub mod desktop;
 pub mod applesim;
 pub mod devicemodel;
 pub mod dev;
+/// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim-ctl devctl
+pub mod devctl;
 pub mod devapp;
 pub mod devdelete;
 pub mod devpods;

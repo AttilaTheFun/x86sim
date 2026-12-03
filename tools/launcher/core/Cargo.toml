@@ -82,3 +82,6 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 # Unicode normalization: names in the Files app's storage matched in any form (documents.rs), labels compared
 # composed (ax.rs: Foundation hands file names out decomposed)
 unicode-normalization = "0.1"
+# devctl.rs: the device's preference plists (binary or XML) read and written as Apple's simulator keeps them, dates
+# and all (rwi.rs's bplist subset drops types a preferences file can hold)
+plist = { version = "1", default-features = false }
