@@ -34,7 +34,7 @@ fn main() {
     }
     if let Err(e) = run() {
         eprintln!("x86sim-aot: {e:#}");
-        std::process::exit(1);
+        std::process::exit(x86sim_core::exit::code(&e));
     }
 }
 

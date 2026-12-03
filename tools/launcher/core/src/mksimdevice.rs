@@ -657,8 +657,12 @@ pub fn angels_dir(runtime: &Path, dev: &Path) -> PathBuf {
 /// [`angels_dir`]'s name before the device folder
 pub const ANGELS_PREFIX: &str = ".x86sim-";
 
-/// Makes or refreshes `dev` with these jobs; returns its UDID
+/// Makes or refreshes `dev` with these jobs; returns its UDID. `dev` must be a device already (crate::sim::is_device:
+/// device create, clone, the pool and saved restore make the folder): a boot of a missing one made a skeleton device.
 pub fn make(dev: &Path, jobs: &[String], env: &Env) -> Result<String> {
+    if !crate::sim::is_device(dev) {
+        return Err(crate::sim::no_device(dev));
+    }
     let root = crate::aot::repo_root();
     // resolved, as the boot resolves A64_DEVICE: the UDID comes from this path
     let dev = realpath(dev);
