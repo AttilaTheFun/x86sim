@@ -33,6 +33,21 @@ const LOG = join(DEV, "data/var/log/com.example.demo.log");
 mkdirSync(join(DEV, "data/var/log"), { recursive: true });
 writeFileSync(join(DEV, "sim.env"), "SIMULATOR_UDID=00000000-0000-0000-0000-00000000AA01\n");
 writeFileSync(join(DEV, "name"), "logtest\n");
+// …that left a frame ring behind (a phone that stopped, crashed or rebooted keeps its last frame there): its screen
+// still says Off (ring.rs: "SFBR" header, one slot record at 64, the pixels after the 4 KiB header). Named in sim.env
+// as a boot does (rundir.rs ring_from_env): the default ring dir is the real /run/user/<uid>, the private one too long.
+{
+  const [fw, fh] = [390, 844], stride = fw * 4, ring = Buffer.alloc(4096 + stride * fh, 0xff);
+  ring.fill(0, 0, 4096);
+  ring.write("SFBR", 0, "latin1");
+  ring.writeUInt32LE(1, 8); ring.writeUInt32LE(stride * fh, 12); ring.writeUInt32LE(fw, 16); ring.writeUInt32LE(fh, 20);
+  ring.writeBigUInt64LE(7n, 32); ring.writeUInt32LE(0, 40);
+  ring.writeBigUInt64LE(7n, 64); ring.writeBigUInt64LE(BigInt(Date.now()) * 1000000n, 72);
+  ring.writeUInt32LE(fw, 80); ring.writeUInt32LE(fh, 84); ring.writeUInt32LE(stride, 88);
+  const path = join(T, "rt/x86sim-a64-logtest-simfb.ring");
+  writeFileSync(path, ring);
+  writeFileSync(join(DEV, "sim.env"), `SIMULATOR_UDID=00000000-0000-0000-0000-00000000AA01\nSIMULATOR_MODEL_IDENTIFIER=iPhone18,1\nSIMFB_RING=/Volumes/SystemRoot${path}\n`);
+}
 const LONG = "a long line " + "lorem ipsum dolor sit amet ".repeat(12) + "END";
 const logLines = (from, n) => Array.from({ length: n }, (_, i) => `2026-12-01 10:00:${String((from + i) % 60).padStart(2, "0")}.000 demo[1]: line ${from + i}`).join("\n") + "\n";
 writeFileSync(LOG, logLines(0, 30) + `2026-12-01 10:01:00.000 demo[1]: ${LONG}\n2026-12-01 10:01:01.000 demo[1]: an error happened\n2026-12-01 10:01:02.000 demo[1]: a warning here\n`);
@@ -209,9 +224,13 @@ await vp(1280, 860);
 
 // ---- the log panel (the fake device's log)
 await cdp("Page.navigate", { url: base + "/?nodesync#/phone/device-a64-logtest" });
-await ev("localStorage.setItem('x86sim.folds', JSON.stringify({logs: true}))");
+await ev("localStorage.setItem('x86sim.folds', JSON.stringify({logs: true})); localStorage.setItem('x86sim_prefs', JSON.stringify({codec: 'jpeg'}))");
 await cdp("Page.reload");
 ok(await waitFor("document.querySelectorAll('#dv-logbox .ll').length >= 33", 15000), "Logs: the device's lines");
+// the off device's leftover frame: drawn as a picture, under "Off"
+ok(await waitFor("(window.__x86simLat?.n || 0) > 0", 5000), "Screen: an off device's leftover frame is drawn");
+ok(await waitFor("(() => { const o = document.querySelector('.screenwrap .overlay'); return !!o && !o.hidden && o.innerText.trim().startsWith('Off') && [...document.querySelectorAll('[role=status]')].some(s => s.innerText.includes('logtest screen: Off')); })()", 5000),
+  "Screen: a device that is off says Off, frame ring or not");
 ok(await ev("(() => { const ls = [...document.querySelectorAll('#dv-logbox .ll')]; return ls.every(l => l.getBoundingClientRect().height <= 19); })()"), "…one line per entry");
 ok(await ev("(() => { const l = [...document.querySelectorAll('#dv-logbox .ll')].find(l => l.innerText.includes('END')); const m = l.querySelector('.lm'); return m.scrollWidth > m.clientWidth + 5; })()"), "…a long entry cut short");
 ok(await ev("[...document.querySelectorAll('#dv-logbox .ll')].every(l => !l.hasAttribute('title') && !l.hasAttribute('data-tip'))"), "…no tooltip over the lines");
