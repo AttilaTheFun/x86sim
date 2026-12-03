@@ -9,10 +9,9 @@
 set -u
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}
 . "$X86SIM_ROOT/cli/lib/config.sh"
-. "$X86SIM_ROOT/cli/lib/pickdevice.sh"
 X=$X86SIM_ROOT; A=$X/tests/apps
 dev=${1:?usage: tests/apps/run.sh <device> [--no-build] [app...]}; shift
-pick_device "$dev" || { echo "run.sh: no device $dev" >&2; exit 2; }
+X86SIM_DEVICE=$("$X86SIM_ROOT/cli/x86sim" device path "$dev") || exit 2
 export X86SIM_DEVICE
 build=1; [ "${1:-}" = --no-build ] && { build=0; shift; }
 apps=${*:-$(cd "$A" && ls -d x86*/ | tr -d /)}

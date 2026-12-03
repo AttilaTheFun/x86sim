@@ -292,6 +292,16 @@ pub fn find(key: &str) -> Option<Instance> {
         .cloned()
 }
 
+/// A device named on a command line (simctl's <device>): its folder or path, name (any case), the name's suffix
+/// (device-a64-<suffix>) or UDID
+pub fn pick(key: &str) -> Option<Instance> {
+    let p = Path::new(key);
+    if !key.is_empty() && p.join("sim.env").is_file() && p.join("data").is_dir() {
+        return std::path::absolute(p).ok().map(|d| load(&d));
+    }
+    find(key).or_else(|| list().into_iter().find(|i| !i.udid.is_empty() && i.udid.eq_ignore_ascii_case(key)))
+}
+
 /// One line per phone for tools: what the hub shows on a card.
 #[derive(Debug, Clone, Serialize)]
 pub struct Summary {

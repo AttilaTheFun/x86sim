@@ -13,7 +13,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 /// The exit status at a limit (`x86sim limits gate` / `check`, boot-a64.sh)
 pub const EXIT_LIMIT: i32 = 3;
@@ -81,18 +81,6 @@ pub fn nproc() -> usize {
     std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)
 }
 
-/// The environment cli/lib/config.sh makes of this one (environment > x86sim.env > limits.env). Read each time: a
-/// long-lived process (the hub) sees a changed limits.env.
-pub fn config_env() -> HashMap<String, String> {
-    let root = repo_root();
-    let out =
-        Command::new("sh").args(["-c", r#". "$1" >/dev/null 2>&1; env -0"#, "sh"]).arg(root.join("cli/lib/config.sh")).env("X86SIM_ROOT", &root).stdin(Stdio::null()).stderr(Stdio::null()).output();
-    match out {
-        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).split('\0').filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect(),
-        _ => std::env::vars().collect(),
-    }
-}
-
 /// The host-wide limits in effect
 #[derive(Debug, Clone)]
 pub struct Limits {
@@ -113,7 +101,7 @@ impl Limits {
 }
 
 pub fn limits() -> Limits {
-    limits_from(&config_env())
+    limits_from(&crate::config::load())
 }
 
 pub fn limits_from(cfg: &HashMap<String, String>) -> Limits {

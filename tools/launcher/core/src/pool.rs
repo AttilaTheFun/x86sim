@@ -12,7 +12,7 @@
 //! - Leases: holder (text), holder pid + its start time (a reused pid is not the holder), expiry. Any pool command
 //!   first reaps leases whose holder process is gone or whose time is up: the phone is reset with the lease's mode and
 //!   then free again. The MCP server takes with its own pid: an agent session that ends frees its phones.
-//! - Reset on release (in a background worker, `x86sim-pool _reset`, so release returns at once; the phone is
+//! - Reset on release (in a background worker, `x86sim pool _reset`, so release returns at once; the phone is
 //!   "resetting" until the worker is done, and a take never gets it before): none | apps (uninstall the apps installed
 //!   during the lease: their data goes with them; then Home) | restart (a fresh boot) | erase (stop, re-clone from the
 //!   template, boot).
@@ -76,7 +76,7 @@ pub struct Member {
     pub lease: Option<Lease>,
     /// the reset worker's pid while resetting
     pub worker: Option<u32>,
-    /// its start time (proc_start): a pid reused by another process (another x86sim-pool even) is not our worker
+    /// its start time (proc_start): a pid reused by another process (another pool worker even) is not our worker
     #[serde(default)]
     pub worker_start: Option<u64>,
     /// last event (reaped: holder gone, reset failed: ...)
@@ -138,15 +138,9 @@ pub fn proc_start(pid: u32) -> Option<u64> {
     f.get(19)?.parse().ok()
 }
 
-/// The member's reset worker still runs (its pid with the start time recorded; a state file from before start times
-/// were recorded: an x86sim-pool at that pid)
+/// The member's reset worker still runs (its pid, with the start time recorded)
 fn worker_running(m: &Member) -> bool {
-    let Some(pid) = m.worker else { return false };
-    match (proc_start(pid), m.worker_start) {
-        (None, _) => false,
-        (Some(s), Some(w)) => s == w,
-        (Some(_), None) => std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|c| c.trim() == "x86sim-pool"),
-    }
+    m.worker.and_then(proc_start).is_some_and(|s| m.worker_start == Some(s))
 }
 
 fn holder_alive(l: &Lease) -> bool {
@@ -342,21 +336,14 @@ pub fn installed_apps(dev: &Path) -> Vec<String> {
     v
 }
 
-/// The sibling x86sim-pool binary (the reset worker), next to whichever launcher binary runs
-fn pool_bin() -> PathBuf {
-    let here = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)).unwrap_or_default();
-    let p = here.join("x86sim-pool");
-    if p.exists() { p } else { repo_root().join("tools/launcher/target/release/x86sim-pool") }
-}
-
 /// Starts the background reset of a member (marks it resetting). Called under the lock.
 fn spawn_reset(st: &mut State, id: &str, mode: &str, why: &str) -> Result<()> {
     let m = st.members.get_mut(id).context("not a member")?;
     let apps = m.lease.as_ref().map(|l| l.apps_at_take.join(",")).unwrap_or_default();
     let watch_apps = m.lease.as_ref().map(|l| l.watch_apps_at_take.join(",")).unwrap_or_default();
     let log = std::fs::File::create(dir().join(format!("{}.{id}.reset.log", st.pool)))?;
-    let mut cmd = Command::new(pool_bin());
-    cmd.args(["_reset", &st.pool, id, mode, &apps, &watch_apps]).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
+    let mut cmd = Command::new(crate::aot::bin("x86sim"));
+    cmd.args(["pool", "_reset", &st.pool, id, mode, &apps, &watch_apps]).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
     use std::os::unix::process::CommandExt;
     // SAFETY: setsid in the child before exec: the worker outlives the caller (an MCP server, a CLI)
     unsafe {
@@ -994,7 +981,7 @@ pub fn renew(pool: &str, phone: &str, ttl_s: u64) -> Result<u64> {
     })
 }
 
-/// The reset worker (`x86sim-pool _reset`): runs detached, then the member is free again (reap sees the worker gone).
+/// The reset worker (`x86sim pool _reset`): runs detached, then the member is free again (reap sees the worker gone).
 /// A member with a paired watch: the watch is reset the same way.
 pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String], watch_apps_at_take: &[String]) -> Result<()> {
     opt_in_ksm();

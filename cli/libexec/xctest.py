@@ -1980,7 +1980,7 @@ class FailureCaptures:
     def __init__(self, runner, d):
         self.r, self.dir = runner, os.path.abspath(d)
         os.makedirs(self.dir, exist_ok=True)
-        self.ax = os.path.join(ROOT, "tools/launcher/target/release/x86sim-ax")
+        self.ax = os.path.join(ROOT, "tools/launcher/target/release/x86sim")
         self.started_keeper = False
         self.jobs, self.taken = [], []
         self.n = 0

@@ -59,17 +59,9 @@ fn read(p: &Path) -> String {
     std::fs::read_to_string(p).map(|s| s.trim().to_string()).unwrap_or_default()
 }
 
-/// A device's folder by name, folder name or path (pickdevice.sh's rules)
+/// A device's folder (real path) by name, folder name, path or UDID
 pub fn device_dir(key: &str) -> Option<PathBuf> {
-    if key.contains('/') {
-        return Some(realpath(Path::new(key))).filter(|p| p.join("runtime").is_file());
-    }
-    let mut names: Vec<String> = std::fs::read_dir(var()).ok()?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-    names.sort();
-    names.into_iter().map(|d| var().join(d)).find(|p| {
-        let d = p.file_name().unwrap_or_default().to_string_lossy();
-        d.starts_with("device-a64") && p.join("runtime").is_file() && (key == d || Some(key) == d.strip_prefix("device-a64-") || key.eq_ignore_ascii_case(&read(&p.join("name"))))
-    })
+    crate::instance::pick(key).map(|i| realpath(&i.dir))
 }
 
 /// `du -sm --apparent-size` in MB

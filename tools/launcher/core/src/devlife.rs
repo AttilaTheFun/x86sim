@@ -116,24 +116,9 @@ impl Lifecycle {
     }
 }
 
-/// The configured device, as cli/lib/config.sh chooses it: $X86SIM_DEVICE (cli/x86sim sets it to the device named),
-/// else the config files', else <root>/var/device-a64
+/// The configured device: $X86SIM_DEVICE (x86sim sets it to the device named), else config.sh's
 pub fn configured_device() -> PathBuf {
-    if let Some(d) = std::env::var_os("X86SIM_DEVICE").filter(|d| !d.is_empty()) {
-        return PathBuf::from(d);
-    }
-    let root = crate::aot::repo_root();
-    let out = std::process::Command::new("sh")
-        .args(["-c", r#". "$1" >/dev/null 2>&1; printf %s "$X86SIM_DEVICE""#, "sh"])
-        .arg(root.join("cli/lib/config.sh"))
-        .env("X86SIM_ROOT", &root)
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output();
-    match out {
-        Ok(o) if o.status.success() && !o.stdout.is_empty() => PathBuf::from(String::from_utf8_lossy(&o.stdout).into_owned()),
-        _ => root.join("var/device-a64"),
-    }
+    crate::config::get("X86SIM_DEVICE").map_or_else(|| crate::aot::repo_root().join("var/device-a64"), PathBuf::from)
 }
 
 /// A copied device's folder name from its name (device-a64-<slug>; create, clone, saved): lower case letters and digits, "-"
@@ -196,7 +181,7 @@ pub fn data_procs(dev: &Path) -> usize {
         .flatten()
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit()))
-        .filter(|e| !matches!(std::fs::read_to_string(e.path().join("comm")).unwrap_or_default().trim(), "bash" | "sh" | "dash" | "zsh" | "fish" | "python3" | "python" | "grep" | "find" | "cp" | "rm" | "x86sim-pool" | "x86sim-mcp" | "x86sim-ctl" | "timeout" | "sleep" | "tail"))
+        .filter(|e| !matches!(std::fs::read_to_string(e.path().join("comm")).unwrap_or_default().trim(), "bash" | "sh" | "dash" | "zsh" | "fish" | "python3" | "python" | "grep" | "find" | "cp" | "rm" | "x86sim" | "x86sim-mcp" | "x86sim-ctl" | "timeout" | "sleep" | "tail"))
         .filter(|e| std::fs::read(e.path().join("cmdline")).is_ok_and(|c| c.windows(key.len()).any(|w| w == key.as_bytes())))
         .count()
 }

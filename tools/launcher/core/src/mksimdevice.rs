@@ -65,20 +65,12 @@ impl Env {
     }
 
     /// X86SIM_RUNTIME and X86SIM_STATE as cli/lib/config.sh settles them (environment > x86sim.env > default)
-    fn config(&self, root: &Path) -> Result<(PathBuf, PathBuf)> {
+    fn config(&self) -> Result<(PathBuf, PathBuf)> {
         if let (Some(r), Some(s)) = (self.get("X86SIM_RUNTIME"), self.get("X86SIM_STATE")) {
             return Ok((r.into(), s.into()));
         }
-        let out = std::process::Command::new("sh")
-            .args(["-c", r#". "$1" >/dev/null 2>&1; printf '%s\0%s' "$X86SIM_RUNTIME" "$X86SIM_STATE""#, "sh"])
-            .arg(root.join("cli/lib/config.sh"))
-            .env_clear()
-            .envs(self.0.iter().map(|(k, v)| (k, v)))
-            .env("X86SIM_ROOT", root)
-            .output()
-            .context("cli/lib/config.sh")?;
-        let s = String::from_utf8_lossy(&out.stdout);
-        let (r, st) = s.split_once('\0').context("cli/lib/config.sh gave no X86SIM_RUNTIME")?;
+        let cfg = crate::config::load_with(Some(&self.0.iter().cloned().collect()));
+        let (r, st) = cfg.get("X86SIM_RUNTIME").zip(cfg.get("X86SIM_STATE")).context("cli/lib/config.sh gave no X86SIM_RUNTIME")?;
         Ok((r.into(), st.into()))
     }
 }
@@ -658,7 +650,7 @@ pub fn make(dev: &Path, jobs: &[String], env: &Env) -> Result<String> {
     let root = crate::aot::repo_root();
     // resolved, as boot-a64.sh resolves A64_DEVICE: the UDID comes from this path
     let dev = realpath(dev);
-    let (runtime, state) = env.config(&root)?;
+    let (runtime, state) = env.config()?;
     runtime_root_shape(&runtime);
     let platform = Platform::of_runtime(&runtime);
     let udid = udid(&dev);

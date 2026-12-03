@@ -245,7 +245,7 @@ impl Aot {
 
     pub fn start_build(&mut self, full: bool) {
         self.save_cfg();
-        let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("x86sim-aot"))).filter(|p| p.is_file()).unwrap_or_else(|| aot::repo_root().join("tools/launcher/target/release/x86sim-aot"));
+        let exe = aot::bin("x86sim-aot");
         // background work: niced, so devices and the desktop stay responsive while it runs
         let mut cmd = Command::new("nice");
         cmd.args(["-n", "10"]).arg(exe).arg("--jc").arg(&self.jc);

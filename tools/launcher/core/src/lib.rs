@@ -47,6 +47,8 @@ pub mod host;
 pub mod hostcheck;
 /// Screen compare: a device's screen or a PNG against a baseline, with tolerance, threshold and masks
 pub mod compare;
+/// the configuration cli/lib/config.sh settles
+pub mod config;
 pub mod hot;
 pub mod instance;
 pub mod jitconf;

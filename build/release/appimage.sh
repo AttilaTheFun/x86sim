@@ -44,7 +44,7 @@ mkdir -p "$P" "$S/bin"
 echo "== payload (version $VERSION)"
 # our files, as committed (no gitignored Apple data can come along)
 git -C "$X" ls-files -z -- cli host linux tools/debug tools/devicetypes tools/devicemodels tests docs/RELEASE.md README.md LICENSE* \
-	| (cd "$X" && xargs -0 cp --parents -t "$P" 2>/dev/null) || true
+	| (cd "$X" && xargs -0 cp -P --parents -t "$P" 2>/dev/null) || true
 rm -rf "$P/linux/mtlvk/src" "$P/tests/metal/shaders"
 # omarchy-apple-dev (submodule, our fork): the scripts and tools `x86sim dev` runs, not its receipts, docs, tests or
 # demos. The toolchain itself (Swift, xtool, the SDK from the user's Xcode.xip) installs at runtime into user dirs.
@@ -58,7 +58,7 @@ echo "  omarchy-apple-dev $(git -C "$O" describe --tags --always), $(du -sh "$P/
 # build outputs at the paths the scripts and the launcher expect (repo-relative)
 mkdir -p "$P/linux/mtlvk/target/release" "$P/tools/launcher/target/release"
 cp "$OUT/cargo-mtlvk/release/mtlvk" "$P/linux/mtlvk/target/release/"
-for b in x86sim-aot x86sim-mcp x86sim-dev x86sim-ax x86sim-serve x86sim-pool x86sim-devapp x86sim-account x86sim-ctl; do cp "$OUT/cargo-launcher/release/$b" "$P/tools/launcher/target/release/"; done
+for b in x86sim x86sim-aot x86sim-mcp x86sim-serve x86sim-ctl; do cp "$OUT/cargo-launcher/release/$b" "$P/tools/launcher/target/release/"; done
 strip --strip-debug "$P/linux/mtlvk/target/release/mtlvk" "$P/tools/launcher/target/release/"*
 # lavapipe for a device's GPU setting "cpu", beside mtlvk (gpus.rs finds it at <mtlvk's dir>/../lavapipe): there on every
 # computer, with or without a GPU or a Vulkan driver

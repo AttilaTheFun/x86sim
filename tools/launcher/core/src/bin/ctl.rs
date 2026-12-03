@@ -1,14 +1,16 @@
-//! x86sim-ctl <tool> ARGS: the device-driving commands that cli/x86sim, boot-a64.sh, the tests and scripts run
+//! x86sim-ctl <tool> ARGS: the device-driving commands that boot-a64.sh, the tests and scripts run (x86sim runs them
+//! in-process)
 mod ctl_parts;
 use ctl_parts::*;
 use std::io::Write;
 
-const TOOLS: &str = "debug, simctl, simdevice, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv, jetsam, simaudio, mdnsresponder, fmrelay, prefetch, placeapp, mkplacement, mksimdevice, device, applesim, runtime";
+const TOOLS: &str = "bootwatch, debug, simctl, simdevice, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv, jetsam, simaudio, mdnsresponder, fmrelay, prefetch, placeapp, mkplacement, mksimdevice, device, applesim, runtime";
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
     let tool = if a.is_empty() { String::new() } else { a.remove(0) };
     let r = match tool.as_str() {
+        "bootwatch" => x86sim_core::bootwatch::cli(&a),
         "debug" => debug::main(a),
         "simctl" => simctl::main(a),
         "simdevice" => simdevice::main(a),
@@ -39,15 +41,7 @@ fn main() {
         }
         t => Err(x86sim_core::exit::fail(2, format!("usage: x86sim-ctl <tool> [args...] (unknown tool {t:?}; tools: {TOOLS})"))),
     };
-    let code = r.unwrap_or_else(|e| {
-        let c = x86sim_core::exit::code(&e);
-        if c == 0 {
-            println!("{e}");
-        } else {
-            eprintln!("{e:#}");
-        }
-        c
-    });
+    let code = x86sim_core::exit::report(r);
     let _ = std::io::stdout().flush();
     std::process::exit(code);
 }

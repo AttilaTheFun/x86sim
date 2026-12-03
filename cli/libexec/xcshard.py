@@ -282,7 +282,7 @@ class NamedDevices:
     def wait_home(self, dev, since, secs=300):
         """SpringBoard answers an accessibility snapshot within secs of the start (the boot's .home-reached marker is
         written once per device, at its first boot only), then a few seconds more for the services it starts"""
-        ax = os.path.join(self.root, "tools/launcher/target/release/x86sim-ax")
+        ax = os.path.join(self.root, "tools/launcher/target/release/x86sim")
         end = since + secs
         while time.time() < end:
             try:
@@ -307,7 +307,7 @@ class PoolDevices(NamedDevices):
     def __init__(self, pool, root, say=print, wait=600):
         super().__init__([], root, say)
         self.pool, self.wait = pool, wait
-        self.bin = os.path.join(root, "tools/launcher/target/release/x86sim-pool")
+        self.bin = os.path.join(root, "tools/launcher/target/release/x86sim")
         self.held = []
 
     def take(self):
@@ -613,7 +613,7 @@ def main(argv):
                 with open(ta["json"], "w") as f:
                     json.dump(v, f, indent=1)
         if ta.get("capture_dir") and os.path.isdir(ta["capture_dir"]):
-            subprocess.run([os.path.join(root, "tools/launcher/target/release/x86sim-ax"), "capture", "index",
+            subprocess.run([os.path.join(root, "tools/launcher/target/release/x86sim"), "capture", "index",
                             ta["capture_dir"]], capture_output=True, timeout=30)
         if merged and quiet != "json":
             xctest.report(merged, quiet)

@@ -146,7 +146,7 @@ pub struct Config {
 impl Config {
     /// From the boot's environment and config.sh (X86SIM_DPREFIX, X86SIM_SCRATCH)
     pub fn from_env() -> anyhow::Result<Config> {
-        let cfg = crate::limits::config_env();
+        let cfg = crate::config::load();
         let prefix = cfg.get("X86SIM_DPREFIX").cloned().ok_or_else(|| anyhow::anyhow!("X86SIM_DPREFIX is not set"))?;
         let mut knobs = HashMap::new();
         for (k, d) in KNOBS {

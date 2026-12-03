@@ -79,7 +79,7 @@ pub fn rand_hex(n: usize) -> String {
 
 /// The x86sim-ctl binary: next to the running one, else the checkout's
 pub fn ctl_bin() -> PathBuf {
-    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("x86sim-ctl"))).filter(|p| p.is_file()).unwrap_or_else(|| crate::aot::repo_root().join("tools/launcher/target/release/x86sim-ctl"))
+    crate::aot::bin("x86sim-ctl")
 }
 
 /// One request to the device's host/openurl and its answer (a JSON object, ok or not)

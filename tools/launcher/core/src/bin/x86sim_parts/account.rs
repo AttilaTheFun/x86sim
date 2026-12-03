@@ -1,4 +1,4 @@
-//! x86sim-account (`x86sim account ...`): the Apple Account sign-in for Xcode downloads and signing. No MCP tool:
+//! x86sim account: the Apple Account sign-in for Xcode downloads and signing. No MCP tool:
 //! agents never get the user's credentials. The logic is x86sim_core::account, shared with the launcher's Settings.
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::PathBuf;
@@ -146,8 +146,7 @@ fn print_status(s: &account::Status) {
     println!("  renewal:      {}", s.renew);
 }
 
-fn main() -> ExitCode {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+pub fn main(mut args: Vec<String>) -> ExitCode {
     if args.is_empty() || matches!(args[0].as_str(), "help" | "-h" | "--help") {
         println!("{USAGE}");
         return if args.is_empty() { ExitCode::from(2) } else { ExitCode::SUCCESS };

@@ -440,13 +440,7 @@ pub fn tail_bytes(p: &Path, max: u64) -> String {
     String::from_utf8_lossy(&b).into_owned()
 }
 
-/// The x86sim-dev binary next to this one (the GUI, MCP server and CLI are built together)
-pub fn dev_exe() -> PathBuf {
-    let side = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("x86sim-dev")));
-    side.filter(|p| p.exists()).unwrap_or_else(|| repo_root().join("tools/launcher/target/release/x86sim-dev"))
-}
-
-/// Starts `x86sim-dev setup <kind> <args>` in the background (its own session: it outlives the GUI). One job at a time.
+/// Starts `x86sim dev setup <kind> <args>` in the background (its own session: it outlives the GUI). One job at a time.
 pub fn start_job(kind: &str, args: &[String]) -> Result<Job> {
     if let Some(j) = job().filter(|j| j.running) {
         bail!("a setup job is already running ({}, pid {}): wait for it or cancel it", j.kind, j.pid);
@@ -465,8 +459,8 @@ pub fn start_job(kind: &str, args: &[String]) -> Result<Job> {
         .arg("sh")
         .arg(d.join("job.log"))
         .arg(d.join("job.rc"))
-        .arg(dev_exe())
-        .arg("setup")
+        .arg(crate::aot::bin("x86sim"))
+        .args(["dev", "setup"])
         .arg(kind)
         .args(args)
         .stdin(Stdio::null())
@@ -495,7 +489,7 @@ pub fn cancel_job() -> Result<()> {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// setup steps (run by `x86sim dev setup`, in the foreground: the job above runs them through x86sim-dev)
+// setup steps (run by `x86sim dev setup`, in the foreground: the job above runs them through x86sim dev)
 
 /// Runs a command with its output passed to `say` line by line (stdout and stderr together). Returns the exit code.
 pub fn stream(mut cmd: Command, say: &mut dyn FnMut(&str)) -> Result<i32> {
@@ -1107,9 +1101,8 @@ pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
         "device" if matches!(kind.as_str(), "expo" | "reactnative") => {
             // a Release device build (its JavaScript bundled by the build), then xtool signs it with the Apple ID
             // and installs it, as flutter/build.sh --install does
-            let me = std::env::current_exe().unwrap_or_else(|_| dev_exe());
-            let mut c = command(me);
-            c.arg("rn-device");
+            let mut c = command(crate::aot::bin("x86sim"));
+            c.args(["dev", "rn-device"]);
             c
         }
         "device" => {

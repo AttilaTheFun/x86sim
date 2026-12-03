@@ -3,7 +3,7 @@
 x86Sim runs and tests apps. The other half of iOS development without a Mac, building, signing, installing on a
 real iPhone and publishing, is [omarchy-apple-dev](https://github.com/joshuaswarren/omarchy-apple-dev). x86Sim
 carries our fork of it ([x86sim/omarchy-apple-dev](https://github.com/x86sim/omarchy-apple-dev)) in
-`external/omarchy-apple-dev`, and wraps it as `x86sim dev` (`x86sim-dev`, `tools/launcher/core/src/dev.rs`), the
+`external/omarchy-apple-dev`, and wraps it as `x86sim dev` (`tools/launcher/core/src/dev.rs`), the
 launcher's **Develop** page and the MCP server's `dev_*` tools. Everything builds on Linux; no step runs on a Mac.
 
 ```sh
@@ -88,8 +88,8 @@ Notes per toolchain:
 
 ## Apple Account
 
-One sign-in serves Xcode downloads and the dev toolchain's signing: `x86sim account` (`x86sim-account`,
-`tools/launcher/core/src/account.rs`) and the launcher's Settings > Apple Account.
+One sign-in serves Xcode downloads and the dev toolchain's signing: `x86sim account`
+(`tools/launcher/core/src/account.rs`) and the launcher's Settings > Apple Account.
 
 ```sh
 x86sim account login me@example.com          # password (no echo, never stored) and a two-factor code

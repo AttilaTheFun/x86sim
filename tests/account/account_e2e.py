@@ -18,7 +18,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-BIN = os.path.join(ROOT, "tools/launcher/target/release/x86sim-account")
+BIN = os.path.join(ROOT, "tools/launcher/target/release/x86sim")
 fails = []
 
 
@@ -29,7 +29,7 @@ def check(name, ok, detail=""):
 
 
 def run(args, env=None, stdin=None):
-    p = subprocess.run([BIN] + args, capture_output=True, text=True, env=env, input=stdin, timeout=180)
+    p = subprocess.run([BIN, "account"] + args, capture_output=True, text=True, env=env, input=stdin, timeout=180)
     return p.returncode, p.stdout + p.stderr
 
 
