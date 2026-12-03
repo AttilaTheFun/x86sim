@@ -15,7 +15,7 @@
             "null"
           ]
         },
-        "eta_s": {
+        "eta_ms": {
           "default": null,
           "format": "uint64",
           "minimum": 0,
@@ -62,7 +62,7 @@
         "done_bytes",
         "total_bytes",
         "speed",
-        "eta_s"
+        "eta_ms"
       ],
       "type": "object"
     },

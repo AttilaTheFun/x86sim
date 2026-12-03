@@ -34,6 +34,7 @@ def check(ok, what):
     print(("ok   " if ok else "FAIL ") + what)
     if not ok: fail.append(what)
 code, phones = call("GET", "/api/phones", main)
+phones = phones.get("phones", [])
 check(code == 200, "owner lists phones (%d)" % len(phones))
 ph = phones[0] if phones else None
 # a link made by NAME, control, expiring
@@ -43,7 +44,7 @@ tok = l["token"]
 if ph:
     check(l["phone"] == ph["id"], "a link made with the name %r is stored as the id %r" % (ph["name"], l["phone"]))
     code, seen = call("GET", "/api/phones", tok)
-    check(code == 200 and [p["id"] for p in seen] == [ph["id"]], "the link sees its phone only")
+    check(code == 200 and [p["id"] for p in seen["phones"]] == [ph["id"]], "the link sees its phone only")
 for m, p, b in [("GET", "/api/urls", None), ("GET", "/api/urls?role=view", None), ("GET", "/api/status", None), ("GET", "/api/links", None),
                 ("POST", "/api/tunnel", {"kind": "funnel"}), ("POST", "/api/links", {"role": "control"}), ("POST", "/api/links/revoke", {"id": ""}),
                 ("POST", "/api/links/revoke", {"id": "all"})]:

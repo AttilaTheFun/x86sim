@@ -57,8 +57,8 @@ const ask = (cmd) => new Promise((r) => { pending.push(r); probe.stdin.write(cmd
 const root = "0";  // xprobe: the root window
 
 // the input: the hub's socket for the device (a small JPEG stream we ignore)
-const me = await (await fetch(hub + "/api/phones", { headers: { "X-X86sim": "1" } })).json();
-const phone = me.find((p) => p.id === device || p.name === device || p.id === "device-a64-" + device);
+const { phones } = await (await fetch(hub + "/api/phones", { headers: { "X-X86sim": "1" } })).json();
+const phone = phones.find((p) => p.id === device || p.name === device || p.id === "device-a64-" + device);
 if (!phone || phone.state !== "running") { console.error(`measure: ${device} is not a running device`); process.exit(2); }
 const ws = new WebSocket(hub.replace("http", "ws") + `/ws/${encodeURIComponent(phone.id)}?codec=jpeg&w=160&q=0&fps=5`, { headers: { Origin: hub } });
 await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });

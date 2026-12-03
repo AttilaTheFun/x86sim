@@ -80,7 +80,7 @@ pub struct Fetch {
     pub done_bytes: Option<u64>,
     pub total_bytes: Option<u64>,
     pub speed: Option<u64>,
-    pub eta_s: Option<u64>,
+    pub eta_ms: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]

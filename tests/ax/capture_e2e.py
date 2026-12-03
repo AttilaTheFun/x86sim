@@ -47,7 +47,7 @@ def main():
         for d in ("down", "up", "down"):
             m.call("scroll", direction=d)
         _, st, _, _ = m.call("sim_capture", action="ring_status")
-        check("keeper: frames kept", (st or {}).get("frames", 0) >= 3, json.dumps(st)[:200])
+        check("keeper: frames kept", ((st or {}).get("keeper") or {}).get("frames", 0) >= 3, json.dumps(st)[:200])
 
         d1 = os.path.join(a.out, "bundle")
         shutil.rmtree(d1, ignore_errors=True)
@@ -75,7 +75,7 @@ def main():
         d2 = os.path.join(a.out, "bundle-noring")
         shutil.rmtree(d2, ignore_errors=True)
         _, st, err, _ = m.call("sim_capture", out=d2)
-        errs = (st or {}).get("errors") or {}
+        errs = ((st or {}).get("capture") or {}).get("errors") or {}
         check("no ring: screen and snapshot, video named missing",
               not err and os.path.exists(os.path.join(d2, "screen.png")) and os.path.exists(os.path.join(d2, "ax.txt"))
               and "video" in errs and "frame keeper" in errs["video"], json.dumps(errs)[:300])

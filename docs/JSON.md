@@ -2557,7 +2557,7 @@ GET /api/phones: the devices this link may see
 |---|---|---|---|
 | `build` | string | always |  |
 | `done_bytes` | integer or null | always |  |
-| `eta_s` | integer or null | always |  |
+| `eta_ms` | integer or null | always |  |
 | `pct` | number or null | always |  |
 | `phase` | string | always |  |
 | `speed` | integer or null | always |  |
