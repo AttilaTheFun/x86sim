@@ -465,7 +465,6 @@ case $c in
 		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
 		[ -x "$b" ] || { echo "x86sim: $b is not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
 		exec "$b" profile "$@" ;;
-	install|uninstall) exec "$L/appinstall.sh" "$c" "$@" ;;
 	check|host-check)
 		# can a phone run here, what is missing (core hostcheck.rs; MCP host_check)
 		b=$X/tools/launcher/target/release/x86sim-aot
@@ -494,7 +493,7 @@ case $c in
 		if [ $# -ge 2 ] && case $1 in -*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
 		ctl debug "$@" ;;
-	launch|terminate|get_app_container|listapps|push|location|privacy|addmedia|log|io|pidof|spawn)
+	install|uninstall|launch|terminate|get_app_container|listapps|push|location|privacy|addmedia|log|io|pidof|spawn)
 		# simctl-style leading <device> (x86sim launch apps com.foo): a phone's name/folder/dir
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || [ "$c" = listapps ]; } && pick_device "$1"; then shift; use_device; fi
@@ -541,9 +540,9 @@ case $c in
 		. "$X/cli/lib/pickdevice.sh"
 		[ $# -ge 1 ] && pick_device "$1" || { echo "Invalid device: ${1:-}" >&2; exit 148; }
 		shift; use_device
-		case $c in getenv|upgrade) exec python3 "$L/simdevice.py" "$c" "$@" ;; esac
+		case $c in getenv|upgrade) ctl simdevice "$c" "$@" ;; esac
 		ctl simctl "$c" "$@" ;;
-	logverbose|monitor|diagnose|darwinup) exec python3 "$L/simdevice.py" "$c" "$@" ;;
+	logverbose|monitor|diagnose|darwinup) ctl simdevice "$c" "$@" ;;
 	pair|unpair|pair_activate|pair_set) ctl pairs "$c" "$@" ;;
 	list) [ "${1:-}" = pairs ] || { echo "x86sim list: only \"list pairs\" (devices: x86sim device list)" >&2; exit 2; }
 		shift; ctl pairs list "$@" ;;

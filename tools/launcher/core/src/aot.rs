@@ -8,7 +8,7 @@
 //! the fast-load path (mapped `.map` / `.idx`, lazy registration) is unchanged.
 //!
 //! Layout under the jitcache dir J:
-//!   J/placement.txt               non-cache Mach-O slots (cli/libexec/arm64/mkplacement.py)
+//!   J/placement.txt               non-cache Mach-O slots (crate::placement)
 //!   J/aot/config.json             runtime, training dirs, scope, budget
 //!   J/aot/manifest.json           built chunks (key, slot, sizes) and the assembled image
 //!   J/aot/chunks/<id>.<key>.aotc  chunk files (A64CK01)
@@ -415,7 +415,7 @@ fn stub_sources(p: &Paths, uuid: &str) -> Vec<discover::Source> {
     let image = key::image_name(uuid, key::build_id(&p.placement()));
     let mut hash = std::fs::read_to_string(p.jc.join(image.replace(".aot", ".stubs"))).unwrap_or_default();
     // 2026-11-13: a new placement (an app install) is a new key, whose .stubs file the first process started under it
-    // writes. An update before that (appinstall's) planned no stub chunks, so the image left out the libsystem stub
+    // writes. An update before that (an app install's) planned no stub chunks, so the image left out the libsystem stub
     // dylibs every process calls (1169 of 1172 chunks on visionOS): every process then translated and linked them
     // itself, ~50 MB more each (idle 1.2 -> 2.9-3.1 GB). The stubs' code hash does not depend on the placement
     // (every key of a runtime records the same one), so the newest .stubs of this cache stands in; the file itself is

@@ -54,9 +54,13 @@ pub mod liveness;
 pub mod documents;
 pub mod key;
 pub mod keymap;
+/// simctl diagnose's archive
+pub mod diagnose;
 pub mod logs;
 /// Watch / iPhone pairs (simctl pair): together boots, pending changes, a new watch for a phone
 pub mod pairs;
+/// The AOT placement table of a device's apps (placeapp, mkplacement)
+pub mod placement;
 pub mod pool;
 pub mod procs;
 /// Permission prompts answered from the screen's text (x86sim dismiss)
@@ -89,4 +93,6 @@ pub mod sim;
 pub mod simctl;
 /// the Swift toolchain's lldb set up for x86sim debug
 pub mod swiftlldb;
+/// simctl getenv / logverbose / upgrade / monitor / darwinup for a device (x86sim-ctl simdevice)
+pub mod simdevice;
 pub mod update;

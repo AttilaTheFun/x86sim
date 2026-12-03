@@ -2555,7 +2555,7 @@ class Runner:
         bid = bundle_id(app)
         self.say("Installing %s (%s)" % (os.path.basename(app), bid))
         t0 = time.time()
-        r = subprocess.run([os.path.join(HERE, "appinstall.sh"), "install", app], capture_output=True, text=True,
+        r = subprocess.run([self.simctl.ctl, "simctl", "install", app], capture_output=True, text=True,
                            env=dict(os.environ, X86SIM_DEVICE=self.dev))
         if r.returncode:
             raise RuntimeError("install %s failed: %s" % (app, (r.stderr or r.stdout).strip()[-500:]))

@@ -10,10 +10,12 @@ pub mod jetsam;
 pub mod limits;
 pub mod mdnsresponder;
 pub mod pairs;
+pub mod placement;
 pub mod prefetch;
 pub mod saved;
 pub mod simaudio;
 pub mod simctl;
+pub mod simdevice;
 pub mod simenv;
 pub mod simtouch;
 

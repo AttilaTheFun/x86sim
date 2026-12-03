@@ -101,7 +101,7 @@ Inside libarm64jit (`linux/arm64jit`):
   translated code, so such a process never shares an image or `.bin` files made without them.
 
 Non-cache Mach-Os (runtime binaries, apps) get fixed addresses from a placement table
-(`cli/libexec/arm64/placement-<build>.txt`, `mkplacement.py`), copied into the cache dir; the AOT image must be built
+(`cli/libexec/arm64/placement-<build>.txt`, `x86sim-ctl mkplacement`), copied into the cache dir; the AOT image must be built
 with the same table.
 
 **Tiers.** Code that is not in the AOT image is first run by a small A64 interpreter in dynarmic: a block is
@@ -454,7 +454,7 @@ Account) downloads Xcode.xip for the SDK, the device types and the Duo's model; 
 
 `host/openurl` (job `com.x86sim.openurl`) opens URLs and apps through FrontBoard (`x86sim openurl|app|launch`), reading
 requests from `<device>/data/tmp/x86sim-openurl`. It also installs and removes apps (`x86sim install|uninstall`,
-`cli/libexec/appinstall.sh`), the way CoreSimulatorBridge does on a Mac: `+[IXAppInstallCoordinator
+`tools/launcher/core/src/apps.rs`), the way CoreSimulatorBridge does on a Mac: `+[IXAppInstallCoordinator
 installApplication:consumeSource:options:completion:]` -> installcoordinationd -> installd (copies the bundle into
 `data/Containers/Bundle/Application/<uuid>`) -> containermanagerd (data container) -> lsd (registration) ->
 SpringBoard (icon). The device type's capabilities (`cli/lib/devicetype-<model>.json`) are written as
@@ -500,6 +500,6 @@ commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`
 | network state | hostnet.py | plist -> netconfig -> host-configd | configd_sim (SimulatorSupport) |
 | audio | libsimaudio | `simaudio.sock` | x86sim-ctl simaudio (PipeWire; its tap: x86sim serve) |
 | host files | FileProvider | XPC `com.apple.FileProvider.sim2host` | fpsim2host |
-| install app | x86sim install (appinstall.sh copies the .app into `data/tmp/x86sim-install`) | `<device>/data/tmp/x86sim-openurl` | openurl job -> InstallCoordination -> installd |
+| install app | x86sim install (core apps.rs copies the .app into `data/tmp/x86sim-install`) | `<device>/data/tmp/x86sim-openurl` | openurl job -> InstallCoordination -> installd |
 | open URL/app | x86sim openurl/app | `<device>/data/tmp/x86sim-openurl` | openurl job -> FrontBoard |
 | simctl commands | x86sim launch/push/... (x86sim-ctl simctl) | `req <id> <json>` in `<device>/data/tmp/x86sim-openurl`, `result` lines in its log | openurl job -> FrontBoard, UserNotifications, Photos, CoreLocation, LaunchServices |

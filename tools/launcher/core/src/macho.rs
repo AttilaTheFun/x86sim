@@ -36,6 +36,7 @@ pub struct Segment {
     pub vmsize: u64,
     pub fileoff: u64,
     pub filesize: u64,
+    pub initprot: u32,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -103,6 +104,7 @@ impl Header {
                         vmsize: u64le(b, off + 32),
                         fileoff: u64le(b, off + 40),
                         filesize: u64le(b, off + 48),
+                        initprot: u32le(b, off + 60),
                     });
                     let nsects = u32le(b, off + 64) as usize;
                     for i in 0..nsects {
@@ -135,6 +137,12 @@ impl Header {
             off += cs;
         }
         Some(h)
+    }
+
+    /// The span dyld reserves for the image: its segments but those that map nothing (__PAGEZERO)
+    pub fn vm_span(&self) -> Option<u64> {
+        let mapped = || self.segments.iter().filter(|s| s.initprot != 0 || s.filesize != 0);
+        Some(mapped().map(|s| s.vmaddr.saturating_add(s.vmsize)).max()? - mapped().map(|s| s.vmaddr).min()?)
     }
 
     /// The image's base (lowest mapped segment, i.e. __TEXT's vmaddr).

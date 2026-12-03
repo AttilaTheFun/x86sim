@@ -49,7 +49,7 @@ fn ppid_of(pid: i64) -> Option<i64> {
     s.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()
 }
 
-/// Pids of anything booting, running or stopping the device (devctl boot_processes): a process whose environment
+/// Pids of anything booting, running or stopping the device: a process whose environment
 /// names it in A64_DEVICE (relative: against its cwd), a boot-a64.sh with no A64_DEVICE for the default device, or
 /// -1 for its launchd_sim. This process and its ancestors never count.
 pub fn boot_processes(dev: &Path, root: &Path) -> Vec<i64> {

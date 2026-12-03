@@ -34,7 +34,7 @@ static void openViaLS(NSURL* url, NSString* u) {
 }
 
 // x86Sim: simctl's other app commands, as CoreSimulatorBridge does them inside a Mac's device. A request is one line
-// "req <id> <json>" with "cmd"; the answer is one log line "result <id> <json>" (cli/libexec/appinstall.sh waits for it).
+// "req <id> <json>" with "cmd"; the answer is one log line "result <id> <json>" (core openurl.rs waits for it).
 //   launch     {bundle, args, env, stdout, stderr, waitForDebugger, terminate}: FBSOpenApplicationService with the
 //              Bridge's debug options (__DebugOptions: __Arguments, __Environment, __StandardOutPath/__StandardErrorPath
 //              for --console, __WaitForDebugger); terminate = terminate_running_process first. Answer: pid.

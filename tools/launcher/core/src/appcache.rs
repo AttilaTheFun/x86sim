@@ -1,7 +1,7 @@
 //! AOT cache 1: the AOT cache manages itself. Nothing here needs a user command; it runs from the normal flows:
 //!
 //! - app install / uninstall (`x86sim install|uninstall` -> `x86sim-aot app install|prune`): a transaction under the
-//!   cache dir's lock. placeapp.py edits a *staged* copy of the placement table (stale app rows pruned, the new app
+//!   cache dir's lock. crate::placement edits a *staged* copy of the placement table (stale app rows pruned, the new app
 //!   in the first free gap, least recently used apps evicted when the window is full; system rows never move), the
 //!   app's chunks are built against it, the image for the staged table is assembled, and only then is the table
 //!   committed (a rename). Until that moment every phone keeps the last good table and the image named for it; if
@@ -26,6 +26,7 @@
 use crate::aot::{self, BuildOpts, Config, Lock, Paths, Progress};
 use crate::discover;
 use crate::key;
+use crate::placement::Job;
 use anyhow::{bail, Context, Result};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -86,17 +87,15 @@ pub fn app_install(p: &Paths, cfg: &Config, apps: &[PathBuf], workers: usize) ->
         })
         .filter(|s| !s.is_empty())
         .collect();
-    let args: Vec<String> = apps.iter().map(|a| a.to_string_lossy().into_owned()).collect();
-    transact(p, cfg, &[], &args, only, workers)
+    transact(p, cfg, Job::Install(apps), only, workers)
 }
 
 /// Uninstall: drop the rows of apps that exist on no phone (`data`: the uninstalling phone's data dir).
 pub fn app_prune(p: &Paths, cfg: &Config, data: Option<&Path>, workers: usize) -> Result<String> {
-    let args: Vec<String> = data.map(|d| d.to_string_lossy().into_owned()).into_iter().collect();
-    transact(p, cfg, &["--prune"], &args, vec![], workers)
+    transact(p, cfg, Job::Prune(data), vec![], workers)
 }
 
-fn transact(p: &Paths, cfg: &Config, flags: &[&str], args: &[String], only: Vec<String>, workers: usize) -> Result<String> {
+fn transact(p: &Paths, cfg: &Config, job: Job, only: Vec<String>, workers: usize) -> Result<String> {
     let _lock = Lock::acquire(&aot::jc_lock_path(p), "the AOT cache")?;
     ensure_table(p)?;
     let stage = p.aot.join("stage");
@@ -106,26 +105,17 @@ fn transact(p: &Paths, cfg: &Config, flags: &[&str], args: &[String], only: Vec<
     if p.placement().exists() {
         std::fs::copy(p.placement(), &staged)?;
     }
-    let st = std::process::Command::new("python3")
-        .arg("-I")
-        .arg(aot::repo_root().join("cli/libexec/arm64/placeapp.py"))
-        .args(flags)
-        .arg("--jc")
-        .arg(&p.jc)
-        .arg(&stage)
-        .args(args)
-        .stdout(std::process::Stdio::from(std::io::stderr())) // into the install log (stdout's last line is the result)
-        .status()
-        .context("running placeapp.py")?;
+    // its lines go to the install log (stdout's last line is the result)
+    let placed = crate::placement::place_apps(&stage, &p.jc, job, &mut |l| eprintln!("{l}"));
     let same = std::fs::read(&staged).ok() == std::fs::read(p.placement()).ok();
-    if st.code() == Some(3) || (st.success() && same) {
+    if matches!(placed, Ok(false)) || (placed.is_ok() && same) {
         let _ = std::fs::remove_dir_all(&stage);
         let _ = collect(p, cfg, false);
         return Ok("placement unchanged".into());
     }
-    if !st.success() {
+    if let Err(e) = placed {
         let _ = std::fs::remove_dir_all(&stage);
-        bail!("placeapp.py failed ({st}); placement and image unchanged");
+        bail!("placing the apps failed ({e}); placement and image unchanged");
     }
     let sp = Paths::staged(&p.jc, &stage);
     let name = image_for(cfg, &staged)?;
