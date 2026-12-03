@@ -84,6 +84,10 @@ pub fn stop(darling: &Path, dev: &Path, st: &Path, prefix: &Path) {
         left.iter().for_each(|p| proc::kill(*p, libc::SIGKILL));
         std::thread::sleep(Duration::from_millis(100));
     }
+    // its scope's join loop polls on for up to 3 s: erase / clone right after a stop found the phone still starting
+    for p in Proc::all().filter(|p| p.comm() == "x86sim-ctl" && p.argv().get(1..3).is_some_and(|a| a == ["boot", "join"]) && p.var("DPREFIX").is_some_and(|d| Path::new(&d) == prefix)) {
+        proc::kill(p.0, libc::SIGTERM);
+    }
     let init = prefix.join(".init.pid");
     if proc::pidfile(&init).is_none_or(|p| !Proc(p).alive()) {
         let _ = std::fs::remove_file(init);
