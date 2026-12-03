@@ -101,7 +101,7 @@ Inside libarm64jit (`linux/arm64jit`):
   translated code, so such a process never shares an image or `.bin` files made without them.
 
 Non-cache Mach-Os (runtime binaries, apps) get fixed addresses from a placement table
-(`cli/libexec/arm64/placement-<build>.txt`, `mkplacement.py`), copied into the cache dir; the AOT image must be built
+(`cli/libexec/arm64/placement-<build>.txt`, `x86sim-ctl mkplacement`), copied into the cache dir; the AOT image must be built
 with the same table.
 
 **Tiers.** Code that is not in the AOT image is first run by a small A64 interpreter in dynarmic: a block is

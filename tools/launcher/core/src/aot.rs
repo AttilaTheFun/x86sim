@@ -8,7 +8,7 @@
 //! the fast-load path (mapped `.map` / `.idx`, lazy registration) is unchanged.
 //!
 //! Layout under the jitcache dir J:
-//!   J/placement.txt               non-cache Mach-O slots (cli/libexec/arm64/mkplacement.py)
+//!   J/placement.txt               non-cache Mach-O slots (crate::placement)
 //!   J/aot/config.json             runtime, training dirs, scope, budget
 //!   J/aot/manifest.json           built chunks (key, slot, sizes) and the assembled image
 //!   J/aot/chunks/<id>.<key>.aotc  chunk files (A64CK01)

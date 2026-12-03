@@ -1217,7 +1217,7 @@ cat > "$CMDFILE" <<CMDEOF
 $MEDIA_LINK $MDNS_LINK $OSLOG_MARK $BDONE exec "$H" /usr/bin/env $ENVS "$R/sbin/launchd_sim" "/Volumes/SystemRoot$D/data/var/run/launchd_bootstrap.plist"
 CMDEOF
 
-# Speed 14: fixed placement of non-cache Mach-Os (libarm64jit; mkplacement.py): the jitcache dir gets the committed
+# Speed 14: fixed placement of non-cache Mach-Os (libarm64jit; core placement.rs): the jitcache dir gets the committed
 # table when it has none (the table is part of the JIT cache key: the AOT image must be built with the same one)
 JC=${X86SIM_A64_JITCACHE_DIR:-$X86SIM_SCRATCH/jitcache}
 mkdir -p "$JC"

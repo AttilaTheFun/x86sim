@@ -6,6 +6,7 @@ pub mod fpsmeter;
 pub mod framecheck;
 pub mod limits;
 pub mod pairs;
+pub mod placement;
 pub mod saved;
 pub mod simctl;
 pub mod simenv;
