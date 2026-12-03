@@ -275,7 +275,7 @@ fn field<'a>(pr: &'a Py, k: &str) -> &'a str {
 }
 
 /// A random UUID, upper case (as Apple's pair UUIDs)
-fn new_uuid() -> String {
+pub fn new_uuid() -> String {
     use std::io::Read;
     let mut b = [0u8; 16];
     if let Ok(mut f) = std::fs::File::open("/dev/urandom") {

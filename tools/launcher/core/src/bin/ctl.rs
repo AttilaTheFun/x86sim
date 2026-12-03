@@ -4,7 +4,7 @@
 mod ctl_parts;
 
 /// The tools (each was a cli/libexec/<tool>.py)
-const TOOLS: [&str; 13] = ["simctl", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv", "placeapp", "mkplacement"];
+const TOOLS: [&str; 14] = ["simctl", "simdevice", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv", "placeapp", "mkplacement"];
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
@@ -25,6 +25,7 @@ fn main() {
         "saved" => ctl_parts::saved::main(a),
         "pairs" => ctl_parts::pairs::main(a),
         "simenv" => ctl_parts::simenv::main(a),
+        "simdevice" => ctl_parts::simdevice::main(a),
         "placeapp" => ctl_parts::placement::placeapp(a),
         "mkplacement" => ctl_parts::placement::mkplacement(a),
         _ => {

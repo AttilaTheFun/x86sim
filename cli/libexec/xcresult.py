@@ -1772,7 +1772,7 @@ class Writer:
 
     def failure_diagnostics(self):
         """-collect-test-diagnostics on-failure (Xcode's default) when a test failed: simctl diagnose's files of the
-        device (simdevice.gather(): Apple's layout, x86Sim's counterpart of each file)"""
+        device (x86sim-ctl simdevice _gather, core diagnose.rs: Apple's layout, x86Sim's counterpart of each file)"""
         s = self.s
         # (on-failure: a test failed in any run, a flaky one that passed on retry too, as Xcode 27.2 gathers them)
         failed_once = s.get("result") != "passed" or any(
@@ -1784,8 +1784,6 @@ class Writer:
         dev = s.get("device")
         if not dev or not os.path.isdir(os.path.join(dev, "data")):
             return None
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import simdevice
         root = {}
 
         def node(rel):
@@ -1794,23 +1792,25 @@ class Writer:
             for x in parts[:-1]:
                 d = d.setdefault(x, {})
             return d, parts[-1]
-
-        class Sink:
-            def put(_, rel, data):
-                d, n = node(rel)
-                d[n] = ("file", self.st.put(data))
-
-            def file(_, rel, src):
-                try:
-                    d, n = node(rel)
-                    d[n] = ("file", self.st.file(src)[0])
-                except OSError:
-                    pass
-        deadline = time.monotonic() + 120   # (Xcode waits for simctl diagnose; a stuck step does not hold the run)
-        notes = []
-        sink = Sink()
-        simdevice.gather(sink, [dev], note=notes.append, left=lambda: max(1.0, deadline - time.monotonic()))
-        sink.put("diagnose.log", "".join(n + "\n" for n in notes if not n.endswith("crash reports...")).encode())
+        # (Xcode waits for simctl diagnose; a stuck step does not hold the run: 120 s)
+        here = os.path.dirname(os.path.abspath(__file__))
+        ctl = os.path.join(os.environ.get("X86SIM_ROOT") or os.path.dirname(os.path.dirname(here)), "tools/launcher/target/release/x86sim-ctl")
+        scratch = os.environ.get("X86SIM_SCRATCH") or os.path.expanduser("~/.cache/x86sim")   # (not /tmp: RAM)
+        os.makedirs(scratch, exist_ok=True)
+        tmp = os.path.join(scratch, "diagnose-%d-%d" % (os.getpid(), time.time_ns()))
+        try:
+            r = subprocess.run([ctl, "simdevice", "_gather", dev, tmp, "120"], capture_output=True, text=True, timeout=180)
+            notes = r.stdout.splitlines()
+            for dp, _, fns in os.walk(tmp):
+                for n in fns:
+                    d, k = node(os.path.relpath(os.path.join(dp, n), tmp))
+                    d[k] = ("file", self.st.file(os.path.join(dp, n))[0])
+        except (OSError, subprocess.TimeoutExpired):
+            notes = []
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        d, k = node("diagnose.log")
+        d[k] = ("file", self.st.put("".join(n + "\n" for n in notes if not n.endswith("crash reports...")).encode()))
 
         def build(d):
             ents = [(k, ("dir", build(v)) if isinstance(v, dict) else v) for k, v in sorted(d.items())]

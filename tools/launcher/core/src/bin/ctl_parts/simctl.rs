@@ -37,12 +37,11 @@ answer is the log line "result <id> <json>" in <data>/var/log/x86sim-openurl.log
 
 const CMDS: &[&str] = &["install", "uninstall", "spawn", "launch", "terminate", "get_app_container", "listapps", "push", "pidof", "location", "privacy", "addmedia", "log", "io", "appinfo", "install_app_data", "icloud_sync"];
 
-/// The internal commands, for the Python not ported yet (xctest.py, simdevice.py, lldbattach.py, the IDE agent driver):
+/// The internal commands, for the Python not ported yet (xctest.py, lldbattach.py, the IDE agent driver):
 /// JSON in, JSON out, on the configured device. Errors as the commands': the message on stderr, its exit status.
 ///   _request <cmd> [<json object>] [--timeout S]   one host/openurl request; its answer (ok or not) as JSON
 ///   _app <bundle id>                               the installed app's record (Path, CFBundleExecutable, ...) as JSON
 ///   _pidof <bundle id> [wait S]                    the running app's Darwin pid; nothing and exit 1 when none
-///   _nsdesc                                        the JSON on stdin as Foundation's description (monitor's lines)
 fn internal(dev: &Dev, cmd: &str, a: &[String]) -> Res<i32> {
     match cmd {
         "_request" => {
@@ -81,18 +80,12 @@ fn internal(dev: &Dev, cmd: &str, a: &[String]) -> Res<i32> {
                 None => Ok(1),
             }
         }
-        _ => {
-            let mut s = String::new();
-            std::io::Read::read_to_string(&mut std::io::stdin(), &mut s).map_err(|e| Fail { msg: format!("x86sim-ctl simctl _nsdesc: {e}"), code: 1 })?;
-            let v: Value = serde_json::from_str(&s).map_err(|e| Fail { msg: format!("x86sim-ctl simctl _nsdesc: {e}"), code: 2 })?;
-            out(&sc::nsdesc(&v));
-            Ok(0)
-        }
+        _ => unreachable!(),
     }
 }
 
 pub fn main(args: Vec<String>) -> i32 {
-    if let Some(cmd) = args.first().filter(|c| matches!(c.as_str(), "_request" | "_app" | "_pidof" | "_nsdesc")) {
+    if let Some(cmd) = args.first().filter(|c| matches!(c.as_str(), "_request" | "_app" | "_pidof")) {
         return match internal(&Dev::configured(), cmd, &args[1..]) {
             Ok(code) => code,
             Err(f) => {

@@ -152,11 +152,6 @@ pub fn run_captured(dev: &Path, cmd: &str, args: &[String], stop: &dyn Fn() -> b
 
 pub use crate::devlife::running;
 
-/// Pids of anything booting, running or stopping the device (crate::devlife::boot_processes, for this checkout)
-pub fn boot_processes(dev: &Path) -> Vec<i64> {
-    crate::devlife::boot_processes(dev, &repo_root())
-}
-
 /// The lifecycle lock erase / clone hold (crate::devlife::Lifecycle), its refusal as a devctl failure (exit 1)
 struct Lifecycle;
 

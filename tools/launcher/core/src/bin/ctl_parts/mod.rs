@@ -9,5 +9,6 @@ pub mod pairs;
 pub mod placement;
 pub mod saved;
 pub mod simctl;
+pub mod simdevice;
 pub mod simenv;
 pub mod simtouch;
