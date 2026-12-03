@@ -1,5 +1,5 @@
 //! Xcode's 3D device models, as its DeviceHub draws them: V68.usdz is the iPhone Duo (iPhone19,4). They are Apple's:
-//! never committed or shipped with x86Sim. `tools/devicemodels/extract-devicemodels.py` copies them out of the user's
+//! never committed or shipped with x86Sim. `extract` copies them out of the user's
 //! own Xcode.xip (`x86sim account download-xcode`, `x86sim dev setup sdk --xip` do it) into `dir()`, and the launcher's
 //! 3D phone (gui duo3d) and the web page's (share/web/duo3d.js, served by `x86sim-serve`) draw them when they are
 //! there; without them both show the phone flat.
@@ -72,14 +72,49 @@ pub fn duo_web() -> Option<std::sync::Arc<Vec<u8>>> {
     Some(b)
 }
 
-/// Runs the extractor on an Xcode.xip (or Xcode.app) into `dir()`
-pub fn extract(xip: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
-    let script = crate::aot::repo_root().join("tools/devicemodels/extract-devicemodels.py");
-    anyhow::ensure!(script.exists(), "{} is missing", script.display());
-    let mut c = std::process::Command::new("python3");
-    c.arg("-I").arg(&script).arg(xip).arg("--out").arg(dir());
-    let rc = crate::dev::stream(c, say)?;
-    anyhow::ensure!(rc == 0, "extract-devicemodels.py failed (exit {rc})");
+/// Where Xcode keeps them: DeviceHub's CoreDevicePopDeviceKitExtension, one .usdz per model
+const RES: &str = "Contents/SharedFrameworks/DeviceKit.framework/Versions/A/PlugIns/CoreDevicePopDeviceKitExtension.devicekitplugin/Contents/Resources/";
+
+/// Copies the models out of an Xcode.xip (read as a stream) or an Xcode.app into `out`; returns their paths
+pub fn extract_into(src: &Path, out: &Path, say: &mut dyn FnMut(&str)) -> Result<Vec<PathBuf>> {
+    let mut got = vec![];
+    let mut write = |name: &str, r: &mut dyn std::io::Read| -> Result<()> {
+        std::fs::create_dir_all(out)?;
+        let (part, dst) = (out.join(format!("{name}.part")), out.join(name));
+        std::io::copy(r, &mut std::fs::File::create(&part)?)?;
+        std::fs::rename(&part, &dst)?;
+        got.push(dst);
+        Ok(())
+    };
+    if src.is_dir() {
+        let res = src.join(RES);
+        let mut names: Vec<String> = std::fs::read_dir(&res).with_context(|| format!("{}: no {RES}", src.display()))?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".usdz")).collect();
+        names.sort();
+        for n in names {
+            write(&n, &mut std::fs::File::open(res.join(&n))?)?;
+        }
+    } else {
+        say(&format!("reading {} (the archive is streamed until DeviceKit's models)", src.display()));
+        // the Resources' files come together: once past them, stop
+        let mut inside = false;
+        crate::xip::walk(src, &mut |e, r| {
+            let Some(rel) = e.name.strip_prefix(RES) else { return Ok(!inside) };
+            if let Some(name) = rel.rsplit('/').next().filter(|n| n.ends_with(".usdz")) {
+                inside = true;
+                write(name, r)?;
+            }
+            Ok(true)
+        })?;
+    }
+    anyhow::ensure!(!got.is_empty(), "{}: no device models in it", src.display());
+    Ok(got)
+}
+
+/// Copies them into `dir()`
+pub fn extract(src: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
+    for p in extract_into(src, &dir(), say)? {
+        say(&p.display().to_string());
+    }
     Ok(())
 }
 

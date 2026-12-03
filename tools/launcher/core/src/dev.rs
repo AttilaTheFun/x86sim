@@ -666,7 +666,7 @@ pub fn run_installer(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: 
     // Apple's simulator parts the phones run (SimulatorHID, CoreSimulatorBridge) and Apple's xcresulttool and xctest
     // agents from the same Xcode, in one read of the archive: needed, so a failure fails the step
     if let Some(x) = xip.filter(|_| rc == 0) {
-        say("== xcode: Apple's simulator parts, xcresulttool for the phones (extract-applesim.py, xcrt setup)");
+        say("== xcode: Apple's simulator parts, xcresulttool for the phones");
         if let Err(e) = crate::xctest::xcrt::setup(x, say) {
             say(&format!("Apple's simulator parts / xcresulttool: {e:#}; retry: x86sim dev setup sdk --xip <Xcode.xip>"));
             rc = 1;
@@ -674,7 +674,7 @@ pub fn run_installer(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: 
     }
     // the same Xcode's 3D device models (the iPhone Duo's, for the 3D phone): a failure here fails nothing else
     if let Some(x) = xip.filter(|_| rc == 0) {
-        say("== xcode: 3D device models (extract-devicemodels.py)");
+        say("== xcode: 3D device models");
         if let Err(e) = crate::devicemodel::extract(x, say) {
             say(&format!("device models: {e:#} (the 3D phone keeps its own model)"));
         }

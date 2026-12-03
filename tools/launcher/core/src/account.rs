@@ -1513,19 +1513,15 @@ pub fn default_download_dir() -> PathBuf {
     home().join("Downloads")
 }
 
-/// Runs tools/devicetypes/extract-devicetypes.py on the .xip into OUT and compares it with x86Sim's committed
+/// Reads the device types in the .xip into OUT (devicetypes.rs) and compares them with x86Sim's committed
 /// cli/lib/devicetype*.json. Returns the names of files that differ (empty: the same). With `update`, writes cli/lib.
 pub fn check_devicetypes(xip: &Path, out: &Path, update: bool, say: &mut dyn FnMut(&str)) -> Result<Vec<String>> {
     let root = crate::aot::repo_root();
-    let script = root.join("tools/devicetypes/extract-devicetypes.py");
-    anyhow::ensure!(script.exists(), "{} is missing", script.display());
-    let _ = std::fs::remove_dir_all(out);
-    std::fs::create_dir_all(out)?;
-    let mut c = Command::new("python3");
-    c.arg("-I").arg(&script).arg(xip).arg("--include-unsupported").arg("--out").arg(out);
-    let rc = crate::dev::stream(c, say)?;
-    anyhow::ensure!(rc == 0, "extract-devicetypes.py failed (exit {rc})");
     let lib = root.join("cli/lib");
+    let _ = std::fs::remove_dir_all(out);
+    for l in crate::devicetypes::extract(xip, out, &lib, crate::devicetypes::RUNTIME, true, say)?.lines() {
+        say(l);
+    }
     let mut diff = vec![];
     let mut names: Vec<String> = std::fs::read_dir(out)?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("devicetype") && n.ends_with(".json")).collect();
     for e in std::fs::read_dir(&lib)?.flatten() {
@@ -1560,7 +1556,7 @@ pub struct GetXcode {
     pub dir: Option<PathBuf>,
     /// build the dev toolchain's SDK from it (x86sim dev setup sdk --xip)
     pub setup_sdk: bool,
-    /// compare the device types in it with x86Sim's (tools/devicetypes/extract-devicetypes.py)
+    /// compare the device types in it with x86Sim's (devicetypes.rs)
     pub devicetypes: bool,
     /// ... and write the new ones into cli/lib (a checkout)
     pub update_devicetypes: bool,
@@ -1586,17 +1582,17 @@ pub fn get_xcode(o: &GetXcode, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     }
     // Apple's simulator parts and the 3D device models (when the SDK step didn't take them already)
     if !o.setup_sdk {
-        say("== xcode: Apple's simulator parts (extract-applesim.py)");
+        say("== xcode: Apple's simulator parts");
         if let Err(e) = crate::applesim::extract(&xip, &[], say) {
-            failed.push(format!("Apple's simulator parts: {e:#}; retry: tools/applesim/extract-applesim.py {}", xip.display()));
+            failed.push(format!("Apple's simulator parts: {e:#}; retry: x86sim-ctl xip applesim {}", xip.display()));
         }
-        say("== xcode: 3D device models (extract-devicemodels.py)");
+        say("== xcode: 3D device models");
         if let Err(e) = crate::devicemodel::extract(&xip, say) {
             say(&format!("device models: {e:#} (the 3D phone keeps its own model)"));
         }
     }
     if o.devicetypes {
-        say("== xcode: device types (extract-devicetypes.py)");
+        say("== xcode: device types");
         let out = crate::dev::work_dir().join("devicetypes");
         match check_devicetypes(&xip, &out, o.update_devicetypes, say) {
             Ok(d) if d.is_empty() => say("device types: the same as x86Sim's cli/lib/devicetype*.json"),
