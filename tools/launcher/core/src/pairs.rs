@@ -185,16 +185,6 @@ fn edit<T>(id: &str, f: impl FnOnce(&mut Vec<Pair>, usize) -> T) -> Result<T> {
     Ok(r)
 }
 
-/// A random UUID, upper case (as Apple's pair UUIDs)
-fn new_uuid() -> String {
-    let mut b = [0u8; 16];
-    let _ = std::fs::File::open("/dev/urandom").and_then(|mut f| std::io::Read::read_exact(&mut f, &mut b));
-    b[6] = (b[6] & 0x0f) | 0x40;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    let h: String = b.iter().map(|x| format!("{x:02X}")).collect();
-    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
-}
-
 /// Pairs a watch with an iPhone; the pair becomes the phone's active one. The new pair's UUID.
 pub fn pair(w: &Instance, p: &Instance) -> Result<String> {
     anyhow::ensure!(w.platform == "watchos", "{} is not an Apple Watch", w.name);
@@ -204,7 +194,7 @@ pub fn pair(w: &Instance, p: &Instance) -> Result<String> {
         anyhow::bail!("{} is already paired (pair {}); unpair it first", w.name, o.id);
     }
     v.iter_mut().filter(|o| o.phone == p.udid).for_each(|o| o.active = false);
-    let id = new_uuid();
+    let id = crate::rwi::uuid();
     v.push(Pair { id: id.clone(), phone: p.udid.clone(), watch: w.udid.clone(), active: true, together: true });
     save(&v)?;
     Ok(id)

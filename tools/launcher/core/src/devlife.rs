@@ -3,42 +3,18 @@
 use std::os::unix::io::AsRawFd;
 use std::path::{Component, Path, PathBuf};
 
-/// The path with symlinks resolved as far as it exists, the rest kept (normalized)
+/// The path with symlinks resolved as far as it exists, the rest kept (lexically normalized)
 pub fn realpath(p: &Path) -> PathBuf {
-    let abs = if p.is_absolute() { p.to_path_buf() } else { std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/")).join(p) };
-    // lexically normalized (".", "..", doubled slashes), as realpath does for the part that does not exist
-    let mut norm = PathBuf::from("/");
-    for c in abs.components() {
+    let abs = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
+    let norm = abs.components().fold(PathBuf::from("/"), |mut n, c| {
         match c {
-            Component::ParentDir => {
-                norm.pop();
-            }
-            Component::Normal(x) => norm.push(x),
+            Component::ParentDir => drop(n.pop()),
+            Component::Normal(x) => n.push(x),
             _ => {}
         }
-    }
-    if let Ok(r) = std::fs::canonicalize(&abs) {
-        return r;
-    }
-    // the longest existing ancestor, resolved, and the rest as written
-    let mut rest = vec![];
-    let mut cur = norm.clone();
-    loop {
-        if let Ok(r) = std::fs::canonicalize(&cur) {
-            let mut out = r;
-            for x in rest.iter().rev() {
-                out.push(x);
-            }
-            return out;
-        }
-        match (cur.file_name().map(|f| f.to_os_string()), cur.parent().map(Path::to_path_buf)) {
-            (Some(f), Some(par)) => {
-                rest.push(f);
-                cur = par;
-            }
-            _ => return norm,
-        }
-    }
+        n
+    });
+    norm.ancestors().find_map(|a| Some(std::fs::canonicalize(a).ok()?.join(norm.strip_prefix(a).ok()?))).unwrap_or(norm)
 }
 
 fn read(p: impl AsRef<Path>) -> Option<String> {

@@ -45,7 +45,7 @@ pub fn enqueue(data: &Path, line: &str) -> std::io::Result<()> {
 pub fn request(data: &Path, cmd: &str, kw: &Value, timeout: Duration) -> std::io::Result<Option<Value>> {
     let mut req = kw.as_object().cloned().unwrap_or_default();
     req.insert("cmd".into(), Value::String(cmd.into()));
-    let rid = format!("{:012x}", rand_u64() & 0xffff_ffff_ffff);
+    let rid = crate::share::random_token()[..12].to_string();
     let log = log(data);
     let start = std::fs::metadata(&log).map(|m| m.len()).unwrap_or(0);
     put(data, &format!("{}.{rid}", std::process::id()), &format!("req {rid} {}", Value::Object(req)))?;
@@ -68,14 +68,6 @@ pub fn request(data: &Path, cmd: &str, kw: &Value, timeout: Duration) -> std::io
         }
     }
     Ok(None)
-}
-
-fn rand_u64() -> u64 {
-    let mut b = [0u8; 8];
-    if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
-        let _ = f.read_exact(&mut b);
-    }
-    u64::from_le_bytes(b)
 }
 
 /// The environment of an app whose os_log goes to <data>/var/log/oslog.<executable>.<pid>.log: libsimshim's os_log

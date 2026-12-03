@@ -141,15 +141,6 @@ pub fn entries(sizes: bool) -> Vec<Entry> {
         .collect()
 }
 
-/// "YYYY-MM-DD HH:MM" in local time
-fn local_time(t: i64) -> String {
-    let secs = t as libc::time_t;
-    // SAFETY: zeroed tm is valid; localtime_r writes it
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::localtime_r(&secs, &mut tm) };
-    format!("{:04}-{:02}-{:02} {:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min)
-}
-
 /// `x86sim saved list`'s text
 pub fn list_text(es: &[Entry]) -> String {
     if es.is_empty() {
@@ -158,7 +149,7 @@ pub fn list_text(es: &[Entry]) -> String {
     let line = |e: &Entry| {
         let m = &e.meta;
         let size = e.size_mb.map(|s| format!("  {s} MB")).unwrap_or_default();
-        format!("{:<20} {:<24} {:<28} from {:<16} {}{size}\n", m.name, m.model, m.runtime, m.from, local_time(m.created))
+        format!("{:<20} {:<24} {:<28} from {:<16} {}{size}\n", m.name, m.model, m.runtime, m.from, &crate::capture::local_time(m.created as f64)[..16])
     };
     es.iter().map(line).collect()
 }

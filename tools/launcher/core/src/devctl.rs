@@ -872,13 +872,8 @@ fn apple_reports(dev: &Path, exe: &str) -> Vec<PathBuf> {
     out
 }
 
-/// "%Y-%m-%d %H:%M:%S" in local time
 fn local_time(t: std::time::SystemTime) -> String {
-    let s = t.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as libc::time_t);
-    // SAFETY: zeroed tm is valid; localtime_r writes it
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::localtime_r(&s, &mut tm) };
-    format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec)
+    crate::capture::local_time(t.duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()))
 }
 
 /// Guest backtrace lines symbolicated by the images' symbol tables (crate::profile::symbols): dyld cache addresses

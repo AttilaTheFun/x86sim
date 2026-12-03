@@ -72,13 +72,9 @@ fn nspid(pid: u32) -> Option<u32> {
     st.lines().find_map(|l| l.strip_prefix("NSpid:"))?.split_whitespace().last()?.parse().ok()
 }
 
-/// `n` random lowercase hex digits
+/// `n` (up to 32) random lowercase hex digits
 pub fn rand_hex(n: usize) -> String {
-    let mut b = vec![0u8; n.div_ceil(2)];
-    let _ = std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut b));
-    let mut s: String = b.iter().map(|x| format!("{x:02x}")).collect();
-    s.truncate(n);
-    s
+    crate::share::random_token()[..n].to_string()
 }
 
 /// The x86sim-ctl binary: next to the running one, else the checkout's

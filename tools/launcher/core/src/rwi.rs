@@ -335,7 +335,8 @@ fn rand_u64() -> u64 {
     u64::from_le_bytes(b)
 }
 
-fn uuid() -> String {
+/// A random UUID, upper case (as Apple's)
+pub fn uuid() -> String {
     let (a, b) = (rand_u64(), rand_u64());
     format!("{:08X}-{:04X}-4{:03X}-{:04X}-{:012X}", a >> 32, (a >> 16) & 0xffff, a & 0xfff, (b >> 48) & 0x3fff | 0x8000, b & 0xffff_ffff_ffff)
 }
