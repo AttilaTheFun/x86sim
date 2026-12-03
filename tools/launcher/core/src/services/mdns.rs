@@ -83,8 +83,7 @@ fn logging() -> bool {
 macro_rules! log {
     ($($a:expr),* $(,)?) => {
         if logging() {
-            let parts: Vec<String> = vec![$($a.to_string()),*];
-            eprintln!("{} {}", hms(), parts.join(" "));
+            eprintln!("{} {}", hms(), [$($a.to_string()),*].join(" "));
         }
     };
 }
@@ -92,16 +91,10 @@ macro_rules! log {
 /// The Linux interface of the IPv4 default route (answers carry the interface they came in on, as the real daemon's
 /// do). Darling's interface list (NET_RT_IFLIST, getifaddrs) is Linux's, so the index means the same.
 pub fn default_ifindex() -> u32 {
-    let Ok(t) = std::fs::read_to_string("/proc/net/route") else { return 0 };
-    for line in t.lines().skip(1) {
-        let p: Vec<&str> = line.split_whitespace().collect();
-        if p.len() > 3 && p[1] == "00000000" && u32::from_str_radix(p[3], 16).is_ok_and(|f| f & 2 != 0) {
-            let Ok(c) = std::ffi::CString::new(p[0]) else { return 0 };
-            // SAFETY: c is a valid NUL-terminated name
-            return unsafe { libc::if_nametoindex(c.as_ptr()) };
-        }
-    }
-    0
+    let t = std::fs::read_to_string("/proc/net/route").unwrap_or_default();
+    let dev = t.lines().skip(1).map(|l| l.split_whitespace().collect::<Vec<_>>()).find(|p| p.len() > 3 && p[1] == "00000000" && u32::from_str_radix(p[3], 16).is_ok_and(|f| f & 2 != 0));
+    let idx = dev.and_then(|p| std::fs::read_to_string(format!("/sys/class/net/{}/ifindex", p[0])).ok());
+    idx.and_then(|i| i.trim().parse().ok()).unwrap_or(0)
 }
 
 #[derive(Debug)]
@@ -114,15 +107,16 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
+    fn take<const N: usize>(&mut self) -> Result<[u8; N], Short> {
+        let b = self.d.get(self.p..self.p + N).ok_or(Short)?;
+        self.p += N;
+        Ok(b.try_into().unwrap())
+    }
     fn u32(&mut self) -> Result<u32, Short> {
-        let b = self.d.get(self.p..self.p + 4).ok_or(Short)?;
-        self.p += 4;
-        Ok(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+        self.take().map(u32::from_be_bytes)
     }
     fn u16(&mut self) -> Result<u16, Short> {
-        let b = self.d.get(self.p..self.p + 2).ok_or(Short)?;
-        self.p += 2;
-        Ok(u16::from_be_bytes([b[0], b[1]]))
+        self.take().map(u16::from_be_bytes)
     }
     fn raw(&mut self, n: usize) -> Vec<u8> {
         let a = self.p.min(self.d.len());
@@ -162,25 +156,12 @@ pub fn escape_label(name: &str) -> String {
 }
 
 fn wire_name(name: &str) -> Vec<u8> {
-    let mut out = Vec::new();
-    for label in name.trim_end_matches('.').split('.') {
-        out.push(label.len() as u8);
-        out.extend_from_slice(label.as_bytes());
-    }
-    out.push(0);
-    out
-}
-
-fn hostname() -> String {
-    let mut b = [0u8; 256];
-    // SAFETY: b is a writable buffer of the given size
-    unsafe { libc::gethostname(b.as_mut_ptr() as *mut libc::c_char, b.len()) };
-    let n = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-    String::from_utf8_lossy(&b[..n]).into_owned()
+    name.trim_end_matches('.').split('.').flat_map(|l| std::iter::once(l.len() as u8).chain(l.bytes())).chain([0]).collect()
 }
 
 fn short_host() -> String {
-    hostname().split('.').next().unwrap_or("").to_string()
+    let h = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+    h.trim().split('.').next().unwrap_or("").to_string()
 }
 
 fn local_host() -> String {
@@ -215,23 +196,13 @@ impl Conn {
         self.sock.lock().unwrap().write_all(data).is_ok()
     }
 
+    /// header (version, length, ipc flags, op, context, reg index), then flags, interface, error and `body`
     fn reply(&self, op: u32, ctx: &Ctx, flags: u32, ifindex: u32, err: i32, body: &[u8]) {
         if self.closed.load(Ordering::SeqCst) || self.cancelled.lock().unwrap().contains(ctx) {
             return;
         }
-        let mut payload = Vec::with_capacity(12 + body.len());
-        payload.extend_from_slice(&flags.to_be_bytes());
-        payload.extend_from_slice(&ifindex.to_be_bytes());
-        payload.extend_from_slice(&err.to_be_bytes());
-        payload.extend_from_slice(body);
-        let mut m = Vec::with_capacity(28 + payload.len());
-        for v in [VERSION, payload.len() as u32, 0, op] {
-            m.extend_from_slice(&v.to_be_bytes());
-        }
-        m.extend_from_slice(ctx);
-        m.extend_from_slice(&0u32.to_be_bytes());
-        m.extend_from_slice(&payload);
-        self.send(&m);
+        let head = [VERSION, 12 + body.len() as u32, 0, op].map(u32::to_be_bytes).concat();
+        self.send(&[&head, &ctx[..], &[0; 4], &flags.to_be_bytes(), &ifindex.to_be_bytes(), &err.to_be_bytes(), body].concat());
     }
 }
 
@@ -367,44 +338,19 @@ fn lookup(name: &str, rrtype: u16) -> Option<Vec<Record>> {
     }
 }
 
-/// getaddrinfo(host, None, family, SOCK_STREAM)'s addresses: /etc/hosts, localhost and the like (nsswitch)
+/// getaddrinfo's addresses of `host`: /etc/hosts, localhost and the like (nsswitch)
 fn system_addrs(host: &str, v6: bool) -> Vec<Vec<u8>> {
-    let Ok(c) = std::ffi::CString::new(host) else { return Vec::new() };
-    // SAFETY: a zeroed addrinfo is a valid hints struct; getaddrinfo fills res, freed below
-    let mut hints: libc::addrinfo = unsafe { std::mem::zeroed() };
-    hints.ai_family = if v6 { libc::AF_INET6 } else { libc::AF_INET };
-    hints.ai_socktype = libc::SOCK_STREAM;
-    let mut res: *mut libc::addrinfo = std::ptr::null_mut();
-    if unsafe { libc::getaddrinfo(c.as_ptr(), std::ptr::null(), &hints, &mut res) } != 0 {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    let mut p = res;
-    while !p.is_null() {
-        // SAFETY: p walks the list getaddrinfo returned; ai_addr matches ai_family
-        let ai = unsafe { &*p };
-        if ai.ai_family == libc::AF_INET && !v6 {
-            let sa = unsafe { &*(ai.ai_addr as *const libc::sockaddr_in) };
-            out.push(sa.sin_addr.s_addr.to_ne_bytes().to_vec());
-        } else if ai.ai_family == libc::AF_INET6 && v6 {
-            let sa = unsafe { &*(ai.ai_addr as *const libc::sockaddr_in6) };
-            out.push(sa.sin6_addr.s6_addr.to_vec());
-        }
-        p = ai.ai_next;
-    }
-    // SAFETY: res came from getaddrinfo
-    unsafe { libc::freeaddrinfo(res) };
-    out
+    use std::net::{IpAddr, ToSocketAddrs};
+    let addrs = (host, 0).to_socket_addrs().into_iter().flatten();
+    addrs.filter_map(|a| match a.ip() {
+        IpAddr::V4(ip) if !v6 => Some(ip.octets().to_vec()),
+        IpAddr::V6(ip) if v6 => Some(ip.octets().to_vec()),
+        _ => None,
+    }).collect()
 }
 
 fn rr(name: &str, t: u16, class: u16, rdata: &[u8], ttl: u32) -> Vec<u8> {
-    let mut b = s(name);
-    b.extend_from_slice(&t.to_be_bytes());
-    b.extend_from_slice(&class.to_be_bytes());
-    b.extend_from_slice(&(rdata.len() as u16).to_be_bytes());
-    b.extend_from_slice(rdata);
-    b.extend_from_slice(&ttl.to_be_bytes());
-    b
+    [&s(name), &t.to_be_bytes()[..], &class.to_be_bytes(), &(rdata.len() as u16).to_be_bytes(), rdata, &ttl.to_be_bytes()].concat()
 }
 
 fn dotted(name: &str) -> String {
