@@ -32,6 +32,8 @@ pub mod devrust;
 pub mod devxcode;
 pub mod discover;
 pub mod dyldcache;
+/// a command's failure with its exit status (x86sim-ctl)
+pub mod exit;
 pub mod features;
 pub mod framecheck;
 pub mod gpu;
@@ -55,7 +57,6 @@ pub mod logs;
 pub mod pairs;
 pub mod pool;
 pub mod procs;
-pub mod pyjson;
 /// Permission prompts answered from the screen's text (x86sim dismiss)
 pub mod prompts;
 pub mod profile;

@@ -82,8 +82,9 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 # Unicode normalization: names in the Files app's storage matched in any form (documents.rs), labels compared
 # composed (ax.rs: Foundation hands file names out decomposed)
 unicode-normalization = "0.1"
-# x86sim env --file ENV.toml (simenv.rs): TOML read in file order, as Python's tomllib
+# x86sim env --file ENV.toml (simenv.rs)
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde", "preserve_order"] }
-# devctl.rs: the device's preference plists (binary or XML) read and written as Apple's simulator keeps them, dates
-# and all (rwi.rs's bplist subset drops types a preferences file can hold)
+# property lists (binary or XML): device preferences, app bundles, Web Inspector messages
 plist = { version = "1", default-features = false }
+# x86sim-ctl's command lines (no colour, no suggestions: small)
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }

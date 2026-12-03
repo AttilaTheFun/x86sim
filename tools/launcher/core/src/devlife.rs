@@ -1,12 +1,9 @@
-//! A device's life, for every tool that acts on a whole device folder (devctl's erase / clone, saved, simenv, simctl):
-//! is it running, is anything booting or stopping it, the lifecycle lock erase / clone / save hold, and what a copy
-//! of a device needs (its folder name, the run state it must not take along, its sim.env made anew). The one
-//! implementation of the former Python devctl's running(), boot_processes() and Lifecycle, and of boot-a64.sh's check of
-//! the lock.
+//! A device's life, for the tools that act on a whole device folder (erase, clone, saved, simenv, simctl): is it
+//! running, is anything booting or stopping it, the lifecycle lock, and what a copy of a device needs.
 use std::os::unix::io::AsRawFd;
 use std::path::{Component, Path, PathBuf};
 
-/// `os.path.realpath(p)`: symlinks resolved as far as the path exists, the rest kept (normalized)
+/// The path with symlinks resolved as far as it exists, the rest kept (normalized)
 pub fn realpath(p: &Path) -> PathBuf {
     let abs = if p.is_absolute() { p.to_path_buf() } else { std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/")).join(p) };
     // lexically normalized (".", "..", doubled slashes), as realpath does for the part that does not exist
@@ -121,25 +118,41 @@ pub fn boot_processes(dev: &Path, root: &Path) -> Vec<i64> {
     out
 }
 
-/// The exclusive flock on <device>/.lifecycle.lock that erase / clone / save hold while they work (devctl's
-/// Lifecycle): boot-a64.sh refuses to start a device whose lock is held. Let go when dropped.
+/// The exclusive flock on <device>/.lifecycle.lock that erase / clone / save hold while they work: boot-a64.sh refuses
+/// to start a device whose lock is held. Let go when dropped.
 pub struct Lifecycle {
     _f: std::fs::File,
 }
 
 impl Lifecycle {
-    /// Takes the lock for `what` (erase, clone, save). Err with devctl's message when another holds it or the
-    /// device is running, starting or stopping.
-    pub fn take(dev: &Path, root: &Path, what: &str) -> Result<Lifecycle, String> {
-        let f = std::fs::OpenOptions::new().append(true).create(true).open(dev.join(".lifecycle.lock")).map_err(|e| format!("x86sim {what}: {e}"))?;
+    /// Takes the lock for `what` (erase, clone, save); Err when another holds it or the device is running, starting or
+    /// stopping
+    pub fn take(dev: &Path, root: &Path, what: &str) -> anyhow::Result<Lifecycle> {
+        let f = std::fs::OpenOptions::new().append(true).create(true).open(dev.join(".lifecycle.lock")).map_err(|e| anyhow::anyhow!("x86sim {what}: {e}"))?;
         // SAFETY: a valid open descriptor
-        if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-            return Err(format!("x86sim {what}: the device is being erased or cloned already"));
-        }
-        if !boot_processes(dev, root).is_empty() {
-            return Err(format!("x86sim {what}: stop the device first: it is running, starting or stopping (as simctl: Unable to {what} in current state: Booted)"));
-        }
+        anyhow::ensure!(unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0, "x86sim {what}: the device is being erased or cloned already");
+        anyhow::ensure!(boot_processes(dev, root).is_empty(), "x86sim {what}: stop the device first: it is running, starting or stopping (as simctl: Unable to {what} in current state: Booted)");
         Ok(Lifecycle { _f: f })
+    }
+}
+
+/// The configured device, as cli/lib/config.sh chooses it: $X86SIM_DEVICE (cli/x86sim sets it to the device named),
+/// else the config files', else <root>/var/device-a64
+pub fn configured_device() -> PathBuf {
+    if let Some(d) = std::env::var_os("X86SIM_DEVICE").filter(|d| !d.is_empty()) {
+        return PathBuf::from(d);
+    }
+    let root = crate::aot::repo_root();
+    let out = std::process::Command::new("sh")
+        .args(["-c", r#". "$1" >/dev/null 2>&1; printf %s "$X86SIM_DEVICE""#, "sh"])
+        .arg(root.join("cli/lib/config.sh"))
+        .env("X86SIM_ROOT", &root)
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .output();
+    match out {
+        Ok(o) if o.status.success() && !o.stdout.is_empty() => PathBuf::from(String::from_utf8_lossy(&o.stdout).into_owned()),
+        _ => root.join("var/device-a64"),
     }
 }
 
@@ -177,11 +190,11 @@ pub fn runtime_dir(dev: &Path) -> String {
     std::fs::read_to_string(dev.join("runtime")).map(|s| s.trim().to_string()).unwrap_or_else(|_| "ios-27.2-24B8117-arm64".into())
 }
 
-/// sim.env, capabilities and LaunchDaemons made anew for a device (mksimdevice.py, as device-a64.py create runs it;
-/// erase, clone, saved restore): its exit status. Its stdout is dropped, its stderr passed on.
-pub fn regenerate(dev: &Path, root: &Path) -> std::io::Result<std::process::ExitStatus> {
+/// sim.env, capabilities and LaunchDaemons made anew for a device (mksimdevice.py; erase, clone, saved restore). Its
+/// stdout is dropped, its stderr passed on.
+pub fn regenerate(dev: &Path, root: &Path) -> anyhow::Result<()> {
     use std::process::Stdio;
-    std::process::Command::new("python3")
+    let st = std::process::Command::new("python3")
         .arg(root.join("cli/libexec/mksimdevice.py"))
         .arg(dev)
         .env("X86SIM_ARCH", "arm64")
@@ -191,7 +204,9 @@ pub fn regenerate(dev: &Path, root: &Path) -> std::io::Result<std::process::Exit
         .env_remove("X86SIM_STATE")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .status()
+        .status();
+    anyhow::ensure!(st.as_ref().is_ok_and(|s| s.success()), "mksimdevice.py {} failed ({})", dev.display(), st.map_or_else(|e| e.to_string(), |s| s.to_string()));
+    Ok(())
 }
 
 /// device-repath.py: a copied device's stores (lsd's csstore, FrontBoard's db) rewritten from `from`'s absolute
@@ -202,8 +217,8 @@ pub fn repath_command(dev: &Path, from: &Path, root: &Path) -> std::process::Com
     c
 }
 
-/// Runs `cmd` with stdin closed and its output captured, for up to `limit` (Python's subprocess.run(...,
-/// capture_output=True, timeout=...)). Err: it did not start; Ok(None): still running at the limit, killed (by its pid).
+/// Runs `cmd` with stdin closed and its output captured, for up to `limit`. Err: it did not start; Ok(None): still
+/// running at the limit, killed (by its pid).
 pub fn run_within(cmd: &mut std::process::Command, limit: std::time::Duration) -> std::io::Result<Option<std::process::Output>> {
     use std::io::Read;
     use std::process::Stdio;
@@ -245,7 +260,6 @@ mod tests {
     fn realpath_of_missing_paths() {
         assert_eq!(realpath(Path::new("/v/device-a64-phone")), PathBuf::from("/v/device-a64-phone"));
         assert_eq!(realpath(Path::new("/tmp/../tmp/./nope/x")), std::fs::canonicalize("/tmp").unwrap().join("nope/x"));
-        // ".." after a folder that does not exist: dropped with it, as os.path.realpath (devctl's own real() kept it)
         assert_eq!(realpath(Path::new("/no-such-dir-x86sim/../tmp/x")), std::fs::canonicalize("/tmp").unwrap().join("x"));
     }
 

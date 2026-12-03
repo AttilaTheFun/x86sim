@@ -1,20 +1,12 @@
-//! Watch / iPhone pairs (simctl pair), for the launcher, x86sim serve, the MCP server, the pool and `x86sim-ctl pairs`
-//! (the CLI's `x86sim pair` / `unpair` / `pair_activate` / `pair_set` / `list pairs`, boot-a64.sh's `boot-env`).
+//! Watch / iPhone pairs (simctl pair): var/device_pairs.json, `{"pairs": {UUID: {"companion": phone UDID, "gizmo":
+//! watch UDID, "active": bool, "together": bool}}}`, written only here.
 //!
-//! - The pairs are var/device_pairs.json (Apple's device_set.plist DevicePairs): `{"pairs": {UUID: {"companion": phone
-//!   UDID, "gizmo": watch UDID, "active": bool, "together": bool}}}`. This module is the one writer ([`pair_devices`],
-//!   [`unpair`], [`activate`], [`set_together`]), so the CLI, MCP, launcher and web page make the same checks; the file
-//!   keeps the layout and key order the former Python pairs tool wrote.
-//! - A device pairs at boot (boot-a64.sh, host/pairsimhost): boot-a64.sh evaluates [`boot_env`]'s shell assignments and
-//!   writes the pairing it runs with to `<device>/pair-boot` ("<peer UDID> <active>"). A running device whose file
-//!   differs from what boot_env would give now has a pending change (`pending`). `apply` restarts such devices, so a
-//!   pair / unpair / pair_activate takes effect without a manual reboot. An unpair leaves `<device>/pair-cleanup` in
-//!   both devices: their next boot removes the stale NanoRegistry pairing.
-//! - Together (a pair's `together`, default on): starting either device of the phone's active pair also starts the
-//!   other, and stopping one stops the other (instance::start / instance::stop).
+//! A device pairs at boot: boot-a64.sh evaluates [`boot_env`] and writes the pairing it runs with to
+//! `<device>/pair-boot`; a running device whose file differs from what it would get now has a change pending, which
+//! [`apply`] restarts it for. An unpair leaves `<device>/pair-cleanup` (the next boot drops the NanoRegistry pairing).
+//! Together (default on): starting or stopping either device of the phone's active pair does the other too.
 use crate::aot::repo_root;
 use crate::instance::{self, Instance};
-use crate::pyjson::{self, Py};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -52,7 +44,7 @@ fn yes() -> bool {
     true
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct Raw {
     companion: String,
     gizmo: String,
@@ -62,7 +54,7 @@ struct Raw {
     together: bool,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Serialize, Deserialize, Default)]
 struct Store {
     #[serde(default)]
     pairs: BTreeMap<String, Raw>,
@@ -171,269 +163,83 @@ pub fn resolve(key: &str) -> Result<Pair> {
     boot_pair(&list(), &inst.udid).cloned().with_context(|| format!("{} is in no pair", inst.name))
 }
 
-/// Pairs a watch with an iPhone (it becomes the phone's active pair): the new pair's UUID
-pub fn pair(watch: &Instance, phone: &Instance) -> Result<String> {
-    pair_devices(&watch.udid, &phone.udid)
-}
-
-/// A device as the pair commands name them: var/device-a64* with a sim.env
-#[derive(Debug, Clone)]
-pub struct Dev {
-    pub dir: PathBuf,
-    /// device-a64-NAME
-    pub folder: String,
-    pub name: String,
-    pub udid: String,
-    /// ios, watchos, tvos or xros (from the runtime in its sim.env)
-    pub platform: &'static str,
-    /// SIMULATOR_MODEL_IDENTIFIER (iPhone18,1, Watch7,1, ...)
-    pub model: String,
-}
-
-fn var_dir() -> PathBuf {
-    repo_root().join("var")
-}
-
-fn sim_env(d: &Path) -> BTreeMap<String, String> {
-    std::fs::read_to_string(d.join("sim.env")).unwrap_or_default().lines().filter_map(|l| l.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect()
-}
-
-/// Every arm64 device (sorted by folder)
-pub fn devices() -> Vec<Dev> {
-    let var = var_dir();
-    let mut names: Vec<String> = std::fs::read_dir(&var).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-    names.sort();
-    let mut out = vec![];
-    for n in names {
-        let d = var.join(&n);
-        if !n.starts_with("device-a64") || !d.join("sim.env").is_file() {
-            continue;
-        }
-        let e = sim_env(&d);
-        let name = std::fs::read_to_string(d.join("name")).map(|s| s.trim().to_string()).unwrap_or_else(|_| n.strip_prefix("device-a64-").unwrap_or(&n).to_string());
-        let rt = e.get("DYLD_ROOT_PATH").map(String::as_str).unwrap_or("");
-        let platform = if rt.contains("watchOS") {
-            "watchos"
-        } else if rt.contains("tvOS") {
-            "tvos"
-        } else if rt.contains("xrOS") {
-            "xros"
-        } else {
-            "ios"
-        };
-        out.push(Dev { dir: d, folder: n, name, udid: e.get("SIMULATOR_UDID").cloned().unwrap_or_default(), platform, model: e.get("SIMULATOR_MODEL_IDENTIFIER").cloned().unwrap_or_default() });
-    }
-    out
-}
-
-/// `os.path.abspath`: absolute and lexically normalized, symlinks kept
-fn abspath(p: &str) -> PathBuf {
-    let p = Path::new(p);
-    let abs = if p.is_absolute() { p.to_path_buf() } else { std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/")).join(p) };
-    let mut out = PathBuf::from("/");
-    for c in abs.components() {
-        match c {
-            std::path::Component::ParentDir => {
-                out.pop();
-            }
-            std::path::Component::Normal(x) => out.push(x),
-            _ => {}
-        }
-    }
-    out
-}
-
 /// A device by its UDID, name, folder (device-a64-NAME or NAME) or path
-pub fn find_device(arg: &str) -> Result<Dev> {
-    let a = arg.contains('/').then(|| abspath(arg));
-    devices()
-        .into_iter()
-        .find(|d| arg == d.udid || arg == d.name || arg == d.folder || arg == d.folder.get("device-a64-".len()..).unwrap_or("") || a.as_deref() == Some(d.dir.as_path()))
-        .with_context(|| format!("no device {arg} (x86sim device list)"))
+pub fn find_device(key: &str) -> Result<Instance> {
+    instance::list().into_iter().find(|i| i.udid == key).or_else(|| instance::find(key)).with_context(|| format!("no device {key} (x86sim device list)"))
 }
 
-/// The store ({"pairs": {}} when missing or unreadable), its key order kept
-fn load_store() -> Py {
-    let mut st = pyjson::load(&store_path()).filter(Py::is_dict).unwrap_or_else(Py::dict);
-    if !st.get("pairs").is_some_and(Py::is_dict) {
-        st.set("pairs", Py::dict());
-    }
-    st
+fn save(pairs: &[Pair]) -> Result<()> {
+    let st = Store { pairs: pairs.iter().map(|p| (p.id.clone(), Raw { companion: p.phone.clone(), gizmo: p.watch.clone(), active: p.active, together: p.together })).collect() };
+    let p = store_path();
+    let tmp = p.with_extension("json.new");
+    std::fs::create_dir_all(repo_root().join("var"))?;
+    std::fs::write(&tmp, serde_json::to_string_pretty(&st)?).and_then(|_| std::fs::rename(&tmp, &p)).with_context(|| format!("writing {}", p.display()))
 }
 
-fn save_store(st: &Py) -> Result<()> {
-    std::fs::create_dir_all(var_dir())?;
-    pyjson::dump_atomic(&store_path(), st, Some(1), ".new").with_context(|| format!("writing {}", store_path().display()))
-}
-
-fn pairs_mut(st: &mut Py) -> &mut Py {
-    st.get_mut("pairs").expect("load_store makes it")
-}
-
-fn field<'a>(pr: &'a Py, k: &str) -> &'a str {
-    pr.get(k).and_then(Py::as_str).unwrap_or("")
+/// Changes the store: `f` gets the pairs and the index of the one named `id` (a UUID, any case)
+fn edit<T>(id: &str, f: impl FnOnce(&mut Vec<Pair>, usize) -> T) -> Result<T> {
+    let mut v = parse(&std::fs::read_to_string(store_path()).unwrap_or_default());
+    let i = v.iter().position(|p| p.id.eq_ignore_ascii_case(id)).with_context(|| format!("no pair {id} (x86sim list pairs)"))?;
+    let r = f(&mut v, i);
+    save(&v)?;
+    Ok(r)
 }
 
 /// A random UUID, upper case (as Apple's pair UUIDs)
 fn new_uuid() -> String {
-    use std::io::Read;
     let mut b = [0u8; 16];
-    if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
-        let _ = f.read_exact(&mut b);
-    }
+    let _ = std::fs::File::open("/dev/urandom").and_then(|mut f| std::io::Read::read_exact(&mut f, &mut b));
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let h: String = b.iter().map(|x| format!("{x:02X}")).collect();
     format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
 }
 
-/// Pairs the watch with the iPhone (each by UDID, name, folder or path); the pair becomes the phone's active one.
-/// The new pair's UUID.
-pub fn pair_devices(watch: &str, phone: &str) -> Result<String> {
-    let (w, p) = (find_device(watch)?, find_device(phone)?);
+/// Pairs a watch with an iPhone; the pair becomes the phone's active one. The new pair's UUID.
+pub fn pair(w: &Instance, p: &Instance) -> Result<String> {
     anyhow::ensure!(w.platform == "watchos", "{} is not an Apple Watch", w.name);
-    anyhow::ensure!(p.platform == "ios" && p.model.starts_with("iPhone"), "{} is not an iPhone (a watch pairs with an iPhone)", p.name);
-    let mut st = load_store();
-    let prs = pairs_mut(&mut st);
-    if let Some((id, _)) = prs.entries().iter().find(|(_, pr)| field(pr, "gizmo") == w.udid) {
-        anyhow::bail!("{} is already paired (pair {id}); unpair it first", w.name);
+    anyhow::ensure!(p.platform == "ios" && p.model_id.starts_with("iPhone"), "{} is not an iPhone (a watch pairs with an iPhone)", p.name);
+    let mut v = parse(&std::fs::read_to_string(store_path()).unwrap_or_default());
+    if let Some(o) = v.iter().find(|o| o.watch == w.udid) {
+        anyhow::bail!("{} is already paired (pair {}); unpair it first", w.name, o.id);
     }
-    if let Py::Dict(v) = prs {
-        for (_, pr) in v.iter_mut().filter(|(_, pr)| field(pr, "companion") == p.udid) {
-            pr.set("active", Py::Bool(false));
-        }
-    }
+    v.iter_mut().filter(|o| o.phone == p.udid).for_each(|o| o.active = false);
     let id = new_uuid();
-    prs.set(&id, pyjson::dict([("companion", Py::str(&p.udid)), ("gizmo", Py::str(&w.udid)), ("active", Py::Bool(true)), ("together", Py::Bool(true))]));
-    save_store(&st)?;
+    v.push(Pair { id: id.clone(), phone: p.udid.clone(), watch: w.udid.clone(), active: true, together: true });
+    save(&v)?;
     Ok(id)
-}
-
-/// The store's key of a pair UUID (any case)
-fn pair_key(st: &Py, id: &str) -> Result<String> {
-    let u = id.to_uppercase();
-    st.get("pairs").map(Py::keys).unwrap_or_default().into_iter().find(|k| k.to_uppercase() == u).map(String::from).with_context(|| format!("no pair {id} (x86sim list pairs)"))
 }
 
 /// Removes a pair; both devices drop the NanoRegistry pairing at their next boot (pair-cleanup)
 pub fn unpair(id: &str) -> Result<()> {
-    let mut st = load_store();
-    let k = pair_key(&st, id)?;
-    let pr = pairs_mut(&mut st).remove(&k).unwrap_or(Py::Null);
-    save_store(&st)?;
-    let devs = devices();
-    for u in [field(&pr, "companion"), field(&pr, "gizmo")] {
-        // the last device with that UDID, as the former Python's dict of them
-        if let Some(d) = devs.iter().rev().find(|d| d.udid == u) {
-            let _ = std::fs::File::create(d.dir.join("pair-cleanup"));
-        }
+    let gone = edit(id, |v, i| v.remove(i))?;
+    for i in instance::list().iter().filter(|i| i.udid == gone.phone || i.udid == gone.watch) {
+        let _ = std::fs::File::create(i.dir.join("pair-cleanup"));
     }
     Ok(())
 }
 
 /// Makes a pair its phone's active one (the phone's other pairs inactive)
 pub fn activate(id: &str) -> Result<()> {
-    let mut st = load_store();
-    let k = pair_key(&st, id)?;
-    let phone = st.get("pairs").and_then(|p| p.get(&k)).map(|pr| field(pr, "companion").to_string()).unwrap_or_default();
-    if let Py::Dict(v) = pairs_mut(&mut st) {
-        for (o, pr) in v.iter_mut().filter(|(_, pr)| field(pr, "companion") == phone) {
-            pr.set("active", Py::Bool(*o == k));
-        }
-    }
-    save_store(&st)
+    edit(id, |v, i| {
+        let (phone, id) = (v[i].phone.clone(), v[i].id.clone());
+        v.iter_mut().filter(|o| o.phone == phone).for_each(|o| o.active = o.id == id);
+    })
 }
 
 /// Start and stop the pair's two devices together, or not
 pub fn set_together(id: &str, on: bool) -> Result<()> {
-    let mut st = load_store();
-    let k = pair_key(&st, id)?;
-    if let Some(pr) = pairs_mut(&mut st).get_mut(&k) {
-        pr.set("together", Py::Bool(on));
-    }
-    save_store(&st)
-}
-
-/// `x86sim pair_set <pair> <args>`: Err(None) when the arguments are not `--together on|off`
-pub fn set_from_args(id: &str, args: &[String]) -> Result<(), Option<anyhow::Error>> {
-    let st = load_store();
-    pair_key(&st, id).map_err(Some)?;
-    match args {
-        [f, v] if f == "--together" && (v == "on" || v == "off") => set_together(id, v == "on").map_err(Some),
-        _ => Err(None),
-    }
-}
-
-/// The pairs as `x86sim list pairs --json` prints them (sorted by UUID): pair, active, connected, together, watch and
-/// phone (udid, name, folder)
-pub fn pairs_info() -> Py {
-    let devs = devices();
-    let by_udid = |u: &str| devs.iter().rev().find(|d| d.udid == u);
-    let st = load_store();
-    let mut prs: Vec<(String, Py)> = st.get("pairs").map(|p| p.entries().to_vec()).unwrap_or_default();
-    prs.sort_by(|a, b| a.0.cmp(&b.0));
-    let side = |u: &str| {
-        let d = by_udid(u);
-        pyjson::dict([("udid", Py::str(u)), ("name", Py::str(d.map(|d| d.name.as_str()).unwrap_or("(deleted)"))), ("folder", d.map(|d| Py::str(&d.folder)).unwrap_or(Py::Null))])
-    };
-    Py::List(
-        prs.iter()
-            .map(|(id, pr)| {
-                let (g, c) = (field(pr, "gizmo"), field(pr, "companion"));
-                let conn = by_udid(g).is_some() && by_udid(c).is_some() && listening(g) && listening(c);
-                pyjson::dict([
-                    ("pair", Py::str(id)),
-                    ("active", pr.get("active").cloned().unwrap_or(Py::Null)),
-                    ("connected", Py::Bool(conn)),
-                    ("together", pr.get("together").cloned().unwrap_or(Py::Bool(true))),
-                    ("watch", side(g)),
-                    ("phone", side(c)),
-                ])
-            })
-            .collect(),
-    )
-}
-
-/// `x86sim list pairs`'s text
-pub fn list_text(info: &Py) -> String {
-    let mut s = String::from("== Device Pairs ==\n");
-    if let Py::List(v) = info {
-        for i in v {
-            let g = |a: &str, b: &str| i.get(a).and_then(|x| x.get(b)).map(Py::py_str).unwrap_or_default();
-            s += &format!(
-                "{} ({}, {})\n",
-                i.get("pair").map(Py::py_str).unwrap_or_default(),
-                if i.get("active").is_some_and(Py::truthy) { "active" } else { "inactive" },
-                if i.get("connected").is_some_and(Py::truthy) { "connected" } else { "disconnected" }
-            );
-            s += &format!("    Watch: {} ({})\n", g("watch", "name"), g("watch", "udid"));
-            s += &format!("    Phone: {} ({})\n", g("phone", "name"), g("phone", "udid"));
-        }
-    }
-    s
+    edit(id, |v, i| v[i].together = on)
 }
 
 /// For boot-a64.sh: `PAIR_PEER=.. PAIR_ACTIVE=0|1 PAIR_ROLE=phone|watch| PAIR_SOCKDIR=..` for the device with this UDID
 /// (a phone with several pairs: its active one, as Apple connects only the active pair's watch)
 pub fn boot_env(udid: &str) -> String {
-    let st = load_store();
-    let mut prs: Vec<(String, Py)> = st.get("pairs").map(|p| p.entries().to_vec()).unwrap_or_default();
-    prs.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut best: Option<&Py> = None;
-    for (_, pr) in &prs {
-        if udid == field(pr, "gizmo") || udid == field(pr, "companion") {
-            let act = pr.get("active").is_some_and(Py::truthy);
-            if best.is_none_or(|b| act && !b.get("active").is_some_and(Py::truthy)) {
-                best = Some(pr);
-            }
-        }
-    }
-    let (mut peer, mut active, mut role) = (String::new(), 0, "");
-    if let Some(pr) = best {
-        role = if field(pr, "companion") == udid { "phone" } else { "watch" };
-        peer = (if role == "phone" { field(pr, "gizmo") } else { field(pr, "companion") }).to_string();
-        active = pr.get("active").is_some_and(Py::truthy) as u8;
-    }
+    let pairs = list();
+    let (peer, active, role) = match boot_pair(&pairs, udid) {
+        Some(p) => (p.peer_of(udid).unwrap_or(""), p.active as u8, if p.phone == udid { "phone" } else { "watch" }),
+        None => ("", 0, ""),
+    };
     format!("PAIR_PEER={peer} PAIR_ACTIVE={active} PAIR_ROLE={role} PAIR_SOCKDIR={}", sock_dir().display())
 }
 
@@ -472,12 +278,10 @@ pub fn together_partner(inst: &Instance) -> Option<Instance> {
     instance::list().into_iter().find(|i| i.udid == peer && i.id != inst.id)
 }
 
-
 /// A watch (or iPhone) is one that can pair
 pub fn can_pair(inst: &Instance) -> bool {
     inst.platform == "watchos" || (inst.platform == "ios" && inst.model_id.starts_with("iPhone"))
 }
-
 
 /// iPhones (any can take another pair), pool templates left out
 pub fn phones(all: &[Instance]) -> Vec<&Instance> {

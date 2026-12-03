@@ -1,34 +1,40 @@
-//! x86sim-ctl: the device-driving commands that used to be Python scripts in cli/libexec, one multicall binary
-//! (`x86sim-ctl <tool> <args>`, the same arguments, output and exit status the scripts had). cli/x86sim, boot-a64.sh,
-//! the other binaries, the tests and the Python not ported yet call this. Every tool is Rust: none runs Python.
+//! x86sim-ctl <tool> ARGS: the device-driving commands that cli/x86sim, boot-a64.sh, the tests and scripts run
 mod ctl_parts;
+use ctl_parts::*;
+use std::io::Write;
 
-/// The tools (each was a cli/libexec/<tool>.py)
-const TOOLS: [&str; 11] = ["simctl", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv"];
+const TOOLS: &str = "simctl, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv";
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
-    if a.is_empty() || matches!(a[0].as_str(), "-h" | "--help" | "help") {
-        println!("usage: x86sim-ctl <tool> [args...]\ntools: {}", TOOLS.join(", "));
-        return;
-    }
-    let tool = a.remove(0);
-    let code = match tool.as_str() {
-        "simctl" => ctl_parts::simctl::main(a),
-        "devctl" => ctl_parts::devctl::main(a),
-        "simtouch" => ctl_parts::simtouch::main(a),
-        "fbring" => ctl_parts::fbring::main(a),
-        "fb2png" => ctl_parts::fb2png::main(a),
-        "framecheck" => ctl_parts::framecheck::main(a),
-        "fpsmeter" => ctl_parts::fpsmeter::main(a),
-        "limits" => ctl_parts::limits::main(a),
-        "saved" => ctl_parts::saved::main(a),
-        "pairs" => ctl_parts::pairs::main(a),
-        "simenv" => ctl_parts::simenv::main(a),
-        _ => {
-            eprintln!("x86sim-ctl: unknown tool {tool:?}");
-            2
+    let tool = if a.is_empty() { String::new() } else { a.remove(0) };
+    let r = match tool.as_str() {
+        "simctl" => simctl::main(a),
+        "devctl" => devctl::main(a),
+        "simtouch" => simtouch::main(a),
+        "fbring" => fbring::main(a),
+        "fb2png" => fb2png::main(a),
+        "framecheck" => framecheck::main(a),
+        "fpsmeter" => fpsmeter::main(a),
+        "limits" => limits::main(a),
+        "saved" => saved::main(a),
+        "pairs" => pairs::main(a),
+        "simenv" => simenv::main(a),
+        "-h" | "--help" | "help" => {
+            println!("usage: x86sim-ctl <tool> [args...]\ntools: {TOOLS}");
+            Ok(0)
         }
+        t => Err(x86sim_core::exit::fail(2, format!("usage: x86sim-ctl <tool> [args...] (unknown tool {t:?}; tools: {TOOLS})"))),
     };
+    let code = r.unwrap_or_else(|e| {
+        let c = x86sim_core::exit::code(&e);
+        if c == 0 {
+            println!("{e}");
+        } else {
+            eprintln!("{e:#}");
+        }
+        c
+    });
+    let _ = std::io::stdout().flush();
     std::process::exit(code);
 }
