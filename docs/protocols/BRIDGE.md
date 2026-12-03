@@ -12,7 +12,7 @@ out.
 
 On a Mac, CoreSimulatorService is the Bridge's client: `-[SimDevice launchApplicationWithID:options:pid:error:]` and
 the other simctl operations call CoreSimulator.framework's `host_support_mig_*` stubs. Here `host/openurl/bridge.m`
-(inside the device, the `com.x86sim.openurl` job) is that client for `cli/libexec/simctl.py`, `xctest.py`, `devctl.py`
+(inside the device, the `com.x86sim.openurl` job) is that client for `x86sim-ctl simctl` (core `simctl.rs`), `xctest.py`, `devctl.py`
 and the launcher; their requests (`launch`, `terminate`, `container`, `listapps`, `push`, `location`, `ui`, `keychain`,
 `install` / `uninstall` / URL lines) keep their names and answers, and `{"cmd": "bridge", "routine": R, "strings": [],
 "ints": [], "object": {}}` is a raw call.

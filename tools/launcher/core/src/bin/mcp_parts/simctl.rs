@@ -1,7 +1,8 @@
 //! x86sim-mcp: simctl-parity tools (deleting an OS version, ui / status bar / pasteboard / keychain / language / time
 //! zone / fidelity, erase / clone, app logs, video recording). Kept apart from mcp.rs's own tools so the two merge
 //! easily; mcp.rs adds `tools()` to its list and asks `call()` first.
-//! Phone commands run cli/x86sim (cli/libexec/devctl.py, simctl.py) with the phone's dir, as apps.rs does.
+//! Phone settings run cli/x86sim (cli/libexec/devctl.py, simdevice.py) with the phone's dir; simctl's commands (screenshot,
+//! recordVideo, appinfo, install_app_data) call x86sim_core::simctl directly.
 use serde_json::{json, Value};
 use std::process::Command;
 use x86sim_core::{aot::repo_root, instance, pairs, rtdelete};
@@ -335,11 +336,11 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 "sim_record_video" => {
                     let path = opt("path").unwrap_or_default();
                     let secs = a["secs"].as_f64().unwrap_or(5.0).clamp(0.5, 300.0);
-                    let v = vec!["recordVideo".into(), "--codec".into(), opt("codec").unwrap_or_else(|| "h264".into()), "--secs".into(), secs.to_string(), path.clone()];
                     if let Err(e) = positional("path", path.clone()) {
                         return Some(Err(e));
                     }
-                    x86sim(&d, "io", &v).and_then(|_| {
+                    let o = x86sim_core::simctl::Record { codec: opt("codec").unwrap_or_else(|| "h264".into()), secs: Some(secs), fps: 60 };
+                    x86sim_core::simctl::record(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path), &o, &x86sim_core::cancel::requested, &mut |_| {}).map_err(anyhow::Error::from).and_then(|_| {
                         let len = std::fs::metadata(&path)?.len();
                         Ok(json!({"phone": inst.name, "path": path, "bytes": len, "secs": secs}))
                     })
@@ -349,13 +350,14 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     if !valid_bundle_id(&bid) {
                         return Some(Err(anyhow::anyhow!("bundle_id {bid:?} is not a bundle id (com.example.App)")));
                     }
-                    x86sim(&d, "appinfo", &[bid]).map(|t| json!({"phone": inst.name, "appinfo": t}))
+                    x86sim_core::simctl::appinfo(&x86sim_core::simctl::Dev::of(&inst), &bid).map_err(anyhow::Error::from).map(|t| json!({"phone": inst.name, "appinfo": t}))
                 }
                 "sim_getenv" => positional("name", opt("name").unwrap_or_default()).and_then(|n| {
                     // simctl's answer for a name it lacks is on stderr with exit 0: empty output here
                     x86sim(&d, "getenv", std::slice::from_ref(&n)).map(|t| json!({"phone": inst.name, "name": n, "found": !t.is_empty(), "value": t}))
                 }),
-                "sim_install_app_data" => positional("path", opt("path").unwrap_or_default()).and_then(|p| x86sim(&d, "install_app_data", std::slice::from_ref(&p)).map(|_| json!({"phone": inst.name, "installed": p}))),
+                "sim_install_app_data" => positional("path", opt("path").unwrap_or_default())
+                    .and_then(|p| x86sim_core::simctl::install_app_data(&x86sim_core::simctl::Dev::of(&inst), &p).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "installed": p}))),
                 "sim_logverbose" => {
                     let on = a["enabled"].as_bool().unwrap_or(false);
                     x86sim(&d, "logverbose", &[if on { "enable" } else { "disable" }.into()]).map(|t| json!({"phone": inst.name, "enabled": on, "note": t, "applies": "at the next boot"}))
@@ -366,7 +368,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     if let Err(e) = positional("path", path.clone()) {
                         return Some(Err(e));
                     }
-                    x86sim(&d, "io", &["screenshot".into(), path.clone()]).map(|_| json!({"phone": inst.name, "path": path}))
+                    x86sim_core::simctl::screenshot(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path)).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "path": path}))
                 }
                 _ => return None,
             };

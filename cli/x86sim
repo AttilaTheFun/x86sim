@@ -185,7 +185,7 @@ Apps (as xcrun simctl install/uninstall/launch)
   launch [--console|--console-pty] [-w|--wait-for-debugger] [--terminate-running-process] [--oslog] [--env K=V] BUNDLEID [args...]
                        open an app through FrontBoard with arguments and environment (SIMCTL_CHILD_NAME=value in
                        our environment -> NAME=value); --console streams its stdout/stderr here (files), --console-pty
-                       through a pty (the app sees a terminal) (simctl.py)
+                       through a pty (the app sees a terminal) (x86sim-ctl simctl)
   terminate BUNDLEID   stop a running app (FBSSystemService, as simctl terminate)
   get_app_container BUNDLEID [app|data|groups|GROUPID]
                        Linux path of the app's bundle / data container / app-group containers
@@ -361,6 +361,12 @@ ax() {
 	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
 	exec "$b" "$@"
 }
+# the device-driving tools ported from cli/libexec (tools/launcher x86sim-ctl <tool>)
+ctl() {
+	local b=$X/tools/launcher/target/release/x86sim-ctl
+	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
+	exec "$b" "$@"
+}
 num() { case $1 in ''|*[!0-9.-]*) return 1 ;; esac; }
 case $c in
 	help|-h|--help) usage ;;
@@ -492,7 +498,7 @@ case $c in
 		# simctl-style leading <device> (x86sim launch apps com.foo): a phone's name/folder/dir
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || [ "$c" = listapps ]; } && pick_device "$1"; then shift; use_device; fi
-		exec python3 "$L/simctl.py" "$c" "$@" ;;
+		ctl simctl "$c" "$@" ;;
 	limits)
 		case ${1:-} in
 		set|device|check|gate|release) exec python3 -I "$L/limits.py" "$@" ;;
@@ -535,7 +541,7 @@ case $c in
 		[ $# -ge 1 ] && pick_device "$1" || { echo "Invalid device: ${1:-}" >&2; exit 148; }
 		shift; use_device
 		case $c in getenv|upgrade) exec python3 "$L/simdevice.py" "$c" "$@" ;; esac
-		exec python3 "$L/simctl.py" "$c" "$@" ;;
+		ctl simctl "$c" "$@" ;;
 	logverbose|monitor|diagnose|darwinup) exec python3 "$L/simdevice.py" "$c" "$@" ;;
 	pair|unpair|pair_activate|pair_set) exec python3 -I "$L/pairs.py" "$c" "$@" ;;
 	list) [ "${1:-}" = pairs ] || { echo "x86sim list: only \"list pairs\" (devices: x86sim device list)" >&2; exit 2; }

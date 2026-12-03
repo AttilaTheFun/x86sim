@@ -1,12 +1,12 @@
-"""simctl's commands that were gaps (cli/libexec/simctl.py appinfo / install_app_data / icloud_sync, simdevice.py getenv /
+"""simctl's commands that were gaps (x86sim-ctl simctl appinfo / install_app_data / icloud_sync, simdevice.py getenv /
 logverbose / upgrade / monitor / diagnose / darwinup): their output and exit statuses as Xcode 27.2's simctl gives them
 (captured on a Mac, 2026-11-29). Offline: fake devices in a temporary X86SIM_ROOT, nothing runs on a phone.
 
 Rows:
   1  nsdesc: an app's info printed as simctl appinfo prints it (Apple's WebSheet answer, its paths swapped for ours):
      keys sorted, quoting, empty / nested containers; a dictionary inside an array (Foundation's double indent)
-  2  appinfo_dict: Apple's keys from host/openurl's answer + the bundle's files (CFBundleName from en.lproj
-     InfoPlist~iphone.strings, SBAppTags hidden -> IsHidden, NSAppClip, a User app's BundleContainer, file URLs)
+  2  appinfo's dictionary from the bundle's files: a unit test of the Rust port (core/src/simctl.rs
+     appinfo_from_bundle, cargo test -p x86sim-core simctl)
   3  exit statuses: Invalid device (148); off device: 405 -> 149 for appinfo / install_app_data / icloud_sync / logverbose
      ("Device ... is not booted!"); usage
   4  getenv: a device's variable, booted or not; a missing one "'X' not found" on stderr, exit 0; by UDID
@@ -18,8 +18,7 @@ Rows:
   7  darwinup: -n prints the arguments; an unknown platform: Apple's "Unable to find rootPaths" + NSPOSIXErrorDomain 2
   8  diagnose --no-archive --all-logs on the fake devices: the folder has each device's device.plist, sim.env and logs,
      the crash reports, x86Sim's host logs
-  9  spawn's program in the simulator (runtime_program): a name in the runtime's PATH (`spawn log stream`), a path in
-     the runtime's root, nothing for a missing one, a ".." path or a root outside Darling's view
+  9  spawn's program in the simulator: a unit test of the Rust port (core/src/simctl.rs spawn_runtime_program)
 """
 import json, os, plistlib, shutil, subprocess, sys, tempfile, threading, time, unittest, uuid
 
@@ -32,6 +31,8 @@ def fake_root():
     """a temporary X86SIM_ROOT: the repo's cli/ and runtimes/, a var/ of its own"""
     r = tempfile.mkdtemp(prefix="simctlgaps-", dir=os.path.expanduser("~/scratch") if os.path.isdir(os.path.expanduser("~/scratch")) else None)
     os.symlink(os.path.join(REPO, "cli"), os.path.join(r, "cli"))
+    # the built tools (x86sim-ctl: cli/x86sim's simctl commands)
+    os.symlink(os.path.join(REPO, "tools"), os.path.join(r, "tools"))
     if os.path.isdir(os.path.join(REPO, "runtimes")):
         os.symlink(os.path.realpath(os.path.join(REPO, "runtimes")), os.path.join(r, "runtimes"))
     os.makedirs(os.path.join(r, "var"))
@@ -68,26 +69,8 @@ sys.path.insert(0, LIBEXEC)
 
 
 class Format(unittest.TestCase):
-    def test_spawn_runtime_program(self):
-        import simctl
-        r = tempfile.mkdtemp(prefix="spawnrt-", dir=os.path.expanduser("~/scratch") if os.path.isdir(os.path.expanduser("~/scratch")) else None)
-        try:
-            for p in ("usr/bin/log", "bin/launchctl", "usr/libexec/testmanagerd"):
-                os.makedirs(os.path.dirname(os.path.join(r, p)), exist_ok=True)
-                open(os.path.join(r, p), "w").close()
-            root = "/Volumes/SystemRoot" + r
-            self.assertEqual(simctl.runtime_program(root, "log"), root + "/usr/bin/log")
-            self.assertEqual(simctl.runtime_program(root, "launchctl"), root + "/bin/launchctl")
-            self.assertEqual(simctl.runtime_program(root, "/usr/libexec/testmanagerd"), root + "/usr/libexec/testmanagerd")
-            self.assertIsNone(simctl.runtime_program(root, "testmanagerd"))      # (not in PATH)
-            self.assertIsNone(simctl.runtime_program(root, "nosuch"))
-            self.assertIsNone(simctl.runtime_program(root, "/usr/bin/../libexec/testmanagerd"))
-            self.assertIsNone(simctl.runtime_program(r, "log"))                  # (not a Darling path)
-            self.assertIsNone(simctl.runtime_program("", "log"))
-        finally:
-            shutil.rmtree(r, ignore_errors=True)
-
     def test_nsdesc_websheet(self):
+        # the Python nsdesc simdevice.py's monitor prints with (the Rust one: core/src/simctl.rs nsdesc_websheet)
         import simctl
         d = {"ApplicationType": "System", "Bundle": "file:///r/iOS%2027.2.simruntime/RuntimeRoot/Applications/WebSheet.app/",
              "CFBundleDisplayName": "WebSheet", "CFBundleExecutable": "WebSheet", "CFBundleIdentifier": "com.apple.WebSheet",
@@ -121,40 +104,7 @@ class Format(unittest.TestCase):
                          '{\n    "new_state" = 2;\n    notification = "device_state";\n}')
         self.assertEqual(simctl.nsdesc([{"a": 1}]), "(\n        {\n        a = 1;\n    }\n)")
         self.assertEqual(simctl.nsdesc("café \"x\""), '"caf\\U00e9 \\"x\\""')
-        self.assertEqual(simctl.file_url("/a/iOS 27.2.simruntime/X.app"), "file:///a/iOS%2027.2.simruntime/X.app/")
 
-    def test_appinfo_dict(self):
-        import simctl
-        root = fake_root()
-        try:
-            d, _ = fake_device(root, "fmt")
-            app = os.path.join(d, "data/Containers/Bundle/Application/AAAA/Demo.app")
-            os.makedirs(os.path.join(app, "en.lproj"))
-            with open(os.path.join(app, "Info.plist"), "wb") as f:
-                plistlib.dump({"CFBundleIdentifier": "com.example.demo", "CFBundleName": "Plain", "SBAppTags": ["hidden"],
-                               "NSAppClip": {"NSAppClipRequestEphemeralUserNotification": False}}, f, fmt=plistlib.FMT_BINARY)
-            with open(os.path.join(app, "en.lproj/InfoPlist~iphone.strings"), "wb") as f:
-                plistlib.dump({"CFBundleName": "Demo Local"}, f)
-            dc = os.path.join(d, "data/Containers/Data/Application/BBBB")
-            os.environ["X86SIM_DEVICE"] = d
-            simctl.x86config._cfg = None
-            simctl.x86config.load()["X86SIM_DEVICE"] = d
-            info = {"ApplicationType": "User", "CFBundleIdentifier": "com.example.demo", "CFBundleDisplayName": "Demo",
-                    "CFBundleExecutable": "Demo", "CFBundleVersion": "1", "Path": "/Volumes/SystemRoot" + app,
-                    "DataContainer": "/Volumes/SystemRoot" + dc, "GroupContainers": {"group.example": "/Volumes/SystemRoot/g x"}}
-            r = simctl.appinfo_dict(info)
-            self.assertEqual(r["CFBundleName"], "Demo Local")
-            self.assertEqual((r["IsHidden"], r["IsAppClip"], r["IsDeveloperApp"], r["IsFirstParty"], r["IsRemovable"]), (1, 1, 1, 0, 1))
-            self.assertEqual(r["Path"], app)
-            self.assertEqual(r["Bundle"], "file://%s/" % app)
-            self.assertEqual(r["BundleContainer"], "file://%s/" % os.path.dirname(app))
-            self.assertEqual(r["DataContainer"], "file://%s/" % dc)
-            self.assertEqual(r["GroupContainers"], {"group.example": "file:///g%20x/"})
-            self.assertNotIn("CFBundleShortVersionString", r)
-        finally:
-            os.environ.pop("X86SIM_DEVICE", None)
-            simctl.x86config._cfg = None
-            shutil.rmtree(root)
 
 
 class Cli(unittest.TestCase):
