@@ -364,12 +364,91 @@ fn rwi_socket(ring: &str, udid: &str) -> PathBuf {
     Path::new(ring.strip_prefix(DV).unwrap_or(ring)).with_file_name(format!("x86sim-rwi-{udid}.sock"))
 }
 
+/// The host's network configuration as a Mac's configd publishes it (keys -> values; host/netconfig loads it into
+/// com.x86sim.host-configd, whose store configd_sim's SimulatorSupport mirrors): the interface of the IPv4 default
+/// route with the lowest metric
+fn host_network() -> Dictionary {
+    let ip = |a: &[&str]| -> Vec<serde_json::Value> {
+        let o = std::process::Command::new("ip").arg("-j").args(a).output().map(|o| o.stdout).unwrap_or_default();
+        serde_json::from_slice(&o).unwrap_or_default()
+    };
+    let mut keys = Dictionary::new();
+    let route = ip(&["-4", "route", "show", "default"]).into_iter().filter(|r| r["gateway"].is_string()).min_by_key(|r| r["metric"].as_u64().unwrap_or(0));
+    let ifname = route.as_ref().and_then(|r| r["dev"].as_str()).map(String::from);
+    if let (Some(r), Some(ifn)) = (&route, &ifname) {
+        let (mut a4, mut m4, mut a6, mut p6) = (vec![], vec![], vec![], vec![]);
+        for a in ip(&["addr", "show", "dev", ifn]).iter().flat_map(|i| i["addr_info"].as_array().cloned().unwrap_or_default()) {
+            let (local, len) = (a["local"].as_str().unwrap_or_default().to_string(), a["prefixlen"].as_u64().unwrap_or(0));
+            match a["family"].as_str() {
+                Some("inet") => {
+                    a4.push(Value::from(local));
+                    m4.push(Value::from(std::net::Ipv4Addr::from(u32::MAX.checked_shl(32 - len as u32).unwrap_or(0)).to_string()));
+                }
+                Some("inet6") if a["scope"] == "global" => {
+                    a6.push(Value::from(local));
+                    p6.push(Value::from(len));
+                }
+                _ => {}
+            }
+        }
+        let (mut dns, mut search) = (vec![], vec![]);
+        for l in std::fs::read_to_string("/etc/resolv.conf").unwrap_or_default().lines() {
+            let mut w = l.split_whitespace();
+            match w.next() {
+                Some("nameserver") => dns.extend(w.next().map(Value::from)),
+                Some("search" | "domain") => search.extend(w.map(Value::from)),
+                _ => {}
+            }
+        }
+        let sid = uuid5_url(format!("x86sim-net-{ifn}").as_bytes());
+        let (svc, st, i) = (format!("Setup:/Network/Service/{sid}"), format!("State:/Network/Service/{sid}"), format!("State:/Network/Interface/{ifn}"));
+        let eth = || Value::from("Ethernet");
+        let mut sdns = dict([("ServerAddresses", dns.into())]);
+        if !search.is_empty() {
+            sdns.insert("SearchDomains".into(), search.into());
+        }
+        let router = Value::from(r["gateway"].as_str().unwrap_or_default());
+        for (k, v) in [
+            ("Setup:/Network/Global/IPv4".into(), dict([("ServiceOrder", vec![Value::from(sid.clone())].into())])),
+            (svc.clone(), dict([("UserDefinedName", eth())])),
+            (format!("{svc}/Interface"), dict([("DeviceName", ifn.as_str().into()), ("Hardware", eth()), ("Type", eth()), ("UserDefinedName", eth())])),
+            (format!("{svc}/IPv4"), dict([("ConfigMethod", "DHCP".into())])),
+            (format!("{svc}/IPv6"), dict([("ConfigMethod", "Automatic".into())])),
+            (format!("{svc}/DNS"), Dictionary::new()),
+            (format!("{st}/IPv4"), dict([("Addresses", a4.clone().into()), ("SubnetMasks", m4.clone().into()), ("Router", router), ("InterfaceName", ifn.as_str().into())])),
+            (format!("{st}/DNS"), sdns),
+            (format!("{i}/Link"), dict([("Active", true.into())])),
+            (format!("{i}/IPv4"), dict([("Addresses", a4.into()), ("SubnetMasks", m4.into())])),
+        ] {
+            keys.insert(k, v.into());
+        }
+        if !a6.is_empty() {
+            keys.insert(format!("{st}/IPv6"), dict([("Addresses", a6.clone().into()), ("PrefixLength", p6.clone().into()), ("InterfaceName", ifn.as_str().into())]).into());
+            keys.insert(format!("{i}/IPv6"), dict([("Addresses", a6.into()), ("PrefixLength", p6.into())]).into());
+        }
+    }
+    // configd's InterfaceNamer: when it named the interfaces and found them quiet (CFAbsoluteTime strings).
+    // SCNetworkInterfaceCopyAll() waits for *QUIET* with no timeout of its own: without it MultipeerConnectivity hung.
+    let now = Value::from(format!("{:.6}", crate::services::now() - 978307200.0));
+    let mut namer = dict([("*START*", now.clone()), ("*STACK*", now.clone()), ("*QUIET*", now.clone()), ("*QUIET&NAMED*", now.clone())]);
+    if let Some(ifn) = ifname {
+        namer.insert(ifn, now);
+    }
+    keys.insert("Plugin:InterfaceNamer".into(), namer.into());
+    keys
+}
+
 /// CoreSimulator's device UDID: a name-based UUID (v5, URL namespace) of the device's resolved path
 pub fn udid(dev: &Path) -> String {
+    uuid5_url(dev.as_os_str().as_encoded_bytes())
+}
+
+/// uuid5(NAMESPACE_URL, name), upper case
+pub fn uuid5_url(name: &[u8]) -> String {
     const URL_NS: [u8; 16] = [0x6b, 0xa7, 0xb8, 0x11, 0x9d, 0xad, 0x11, 0xd1, 0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8];
     let mut h = sha1_smol::Sha1::new();
     h.update(&URL_NS);
-    h.update(dev.as_os_str().as_encoded_bytes());
+    h.update(name);
     let mut b: [u8; 16] = h.digest().bytes()[..16].try_into().unwrap_or_default();
     b[6] = (b[6] & 0x0f) | 0x50;
     b[8] = (b[8] & 0x3f) | 0x80;
@@ -674,10 +753,10 @@ pub fn make(dev: &Path, jobs: &[String], env: &Env) -> Result<String> {
     }
     write_xml(&daemons.join("com.x86sim.host-configd.plist"), hostcfg)?;
 
-    // the host's network configuration (linux/hostnet) into that store, mirrored by SimulatorSupport (X86SIM_NETCONFIG=0: off)
+    // the host's network configuration (host_network) into that store, mirrored by SimulatorSupport (X86SIM_NETCONFIG=0: off)
     if let Some(netconfig) = c.host_path("host/netconfig/netconfig").filter(|_| env.get("X86SIM_NETCONFIG").unwrap_or("1") != "0") {
         let hostnet = data.join("var/run/x86sim-hostnet.plist");
-        let _ = std::process::Command::new("python3").arg(root.join("linux/hostnet/hostnet.py")).arg(&hostnet).status();
+        let _ = write_xml(&hostnet, host_network());
         write_xml(
             &daemons.join("com.x86sim.netconfig.plist"),
             dict([

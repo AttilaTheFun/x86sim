@@ -46,7 +46,7 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
 
  mtlvk (linux/mtlvk, Vulkan; one per GPU in use) <== Unix socket + memfds ==  metalhostd (MTLSimImplementation on vkmtl)
  x86sim-ctl mdnsresponder   <== dnssd_ipc socket ======     libsystem_dnssd in every process
- hostnet.py (linux/hostnet) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
+ mksimdevice (host network) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
  hub / x86sim-ctl fb2png <== frame ring ==============    SimFramebuffer.framework (host/simfb) in backboardd
  hub / x86sim-ctl simtouch == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
  x86sim-ctl simaudio (PipeWire, tap) <== simaudio.sock ==     libsimaudio (host/simaudio) in each process
@@ -363,7 +363,7 @@ The simulator resolves names through the host's mDNSResponder socket (`/var/run/
 `$ST/mDNSResponder` (one server per boot, started by boot-a64.sh), linked into the container's `/var/run`
 (`X86SIM_MDNS=0`: none). Bonjour works on the device itself: services registered through it are found by Browse and
 Resolve, so apps on one device can advertise and connect; there is no multicast DNS on the host's network.
-Network state (what a Mac's configd publishes) comes from `linux/hostnet/hostnet.py` (the Linux default-route
+Network state (what a Mac's configd publishes) comes from core `mksimdevice.rs` (the Linux default-route
 interface as Setup:/State: keys), loaded by `host/netconfig` into a second `configd_sim` registered as
 `com.apple.SystemConfiguration.configd` (`com.x86sim.host-configd`), which the simulator's configd_sim mirrors. Sockets
 and routing sockets themselves are Darling's (PF_ROUTE, socket options, EVFILT_SOCK).
@@ -497,7 +497,7 @@ commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`
 | web inspection | launcher core (rwi.rs) | `/run/user/<uid>/x86sim-rwi-<UDID>.sock` | the runtime's webinspectord |
 | IOSurface | IOSurface.framework | XPC `com.apple.IOSurface.Remote` + xpc_shmem | iosurfaced |
 | DNS | libsystem_dnssd | `/var/run/mDNSResponder` -> the boot's `mDNSResponder` socket | x86sim-ctl mdnsresponder |
-| network state | hostnet.py | plist -> netconfig -> host-configd | configd_sim (SimulatorSupport) |
+| network state | mksimdevice (boot) | plist -> netconfig -> host-configd | configd_sim (SimulatorSupport) |
 | audio | libsimaudio | `simaudio.sock` | x86sim-ctl simaudio (PipeWire; its tap: x86sim serve) |
 | host files | FileProvider | XPC `com.apple.FileProvider.sim2host` | fpsim2host |
 | install app | x86sim install (core apps.rs copies the .app into `data/tmp/x86sim-install`) | `<device>/data/tmp/x86sim-openurl` | openurl job -> InstallCoordination -> installd |

@@ -9,7 +9,8 @@ use crate::instance::Instance;
 use crate::exit::fail;
 use crate::simctl::Dev;
 use anyhow::{Context, Result};
-use crate::simdevice::{describe, devices, find, vkey, Scan, State, RT_NAMES};
+use crate::devices::vkey;
+use crate::simdevice::{describe, devices, find, Scan, State, RT_NAMES};
 use plist::{Dictionary, Value as Pl};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -222,7 +223,7 @@ fn io_enumerate(d: &Instance) -> String {
     let (Some(w), Some(h)) = (crate::simdevice::getenv(&d.dir, "SIMULATOR_MAINSCREEN_WIDTH"), crate::simdevice::getenv(&d.dir, "SIMULATOR_MAINSCREEN_HEIGHT")) else { return String::new() };
     format!(
         "Port:\n    UUID: {}\n    Class: Display\n    Port Identifier: com.apple.framebuffer.display\n    Power state: On\n    Display class: 0\n    Default width: {w}\n    Default height: {h}\n    Default pixel format: 'BGRA'\n",
-        crate::simdevice::uuid5_url(&format!("x86sim:display:{}", d.udid))
+        crate::mksimdevice::uuid5_url(format!("x86sim:display:{}", d.udid).as_bytes())
     )
 }
 
@@ -279,7 +280,7 @@ fn runtime_match_list() -> String {
             .and_then(|v| v.as_dictionary()?.get("ProductBuildVersion")?.as_string().map(String::from))
             .unwrap_or_default();
         known += &format!("    {canon}{ver}\n");
-        let best = crate::simdevice::runtimes(plat).into_iter().max_by(|a, b| vkey(&a.version).cmp(&vkey(&b.version)).then(a.build.cmp(&b.build)));
+        let best = crate::devices::runtimes(plat).into_iter().max_by_key(|r| (vkey(&r.version), r.build.clone()));
         let chosen = best.map_or("(null)".into(), |r| format!("{} {v} ({v} - {}) - {}", crate::sim::platform_name(plat), r.build, rt_id(plat, &r.version), v = r.version));
         evals.push(format!(
             "{canon}{ver}:\n    SDK Version: {ver}\n    SDK Build: {build}\n    SDK Directory: {}\n    Platform: {pid}\n    Chosen Runtime: {chosen}\n        User Override: (null)\n        Preferred: (null)\n        Default: {build}\n",
@@ -361,11 +362,9 @@ fn gather_into(sink: &mut Sink, pick: &[Instance], scan: &Scan, note: &mut dyn F
     if xcodebuild.is_file() {
         sink.put("xcode_version.log", &[capture(Command::new(&xcodebuild).arg("-version"), deadline), b"\n".to_vec(), capture(Command::new(&xcodebuild).arg("-showsdks"), deadline)].concat());
     }
-    // (device-a64.py: the device list and runtimes, as `x86sim device list` prints them)
-    let device_a64 = root.join("cli/libexec/arm64/device-a64.py");
-    sink.put("simctl_list.log", &capture(Command::new("python3").arg(&device_a64).arg("list"), deadline));
+    sink.put("simctl_list.log", crate::devices::list_text().as_bytes());
     sink.put("simctl_runtime_match_list.log", runtime_match_list().as_bytes());
-    sink.put("simctl_runtime_list.log", &capture(Command::new("python3").arg(&device_a64).arg("runtimes"), deadline));
+    sink.put("simctl_runtime_list.log", crate::devices::runtimes_text().as_bytes());
     // x86Sim's device service: its last 8 MB
     if let Ok(b) = std::fs::read(root.join("var/launcher.log")) {
         sink.put("CoreSimulator.log", &b[b.len().saturating_sub(8 << 20)..]);

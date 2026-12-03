@@ -46,7 +46,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    fn root(&self) -> PathBuf {
+    pub fn root(&self) -> PathBuf {
         repo_root().join("runtimes").join(&self.dir).join("RuntimeRoot")
     }
 
@@ -79,9 +79,13 @@ pub fn runtimes(platform: &str) -> Vec<Runtime> {
             (ok && e.path().join("RuntimeRoot").is_dir()).then_some(Runtime { version, build, dir })
         })
         .collect();
-    let ver = |r: &Runtime| r.version.split('.').map(|x| x.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
-    v.sort_by_cached_key(|r| (ver(r), !runtime_restricted_to(&r.root()).is_empty(), r.build.clone()));
+    v.sort_by_cached_key(|r| (vkey(&r.version), !runtime_restricted_to(&r.root()).is_empty(), r.build.clone()));
     v
+}
+
+/// A version's numbers, for ordering
+pub fn vkey(v: &str) -> Vec<u32> {
+    v.split('.').map(|x| x.parse().unwrap_or(0)).collect()
 }
 
 /// A device's runtimes/ dir (its `runtime` file)
@@ -89,8 +93,18 @@ pub fn runtime_of(dev: &Path) -> String {
     crate::devlife::runtime_dir(dev)
 }
 
+/// `x86sim device list`: each var/device-a64* with a sim.env
+pub fn list_text() -> String {
+    list().into_iter().map(|[d, model, screen, plat, ver, name]| format!("{d:24} {model:24} {screen}  {plat:7} {ver:5} {name}\n")).collect()
+}
+
+/// `x86sim device runtimes`
+pub fn runtimes_text() -> String {
+    crate::sim::PLATFORMS.iter().flat_map(|p| runtimes(p).into_iter().map(move |r| format!("{:8} {:6} {:10} {}\n", platform_name(p), r.version, r.build, r.dir))).collect()
+}
+
 /// (dir name, model name or id, screen, platform name, version, device name) of each var/device-a64* with a sim.env
-pub fn list() -> Vec<[String; 6]> {
+fn list() -> Vec<[String; 6]> {
     let names: std::collections::HashMap<String, String> = models().unwrap_or_default().into_iter().map(|m| (m.model, m.name)).collect();
     let var = repo_root().join("var");
     let mut dirs: Vec<String> = std::fs::read_dir(&var).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|d| d.starts_with("device-a64") && var.join(d).join("sim.env").exists()).collect();

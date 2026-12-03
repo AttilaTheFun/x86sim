@@ -44,18 +44,8 @@ pub fn main(a: Vec<String>) -> Result<i32> {
                 println!("{:34} {:12} {}x{} @{scale}x{plat}", m.name, m.model, m.w, m.h);
             }
         }
-        Cmd::List => {
-            for [d, model, screen, plat, ver, name] in devices::list() {
-                println!("{d:24} {model:24} {screen}  {plat:7} {ver:5} {name}");
-            }
-        }
-        Cmd::Runtimes => {
-            for p in sim::PLATFORMS {
-                for r in devices::runtimes(p) {
-                    println!("{:8} {:6} {:10} {}", sim::platform_name(p), r.version, r.build, r.dir);
-                }
-            }
-        }
+        Cmd::List => print!("{}", devices::list_text()),
+        Cmd::Runtimes => print!("{}", devices::runtimes_text()),
         Cmd::Create { model, ios, name } => {
             let dev = devices::create(&model, ios.as_deref(), name.as_deref(), &mut std::io::stderr()).map_err(|e| e.context("device create"))?;
             println!("{}", dev.display());

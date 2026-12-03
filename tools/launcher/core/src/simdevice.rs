@@ -1,6 +1,7 @@
 //! simctl's device-level commands that x86Sim answers itself: getenv, logverbose, upgrade, monitor, darwinup
 //! (diagnose: crate::diagnose), with Apple's output and exit statuses (Xcode 27.2's simctl; docs/PARITY.md).
 use crate::aot::repo_root;
+use crate::devices::{runtimes, vkey, Runtime, DEFAULT_RT};
 use crate::instance::{self, Instance};
 use crate::exit::{code, fail};
 use crate::simctl::{sim_error, Dev};
@@ -11,7 +12,6 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub const SIM_ERR: &str = "com.apple.CoreSimulator.SimError";
-const DEFAULT_RT: &str = "ios-27.2-24B8117-arm64";
 /// simctl's runtime identifier names (com.apple.CoreSimulator.SimRuntime.<name>-<major>-<minor>)
 pub const RT_NAMES: [(&str, &str); 4] = [("ios", "iOS"), ("tvos", "tvOS"), ("watchos", "watchOS"), ("xros", "xrOS")];
 
@@ -180,72 +180,30 @@ pub fn logverbose(d: &Instance, on: bool, warn: &mut dyn FnMut(String)) -> Resul
 
 // ---- upgrade
 
-/// An installed runtime (runtimes/<platform>-<version>-<build>-arm64)
-#[derive(Clone, Debug)]
-pub struct Runtime {
-    pub platform: &'static str,
-    pub version: String,
-    pub build: String,
-    pub dir: String,
-}
-
-pub fn vkey(v: &str) -> Vec<u32> {
-    v.split('.').filter_map(|x| x.parse().ok()).collect()
-}
-
 fn root_of(dir: &str) -> PathBuf {
     repo_root().join("runtimes").join(dir).join("RuntimeRoot")
-}
-
-/// A platform's installed runtimes, oldest first (a version's builds limited to some models after its general one)
-pub fn runtimes(platform: &str) -> Vec<Runtime> {
-    let mut v: Vec<(Vec<u32>, bool, Runtime)> = std::fs::read_dir(repo_root().join("runtimes"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            let dir = e.file_name().to_string_lossy().into_owned();
-            let (p, version, build) = crate::sim::parse_runtime_dir(dir.strip_suffix("-arm64")?)?;
-            (p == platform && root_of(&dir).is_dir()).then(|| Runtime { platform: p, version, build, dir })
-        })
-        .map(|r| (vkey(&r.version), !crate::sim::runtime_restricted_to(&root_of(&r.dir)).is_empty(), r))
-        .collect();
-    v.sort_by(|a, b| (&a.0, a.1, &a.2.build).cmp(&(&b.0, b.1, &b.2.build)));
-    v.into_iter().map(|x| x.2).collect()
 }
 
 /// Of several runtimes, the one a device gets: the default build, else the newest general one (not limited to some
 /// models), else the newest
 fn general(rts: Vec<Runtime>) -> Option<Runtime> {
     let pick = |f: &dyn Fn(&Runtime) -> bool| rts.iter().filter(|r| f(r)).next_back().cloned();
-    pick(&|r| r.dir == DEFAULT_RT).or_else(|| pick(&|r| crate::sim::runtime_restricted_to(&root_of(&r.dir)).is_empty())).or_else(|| rts.last().cloned())
+    pick(&|r| r.dir == DEFAULT_RT).or_else(|| pick(&|r| crate::sim::runtime_restricted_to(&r.root()).is_empty())).or_else(|| rts.last().cloned())
 }
 
-/// simctl's <runtime id> (com.apple.CoreSimulator.SimRuntime.iOS-27-2), a build (24B8117) or a runtimes/ dir
-pub fn runtime_for(arg: &str) -> Option<Runtime> {
+/// The platform and runtime of simctl's <runtime id> (com.apple.CoreSimulator.SimRuntime.iOS-27-2), a build (24B8117)
+/// or a runtimes/ dir
+pub fn runtime_for(arg: &str) -> Option<(&'static str, Runtime)> {
     if let Some(id) = arg.strip_prefix("com.apple.CoreSimulator.SimRuntime.") {
-        let mut it = id.split('-');
-        let (name, major, minor) = (it.next()?, it.next()?, it.next()?);
-        if it.next().is_some() || !(major.bytes().all(|b| b.is_ascii_digit()) && minor.bytes().all(|b| b.is_ascii_digit())) {
+        let [name, major, minor] = id.split('-').collect::<Vec<_>>()[..] else { return None };
+        if !(major.bytes().all(|b| b.is_ascii_digit()) && minor.bytes().all(|b| b.is_ascii_digit())) {
             return None;
         }
         let plat = RT_NAMES.iter().find(|(_, n)| n.eq_ignore_ascii_case(name))?.0;
         let want = format!("{major}.{minor}");
-        return general(runtimes(plat).into_iter().filter(|r| r.version == want).collect());
+        return Some((plat, general(runtimes(plat).into_iter().filter(|r| r.version == want).collect())?));
     }
-    crate::sim::PLATFORMS.iter().flat_map(|p| runtimes(p)).find(|r| r.build == arg || r.dir == arg)
-}
-
-/// uuid5(NAMESPACE_URL, name), upper case (mksimdevice.py's UDID of a device folder)
-pub fn uuid5_url(name: &str) -> String {
-    let mut h = sha1_smol::Sha1::new();
-    h.update(&[0x6b, 0xa7, 0xb8, 0x11, 0x9d, 0xad, 0x11, 0xd1, 0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8]);
-    h.update(name.as_bytes());
-    let mut b: [u8; 16] = h.digest().bytes()[..16].try_into().unwrap();
-    b[6] = (b[6] & 0x0f) | 0x50;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    let x: String = b.iter().map(|v| format!("{v:02X}")).collect();
-    format!("{}-{}-{}-{}-{}", &x[..8], &x[8..12], &x[12..16], &x[16..20], &x[20..])
+    crate::sim::PLATFORMS.iter().find_map(|p| Some((*p, runtimes(p).into_iter().find(|r| r.build == arg || r.dir == arg)?)))
 }
 
 /// simctl upgrade: a device that is off moves to a newer OS version of its platform, its data kept (the first boot
@@ -254,7 +212,7 @@ pub fn uuid5_url(name: &str) -> String {
 pub fn upgrade(dev: &Path, runtime: &str) -> Result<()> {
     let real = crate::devlife::realpath(dev);
     let i = instance::load(&real);
-    let new = runtime_for(runtime).ok_or_else(|| fail(145, format!("Invalid runtime: {runtime}")))?;
+    let (plat, new) = runtime_for(runtime).ok_or_else(|| fail(145, format!("Invalid runtime: {runtime}")))?;
     if !crate::devlife::boot_processes(&real, &repo_root()).is_empty() {
         let st = Scan::now().state(&real);
         return Err(refuse(405, &format!("Unable to upgrade device in current state: {}", if st == State::Shutdown { State::Booted } else { st }.name())));
@@ -263,16 +221,16 @@ pub fn upgrade(dev: &Path, runtime: &str) -> Result<()> {
     if new.dir == cur {
         return Ok(());
     }
-    if new.platform != i.platform || (!i.model_id.is_empty() && !crate::sim::runtime_allows(&root_of(&new.dir), &i.model_id)) {
+    if plat != i.platform || (!i.model_id.is_empty() && !crate::sim::runtime_allows(&root_of(&new.dir), &i.model_id)) {
         return Err(refuse(403, "Incompatible device"));
     }
     if vkey(&new.version) < vkey(crate::sim::parse_runtime_dir(&cur).map(|x| x.1).as_deref().unwrap_or("0")) {
         return Err(refuse(401, "Invalid runtime"));
     }
-    // the device keeps its UDID: mksimdevice.py derives it from the folder's path, so it gets the path the UDID was
-    // made from (a device created through a symlinked var/ has that one)
+    // the device keeps its UDID, which mksimdevice derives from the folder's path: it gets the path the UDID was made
+    // from (a device created through a symlinked var/ has that one)
     let abs = if dev.is_absolute() { dev.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(dev) };
-    let path = [abs, real.clone(), repo_root().join("var").join(real.file_name().unwrap_or_default())].into_iter().find(|p| uuid5_url(&p.to_string_lossy()) == i.udid).unwrap_or_else(|| real.clone());
+    let path = [abs, real.clone(), repo_root().join("var").join(real.file_name().unwrap_or_default())].into_iter().find(|p| crate::mksimdevice::udid(p) == i.udid).unwrap_or_else(|| real.clone());
     let _lock = crate::devlife::Lifecycle::take(&real, &repo_root(), "upgrade")?;
     let set = |rt: &str| std::fs::write(real.join("runtime.new"), format!("{rt}\n")).and_then(|_| std::fs::rename(real.join("runtime.new"), real.join("runtime")));
     set(&new.dir).context("x86sim upgrade")?;
@@ -431,9 +389,4 @@ mod tests {
         assert_eq!(state_path(Shutdown, Booting), [Booting]);
     }
 
-    #[test]
-    fn udid_of_a_path() {
-        // Python: str(uuid.uuid5(uuid.NAMESPACE_URL, "/srv/projects/x86sim/var/device-a64-rust-apps")).upper()
-        assert_eq!(uuid5_url("/srv/projects/x86sim/var/device-a64-rust-apps"), "2365B724-462A-571A-AB11-3A2B212AC450");
-    }
 }

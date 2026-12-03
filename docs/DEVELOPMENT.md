@@ -34,16 +34,14 @@ host/       simulator-side code (Mach-O, run inside Darling): simhost (x86_64), 
             host/<name>/arm64 (iOS), arm64-tvos, arm64-watchos, arm64-xros of simfb, indigohid, simaudio, simax (the
             accessibility reader), simnet (network capture), iosurfaced, metalhostd (+ vkmtl), fpsim2host, fseventsd,
             netconfig, nisimhost, openurl, mmhost, simshim/{compat,diag}
-linux/      native Linux pieces: arm64jit (the JIT host library), mtlvk (Rust, Metal on Vulkan), mdnsd, hostnet,
-            fmrelay (FoundationModels relay to a Mac)
+linux/      native Linux pieces: arm64jit (the JIT host library), mtlvk (Rust, Metal on Vulkan)
 tests/      sample apps and sdkcov (tests/apps), arm64 JIT tests (tests/arm64), Metal (tests/metal: mtlprobe +
             shaders), end-to-end checks through MCP (tests/ax, tests/dev, tests/mcp, tests/share, tests/account),
             tests/lldb, tests/profile, tests/web/webcov, perf.py; the hub page in a browser (tests/hub-web: run.mjs,
             frames.mjs for every device type's bezel and screen; tests/hub-latency)
 tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: x86sim-serve) and the Rust command-line tools (x86sim-aot, -mcp, -ax, -dev, -serve, -pool,
             -account, -devapp); debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
-            runtime/extract-runtime.py: Apple's runtime image -> RuntimeRoot on Linux; devicetypes/, devicemodels/:
-            device types and the iPhone Duo's 3D model out of Xcode.xip
+            devicetypes/, devicemodels/: device types and the iPhone Duo's 3D model out of Xcode.xip
 build/      build scripts for the host/ and tests/ binaries, run on Linux (mac-build-*.sh keep their names;
             linux-env.sh, linux-swiftc.sh, linux-metal.sh, linux-bin/); sdk/: the SDKs; release/: the AppImage
 docs/       ARCHITECTURE (with the map of all documents), protocols/, screens/
@@ -69,7 +67,7 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
    echo ios-27.2-24B8117-arm64 > var/device-a64/runtime
    ```
    It decrypts Apple's archive (`ipsw`), unpacks the APFS image (`7z`), and remakes every symlink 7-Zip gets wrong
-   (`tools/runtime/extract-runtime.py --links`, then `--check`).
+   from the image's own listing.
    Apple TV, Apple Watch and Vision Pro: `x86sim runtime list all`, then e.g. `fetch 24K150` (tvOS 27.2, about
    4 GB), `fetch 24S118` (watchOS 27.2) or `fetch 24N120` (visionOS 27.2) into `runtimes/tvos-...` /
    `runtimes/watchos-...` / `runtimes/xros-...`, and

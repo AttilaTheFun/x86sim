@@ -148,6 +148,49 @@ fn run(c: &mut Command) -> Result<()> {
     Ok(())
 }
 
+/// The image's symbolic links (path, target), from 7-Zip's listing
+fn image_links(dmg: &Path) -> Result<Vec<(String, String)>> {
+    let out = Command::new("7z").args(["l", "-slt"]).arg(dmg).output()?.stdout;
+    let (mut v, mut path) = (vec![], None);
+    for l in String::from_utf8_lossy(&out).lines() {
+        if let Some(p) = l.strip_prefix("Path = ") {
+            path = Some(p.to_string());
+        } else if let (Some(t), Some(p)) = (l.strip_prefix("Symbolic Link = ").filter(|t| !t.is_empty()), &path) {
+            v.push((p.clone(), t.to_string()));
+        }
+    }
+    Ok(v)
+}
+
+/// A link's target as it must be: an absolute one points into the runtime, relative to the link inside RuntimeRoot
+fn link_target(path: &str, target: &str) -> PathBuf {
+    match path.find("/RuntimeRoot/").filter(|_| target.starts_with('/')) {
+        Some(i) => {
+            let depth = path[i + 1..].matches('/').count() - 1;
+            PathBuf::from("../".repeat(depth)).join(&target[1..])
+        }
+        None => target.into(),
+    }
+}
+
+fn link_ok(out: &Path, path: &str, target: &str) -> bool {
+    std::fs::read_link(out.join(path)).is_ok_and(|t| t == link_target(path, target))
+}
+
+/// 7-Zip skips links to links and writes others empty or absolute: each of the image's links is made again
+fn fix_links(links: &[(String, String)], out: &Path) -> Result<()> {
+    for (path, target) in links.iter().filter(|(p, t)| !link_ok(out, p, t)) {
+        let full = out.join(path);
+        match full.symlink_metadata() {
+            Ok(m) if m.is_dir() => continue,
+            Ok(_) => std::fs::remove_file(&full)?,
+            Err(_) => std::fs::create_dir_all(full.parent().unwrap_or(out))?,
+        }
+        std::os::unix::fs::symlink(link_target(path, target), &full)?;
+    }
+    Ok(())
+}
+
 fn files_named(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let p = e.path();
@@ -220,12 +263,11 @@ pub fn fetch(build: &str) -> Result<PathBuf> {
     }
     // 7z writes some links as empty files and others as absolute host paths missing RuntimeRoot (lsd then registered no
     // apps): every link is made again from the image's listing, then checked
-    let ext = repo_root().join("tools/runtime/extract-runtime.py");
-    run(Command::new("python3").arg("-I").arg(&ext).arg("--links").arg(&dmg).arg(&extracted))?;
-    let chk = Command::new("python3").arg("-I").arg(&ext).arg("--check").arg(&dmg).arg(&extracted).output()?;
-    let report = String::from_utf8_lossy(&chk.stdout);
-    if !chk.status.success() || !report.trim_end().ends_with(" 0 wrong") {
-        bail!("symlinks still wrong after repair:\n{}", &report[report.len().saturating_sub(2000)..]);
+    let links = image_links(&dmg)?;
+    fix_links(&links, &extracted)?;
+    let wrong: Vec<&String> = links.iter().filter(|(p, t)| !link_ok(&extracted, p, t)).map(|l| &l.0).take(20).collect();
+    if !wrong.is_empty() {
+        bail!("symlinks still wrong after repair: {wrong:?}");
     }
     // the image is kept (bundle/AssetData/Restore/*.dmg), the 8 GB download and decrypt are not
     std::fs::remove_file(&aar)?;
@@ -236,4 +278,15 @@ pub fn fetch(build: &str) -> Result<PathBuf> {
         std::os::unix::fs::symlink(&rr, &link)?;
     }
     Ok(dst)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn absolute_links_stay_in_the_runtime() {
+        let p = "L/RuntimeRoot/usr/lib/libinfo.dylib";
+        assert_eq!(super::link_target(p, "/System/Library/F"), std::path::Path::new("../../System/Library/F"));
+        assert_eq!(super::link_target("L/RuntimeRoot/x", "/y"), std::path::Path::new("y"));
+        assert_eq!(super::link_target(p, "libSystem.dylib"), std::path::Path::new("libSystem.dylib"));
+    }
 }
