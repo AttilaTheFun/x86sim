@@ -188,6 +188,23 @@ pub fn system_resources(path: &Path, pkg: Visit, rest: Visit) -> Result<()> {
     }
 }
 
+/// Xcode's Contents/version.plist out of an Xcode.xip (ship builds stamp DTXcode / DTXcodeBuild from it), and its
+/// "CFBundleShortVersionString ProductBuildVersion"
+pub fn version_plist(xip: &Path) -> Result<(Vec<u8>, String)> {
+    let mut found = None;
+    walk(xip, &mut |e, r| {
+        if e.name == "Contents/version.plist" {
+            ensure!(e.size <= 1 << 20, "version.plist is too large");
+            found = Some(read_all(r)?);
+        }
+        Ok(found.is_none())
+    })?;
+    let b = found.with_context(|| format!("{}: no Xcode.app/Contents/version.plist", xip.display()))?;
+    let d: plist::Dictionary = plist::from_bytes(&b).context("version.plist is not a property list")?;
+    let get = |k: &str| d.get(k).and_then(|v| v.as_string()).unwrap_or("").to_string();
+    Ok((b.clone(), format!("{} {}", get("CFBundleShortVersionString"), get("ProductBuildVersion"))))
+}
+
 /// All of a member's data
 pub fn read_all(r: &mut dyn Read) -> Result<Vec<u8>> {
     let mut b = vec![];
@@ -244,7 +261,9 @@ pub(crate) mod tests {
             );
             heap.extend_from_slice(data);
         }
-        let xml = format!(r#"<?xml version="1.0" encoding="UTF-8"?><xar><toc><checksum style="sha1"><offset>0</offset><size>20</size></checksum><creation-time>2026-12-03T00:00:00</creation-time>{files}</toc></xar>"#);
+        let xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><xar><toc><checksum style="sha1"><offset>0</offset><size>20</size></checksum><creation-time>2026-12-03T00:00:00</creation-time>{files}</toc></xar>"#
+        );
         let mut z = flate2::write::ZlibEncoder::new(vec![], flate2::Compression::default());
         z.write_all(xml.as_bytes()).unwrap();
         let z = z.finish().unwrap();
@@ -337,6 +356,12 @@ pub(crate) mod tests {
         assert_eq!(names(&pkg), (Kind::Pkg, vec![("Library/x".to_string(), 0o100644, b"y".to_vec())]));
         std::fs::write(&pkg, b"not xar at all, longer than a header").unwrap();
         assert!(walk(&pkg, &mut |_, _| Ok(true)).is_err());
+        // Xcode's version
+        let vp = br#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>27.2</string><key>ProductBuildVersion</key><string>27C5</string></dict></plist>"#;
+        std::fs::write(&p, xip(&[("./Xcode.app/Contents/version.plist", 0o100644, vp)], &[])).unwrap();
+        assert_eq!(version_plist(&p).unwrap(), (vp.to_vec(), "27.2 27C5".to_string()));
+        std::fs::write(&p, xip(&[("./Xcode.app/Contents/Info.plist", 0o100644, vp)], &[])).unwrap();
+        assert!(version_plist(&p).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

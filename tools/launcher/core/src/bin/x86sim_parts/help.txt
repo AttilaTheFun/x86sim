@@ -261,7 +261,7 @@ Tests (as xcodebuild test-without-building; `x86sim test --help`)
                        copy Xcode's XCTest frameworks for that simulator into sdks/, from the Darwin SDK that
                        `x86sim dev setup sdk --xip Xcode.xip` builds on Linux (or DIR)
 
-Develop apps (omarchy-apple-dev, external/omarchy-apple-dev; `x86sim dev help` for all)
+Develop apps (`x86sim dev help` for all)
   dev status | setup [all|swift|toolchain|sdk --xip X|repair|verify] [--bg] | job [--follow]
                        the app toolchain (Swift, xtool, the iOS SDK from Xcode.xip): state, install (no root)
   dev new NAME | build [DIR] | run [DIR] [--phone P] [--start] | test [DIR] [--phone P]

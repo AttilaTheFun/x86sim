@@ -32,10 +32,6 @@ pub mod devctl;
 pub mod devices;
 pub mod devapp;
 pub mod devdelete;
-pub mod devpods;
-pub mod devgen;
-pub mod devrust;
-pub mod devxcode;
 pub mod discover;
 pub mod dyldcache;
 /// a command's failure with its exit status (x86sim ctl)

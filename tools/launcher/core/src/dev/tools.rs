@@ -1,0 +1,160 @@
+//! `x86sim tool NAME ARGS`: the programs other programs run by name (Swift Build, sweetpad, xtool, CocoaPods,
+//! Carthage and users' CI run xcodebuild, xcrun, ibtool, momc, xcstringstool and the PATH shims). Setup writes a
+//! wrapper for each where they are looked for (`exec "<x86sim>" tool NAME "$@"`, the one exception to "no links"):
+//! on x86Sim's bin dir, in the Darwin SDK bundle, in a shim dir a caller puts on PATH.
+//!
+//! A tool is one line in [`TOOLS`]. The dispatch runs before x86sim's config and logging (`main`): xcrun runs
+//! thousands of times in one build, so a tool sets up only what it needs itself.
+use super::{dev_home, sdk_bundle};
+use anyhow::{Context, Result};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+/// Where a tool's wrapper goes
+#[derive(Debug, Clone, Copy)]
+pub enum Place {
+    /// x86Sim's bin dir for users and CI (dev_home()/bin: xcodebuild, xcrun, xcode-select, fastlane)
+    Bin,
+    /// the SDK bundle's Developer/usr/bin (Xcode's; `xcode-select -p` points there)
+    SdkDeveloper,
+    /// every platform's Developer/usr/bin in the SDK bundle (Swift Build and xtool look for ibtool, momc, ... there)
+    SdkPlatforms,
+    /// a shim dir a caller puts first on PATH: dev_home()/shims/NAME (xcbuild, CocoaPods, Carthage, ...)
+    Shims(&'static str),
+    /// a fixed dir (the `pod` wrapper in the CocoaPods home)
+    Dir(fn() -> PathBuf),
+}
+
+/// A program run by name
+pub struct Tool {
+    pub name: &'static str,
+    pub places: &'static [Place],
+    /// the tool's main: its arguments (after the name); returns the exit status
+    pub run: fn(Vec<OsString>) -> Result<i32>,
+}
+
+/// Every tool. Add one line per tool; its module owns the rest.
+pub const TOOLS: &[Tool] = &[Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run }];
+
+pub fn find(name: &str) -> Option<&'static Tool> {
+    TOOLS.iter().find(|t| t.name == name)
+}
+
+/// `x86sim tool NAME ARGS` (from main, before anything else)
+pub fn main(mut args: Vec<OsString>) -> ExitCode {
+    // SAFETY: before any thread; `xcrun ... | head` ends quietly
+    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    if args.is_empty() {
+        eprintln!("usage: x86sim tool NAME [ARGS]: {}", TOOLS.iter().map(|t| t.name).collect::<Vec<_>>().join(", "));
+        return ExitCode::from(2);
+    }
+    let name = args.remove(0);
+    let Some(t) = name.to_str().and_then(find) else {
+        eprintln!("x86sim tool: no tool {}", name.to_string_lossy());
+        return ExitCode::from(2);
+    };
+    // ps / pgrep see the tool's name
+    if let Ok(n) = std::ffi::CString::new(t.name) {
+        // SAFETY: plain libc call with a NUL-terminated name
+        unsafe { libc::prctl(libc::PR_SET_NAME, n.as_ptr()) };
+    }
+    // an error prints as "NAME: why" (an exit::Exit keeps its status)
+    ExitCode::from(crate::exit::report((t.run)(args).map_err(|e| e.context(t.name))).clamp(0, 255) as u8)
+}
+
+/// The platforms whose Developer/usr/bin Swift Build and xtool look in
+pub const PLATFORMS: &[&str] = &["iPhoneOS", "MacOSX", "AppleTVOS", "WatchOS", "XROS", "iPhoneSimulator", "AppleTVSimulator", "WatchSimulator", "XRSimulator"];
+
+/// The directories a place stands for (SdkPlatforms: the platforms the SDK bundle has)
+pub fn dirs(p: Place) -> Vec<PathBuf> {
+    match p {
+        Place::Bin => vec![dev_home().join("bin")],
+        Place::SdkDeveloper => vec![sdk_bundle().join("Developer/usr/bin")],
+        Place::SdkPlatforms => {
+            let b = sdk_bundle().join("Developer/Platforms");
+            PLATFORMS.iter().map(|p| b.join(format!("{p}.platform"))).filter(|d| d.is_dir()).map(|d| d.join("Developer/usr/bin")).collect()
+        }
+        Place::Shims(n) => vec![dev_home().join("shims").join(n)],
+        Place::Dir(f) => vec![f()],
+    }
+}
+
+/// The x86sim the wrappers run: the install's stable path (X86SIM_ROOT's build, which an AppImage keeps across
+/// versions), else this binary
+pub fn exe() -> PathBuf {
+    let p = crate::aot::repo_root().join("tools/launcher/target/release/x86sim");
+    if p.is_file() {
+        p
+    } else {
+        crate::aot::bin()
+    }
+}
+
+pub fn wrapper(name: &str) -> String {
+    format!("#!/bin/sh\nexec \"{}\" tool {name} \"$@\"\n", exe().display())
+}
+
+/// Writes one wrapper (only when its text changed); returns whether it did
+pub fn write_wrapper(dir: &Path, name: &str) -> Result<bool> {
+    use std::os::unix::fs::PermissionsExt;
+    let p = dir.join(name);
+    let text = wrapper(name);
+    if std::fs::read_to_string(&p).is_ok_and(|s| s == text) {
+        return Ok(false);
+    }
+    std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+    let tmp = dir.join(format!(".{name}.tmp"));
+    std::fs::write(&tmp, &text)?;
+    std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
+    // a link or another file there (an older install's) is replaced
+    std::fs::rename(&tmp, &p).with_context(|| format!("writing {}", p.display()))?;
+    Ok(true)
+}
+
+/// Writes every tool's wrappers (SDK places only when the SDK bundle exists); returns how many changed
+pub fn write_wrappers() -> Result<usize> {
+    let mut n = 0;
+    for t in TOOLS {
+        for &pl in t.places {
+            if matches!(pl, Place::SdkDeveloper | Place::SdkPlatforms) && !sdk_bundle().join("Developer").is_dir() {
+                continue;
+            }
+            for d in dirs(pl) {
+                n += write_wrapper(&d, t.name)? as usize;
+            }
+        }
+    }
+    Ok(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wrapper_is_one_exec() {
+        let w = wrapper("xcrun");
+        assert!(w.starts_with("#!/bin/sh\nexec \"/"));
+        assert!(w.ends_with("\" tool xcrun \"$@\"\n"));
+        assert_eq!(w.lines().count(), 2);
+    }
+
+    #[test]
+    fn names_are_unique() {
+        let mut v: Vec<_> = TOOLS.iter().map(|t| t.name).collect();
+        v.sort();
+        v.dedup();
+        assert_eq!(v.len(), TOOLS.len());
+    }
+
+    #[test]
+    fn write_once() {
+        let d = std::env::temp_dir().join(format!("x86sim-tools-{}", std::process::id()));
+        assert!(write_wrapper(&d, "momc").unwrap());
+        assert!(!write_wrapper(&d, "momc").unwrap());
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(d.join("momc")).unwrap().permissions().mode() & 0o777, 0o755);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+}

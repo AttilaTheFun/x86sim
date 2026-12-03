@@ -1,19 +1,18 @@
-//! Develop: build apps on Linux and run them on the phones, with omarchy-apple-dev (our fork,
-//! external/omarchy-apple-dev, a submodule that follows joshuaswarren/omarchy-apple-dev).
-//!
-//! The fork brings the toolchain installer (install-toolchain.sh: Swift, xtool built from source, rcodesign, ipsw,
-//! pymobiledevice3, the Darwin SDK built from Xcode.xip or cut from an iPhone), the simulator / device / App Store
-//! build (ship.sh), device runs (device-run.sh) and the Linux actool / ibtool / momc / xcstringstool. This module
-//! wraps it for the `x86sim dev` command (bin/dev.rs), the MCP server's dev_* tools and the launcher's Develop page:
-//!   - status(): every piece of the toolchain (Swift, xtool, SDK, device tools), from the same files the installer
-//!     checks (tools/sdk-state.sh: the SDK's darwin-sdk-version.txt against the pinned xtool's stamp);
-//!   - setup jobs: one background installer run at a time (log, step, exit code in $X86SIM_SCRATCH/dev), so the GUI and
-//!     MCP see the same progress; x86Sim never runs sudo for it (--user-only; system packages are shown as a command);
-//!   - project discovery and build(): the fork's tools/build-project detects a project's kind and runs every step its
-//!     build needs (ship.sh, Swift Build, CocoaPods, Carthage, the shells' CLIs...); x86Sim holds the build lock,
-//!     keeps the log and checks what `x86sim dev setup` installs; run(): build, start the phone if asked, install and
-//!     launch (the key loop);
+//! Develop: build apps on Linux and run them on the phones. The dev toolchain was omarchy-apple-dev (our fork of
+//! joshuaswarren/omarchy-apple-dev, credited in NOTICE); it is being ported here, module by module:
+//!   - status (status.rs): every piece of the toolchain, as `x86sim dev status`, MCP dev_status and the hub show it;
+//!   - setup (setup/): what `x86sim dev setup` installs (Swift, xtool, the Darwin SDK from Xcode.xip or the no-Xcode
+//!     sysroot, rcodesign, ipsw, pymobiledevice3, Swift Build, CocoaPods, Carthage, XcodeGen, Tuist, Rust targets,
+//!     .NET), one background job at a time (setup/job.rs) so the hub and MCP see the same progress; never sudo;
+//!   - tools (tools.rs): `x86sim tool NAME`, the programs other programs run by name, and their wrappers;
+//!   - projects, build() and run() (here): detect a project, build it for a phone's platform under the build lock,
+//!     install and launch (the key loop); Metro for React Native (metro.rs);
 //!   - pass-throughs for device runs, App Store builds and Xcode project conversion.
+//! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
+//! external tools' versions in tools/dev/pins.toml (pins.rs).
+//!
+//! Modules to come (round 7): project.rs + build/ (detection, xtool / KMP / Rust / .NET builds), xcodebuild/,
+//! xcrun.rs, pbxproj.rs, ib/, momc.rs, xcstrings.rs, xcbuild/, shims.rs, build/{xcode,gen,tuist,pods,shells}.rs.
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
@@ -23,26 +22,48 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// The Swift x86Sim installs when there is none: 6.4 matches Xcode 27's SDK (the installer's matching_xcode)
+pub mod metro;
+pub mod pins;
+pub mod setup;
+pub mod status;
+pub mod tools;
+
+pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
+pub use setup::{install_swift, run_installer, setup_lldb, swift_url, verify};
+pub use status::{status, Piece, Status};
+
+/// The Swift x86Sim installs when there is none: 6.4 matches Xcode 27's SDK
 pub const SWIFT_VERSION: &str = "6.4.2";
 
-fn home() -> PathBuf {
+pub(crate) fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
-fn xdg(var: &str, dflt: &str) -> PathBuf {
+pub(crate) fn xdg(var: &str, dflt: &str) -> PathBuf {
     std::env::var_os(var).filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(dflt))
 }
 
-/// The omarchy-apple-dev tree: X86SIM_OAD, else external/omarchy-apple-dev (the AppImage carries its runtime files at
-/// the same place in the payload)
+/// The omarchy-apple-dev checkout the parts not ported yet run from (X86SIM_OAD, else external/omarchy-apple-dev).
+/// Goes with the submodule at the end of the port.
 pub fn fork_dir() -> PathBuf {
     std::env::var_os("X86SIM_OAD").map(PathBuf::from).unwrap_or_else(|| repo_root().join("external/omarchy-apple-dev"))
 }
 
-/// Where x86Sim keeps what it installs for development itself (the Swift toolchain when the system has none)
+/// The dev toolchain's own files (tools/dev: Swift packages, Ruby / JS preloads, patches, templates, pins.toml)
+pub fn assets() -> PathBuf {
+    repo_root().join("tools/dev")
+}
+
+/// Where x86Sim keeps what it installs for development itself (the Swift toolchain when the system has none, the
+/// tool wrappers' bin and shim dirs)
 pub fn dev_home() -> PathBuf {
     std::env::var_os("X86SIM_DEV_HOME").map(PathBuf::from).unwrap_or_else(|| xdg("XDG_DATA_HOME", ".local/share").join("x86sim-dev"))
+}
+
+/// Where the dev toolchain's downloads and builds live (unchanged from omarchy-apple-dev: nothing is downloaded again):
+/// $XDG_DATA_HOME/omarchy-apple-dev/NAME
+pub fn data_dir(name: &str) -> PathBuf {
+    xdg("XDG_DATA_HOME", ".local/share").join("omarchy-apple-dev").join(name)
 }
 
 /// The setup job's files and build logs
@@ -54,9 +75,9 @@ fn settings_path() -> PathBuf {
     xdg("XDG_CONFIG_HOME", ".config").join("x86sim/develop.json")
 }
 
-/// SwiftPM's SDK dir, as SwiftPM (and the fork's scripts) pick it: $XDG_CONFIG_HOME/swiftpm when that is set, else
-/// ~/.swiftpm. A launcher started from the desktop often has no XDG_CONFIG_HOME while the installer ran in a terminal
-/// that had it: env() then sets it for the children, so both see the same SDK.
+/// SwiftPM's SDK dir, as SwiftPM picks it: $XDG_CONFIG_HOME/swiftpm when that is set, else ~/.swiftpm. A launcher
+/// started from the desktop often has no XDG_CONFIG_HOME while setup ran in a terminal that had it: env() then sets it
+/// for the children, so both see the same SDK.
 fn swiftpm_dir() -> PathBuf {
     match std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()) {
         Some(x) => PathBuf::from(x).join("swiftpm"),
@@ -69,7 +90,7 @@ pub fn sdk_bundle() -> PathBuf {
     swiftpm_dir().join("swift-sdks/darwin.artifactbundle")
 }
 
-/// The environment the fork's scripts run with: x86Sim's own Swift (if installed) and ~/.local/bin (xtool, rcodesign,
+/// The environment the toolchain runs with: x86Sim's own Swift (if installed) and ~/.local/bin (xtool, rcodesign,
 /// ipsw) first on PATH, XDG_CONFIG_HOME matching sdk_bundle()
 pub fn env() -> Vec<(String, String)> {
     let mut path: Vec<PathBuf> = vec![];
@@ -86,13 +107,12 @@ pub fn env() -> Vec<(String, String)> {
             path.push(d.into());
         }
     }
-    // the omarchy-apple-dev tree, for the `pod` wrapper (it moves with the AppImage)
-    let mut v = vec![("OAD_DIR".to_string(), fork_dir().to_string_lossy().into_owned()), ("PATH".to_string(), std::env::join_paths(path).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())];
+    let mut v = vec![("PATH".to_string(), std::env::join_paths(path).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())];
     if std::env::var_os("XDG_CONFIG_HOME").is_none() && swiftpm_dir() == home().join(".config/swiftpm") {
         v.push(("XDG_CONFIG_HOME".into(), home().join(".config").to_string_lossy().into_owned()));
     }
-    // the curses aliases install-toolchain.sh --curses-compat makes for a swift.org toolchain (Arch has no narrow ncurses)
-    let compat = home().join(".local/lib/curses-narrow-compat");
+    // the curses aliases setup makes for a swift.org toolchain (Arch has no narrow ncurses)
+    let compat = setup::curses::compat_dir();
     if dev_home().join("swift/usr/bin/swift").exists() && compat.is_dir() {
         let old = std::env::var("LD_LIBRARY_PATH").unwrap_or_default();
         v.push(("LD_LIBRARY_PATH".into(), if old.is_empty() { compat.to_string_lossy().into_owned() } else { format!("{}:{old}", compat.display()) }));
@@ -113,67 +133,10 @@ pub fn which(cmd: &str) -> Option<PathBuf> {
     std::env::split_paths(&path).map(|d| d.join(cmd)).find(|p| p.is_file())
 }
 
-fn output(prog: &Path, args: &[&str]) -> Option<String> {
+/// A program's stdout when it succeeds (env())
+pub(crate) fn output(prog: &Path, args: &[&str]) -> Option<String> {
     let o = command(prog).args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).to_string())
-}
-
-/// A shell-style assignment in the installer (XTOOL_SHA=..., XTOOL_SDK_VERSION="...")
-fn installer_value(key: &str) -> Option<String> {
-    let s = std::fs::read_to_string(fork_dir().join("install-toolchain.sh")).ok()?;
-    s.lines().find_map(|l| l.strip_prefix(&format!("{key}=")).map(|v| v.trim().trim_matches('"').to_string()))
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// status
-
-#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
-pub struct Piece {
-    /// fork, packages, swift, xtool, sdk, device
-    pub id: &'static str,
-    pub title: &'static str,
-    /// ok, missing, stale (installed, but not what the fork pins), warn (optional / partly there)
-    pub state: &'static str,
-    pub detail: String,
-    /// what to do (empty when nothing); `x86sim dev setup <piece>` when x86Sim can do it
-    pub fix: String,
-}
-
-/// `x86sim dev status --json`, MCP dev_status: the app toolchain's state
-#[derive(Debug, Clone, Serialize, Default, schemars::JsonSchema)]
-pub struct Status {
-    pub schema: crate::json::Schema<1>,
-    /// the omarchy-apple-dev checkout
-    pub fork: PathBuf,
-    /// the fork's version (CHANGELOG's newest entry) and commit
-    pub fork_version: String,
-    /// install-toolchain.sh's mode (~/.config/omarchy-apple-dev/mode): full, no-xcode, or "" before the first run
-    pub mode: String,
-    pub pieces: Vec<Piece>,
-    /// SDK platforms (iPhoneSimulator, AppleTVSimulator, ...)
-    pub platforms: Vec<String>,
-    /// simulator builds work (Swift, current xtool, a current SDK with the simulator platforms)
-    pub ready_sim: bool,
-    /// device installs work (ready_sim's pieces with iPhoneOS, plus pymobiledevice3 and an xtool sign-in)
-    pub ready_device: bool,
-    pub job: Option<Job>,
-}
-
-fn piece(id: &'static str, title: &'static str, state: &'static str, detail: impl Into<String>, fix: impl Into<String>) -> Piece {
-    Piece { id, title, state, detail: detail.into(), fix: fix.into() }
-}
-
-fn fork_version(dir: &Path) -> String {
-    let ver = std::fs::read_to_string(dir.join("CHANGELOG.md"))
-        .ok()
-        .and_then(|s| s.lines().find(|l| l.starts_with("## ")).map(|l| l.trim_start_matches('#').trim().to_string()))
-        .unwrap_or_default();
-    let commit = Command::new("git").arg("-C").arg(dir).args(["rev-parse", "--short", "HEAD"]).stderr(Stdio::null()).output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
-    match commit {
-        Some(c) if !ver.is_empty() => format!("{ver} ({c})"),
-        Some(c) => c,
-        None => ver,
-    }
 }
 
 /// The installed Swift: (path, version) of the swift on env()'s PATH
@@ -184,315 +147,12 @@ pub fn swift() -> Option<(PathBuf, String)> {
     Some((p, ver))
 }
 
-fn linux_id() -> (String, String, String) {
+/// /etc/os-release's ID, ID_LIKE, VERSION_ID
+pub(crate) fn linux_id() -> (String, String, String) {
     let s = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
     let get = |k: &str| s.lines().find_map(|l| l.strip_prefix(&format!("{k}="))).unwrap_or("").trim_matches('"').to_string();
     (get("ID"), get("ID_LIKE"), get("VERSION_ID"))
 }
-
-/// The system packages xtool's build and the fork's tools need, as one install command for this distribution
-pub fn packages_command() -> String {
-    let (id, like, _) = linux_id();
-    let fam = format!("{id} {like}");
-    if fam.contains("arch") {
-        "sudo pacman -S --needed usbmuxd zip base-devel git libimobiledevice openssl poppler libheif ninja rsync".into()
-    } else if fam.contains("debian") || fam.contains("ubuntu") {
-        "sudo apt install build-essential git zip unzip curl pkg-config libimobiledevice-dev libssl-dev libcurl4-openssl-dev libxml2-dev libncurses6 python3 python3-venv usbmuxd poppler-utils libheif-examples ninja-build rsync (Ubuntu 24.04's libimobiledevice is too old for xtool: see external/omarchy-apple-dev/docs/DISTROS.md)".into()
-    } else if fam.contains("fedora") || fam.contains("rhel") {
-        "sudo dnf install gcc gcc-c++ make git zip unzip curl pkgconf libimobiledevice-devel openssl-devel libcurl-devel libxml2-devel ncurses-libs python3 usbmuxd poppler-utils libheif-tools ninja-build rsync".into()
-    } else {
-        "install: a C compiler, git, zip, curl, pkg-config, libimobiledevice (development files), openssl (development files), python3 with venv, usbmuxd (external/omarchy-apple-dev/docs/DISTROS.md)".into()
-    }
-}
-
-fn pkg_config_ok() -> bool {
-    Command::new("pkg-config").args(["--exists", "libimobiledevice-1.0", "openssl"]).stdin(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
-}
-
-pub fn mode() -> String {
-    std::fs::read_to_string(xdg("XDG_CONFIG_HOME", ".config").join("omarchy-apple-dev/mode")).or_else(|_| std::fs::read_to_string(home().join(".config/omarchy-apple-dev/mode"))).map(|s| s.trim().to_string()).unwrap_or_default()
-}
-
-pub fn status() -> Status {
-    let dir = fork_dir();
-    let mut v = vec![];
-    let fork_ok = dir.join("install-toolchain.sh").is_file();
-    v.push(if fork_ok {
-        piece("fork", "omarchy-apple-dev", "ok", format!("{} in {}", fork_version(&dir), dir.display()), "")
-    } else {
-        piece("fork", "omarchy-apple-dev", "missing", format!("not in {}", dir.display()), "git submodule update --init external/omarchy-apple-dev")
-    });
-
-    // Swift
-    let sw = swift();
-    let managed = dev_home().join("swift/usr/bin/swift").exists();
-    v.push(match &sw {
-        Some((p, ver)) if ver.starts_with("6.4") || ver.starts_with("6.3") => {
-            piece("swift", "Swift", "ok", format!("Swift {ver} ({}{})", p.display(), if managed { ", installed by x86Sim" } else { "" }), "")
-        }
-        Some((p, ver)) => piece("swift", "Swift", "stale", format!("Swift {ver} at {}: the SDK needs 6.4 (Xcode 27) or 6.3 (Xcode 26)", p.display()), "x86sim dev setup swift"),
-        None => piece("swift", "Swift", "missing", "no swift on PATH", format!("x86sim dev setup swift (downloads Swift {SWIFT_VERSION} from swift.org into {}, no root)", dev_home().display())),
-    });
-
-    // xtool (+ rcodesign, ipsw: the installer's step 3)
-    let xt = home().join(".local/bin/xtool");
-    let pinned = installer_value("XTOOL_SHA").unwrap_or_default();
-    let have = if xt.exists() { output(&xt, &["--version"]).unwrap_or_default() } else { String::new() };
-    let commit = have.split_whitespace().last().unwrap_or("").to_string();
-    let extras: Vec<&str> = ["rcodesign", "ipsw"].into_iter().filter(|t| !home().join(".local/bin").join(t).exists()).collect();
-    let xtool_state = if !xt.exists() {
-        "missing"
-    } else if !pinned.is_empty() && commit != pinned {
-        "stale"
-    } else if !extras.is_empty() {
-        "warn"
-    } else {
-        "ok"
-    };
-    let short = |s: &str| s.chars().take(9).collect::<String>();
-    v.push(piece(
-        "xtool",
-        "xtool",
-        xtool_state,
-        match xtool_state {
-            "missing" => "not installed (built from source, about 7 minutes)".to_string(),
-            "stale" => format!("commit {} installed, the fork pins {}", short(&commit), short(&pinned)),
-            "warn" => format!("commit {}; missing {}", short(&commit), extras.join(", ")),
-            _ => format!("commit {}, rcodesign, ipsw", short(&commit)),
-        },
-        if xtool_state == "ok" { "" } else { "x86sim dev setup toolchain" },
-    ));
-    // system packages: only what building xtool needs, and only while xtool isn't built
-    if xtool_state == "missing" || xtool_state == "stale" {
-        let miss: Vec<&str> = ["git", "zip", "cc", "python3", "pkg-config"].into_iter().filter(|t| which(t).is_none()).collect();
-        let ok = miss.is_empty() && pkg_config_ok();
-        v.push(piece(
-            "packages",
-            "System packages",
-            if ok { "ok" } else { "missing" },
-            if ok { "compiler, git, libimobiledevice, openssl".to_string() } else if miss.is_empty() { "libimobiledevice or openssl development files missing".to_string() } else { format!("missing: {}", miss.join(", ")) },
-            if ok { String::new() } else { packages_command() },
-        ));
-    }
-
-    // the Darwin SDK
-    let md = mode();
-    let bundle = sdk_bundle();
-    let expected = installer_value("XTOOL_SDK_VERSION").unwrap_or_default();
-    let stamp = std::fs::read_to_string(bundle.join("darwin-sdk-version.txt")).map(|s| s.trim().to_string()).unwrap_or_default();
-    let mut platforms: Vec<String> = std::fs::read_dir(bundle.join("Developer/Platforms")).into_iter().flatten().flatten().filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".platform").map(String::from)).collect();
-    platforms.sort();
-    let sims: Vec<&str> = platforms.iter().filter(|p| p.ends_with("Simulator")).map(|s| s.as_str()).collect();
-    let sdk_state = if !bundle.exists() {
-        "missing"
-    } else if stamp != expected {
-        "stale"
-    } else if sims.is_empty() {
-        "warn"
-    } else {
-        "ok"
-    };
-    let xip_fix = "x86sim dev setup sdk --xip /path/to/Xcode_27.xip (Xcode 27 from developer.apple.com/download/all, free Apple ID)";
-    v.push(piece(
-        "sdk",
-        "iOS SDK",
-        sdk_state,
-        match sdk_state {
-            "missing" if md == "no-xcode" => "no-Xcode mode: device builds use the stubs from sdk-free; simulator builds need the full SDK".to_string(),
-            "missing" => "not built yet: it comes from Xcode.xip (one download from Apple)".to_string(),
-            "stale" => format!("built by an older xtool (stamp '{}', the pinned xtool needs '{expected}'): rebuilt from Xcode.xip", if stamp.is_empty() { "none" } else { &stamp }),
-            "warn" => format!("{} without simulator platforms: an Xcode with the simulator SDKs is needed for x86Sim builds", platforms.join(", ")),
-            _ => format!("{} ({})", platforms.join(", "), bundle.display()),
-        },
-        match sdk_state {
-            "ok" => "",
-            "stale" => "x86sim dev setup repair (or setup sdk --xip PATH)",
-            _ => xip_fix,
-        },
-    ));
-
-    // device installs and publishing (optional for x86Sim)
-    let venv = home().join("pymobile3-venv/bin/python").exists();
-    // xtool reads its sign-in only from ~/.config/xtool/data/XTLAuthToken (it does not consult XDG_CONFIG_HOME);
-    // an older build's ~/.local/share/xtool is never read, so it does not count as signed in
-    let auth = home().join(".config/xtool/data/XTLAuthToken").exists();
-    v.push(piece(
-        "device",
-        "Real devices",
-        if venv && auth { "ok" } else { "warn" },
-        match (venv, auth) {
-            (true, true) => "pymobiledevice3 and an Apple ID sign-in: device installs work".to_string(),
-            (true, false) => "pymobiledevice3 ready; not signed in to an Apple ID (only for installs on a real iPhone)".to_string(),
-            (false, _) => "pymobiledevice3 not installed (only for real iPhones; the toolchain step installs it)".to_string(),
-        },
-        if auth { "" } else { "x86sim account login --signing (or Settings > Apple Account in the launcher)" },
-    ));
-
-    // CocoaPods (optional: React Native, Expo, Flutter plugins with a Podfile)
-    if let Some(p) = crate::devpods::status_piece() {
-        v.push(p);
-    }
-    // Rust apps (optional)
-    let (state, detail, fix) = crate::devrust::status();
-    v.push(piece("rust", "Rust", state, detail, fix));
-    // Swift Build (optional: Xcode projects and workspaces)
-    if let Some(p) = crate::devxcode::status_piece() {
-        v.push(p);
-    }
-    // dependency managers / project generators (optional: Carthage, ...)
-    v.extend(crate::devgen::status_pieces());
-
-    // the Swift toolchain's lldb for `x86sim debug` (optional: /usr/bin/lldb is the fallback)
-    if let Some(p) = swift_lldb_status() {
-        v.push(p);
-    }
-    // Apple's xcresulttool from the same Xcode.xip, set up to run in a phone (core xctest::xcrt): it reads result
-    // bundles (x86sim xcresulttool, xcrun xcresulttool); missing or from another Xcode than the SDK's is an error
-    if let Some(p) = xcrt_status() {
-        v.push(p);
-    }
-
-    let ok = |id: &str| v.iter().any(|p| p.id == id && (p.state == "ok" || (id == "xtool" && p.state == "warn")));
-    let ready_sim = fork_ok && ok("swift") && ok("xtool") && ok("sdk");
-    let ready_device = ready_sim && platforms.iter().any(|p| p == "iPhoneOS") && venv && auth;
-    Status { fork: dir.clone(), fork_version: if fork_ok { fork_version(&dir) } else { String::new() }, mode: md, pieces: v, platforms, ready_sim, ready_device, job: job(), ..Default::default() }
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// the setup job: one at a time, in the background, shared by the GUI, MCP and the CLI's --bg
-
-#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
-pub struct Job {
-    /// what runs: swift, toolchain, sdk, repair, verify, all
-    pub kind: String,
-    pub pid: u32,
-    pub running: bool,
-    /// the exit code once finished
-    pub rc: Option<i32>,
-    pub log: PathBuf,
-    /// the installer's last "== N. step ==" heading
-    pub step: String,
-    /// the last line (a download's progress included)
-    pub last: String,
-    /// 0..1 from the steps seen so far
-    pub progress: f32,
-    pub started: u64,
-}
-
-fn alive(pid: u32) -> bool {
-    pid > 0 && unsafe { libc::kill(pid as i32, 0) == 0 } && !std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|s| s.rsplit(')').next().is_some_and(|r| r.trim_start().starts_with('Z')))
-}
-
-/// The steps a job goes through (its "== " headings), for its progress
-fn job_steps(kind: &str) -> &'static [&'static str] {
-    match kind {
-        "swift" => &["== swift: download", "== swift: unpack", "== swift: check"],
-        "verify" => &["== verify: new project", "== verify: build"],
-        "lldb" => &["== swift lldb: /", "== swift lldb: download", "== swift lldb: unpack", "== swift lldb: toolchain view"],
-        "cocoapods" => &["== cocoapods", "== Ruby", "== CocoaPods"],
-        "swiftbuild" => &["== swiftbuild", "== download sweetpad"],
-        k if crate::devgen::is_tool(k) => crate::devgen::job_steps(k),
-        "repair" => &["== repair", "Installed actool", "Building OpenAppleMacrosServer"],
-        // Download Xcode (account.rs get_xcode)
-        "xcode" => &["== xcode: sign-in", "== xcode: download", "== xcode: verify", "== xcode: sdk", "== xcode: device types", "== xcode: done"],
-        _ => &["== swift", "== 1", "== 3.", "== 4.", "== 5.", "== 6.", "Installed actool", "Building OpenAppleMacrosServer", "== 7."],
-    }
-}
-
-/// The last job (running or finished), if any
-pub fn job() -> Option<Job> {
-    let d = work_dir();
-    let pid: u32 = std::fs::read_to_string(d.join("job.pid")).ok()?.trim().parse().ok()?;
-    let kind = std::fs::read_to_string(d.join("job.kind")).unwrap_or_default().trim().to_string();
-    let rc = std::fs::read_to_string(d.join("job.rc")).ok().and_then(|s| s.trim().parse().ok());
-    let log = d.join("job.log");
-    let started = std::fs::metadata(d.join("job.pid")).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
-    let text = tail_bytes(&log, 256 * 1024);
-    let steps = job_steps(&kind);
-    let mut seen = 0usize;
-    let mut step = String::new();
-    for l in text.lines() {
-        if let Some(i) = steps.iter().position(|s| l.starts_with(s)) {
-            seen = seen.max(i + 1);
-        }
-        if l.starts_with("== ") {
-            step = l.trim_matches(|c| c == '=' || c == ' ').to_string();
-        }
-    }
-    let last = text.lines().rev().map(|l| l.rsplit('\r').find(|s| !s.trim().is_empty()).unwrap_or("").trim().to_string()).find(|l| !l.is_empty()).unwrap_or_default();
-    let running = rc.is_none() && alive(pid);
-    let mut progress = if rc == Some(0) { 1.0 } else { seen as f32 / (steps.len() as f32 + 1.0) };
-    // Download Xcode: the download's own percentage within its step ("download: 41.2% ...")
-    if kind == "xcode" && rc.is_none() && seen == 2 {
-        if let Some(p) = last.strip_prefix("download: ").and_then(|r| r.split('%').next()).and_then(|p| p.trim().parse::<f32>().ok()) {
-            progress = (1.0 + p / 100.0) / (steps.len() as f32 + 1.0);
-        }
-    }
-    Some(Job { kind, pid, running, rc: rc.or(if running { None } else { Some(-1) }), log, step, last, progress, started })
-}
-
-pub fn tail_bytes(p: &Path, max: u64) -> String {
-    let Ok(mut f) = std::fs::File::open(p) else { return String::new() };
-    let len = f.metadata().map(|m| m.len()).unwrap_or(0);
-    if len > max {
-        use std::io::Seek;
-        let _ = f.seek(std::io::SeekFrom::Start(len - max));
-    }
-    let mut b = vec![];
-    let _ = f.read_to_end(&mut b);
-    String::from_utf8_lossy(&b).into_owned()
-}
-
-/// Starts `x86sim dev setup <kind> <args>` in the background (its own session: it outlives the GUI). One job at a time.
-pub fn start_job(kind: &str, args: &[String]) -> Result<Job> {
-    if let Some(j) = job().filter(|j| j.running) {
-        bail!("a setup job is already running ({}, pid {}): wait for it or cancel it", j.kind, j.pid);
-    }
-    anyhow::ensure!(matches!(kind, "swift" | "toolchain" | "sdk" | "repair" | "verify" | "lldb" | "cocoapods" | "swiftbuild" | "all" | "xcode") || crate::devgen::is_tool(kind), "unknown setup step {kind:?}: swift, toolchain, sdk, repair, verify, lldb, cocoapods, swiftbuild, xcode or all");
-    let d = work_dir();
-    std::fs::create_dir_all(&d)?;
-    for f in ["job.rc", "job.log"] {
-        let _ = std::fs::remove_file(d.join(f));
-    }
-    std::fs::write(d.join("job.kind"), kind)?;
-    let child = Command::new("setsid")
-        .arg("sh")
-        .arg("-c")
-        .arg(r#"log=$1; rc=$2; shift 2; "$@" > "$log" 2>&1 < /dev/null; echo $? > "$rc""#)
-        .arg("sh")
-        .arg(d.join("job.log"))
-        .arg(d.join("job.rc"))
-        .arg(crate::aot::bin())
-        .args(["dev", "setup"])
-        .arg(kind)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .context("starting the setup job (setsid)")?;
-    std::fs::write(d.join("job.pid"), child.id().to_string())?;
-    // reap it in the background so it never lingers as a zombie of a long-lived GUI / MCP server
-    std::thread::spawn(move || {
-        let mut c = child;
-        let _ = c.wait();
-    });
-    std::thread::sleep(Duration::from_millis(200));
-    job().context("job vanished")
-}
-
-/// Stops the running setup job (its whole session: the installer and what it started)
-pub fn cancel_job() -> Result<()> {
-    let j = job().filter(|j| j.running).context("no setup job is running")?;
-    unsafe {
-        libc::kill(-(j.pid as i32), libc::SIGTERM);
-    }
-    std::fs::write(work_dir().join("job.rc"), "143")?;
-    Ok(())
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// setup steps (run by `x86sim dev setup`, in the foreground: the job above runs them through x86sim dev)
 
 /// Runs a command with its output passed to `say` line by line (stdout and stderr together). Returns the exit code.
 pub fn stream(mut cmd: Command, say: &mut dyn FnMut(&str)) -> Result<i32> {
@@ -553,161 +213,6 @@ impl Drop for DoneOnDrop {
     fn drop(&mut self) {
         self.0.store(true, std::sync::atomic::Ordering::Relaxed);
     }
-}
-
-/// swift.org's build for this distribution (directory, file suffix)
-fn swift_flavor() -> (&'static str, &'static str) {
-    let (id, like, ver) = linux_id();
-    let fam = format!("{id} {like}");
-    if fam.contains("ubuntu") || id == "debian" || fam.contains("debian") {
-        if id == "debian" {
-            return ("debian12", "debian12");
-        }
-        if ver.starts_with("22.") {
-            return ("ubuntu2204", "ubuntu22.04");
-        }
-        return ("ubuntu2404", "ubuntu24.04");
-    }
-    // Fedora, RHEL and everything else (Arch: with the narrow-curses aliases the fork's --curses-compat makes)
-    ("ubi9", "ubi9")
-}
-
-pub fn swift_url() -> String {
-    let (d, f) = swift_flavor();
-    format!("https://download.swift.org/swift-{SWIFT_VERSION}-release/{d}/swift-{SWIFT_VERSION}-RELEASE/swift-{SWIFT_VERSION}-RELEASE-{f}.tar.gz")
-}
-
-/// Installs swift.org's toolchain into dev_home()/toolchains and links dev_home()/swift to it (no root). env() puts it
-/// first on PATH for everything the fork runs.
-pub fn install_swift(say: &mut dyn FnMut(&str)) -> Result<()> {
-    let base = dev_home();
-    let (_, f) = swift_flavor();
-    let name = format!("swift-{SWIFT_VERSION}-RELEASE-{f}");
-    let dest = base.join("toolchains").join(&name);
-    std::fs::create_dir_all(base.join("toolchains"))?;
-    if !dest.join("usr/bin/swift").exists() {
-        let url = std::env::var("X86SIM_DEV_SWIFT_URL").unwrap_or_else(|_| swift_url());
-        let tgz = base.join(format!("{name}.tar.gz"));
-        say(&format!("== swift: download {url}"));
-        let mut c = Command::new("curl");
-        c.args(["-fL", "--retry", "3", "-C", "-", "--progress-bar", "-o"]).arg(&tgz).arg(&url);
-        anyhow::ensure!(stream(c, say)? == 0, "download failed");
-        say(&format!("== swift: unpack into {}", dest.display()));
-        let tmp = base.join("toolchains").join(format!(".{name}.tmp"));
-        let _ = std::fs::remove_dir_all(&tmp);
-        std::fs::create_dir_all(&tmp)?;
-        // keep the usr/ level: SwiftPM finds the toolchain by walking up from the binary to usr/lib/swift
-        let mut t = Command::new("tar");
-        t.arg("-xzf").arg(&tgz).arg("--strip-components=1").arg("-C").arg(&tmp);
-        anyhow::ensure!(stream(t, say)? == 0, "unpacking failed");
-        anyhow::ensure!(tmp.join("usr/bin/swift").exists(), "no usr/bin/swift in the archive");
-        std::fs::rename(&tmp, &dest)?;
-        let _ = std::fs::remove_file(&tgz);
-    }
-    let link = base.join("swift");
-    let _ = std::fs::remove_file(&link);
-    std::os::unix::fs::symlink(dest.strip_prefix(&base).unwrap_or(&dest), &link)?;
-    say("== swift: check");
-    // a toolchain built for RHEL / Ubuntu needs the narrow curses sonames (Arch has only the wide ones): the fork's
-    // --curses-compat aliases them in a private dir and in the toolchain's own lib dirs
-    let runs = |bin: &str| Command::new(dest.join("usr/bin").join(bin)).arg("--version").envs(env()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
-    if !runs("swift-frontend") || !runs("swift") {
-        say("the toolchain misses libraries this system names differently: adding aliases (install-toolchain.sh --curses-compat)");
-        anyhow::ensure!(fork_dir().join("install-toolchain.sh").exists(), "{} missing", fork_dir().display());
-        let mut c = command("bash");
-        c.arg(fork_dir().join("install-toolchain.sh")).arg("--curses-compat").arg(&dest);
-        stream(c, say)?;
-        anyhow::ensure!(runs("swift"), "swift still does not start (see the unresolved libraries above)");
-    }
-    let (p, ver) = swift().context("swift still not found")?;
-    say(&format!("Swift {ver} at {}", p.display()));
-    Ok(())
-}
-
-/// The "lldb" status piece (crate::swiftlldb)
-fn swift_lldb_status() -> Option<Piece> {
-    let (state, detail, fix) = crate::swiftlldb::status();
-    let detail = if state == "ok" { format!("{detail} (x86sim debug: Swift values, po, expression)") } else { format!("{detail}; x86sim debug uses /usr/bin/lldb (no Swift values)") };
-    Some(piece("lldb", "Swift lldb", state, detail, fix))
-}
-
-/// Sets up the Swift toolchain's lldb for `x86sim debug` (crate::swiftlldb). Returns 0, or 1 with the reason said.
-pub fn setup_lldb(say: &mut dyn FnMut(&str)) -> Result<i32> {
-    match crate::swiftlldb::setup(say) {
-        Ok(_) => Ok(0),
-        Err(e) => {
-            say(&format!("swift lldb: {e:#}"));
-            Ok(1)
-        }
-    }
-}
-
-/// The "xcresulttool" status piece: Apple's xcresulttool set up to run in a phone (core xctest::xcrt)
-fn xcrt_status() -> Option<Piece> {
-    let (ok, detail) = crate::xctest::xcrt::check(true);
-    Some(piece("xcresulttool", "Apple's xcresulttool (from Xcode.xip, in a phone)", if ok { "ok" } else { "missing" }, detail, if ok { "" } else { "x86sim dev setup sdk --xip Xcode.xip" }))
-}
-
-/// install-toolchain.sh in user-only mode (no sudo, no system packages): xtool, rcodesign, ipsw, pymobiledevice3, and
-/// the SDK when an Xcode.xip is given (or mode no-xcode). Returns its exit code.
-pub fn run_installer(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: &mut dyn FnMut(&str)) -> Result<i32> {
-    let script = fork_dir().join("install-toolchain.sh");
-    anyhow::ensure!(script.exists(), "{} not found (git submodule update --init external/omarchy-apple-dev)", script.display());
-    let mut c = command("bash");
-    c.arg(&script).current_dir(fork_dir());
-    if let Some(m) = mode.filter(|m| !m.is_empty()) {
-        c.args(["--mode", m]);
-    } else if self::mode().is_empty() {
-        c.args(["--mode", "full"]);
-    }
-    c.arg(if repair { "--repair" } else { "--user-only" });
-    if let Some(x) = xip {
-        anyhow::ensure!(x.is_file(), "{} is not a file", x.display());
-        c.env("XCODE_XIP", x);
-    }
-    let mut rc = stream(c, say)?;
-    // Apple's simulator parts the phones run (SimulatorHID, CoreSimulatorBridge) and Apple's xcresulttool and xctest
-    // agents from the same Xcode, in one read of the archive: needed, so a failure fails the step
-    if let Some(x) = xip.filter(|_| rc == 0) {
-        say("== xcode: Apple's simulator parts, xcresulttool for the phones");
-        if let Err(e) = crate::xctest::xcrt::setup(x, say) {
-            say(&format!("Apple's simulator parts / xcresulttool: {e:#}; retry: x86sim dev setup sdk --xip <Xcode.xip>"));
-            rc = 1;
-        }
-    }
-    // the same Xcode's 3D device models (the iPhone Duo's, for the 3D phone): a failure here fails nothing else
-    if let Some(x) = xip.filter(|_| rc == 0) {
-        say("== xcode: 3D device models");
-        if let Err(e) = crate::devicemodel::extract(x, say) {
-            say(&format!("device models: {e:#} (the 3D phone keeps its own model)"));
-        }
-    }
-    Ok(rc)
-}
-
-/// Builds a fresh `xtool new` project for the simulator in the work dir: the whole toolchain end to end
-pub fn verify(say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
-    let d = work_dir().join("verify");
-    let _ = std::fs::remove_dir_all(&d);
-    std::fs::create_dir_all(&d)?;
-    say("== verify: new project");
-    let p = new_project("Verify", &d, say)?;
-    say("== verify: build");
-    let app = build(&p, &BuildOpts { platform: "ios".into(), release: false }, say);
-    // a check, not a project of the user's: out of the recent list again
-    let mut s = load_settings();
-    let root = d_canon(&d_root());
-    s.recent.retain(|d| !d.starts_with(&root));
-    let _ = save_settings(&s);
-    app
-}
-
-fn d_root() -> PathBuf {
-    work_dir().join("verify")
-}
-
-fn d_canon(p: &Path) -> PathBuf {
-    p.canonicalize().unwrap_or(p.to_path_buf())
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -817,7 +322,10 @@ pub fn recent() -> Vec<Project> {
 /// `xtool new NAME` in PARENT (a SwiftUI app); its platforms are widened to every simulator x86Sim runs (the template
 /// has iOS and macOS only). Returns the project dir.
 pub fn new_project(name: &str, parent: &Path, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
-    anyhow::ensure!(!name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && name.chars().next().is_some_and(|c| c.is_ascii_alphabetic()), "the name must be letters, digits and _ (a Swift identifier)");
+    anyhow::ensure!(
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && name.chars().next().is_some_and(|c| c.is_ascii_alphabetic()),
+        "the name must be letters, digits and _ (a Swift identifier)"
+    );
     std::fs::create_dir_all(parent)?;
     let dir = parent.join(name);
     anyhow::ensure!(!dir.exists(), "{} already exists", dir.display());
@@ -875,14 +383,15 @@ pub fn build(dir: &Path, o: &BuildOpts, say: &mut dyn FnMut(&str)) -> Result<Pat
     match p.kind.as_str() {
         "flutter" => bail!("{}: Flutter apps build for real iPhones only (x86sim dev device / ship); simulator builds need an xtool project", p.dir.display()),
         "rust" if o.platform == "ios" => {
-            let mut why = crate::devrust::missing();
+            let mut why = setup::rust::missing();
             why.extend(status().pieces.iter().filter(|x| x.id == "sdk" && x.state != "ok").map(|x| format!("{}: {}", x.title, x.detail)));
             anyhow::ensure!(why.is_empty(), "the Rust iOS build is not ready ({}); see x86sim dev status", why.join("; "));
         }
         "xtool" | "dotnet" => {
             let st = status();
             if !st.ready_sim {
-                let why: Vec<String> = st.pieces.iter().filter(|x| matches!(x.id, "swift" | "xtool" | "sdk" | "fork") && x.state != "ok" && x.state != "warn").map(|x| format!("{}: {}", x.title, x.detail)).collect();
+                let why: Vec<String> =
+                    st.pieces.iter().filter(|x| matches!(x.id, "swift" | "xtool" | "sdk") && x.state != "ok" && x.state != "warn").map(|x| format!("{}: {}", x.title, x.detail)).collect();
                 if !why.is_empty() {
                     bail!("the toolchain is not ready ({}); see x86sim dev status", why.join("; "));
                 }
@@ -1004,7 +513,7 @@ pub fn run(dir: &Path, inst: &Instance, o: &RunOpts, say: &mut dyn FnMut(&str)) 
     let bundle_id = crate::apps::bundle_id(&app).unwrap_or(p.bundle_id.clone());
     // a Debug React Native / Expo build loads its JavaScript from Metro
     if matches!(p.kind.as_str(), "expo" | "reactnative") && !o.release {
-        crate::devpods::start_metro(&p.dir, &p.kind, say)?;
+        metro::start_metro(&p.dir, &p.kind, say)?;
     }
     let (state, _) = phone_state(inst);
     if state == "off" {
@@ -1159,7 +668,8 @@ pub fn pick_phone(key: Option<&str>) -> Result<Instance> {
 pub fn mcp_tools() -> Vec<serde_json::Value> {
     use serde_json::json;
     let phone = json!({"type": "string", "description": "the device: its name, folder (device-a64-qa) or path. Default: the only running device, else the one the last run used"});
-    let project = json!({"type": "string", "description": "the project directory: an xtool project (Package.swift + xtool.yml), or a React Native / Expo app (package.json; pods, build and Metro are handled)"});
+    let project =
+        json!({"type": "string", "description": "the project directory: an xtool project (Package.swift + xtool.yml), or a React Native / Expo app (package.json; pods, build and Metro are handled)"});
     let args = json!({"type": "array", "items": {"type": "string"}});
     vec![
         json!({"name": "dev_status", "description": "Develop (omarchy-apple-dev): the app toolchain's state: Swift, xtool, the iOS SDK (and its simulator platforms), device tools; ready_sim says whether simulator builds work. Includes the running / last setup job with its step and log tail, and the recent projects.",
@@ -1260,7 +770,13 @@ pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> 
         }
         "dev_projects" => json!({"projects": recent()}),
         "dev_build" => {
-            let platform = if !s("platform").is_empty() { s("platform") } else if !s("phone").is_empty() { pick_phone(Some(&s("phone")))?.platform } else { "ios".into() };
+            let platform = if !s("platform").is_empty() {
+                s("platform")
+            } else if !s("phone").is_empty() {
+                pick_phone(Some(&s("phone")))?.platform
+            } else {
+                "ios".into()
+            };
             let r = build(Path::new(&s("project")), &BuildOpts { platform, release: a["release"].as_bool().unwrap_or(false) }, &mut |l| log.push(l.to_string()));
             match r {
                 Ok(app) => json!({"app": app, "bundle_id": crate::apps::bundle_id(&app), "log_tail": last_lines(&log, 25)}),
@@ -1285,12 +801,18 @@ pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> 
             }
         }
         "dev_device" | "dev_ship" => {
-            let verb = if name == "dev_device" { "device" } else if a["ship_mac"].as_bool().unwrap_or(false) { "ship-mac" } else { "ship" };
+            let verb = if name == "dev_device" {
+                "device"
+            } else if a["ship_mac"].as_bool().unwrap_or(false) {
+                "ship-mac"
+            } else {
+                "ship"
+            };
             let (rc, out) = captured(passthrough(verb, Path::new(&s("project")), &strs("args"))?, 1800)?;
             json!({"exit": rc, "ok": rc == 0, "output_tail": last_lines(&out, 60)})
         }
         "dev_reload" => {
-            crate::devpods::reload()?;
+            metro::reload()?;
             json!({"reloaded": true})
         }
         "dev_convert" => {

@@ -1,25 +1,28 @@
-//! x86sim dev: build apps on Linux and run them on x86Sim's phones, with omarchy-apple-dev
-//! (external/omarchy-apple-dev). The logic is x86sim_core::dev, shared with the MCP server and the launcher.
+//! x86sim dev: build apps on Linux and run them on x86Sim's phones. The logic is x86sim_core::dev, shared with the MCP
+//! server and the hub.
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use x86sim_core::dev;
+use x86sim_core::dev::{self, setup};
 
 const USAGE: &str = "usage: x86sim dev <command> [args]
 
-Toolchain (omarchy-apple-dev: Swift, xtool, the iOS SDK; nothing needs root)
+Toolchain (Swift, xtool, the iOS SDK; nothing needs root)
   status [--json]      every piece: Swift, xtool, SDK, device tools, and a running setup job
   setup [STEP] [--mode full|no-xcode] [--xip Xcode.xip] [--bg]
                        STEP: all (default: Swift if missing, then the installer), swift (swift.org's toolchain into
                        ~/.local/share/x86sim-dev), toolchain (xtool, rcodesign, ipsw, pymobiledevice3; the SDK too with
-                       --xip), sdk --xip PATH, repair (after a Swift swap), verify (build a new app end to end),
+                       --xip; --mode no-xcode: the sysroot from an iPhone or Apple's iOS update instead), sdk --xip
+                       PATH, repair (after a Swift swap), verify (build a new app end to end),
                        lldb (the Swift toolchain's lldb for x86sim debug: a private libpython, about 75 MB; also
                        done on the first x86sim debug), xcode [VERSION] [--dir D] [--delete-xip] (download Xcode.xip
                        with the Apple Account sign-in, then the SDK from it: x86sim account download-xcode),
                        cocoapods (a pinned user-local Ruby and CocoaPods for React
                        Native / Expo apps and Flutter plugins with a Podfile, about 70 MB), swiftbuild (Apple's Swift
-                       Build for Xcode projects and the fork's xcodebuild, about 220 MB), carthage (Carthage
-                       built here from source, for apps with a Cartfile), xcodegen (XcodeGen, for a project.yml), tuist
-                       (Tuist's ProjectDescription for Linux, for a Tuist Project.swift; needs xcodegen).
+                       Build for Xcode projects and xcodebuild, about 220 MB), carthage (Carthage built here from
+                       source, for apps with a Cartfile), xcodegen (XcodeGen, for a project.yml), tuist (Tuist's
+                       ProjectDescription for Linux, for a Tuist Project.swift; needs xcodegen), rust (the iOS targets
+                       for rustup), dotnet (.NET for iOS: its own SDK, the iOS workload, about 1.5 GB).
+                       The mode (full or no-xcode) is remembered for later runs.
                        --bg runs it in the background (the launcher's Develop page and MCP dev_status show it)
   job [--follow|--cancel]
                        the background setup job: its step and log
@@ -43,7 +46,7 @@ Projects (DIR defaults to the current directory)
                        simulator, run in the phone by `x86sim test --spm` (per-test results, junit.xml; exit 1 if one
                        failed). App-hosted and UI test bundles come from Xcode: see docs/TESTING.md
 
-Real devices and publishing (pass-throughs to omarchy-apple-dev, run in DIR)
+Real devices and publishing (run in DIR)
   device [DIR] [ARGS]  device-run.sh: build, install and launch on a USB / tailnet iPhone (--lldb, --console, ...)
   ship [DIR] [ARGS]    ship.sh: App Store .ipa, validate, --upload to TestFlight (flutter/ship.sh for Flutter)
   ship-mac [DIR] [ARGS] ship-mac.sh: macOS app, Developer ID / App Store
@@ -54,7 +57,7 @@ Real devices and publishing (pass-throughs to omarchy-apple-dev, run in DIR)
   metro [DIR] [--stop] Metro for a React Native / Expo app (run starts it for Debug builds; it serves edits by
                        Fast Refresh until stopped)
   reload               reload the JavaScript of the apps connected to Metro (r in Metro's terminal)
-  path                 the omarchy-apple-dev directory";
+  path                 the dev toolchain's own files (tools/dev)";
 
 fn take_opt(args: &mut Vec<String>, name: &str) -> Option<String> {
     let i = args.iter().position(|a| a == name)?;
@@ -211,15 +214,17 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
                     0
                 }
                 "lldb" => dev::setup_lldb(&mut say)?,
-                "cocoapods" => x86sim_core::devpods::install(&mut say)?,
-                "swiftbuild" => x86sim_core::devxcode::install(&mut say)?,
-                k if x86sim_core::devgen::is_tool(k) => x86sim_core::devgen::install(k, &mut say)?,
+                "cocoapods" => setup::pods::install(&mut say)?,
+                "swiftbuild" => setup::swiftbuild::install(&mut say)?,
+                "rust" => setup::rust::install(&mut say)?,
+                "dotnet" => setup::dotnet::install(&mut say)?,
+                k if setup::gen::is_tool(k) => setup::gen::install(k, &mut say)?,
                 "verify" => {
                     let app = dev::verify(&mut say)?;
                     println!("== verified: {}", app.display());
                     0
                 }
-                k => anyhow::bail!("unknown step {k}: swift, toolchain, sdk, repair, verify, lldb, cocoapods, swiftbuild, xcode or all"),
+                k => anyhow::bail!("unknown step {k}: {}", setup::job::STEPS.join(", ")),
             };
             ExitCode::from(rc.clamp(0, 255) as u8)
         }
@@ -332,7 +337,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "pod" => {
             let dir = take_dir(&mut args);
             args.extend(app_args);
-            exec(x86sim_core::devpods::pod_command(&dir, &args)?)
+            exec(setup::pods::pod_command(&dir, &args)?)
         }
         "metro" => {
             let stop = take_flag(&mut args, "--stop");
@@ -340,15 +345,15 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             let p = dev::project(&dir)?;
             anyhow::ensure!(matches!(p.kind.as_str(), "expo" | "reactnative"), "{}: not a React Native / Expo app", p.dir.display());
             if stop {
-                println!("{}", if x86sim_core::devpods::stop_metro(&p.dir)? { "stopped" } else { "no Metro started by x86sim dev for this app" });
+                println!("{}", if dev::metro::stop_metro(&p.dir)? { "stopped" } else { "no Metro started by x86sim dev for this app" });
             } else {
-                x86sim_core::devpods::start_metro(&p.dir, &p.kind, &mut |l| println!("{l}"))?;
+                dev::metro::start_metro(&p.dir, &p.kind, &mut |l| println!("{l}"))?;
                 println!("Metro: http://localhost:8081");
             }
             ExitCode::SUCCESS
         }
         "reload" => {
-            x86sim_core::devpods::reload()?;
+            dev::metro::reload()?;
             println!("reloaded");
             ExitCode::SUCCESS
         }
@@ -361,7 +366,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             exec(c)
         }
         "path" => {
-            println!("{}", dev::fork_dir().display());
+            println!("{}", dev::assets().display());
             ExitCode::SUCCESS
         }
         "env" => {

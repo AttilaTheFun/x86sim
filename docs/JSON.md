@@ -1443,15 +1443,14 @@ A step of the plan (--dry-run) or of its run
 
 | field | type | present | meaning |
 |---|---|---|---|
-| `fork` | string | always | the omarchy-apple-dev checkout |
-| `fork_version` | string | always | the fork's version (CHANGELOG's newest entry) and commit |
 | `job` | Job or null | always |  |
-| `mode` | string | always | install-toolchain.sh's mode (~/.config/omarchy-apple-dev/mode): full, no-xcode, or "" before the first run |
+| `mode` | string | always | the install mode (`x86sim dev setup --mode`): full (the SDK from Xcode.xip), no-xcode (a sysroot from an iPhone or Apple's public iOS update), or "" before the first setup |
 | `pieces` | [Piece] | always |  |
+| `pins` | {string: string} | always | the external tools setup installs: name -> pinned version (or commit) |
 | `platforms` | [string] | always | SDK platforms (iPhoneSimulator, AppleTVSimulator, ...) |
 | `ready_device` | boolean | always | device installs work (ready_sim's pieces with iPhoneOS, plus pymobiledevice3 and an xtool sign-in) |
 | `ready_sim` | boolean | always | simulator builds work (Swift, current xtool, a current SDK with the simulator platforms) |
-| `schema` | 1 | always | the layout version of this JSON |
+| `schema` | 2 | always | the layout version of this JSON |
 
 `Job`
 
@@ -1473,8 +1472,8 @@ A step of the plan (--dry-run) or of its run
 |---|---|---|---|
 | `detail` | string | always |  |
 | `fix` | string | always | what to do (empty when nothing); `x86sim dev setup <piece>` when x86Sim can do it |
-| `id` | string | always | fork, packages, swift, xtool, sdk, device |
-| `state` | string | always | ok, missing, stale (installed, but not what the fork pins), warn (optional / partly there) |
+| `id` | string | always | swift, xtool, packages, sdk, sysroot, device, cocoapods, rust, swiftbuild, carthage, xcodegen, tuist, lldb, xcresulttool |
+| `state` | string | always | ok, missing, stale (installed, but not the pinned version), warn (optional / partly there) |
 | `title` | string | always |  |
 <!-- /fields -->
 

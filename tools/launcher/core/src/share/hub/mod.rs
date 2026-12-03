@@ -726,14 +726,13 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
             v["swift_version"] = json!(crate::dev::SWIFT_VERSION);
             v["xip"] = json!(crate::dev::load_settings().xip);
             v["sign_in_expired"] = json!(st.job.as_ref().is_some_and(|j| !j.running && j.last.contains(crate::account::SIGN_IN_EXPIRED)));
-            v["tools"] = json!(st.pieces.iter().filter(|p| p.id == "lldb" || crate::devgen::is_tool(p.id)).map(|p| p.id).collect::<Vec<_>>());
+            v["tools"] = json!(st.pieces.iter().filter(|p| p.id == "lldb" || crate::dev::setup::gen::is_tool(p.id)).map(|p| p.id).collect::<Vec<_>>());
             ok(v)
         }
         ("POST", ["develop", "start"]) => {
             let b = body(req);
             let kind = b["kind"].as_str().unwrap_or("");
-            const KINDS: [&str; 8] = ["swift", "toolchain", "sdk", "xcode", "verify", "repair", "cocoapods", "swiftbuild"];
-            if !KINDS.contains(&kind) && kind != "lldb" && !crate::devgen::is_tool(kind) {
+            if !crate::dev::setup::job::STEPS.contains(&kind) {
                 return err(400, "unknown job");
             }
             let mut args: Vec<String> = vec![];
