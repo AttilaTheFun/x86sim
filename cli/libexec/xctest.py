@@ -152,8 +152,9 @@ PAYLOAD_EXT = {"public.png": "png", "public.jpeg": "jpg", "public.heic": "heic",
 
 class IdeLaunches(threading.Thread):
     """IDE mode, UI tests: the apps XCUIApplication has the IDE launch and terminate (host/ideagent's requests, as
-    Xcode gets them: _XCT_launchProcessWithPath:bundleID:arguments:environmentVariables:, _XCT_terminateProcess:),
-    launched as the device's own launch request does them (CoreSimulatorBridge, as simctl launch). A request
+    Xcode gets them: _XCT_launchProcessWithPath:bundleID:arguments:environmentVariables:, _XCT_terminateProcess:,
+    _XCT_openURL:processPath:bundleID:arguments:environmentVariables: for XCUIApplication.open(_:)), launched as the
+    device's own launch request does them (CoreSimulatorBridge, as simctl launch / openurl). A request
     <dir>/<kind>-<n>.json, its answer <dir>/<kind>-<n>.done: the app's pid (the launch's token), 0 if it failed."""
 
     def __init__(self, simctl, ldir, data, log):
@@ -178,7 +179,8 @@ class IdeLaunches(threading.Thread):
                 except (OSError, ValueError):
                     req = {}
                 try:
-                    ans = self.launch(req, base) if n.startswith("launch-") else self.terminate(req)
+                    ans = (self.launch(req, base) if n.startswith("launch-") else
+                           self.open_url(req, base) if n.startswith("openurl-") else self.terminate(req))
                 except (RuntimeError, OSError, SystemExit) as e:
                     self.note("%s: %s" % (n, e))
                     ans = 0
@@ -205,6 +207,24 @@ class IdeLaunches(threading.Thread):
             self.apps[pid] = bid
             self.launches.append({"bid": bid, "pid": pid, "args": args, "env": env, "time": t0})
         return pid
+
+    def open_url(self, req, base):
+        """XCUIApplication.open(_:) on an app the IDE manages: as Xcode 27.2 does it, the app is launched (a running
+        copy ended first: its pid changes, tests/apps/OpenURL/mac.sh) with the request's arguments and environment,
+        then the URL is opened in it (CoreSimulatorBridge's open_url, as simctl openurl). The answer is its pid, the
+        launch's token."""
+        bid, url = req.get("bundleID"), req.get("url")
+        if not bid or not url:
+            raise RuntimeError("openurl: no bundle id or URL")
+        pid = self.launch(req, base)
+        if pid <= 0:
+            return 0
+        r = self.simctl.request("bridge", timeout=50, routine="open_url", strings=[url])
+        err = (r.get("error") if not r.get("ok") else "MIG error %s" % r["kr"] if r.get("kr") else
+               next((o.get("description") or o.get("error_domain") for o in r.get("objects") or []
+                     if isinstance(o, dict) and o.get("error_domain")), None))
+        self.note("openurl %s in %s (%d): %s" % (url, bid, pid, err or "ok"))
+        return 0 if err else pid
 
     def terminate(self, req):
         tok = req.get("token")

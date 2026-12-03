@@ -280,7 +280,8 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   phone) opens the session with Xcode 27.2's capabilities, hands over Xcode's configuration (`reportResultsToIDE`,
   the IDE's capabilities, `testApplicationDependencies`), authorizes the runner, and records every message; a
   test's activities, attachments (Swift Testing's too), metrics and issue details come from those messages, and the
-  apps `XCUIApplication` asks the IDE to launch are launched by `x86sim test`. It needs Darling's long `AF_UNIX`
+  apps `XCUIApplication` asks the IDE to launch, or to open a URL in (`open(_:)`: as Xcode, the app is launched again
+  with its launch arguments and environment, then the URL opened in it), are launched by `x86sim test`. It needs Darling's long `AF_UNIX`
   path fix (testmanagerd's socket); when no session opens, `x86sim test` says so once and runs without one. Then it
   writes the `.xctestconfiguration` file `xcodebuild test-without-building` would read, with the fields Xcode 27.2 sets there (UI tests on the main thread,
   the `.xctestrun`'s attachment lifetimes, the scheme's products for symbolication and crash reports, the apps'
