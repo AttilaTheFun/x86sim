@@ -1,4 +1,5 @@
 //! The tools of x86sim-ctl, one module each (see ctl.rs)
+pub mod debug;
 pub mod devctl;
 pub mod fb2png;
 pub mod fbring;

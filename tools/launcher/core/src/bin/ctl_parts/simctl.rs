@@ -36,7 +36,7 @@ answer is the log line "result <id> <json>" in <data>/var/log/x86sim-openurl.log
 
 const CMDS: &[&str] = &["spawn", "launch", "terminate", "get_app_container", "listapps", "push", "pidof", "location", "privacy", "addmedia", "log", "io", "appinfo", "install_app_data", "icloud_sync"];
 
-/// The internal commands, for the Python not ported yet (xctest.py, simdevice.py, lldbattach.py, the IDE agent driver):
+/// The internal commands, for the Python not ported yet (xctest.py, simdevice.py, the IDE agent driver):
 /// JSON in, JSON out, on the configured device. Errors as the commands': the message on stderr, its exit status.
 ///   _request <cmd> [<json object>] [--timeout S]   one host/openurl request; its answer (ok or not) as JSON
 ///   _app <bundle id>                               the installed app's record (Path, CFBundleExecutable, ...) as JSON

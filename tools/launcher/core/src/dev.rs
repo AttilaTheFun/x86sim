@@ -627,37 +627,22 @@ pub fn install_swift(say: &mut dyn FnMut(&str)) -> Result<()> {
     Ok(())
 }
 
-/// cli/libexec/swiftlldb.py: the Swift toolchain's lldb made to run for `x86sim debug` (a private libpython, the Darwin
-/// Swift resource dir). The script holds the logic; `x86sim debug` runs the same setup on first use.
-fn swift_lldb_script() -> PathBuf {
-    repo_root().join("cli/libexec/swiftlldb.py")
-}
-
-/// The "lldb" status piece: None when the script is not there (an old payload)
+/// The "lldb" status piece (crate::swiftlldb)
 fn swift_lldb_status() -> Option<Piece> {
-    let script = swift_lldb_script();
-    if !script.exists() {
-        return None;
-    }
-    let out = command("python3").arg(&script).args(["status", "--json"]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
-    let state = match v["state"].as_str() {
-        Some("ok") => "ok",
-        Some("missing") => "missing",
-        _ => "warn",
-    };
-    let detail = v["detail"].as_str().unwrap_or("").to_string();
+    let (state, detail, fix) = crate::swiftlldb::status();
     let detail = if state == "ok" { format!("{detail} (x86sim debug: Swift values, po, expression)") } else { format!("{detail}; x86sim debug uses /usr/bin/lldb (no Swift values)") };
-    Some(piece("lldb", "Swift lldb", state, detail, v["fix"].as_str().unwrap_or("")))
+    Some(piece("lldb", "Swift lldb", state, detail, fix))
 }
 
-/// Sets up the Swift toolchain's lldb (cli/libexec/swiftlldb.py setup). Returns its exit code.
+/// Sets up the Swift toolchain's lldb for `x86sim debug` (crate::swiftlldb). Returns 0, or 1 with the reason said.
 pub fn setup_lldb(say: &mut dyn FnMut(&str)) -> Result<i32> {
-    let script = swift_lldb_script();
-    anyhow::ensure!(script.exists(), "{} not found", script.display());
-    let mut c = command("python3");
-    c.arg(&script).arg("setup");
-    stream(c, say)
+    match crate::swiftlldb::setup(say) {
+        Ok(_) => Ok(0),
+        Err(e) => {
+            say(&format!("swift lldb: {e:#}"));
+            Ok(1)
+        }
+    }
 }
 
 fn xcrt_script() -> PathBuf {

@@ -206,7 +206,7 @@ Apps (as xcrun simctl install/uninstall/launch)
   debug [PHONE] BUNDLEID|PID [--launch|--wait] [--symbols X.dSYM] [--batch] [-o CMD]...
                        LLDB on the app: attach to it running, or --launch it stopped before dyld; breakpoints, step,
                        bt all, variables (C / Objective-C; Swift values need swift-lldb), registers, memory
-                       (lldbattach.py; --start / --cmd / --stop: the MCP server's session)
+                       (x86sim-ctl debug; --start / --cmd / --stop: the MCP server's session)
   profile [PHONE] BUNDLEID|PID [--secs N] [--out FILE] [--format speedscope|gecko|text] [--period-us N]
                        CPU profile of the app (as Instruments' Time Profiler): top functions by self / total time per
                        thread, and a speedscope or Firefox Profiler file (the translator's sampler, profile.rs)
@@ -489,11 +489,11 @@ case $c in
 		# Apple's xcresulttool (from Xcode.xip) run in a booted device: no Mac (xcrt.py)
 		exec python3 "$L/xcrt.py" "$@" ;;
 	debug)
-		# LLDB on an app in the phone (lldbattach.py, the stub in libarm64jit); a leading <device> as for launch
+		# LLDB on an app in the phone (x86sim-ctl debug, the stub in libarm64jit); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 2 ] && case $1 in -*) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
-		exec python3 "$L/lldbattach.py" "$@" ;;
+		ctl debug "$@" ;;
 	launch|terminate|get_app_container|listapps|push|location|privacy|addmedia|log|io|pidof|spawn)
 		# simctl-style leading <device> (x86sim launch apps com.foo): a phone's name/folder/dir
 		. "$X/cli/lib/pickdevice.sh"

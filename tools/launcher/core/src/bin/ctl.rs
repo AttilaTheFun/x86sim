@@ -4,7 +4,7 @@
 mod ctl_parts;
 
 /// The tools (each was a cli/libexec/<tool>.py)
-const TOOLS: [&str; 11] = ["simctl", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv"];
+const TOOLS: [&str; 12] = ["debug", "simctl", "devctl", "simtouch", "fbring", "fb2png", "framecheck", "fpsmeter", "limits", "saved", "pairs", "simenv"];
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
@@ -14,6 +14,7 @@ fn main() {
     }
     let tool = a.remove(0);
     let code = match tool.as_str() {
+        "debug" => ctl_parts::debug::main(a),
         "simctl" => ctl_parts::simctl::main(a),
         "devctl" => ctl_parts::devctl::main(a),
         "simtouch" => ctl_parts::simtouch::main(a),
