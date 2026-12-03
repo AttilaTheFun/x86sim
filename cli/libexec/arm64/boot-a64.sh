@@ -705,7 +705,7 @@ if [ -n "${A64_CLONE_FROM:-}" ] && [ ! -d "$D/data" ] && [ -d "$A64_CLONE_FROM/d
 	mkdir -p "$D/data/var/log" "$D/data/var/run" "$D/data/tmp"
 	echo "  cloned data/ from $A64_CLONE_FROM"
 fi
-# A watch paired with an iPhone (x86sim pair / pair_activate / unpair, cli/libexec/pairs.py; var/device_pairs.json as
+# A watch paired with an iPhone (x86sim pair / pair_activate / unpair, x86sim-ctl pairs; var/device_pairs.json as
 # Apple's device_set.plist DevicePairs). On a Mac CoreSimulatorService hands each device the other's ids_simd port and
 # has the device's CoreSimulatorBridge connect IDS to it and make it NanoRegistry's active pair, every boot of the pair.
 # Here pairsimhost (host/pairsimhost, RunAtLoad) does both for this device: it holds com.apple.IDSSimRPC.remote.<peer>
@@ -715,7 +715,7 @@ fi
 PAIR_PEER= PAIR_ACTIVE=0 PAIR_SOCKDIR=
 if [ "$A64_PLATFORM" = ios ] || [ "$A64_PLATFORM" = watchos ]; then
 	PAIR_UDID=$(sed -n 's/^SIMULATOR_UDID=//p' "$D/sim.env" 2>/dev/null)
-	[ -n "$PAIR_UDID" ] && eval "$(python3 -I "$X/cli/libexec/pairs.py" boot-env "$PAIR_UDID")"
+	[ -n "$PAIR_UDID" ] && eval "$("$X/tools/launcher/target/release/x86sim-ctl" pairs boot-env "$PAIR_UDID")"
 	# the pairing this boot runs with (launcher core pairs.rs: a pair / unpair / pair_activate since then is pending
 	# until the device restarts)
 	[ -n "${A64_STOP_ONLY:-}" ] || printf '%s %s\n' "$PAIR_PEER" "$PAIR_ACTIVE" >"$D/pair-boot"
