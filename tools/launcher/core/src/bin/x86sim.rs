@@ -38,7 +38,7 @@ const SETTINGS: &[&str] = &["ui", "status_bar", "statusbar", "pbcopy", "pbpaste"
 // input through the SimulatorHID stand-in, in device pixels (x86sim ctl simtouch)
 const SIMTOUCH: &[&str] = &["pinch", "pan2", "home", "lock", "crown", "openurl", "app", "dismiss", "raw", "button", "shake", "rotate", "orientation", "biometric", "gamepad", "memwarn", "pointer", "gesture", "appswitcher", "standby", "trackpad"];
 // the agent commands, in points (ax)
-const AX: &[&str] = &["snapshot", "snap", "find", "long-press", "scroll", "scroll-to", "wait-for", "press", "fill", "drag", "set-value", "expect", "app-state", "ps", "type", "keyboard", "gpu", "translator", "capture", "compare", "documents", "docs", "net"];
+const AX: &[&str] = &["snapshot", "snap", "find", "long-press", "scroll", "scroll-to", "wait-for", "press", "fill", "drag", "set-value", "expect", "app-state", "ps", "type", "keyboard", "gpu", "translator", "capture", "compare", "documents", "docs", "net", "record"];
 
 fn main() -> ExitCode {
     // the tools that were programs of their own: their arguments, signals and environment as then
@@ -118,6 +118,7 @@ fn leading(c: &str, a: &[String]) -> bool {
         "gpu" => not(&["list", "ls", "set"]),
         "translator" => not(&["show", "list", "ls", "set", "unset", "rm", "clear"]),
         "capture" => not(&["ring", "index"]),
+        "record" => not(&["start", "stop", "status"]),
         "compare" => n >= 2 && not(&[]) && !f.ends_with(".png") && !f.ends_with(".PNG"),
         "documents" | "docs" => not(&["list", "ls", "add", "remove", "rm"]),
         "net" => not(&["capture", "log", "ls", "show", "request", "clear", "mock", "mocks"]),
@@ -350,6 +351,7 @@ mod tests {
         assert!(!l("compare", &["base.png", "--json"]) && l("compare", &["qa", "base.png"]));
         assert!(!l("test", &["a.xctestrun", "--json"]) && !l("test", &["--spm"]) && l("test", &["qa", "--spm"]));
         assert!(l("erase", &["qa"]) && !l("pbcopy", &["text"]) && !l("env", &["--dry-run"]) && !l("env", &["show"]));
+        assert!(l("record", &["qa", "stop"]) && !l("record", &["start", "a.mp4"]));
         assert!(!l("snapshot", &["qa"]) && !l("logs", &["job"]) && l("logs", &["qa", "job"]));
     }
 }
