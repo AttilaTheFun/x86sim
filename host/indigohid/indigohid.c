@@ -1,5 +1,5 @@
 // x86Sim: the host side of Apple's SimulatorHID. A phone's input runs through Apple's own SimulatorHID.framework, taken
-// from the user's Xcode.xip (tools/applesim, loaded by backboardd from SIMULATOR_HID_SYSTEM_MANAGER). On a Mac the
+// from the user's Xcode.xip (core applesim.rs, loaded by backboardd from SIMULATOR_HID_SYSTEM_MANAGER). On a Mac the
 // host's SimulatorKit (Simulator / DeviceHub) holds the device's IndigoHIDRegistrationPort, SimulatorHID registers its
 // receive port there at backboardd's start, and the host sends it "Indigo" Mach messages. This launchd job
 // (com.x86sim.indigohid, MachServices IndigoHIDRegistrationPort, started by SimulatorHID's registration) is that host:
