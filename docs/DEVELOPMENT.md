@@ -60,7 +60,11 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
    git clone --recursive https://github.com/x86sim/x86sim.git && cd x86sim
    cp x86sim.env.example x86sim.env      # then edit if needed: paths, GPU settings
    ```
-2. **Get the iOS 27.2 runtime** straight from Apple (about 8 GB download, ~23 GB unpacked):
+2. **Build the command-line tools and the hub** (`cli/x86sim` links to the `x86sim` binary built here):
+   ```sh
+   (cd tools/launcher && cargo build --release)   # x86sim, x86sim-ctl, x86sim-serve (the hub), x86sim-aot, x86sim-mcp
+   ```
+   Then **get the iOS 27.2 runtime** straight from Apple (about 8 GB download, ~23 GB unpacked):
    ```sh
    cli/x86sim runtime list            # iOS 27.x runtimes in Apple's catalogue
    cli/x86sim runtime fetch 24B8117   # iOS 27.2 -> runtimes/ios-27.2-24B8117-arm64/
@@ -81,7 +85,6 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
    ```sh
    make mtlvk                            # Metal on Vulkan
    linux/arm64jit/install.sh             # the arm64 JIT, installed into Darling
-   (cd tools/launcher && cargo build --release)   # x86sim-serve (the hub), x86sim-aot, x86sim-mcp and the other tools
    ```
 5. **Pre-translate** (optional, much faster boots and app opens):
    `tools/launcher/target/release/x86sim-aot --device $PWD/var/device-a64 build --full`, or the hub's

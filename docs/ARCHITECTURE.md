@@ -428,8 +428,8 @@ test (`HitMesh::trace`) its tests check. Without the model the page shows the Du
 ## The hub and its tools
 
 `tools/launcher` is a Cargo workspace with one crate, `core`: the library everything shares, and the command-line tools
-`x86sim-aot`, `x86sim-mcp`, `x86sim-ax`, `x86sim-dev`, `x86sim-serve`, `x86sim-pool`, `x86sim-account` and
-`x86sim-devapp`. There is no desktop GUI (an egui one was removed in favour of the web page; the feature-by-feature
+`x86sim` (the user's command; `cli/x86sim` links to it), `x86sim-ctl` (the device tools boot-a64.sh and scripts run),
+`x86sim-aot`, `x86sim-mcp` and `x86sim-serve`. There is no desktop GUI (an egui one was removed in favour of the web page; the feature-by-feature
 port is [WEB-HUB-PARITY.md](WEB-HUB-PARITY.md)).
 
 The hub is `x86sim-serve` (`core/src/share`): an HTTP and WebSocket server, one thread a connection, that streams
@@ -476,12 +476,15 @@ ring with ffmpeg.
 
 ## CLI
 
-`cli/x86sim` reads `x86sim.env` through `cli/lib/config.sh` (also used by every script; `cli/lib/x86config.py` for
-Python) and dispatches to the scripts in `cli/libexec` (`x86sim help` lists the commands). Defaults are the arm64
-runtime (`runtimes/ios-27.2-24B8117-arm64/RuntimeRoot`) and device (`var/device-a64`). Large scratch files (Darling
-prefixes, JIT/AOT caches) are in `$X86SIM_SCRATCH`. The commands that are Rust tools (`snapshot` and the other agent
-commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`, `gpu`) run the binaries in
-`tools/launcher/target/release`.
+`cli/x86sim` is a link to the `x86sim` binary (`tools/launcher/core/src/bin/x86sim.rs`; `x86sim help` lists the
+commands). It picks the device (`--phone`, a leading device name, `$X86SIM_DEVICE`, else the configured one) and runs
+each command in its own process: x86sim-ctl's tools, the agent commands, `pool`, `dev`, `account`, `devapp`; it execs
+x86sim-serve for `open` / `serve`, the test engine (`cli/libexec/xctest.py`, `xcrt.py`) and `make`.
+The configuration has one implementation, `cli/lib/config.sh` (`x86sim.env`, `~/.config/x86sim/limits.env`, the
+defaults): the Makefile and the build scripts source it before any Rust is built, and the Rust core
+(`core/src/config.rs`) and `cli/lib/x86config.py` read what it settles. Defaults are the arm64 runtime
+(`runtimes/ios-27.2-24B8117-arm64/RuntimeRoot`) and device (`var/device-a64`). Large scratch files (Darling prefixes,
+JIT/AOT caches) are in `$X86SIM_SCRATCH`.
 
 ## Data flows at a glance
 
