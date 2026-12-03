@@ -10,7 +10,7 @@
 set -u
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}
 . "$X86SIM_ROOT/cli/lib/config.sh"
-BIN=$X86SIM_ROOT/tools/launcher/target/release/x86sim-devapp
+BIN=$X86SIM_ROOT/tools/launcher/target/release/x86sim
 [ -x "$BIN" ] || { echo "build tools/launcher first" >&2; exit 2; }
 W=$X86SIM_SCRATCH/devapp-hostile; rm -rf "$W"; mkdir -p "$W"
 python3 -I - "$W" <<'PY'
@@ -50,7 +50,7 @@ PY
 sum0=$(cd "$W/victim" && find . -type f -exec sha256sum {} + | sort)
 fail=0
 for t in symlink-app symlink-plist dotdot bomb macho; do
-	out=$(X86SIM_DEVAPP_MAX_MB=1 "$BIN" convert "$W/$t.ipa" --work "$W/work-$t" 2>&1); rc=$?
+	out=$(X86SIM_DEVAPP_MAX_MB=1 "$BIN" devapp convert "$W/$t.ipa" --work "$W/work-$t" 2>&1); rc=$?
 	if [ $rc = 1 ] && ! grep -q panicked <<<"$out"; then echo "ok   $t: refused: ${out##*: }"
 	else echo "FAIL $t: rc=$rc $out"; fail=1; fi
 done

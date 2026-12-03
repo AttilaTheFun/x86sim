@@ -2,7 +2,7 @@
 # x86Sim: boot watchdog, started in the background by boot-a64.sh for every boot (A64_BOOTWATCH=0: off). A rare boot
 # stalls for good before its home screen: the screen stays black, or every process sits idle in its run loop (mach_msg
 # receive), nothing crashed (a lost Mach message or wakeup is the suspect; a fresh device's first boot can stall on
-# LaunchServices). `x86sim-ax bootwatch` (tools/launcher/core/src/bootwatch.rs) decides: no frame with anything on it
+# LaunchServices). `x86sim-ctl bootwatch` (tools/launcher/core/src/bootwatch.rs) decides: no frame with anything on it
 # A64_STALL_NOFRAME s into the boot (default 180), or no CPU for A64_STALL_IDLE s in a row (default 30) before home.
 # Then this saves what the stall looks like to <state>/stall-<time>/ (launchd log, every process's threads: comm,
 # wchan, syscall), says so in <state>/bootwatch.log and the boot's log, and restarts the phone, once per
@@ -14,8 +14,8 @@ D=$1 ST=$2 DPREFIX=$3
 X=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}
 ph=$(basename "$D"); ph=${ph#device-a64-}
 MCP=$X/tools/launcher/target/release/x86sim-mcp
-AX=$X/tools/launcher/target/release/x86sim-ax
-[ -x "$MCP" ] && [ -x "$AX" ] || exit 0
+CTL=$X/tools/launcher/target/release/x86sim-ctl
+[ -x "$MCP" ] && [ -x "$CTL" ] || exit 0
 mcp() {  # mcp TOOL JSON: one tools/call, prints the result text
 	{ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"bootwatch","version":"1"}}}' \
 		'{"jsonrpc":"2.0","method":"notifications/initialized"}' \
@@ -23,7 +23,7 @@ mcp() {  # mcp TOOL JSON: one tools/call, prints the result text
 		"$MCP" 2>/dev/null | tail -1
 }
 say() { echo "$(date +%T) bootwatch: $*" | tee -a "$ST/bootwatch.log"; }
-verdict=$(nice "$AX" bootwatch "$D" 2>&1); rc=$?
+verdict=$(nice "$CTL" bootwatch "$D" 2>&1); rc=$?
 case $rc in
 	3) ;;
 	4) say "$verdict"; exit 0 ;;

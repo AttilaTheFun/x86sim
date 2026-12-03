@@ -9,8 +9,8 @@ set -e
 R=$(cd "$(dirname "$0")" && pwd)
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$R/../../../.." && pwd)}
 . "$X86SIM_ROOT/build/mac-env.sh"
-. "$X86SIM_ROOT/cli/lib/pickdevice.sh"
-[ $# = 1 ] && pick_device "$1" || { echo "usage: $0 PHONE (a booted arm64 iPhone)" >&2; exit 2; }
+[ $# = 1 ] || { echo "usage: $0 PHONE (a booted arm64 iPhone)" >&2; exit 2; }
+X86SIM_DEVICE=$("$X86SIM_ROOT/cli/x86sim" device path "$1")
 D=$X86SIM_DEVICE/data/tmp; mkdir -p "$D"
 W=$(mktemp -d "$X86SIM_SCRATCH/sdkcovRes.XXXXXX"); trap 'rm -rf "$W"' EXIT
 build() {  # build OUT SOURCE [swiftc flags]

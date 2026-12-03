@@ -13,10 +13,9 @@
 set -u
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}
 . "$X86SIM_ROOT/cli/lib/config.sh"
-. "$X86SIM_ROOT/cli/lib/pickdevice.sh"
 X=$X86SIM_ROOT; S=$X/tests/apps/sdkcov
 dev=${1:?usage: tests/apps/sdkcov/run.sh <device> [--no-build] [--fresh]}; shift
-pick_device "$dev" || { echo "sdkcov: no device $dev" >&2; exit 2; }
+X86SIM_DEVICE=$("$X86SIM_ROOT/cli/x86sim" device path "$dev") || exit 2
 export X86SIM_DEVICE
 . "$S/devlock.sh"; devlock "$BASH" "$0" "$dev" "$@"   # one run per device (devlock.sh): exits here unless this is the locked run
 build=1 fresh=0

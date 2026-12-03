@@ -13,10 +13,9 @@
 set -u
 X86SIM_ROOT=${X86SIM_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}
 . "$X86SIM_ROOT/cli/lib/config.sh"
-. "$X86SIM_ROOT/cli/lib/pickdevice.sh"
 S=$X86SIM_ROOT/tests/apps/sdkcov
 dev=${1:?usage: tests/apps/sdkcov/inputs.sh <device> [--no-build] [check...]}; shift
-pick_device "$dev" || { echo "inputs: no device $dev" >&2; exit 2; }
+X86SIM_DEVICE=$("$X86SIM_ROOT/cli/x86sim" device path "$dev") || exit 2
 export X86SIM_DEVICE
 . "$S/devlock.sh"; devlock "$BASH" "$0" "$dev" "$@"   # held for all the checks (their run.sh runs inside it)
 build=; want=

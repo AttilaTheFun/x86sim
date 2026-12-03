@@ -128,9 +128,9 @@ case "$cmd" in
 open | launcher | gui) [ $# -gt 0 ] && shift; exec "$B/x86sim-serve" open "$@" ;;
 aot) shift; exec "$B/x86sim-aot" "$@" ;;
 mcp) shift; exec "$B/x86sim-mcp" "$@" ;;
-dev) shift; exec "$B/x86sim-dev" "$@" ;;
+dev) exec "$B/x86sim" "$@" ;;
 serve) shift; exec "$B/x86sim-serve" "$@" ;;
-x86sim) shift; exec "$APP/cli/x86sim" "$@" ;;
+x86sim) shift; exec "$B/x86sim" "$@" ;;
 install-desktop | uninstall-desktop) exec "$B/x86sim-serve" "$cmd" ;;
 shell) shift; cd "$DATA"; exec "${SHELL:-/bin/sh}" "$@" ;;
 version) echo "x86Sim $VER (Darling $X86SIM_DARLING_ID, $mode mode)"; echo "data $DATA"; echo "cache $CACHE" ;;
