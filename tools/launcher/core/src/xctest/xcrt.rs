@@ -404,6 +404,15 @@ pub fn running_device() -> Option<(PathBuf, String)> {
     Some((i.dir.clone(), super::device_platform(&i.dir).0))
 }
 
+/// `x86sim xcresulttool check --json`: is Apple's xcresulttool set up
+#[derive(Debug, Default, serde::Serialize, schemars::JsonSchema)]
+pub struct Check {
+    pub schema: crate::json::Schema<1>,
+    /// ok or missing
+    pub state: String,
+    pub detail: String,
+}
+
 /// `x86sim xcresulttool ARGS` (as xcrun xcresulttool), `setup --xip Xcode.xip`, `check [--json]`, and `_batch` for
 /// tools: a JSON list of argument lists on stdin, [[status, stdout, stderr], ...] on stdout
 pub fn main(a: Vec<String>) -> Result<i32> {
@@ -416,7 +425,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
         Some("check") => {
             let (ok, detail) = check(true);
             if a.iter().any(|x| x == "--json") {
-                println!("{}", json!({"state": if ok { "ok" } else { "missing" }, "detail": detail}));
+                crate::json::print(&Check { state: if ok { "ok" } else { "missing" }.into(), detail, ..Default::default() })?;
             } else {
                 println!("{detail}");
             }

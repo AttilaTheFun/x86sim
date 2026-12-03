@@ -85,6 +85,12 @@ mod tests {
             "aot-translator" => key::TranslatorCheck,
             "features" => features::Features,
             "setup-check" => setup::Checks,
+            "test-results" => xctest::model::Summary,
+            "test-destinations" => xctest::model::Destinations,
+            "xcresulttool-check" => xctest::xcrt::Check,
+            "hub-me" => x86sim_hubapi::Me,
+            "hub-phones" => x86sim_hubapi::PhoneList,
+            "hub-state" => x86sim_hubapi::HubState,
         }
     }
 

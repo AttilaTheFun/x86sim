@@ -18,7 +18,7 @@ mod poll;
 mod route;
 mod ui;
 
-use api::{HubState, Me, Phone};
+use api::{HubState, Me, Phone, PhoneList};
 use dioxus::prelude::*;
 pub use route::{go, Route};
 use std::rc::Rc;
@@ -126,7 +126,7 @@ fn Root(me: Me) -> Element {
     // the device list every 2 s, at once when kicked (a resource restarts when kick changes)
     let list = use_resource(move || async move {
         let _ = kick();
-        api::get::<Vec<Phone>>("/api/phones").await
+        api::get::<PhoneList>("/api/phones").await.map(|l| l.phones)
     });
     use_effect(move || match &*list.read() {
         Some(Ok(v)) => {

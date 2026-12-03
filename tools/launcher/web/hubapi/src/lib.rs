@@ -1,5 +1,6 @@
 //! The hub's JSON API, typed on both ends: the server (core share/server.rs, share/hub) builds these, the page (web/)
 //! reads them. `#[serde(default)]` everywhere, so a page and a server a version apart still understand each other.
+//! GET /api/me (Me), /api/phones (PhoneList) and /api/hub/state (HubState) are documented in docs/JSON.md.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -35,16 +36,22 @@ impl<const N: u32> schemars::JsonSchema for Schema<N> {
 
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Me {
+    pub schema: Schema<1>,
+    /// what this link may do: control or view
     pub role: String,
     pub phone: Option<String>,
     pub expires: Option<u64>,
     pub local: bool,
     pub owner: bool,
+    /// the server: started (unix seconds), version
+    pub server: Value,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Pair {
     pub id: String,
@@ -56,6 +63,7 @@ pub struct Pair {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Gpu {
     pub name: String,
@@ -63,6 +71,7 @@ pub struct Gpu {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Fetch {
     pub build: String,
@@ -75,6 +84,7 @@ pub struct Fetch {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Phone {
     pub id: String,
@@ -108,6 +118,15 @@ pub struct Phone {
     pub fetch: Option<Fetch>,
 }
 
+/// GET /api/phones: the devices this link may see
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct PhoneList {
+    pub schema: Schema<1>,
+    pub phones: Vec<Phone>,
+}
+
 impl Phone {
     pub fn kind(&self) -> &'static str {
         match self.platform.as_str() {
@@ -124,6 +143,7 @@ impl Phone {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct HubSettings {
     pub thumbnails: bool,
@@ -137,6 +157,7 @@ pub struct HubSettings {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Release {
     pub tag: String,
@@ -145,6 +166,7 @@ pub struct Release {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Update {
     pub supported: bool,
@@ -158,6 +180,7 @@ pub struct Update {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct Message {
     pub n: u64,
@@ -165,6 +188,7 @@ pub struct Message {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct AotBrief {
     pub building: bool,
@@ -172,8 +196,10 @@ pub struct AotBrief {
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(default)]
 pub struct HubState {
+    pub schema: Schema<1>,
     pub running: usize,
     pub memory_mb: f64,
     pub n: u64,

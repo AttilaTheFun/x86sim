@@ -1535,3 +1535,1150 @@ An AOT build's progress (`x86sim-aot update --json`: one a line; also <cache>/pr
 
 `Kind`: "Cache" or "Placed" or "App"
 <!-- /fields -->
+
+<!-- fields test-results -->
+`test-results`
+
+`x86sim test --json`, results.json: one run on one device
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `baselines` | [string] | optional |  |
+| `build` | string | optional | the result bundle's build action: "succeeded" / "failed" (none: not requested) |
+| `build_action` | string | optional | "separate": build-for-testing test-without-building on one command line |
+| `build_issues` | [BuildIssue] | optional |  |
+| `build_log` | any | optional | `xcresulttool get log --type build`'s shape, as the xcodebuild stand-in writes it |
+| `cancelled_targets` | [string] | optional |  |
+| `collect_diagnostics` | string | optional |  |
+| `container` | string | optional | "project", or "workspace" (a package, an -workspace) |
+| `counts` | Counts | always |  |
+| `coverage` | Coverage | optional |  |
+| `device` | string or null | always |  |
+| `duration` | number | always |  |
+| `enumeration` | Enumeration | optional |  |
+| `enumeration_diagnostics` | [EnumDiag] | optional |  |
+| `error` | string | optional |  |
+| `out` | string | always |  |
+| `phone` | string or null | always |  |
+| `platform` | string | always |  |
+| `project` | string | optional |  |
+| `project_name` | string | optional | (a run that could not start: the .xctestrun's) |
+| `result` | string | always |  |
+| `result_bundle` | string | optional |  |
+| `result_stream` | string | optional |  |
+| `runtime` | string or null | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `scheme` | string | optional |  |
+| `scheme_name` | string | optional |  |
+| `shards` | any | optional | a sharded run: {"devices", "report"} |
+| `source_root` | string | optional |  |
+| `start_error` | string | optional |  |
+| `start_title` | string | optional | (a run that could not start) |
+| `started` | string | always |  |
+| `started_unix` | number | always |  |
+| `targets` | [Target] | always |  |
+| `test_plan` | string | optional |  |
+| `xctestrun` | string | optional | (not in a build that failed) |
+
+`Activity`
+
+An XCTest activity (libsimshim's or the IDE session's), its children nested
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `children` | [Activity] | always |  |
+| `finish` | number or null | always |  |
+| `start` | number or null | always |  |
+| `title` | string | always |  |
+| `type` | string or null | always |  |
+| `uuid` | string | always |  |
+
+`AppOutput`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `bid` | string or null | always |  |
+| `path` | string | always |  |
+| `pids` | [integer or null] | always |  |
+
+`Attachment`
+
+A test's attachment, saved in the run's attachments/<Class>.<test>/
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `activity` | string | optional |  |
+| `from` | string or null | always | test (XCTestCase.add), activity, issue, x86sim (the screen recording) |
+| `issue` | integer | optional | which of the test's failures it belongs to |
+| `lifetime` | string | optional |  |
+| `name` | string or null | always |  |
+| `original_name` | boolean | optional | a crash report: its own file name |
+| `path` | string | always |  |
+| `time` | number | optional |  |
+| `type` | string or null | always |  |
+| `userInfo` | object | optional |  |
+
+`Bug`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `id` | string or null | always |  |
+| `title` | string or null | always |  |
+| `url` | string or null | always |  |
+
+`BuildIssue`: any
+
+`Case`
+
+One test case (argument) of a parameterized Swift Testing test
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `args` | [CaseArg] | always |  |
+| `duration` | number or null | always |  |
+| `expected_failures` | [Issue] | optional |  |
+| `failures` | [Issue] | always |  |
+| `id` | string | always | Xcode's ?args= hash |
+| `name` | string | always |  |
+| `result` | string | always |  |
+| `started` | number | optional |  |
+
+`CaseArg`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `debug` | string | always |  |
+| `full_type` | string | always |  |
+| `is_collection` | boolean | always |  |
+| `label` | string | always |  |
+| `type` | string | always |  |
+| `value` | string | always |  |
+| `value_full_type` | string | always |  |
+| `value_type` | string | always |  |
+
+`Counts`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expected_failures` | integer | always |  |
+| `failed` | integer | always |  |
+| `passed` | integer | always |  |
+| `skipped` | integer | always |  |
+| `total` | integer | always |  |
+
+`CovFile`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `covered` | integer | always |  |
+| `executable` | integer | always |  |
+| `file` | string | always |  |
+| `percent` | number | always |  |
+
+`CovLines`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `covered` | integer | always |  |
+| `executable` | integer | always |  |
+| `percent` | number | always |  |
+
+`CovProduct`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `binaries` | [string] | always |  |
+| `covered` | integer | always |  |
+| `executable` | integer | always |  |
+| `files` | [CovFile] | always |  |
+| `name` | string | always |  |
+| `percent` | number | always |  |
+
+`Coverage`
+
+--coverage: the merged profile and xccov's report of it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `error` | string | optional |  |
+| `finished` | number | optional |  |
+| `lines` | CovLines | always |  |
+| `merged` | number | optional |  |
+| `products` | [CovProduct] | always |  |
+| `profdata` | string or null | always |  |
+| `profdata_version` | string | optional |  |
+| `profiles` | integer | optional |  |
+| `started` | number | optional |  |
+
+`EnumDiag`
+
+A listing process's files (the result bundle's diagnostics)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `log` | string or null | always |  |
+| `name` | string | always |  |
+| `session_log` | string or null | always |  |
+| `started` | number or null | always |  |
+
+`EnumNode`
+
+A target / class / suite / test of the listing
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `children` | [EnumNode] | optional |  |
+| `disabled` | boolean | optional | (none on a target) |
+| `kind` | string | always |  |
+| `name` | string | always |  |
+
+`Enumeration`
+
+-enumerate-tests: the listing (no test runs)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `format` | string | always |  |
+| `output` | string or null | always |  |
+| `plan` | string | always |  |
+| `style` | string | always |  |
+| `targets` | [EnumNode] | always |  |
+
+`ErrorInfo`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `code` | integer | always |  |
+| `domain` | string | always |  |
+| `userInfo` | object | optional |  |
+
+`Expression`
+
+A failed #expect / #require's expression
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `source` | string | always |  |
+| `subexpressions` | [Expression] | always |  |
+| `value` | TestValue or null | always |  |
+
+`Frame`
+
+A call stack frame, symbolicated when it is in the test bundle
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `address` | integer or null | always |  |
+| `file` | string | optional |  |
+| `image` | string | optional |  |
+| `line` | integer | optional |  |
+| `symbol` | string | optional |  |
+
+`IdeLaunch`
+
+An app the IDE session launched for XCUIApplication
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `args` | [string] | always |  |
+| `bid` | string or null | always |  |
+| `env` | {string: string} | always |  |
+| `pid` | integer | always |  |
+| `shown_env` | {string: string} | optional |  |
+| `time` | number | always |  |
+
+`Issue`
+
+A failure or expected failure (an XCTest issue, a Swift Testing issue)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `activity` | string | optional | the activity it was recorded in |
+| `crash` | boolean | optional | a crash's or a hang's (no file: line 1, Xcode 27.2) |
+| `detail` | string | optional |  |
+| `error` | ErrorInfo | optional |  |
+| `expression` | Expression | optional |  |
+| `file` | string or null | always |  |
+| `issue_type` | integer | optional | XCTIssue.type |
+| `line` | integer or null | always |  |
+| `message` | string | always |  |
+| `reason` | string | optional | an expected failure's reason (XCTExpectFailure's, withKnownIssue's comment) |
+| `stack` | [Frame] | optional | its call stack (empty: one with no stack, as Xcode's; none: the test's own frame) |
+| `time` | number | optional |  |
+
+`Iteration`
+
+One run of a repeated test
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `duration` | number or null | always |  |
+| `expected_failures` | [Issue] | optional |  |
+| `failures` | [Issue] | always |  |
+| `iteration` | integer | always |  |
+| `result` | string | always |  |
+| `skip_message` | string | optional |  |
+| `started` | number | optional |  |
+
+`Launch`
+
+A test process's launch (Xcode's "Launch actions")
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `args` | [string] | always |  |
+| `bid` | string | optional |  |
+| `duration` | number | always |  |
+| `env` | {string: string} | always |  |
+| `install` | [number] | optional | its host's install (start, end) |
+| `path` | string | always |  |
+| `pid` | integer or null | always |  |
+| `target` | LaunchTarget | optional | a UI test's app under test |
+| `time` | number | always |  |
+
+`LaunchTarget`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `bid` | string | always |  |
+| `env` | {string: string} | always |  |
+| `install` | [number] or null | always |  |
+| `path` | string | always |  |
+
+`Metric`
+
+A performance test's metric, as XCTest reported it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `baselineAverage` | number or null | always |  |
+| `baselineName` | string or null | always |  |
+| `id` | string or null | always |  |
+| `maxPercentRegression` | number or null | always |  |
+| `maxPercentRelativeStandardDeviation` | number or null | always |  |
+| `maxRegression` | number or null | always |  |
+| `maxStandardDeviation` | number or null | always |  |
+| `name` | string or null | always |  |
+| `polarity` | integer or null | always |  |
+| `units` | string or null | always |  |
+| `values` | [number] | always |  |
+
+`Repetition`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `mode` | string or null | always | FixedIterations / RunUntilFailure / RunRetryOnFailure |
+| `relaunch` | boolean | optional |  |
+| `total` | integer or null | always |  |
+
+`RunView`
+
+A repetition run in a process of its own
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `attachments` | [Attachment] or null | always |  |
+| `duration` | number or null | always |  |
+| `launch` | Launch or null | always |  |
+| `log` | string or null | always |  |
+| `pid` | integer or null | always |  |
+| `process` | string or null | always |  |
+| `rewrites` | {string: string} or null | always |  |
+| `session_log` | string or null | always |  |
+| `started` | number or null | always |  |
+| `tests` | [Test] | always |  |
+
+`SystemFailure`
+
+A test process that ended before any test ran (Xcode's "System Failures")
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `error` | ErrorInfo | optional |  |
+| `message` | string | always |  |
+| `name` | string | always |  |
+| `time` | number | always |  |
+
+`Target`
+
+A test target's run (one configuration of a test plan)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `app_output` | AppOutput | optional |  |
+| `attachments` | [Attachment] | optional | attachments added outside any test (class setUp) |
+| `configuration` | string | optional |  |
+| `crashed` | boolean | optional |  |
+| `device_name` | string | optional |  |
+| `driven` | boolean | optional |  |
+| `duration` | number | always |  |
+| `error` | string | optional |  |
+| `hung` | string | optional |  |
+| `ide_events` | string | optional |  |
+| `ide_launches` | [IdeLaunch] | optional |  |
+| `ide_log` | string | optional |  |
+| `incomplete` | boolean | optional |  |
+| `kind` | string | always | logic / hosted / ui |
+| `language` | string | optional |  |
+| `launch` | Launch | optional |  |
+| `launches` | [Launch] | optional | every launch (relaunches after a crash, parallel workers, repetitions in new processes) |
+| `log` | string or null | always |  |
+| `logs` | [string] | optional |  |
+| `name` | string | always |  |
+| `note` | string | optional |  |
+| `pid` | integer | optional |  |
+| `planned` | [string] | optional |  |
+| `process` | string | optional |  |
+| `queue` | string | optional |  |
+| `region` | string | optional |  |
+| `relaunched` | boolean | optional |  |
+| `result` | string | always |  |
+| `rewrites` | {string: string} | optional | output lines as the console showed them instead (a thrown error's file:line) |
+| `runnable` | string | optional |  |
+| `runs` | [RunView] | optional | repetitions in new processes, each as Xcode keeps it |
+| `schedule` | [[string]] | optional | the IDE-driven scheduler's log: [time, pid, what, group?] |
+| `schedule_groups` | [string] | optional |  |
+| `session_log` | string | optional |  |
+| `started` | number | optional |  |
+| `system_failure` | SystemFailure | optional |  |
+| `tests` | [Test] | always |  |
+| `timed_out` | number | optional |  |
+| `workers` | [Worker] | optional |  |
+
+`Test`
+
+One test function (XCTest's, or Swift Testing's by its suite path)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `activities` | [Activity] | optional |  |
+| `arguments` | [Case] | optional | a parameterized Swift Testing test's cases |
+| `attachments` | [Attachment] | optional |  |
+| `bugs` | [Bug] | optional |  |
+| `class` | string | always |  |
+| `comments` | [string] | optional |  |
+| `display_name` | string | optional |  |
+| `duration` | number or null | always |  |
+| `expected_failures` | [Issue] | optional |  |
+| `failures` | [Issue] | always |  |
+| `flaky` | boolean | optional |  |
+| `flaky_failures` | [Issue] | optional |  |
+| `identifier` | string | always |  |
+| `iterations` | [Iteration] | optional |  |
+| `metrics` | [Metric] | optional |  |
+| `name` | string | always |  |
+| `repetition` | Repetition | optional |  |
+| `result` | string | always |  |
+| `skip_file` | string | optional |  |
+| `skip_line` | integer | optional |  |
+| `skip_message` | string | optional |  |
+| `source` | any | optional |  |
+| `started` | number | optional | when it really started (libsimshim's / libsimswt's wall clock) |
+| `suite` | [string] | optional | a Swift Testing test's suite path (empty: none) |
+| `suite_traits` | [Traits] | optional |  |
+| `swift_testing` | boolean | optional |  |
+| `system` | boolean | optional | Xcode's "System Failures" test of a runner that ended before any test ran |
+| `tags` | [string] | optional |  |
+
+`TestValue`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `children` | [TestValue] | optional |  |
+| `debug` | string or null | always |  |
+| `description` | string | always |  |
+| `full_type` | string or null | always |  |
+| `is_collection` | boolean | always |  |
+| `label` | string | optional |  |
+| `type` | string or null | always |  |
+
+`Traits`
+
+A Swift Testing suite's display name, tags, bugs and comments (all None: a suite it saw nothing of)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `bugs` | [Bug] | optional |  |
+| `comments` | [string] | optional |  |
+| `display` | string | optional |  |
+| `tags` | [string] | optional |  |
+
+`Worker`
+
+A parallel testing worker of a target
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `classes` | [string] | always |  |
+| `device` | string or null | always |  |
+| `duration` | number or null | always |  |
+| `log` | string or null | always |  |
+| `pid` | integer or null | always |  |
+| `process` | string or null | always |  |
+| `rewrites` | {string: string} or null | always |  |
+| `session_log` | string or null | always |  |
+| `started` | number or null | always |  |
+| `tests` | [integer] | always | its tests, as indexes into the target's |
+<!-- /fields -->
+
+<!-- fields test-destinations -->
+`test-destinations`
+
+`x86sim test --json` with several destinations (--also-on, several -destination): each one's results
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `destinations` | [Summary] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Activity`
+
+An XCTest activity (libsimshim's or the IDE session's), its children nested
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `children` | [Activity] | always |  |
+| `finish` | number or null | always |  |
+| `start` | number or null | always |  |
+| `title` | string | always |  |
+| `type` | string or null | always |  |
+| `uuid` | string | always |  |
+
+`AppOutput`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `bid` | string or null | always |  |
+| `path` | string | always |  |
+| `pids` | [integer or null] | always |  |
+
+`Attachment`
+
+A test's attachment, saved in the run's attachments/<Class>.<test>/
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `activity` | string | optional |  |
+| `from` | string or null | always | test (XCTestCase.add), activity, issue, x86sim (the screen recording) |
+| `issue` | integer | optional | which of the test's failures it belongs to |
+| `lifetime` | string | optional |  |
+| `name` | string or null | always |  |
+| `original_name` | boolean | optional | a crash report: its own file name |
+| `path` | string | always |  |
+| `time` | number | optional |  |
+| `type` | string or null | always |  |
+| `userInfo` | object | optional |  |
+
+`Bug`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `id` | string or null | always |  |
+| `title` | string or null | always |  |
+| `url` | string or null | always |  |
+
+`BuildIssue`: any
+
+`Case`
+
+One test case (argument) of a parameterized Swift Testing test
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `args` | [CaseArg] | always |  |
+| `duration` | number or null | always |  |
+| `expected_failures` | [Issue] | optional |  |
+| `failures` | [Issue] | always |  |
+| `id` | string | always | Xcode's ?args= hash |
+| `name` | string | always |  |
+| `result` | string | always |  |
+| `started` | number | optional |  |
+
+`CaseArg`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `debug` | string | always |  |
+| `full_type` | string | always |  |
+| `is_collection` | boolean | always |  |
+| `label` | string | always |  |
+| `type` | string | always |  |
+| `value` | string | always |  |
+| `value_full_type` | string | always |  |
+| `value_type` | string | always |  |
+
+`Counts`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expected_failures` | integer | always |  |
+| `failed` | integer | always |  |
+| `passed` | integer | always |  |
+| `skipped` | integer | always |  |
+| `total` | integer | always |  |
+
+`CovFile`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `covered` | integer | always |  |
+| `executable` | integer | always |  |
+| `file` | string | always |  |
+| `percent` | number | always |  |
+
+`CovLines`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `covered` | integer | always |  |
+| `executable` | integer | always |  |
+| `percent` | number | always |  |
+
+`CovProduct`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `binaries` | [string] | always |  |
+| `covered` | integer | always |  |
+| `executable` | integer | always |  |
+| `files` | [CovFile] | always |  |
+| `name` | string | always |  |
+| `percent` | number | always |  |
+
+`Coverage`
+
+--coverage: the merged profile and xccov's report of it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `error` | string | optional |  |
+| `finished` | number | optional |  |
+| `lines` | CovLines | always |  |
+| `merged` | number | optional |  |
+| `products` | [CovProduct] | always |  |
+| `profdata` | string or null | always |  |
+| `profdata_version` | string | optional |  |
+| `profiles` | integer | optional |  |
+| `started` | number | optional |  |
+
+`EnumDiag`
+
+A listing process's files (the result bundle's diagnostics)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `log` | string or null | always |  |
+| `name` | string | always |  |
+| `session_log` | string or null | always |  |
+| `started` | number or null | always |  |
+
+`EnumNode`
+
+A target / class / suite / test of the listing
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `children` | [EnumNode] | optional |  |
+| `disabled` | boolean | optional | (none on a target) |
+| `kind` | string | always |  |
+| `name` | string | always |  |
+
+`Enumeration`
+
+-enumerate-tests: the listing (no test runs)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `format` | string | always |  |
+| `output` | string or null | always |  |
+| `plan` | string | always |  |
+| `style` | string | always |  |
+| `targets` | [EnumNode] | always |  |
+
+`ErrorInfo`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `code` | integer | always |  |
+| `domain` | string | always |  |
+| `userInfo` | object | optional |  |
+
+`Expression`
+
+A failed #expect / #require's expression
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `source` | string | always |  |
+| `subexpressions` | [Expression] | always |  |
+| `value` | TestValue or null | always |  |
+
+`Frame`
+
+A call stack frame, symbolicated when it is in the test bundle
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `address` | integer or null | always |  |
+| `file` | string | optional |  |
+| `image` | string | optional |  |
+| `line` | integer | optional |  |
+| `symbol` | string | optional |  |
+
+`IdeLaunch`
+
+An app the IDE session launched for XCUIApplication
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `args` | [string] | always |  |
+| `bid` | string or null | always |  |
+| `env` | {string: string} | always |  |
+| `pid` | integer | always |  |
+| `shown_env` | {string: string} | optional |  |
+| `time` | number | always |  |
+
+`Issue`
+
+A failure or expected failure (an XCTest issue, a Swift Testing issue)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `activity` | string | optional | the activity it was recorded in |
+| `crash` | boolean | optional | a crash's or a hang's (no file: line 1, Xcode 27.2) |
+| `detail` | string | optional |  |
+| `error` | ErrorInfo | optional |  |
+| `expression` | Expression | optional |  |
+| `file` | string or null | always |  |
+| `issue_type` | integer | optional | XCTIssue.type |
+| `line` | integer or null | always |  |
+| `message` | string | always |  |
+| `reason` | string | optional | an expected failure's reason (XCTExpectFailure's, withKnownIssue's comment) |
+| `stack` | [Frame] | optional | its call stack (empty: one with no stack, as Xcode's; none: the test's own frame) |
+| `time` | number | optional |  |
+
+`Iteration`
+
+One run of a repeated test
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `duration` | number or null | always |  |
+| `expected_failures` | [Issue] | optional |  |
+| `failures` | [Issue] | always |  |
+| `iteration` | integer | always |  |
+| `result` | string | always |  |
+| `skip_message` | string | optional |  |
+| `started` | number | optional |  |
+
+`Launch`
+
+A test process's launch (Xcode's "Launch actions")
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `args` | [string] | always |  |
+| `bid` | string | optional |  |
+| `duration` | number | always |  |
+| `env` | {string: string} | always |  |
+| `install` | [number] | optional | its host's install (start, end) |
+| `path` | string | always |  |
+| `pid` | integer or null | always |  |
+| `target` | LaunchTarget | optional | a UI test's app under test |
+| `time` | number | always |  |
+
+`LaunchTarget`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `bid` | string | always |  |
+| `env` | {string: string} | always |  |
+| `install` | [number] or null | always |  |
+| `path` | string | always |  |
+
+`Metric`
+
+A performance test's metric, as XCTest reported it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `baselineAverage` | number or null | always |  |
+| `baselineName` | string or null | always |  |
+| `id` | string or null | always |  |
+| `maxPercentRegression` | number or null | always |  |
+| `maxPercentRelativeStandardDeviation` | number or null | always |  |
+| `maxRegression` | number or null | always |  |
+| `maxStandardDeviation` | number or null | always |  |
+| `name` | string or null | always |  |
+| `polarity` | integer or null | always |  |
+| `units` | string or null | always |  |
+| `values` | [number] | always |  |
+
+`Repetition`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `mode` | string or null | always | FixedIterations / RunUntilFailure / RunRetryOnFailure |
+| `relaunch` | boolean | optional |  |
+| `total` | integer or null | always |  |
+
+`RunView`
+
+A repetition run in a process of its own
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `attachments` | [Attachment] or null | always |  |
+| `duration` | number or null | always |  |
+| `launch` | Launch or null | always |  |
+| `log` | string or null | always |  |
+| `pid` | integer or null | always |  |
+| `process` | string or null | always |  |
+| `rewrites` | {string: string} or null | always |  |
+| `session_log` | string or null | always |  |
+| `started` | number or null | always |  |
+| `tests` | [Test] | always |  |
+
+`Summary`
+
+`x86sim test --json`, results.json: one run on one device
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `baselines` | [string] | optional |  |
+| `build` | string | optional | the result bundle's build action: "succeeded" / "failed" (none: not requested) |
+| `build_action` | string | optional | "separate": build-for-testing test-without-building on one command line |
+| `build_issues` | [BuildIssue] | optional |  |
+| `build_log` | any | optional | `xcresulttool get log --type build`'s shape, as the xcodebuild stand-in writes it |
+| `cancelled_targets` | [string] | optional |  |
+| `collect_diagnostics` | string | optional |  |
+| `container` | string | optional | "project", or "workspace" (a package, an -workspace) |
+| `counts` | Counts | always |  |
+| `coverage` | Coverage | optional |  |
+| `device` | string or null | always |  |
+| `duration` | number | always |  |
+| `enumeration` | Enumeration | optional |  |
+| `enumeration_diagnostics` | [EnumDiag] | optional |  |
+| `error` | string | optional |  |
+| `out` | string | always |  |
+| `phone` | string or null | always |  |
+| `platform` | string | always |  |
+| `project` | string | optional |  |
+| `project_name` | string | optional | (a run that could not start: the .xctestrun's) |
+| `result` | string | always |  |
+| `result_bundle` | string | optional |  |
+| `result_stream` | string | optional |  |
+| `runtime` | string or null | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `scheme` | string | optional |  |
+| `scheme_name` | string | optional |  |
+| `shards` | any | optional | a sharded run: {"devices", "report"} |
+| `source_root` | string | optional |  |
+| `start_error` | string | optional |  |
+| `start_title` | string | optional | (a run that could not start) |
+| `started` | string | always |  |
+| `started_unix` | number | always |  |
+| `targets` | [Target] | always |  |
+| `test_plan` | string | optional |  |
+| `xctestrun` | string | optional | (not in a build that failed) |
+
+`SystemFailure`
+
+A test process that ended before any test ran (Xcode's "System Failures")
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `error` | ErrorInfo | optional |  |
+| `message` | string | always |  |
+| `name` | string | always |  |
+| `time` | number | always |  |
+
+`Target`
+
+A test target's run (one configuration of a test plan)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `app_output` | AppOutput | optional |  |
+| `attachments` | [Attachment] | optional | attachments added outside any test (class setUp) |
+| `configuration` | string | optional |  |
+| `crashed` | boolean | optional |  |
+| `device_name` | string | optional |  |
+| `driven` | boolean | optional |  |
+| `duration` | number | always |  |
+| `error` | string | optional |  |
+| `hung` | string | optional |  |
+| `ide_events` | string | optional |  |
+| `ide_launches` | [IdeLaunch] | optional |  |
+| `ide_log` | string | optional |  |
+| `incomplete` | boolean | optional |  |
+| `kind` | string | always | logic / hosted / ui |
+| `language` | string | optional |  |
+| `launch` | Launch | optional |  |
+| `launches` | [Launch] | optional | every launch (relaunches after a crash, parallel workers, repetitions in new processes) |
+| `log` | string or null | always |  |
+| `logs` | [string] | optional |  |
+| `name` | string | always |  |
+| `note` | string | optional |  |
+| `pid` | integer | optional |  |
+| `planned` | [string] | optional |  |
+| `process` | string | optional |  |
+| `queue` | string | optional |  |
+| `region` | string | optional |  |
+| `relaunched` | boolean | optional |  |
+| `result` | string | always |  |
+| `rewrites` | {string: string} | optional | output lines as the console showed them instead (a thrown error's file:line) |
+| `runnable` | string | optional |  |
+| `runs` | [RunView] | optional | repetitions in new processes, each as Xcode keeps it |
+| `schedule` | [[string]] | optional | the IDE-driven scheduler's log: [time, pid, what, group?] |
+| `schedule_groups` | [string] | optional |  |
+| `session_log` | string | optional |  |
+| `started` | number | optional |  |
+| `system_failure` | SystemFailure | optional |  |
+| `tests` | [Test] | always |  |
+| `timed_out` | number | optional |  |
+| `workers` | [Worker] | optional |  |
+
+`Test`
+
+One test function (XCTest's, or Swift Testing's by its suite path)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `activities` | [Activity] | optional |  |
+| `arguments` | [Case] | optional | a parameterized Swift Testing test's cases |
+| `attachments` | [Attachment] | optional |  |
+| `bugs` | [Bug] | optional |  |
+| `class` | string | always |  |
+| `comments` | [string] | optional |  |
+| `display_name` | string | optional |  |
+| `duration` | number or null | always |  |
+| `expected_failures` | [Issue] | optional |  |
+| `failures` | [Issue] | always |  |
+| `flaky` | boolean | optional |  |
+| `flaky_failures` | [Issue] | optional |  |
+| `identifier` | string | always |  |
+| `iterations` | [Iteration] | optional |  |
+| `metrics` | [Metric] | optional |  |
+| `name` | string | always |  |
+| `repetition` | Repetition | optional |  |
+| `result` | string | always |  |
+| `skip_file` | string | optional |  |
+| `skip_line` | integer | optional |  |
+| `skip_message` | string | optional |  |
+| `source` | any | optional |  |
+| `started` | number | optional | when it really started (libsimshim's / libsimswt's wall clock) |
+| `suite` | [string] | optional | a Swift Testing test's suite path (empty: none) |
+| `suite_traits` | [Traits] | optional |  |
+| `swift_testing` | boolean | optional |  |
+| `system` | boolean | optional | Xcode's "System Failures" test of a runner that ended before any test ran |
+| `tags` | [string] | optional |  |
+
+`TestValue`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `children` | [TestValue] | optional |  |
+| `debug` | string or null | always |  |
+| `description` | string | always |  |
+| `full_type` | string or null | always |  |
+| `is_collection` | boolean | always |  |
+| `label` | string | optional |  |
+| `type` | string or null | always |  |
+
+`Traits`
+
+A Swift Testing suite's display name, tags, bugs and comments (all None: a suite it saw nothing of)
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `bugs` | [Bug] | optional |  |
+| `comments` | [string] | optional |  |
+| `display` | string | optional |  |
+| `tags` | [string] | optional |  |
+
+`Worker`
+
+A parallel testing worker of a target
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `classes` | [string] | always |  |
+| `device` | string or null | always |  |
+| `duration` | number or null | always |  |
+| `log` | string or null | always |  |
+| `pid` | integer or null | always |  |
+| `process` | string or null | always |  |
+| `rewrites` | {string: string} or null | always |  |
+| `session_log` | string or null | always |  |
+| `started` | number or null | always |  |
+| `tests` | [integer] | always | its tests, as indexes into the target's |
+<!-- /fields -->
+
+<!-- fields xcresulttool-check -->
+`xcresulttool-check`
+
+`x86sim xcresulttool check --json`: is Apple's xcresulttool set up
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `detail` | string | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `state` | string | always | ok or missing |
+<!-- /fields -->
+
+<!-- fields hub-me -->
+`hub-me`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expires` | integer or null | always |  |
+| `local` | boolean | always |  |
+| `owner` | boolean | always |  |
+| `phone` | string or null | always |  |
+| `role` | string | always | what this link may do: control or view |
+| `schema` | 1 | always | the layout version of this JSON |
+| `server` | any | always | the server: started (unix seconds), version |
+<!-- /fields -->
+
+<!-- fields hub-phones -->
+`hub-phones`
+
+GET /api/phones: the devices this link may see
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `phones` | [Phone] | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+
+`Fetch`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `build` | string | always |  |
+| `done_bytes` | integer or null | always |  |
+| `eta_s` | integer or null | always |  |
+| `pct` | number or null | always |  |
+| `phase` | string | always |  |
+| `speed` | integer or null | always |  |
+| `total_bytes` | integer or null | always |  |
+
+`Gpu`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `name` | string | always |  |
+| `short` | string | always |  |
+
+`Pair`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `active` | boolean | always |  |
+| `id` | string | always |  |
+| `peer` | string or null | always |  |
+| `peer_name` | string | always |  |
+| `role` | string | always |  |
+| `together` | boolean | always |  |
+
+`Phone`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `build` | string | always |  |
+| `corner` | number or null | always |  |
+| `cpu_pct` | number or null | always |  |
+| `created` | integer | always |  |
+| `default` | boolean | always |  |
+| `fetch` | Fetch or null | always |  |
+| `gpu` | Gpu or null | always |  |
+| `hinge` | number or null | always |  |
+| `home` | boolean | always |  |
+| `id` | string | always |  |
+| `inner_active` | boolean | always |  |
+| `installed` | boolean | always |  |
+| `ipad` | boolean | always |  |
+| `memory_mb` | number or null | always |  |
+| `model` | string | always |  |
+| `name` | string | always |  |
+| `needs_restart` | boolean | always |  |
+| `orientation` | string or null | always |  |
+| `os` | string | always |  |
+| `pair` | Pair or null | always |  |
+| `pair_pending` | boolean | always |  |
+| `pairable` | boolean | always |  |
+| `pairs` | [Pair] | always |  |
+| `platform` | string | always |  |
+| `pt` | [number] | always |  |
+| `screen` | [number] | always |  |
+| `state` | string | always |  |
+| `two_screens` | boolean | always |  |
+| `uptime_ms` | integer or null | always |  |
+<!-- /fields -->
+
+<!-- fields hub-state -->
+`hub-state`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `account` | boolean | always | the Apple Account may be used here: the local browser, or the owner on their tailnet |
+| `aot` | AotBrief | always |  |
+| `hub` | HubSettings | always |  |
+| `local` | boolean | always |  |
+| `memory_mb` | number | always |  |
+| `messages` | [Message] | always |  |
+| `n` | integer | always |  |
+| `pools` | boolean | always |  |
+| `running` | integer | always |  |
+| `schema` | 1 | always | the layout version of this JSON |
+| `setup_needed` | boolean | always |  |
+| `update` | Update | always |  |
+
+`AotBrief`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `building` | boolean | always |  |
+| `progress` | any | always |  |
+
+`HubSettings`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `aot_auto` | boolean | always |  |
+| `appearance` | string | always |  |
+| `card_w` | number | always |  |
+| `channel` | string | always |  |
+| `check_updates` | boolean | always |  |
+| `open_on_start` | boolean | always |  |
+| `sort` | string | always |  |
+| `thumbnails` | boolean | always |  |
+
+`Message`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `n` | integer | always |  |
+| `text` | string | always |  |
+
+`Release`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `size` | integer | always |  |
+| `tag` | string | always |  |
+| `url` | string | always |  |
+
+`Update`
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `channel` | string | always |  |
+| `check` | boolean | always |  |
+| `error` | string or null | always |  |
+| `phase` | string | always |  |
+| `progress` | number or null | always |  |
+| `release` | Release or null | always |  |
+| `supported` | boolean | always |  |
+| `version` | string | always |  |
+<!-- /fields -->

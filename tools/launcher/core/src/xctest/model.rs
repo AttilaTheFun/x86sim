@@ -17,7 +17,7 @@ fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Resul
     T::deserialize(d).map(Some)
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, schemars::JsonSchema)]
 #[serde(default)]
 pub struct Counts {
     pub passed: i64,
@@ -44,9 +44,11 @@ impl Counts {
     }
 }
 
-/// One run on one device (results.json)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+/// `x86sim test --json`, results.json: one run on one device
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Summary {
+    #[serde(default)]
+    pub schema: crate::json::Schema<1>,
     pub phone: Option<String>,
     pub device: Option<String>,
     pub runtime: Option<String>,
@@ -137,7 +139,7 @@ impl Summary {
 }
 
 /// A build error / warning of the xcodebuild stand-in's build log, kept as it wrote it
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 #[serde(transparent)]
 pub struct BuildIssue(pub Value);
 
@@ -157,7 +159,7 @@ impl BuildIssue {
 }
 
 /// A test target's run (one configuration of a test plan)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Target {
     pub name: String,
     /// logic / hosted / ui
@@ -254,7 +256,7 @@ impl Target {
 }
 
 /// One test function (XCTest's, or Swift Testing's by its suite path)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Test {
     pub class: String,
     pub name: String,
@@ -352,7 +354,7 @@ impl Test {
 }
 
 /// A failure or expected failure (an XCTest issue, a Swift Testing issue)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Issue {
     pub file: Option<String>,
     pub line: Option<i64>,
@@ -394,7 +396,7 @@ impl Issue {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, schemars::JsonSchema)]
 pub struct ErrorInfo {
     #[serde(default)]
     pub domain: String,
@@ -405,7 +407,7 @@ pub struct ErrorInfo {
 }
 
 /// A call stack frame, symbolicated when it is in the test bundle
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Frame {
     pub address: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -419,7 +421,7 @@ pub struct Frame {
 }
 
 /// A failed #expect / #require's expression
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Expression {
     #[serde(default)]
     pub source: String,
@@ -428,7 +430,7 @@ pub struct Expression {
     pub subexpressions: Vec<Expression>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct TestValue {
     #[serde(default)]
     pub description: String,
@@ -445,7 +447,7 @@ pub struct TestValue {
 }
 
 /// A test's attachment, saved in the run's attachments/<Class>.<test>/
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Attachment {
     pub name: Option<String>,
     pub path: String,
@@ -470,7 +472,7 @@ pub struct Attachment {
 }
 
 /// An XCTest activity (libsimshim's or the IDE session's), its children nested
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Activity {
     pub uuid: String,
     #[serde(default)]
@@ -484,7 +486,7 @@ pub struct Activity {
 }
 
 /// A performance test's metric, as XCTest reported it
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Metric {
     pub id: Option<String>,
@@ -502,7 +504,7 @@ pub struct Metric {
 }
 
 /// One run of a repeated test
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Iteration {
     pub iteration: i64,
     #[serde(default)]
@@ -518,7 +520,7 @@ pub struct Iteration {
     pub started: Option<f64>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Repetition {
     /// FixedIterations / RunUntilFailure / RunRetryOnFailure
     pub mode: Option<String>,
@@ -527,7 +529,7 @@ pub struct Repetition {
     pub relaunch: bool,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Bug {
     pub id: Option<String>,
     pub url: Option<String>,
@@ -535,7 +537,7 @@ pub struct Bug {
 }
 
 /// A Swift Testing suite's display name, tags, bugs and comments (all None: a suite it saw nothing of)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Traits {
     #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub display: Option<Option<String>>,
@@ -557,7 +559,7 @@ impl Traits {
 }
 
 /// One test case (argument) of a parameterized Swift Testing test
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Case {
     #[serde(default)]
     pub name: String,
@@ -577,7 +579,7 @@ pub struct Case {
     pub started: Option<f64>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct CaseArg {
     pub label: String,
     #[serde(rename = "type")]
@@ -591,7 +593,7 @@ pub struct CaseArg {
 }
 
 /// A test process's launch (Xcode's "Launch actions")
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Launch {
     pub time: f64,
     #[serde(default)]
@@ -613,7 +615,7 @@ pub struct Launch {
     pub target: Option<LaunchTarget>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct LaunchTarget {
     pub path: String,
     pub bid: String,
@@ -623,7 +625,7 @@ pub struct LaunchTarget {
 }
 
 /// An app the IDE session launched for XCUIApplication
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct IdeLaunch {
     pub bid: Option<String>,
     pub pid: i64,
@@ -637,7 +639,7 @@ pub struct IdeLaunch {
 }
 
 /// A parallel testing worker of a target
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Worker {
     #[serde(default)]
     pub classes: Vec<String>,
@@ -656,7 +658,7 @@ pub struct Worker {
 }
 
 /// A repetition run in a process of its own
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct RunView {
     pub log: Option<String>,
     pub pid: Option<i64>,
@@ -673,7 +675,7 @@ pub struct RunView {
     pub attachments: Option<Vec<Attachment>>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct AppOutput {
     pub bid: Option<String>,
     pub path: String,
@@ -682,7 +684,7 @@ pub struct AppOutput {
 }
 
 /// A test process that ended before any test ran (Xcode's "System Failures")
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct SystemFailure {
     pub name: String,
     pub message: String,
@@ -692,7 +694,7 @@ pub struct SystemFailure {
 }
 
 /// --coverage: the merged profile and xccov's report of it
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Coverage {
     pub profdata: Option<String>,
     #[serde(default)]
@@ -713,14 +715,14 @@ pub struct Coverage {
     pub finished: Option<f64>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct CovLines {
     pub covered: i64,
     pub executable: i64,
     pub percent: f64,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct CovProduct {
     pub name: String,
     #[serde(default)]
@@ -732,7 +734,7 @@ pub struct CovProduct {
     pub files: Vec<CovFile>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct CovFile {
     pub file: String,
     pub covered: i64,
@@ -741,7 +743,7 @@ pub struct CovFile {
 }
 
 /// -enumerate-tests: the listing (no test runs)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct Enumeration {
     pub plan: String,
     #[serde(default)]
@@ -752,7 +754,7 @@ pub struct Enumeration {
 }
 
 /// A target / class / suite / test of the listing
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct EnumNode {
     pub name: String,
     pub kind: String,
@@ -764,10 +766,17 @@ pub struct EnumNode {
 }
 
 /// A listing process's files (the result bundle's diagnostics)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, schemars::JsonSchema)]
 pub struct EnumDiag {
     pub name: String,
     pub log: Option<String>,
     pub session_log: Option<String>,
     pub started: Option<f64>,
+}
+
+/// `x86sim test --json` with several destinations (--also-on, several -destination): each one's results
+#[derive(Serialize, Clone, Debug, Default, schemars::JsonSchema)]
+pub struct Destinations {
+    pub schema: crate::json::Schema<1>,
+    pub destinations: Vec<Summary>,
 }

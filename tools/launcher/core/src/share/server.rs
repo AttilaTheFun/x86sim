@@ -895,14 +895,15 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             None => respond(&mut s, 404, "text/plain", &[], b"no device model: x86sim account download-xcode"),
         },
         ("GET", ["api", "me"]) => {
-            let mut v = serde_json::to_value(x86sim_hubapi::Me { role: if control { "control".into() } else { "view".into() }, phone: g.phone.clone(), expires: g.expires, local: g.token.is_none(), owner }).unwrap_or_default();
-            v["server"] = json!({"started": srv.started, "version": env!("CARGO_PKG_VERSION")});
-            json_resp(&mut s, 200, &v)
+            let server = json!({"started": srv.started, "version": env!("CARGO_PKG_VERSION")});
+            let me = x86sim_hubapi::Me { role: if control { "control".into() } else { "view".into() }, phone: g.phone.clone(), expires: g.expires, local: g.token.is_none(), owner, server, ..Default::default() };
+            json_resp(&mut s, 200, &serde_json::to_value(me).unwrap_or_default())
         }
         ("GET", ["api", "phones"]) => {
             let all = srv.phones();
             let v: Vec<Value> = all.as_array().into_iter().flatten().filter(|p| srv.visible(&g, p["id"].as_str().unwrap_or(""))).cloned().collect();
-            json_resp(&mut s, 200, &Value::Array(v))
+            // (x86sim_hubapi::PhoneList)
+            json_resp(&mut s, 200, &json!({"schema": 1, "phones": v}))
         }
         ("GET", ["api", "status"]) if owner => {
             let streams: Vec<Value> = video::streams().into_iter().map(|(k, st)| json!({"phone": k.phone, "codec": format!("{:?}", k.codec), "width": k.width, "quality": k.quality, "fps": k.fps, "screen": format!("{:?}", k.screen), "stats": st})).collect();

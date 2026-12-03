@@ -310,7 +310,9 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
             };
             let a = hub.aot();
             let p = a.view(false);
+            // (x86sim_hubapi::HubState)
             ok(json!({
+                "schema": 1,
                 "running": on.len(), "memory_mb": instance::total_mb(&on), "n": n, "messages": msgs,
                 "aot": {"building": p["building"], "progress": p["progress"]},
                 "update": hub.update_view(),
