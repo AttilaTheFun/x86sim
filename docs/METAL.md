@@ -77,7 +77,7 @@ Cross-process IOSurfaces (`com.apple.IOSurface.Remote`, host/iosurfaced/iosurfac
 
 ## Gating
 
-`cli/libexec/mksimdevice.py` adds the `com.x86sim.metalhostd` job only when `X86SIM_METAL` is set and not `0`.
+`x86sim-ctl mksimdevice` (core mksimdevice.rs) adds the `com.x86sim.metalhostd` job only when `X86SIM_METAL` is set and not `0`.
 `cli/libexec/arm64/boot-a64.sh` starts this boot's mtlvk on `mtlvk<key>.sock` in its state dir (log
 `mtlvk<key>.log`; the key names the GPU choice, see [GPU selection](#gpu-selection)), or shares a
 running one (`A64_MTLVK_SOCKET`), and waits up to 5 s for the socket. If mtlvk does not come up, it boots with
@@ -86,7 +86,7 @@ running one (`A64_MTLVK_SOCKET`), and waits up to 5 s for the socket. If mtlvk d
 - `X86SIM_METAL=proc1,proc2`: `com.apple.metal.simulator.<proc>` for those processes (MTLSimDriver looks up
   `com.apple.metal.simulator.<getprogname()>` first).
 - `X86SIM_METAL=backboardd`: CoreAnimation's render server (backboardd) composites with Metal. Every other process
-  keeps the software path, except iconservicesagent: mksimdevice.py adds it to every process list, as it cannot render
+  keeps the software path, except iconservicesagent: mksimdevice adds it to every process list, as it cannot render
   icons without a device.
 - `X86SIM_METAL=all`: also the generic `com.apple.metal.simulator`, so every process gets a device (SpringBoard,
   the wallpaper poster, RenderBox, apps). **This is the launcher's default.**
@@ -386,7 +386,7 @@ unimplemented.
 - Checked with interaction through x86Sim's touch input: app launches, scrolling, page swipes, home button, typing,
   repeated launch/scroll/swipe cycles.
 - Settings' row icons draw with Metal. With software rendering they stay gray placeholders (iconservicesagent has
-  no Core Image context without a Metal device, see the top of this file), which is why mksimdevice.py always gives
+  no Core Image context without a Metal device, see the top of this file), which is why mksimdevice always gives
   iconservicesagent Metal.
 
 ## Robustness (mtlvk missing or dying)

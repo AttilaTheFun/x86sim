@@ -327,7 +327,7 @@ static void xct_app_output(void)
 	// its os_log on stderr too, as an app Xcode launches has it: x86sim test passes OS_ACTIVITY_DT_MODE in its
 	// environment (libtrace may have read it before this constructor)
 	const char* mode = getenv("OS_ACTIVITY_MODE");
-	if (mode && !strcmp(mode, "disable"))   // a launchd job's default here (mksimdevice.py): it also silences DT mode
+	if (mode && !strcmp(mode, "disable"))   // a launchd job's default here (mksimdevice): it also silences DT mode
 		unsetenv("OS_ACTIVITY_MODE");
 }
 

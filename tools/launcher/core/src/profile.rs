@@ -103,7 +103,7 @@ pub fn resolve(inst: &Instance, app: &str) -> Result<Target> {
     Ok(Target { udid, gpid, hpid, label: app.to_string() })
 }
 
-/// Where the phone's processes read run-time requests: the launcher's run dir, which mksimdevice.py also gives them as
+/// Where the phone's processes read run-time requests: the launcher's run dir, which mksimdevice also gives them as
 /// X86SIM_A64_DEBUG_DIR (issue #55: an AppImage phone's uid 0 had looked in /run/user/0).
 fn run_dir() -> PathBuf {
     crate::rundir::run_dir().to_path_buf()

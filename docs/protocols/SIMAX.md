@@ -6,7 +6,7 @@ elements. The host side is `tools/launcher/core/src/ax.rs`: the MCP tools `snaps
 
 ## Loading
 
-`mksimdevice.py` sets `X86SIM_AX_DYLIB` in every simulator process's environment. libsimshim's `shim_ax_init`
+`mksimdevice` sets `X86SIM_AX_DYLIB` in every simulator process's environment. libsimshim's `shim_ax_init`
 dlopens that dylib only when UIKitCore is among the images loaded at launch, so daemons never load it. Its
 constructor waits for `UIApplicationDidFinishLaunchingNotification`, which means many daemons that link UIKit
 (sharingd, mobileassetd and others) never open a socket. An app whose executable links no UIKit and loads it later
@@ -43,7 +43,7 @@ window of a `_UIHostedWindowScene`, the scene an ExtensionKit UI extension or re
 in (the photos picker of `PHPickerViewController`, SafariViewService for `SFSafariViewController`). SpringBoard
 keeps its own. The host only asks processes that have one. Connections are
 non-blocking, because a process RunningBoard suspended (a poster extension, for example) never accepts. A process
-that did not answer is given 80 ms the next time, until it answers again. `mksimdevice.py` removes the previous
+that did not answer is given 80 ms the next time, until it answers again. `mksimdevice` removes the previous
 boot's files, and the host removes the files of a socket that refuses connections.
 
 One listener thread serves one client at a time. Threads that exit (`pthread_exit`) are avoided on purpose.

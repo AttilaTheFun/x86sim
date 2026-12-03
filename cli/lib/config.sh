@@ -70,7 +70,7 @@ for _k in $_x86sim_lim_keys; do
 done
 export X86SIM_LIMITS_FROM_FILE
 # the chosen device's frame ring unless the caller chose one: the /dev/shm link boot-a64.sh makes for that device
-# (var/device-a64 -> x86sim-a64-simfb.ring, var/device-a64-<name> -> x86sim-a64-<name>-simfb.ring, as mksimdevice.py and
+# (var/device-a64 -> x86sim-a64-simfb.ring, var/device-a64-<name> -> x86sim-a64-<name>-simfb.ring, as mksimdevice and
 # the launcher's ring_for). A fixed default made screenshot / wait / fps read the main phone's ring for every device.
 if [ -z "${SIMFB_RING_LINUX+x}" ]; then
 	_v=$(basename "${A64_DEVICE:-$X86SIM_DEVICE}")

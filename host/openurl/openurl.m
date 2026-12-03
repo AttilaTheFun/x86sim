@@ -83,7 +83,7 @@ static NSDictionary* spawnProgram(NSDictionary* q) {
 		NSString* s = @(*e); NSRange r = [s rangeOfString:@"="];
 		if (r.location != NSNotFound) env[[s substringToIndex:r.location]] = [s substringFromIndex:r.location + 1];
 	}
-	// x86Sim: this job's OS_ACTIVITY_MODE=disable (every launchd job's here, mksimdevice.py) is not the program's: it
+	// x86Sim: this job's OS_ACTIVITY_MODE=disable (every launchd job's here, mksimdevice) is not the program's: it
 	// silences os_log's DT mode too, so a spawned xctest's NSLog / os_log / Logger lines went nowhere (Apple's
 	// simctl spawn and Xcode's xctest launch have none)
 	if ([env[@"OS_ACTIVITY_MODE"] isEqual:@"disable"]) [env removeObjectForKey:@"OS_ACTIVITY_MODE"];

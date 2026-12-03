@@ -4,7 +4,7 @@ A device runs Apple's own `CoreSimulatorBridge` (from the user's Xcode.xip, `too
 `Resources/Platforms/<platform>/usr/libexec/CoreSimulatorBridge`) as its launchd job `com.apple.CoreSimulator.bridge`,
 with Apple's plist (`Library/LaunchDaemons/com.apple.CoreSimulator.bridge.plist`: KeepAlive, MachServices
 `com.apple.CoreSimulator.host_support`, `.accessibility`, `.SimPasteboardInterface`, `.darwin_notification_bridge`,
-`.CoreSimulatorBridge.lifecycle_support`, notifyd launch events). `cli/libexec/mksimdevice.py` writes it with two
+`.CoreSimulatorBridge.lifecycle_support`, notifyd launch events). `x86sim-ctl mksimdevice` (core mksimdevice.rs) writes it with two
 changes only: the program path climbed out of the runtime root (as x86Sim's own jobs), and `DYLD_FRAMEWORK_PATH` to the
 platform's `Library/PrivateFrameworks`, because the Bridge links CoreSimulatorUtilities by its Mac path
 (`/Library/Developer/PrivateFrameworks/CoreSimulator.framework/.../CoreSimulatorUtilities`). `X86SIM_BRIDGE=0` leaves it

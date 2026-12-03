@@ -1,4 +1,4 @@
-// x86Sim simulator shim, injected into every simulator process (mksimdevice.py).
+// x86Sim simulator shim, injected into every simulator process (mksimdevice).
 // Stands in for host services a Linux host does not provide:
 //
 // - System power: IORegisterForSystemPower needs IOPMrootDomain, which Darling's
@@ -1141,7 +1141,7 @@ __attribute__((constructor)) static void shim_app_stderr_init(void)
 		int dbg = l > 0 && s[l - 1] == '+';
 		if (dbg) l--;
 		if (l == n && !strncmp(s, p, n)) {
-			// x86Sim: launchd jobs get OS_ACTIVITY_MODE=disable (mksimdevice.py), which also silences DT mode
+			// x86Sim: launchd jobs get OS_ACTIVITY_MODE=disable (mksimdevice), which also silences DT mode
 			if (dbg) setenv("OS_ACTIVITY_MODE", "debug", 1);
 			else if (getenv("OS_ACTIVITY_MODE") && !strcmp(getenv("OS_ACTIVITY_MODE"), "disable")) unsetenv("OS_ACTIVITY_MODE");
 			char path[256];
@@ -1161,7 +1161,7 @@ __attribute__((constructor)) static void shim_app_stderr_init(void)
 // x86Sim (agents): host/simax, the accessibility reader agents read the screen through (x86sim snapshot, the MCP
 // server's snapshot / tap tools), runs in every process with UIKit: apps, SpringBoard, view services. It links UIKit
 // and WebKit, so it is not inserted everywhere: processes that have UIKitCore at launch dlopen it here
-// (X86SIM_AX_DYLIB, set by mksimdevice.py; X86SIM_AX_OFF=1 turns it off).
+// (X86SIM_AX_DYLIB, set by mksimdevice; X86SIM_AX_OFF=1 turns it off).
 static void shim_ax_load(void* ax)
 {
 	if (!dlopen((const char*) ax, RTLD_NOW | RTLD_LOCAL)) {
@@ -1207,7 +1207,7 @@ __attribute__((constructor)) static void shim_ax_init(void)
 // (SecureSocketWithKey RWI_LISTEN_SOCKET, the socket Safari's Develop menu connects to on a Mac). launchd_sim binds it in
 // a mkdtemp directory of the device's /private/var/tmp, which on the host is longer than a sun_path: Darling truncates it
 // (com.apple.launchd.XXXXXXXXXX/com.apple.t, the same for every such socket of a job), and launchd_sim refuses
-// SockPathName. mksimdevice.py drops the Sockets entry and sets X86SIM_RWI_SOCKET, a short path in the host's
+// SockPathName. mksimdevice drops the Sockets entry and sets X86SIM_RWI_SOCKET, a short path in the host's
 // /run/user/<uid> (/Volumes/SystemRoot/run/user/... inside), and this binds the listener there instead of asking launchd:
 // -[_RWITCPServer _listenOnLaunchdProvidedSocket:] is launch_activate_socket(name), the first fd into _listenSocket,
 // then _createListenDispatchSource (WebInspector.framework, iOS 27.2). The launcher's RWI client

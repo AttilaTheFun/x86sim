@@ -3,7 +3,7 @@
 //!
 //! The phone side is the runtime's own `webinspectord` (job com.apple.webinspectord, the `webinspector` feature): on a
 //! Mac launchd_sim binds its debugger socket in a temporary directory, here libsimshim binds it at a short host path
-//! next to the phone's frame ring, `<ring dir>/x86sim-rwi-<UDID>.sock` (mksimdevice.py, host/simshim; rundir.rs). The
+//! next to the phone's frame ring, `<ring dir>/x86sim-rwi-<UDID>.sock` (mksimdevice, host/simshim; rundir.rs). The
 //! job is on demand: when nobody listens there, an XPC message to com.apple.webinspector through host/openurl
 //! (`xpcping`) makes launchd_sim start it, and the web views of running apps connect to it once it posts its
 //! availability.
@@ -312,7 +312,7 @@ pub fn bplist_decode(b: &[u8]) -> Result<Pl> {
 // ---------------------------------------------------------------------------------------------------------------------
 // The connection to webinspectord
 
-/// webinspectord's debugger socket for a phone (mksimdevice.py's rwi_socket): next to its frame ring
+/// webinspectord's debugger socket for a phone (mksimdevice.rs's rwi_socket): next to its frame ring
 pub fn socket_path(inst: &Instance) -> PathBuf {
     inst.ring.parent().unwrap_or(crate::rundir::run_dir()).join(format!("x86sim-rwi-{}.sock", inst.udid))
 }
