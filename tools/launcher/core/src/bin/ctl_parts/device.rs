@@ -34,6 +34,15 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Remove the runtimes' LaunchAngels folders of devices that are gone (each device's boot makes one; only those of
+    /// no device and no running phone go)
+    Prune {
+        /// list them, remove nothing
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// The folder of a device named by its name, folder, path or UDID (exit 2: no such device)
     Path { name: String },
     /// Exit 1 with the reason when DEVICE's runtime refuses its model
@@ -75,6 +84,17 @@ pub fn main(a: Vec<String>) -> Result<i32> {
                 print!("{}", d.text());
             }
             return Ok(if d.left.is_empty() { 0 } else { 3 });
+        }
+        Cmd::Prune { dry_run, json } => {
+            let v = x86sim_core::devdelete::prune_angels(dry_run)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&v)?);
+            } else {
+                for a in &v {
+                    println!("{}", a.path.display());
+                }
+                println!("{} {} LaunchAngels folder(s) of deleted devices", if dry_run { "would remove" } else { "removed" }, v.len());
+            }
         }
         Cmd::Path { name } => println!("{}", instance::pick(&name).ok_or_else(|| x86sim_core::exit::fail(2, format!("no device {name} (x86sim device list)")))?.dir.display()),
         Cmd::Check { device } => {

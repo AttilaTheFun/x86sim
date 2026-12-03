@@ -11,10 +11,14 @@ Devices
                        new arm64 device of that model (var/device-a64-<name>); boot it with A64_DEVICE=<dir>. An Apple TV
                        or Apple Watch model takes the newest tvOS / watchOS runtime in runtimes/
   device delete NAME [--stop] [--privileged] [--json] | device path NAME
-                       delete a device: its folder, state and run folders, prefix and overlay work folder, frame ring;
+                       delete a device: its folder, state and run folders, prefix and overlay work folder, frame ring,
+                       its LaunchAngels folder in the runtime;
                        --stop stops a running one first. Darling's launcher removes the overlay's root-owned work
                        folder; with an older Darling, --privileged does through pkexec (else it is reported; exit 3).
                        path: the folder of a device named by its name, folder, path or UDID
+  device prune [--dry-run] [--json]
+                       remove the LaunchAngels folders (runtime/System/Library/LaunchAngels/.x86sim-<device>) of
+                       devices that are gone; never one of a device that exists or runs
   runtime list [ios|tvos|watchos|all] | url B | fetch B
                        27.x simulator runtimes from Apple (no Mac / Apple ID): fetch downloads build B into runtimes/
   runtime delete B [--all] [--stop] [--yes] [--dry-run] [--json]
