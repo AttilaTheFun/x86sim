@@ -193,38 +193,35 @@ class IdeLaunches(threading.Thread):
         with open(self.log, "a") as f:
             f.write(s + "\n")
 
-    def launch(self, req, base):
+    def launch(self, req, base, url=None):
         bid = req.get("bundleID")
         args = [str(a) for a in req.get("arguments") or []]
         env = {str(k): str(v) for k, v in (req.get("environment") or {}).items()}
         t0 = time.time()
         out = os.path.relpath(base + ".out", self.data)
         r = self.simctl.request("launch", timeout=50, bundle=bid, env=env, args=args, stdout=out, stderr=out,
-                                terminate=True)
+                                **({"url": url} if url else {"terminate": True}))
         pid = int(r.get("pid") or 0) if r.get("ok") else 0
-        self.note("launch %s: %s" % (bid, r))
+        self.note("launch %s%s: %s" % (bid, " with " + url if url else "", r))
         if pid > 0:
             self.apps[pid] = bid
             self.launches.append({"bid": bid, "pid": pid, "args": args, "env": env, "time": t0})
         return pid
 
     def open_url(self, req, base):
-        """XCUIApplication.open(_:) on an app the IDE manages: as Xcode 27.2 does it, the app is launched (a running
-        copy ended first: its pid changes, tests/apps/OpenURL/mac.sh) with the request's arguments and environment,
-        then the URL is opened in it (CoreSimulatorBridge's open_url, as simctl openurl). The answer is its pid, the
-        launch's token."""
+        """XCUIApplication.open(_:) on an app the IDE manages: as Xcode 27.2 does it, the app is launched again (a
+        running copy ended first: its pid changes, tests/apps/OpenURL/mac.sh) with the request's arguments and
+        environment and the URL in the launch (CoreSimulatorBridge's payload_url, as Xcode's DTDeviceServices passes
+        it). The URL opened after a launch instead (open_url), tvOS asks first ("Open in ...?") and watchOS refuses it
+        (LaunchServices error 115). The running copy is ended on its own first: with terminate_running_process in the
+        same launch, tvOS's copy came up in the background. The answer is its pid, the launch's token."""
         bid, url = req.get("bundleID"), req.get("url")
         if not bid or not url:
             raise RuntimeError("openurl: no bundle id or URL")
-        pid = self.launch(req, base)
-        if pid <= 0:
-            return 0
-        r = self.simctl.request("bridge", timeout=50, routine="open_url", strings=[url])
-        err = (r.get("error") if not r.get("ok") else "MIG error %s" % r["kr"] if r.get("kr") else
-               next((o.get("description") or o.get("error_domain") for o in r.get("objects") or []
-                     if isinstance(o, dict) and o.get("error_domain")), None))
-        self.note("openurl %s in %s (%d): %s" % (url, bid, pid, err or "ok"))
-        return 0 if err else pid
+        r = self.simctl.request("terminate", timeout=30, bundle=bid)   # (none running: "found nothing to terminate")
+        if r.get("ok"):
+            self.note("terminate %s: %s" % (bid, r))
+        return self.launch(req, base, url=url)
 
     def terminate(self, req):
         tok = req.get("token")
