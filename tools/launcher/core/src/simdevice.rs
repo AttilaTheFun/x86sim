@@ -45,7 +45,6 @@ pub struct Scan {
 impl Scan {
     pub fn now() -> Scan {
         let mut s = Scan::default();
-        let default = crate::devlife::realpath(&repo_root().join("var/device-a64"));
         let me = std::process::id().to_string();
         for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
             let pid = e.file_name().to_string_lossy().into_owned();
@@ -61,19 +60,13 @@ impl Scan {
                 continue;
             }
             let Ok(env) = std::fs::read(e.path().join("environ")) else { continue };
-            match env.split(|b| *b == 0).find_map(|v| v.strip_prefix(b"A64_DEVICE=")) {
-                Some(v) => {
-                    let mut v = PathBuf::from(String::from_utf8_lossy(v).into_owned());
-                    if v.is_relative() {
-                        let Ok(cwd) = std::fs::read_link(e.path().join("cwd")) else { continue };
-                        v = cwd.join(v);
-                    }
-                    s.boot.insert(crate::devlife::realpath(&v));
+            if let Some(v) = env.split(|b| *b == 0).find_map(|v| v.strip_prefix(b"A64_DEVICE=")) {
+                let mut v = PathBuf::from(String::from_utf8_lossy(v).into_owned());
+                if v.is_relative() {
+                    let Ok(cwd) = std::fs::read_link(e.path().join("cwd")) else { continue };
+                    v = cwd.join(v);
                 }
-                None if cmd.contains("boot-a64.sh") => {
-                    s.boot.insert(default.clone());
-                }
-                None => {}
+                s.boot.insert(crate::devlife::realpath(&v));
             }
         }
         s
@@ -121,7 +114,7 @@ fn refuse(c: i64, msg: &str) -> anyhow::Error {
     fail(code(&f), format!("Error Domain={SIM_ERR} Code={c} \"{msg}\" UserInfo={{NSLocalizedDescription={msg}}}\n{f}"))
 }
 
-/// simctl getenv: launchd_sim's environment, the device's sim.env (boot-a64.sh hands it over), booted or not
+/// simctl getenv: launchd_sim's environment, the device's sim.env (the boot hands it over), booted or not
 pub fn getenv(dev: &Path, name: &str) -> Option<String> {
     let t = std::fs::read_to_string(dev.join("sim.env")).ok()?;
     let pre = format!("{name}=");
@@ -213,7 +206,7 @@ pub fn upgrade(dev: &Path, runtime: &str) -> Result<()> {
     let real = crate::devlife::realpath(dev);
     let i = instance::load(&real);
     let (plat, new) = runtime_for(runtime).ok_or_else(|| fail(145, format!("Invalid runtime: {runtime}")))?;
-    if !crate::devlife::boot_processes(&real, &repo_root()).is_empty() {
+    if !crate::devlife::boot_processes(&real).is_empty() {
         let st = Scan::now().state(&real);
         return Err(refuse(405, &format!("Unable to upgrade device in current state: {}", if st == State::Shutdown { State::Booted } else { st }.name())));
     }
@@ -231,7 +224,7 @@ pub fn upgrade(dev: &Path, runtime: &str) -> Result<()> {
     // from (a device created through a symlinked var/ has that one)
     let abs = if dev.is_absolute() { dev.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(dev) };
     let path = [abs, real.clone(), repo_root().join("var").join(real.file_name().unwrap_or_default())].into_iter().find(|p| crate::mksimdevice::udid(p) == i.udid).unwrap_or_else(|| real.clone());
-    let _lock = crate::devlife::Lifecycle::take(&real, &repo_root(), "upgrade")?;
+    let _lock = crate::devlife::Lifecycle::take(&real, "upgrade")?;
     let set = |rt: &str| std::fs::write(real.join("runtime.new"), format!("{rt}\n")).and_then(|_| std::fs::rename(real.join("runtime.new"), real.join("runtime")));
     set(&new.dir).context("x86sim upgrade")?;
     if crate::devlife::regenerate(&path, &repo_root()).is_ok() {

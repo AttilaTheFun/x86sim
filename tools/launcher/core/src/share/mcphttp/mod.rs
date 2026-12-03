@@ -266,13 +266,6 @@ impl Sessions {
     }
 }
 
-/// The x86sim-mcp binary: beside this one (AppImage, the repo's build), else the repo's release build
-pub fn mcp_exe() -> std::path::PathBuf {
-    if let Some(p) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("x86sim-mcp"))).filter(|p| p.is_file()) {
-        return p;
-    }
-    crate::aot::repo_root().join("tools/launcher/target/release/x86sim-mcp")
-}
 
 /// May this grant use /mcp: the owner, or an agent link
 pub fn allowed(g: &Grant) -> bool {
@@ -280,7 +273,7 @@ pub fn allowed(g: &Grant) -> bool {
 }
 
 fn spawn(srv: &Arc<Server>, g: &Grant, base: String) -> Result<Arc<Session>, String> {
-    let exe = mcp_exe();
+    let exe = crate::aot::bin("x86sim-mcp");
     let mut child = Command::new(&exe).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn().map_err(|e| format!("starting {}: {e}", exe.display()))?;
     let stdin = child.stdin.take();
     let out = child.stdout.take().ok_or("x86sim-mcp: no stdout")?;

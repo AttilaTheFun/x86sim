@@ -1,5 +1,5 @@
 //! Host resource limits (docs/LIMITS.md): devices running at once, the free memory and load a boot needs, the memory
-//! of all devices together, each device's caps. `x86sim-ctl limits`, boot-a64.sh's gate, the hub, MCP and pool use it.
+//! of all devices together, each device's caps. `x86sim-ctl limits`, the boot's gate, the hub, MCP and pool use it.
 //!
 //! State: <run dir>/x86sim-limits/{lock,claims.json}, shared by every checkout. A device counts while its
 //! darlingserver hosts launchd_sim, or while a boot that passed the gate is still starting (its claim: the owner lives
@@ -15,9 +15,9 @@ use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The exit status at a limit (`x86sim limits gate` / `check`, boot-a64.sh)
+/// The exit status at a limit (`x86sim limits gate` / `check`, the boot)
 pub const EXIT_LIMIT: i32 = 3;
-/// how long the launcher's claim holds a slot for the boot-a64.sh it spawns, until that one's own gate takes it over
+/// how long the launcher's claim holds a slot for the boot it spawns, until that one's own gate takes it over
 const CLAIM_TTL_S: u64 = 120;
 
 /// Host-wide settings (limits.env): name, default, what it is (tooltips, MCP)
@@ -36,7 +36,7 @@ pub const GLOBAL: [(&str, &str, &str); 10] = [
 
 /// The host-wide limits the gate reads
 pub const GLOBAL_KEYS: [&str; 6] = ["X86SIM_MAX_DEVICES", "X86SIM_COUNT_WATCHES", "X86SIM_MIN_FREE_MEM", "X86SIM_MAX_LOAD", "X86SIM_TOTAL_MEM_MAX", "X86SIM_DEVICE_SWAP"];
-/// launcher.json field -> variable (limited.sh / boot-a64.sh)
+/// launcher.json field -> variable (the boot's scope / the boot)
 pub const DEVICE_KEYS: [(&str, &str); 5] =
     [("mem_max", "X86SIM_MEM_MAX"), ("cpu_quota", "X86SIM_CPU_QUOTA"), ("cpu_weight", "X86SIM_CPU_WEIGHT"), ("io_max", "X86SIM_IO_MAX"), ("io_iops", "X86SIM_IO_IOPS")];
 
@@ -293,7 +293,7 @@ pub fn try_gate(device: &str, owner: i64, ttl: f64, claim: bool) -> Result<Vec<S
     let d = state_dir();
     let _l = Lock::take(&d)?;
     let (run, mut live, counted) = usage(&lim, read_claims(&d));
-    // a device that runs or was let through already (the launcher's gate before its boot-a64.sh) holds its slot
+    // a device that runs or was let through already (the launcher's gate before its boot) holds its slot
     let held = run.contains_key(device) || live.contains_key(device);
     let why = if held { vec![] } else { reasons_for(&lim, device, &counted) };
     if claim {
@@ -343,7 +343,7 @@ pub fn swaps() -> Vec<(String, bool)> {
     s.lines().skip(1).filter_map(|l| l.split_whitespace().next()).map(|n| (n.to_string(), n.starts_with("/dev/zram"))).collect()
 }
 
-/// (devices may swap, why) for X86SIM_DEVICE_SWAP auto|on|off (limited.sh decides the same way)
+/// (devices may swap, why) for X86SIM_DEVICE_SWAP auto|on|off (the boot's scope decides the same way)
 pub fn device_swap(setting: &str) -> (bool, String) {
     match setting.trim().to_lowercase().as_str() {
         "on" | "yes" | "1" | "true" => return (true, "on".into()),
@@ -474,9 +474,9 @@ impl std::fmt::Display for Status {
     }
 }
 
-/// `export K=V` lines for the per-device limits in the device's launcher.json that the environment does not set
-/// (boot-a64.sh evaluates them before it reads the configuration)
-pub fn device_env(device: &Path) -> Vec<String> {
+/// The per-device limits in the device's launcher.json that the environment does not set (the boot reads them before
+/// the configuration: env > device > x86sim.env / limits.env)
+pub fn device_vars(device: &Path) -> Vec<(String, String)> {
     let s = launcher_json(device);
     DEVICE_KEYS
         .iter()
@@ -484,7 +484,7 @@ pub fn device_env(device: &Path) -> Vec<String> {
         .filter_map(|(field, var)| {
             let v = value_text(s.get(*field)?);
             let v = v.trim();
-            (!v.is_empty() && v.chars().all(|c| c.is_alphanumeric() || "%.-_".contains(c))).then(|| format!("export {var}={v}"))
+            (!v.is_empty() && v.chars().all(|c| c.is_alphanumeric() || "%.-_".contains(c))).then(|| (var.to_string(), v.to_string()))
         })
         .collect()
 }

@@ -49,12 +49,11 @@ fn ppid_of(pid: i64) -> Option<i64> {
     s.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()
 }
 
-/// Pids of anything booting, running or stopping the device: a process whose environment
-/// names it in A64_DEVICE (relative: against its cwd), a boot-a64.sh with no A64_DEVICE for the default device, or
-/// -1 for its launchd_sim. This process and its ancestors never count.
-pub fn boot_processes(dev: &Path, root: &Path) -> Vec<i64> {
+/// Pids of anything booting, running or stopping the device: a process whose environment names it in A64_DEVICE
+/// (relative: against its cwd; a boot always has it, crate::boot), or -1 for its launchd_sim. This process and its
+/// ancestors never count.
+pub fn boot_processes(dev: &Path) -> Vec<i64> {
     let real = realpath(dev);
-    let default = realpath(&root.join("var/device-a64"));
     let mut mine = std::collections::HashSet::new();
     let mut q = std::process::id() as i64;
     while q > 1 && mine.insert(q) {
@@ -70,25 +69,16 @@ pub fn boot_processes(dev: &Path, root: &Path) -> Vec<i64> {
             if mine.contains(&pid) {
                 continue;
             }
-            let (Ok(env), Ok(cmd)) = (std::fs::read(format!("/proc/{pid}/environ")), std::fs::read(format!("/proc/{pid}/cmdline"))) else { continue };
-            let val = env.split(|b| *b == 0).find_map(|e| e.strip_prefix(b"A64_DEVICE=")).map(|v| String::from_utf8_lossy(v).into_owned());
-            match val {
-                Some(mut v) => {
-                    if !v.starts_with('/') {
-                        match std::fs::read_link(format!("/proc/{pid}/cwd")) {
-                            Ok(cwd) => v = cwd.join(v).display().to_string(),
-                            Err(_) => continue,
-                        }
-                    }
-                    if realpath(Path::new(&v)) == real {
-                        out.push(pid);
-                    }
+            let Ok(env) = std::fs::read(format!("/proc/{pid}/environ")) else { continue };
+            let Some(mut v) = env.split(|b| *b == 0).find_map(|e| e.strip_prefix(b"A64_DEVICE=")).map(|v| String::from_utf8_lossy(v).into_owned()) else { continue };
+            if !v.starts_with('/') {
+                match std::fs::read_link(format!("/proc/{pid}/cwd")) {
+                    Ok(cwd) => v = cwd.join(v).display().to_string(),
+                    Err(_) => continue,
                 }
-                None => {
-                    if cmd.windows(11).any(|w| w == b"boot-a64.sh") && real == default {
-                        out.push(pid);
-                    }
-                }
+            }
+            if realpath(Path::new(&v)) == real {
+                out.push(pid);
             }
         }
     }
@@ -98,8 +88,8 @@ pub fn boot_processes(dev: &Path, root: &Path) -> Vec<i64> {
     out
 }
 
-/// The exclusive flock on <device>/.lifecycle.lock that erase / clone / save hold while they work: boot-a64.sh refuses
-/// to start a device whose lock is held. Let go when dropped.
+/// The exclusive flock on <device>/.lifecycle.lock that erase / clone / save hold while they work: the boot refuses to
+/// start a device whose lock is held. Let go when dropped.
 pub struct Lifecycle {
     _f: std::fs::File,
 }
@@ -107,11 +97,11 @@ pub struct Lifecycle {
 impl Lifecycle {
     /// Takes the lock for `what` (erase, clone, save); Err when another holds it or the device is running, starting or
     /// stopping
-    pub fn take(dev: &Path, root: &Path, what: &str) -> anyhow::Result<Lifecycle> {
+    pub fn take(dev: &Path, what: &str) -> anyhow::Result<Lifecycle> {
         let f = std::fs::OpenOptions::new().append(true).create(true).open(dev.join(".lifecycle.lock")).map_err(|e| anyhow::anyhow!("x86sim {what}: {e}"))?;
         // SAFETY: a valid open descriptor
         anyhow::ensure!(unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0, "x86sim {what}: the device is being erased or cloned already");
-        anyhow::ensure!(boot_processes(dev, root).is_empty(), "x86sim {what}: stop the device first: it is running, starting or stopping (as simctl: Unable to {what} in current state: Booted)");
+        anyhow::ensure!(boot_processes(dev).is_empty(), "x86sim {what}: stop the device first: it is running, starting or stopping (as simctl: Unable to {what} in current state: Booted)");
         Ok(Lifecycle { _f: f })
     }
 }
@@ -172,7 +162,7 @@ pub fn regenerate(dev: &Path, root: &Path) -> anyhow::Result<()> {
     crate::mksimdevice::make(dev, &[], &env).map(drop)
 }
 
-/// Processes whose command line names the phone's data dir (as boot-a64.sh's check): not shells, interpreters or
+/// Processes whose command line names the phone's data dir: not shells, interpreters or
 /// tools whose command line merely mentions the path (a script running `grep ... <dev>/data/...` is not the phone)
 pub fn data_procs(dev: &Path) -> usize {
     let key = format!("{}/data/", dev.canonicalize().unwrap_or_else(|_| dev.to_path_buf()).display());

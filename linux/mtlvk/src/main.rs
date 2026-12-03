@@ -178,8 +178,8 @@ fn phone_users(sock: &str) -> usize {
         .count()
 }
 
-/// x86Sim RAM 5: an mtlvk lives as long as its phones. Every stop path (launcher GUI, x86sim-aot, boot-a64.sh's
-/// A64_STOP_ONLY, a phone that crashed or was restarted onto another mtlvk) used to have to find and end it, and a
+/// x86Sim RAM 5: an mtlvk lives as long as its phones. Every stop path (launcher GUI, x86sim-aot, the boot's
+/// stop, a phone that crashed or was restarted onto another mtlvk) used to have to find and end it, and a
 /// shared one whose last phone stopped through a path that did not look (or a phone that moved to a new mtlvk) stayed
 /// up for good (~250-600 MB). Now mtlvk ends itself once it has had no client connection and no running phone naming
 /// its socket (a darlingserver's X86SIM_MTLVK_SOCKET) for MTLVK_IDLE_EXIT seconds (default 30; 0 = never; a boot's

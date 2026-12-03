@@ -1,7 +1,7 @@
 //! A device's data dir and launchd setup for launchd_sim, laid out as CoreSimulator makes them on a Mac
 //! (research/macref/launchd_bootstrap.xml): <device>/data, LaunchDaemons holding only the given jobs (plus the device's
 //! own LaunchAngels dir inside the runtime's), capabilities.plist, data/var/run/launchd_bootstrap.plist and sim.env (the
-//! environment launchd_sim starts with). boot-a64.sh runs it at every boot (`x86sim-ctl mksimdevice`); device create,
+//! environment launchd_sim starts with). The boot runs it at every boot (`x86sim-ctl mksimdevice`); device create,
 //! erase, clone, saved restore and the pool run it in-process. Options come from an [`Env`] (X86SIM_* variables).
 use crate::devlife::realpath;
 use crate::rundir::DARLING_VIEW as DV;
@@ -36,6 +36,10 @@ pub struct Env(Vec<(String, String)>);
 impl Env {
     pub fn process() -> Env {
         Env(std::env::vars().collect())
+    }
+
+    pub fn of<'a>(vars: impl IntoIterator<Item = (&'a String, &'a String)>) -> Env {
+        Env(vars.into_iter().map(|(k, v)| (k.clone(), v.clone())).collect())
     }
 
     pub fn set(mut self, k: &str, v: impl AsRef<std::ffi::OsStr>) -> Env {
@@ -90,7 +94,7 @@ pub fn write_xml(path: &Path, v: impl Into<Value>) -> Result<()> {
     std::fs::write(path, b).with_context(|| path.display().to_string())
 }
 
-fn write_binary(path: &Path, v: impl Into<Value>) -> Result<()> {
+pub fn write_binary(path: &Path, v: impl Into<Value>) -> Result<()> {
     let mut v = v.into();
     sort_keys(&mut v);
     v.to_file_binary(path).with_context(|| path.display().to_string())
@@ -107,7 +111,7 @@ fn sort_keys(v: &mut Value) {
     }
 }
 
-fn read_dict(path: &Path) -> Option<Dictionary> {
+pub fn read_dict(path: &Path) -> Option<Dictionary> {
     Value::from_file(path).ok()?.into_dictionary()
 }
 
@@ -648,7 +652,7 @@ fn runtime_job(c: &Ctx, flags: &mut Flags, job: &str, angels: &Path, udid: &str,
 /// Makes or refreshes `dev` with these jobs; returns its UDID
 pub fn make(dev: &Path, jobs: &[String], env: &Env) -> Result<String> {
     let root = crate::aot::repo_root();
-    // resolved, as boot-a64.sh resolves A64_DEVICE: the UDID comes from this path
+    // resolved, as the boot resolves A64_DEVICE: the UDID comes from this path
     let dev = realpath(dev);
     let (runtime, state) = env.config()?;
     runtime_root_shape(&runtime);

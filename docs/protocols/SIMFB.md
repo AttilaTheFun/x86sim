@@ -31,7 +31,7 @@ anyway).
 One ring per display, written in the user's runtime directory: `sim.env`'s `SIMFB_RING` is
 `/Volumes/SystemRoot/run/user/<uid>/x86sim-a64[-<name>]-simfb.ring` for device `device-a64[-<name>]`
 (`cli/lib/x86config.py` `run_dir`: `$XDG_RUNTIME_DIR`, else `/run/user/<uid>`, else a private `/tmp/x86sim-<uid>`).
-boot-a64.sh links it from `/dev/shm/<same name>`, and `$SIMFB_RING_LINUX` (default
+The boot links it from `/dev/shm/<same name>`, and `$SIMFB_RING_LINUX` (default
 `/dev/shm/x86sim-a64-simfb.ring`, the default device's) names the ring for the command-line readers. The reader is
 `tools/launcher/core/src/ring.rs`: the hub and the launcher (which read a booted device's ring path from its
 `sim.env`), and `x86sim-ctl` `fb2png` (`x86sim screenshot`), `framecheck` (`x86sim wait`), `fpsmeter` (`x86sim fps`)

@@ -250,7 +250,7 @@ pub fn checks() -> Vec<Check> {
         v.push(check("Shared libraries", Level::Fail, format!("missing: {}", unresolved.join(", ")), "Install the package that provides them with your package manager."));
     }
     // systemd is optional: with a user manager each phone runs in a scope with a disk IO cap, low CPU weight and the
-    // optional memory cap (cli/libexec/limited.sh); without one (no systemd, or a session without a user manager)
+    // optional memory cap (core boot/container.rs scope); without one (no systemd, or a session without a user manager)
     // phones run uncapped
     v.push(if crate::sim::user_systemd() {
         check("Resource limits", Level::Ok, "systemd user manager: devices get a disk IO cap and low CPU priority", "")

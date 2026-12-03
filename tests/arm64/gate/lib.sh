@@ -120,7 +120,7 @@ d=[e for e in json.load(sys.stdin) if os.path.realpath(e.get("path") or "")==os.
 print("PSS %.0f MB, %d procs" % (d[0]["memory_mb"], d[0]["processes"]) if d else "?")' "$DEV"; }
 # icon_xy LABEL "X Y": a home-screen icon's centre from its label (OCR of the current frame; the icon is 134 px above the
 # label's centre), else the given default. RAM 2: the layout moves with what is on the home screen (the Shortcuts
-# widget that boot-a64.sh now strips put Settings in row 3; without it Settings is in row 2), so taps no longer assume
+# widget that the boot now strips put Settings in row 3; without it Settings is in row 2), so taps no longer assume
 # one layout. Cached per run in $O/.iconxy (call it on the home screen). Dock icons have no label: use the default.
 icon_xy() {
 	local c; c=$(awk -v n="$1" '$1==n{print $2, $3}' "$O/.iconxy" 2>/dev/null | head -1)

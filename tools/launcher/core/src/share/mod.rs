@@ -243,13 +243,6 @@ pub fn listen_urls(listen: &str, port: u16) -> Vec<(&'static str, String)> {
     v
 }
 
-/// The x86sim-serve binary: beside this one (launcher, MCP server, AppImage), else the repo's build
-pub fn serve_exe() -> PathBuf {
-    if let Some(p) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("x86sim-serve"))).filter(|p| p.is_file()) {
-        return p;
-    }
-    crate::aot::repo_root().join("tools/launcher/target/release/x86sim-serve")
-}
 
 pub fn args_of(opts: &Options) -> Vec<String> {
     let mut a = vec!["run".to_string(), "--listen".into(), opts.listen.clone()];
@@ -288,7 +281,7 @@ pub fn start(opts: &Options) -> Result<State> {
         }
         return status().context("the server went away");
     }
-    let exe = serve_exe();
+    let exe = crate::aot::bin("x86sim-serve");
     anyhow::ensure!(exe.is_file(), "{} is not built (cd tools/launcher && cargo build --release)", exe.display());
     let log = log_path();
     if let Some(d) = log.parent() {

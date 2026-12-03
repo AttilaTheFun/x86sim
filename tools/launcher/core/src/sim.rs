@@ -1,4 +1,4 @@
-//! Sim control for the arm64 device: start / stop (cli/libexec/arm64/boot-a64.sh) and
+//! Sim control for the arm64 device: start / stop (x86sim-ctl boot) and
 //! status (booted, home reached, CPU, PSS) read from /proc. Processes are found by exact checks (the darlingserver
 //! of the sim's prefix and its descendants), never by pattern kills.
 use crate::aot::{repo_root, scratch};
@@ -192,7 +192,7 @@ fn rt_dir(runtime_root: &Path) -> String {
     runtime_root.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-/// The JIT/AOT cache dir of a runtime, as boot-a64.sh picks it: 27.0 the default one, others $SCRATCH/jc-<build>
+/// The JIT/AOT cache dir of a runtime, as the boot picks it: 27.0 the default one, others $SCRATCH/jc-<build>
 /// (tvOS / watchOS runtimes too)
 pub fn jc_for(runtime_root: &Path) -> PathBuf {
     match parse_runtime_dir(&rt_dir(runtime_root)) {
@@ -306,7 +306,7 @@ pub fn create_device(model: &str, name: &str, runtime_root: &Path) -> Result<Pat
     crate::devices::create(model, Some(&rt), name, &mut std::io::sink())
 }
 
-/// The device the arm64 sim was last booted with (boot-a64.sh writes var/run-a64/device)
+/// The device the arm64 sim was last booted with (the boot writes var/run-a64/device)
 pub fn booted_device() -> Option<PathBuf> {
     let s = std::fs::read_to_string(repo_root().join("var/run-a64/device")).ok()?;
     let p = PathBuf::from(s.trim());

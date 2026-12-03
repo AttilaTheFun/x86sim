@@ -82,7 +82,7 @@ NSDictionary* simax_unity_type(NSDictionary* req);
 // most system UI have no labels. UIKit loads them at launch when accessibility automation is on (what XCUITest turns
 // on); a running process loads them when the AX preference changes. We turn automation on the first time a process is
 // asked for its tree, so a phone nobody inspects pays nothing. The two settings are the device's preferences (every app
-// launched afterwards gets the bundles too): boot-a64.sh turns them off again at the next boot.
+// launched afterwards gets the bundles too): the boot turns them off again at the next boot.
 //
 // Whether UIKit's accessibility bundle is in this process (an image .../AccessibilityBundles/UIKit.axbundle/UIKit)
 static bool uikit_ax_loaded(void) {

@@ -11,6 +11,7 @@ pub mod axact;
 /// Accessibility Inspector: properties, element at a point, accessibility actions; the audit
 pub mod axaudit;
 pub mod axinspect;
+pub mod boot;
 pub mod bootwatch;
 // ---- captures: a device's screen, last seconds, snapshot and logs in one folder (x86sim capture, sim_capture) ----
 pub mod capture;

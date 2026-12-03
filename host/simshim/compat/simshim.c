@@ -1104,11 +1104,11 @@ static void shim_quiet_os_log(void)
 {
 	// x86Sim: every process logs as in Apple's simulator: into its firehose buffer, which the runtime's logd drains into
 	// the device's data/var/db/diagnostics and diagnosticd streams live (logd, logd_helper and diagnosticd are
-	// boot-a64.sh MIN jobs on every platform). Readers: OSLogStore (tests/apps/sdkcov func:OSLog), `log stream` in the
+	// the boot's MIN jobs on every platform). Readers: OSLogStore (tests/apps/sdkcov func:OSLog), `log stream` in the
 	// phone, and testmanagerd's signpost listener: XCTApplicationLaunchMetric measures a launch from SpringBoard's
 	// com.apple.FrontBoard / com.apple.app_launch_measurement AppLaunch intervals (begun in SpringBoard, ended in the
 	// app), so with SpringBoard quiet it recorded nothing.
-	// X86SIM_OS_LOG=off (boot-a64.sh writes /private/var/tmp/x86sim-os-log-off; apps that RunningBoard starts don't
+	// X86SIM_OS_LOG=off (the boot writes /private/var/tmp/x86sim-os-log-off; apps that RunningBoard starts don't
 	// get our environment) brings back the old quiet mode: os_log off everywhere but in installed apps (and their
 	// extensions: data/Containers/Bundle/Application/...). libtrace reads OS_ACTIVITY_MODE at its first log call,
 	// after this constructor. (Before logd and diagnosticd were jobs, each message of a process with os_log on looked

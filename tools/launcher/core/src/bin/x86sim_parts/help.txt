@@ -271,7 +271,7 @@ Apple Account (`x86sim account help`; the hub's Settings › Apple Account)
                        Xcode.xip from developer.apple.com (resumable, Apple's signature checked), then the dev SDK
                        and the device types from it
 
-Limits (docs/LIMITS.md; every boot checks them: the hub, MCP, pool, x86sim test, boot-a64.sh)
+Limits (docs/LIMITS.md; every boot checks them: the hub, MCP, pool, x86sim test, x86sim-ctl boot)
   limits [--json]      host-wide limits and their use: devices running / X86SIM_MAX_DEVICES, free memory /
                        X86SIM_MIN_FREE_MEM, load / X86SIM_MAX_LOAD, all devices' memory / X86SIM_TOTAL_MEM_MAX
   limits set KEY=VALUE...

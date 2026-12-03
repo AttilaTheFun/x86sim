@@ -1,10 +1,10 @@
 #!/bin/bash
 # x86Sim: the resource limits on the real boot path, without booting a device (docs/LIMITS.md).
-#  1. boot-a64.sh refuses a boot when X86SIM_MAX_DEVICES is reached (here: the devices running on this host + a claim),
+#  1. x86sim-ctl boot refuses a boot when X86SIM_MAX_DEVICES is reached (here: the devices running on this host + a claim),
 #     exit 3 with the reason, before it touches the device or starts anything
 #  2. with X86SIM_LIMITS_WAIT it waits, then boots once the slot frees (the claim's owner ends)
-#  3. a device's own caps (launcher.json cpu_quota / mem_max) reach its systemd scope through boot-a64.sh's device-env
-#     and limited.sh: CPUQuotaPerSecUSec / MemoryMax on the scope, under x86sim.slice
+#  3. a device's own caps (launcher.json cpu_quota / mem_max) reach its systemd scope as the boot makes it (its caps
+#     before the configuration: `x86sim-ctl boot scope`): CPUQuotaPerSecUSec / MemoryMax on the scope, under x86sim.slice
 # Usage: tests/cli/limits-boot.sh   (needs a systemd user manager for 3; scratch under ~/scratch, removed after)
 set -u
 X=$(cd "$(dirname "$0")/../.." && pwd)
@@ -17,30 +17,27 @@ export X86SIM_LIMITS_DIR=$W/state X86SIM_LIMITS_CONFIG=$W/none.env X86SIM_MIN_FR
 dev() { mkdir -p "$W/var/device-a64-$1"; echo ios-27.2-24B8117-arm64 > "$W/var/device-a64-$1/runtime"; echo "$W/var/device-a64-$1"; }
 A=$(dev a); B=$(dev b)
 
-# 1. the slot after the running devices is taken by a's claim (held by a sleep): b is refused by boot-a64.sh itself
+# 1. the slot after the running devices is taken by a's claim (held by a sleep): b is refused by the boot itself
 n=$("$X/tools/launcher/target/release/x86sim-ctl" limits status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["usage"]["devices"])')
 export X86SIM_MAX_DEVICES=$((n + 1))
 sleep 60 & H=$!
 "$X/tools/launcher/target/release/x86sim-ctl" limits gate "$A" --owner $H || bad "claiming the last slot for a"
 t0=$(date +%s%N)
-out=$(A64_GATE_ONLY=1 A64_DEVICE=$B A64_RUNTIME=/nonexistent A64_STATE=$W/run-b A64_DPREFIX=$W/prefix-b SECS=1 timeout 30 "$X/cli/libexec/arm64/boot-a64.sh" 2>&1); rc=$?
+out=$(A64_GATE_ONLY=1 A64_DEVICE=$B A64_RUNTIME=/nonexistent A64_STATE=$W/run-b A64_DPREFIX=$W/prefix-b SECS=1 timeout 30 "$X/tools/launcher/target/release/x86sim-ctl" boot 2>&1); rc=$?
 dt=$(( ($(date +%s%N) - t0) / 1000000 ))
-if [ $rc = 3 ] && grep -q "X86SIM_MAX_DEVICES" <<<"$out"; then ok "boot-a64.sh refused b at $X86SIM_MAX_DEVICES devices (exit 3, ${dt} ms): $(tail -1 <<<"$out")"; else bad "boot-a64.sh: exit $rc: $out"; fi
+if [ $rc = 3 ] && grep -q "X86SIM_MAX_DEVICES" <<<"$out"; then ok "the boot refused b at $X86SIM_MAX_DEVICES devices (exit 3, ${dt} ms): $(tail -1 <<<"$out")"; else bad "boot: exit $rc: $out"; fi
 [ ! -e "$W/run-b" ] && [ ! -e "$W/prefix-b" ] || bad "a refused boot made its state dir or prefix"
 
 # 2. waiting: the claim's owner ends 2 s in; b's boot gets past the gate (A64_GATE_ONLY: and stops there)
 (sleep 2; kill $H) &
 out=$(A64_GATE_ONLY=1 A64_DEVICE=$B A64_RUNTIME=/nonexistent A64_STATE=$W/run-b A64_DPREFIX=$W/prefix-b X86SIM_LIMITS_WAIT=20 \
-	SECS=1 timeout 40 "$X/cli/libexec/arm64/boot-a64.sh" 2>&1); rc=$?; H=
+	SECS=1 timeout 40 "$X/tools/launcher/target/release/x86sim-ctl" boot 2>&1); rc=$?; H=
 if [ $rc = 0 ] && grep -q "waiting to boot" <<<"$out"; then ok "X86SIM_LIMITS_WAIT: waited, then let through"; else bad "wait: exit $rc: $out"; fi
 
-# 3. a device's caps on its scope: what boot-a64.sh does (device-env before config, then limited.sh)
+# 3. a device's caps on its scope
 if systemctl --user show-environment >/dev/null 2>&1; then
 	echo '{"cpu_quota": "300%", "mem_max": "3G"}' > "$A/launcher.json"
-	( unset X86SIM_MEM_MAX X86SIM_CPU_QUOTA
-	  eval "$("$X/tools/launcher/target/release/x86sim-ctl" limits device-env "$A")"
-	  export X86SIM_ROOT=$X; . "$X/cli/lib/config.sh"
-	  exec "$X/cli/libexec/limited.sh" sleep 5 ) &
+	( unset X86SIM_MEM_MAX X86SIM_CPU_QUOTA; exec "$X/tools/launcher/target/release/x86sim-ctl" boot scope --device "$A" sleep 5 ) &
 	P=$!; sleep 1.5
 	got=$(systemctl --user show "x86sim-$P.scope" -p CPUQuotaPerSecUSec -p MemoryMax -p Slice)
 	wait $P

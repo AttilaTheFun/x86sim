@@ -1,5 +1,5 @@
 //! x86sim-ctl fmrelay SOCKET USER@MAC: the FoundationModels relay to a Mac (core services/fmrelay.rs;
-//! boot-a64.sh starts it with X86SIM_FM_RELAY). Relays until SIGTERM.
+//! the boot starts it with X86SIM_FM_RELAY). Relays until SIGTERM.
 use anyhow::Result;
 use std::path::PathBuf;
 

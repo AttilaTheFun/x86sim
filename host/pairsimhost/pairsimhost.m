@@ -16,7 +16,7 @@
 // each a complex message with one out-of-line payload (ids_simd's obj_to_wire plist).
 //
 // Here each device is its own Darling container: no Mach right can reach the other one. This simulator job
-// (cli/libexec/arm64/boot-a64.sh: com.x86sim.pairsimhost, RunAtLoad, only on a paired iPhone / watch) holds
+// (x86sim-ctl boot: com.x86sim.pairsimhost, RunAtLoad, only on a paired iPhone / watch) holds
 // com.apple.IDSSimRPC.remote.<peer UDID> itself (MachServices) and carries each message on it to the peer device's
 // pairsimhost over a Unix socket (Linux $XDG_RUNTIME_DIR/x86sim-pair/<UDID>.sock, the container's
 // /var/run/x86sim-pair.sock and /var/run/x86sim-pair-peer.sock), which sends it to its own ids_simd's

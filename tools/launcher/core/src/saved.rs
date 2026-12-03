@@ -102,12 +102,12 @@ pub fn save(phone: &str, name: &str, replace: bool) -> Result<String> {
     }
     // a device just stopped can have processes still going away (x86sim stop answers first)
     let end = Instant::now() + Duration::from_secs(60);
-    while !devlife::boot_processes(&src, &repo_root()).is_empty() && Instant::now() < end {
+    while !devlife::boot_processes(&src).is_empty() && Instant::now() < end {
         std::thread::sleep(Duration::from_secs(1));
     }
     let t0 = Instant::now();
     {
-        let _l = Lifecycle::take(&src, &repo_root(), "save")?;
+        let _l = Lifecycle::take(&src, "save")?;
         copy(&src, &dst.join("device"))?;
     }
     let from = Some(read(&src.join("name"))).filter(|n| !n.is_empty()).unwrap_or_else(|| src.file_name().unwrap_or_default().to_string_lossy().into_owned());

@@ -1,4 +1,4 @@
-//! x86sim-ctl mdnsresponder SOCKET: a phone's host mDNSResponder (core services/mdns.rs; boot-a64.sh, X86SIM_MDNS=0
+//! x86sim-ctl mdnsresponder SOCKET: a phone's host mDNSResponder (core services/mdns.rs; the boot, X86SIM_MDNS=0
 //! off). X86SIM_MDNS_LOG=1 logs every request.
 use anyhow::{Context, Result};
 use std::path::PathBuf;

@@ -121,7 +121,7 @@ class Gate(Base):
         self.assertIn("X86SIM_MAX_DEVICES", r.stderr)
 
     def test_same_device_again_passes(self):
-        # the launcher's gate claims, then its boot-a64.sh gates the same device and takes the claim over
+        # the launcher's gate claims, then its boot gates the same device and takes the claim over
         a = self.dev("a")
         launcher, boot = self.holder(), self.holder()
         self.assertEqual(self.run_limits("gate", a, "--owner", str(launcher.pid), "--ttl", "120").returncode, 0)

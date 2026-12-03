@@ -177,7 +177,7 @@ fn dirs(inst: &Instance) -> (PathBuf, PathBuf) {
 }
 
 /// launchd's lines of the phone this boot, lossy text: launchd's own log in the prefix (complete), else the state dir's
-/// copy (boot-a64.sh tails it only for the boot's first SECS seconds: a launcher boot stops copying early, and exits
+/// copy (the boot tails it only for the boot's first SECS seconds: a launcher boot stops copying early, and exits
 /// after that were missing)
 pub(crate) fn launchd_log(inst: &Instance) -> String {
     let (state, prefix) = dirs(inst);

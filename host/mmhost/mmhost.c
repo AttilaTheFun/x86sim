@@ -7,7 +7,7 @@
 // Codable messages (_CodableBody & co.), and passes each request on (model info, safety checks, the generation; streaming
 // is the client asking for the next result again and again). Without a host service the model stays modelNotReady.
 //
-// This simulator job (cli/libexec/arm64/boot-a64.sh: com.x86sim.mmhost, MachServices com.apple.modelmanager.simulator,
+// This simulator job (x86sim-ctl boot: com.x86sim.mmhost, MachServices com.apple.modelmanager.simulator,
 // started at the first lookup, only while X86SIM_FM_RELAY names a Mac; simshim keeps the connection a simulator one)
 // carries every connection, message for message, to x86sim-ctl fmrelay over the Unix socket
 // $X86SIM_FMRELAY_SOCK; that one runs fmrelay-mac.c on the Mac, which opens the same service there and sends the messages
