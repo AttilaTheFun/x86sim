@@ -1,7 +1,8 @@
 //! x86sim-mcp: simctl-parity tools (deleting an OS version, ui / status bar / pasteboard / keychain / language / time
 //! zone / fidelity, erase / clone, app logs, video recording). Kept apart from mcp.rs's own tools so the two merge
 //! easily; mcp.rs adds `tools()` to its list and asks `call()` first.
-//! Phone commands run cli/x86sim (cli/libexec/devctl.py, simctl.py) with the phone's dir, as apps.rs does.
+//! The device settings, erase / clone and app logs are core devctl.rs; simctl's commands (screenshot, recordVideo,
+//! appinfo, install_app_data) core simctl.rs: both called here directly. simdevice.py's commands run cli/x86sim.
 use serde_json::{json, Value};
 use std::process::Command;
 use x86sim_core::{aot::repo_root, instance, pairs, rtdelete};
@@ -128,6 +129,11 @@ pub fn wait_bounded(mut c: std::process::Child, limit: std::time::Duration) -> a
     Ok(std::process::Output { status, stdout: join(t1), stderr: join(t2) })
 }
 
+/// devctl CMD ARGS on the device (core devctl.rs): its output, or its error
+fn devctl(dev: &std::path::Path, cmd: &str, args: &[String]) -> anyhow::Result<String> {
+    x86sim_core::devctl::run_captured(dev, cmd, args, &|| false)
+}
+
 fn x86sim_nodev(cmd: &str, args: &[String]) -> anyhow::Result<String> {
     let out = Command::new(repo_root().join("cli/x86sim")).arg(cmd).args(args).current_dir(repo_root()).stdin(std::process::Stdio::null()).output()?;
     let text = String::from_utf8_lossy(&out.stdout).trim_end().to_string();
@@ -252,7 +258,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     let mut v = vec![];
                     v.extend(opt("setting"));
                     v.extend(opt("value"));
-                    x86sim(&d, "ui", &v).map(|t| json!({"phone": inst.name, "ui": t}))
+                    devctl(&d, "ui", &v).map(|t| json!({"phone": inst.name, "ui": t}))
                 }
                 "sim_status_bar" => {
                     let mut v = vec![opt("action").unwrap_or_default()];
@@ -262,55 +268,37 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                             v.push(format!("--{k}={x}"));
                         }
                     }
-                    x86sim(&d, "status_bar", &v).map(|t| json!({"phone": inst.name, "overrides": t}))
+                    devctl(&d, "status_bar", &v).map(|t| json!({"phone": inst.name, "overrides": t}))
                 }
                 "sim_pasteboard" => match a["action"].as_str().unwrap_or("") {
-                    "get" => x86sim(&d, "pbpaste", &[]).map(|t| json!({"phone": inst.name, "text": t})),
-                    "to_host" => x86sim(&d, "pbpaste", &["--host".into()]).map(|t| json!({"phone": inst.name, "text": t, "host": true})),
-                    "from_host" => x86sim(&d, "pbcopy", &["--host".into()]).map(|_| json!({"phone": inst.name, "from_host": true})),
-                    "set" => x86sim(&d, "pbcopy", &["--".into(), opt("text").unwrap_or_default()]).map(|_| json!({"phone": inst.name, "set": true})),
+                    "get" => devctl(&d, "pbpaste", &[]).map(|t| json!({"phone": inst.name, "text": t})),
+                    "to_host" => devctl(&d, "pbpaste", &["--host".into()]).map(|t| json!({"phone": inst.name, "text": t, "host": true})),
+                    "from_host" => devctl(&d, "pbcopy", &["--host".into()]).map(|_| json!({"phone": inst.name, "from_host": true})),
+                    "set" => devctl(&d, "pbcopy", &["--".into(), opt("text").unwrap_or_default()]).map(|_| json!({"phone": inst.name, "set": true})),
                     o => Err(anyhow::anyhow!("action {o:?}: get, set, from_host or to_host")),
                 },
-                "sim_erase" => x86sim(&d, "erase", &[]).map(|t| json!({"phone": inst.name, "erased": t})),
-                "sim_clone" => positional("name", opt("name").unwrap_or_default()).and_then(|n| x86sim(&d, "clone", &["--".into(), n])).map(|t| json!({"phone": inst.name, "clone": t, "name": opt("name")})),
+                "sim_erase" => devctl(&d, "erase", &[]).map(|t| json!({"phone": inst.name, "erased": t})),
+                "sim_clone" => positional("name", opt("name").unwrap_or_default()).and_then(|n| devctl(&d, "clone", &["--".into(), n])).map(|t| json!({"phone": inst.name, "clone": t, "name": opt("name")})),
                 "app_logs" => {
                     let bid = opt("bundle_id").unwrap_or_default();
                     if !valid_bundle_id(&bid) {
                         return Some(Err(anyhow::anyhow!("bundle_id {bid:?} is not a bundle id (com.example.App)")));
                     }
-                    // --app: always the app's log (never a job log of the same name, which `logs` would follow forever)
-                    let mut v = vec!["--app".into(), bid, "--lines".into(), a["lines"].as_u64().unwrap_or(60).min(5000).to_string()];
+                    let mut v = vec![bid, "--lines".into(), a["lines"].as_u64().unwrap_or(60).min(5000).to_string()];
                     if a["relaunch"].as_bool().unwrap_or(false) {
-                        // devctl follows after a relaunch: let it run for `secs`, then stop it (SIGINT ends the follow)
+                        // a relaunch follows the app's os_log: for `secs`, then the follow stops
                         v.push("--relaunch".into());
                         let secs = a["secs"].as_f64().unwrap_or(8.0).clamp(1.0, 120.0);
-                        let child = Command::new(repo_root().join("cli/x86sim"))
-                            .arg("logs")
-                            .arg(&d)
-                            .args(&v)
-                            .current_dir(repo_root())
-                            .stdin(std::process::Stdio::null())
-                            .stdout(std::process::Stdio::piped())
-                            .stderr(std::process::Stdio::piped())
-                            .spawn();
-                        return Some(child.map_err(anyhow::Error::from).and_then(|c| {
-                            let pid = c.id() as i32;
-                            let killer = std::thread::spawn(move || {
-                                std::thread::sleep(std::time::Duration::from_secs_f64(secs));
-                                unsafe {
-                                    libc::kill(pid, libc::SIGINT);
-                                }
-                            });
-                            // SIGINT ends the follow; if it doesn't, the bound kills it
-                            let o = wait_bounded(c, std::time::Duration::from_secs_f64(secs + 60.0));
-                            let _ = killer.join();
-                            let o = o?;
-                            Ok(json!({"phone": inst.name, "log": String::from_utf8_lossy(&o.stdout), "stderr": String::from_utf8_lossy(&o.stderr)}))
-                        }));
+                        let end = std::time::Instant::now() + std::time::Duration::from_secs_f64(secs);
+                        let (mut o, mut e) = (Vec::new(), Vec::new());
+                        let stop = || std::time::Instant::now() >= end;
+                        let mut io = x86sim_core::devctl::Io { out: &mut o, err: &mut e, stdin: &mut std::io::empty(), stop: &stop };
+                        x86sim_core::devctl::run(&d, "applog", &v, &mut io);
+                        return Some(Ok(json!({"phone": inst.name, "log": String::from_utf8_lossy(&o), "stderr": String::from_utf8_lossy(&e)})));
                     }
-                    x86sim(&d, "logs", &v).map(|t| json!({"phone": inst.name, "log": t}))
+                    devctl(&d, "applog", &v).map(|t| json!({"phone": inst.name, "log": t}))
                 }
-                "sim_keychain_reset" => x86sim(&d, "keychain", &["reset".into()]).map(|_| json!({"phone": inst.name, "keychain": "reset"})),
+                "sim_keychain_reset" => devctl(&d, "keychain", &["reset".into()]).map(|_| json!({"phone": inst.name, "keychain": "reset"})),
                 "sim_locale" => {
                     let mut v = vec![];
                     if let Some(l) = a["languages"].as_array() {
@@ -321,10 +309,10 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                         v.push("--locale".into());
                         v.push(l);
                     }
-                    x86sim(&d, "locale", &v).map(|t| json!({"phone": inst.name, "locale": t}))
+                    devctl(&d, "locale", &v).map(|t| json!({"phone": inst.name, "locale": t}))
                 }
-                "sim_timezone" => opt("zone").map(|z| positional("zone", z)).transpose().and_then(|z| x86sim(&d, "timezone", &z.into_iter().collect::<Vec<_>>())).map(|t| json!({"phone": inst.name, "timezone": t})),
-                "sim_fidelity" => opt("preset").map(|z| positional("preset", z)).transpose().and_then(|z| x86sim(&d, "fidelity", &z.into_iter().collect::<Vec<_>>())).map(|t| json!({"phone": inst.name, "fidelity": t})),
+                "sim_timezone" => opt("zone").map(|z| positional("zone", z)).transpose().and_then(|z| devctl(&d, "timezone", &z.into_iter().collect::<Vec<_>>())).map(|t| json!({"phone": inst.name, "timezone": t})),
+                "sim_fidelity" => opt("preset").map(|z| positional("preset", z)).transpose().and_then(|z| devctl(&d, "fidelity", &z.into_iter().collect::<Vec<_>>())).map(|t| json!({"phone": inst.name, "fidelity": t})),
                 // start / stop / status: a recording in the background (x86sim_core::record)
                 "sim_record_video" if a["action"].is_string() => match a["action"].as_str().unwrap_or("") {
                     "start" => x86sim_core::record::start(&inst, std::path::Path::new(&opt("path").unwrap_or_default()), a["max_secs"].as_f64().unwrap_or(300.0), &opt("codec").unwrap_or_else(|| "h264".into())),
@@ -335,11 +323,11 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                 "sim_record_video" => {
                     let path = opt("path").unwrap_or_default();
                     let secs = a["secs"].as_f64().unwrap_or(5.0).clamp(0.5, 300.0);
-                    let v = vec!["recordVideo".into(), "--codec".into(), opt("codec").unwrap_or_else(|| "h264".into()), "--secs".into(), secs.to_string(), path.clone()];
                     if let Err(e) = positional("path", path.clone()) {
                         return Some(Err(e));
                     }
-                    x86sim(&d, "io", &v).and_then(|_| {
+                    let o = x86sim_core::simctl::Record { codec: opt("codec").unwrap_or_else(|| "h264".into()), secs: Some(secs), fps: 60 };
+                    x86sim_core::simctl::record(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path), &o, &x86sim_core::cancel::requested, &mut |_| {}).map_err(anyhow::Error::from).and_then(|_| {
                         let len = std::fs::metadata(&path)?.len();
                         Ok(json!({"phone": inst.name, "path": path, "bytes": len, "secs": secs}))
                     })
@@ -349,13 +337,14 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     if !valid_bundle_id(&bid) {
                         return Some(Err(anyhow::anyhow!("bundle_id {bid:?} is not a bundle id (com.example.App)")));
                     }
-                    x86sim(&d, "appinfo", &[bid]).map(|t| json!({"phone": inst.name, "appinfo": t}))
+                    x86sim_core::simctl::appinfo(&x86sim_core::simctl::Dev::of(&inst), &bid).map_err(anyhow::Error::from).map(|t| json!({"phone": inst.name, "appinfo": t}))
                 }
                 "sim_getenv" => positional("name", opt("name").unwrap_or_default()).and_then(|n| {
                     // simctl's answer for a name it lacks is on stderr with exit 0: empty output here
                     x86sim(&d, "getenv", std::slice::from_ref(&n)).map(|t| json!({"phone": inst.name, "name": n, "found": !t.is_empty(), "value": t}))
                 }),
-                "sim_install_app_data" => positional("path", opt("path").unwrap_or_default()).and_then(|p| x86sim(&d, "install_app_data", std::slice::from_ref(&p)).map(|_| json!({"phone": inst.name, "installed": p}))),
+                "sim_install_app_data" => positional("path", opt("path").unwrap_or_default())
+                    .and_then(|p| x86sim_core::simctl::install_app_data(&x86sim_core::simctl::Dev::of(&inst), &p).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "installed": p}))),
                 "sim_logverbose" => {
                     let on = a["enabled"].as_bool().unwrap_or(false);
                     x86sim(&d, "logverbose", &[if on { "enable" } else { "disable" }.into()]).map(|t| json!({"phone": inst.name, "enabled": on, "note": t, "applies": "at the next boot"}))
@@ -366,7 +355,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     if let Err(e) = positional("path", path.clone()) {
                         return Some(Err(e));
                     }
-                    x86sim(&d, "io", &["screenshot".into(), path.clone()]).map(|_| json!({"phone": inst.name, "path": path}))
+                    x86sim_core::simctl::screenshot(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path)).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "path": path}))
                 }
                 _ => return None,
             };

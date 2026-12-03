@@ -1,12 +1,10 @@
 """The wheel / touchpad gesture every viewer shares (host/indigohid/wheel.h, built here on Linux with
-tests/cli/simwheel_harness.c on a virtual clock), and simview's forwarder (cli/libexec/simwheel.py). Offline: nothing
+tests/cli/simwheel_harness.c on a virtual clock). Offline: nothing
 runs on a phone. Needs cc.
     python3 tests/cli/test_simwheel.py"""
 import os, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "../../cli/libexec"))
-import simwheel  # noqa: E402
 
 BIN = None
 
@@ -118,19 +116,6 @@ class Others(unittest.TestCase):
 
     def test_none(self):
         self.assertEqual(run("wheel notch 0 1 0.5 0.5", "run", kind="none"), [])
-
-
-class Forwarder(unittest.TestCase):
-    def test_simview_lines(self):
-        lines = []
-        w = simwheel.Wheel(lines.append)
-        w.scroll(0, 1, True, 200, 400, 400, 800)
-        w.scroll(-3.5, 0, False, 500, -5, 400, 800)
-        w.scroll(0, 0, False, 0, 0, 400, 800)
-        w.end()
-        w.lift()
-        self.assertEqual(lines, ["wheel notch 0.000 1.000 0.50000 0.50000",
-                                 "wheel px -3.50 0.00 1.00000 0.00000 400.0 800.0", "wheel end", "wheel lift"])
 
 
 if __name__ == "__main__":

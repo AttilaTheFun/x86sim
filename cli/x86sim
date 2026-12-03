@@ -43,7 +43,7 @@ Devices
                        on it are shown first; a running device blocks it (--stop stops those devices first)
   logs [label]         list the device's job logs, or tail one (<device>/data/var/log/<label>.log)
   logs BUNDLEID [--follow] [--relaunch] [--lines N]
-                       an app's os_log and the crash report of its last run, symbolicated (devctl.py applog);
+                       an app's os_log and the crash report of its last run, symbolicated (x86sim-ctl devctl applog);
                        --relaunch restarts it with its os_log recorded and follows it
   erase | clone NEWNAME
                        the device back to new (simctl erase) / a copy as a new device (simctl clone); the device must be off
@@ -70,14 +70,14 @@ Devices
       [--timezone Z] [--status-bar K=V,...] [--location LAT,LON] [--grant SERVICE=BUNDLEID]... [--keychain-reset]
       [--restart] [--dry-run] [--json] | env [PHONE] show
                        a test run's known setup in one command: the ui, locale, timezone, status_bar, location,
-                       privacy and keychain commands above, in an order that works (simenv.py; MCP sim_env). The clock
-                       cannot be set (nor in Apple's simctl): status_bar --time changes only the time shown
+                       privacy and keychain commands above, in an order that works (x86sim-ctl simenv; MCP sim_env).
+                       The clock cannot be set (nor in Apple's simctl): status_bar --time changes only the time shown
   saved save PHONE NAME [--replace] | saved list [--sizes] [--json] | saved delete NAME
   saved restore NAME NEWPHONE [--replace] | saved test NAME [test args...]
                        saved device states (var/saved, reflink copies): keep an off device's apps, data and settings
                        under a name, make devices from it again (--replace: back to the saved state), run x86sim test
                        on a fresh device made from it (x86sim test --from-saved NAME ...); pool up --from NAME
-                       (saved.py; MCP sim_saved)
+                       (x86sim-ctl saved; MCP sim_saved)
   fidelity [fast|high] fast: a 3x iPhone drawn at 2x (fewer pixels) + Reduce Transparency and Reduce Motion; high:
                        native scale, every effect (the scale applies at the next boot)
 
@@ -135,9 +135,9 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
                        keyboard shows on every focus as on a device; kept across boots). type works either way
 
 Display and input
-  view [--bg]          GTK viewer window with mouse/keyboard input (simview.py; DISPLAY defaults to :0)
+  view [DEVICE]        the same as open: the device in the hub
   screenshot [out.png] [divisor]
-                       newest frame as PNG (fb2png.py; default ./x86sim-<time>.png, full size)
+                       newest frame as PNG (x86sim-ctl fb2png; default ./x86sim-<time>.png, full size)
   screenshot [out.png] --marks [actionable] | --target TARGET [--scale N]
                        in points: every element outlined with its @ref (actionable: controls and [ocr] text only), or
                        one element cropped with a margin
@@ -160,9 +160,9 @@ Display and input
                        at: a place on the screen, 0..1 as shown), a Vision Pro's pointer
   trackpad on|off      an iPad's trackpad device (Apple's Simulate Trackpad; Settings shows Trackpad). Its gestures
                        are not simulated (see docs/protocols/SIMHID.md): pinch / pan2 / swipe from an edge instead
-                       input through the SimulatorHID stand-in (simtouch.py; device pixels). Apple TV: the arrow keys,
+                       input through the SimulatorHID stand-in (x86sim-ctl simtouch; device pixels). Apple TV: the arrow keys,
                        return (select) and escape (back) are the remote
-  fps [secs]           delivered frames per second (fpsmeter.py)
+  fps [secs]           delivered frames per second (x86sim-ctl fpsmeter)
   open [PAGE|DEVICE]   the hub (the GUI: devices, versions, pre-translate, settings, setup, develop) in an app window;
                        starts it when it is not running. PAGE: versions, aot, settings, setup, develop
   serve [--bg] [--listen ADDR] [--tailscale|--funnel] [--cloudflared] [--ttl 2h] [--open]
@@ -185,7 +185,7 @@ Apps (as xcrun simctl install/uninstall/launch)
   launch [--console|--console-pty] [-w|--wait-for-debugger] [--terminate-running-process] [--oslog] [--env K=V] BUNDLEID [args...]
                        open an app through FrontBoard with arguments and environment (SIMCTL_CHILD_NAME=value in
                        our environment -> NAME=value); --console streams its stdout/stderr here (files), --console-pty
-                       through a pty (the app sees a terminal) (simctl.py)
+                       through a pty (the app sees a terminal) (x86sim-ctl simctl)
   terminate BUNDLEID   stop a running app (FBSSystemService, as simctl terminate)
   get_app_container BUNDLEID [app|data|groups|GROUPID]
                        Linux path of the app's bundle / data container / app-group containers
@@ -325,20 +325,9 @@ U
 
 alive_pidfile() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
-cmd_view() {
-	export DISPLAY=${DISPLAY:-:0}
-	if [ "${1:-}" = --bg ]; then
-		if alive_pidfile "$ST/view.pid"; then echo "x86sim: viewer already running"; return 0; fi
-		setsid python3 "$L/simview.py" > "$ST/view.log" 2>&1 < /dev/null &
-		echo $! > "$ST/view.pid"; echo "x86sim: viewer started (pid $!, DISPLAY=$DISPLAY)"
-	else
-		exec python3 "$L/simview.py" "$@"
-	fi
-}
-
 cmd_screenshot() {
 	local out=${1:-./x86sim-$(date +%Y%m%d-%H%M%S).png}
-	python3 "$L/fb2png.py" ring "$out" "${2:-1}" > /dev/null && echo "$out"
+	"$X/tools/launcher/target/release/x86sim-ctl" fb2png ring "$out" "${2:-1}" > /dev/null && echo "$out"
 }
 
 cmd_logs() {
@@ -347,9 +336,9 @@ cmd_logs() {
 	local d=$X86SIM_DEVICE/data/var/log
 	if [ $# = 0 ]; then ls -t "$d"; return; fi
 	# --app BUNDLEID: always the app's log (the MCP server's app_logs: never a job log that `tail -F` follows forever)
-	if [ "$1" = --app ]; then shift; exec python3 "$L/devctl.py" applog "$@"; fi
-	# an app (bundle id): its os_log and its last crash (devctl.py applog); else a job's log (a name in var/log, no path)
-	if [ ! -e "$d/$1.log" ] && case $1 in *.*) true ;; *) false ;; esac; then exec python3 "$L/devctl.py" applog "$@"; fi
+	if [ "$1" = --app ]; then shift; ctl devctl applog "$@"; fi
+	# an app (bundle id): its os_log and its last crash (x86sim-ctl devctl applog); else a job's log (a name in var/log, no path)
+	if [ ! -e "$d/$1.log" ] && case $1 in *.*) true ;; *) false ;; esac; then ctl devctl applog "$@"; fi
 	case $1 in */*|..*|-*) echo "x86sim logs: $1 is not a job or app name" >&2; exit 2 ;; esac
 	exec tail -n "${LINES:-50}" -F "$d/$1.log"
 }
@@ -366,6 +355,12 @@ while [ $# -ge 2 ] && { [ "$1" = --phone ] || [ "$1" = -p ]; }; do
 done
 [ $# -ge 1 ] || { usage; exit 2; }
 c=$1; shift
+# the device-driving tools ported from cli/libexec (tools/launcher x86sim-ctl: devctl, simtouch, ...)
+ctl() {
+	local b=$X/tools/launcher/target/release/x86sim-ctl
+	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
+	exec "$b" "$@"
+}
 # the agent commands (tools/launcher x86sim-ax, the MCP server's core)
 ax() {
 	local b=$X/tools/launcher/target/release/x86sim-ax
@@ -375,7 +370,7 @@ ax() {
 num() { case $1 in ''|*[!0-9.-]*) return 1 ;; esac; }
 case $c in
 	help|-h|--help) usage ;;
-	wait) exec python3 "$L/framecheck.py" wait "${1:-home}" "${2:-300}" ;;
+	wait) ctl framecheck wait "${1:-home}" "${2:-300}" ;;
 	device)
 		# delete: core/src/devdelete.rs (shared with the MCP tool sim_delete)
 		if [ "${1:-}" = delete ]; then shift; ax device-delete "$@"; fi
@@ -387,7 +382,6 @@ case $c in
 		fi
 		exec python3 "$L/arm64/runtime-fetch.py" "$@" ;;
 	logs) cmd_logs "$@" ;;
-	view) cmd_view "$@" ;;
 	# marks / one element: the agent screenshot (x86sim-ax, points)
 	screenshot|shot) case " $* " in *" --marks"*|*" --target "*) ax screenshot "$@" ;; *) cmd_screenshot "$@" ;; esac ;;
 	snapshot|snap|find|long-press|scroll|scroll-to|wait-for|press|open|fill|drag|set-value|expect|app-state|ps) ax "$c" "$@" ;;
@@ -397,13 +391,13 @@ case $c in
 			p=$1; shift; ax --phone "$p" audit "$@"
 		fi
 		ax "${c#ax-}" "$@" ;;
-	# tap X Y / swipe X1 Y1 X2 Y2 in device pixels (simtouch.py); tap @e3 / tap "General" / swipe up: an element or
+	# tap X Y / swipe X1 Y1 X2 Y2 in device pixels (x86sim-ctl simtouch); tap @e3 / tap "General" / swipe up: an element or
 	# direction (x86sim-ax, points)
-	tap) if [ $# -ge 2 ] && num "$1" && num "$2"; then exec python3 "$L/simtouch.py" tap "$@"; else ax tap "$@"; fi ;;
-	swipe) if [ $# -ge 4 ] && num "$1"; then exec python3 "$L/simtouch.py" swipe "$@"; else ax swipe "$@"; fi ;;
-	key) if [ $# = 1 ] && num "$1"; then exec python3 "$L/simtouch.py" key "$@"; else ax key "$@"; fi ;;
+	tap) if [ $# -ge 2 ] && num "$1" && num "$2"; then ctl simtouch tap "$@"; else ax tap "$@"; fi ;;
+	swipe) if [ $# -ge 4 ] && num "$1"; then ctl simtouch swipe "$@"; else ax swipe "$@"; fi ;;
+	key) if [ $# = 1 ] && num "$1"; then ctl simtouch key "$@"; else ax key "$@"; fi ;;
 	pinch|pan2|home|lock|crown|openurl|app|dismiss|raw|button|shake|rotate|orientation|biometric|gamepad|memwarn|pointer|gesture|appswitcher|standby|trackpad)
-		exec python3 "$L/simtouch.py" "$c" "$@" ;;
+		ctl simtouch "$c" "$@" ;;
 	keyboard)
 		# a leading <device> as for the simctl-style commands (the hub's Simulate section passes the phone's folder)
 		. "$X/cli/lib/pickdevice.sh"
@@ -447,9 +441,9 @@ case $c in
 		ax net "$@" ;;
 	# type: into the focused field as the software keyboard (any text; --clear --submit; --keys: key presses)
 	type) ax type "$@" ;;
-	text) exec python3 "$L/simtouch.py" text "$*" ;;
-	fps) exec python3 "$L/fpsmeter.py" "${1:-10}" ;;
-	open|app|gui|launcher)
+	text) ctl simtouch text "$*" ;;
+	fps) ctl fpsmeter "${1:-10}" ;;
+	open|app|gui|launcher|view)
 		# the hub in an app window (core share/app.rs)
 		b=${X86SIM_SERVE:-$X/tools/launcher/target/release/x86sim-serve}
 		[ -x "$b" ] || { echo "x86sim: $b is not built (cd tools/launcher && cargo build --release)" >&2; exit 1; }
@@ -478,12 +472,12 @@ case $c in
 		[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
 		exec "$b" check "$@" ;;
 	test|xctest)
-		# --from-saved NAME: on a fresh device made from a saved state, deleted afterwards (saved.py test)
+		# --from-saved NAME: on a fresh device made from a saved state, deleted afterwards (x86sim-ctl saved test)
 		for ((_i = 1; _i < $#; _i++)); do
 			if [ "${!_i}" = --from-saved ]; then
 				_j=$((_i + 1)); _n=${!_j}
 				set -- "${@:1:_i-1}" "${@:_j+1}"
-				exec python3 "$L/saved.py" test "$_n" "$@"
+				ctl saved test "$_n" "$@"
 			fi
 		done
 		# XCTest / XCUITest bundles (xctest.py); a leading <device> as for launch
@@ -504,12 +498,12 @@ case $c in
 		# simctl-style leading <device> (x86sim launch apps com.foo): a phone's name/folder/dir
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || [ "$c" = listapps ]; } && pick_device "$1"; then shift; use_device; fi
-		exec python3 "$L/simctl.py" "$c" "$@" ;;
+		ctl simctl "$c" "$@" ;;
 	limits)
 		case ${1:-} in
-		set|device|check|gate|release) exec python3 -I "$L/limits.py" "$@" ;;
-		status|'') [ $# -gt 0 ] && shift; exec python3 -I "$L/limits.py" status "$@" ;;
-		*) exec python3 -I "$L/limits.py" status "$@" ;;
+		set|device|check|gate|release) ctl limits "$@" ;;
+		status|'') [ $# -gt 0 ] && shift; ctl limits status "$@" ;;
+		*) ctl limits status "$@" ;;
 		esac ;;
 	start|stop)
 		# boot / stop a device by name (x86sim-aot sim; the host limits apply to start: core limits.rs)
@@ -523,7 +517,7 @@ case $c in
 		[ -x "$b" ] || { echo "x86sim pool: build tools/launcher first (cargo build --release)" >&2; exit 1; }
 		exec "$b" "$@" ;;
 	ui|status_bar|statusbar|pbcopy|pbpaste|pbsync|keychain|locale|timezone|fidelity|erase|clone)
-		# simctl's device settings / erase / clone (devctl.py); a leading <device> as for the commands above
+		# simctl's device settings / erase / clone (x86sim-ctl devctl); a leading <device> as for the commands above
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || case $c in erase|keychain|ui|fidelity|timezone|locale|pbpaste|pbsync) true ;; *) false ;; esac; } && pick_device "$1"; then shift; use_device; fi
 		[ "$c" = statusbar ] && c=status_bar
@@ -533,25 +527,26 @@ case $c in
 			case "$X86SIM_DEVICE" in */var/device-a64*) ;; *) echo "x86sim $c: name the device (x86sim $c NAME); ${1:-none given} is no device" >&2; exit 2 ;; esac
 			[ "${_picked:-}" = 1 ] || { echo "x86sim $c: no device ${1:-} (x86sim device list)" >&2; exit 2; } ;;
 		esac
-		exec python3 "$L/devctl.py" "$c" "$@" ;;
+		export X86SIM_DEVICE
+		ctl devctl "$c" "$@" ;;
 	env)
-		# a device's test environment in one command (simenv.py): a leading <device> as for ui
+		# a device's test environment in one command (x86sim-ctl simenv): a leading <device> as for ui
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && case $1 in -*|show|help) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
-		exec python3 "$L/simenv.py" "$@" ;;
-	saved) exec python3 "$L/saved.py" "$@" ;;
+		ctl simenv "$@" ;;
+	saved) ctl saved "$@" ;;
 	appinfo|install_app_data|icloud_sync|getenv|upgrade)
 		# simctl's <device> first, always (Apple's "Invalid device: X", exit 148, when it names none)
 		. "$X/cli/lib/pickdevice.sh"
 		[ $# -ge 1 ] && pick_device "$1" || { echo "Invalid device: ${1:-}" >&2; exit 148; }
 		shift; use_device
 		case $c in getenv|upgrade) exec python3 "$L/simdevice.py" "$c" "$@" ;; esac
-		exec python3 "$L/simctl.py" "$c" "$@" ;;
+		ctl simctl "$c" "$@" ;;
 	logverbose|monitor|diagnose|darwinup) exec python3 "$L/simdevice.py" "$c" "$@" ;;
-	pair|unpair|pair_activate|pair_set) exec python3 -I "$L/pairs.py" "$c" "$@" ;;
+	pair|unpair|pair_activate|pair_set) ctl pairs "$c" "$@" ;;
 	list) [ "${1:-}" = pairs ] || { echo "x86sim list: only \"list pairs\" (devices: x86sim device list)" >&2; exit 2; }
-		shift; exec python3 -I "$L/pairs.py" list "$@" ;;
+		shift; ctl pairs list "$@" ;;
 	build) exec make -C "$X" "$@" ;;
 	dev)
 		b=$X/tools/launcher/target/release/x86sim-dev

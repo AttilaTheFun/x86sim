@@ -47,8 +47,8 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
  mtlvk (linux/mtlvk, Vulkan; one per GPU in use) <== Unix socket + memfds ==  metalhostd (MTLSimImplementation on vkmtl)
  mdnsresponder.py (linux/mdnsd) <== dnssd_ipc socket ======  libsystem_dnssd in every process
  hostnet.py (linux/hostnet) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
- simview.py / fb2png.py  <== frame ring ===============    SimFramebuffer.framework (host/simfb) in backboardd
- simview.py / simtouch.py  == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
+ hub / x86sim-ctl fb2png <== frame ring ==============    SimFramebuffer.framework (host/simfb) in backboardd
+ hub / x86sim-ctl simtouch == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
  simaudio.py (PipeWire, tap) <== simaudio.sock ==             libsimaudio (host/simaudio) in each process
  launcher core (ax.rs: snapshot, tap, ...) == simax sockets ==> libsimax (host/simax) in every UIKit process
  lldb / x86sim profile == x86sim-dbg-<UDID>-<pid>.sock ==>    libarm64jit's GDB stub and sampler
@@ -190,7 +190,7 @@ holding-tank child). launchd_sim's log is in the prefix at
 
 The launcher (`tools/launcher`, `core/src/sim.rs` and `instance.rs`) runs boot-a64.sh with `A64_KEEP=1`, the phone's
 `A64_DPREFIX` and `X86SIM_METAL`, finds a phone's processes by exact checks (its prefix's darlingserver and its
-descendants), and starts `simview.py` for its window.
+descendants). Its window is the hub page (`x86sim open`).
 
 ## Apple TV, Apple Watch and Apple Vision Pro (tvOS / watchOS / visionOS)
 
@@ -225,7 +225,7 @@ differs from iOS:
   escape = back) and the Siri Remote's buttons as consumer usages on Apple's Siri Remote buttons service (0x40 Back, 0x60 TV,
   0xcd play / pause). PineBoard's system sleep is declined (simshim; WORKAROUNDS.md): there is no HDMI / CEC sink to
   answer it, and a half-finished sleep left a TV that never woke. An Apple Watch gets Apple's Digital Crown service (`crown <delta> y`; the mouse wheel in
-  simview).
+  the hub).
 - **Device types**: `devicetypes-a64.json` entries with `"platform": "tvos"` / `"watchos"` (`x86sim device create
   --model "Apple TV 4K (3rd generation)"` takes the newest tvOS runtime). Apple TV's capabilities name its display
   `TVOut`; simfb serves it as the main display (`LCD`) all the same, as an external display with an sRGB mode, as
@@ -296,8 +296,8 @@ in `sim.env`; one ring per device, `x86sim-a64[-<name>]-simfb.ring`) and linked 
 integrated screens (the iPhone Duo: the outer `LCD` and the inner `LCD-1`) gets one display per screen of its
 capabilities, each with its own ring, present queue and pacing. Every publish wakes Linux readers through a futex on
 the ring's seq word (ring version 2), so they sleep while the screen doesn't change. Linux readers: the hub
-(`x86sim serve`, `core/src/ring.rs`), `simview.py` (GTK4 window), `fb2png.py` (screenshots), `fpsmeter.py`,
-`framecheck.py`, `simrecord.py`.
+(`x86sim serve`, `core/src/ring.rs`) and `x86sim-ctl` on the same reader: `fb2png` (screenshots), `fpsmeter`,
+`framecheck` (boot waits), `fbring` (the measuring tools in tests/ read frames through it).
 
 - **GPU completion**: with Metal, a present is copied once every command buffer committed before its
   `SFBSwapchainSwapSubmit` has completed; a 1 s watchdog copies anyway.
@@ -320,7 +320,7 @@ backboardd loads Apple's own `SimulatorHID.framework` (from the user's Xcode.xip
 mouse and trackpad. It registers at `IndigoHIDRegistrationPort`, which `host/indigohid` (a launchd job) holds as a
 Mac's SimulatorKit does, and gets the Indigo messages SimulatorKit would send for x86Sim's input lines from
 `<device>/data/simhid.sock` ([protocols/SIMHID.md](protocols/SIMHID.md)), used by the hub (`core/src/hid.rs`),
-`x86sim serve`, `simview.py` and `simtouch.py`. The glue also does what the Mac's side does outside SimulatorHID
+`x86sim serve` and `x86sim-ctl simtouch`. The glue also does what the Mac's side does outside SimulatorHID
 (biometrics, Shake, StandBy, orientation, the hardware keyboard's connection); an iPhone Duo's hinge is a small bundle
 beside Apple's (`host/indigohid/hinge.m`).
 
@@ -460,8 +460,8 @@ installApplication:consumeSource:options:completion:]` -> installcoordinationd -
 SpringBoard (icon). The device type's capabilities (`cli/lib/devicetype-<model>.json`) are written as
 `<device>/capabilities.plist` and given to MobileGestalt with `SIMULATOR_CAPABILITIES`.
 
-simctl's developer commands (`cli/libexec/simctl.py`: `x86sim launch|terminate|get_app_container|listapps|push|
-location|addmedia|log stream|io|pidof`) go to the same job as one-line JSON requests (`req <id> <json>`, answered by a
+simctl's developer commands (`x86sim-ctl simctl`, `tools/launcher/core/src/simctl.rs`: `x86sim launch|terminate|
+get_app_container|listapps|push|location|addmedia|log stream|io|pidof|spawn|appinfo|install_app_data`) go to the same job as one-line JSON requests (`req <id> <json>`, answered by a
 `result <id> <json>` log line). The job does what CoreSimulatorBridge does inside a Mac's device, with the Bridge's
 entitlements: FrontBoard's debug options (`__DebugOptions`: arguments, environment, stdout/stderr paths for
 `--console`, wait-for-debugger), `FBSSystemService` termination, `LSApplicationProxy` containers,
@@ -487,8 +487,8 @@ commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`
 
 | Flow | From | Channel | To |
 |---|---|---|---|
-| frames | backboardd (simfb) | ring in `/run/user/<uid>`, linked as `$SIMFB_RING_LINUX` | simview, fb2png, framecheck |
-| input | simview, simtouch | `<device>/data/simhid.sock` (text lines) | host/indigohid -> backboardd (Apple's SimulatorHID) |
+| frames | backboardd (simfb) | ring in `/run/user/<uid>`, linked as `$SIMFB_RING_LINUX` | the hub, fb2png, framecheck |
+| input | the hub, simtouch | `<device>/data/simhid.sock` (text lines) | host/indigohid -> backboardd (Apple's SimulatorHID) |
 | Metal | every Metal client | XPC `com.apple.metal.simulator[.<proc>]` | metalhostd |
 | Metal | metalhostd (vkmtl) | Unix socket `mtlvk<key>.sock` (state dir, or a shared one) + memfds | mtlvk (Vulkan) |
 | screen as text | libsimax in each UIKit process | a Unix socket per process ([SIMAX.md](protocols/SIMAX.md)) | launcher core (ax.rs): MCP, CLI |
@@ -502,4 +502,4 @@ commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`
 | host files | FileProvider | XPC `com.apple.FileProvider.sim2host` | fpsim2host |
 | install app | x86sim install (appinstall.sh copies the .app into `data/tmp/x86sim-install`) | `<device>/data/tmp/x86sim-openurl` | openurl job -> InstallCoordination -> installd |
 | open URL/app | x86sim openurl/app | `<device>/data/tmp/x86sim-openurl` | openurl job -> FrontBoard |
-| simctl commands | x86sim launch/push/... (simctl.py) | `req <id> <json>` in `<device>/data/tmp/x86sim-openurl`, `result` lines in its log | openurl job -> FrontBoard, UserNotifications, Photos, CoreLocation, LaunchServices |
+| simctl commands | x86sim launch/push/... (x86sim-ctl simctl) | `req <id> <json>` in `<device>/data/tmp/x86sim-openurl`, `result` lines in its log | openurl job -> FrontBoard, UserNotifications, Photos, CoreLocation, LaunchServices |

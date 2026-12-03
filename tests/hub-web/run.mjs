@@ -25,7 +25,7 @@ if (!browser) { console.error("hub-web: no Chrome / Chromium (X86SIM_BROWSER)");
 
 const T = mkdtempSync(join(process.env.X86SIM_TEST_TMP || tmpdir(), "x86sim-hubweb-"));
 for (const d of ["root/var", "root/runtimes", "rt", "cfg", "state", "scratch", "chrome"]) mkdirSync(join(T, d), { recursive: true });
-// the repo's scripts (the host limits run cli/libexec/limits.py from the root)
+// the repo's scripts (cli/)
 symlinkSync(join(X, "cli"), join(T, "root/cli"));
 // a stopped fake device with a log of its own (instance.rs: var/device-a64-*/sim.env; logs: data/var/log/*.log)
 const DEV = join(T, "root/var/device-a64-logtest");

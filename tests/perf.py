@@ -12,11 +12,33 @@ Frame times come from simfb's ring (each slot's publish time, CLOCK_REALTIME), l
 touch-moved line is written to simhid's socket to the publish time of the first frame after it (the viewer's own
 presentation is not included). CPU: utime+stime from /proc for Darling processes (grouped by program), darlingserver,
 mtlvk, the viewer and the stream."""
-import os, struct, subprocess, sys, time
+import os, subprocess, sys, threading, time
 L = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cli", "libexec")
-sys.path.insert(0, L)
-import fbring  # noqa: E402
-import simtouch  # noqa: E402
+CTL = os.path.join(os.path.dirname(os.path.dirname(L)), "tools/launcher/target/release/x86sim-ctl")
+
+sys.path.insert(0, os.path.join(os.path.dirname(L), "lib"))
+import x86config  # noqa: E402
+
+
+class Touches:
+    """A finger on simhid's socket, in device pixels: the protocol lines x86sim-ctl simtouch sends, written here so
+    each move's send time is known (the latency is measured from it)."""
+
+    def __init__(self):
+        import socket
+        sock = os.environ.get("SIMHID_SOCKET", os.path.join(x86config.data(), "simhid.sock"))
+        self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.s.connect(os.path.realpath(sock))   # a long device path is a symlink to a short socket
+        self.w, self.h = 1206, 2622
+        r = subprocess.run([CTL, "fbring", "size"], capture_output=True, text=True)
+        if r.returncode == 0 and len(r.stdout.split()) == 2:
+            self.w, self.h = map(int, r.stdout.split())
+
+    def touch(self, phase, x, y):
+        self.s.sendall(("touch %s %.5f %.5f\n" % (phase, x / self.w, y / self.h)).encode())
+
+    def close(self):
+        self.s.close()
 
 HZ = os.sysconf("SC_CLK_TCK")
 MONO_OFF = time.time_ns() - time.monotonic_ns()
@@ -41,8 +63,6 @@ def procs():
             out[int(p)] = "darlingserver"
         elif comm == "mtlvk":
             out[int(p)] = "mtlvk"
-        elif b"simview.py" in b" ".join(a):
-            out[int(p)] = "simview"
         elif b"simstream.py" in b" ".join(a):
             out[int(p)] = "simstream"
         elif comm == "ffmpeg" and any(b"simfb" in x or b"rawvideo" in x for x in a):
@@ -145,25 +165,32 @@ class CPU:
 
 
 class Frames:
-    """Publish times of every frame (seq -> time_ns), polled from the ring's slots."""
+    """Publish times of every frame (seq -> time_ns), from the ring's slots as `x86sim-ctl fbring follow` reports them
+    (one line per frame, as it is published), read by a thread."""
     def __init__(self):
-        self.r = fbring.Ring()
         self.t = {}
         self.age = {}   # seq -> submit -> publish (ms), simfb's slot age_us (0 from an older simfb)
+        self.last = 0
+        self.p = subprocess.Popen([CTL, "fbring", "follow"], stdout=subprocess.PIPE, text=True)
+        threading.Thread(target=self._read, daemon=True).start()
+        time.sleep(0.05)   # (the slots the ring holds now)
+
+    def _read(self):
+        for line in self.p.stdout:
+            seq, t, age = map(int, line.split())
+            self.t[seq] = t
+            self.age[seq] = age / 1000
+            self.last = max(self.last, seq)
+
+    def __del__(self):
+        self.p.kill()
+        self.p.wait()
 
     def poll(self):
-        mm = self.r.mm if self.r._open() else None
-        if mm is None:
-            return
-        n = struct.unpack_from("<I", mm, 8)[0]
-        for i in range(n):
-            seq, t, age = struct.unpack_from("<QQ12xI", mm, 64 + 32 * i)
-            if seq and seq not in self.t:
-                self.t[seq] = t
-                self.age[seq] = age / 1000
+        pass
 
     def seq(self):
-        return self.r.seq()
+        return self.last
 
     def run(self, secs, step=0.001):
         end = time.monotonic() + secs
@@ -234,7 +261,7 @@ def idle(secs=10):
 
 
 def scroll(secs=8):
-    s = simtouch.connect()
+    s = Touches()
     f = Frames()
     lat = []
     gestures = []
@@ -246,7 +273,7 @@ def scroll(secs=8):
             y0, y1 = (1900, 700) if up else (700, 1900)
             x = 590
             gestures.append([time.time_ns(), None])
-            simtouch.touch(s, "down", x, y0)
+            s.touch("down", x, y0)
             f.run(0.03)
             steps = 20
             sent = []
@@ -254,10 +281,10 @@ def scroll(secs=8):
             for i in range(1, steps + 1):
                 y = y0 + (y1 - y0) * i / steps
                 tw = time.time_ns()
-                simtouch.touch(s, "move", x, y)
+                s.touch("move", x, y)
                 sent.append(tw)
                 f.run(0.008)
-            simtouch.touch(s, "up", x, y1)
+            s.touch("up", x, y1)
             gestures[-1][1] = time.time_ns()
             f.run(float(os.environ.get("PERF_PAUSE", "0.9")))   # PERF_PAUSE=2: each fling ends before the next drag
             # latency: first frame published after the first move

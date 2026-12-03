@@ -187,10 +187,38 @@ def macho_platform(path):
     return "ios"
 
 
+def dview_to_linux(p):
+    """A path inside Darling (/Volumes/SystemRoot/<linux path>) as the Linux path"""
+    v = x86config.get("X86SIM_DVIEW")
+    for pre in (v + "/", "/private" + v + "/"):
+        if p.startswith(pre):
+            return p[len(pre) - 1:]
+    return p
+
+
+def simctl_json(*args, timeout=90):
+    """x86sim-ctl simctl's internal JSON commands (core simctl.rs) on the device: (exit status, stdout); a failure
+    with a message ends this as the command's own would"""
+    ctl = os.path.join(x86config.ROOT, "tools/launcher/target/release/x86sim-ctl")
+    r = subprocess.run([ctl, "simctl"] + list(args), capture_output=True, text=True, timeout=timeout)
+    if r.returncode and r.stderr.strip():
+        die(r.stderr.strip(), r.returncode)
+    return r.returncode, r.stdout
+
+
+def app_info(bid):
+    return json.loads(simctl_json("_app", bid)[1])
+
+
+def pidof(bid, wait=0):
+    """The running app's Darwin pid, or None"""
+    rc, out = simctl_json("_pidof", bid, str(wait), timeout=wait + 90)
+    return int(out) if rc == 0 else None
+
+
 def resolve(target, launch=False, wait=False):
     """(guest pid, executable's Linux path) of BUNDLEID or PID; launches / waits as asked."""
     os.environ.setdefault("X86SIM_DEVICE", x86config.device())
-    import simctl
     exe = None
     if target.isdigit():
         gpid = int(target)
@@ -198,16 +226,17 @@ def resolve(target, launch=False, wait=False):
         if hp:
             try:
                 with open("/proc/%d/cmdline" % hp, "rb") as f:
-                    exe = simctl.dview_to_linux(f.read().split(b"\0")[0].decode())
+                    exe = dview_to_linux(f.read().split(b"\0")[0].decode())
             except OSError:
                 pass
         return gpid, exe
-    app = simctl.app_info(target)
-    exe = os.path.join(simctl.dview_to_linux(app["Path"]), app["CFBundleExecutable"])
+    app = app_info(target)
+    exe = os.path.join(dview_to_linux(app["Path"]), app["CFBundleExecutable"])
     if launch:
         # the stub parks the main thread before dyld_sim runs (X86SIM_A64_DEBUG=wait) until the debugger continues
-        r = subprocess.run([sys.executable, os.path.join(HERE, "simctl.py"), "launch", "--terminate-running-process",
-                            "--env", "X86SIM_A64_DEBUG=wait", target], capture_output=True, text=True)
+        ctl = os.path.join(x86config.ROOT, "tools/launcher/target/release/x86sim-ctl")
+        r = subprocess.run([ctl, "simctl", "launch", "--terminate-running-process", "--env", "X86SIM_A64_DEBUG=wait", target],
+                           capture_output=True, text=True)
         gpid = None
         for l in r.stdout.splitlines():
             if l.startswith(target + ":"):
@@ -216,11 +245,11 @@ def resolve(target, launch=False, wait=False):
                 except ValueError:
                     pass
         if not gpid or gpid < 0:
-            gpid = simctl.pidof(target, wait=20)
+            gpid = pidof(target, wait=20)
         if not gpid:
             die("launch of %s failed: %s" % (target, (r.stderr or r.stdout).strip()))
         return gpid, exe
-    gpid = simctl.pidof(target, wait=3600 if wait else 0)
+    gpid = pidof(target, wait=3600 if wait else 0)
     if not gpid:
         die("%s is not running (x86sim launch %s, or --launch / --wait)" % (target, target))
     return gpid, exe

@@ -2,15 +2,13 @@
 //! Darwin pid inside the phone, as simctl launch answers), state (foreground / background from the app's own simax
 //! reader, suspended when its process is stopped or does not answer), memory and CPU, uptime, and how its last run
 //! ended (launchd's exit line). Processes are found in /proc below the phone's launchd_sim, by the app's executable
-//! path, as cli/libexec/simctl.py pidof does.
-use crate::aot::repo_root;
+//! path, as simctl's pidof (crate::simctl::pidof) does.
 use crate::instance::Instance;
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, Result};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -57,20 +55,22 @@ pub struct AppState {
 }
 
 /// Installed apps (simctl listapps --json): bundle id -> its Info (Path, CFBundleExecutable, CFBundleDisplayName ...)
+/// A device that is off answers at once (its openurl cannot answer: listapps waited its whole 60 s, and sim_capture
+/// with it)
 pub fn installed(inst: &Instance) -> Result<HashMap<String, Value>> {
-    let out = Command::new(repo_root().join("cli/x86sim")).arg("listapps").arg(&inst.dir).arg("--json").current_dir(repo_root()).output().context("running cli/x86sim listapps")?;
-    if !out.status.success() {
-        bail!("listapps: {}", String::from_utf8_lossy(&out.stderr).trim());
+    let dev = crate::simctl::Dev::of(inst);
+    if !dev.running() {
+        bail!("{} is off (start it: sim_start)", inst.name);
     }
-    let v: HashMap<String, Value> = serde_json::from_slice(&out.stdout).context("listapps --json")?;
-    Ok(v)
+    let apps = crate::simctl::listapps(&dev).map_err(|e| anyhow::anyhow!("listapps: {e}"))?;
+    Ok(apps.into_iter().collect())
 }
 
 pub(crate) fn read(p: &str) -> String {
     std::fs::read(p).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default()
 }
 
-/// A path inside Darling as the Linux path (simctl.py dview_to_linux)
+/// A path inside Darling as the Linux path (crate::simctl::dview_to_linux)
 pub(crate) fn linux_path(p: &str) -> String {
     for pre in ["/private/Volumes/SystemRoot", "/Volumes/SystemRoot"] {
         if let Some(r) = p.strip_prefix(pre) {

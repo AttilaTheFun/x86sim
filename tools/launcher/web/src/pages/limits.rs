@@ -1,4 +1,4 @@
-//! Resource limits (core limits.rs, cli/libexec/limits.py, docs/LIMITS.md): the Devices page's badge (devices running
+//! Resource limits (core limits.rs, x86sim-ctl limits, docs/LIMITS.md): the Devices page's badge (devices running
 //! of the limit, free memory, load), Settings › Limits (the host-wide settings, the owner's) and the device page's
 //! Limits fold (its own caps). Labels and values only; what each one is goes in its tooltip.
 use crate::api;
@@ -32,7 +32,7 @@ fn gb(mb: f64) -> String {
     format!("{:.1} GB", mb / 1024.0)
 }
 
-/// "2 of 3 · 6.1 GB free · load 12.0" and its tooltip, from limits.py's status
+/// "2 of 3 · 6.1 GB free · load 12.0" and its tooltip, from limits' status
 fn summary(st: &Value) -> (String, String) {
     let (l, u) = (&st["limits"], &st["usage"]);
     let max = l["max_devices"].as_u64().unwrap_or(0);

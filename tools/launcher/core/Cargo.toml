@@ -41,6 +41,10 @@ path = "src/bin/account.rs"
 name = "x86sim-devapp"
 path = "src/bin/devapp.rs"
 
+[[bin]]
+name = "x86sim-ctl"
+path = "src/bin/ctl.rs"
+
 [dependencies]
 # the hub's JSON API types, shared with the page (web/)
 x86sim-hubapi = { path = "../web/hubapi" }
@@ -78,3 +82,9 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 # Unicode normalization: names in the Files app's storage matched in any form (documents.rs), labels compared
 # composed (ax.rs: Foundation hands file names out decomposed)
 unicode-normalization = "0.1"
+# x86sim env --file ENV.toml (simenv.rs)
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde", "preserve_order"] }
+# property lists (binary or XML): device preferences, app bundles, Web Inspector messages
+plist = { version = "1", default-features = false }
+# x86sim-ctl's command lines (no colour, no suggestions: small)
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }

@@ -1,5 +1,6 @@
 //! Screen recording you start and stop (MCP `sim_record_video action=start|stop|status`, CLI `x86sim-ax record`):
-//! the recorder is cli/libexec/simctl.py's `io recordVideo` (simfb's frame ring to ffmpeg), run in the background with
+//! the recorder is `x86sim-ctl simctl io recordVideo` (crate::simctl::record: simfb's frame ring to ffmpeg), run in the
+//! background with
 //! --secs = max_secs; stop sends it SIGTERM (by the pid recorded at start), which it takes as Ctrl-C: ffmpeg finishes
 //! the file (moov atom) and the recorder exits. One recording per device; its state is a small JSON file in the scratch
 //! dir (record-<device id>.json).
@@ -59,11 +60,11 @@ pub fn start(inst: &Instance, path: &Path, max_secs: f64, codec: &str) -> Result
     let max_secs = max_secs.clamp(1.0, 3600.0);
     let log = scratch().join(format!("record-{}.log", inst.id));
     let out = std::fs::File::create(&log)?;
-    let mut cmd = Command::new(repo_root().join("cli/x86sim"));
-    cmd.arg("io").arg(&inst.dir).args(["recordVideo", "--codec", codec, "--secs", &max_secs.to_string()]).arg(&path);
-    // this device's frame ring, whatever the caller's environment says: an MCP server started from a shell that
-    // sourced cli/lib/config.sh inherits the configured device's SIMFB_RING_LINUX, and `x86sim io` keeps a given one
-    cmd.env("SIMFB_RING_LINUX", crate::ax::screen_ring(inst));
+    let mut cmd = Command::new(crate::simctl::ctl_bin());
+    cmd.args(["simctl", "io", "recordVideo", "--codec", codec, "--secs", &max_secs.to_string()]).arg(&path);
+    // this device, and its frame ring whatever the caller's environment says: an MCP server started from a shell that
+    // sourced cli/lib/config.sh inherits the configured device's SIMFB_RING_LINUX
+    cmd.env("X86SIM_DEVICE", &inst.dir).env("SIMFB_RING_LINUX", crate::ax::screen_ring(inst));
     cmd.current_dir(repo_root()).stdin(Stdio::null()).stdout(out.try_clone()?).stderr(out);
     // its own session: an MCP server that exits does not take it along (it ends at max_secs, or at stop)
     use std::os::unix::process::CommandExt;

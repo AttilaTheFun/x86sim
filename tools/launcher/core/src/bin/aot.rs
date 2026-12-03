@@ -13,7 +13,7 @@
 //!   x86sim-aot [--jc DIR] maintain                        boot upkeep: an image for the current placement, cleanup
 //!   x86sim-aot [--jc DIR] gc                              the cleanup alone (AOT cache 1: appcache.rs)
 //!   x86sim-aot features list|get ID|set ID on|off|preset full|lean|minimal [--device DIR]
-//!   x86sim-aot sim status|start|stop|restart|show [--device DIR|NAME]   status: every phone
+//!   x86sim-aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
 //!   x86sim-aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
 //!   x86sim-aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
 //!   x86sim-aot runtime delete BUILD [--all] [--stop] [--yes] [--dry-run] [--json]   delete an installed OS version
@@ -387,8 +387,7 @@ fn run() -> Result<()> {
                     println!("stopped");
                 }
                 "restart" => println!("restarting (pid {})", sim::restart(&dev)?),
-                "show" => sim::show()?,
-                _ => bail!("sim status|start [--wait S]|stop|restart|show"),
+                _ => bail!("sim status|start [--wait S]|stop|restart"),
             }
         }
         // an installed OS version: what deleting it frees, then the delete (x86sim runtime delete; core rtdelete.rs)

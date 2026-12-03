@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""cli/libexec/limits.py: the host-wide boot gate (no device is booted).
+"""x86sim-ctl limits (core limits.rs): the host-wide boot gate (no device is booted).
 
-Each test runs limits.py in its own state dir with /proc scanning off (X86SIM_LIMITS_SCAN=0: the devices running on
+Each test runs the CLI in its own state dir with /proc scanning off (X86SIM_LIMITS_SCAN=0: the devices running on
 this host do not count) and its own limits in the environment. Run: python3 tests/cli/test_limits.py
 """
 import json
@@ -14,10 +14,9 @@ import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LIMITS = os.path.join(ROOT, "cli", "libexec", "limits.py")
-sys.path.insert(0, os.path.join(ROOT, "cli", "libexec"))
-sys.path.insert(0, os.path.join(ROOT, "cli", "lib"))
-import limits  # noqa: E402
+CTL = os.path.join(ROOT, "tools", "launcher", "target", "release", "x86sim-ctl")
+LIMITS = [CTL, "limits"]
+EXIT_LIMIT = 3   # at a limit
 
 
 class Base(unittest.TestCase):
@@ -45,7 +44,7 @@ class Base(unittest.TestCase):
         return d
 
     def run_limits(self, *args, env=None, timeout=20):
-        return subprocess.run([sys.executable, "-I", LIMITS] + list(args), env=dict(self.env, **(env or {})),
+        return subprocess.run(LIMITS + list(args), env=dict(self.env, **(env or {})),
                               capture_output=True, text=True, timeout=timeout)
 
     def claims(self):
@@ -85,21 +84,22 @@ class Inherited(Base):
         self.assertEqual(self.show('echo "${X86SIM_MAX_DEVICES-unset}"', parent), "unset")
 
 
-class Units(unittest.TestCase):
+class Units(Base):
+    """sizes and loads as status reads them (the parsers' own cases: core limits.rs unit tests)"""
+
+    def status(self, **env):
+        r = self.run_limits("status", "--json", env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)["limits"]
+
     def test_sizes(self):
-        self.assertEqual(limits.size_mb("5G"), 5120)
-        self.assertEqual(limits.size_mb("512M"), 512)
-        self.assertEqual(limits.size_mb("2048"), 2048)
-        self.assertEqual(limits.size_mb(""), 0)
-        self.assertEqual(limits.size_mb("0"), 0)
-        self.assertIsNone(limits.size_mb("lots"))
+        for v, mb in (("5G", 5120), ("512M", 512), ("2048", 2048), ("", 0), ("0", 0), ("lots", 0)):
+            self.assertEqual(self.status(X86SIM_MIN_FREE_MEM=v)["min_free_mb"], mb, v)
 
     def test_load(self):
-        self.assertEqual(limits.load_max("2x", 16), 32)
-        self.assertEqual(limits.load_max("1.5x", 8), 12)
-        self.assertEqual(limits.load_max("24", 16), 24)
-        self.assertEqual(limits.load_max("0", 16), 0)
-        self.assertIsNone(limits.load_max("high", 16))
+        ncpu = os.cpu_count()
+        for v, n in (("2x", 2 * ncpu), ("1.5x", 1.5 * ncpu), ("24", 24), ("0", 0), ("high", 0)):
+            self.assertEqual(self.status(X86SIM_MAX_LOAD=v)["max_load"], round(n, 1), v)
 
 
 class Gate(Base):
@@ -116,7 +116,7 @@ class Gate(Base):
         h = self.holder()
         self.assertEqual(self.run_limits("gate", a, "--owner", str(h.pid)).returncode, 0)
         r = self.run_limits("gate", b, "--owner", str(self.holder().pid))
-        self.assertEqual(r.returncode, limits.EXIT_LIMIT)
+        self.assertEqual(r.returncode, EXIT_LIMIT)
         self.assertIn("1 of 1 devices running", r.stderr)
         self.assertIn("X86SIM_MAX_DEVICES", r.stderr)
 
@@ -141,7 +141,7 @@ class Gate(Base):
     def test_claim_ttl(self):
         a, b = self.dev("a"), self.dev("b")
         self.assertEqual(self.run_limits("gate", a, "--owner", str(self.holder().pid), "--ttl", "1").returncode, 0)
-        self.assertEqual(self.run_limits("check", b).returncode, limits.EXIT_LIMIT)
+        self.assertEqual(self.run_limits("check", b).returncode, EXIT_LIMIT)
         time.sleep(1.2)
         self.assertEqual(self.run_limits("check", b).returncode, 0)
 
@@ -154,7 +154,7 @@ class Gate(Base):
         a, b = self.dev("a"), self.dev("b")
         h = self.holder()
         self.assertEqual(self.run_limits("gate", a, "--owner", str(h.pid)).returncode, 0)
-        p = subprocess.Popen([sys.executable, "-I", LIMITS, "gate", b, "--owner", str(self.holder().pid), "--wait", "10"],
+        p = subprocess.Popen(LIMITS + ["gate", b, "--owner", str(self.holder().pid), "--wait", "10"],
                              env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         time.sleep(1.0)
         h.kill()
@@ -168,25 +168,25 @@ class Gate(Base):
         self.assertEqual(self.run_limits("gate", a, "--owner", str(self.holder().pid)).returncode, 0)
         t0 = time.monotonic()
         r = self.run_limits("gate", b, "--owner", str(self.holder().pid), "--wait", "1.5")
-        self.assertEqual(r.returncode, limits.EXIT_LIMIT)
+        self.assertEqual(r.returncode, EXIT_LIMIT)
         self.assertLess(time.monotonic() - t0, 6)
 
     def test_watches_free_when_not_counted(self):
         a, w = self.dev("a"), self.dev("w", "watchos-27.2-24S120-arm64")
         self.assertEqual(self.run_limits("gate", a, "--owner", str(self.holder().pid)).returncode, 0)
-        self.assertEqual(self.run_limits("check", w).returncode, limits.EXIT_LIMIT)
+        self.assertEqual(self.run_limits("check", w).returncode, EXIT_LIMIT)
         self.assertEqual(self.run_limits("check", w, env={"X86SIM_COUNT_WATCHES": "0"}).returncode, 0)
 
     def test_memory_and_load(self):
         a = self.dev("a")
         r = self.run_limits("check", a, "--json", env={"X86SIM_MIN_FREE_MEM": "5G", "X86SIM_LIMITS_MEMAVAIL_MB": "4000"})
-        self.assertEqual(r.returncode, limits.EXIT_LIMIT)
+        self.assertEqual(r.returncode, EXIT_LIMIT)
         self.assertIn("X86SIM_MIN_FREE_MEM", json.loads(r.stdout)["reasons"][0])
         r = self.run_limits("check", a, env={"X86SIM_MIN_FREE_MEM": "5G", "X86SIM_LIMITS_MEMAVAIL_MB": "6000"})
         self.assertEqual(r.returncode, 0)
         ncpu = os.cpu_count()
         r = self.run_limits("check", a, env={"X86SIM_MAX_LOAD": "2x", "X86SIM_LIMITS_LOAD": str(2 * ncpu + 1)})
-        self.assertEqual(r.returncode, limits.EXIT_LIMIT)
+        self.assertEqual(r.returncode, EXIT_LIMIT)
         self.assertIn("X86SIM_MAX_LOAD=2x", r.stderr)
         r = self.run_limits("check", a, env={"X86SIM_MAX_LOAD": "2x", "X86SIM_LIMITS_LOAD": str(2 * ncpu - 1)})
         self.assertEqual(r.returncode, 0)
@@ -197,14 +197,12 @@ class Gate(Base):
             f.write("X86SIM_MAX_DEVICES=7\nX86SIM_MAX_LOAD=3x\n")
         env = {k: v for k, v in self.env.items() if k not in ("X86SIM_MAX_DEVICES", "X86SIM_MAX_LOAD")}
         env["X86SIM_LIMITS_CONFIG"] = cfg
-        r = subprocess.run([sys.executable, "-I", LIMITS, "status", "--json"], env=env, capture_output=True, text=True,
-                           timeout=20)
+        r = subprocess.run(LIMITS + ["status", "--json"], env=env, capture_output=True, text=True, timeout=20)
         st = json.loads(r.stdout)
         self.assertEqual(st["limits"]["max_devices"], 7)
         self.assertEqual(st["limits"]["max_load"], 3 * os.cpu_count())
         env["X86SIM_MAX_DEVICES"] = "2"
-        r = subprocess.run([sys.executable, "-I", LIMITS, "status", "--json"], env=env, capture_output=True, text=True,
-                           timeout=20)
+        r = subprocess.run(LIMITS + ["status", "--json"], env=env, capture_output=True, text=True, timeout=20)
         self.assertEqual(json.loads(r.stdout)["limits"]["max_devices"], 2)
 
     def test_device_env(self):
@@ -212,12 +210,10 @@ class Gate(Base):
         with open(os.path.join(a, "launcher.json"), "w") as f:
             json.dump({"mem_max": "6G", "cpu_quota": "400%", "cpu_weight": "", "io_max": "x; rm -rf /"}, f)
         env = {k: v for k, v in self.env.items() if k not in ("X86SIM_MEM_MAX", "X86SIM_CPU_QUOTA", "X86SIM_IO_MAX")}
-        r = subprocess.run([sys.executable, "-I", LIMITS, "device-env", a], env=env, capture_output=True, text=True,
-                           timeout=20)
+        r = subprocess.run(LIMITS + ["device-env", a], env=env, capture_output=True, text=True, timeout=20)
         self.assertEqual(r.stdout.split("\n")[:-1], ["export X86SIM_MEM_MAX=6G", "export X86SIM_CPU_QUOTA=400%"])
         env["X86SIM_MEM_MAX"] = "3G"   # the environment wins
-        r = subprocess.run([sys.executable, "-I", LIMITS, "device-env", a], env=env, capture_output=True, text=True,
-                           timeout=20)
+        r = subprocess.run(LIMITS + ["device-env", a], env=env, capture_output=True, text=True, timeout=20)
         self.assertNotIn("X86SIM_MEM_MAX", r.stdout)
 
 
@@ -232,9 +228,7 @@ class Race(Base):
             go = os.path.join(self.tmp, "go%d" % i)
             code = ("import os,sys,time\n"
                     "while not os.path.exists(%r): time.sleep(0.001)\n"
-                    "sys.argv=['limits.py']+sys.argv[1:]\n"
-                    "sys.path.insert(0,%r)\n"
-                    "import limits; sys.exit(limits.main(sys.argv[1:]))\n") % (go, os.path.dirname(LIMITS))
+                    "os.execv(%r, [%r, 'limits'] + sys.argv[1:])\n") % (go, CTL, CTL)
             ps = [subprocess.Popen([sys.executable, "-I", "-c", code, "gate", d, "--owner", str(h.pid)], env=self.env,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                   for d, h in ((a, ha), (b, hb))]
@@ -243,21 +237,17 @@ class Race(Base):
             rcs = sorted(p.wait(timeout=20) for p in ps)
             for p in ps:
                 p.communicate()
-            self.assertEqual(rcs, [0, limits.EXIT_LIMIT], "round %d" % i)
+            self.assertEqual(rcs, [0, EXIT_LIMIT], "round %d" % i)
             claims = self.claims()
             self.assertEqual(len(claims), 1)
 
 
-class Scan(unittest.TestCase):
-    """running_devices on a fake /proc: a phone is a darlingserver that hosts launchd_sim"""
+class Scan(Base):
+    """the running devices on a fake /proc (X86SIM_LIMITS_PROC): a phone is a darlingserver that hosts launchd_sim"""
 
     def setUp(self):
-        base = os.path.join(os.path.expanduser("~"), "scratch")
-        os.makedirs(base, exist_ok=True)
-        self.proc = tempfile.mkdtemp(prefix="limits-proc-", dir=base)
-
-    def tearDown(self):
-        shutil.rmtree(self.proc, ignore_errors=True)
+        super().setUp()
+        self.proc = os.path.join(self.tmp, "proc")
 
     def p(self, pid, ppid, comm, env=None):
         d = os.path.join(self.proc, str(pid))
@@ -270,7 +260,6 @@ class Scan(unittest.TestCase):
             f.write(b"".join(("%s=%s\0" % kv).encode() for kv in (env or {}).items()))
 
     def test_only_phones_count(self):
-        os.environ.pop("X86SIM_LIMITS_SCAN", None)
         # a phone: darlingserver -> launchd -> launchd_sim
         self.p(10, 1, "darlingserver", {"X86SIM_DEVICE": "/v/device-a64-phone"})
         self.p(11, 10, "launchd")
@@ -282,7 +271,11 @@ class Scan(unittest.TestCase):
         # an AOT builder prefix: names no device
         self.p(30, 1, "darlingserver")
         self.p(31, 30, "launchd_sim")
-        self.assertEqual(limits.running_devices(self.proc), {os.path.realpath("/v/device-a64-phone"): 10})
+        env = {k: v for k, v in self.env.items() if k != "X86SIM_LIMITS_SCAN"}
+        env.update(X86SIM_LIMITS_PROC=self.proc, X86SIM_MAX_DEVICES="0")
+        r = subprocess.run(LIMITS + ["status", "--json"], env=env, capture_output=True, text=True, timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["usage"]["running"], ["phone"])
 
 
 if __name__ == "__main__":

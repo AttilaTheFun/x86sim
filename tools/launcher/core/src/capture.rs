@@ -435,7 +435,8 @@ pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Value> {
     Ok(json!({"dir": dir, "capture": m}))
 }
 
-fn local_time(t: f64) -> String {
+/// "%Y-%m-%d %H:%M:%S" in local time
+pub fn local_time(t: f64) -> String {
     let secs = t as libc::time_t;
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
     unsafe { libc::localtime_r(&secs, &mut tm) };

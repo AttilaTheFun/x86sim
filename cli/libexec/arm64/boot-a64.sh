@@ -21,9 +21,10 @@ A64_DEVICE=$(realpath -m "${A64_DEVICE:-$X86SIM_ROOT/var/device-a64}")
 export A64_DEVICE X86SIM_DEVICE=$A64_DEVICE
 # Limits: the device's own resource limits (its launcher.json: mem_max, cpu_quota, cpu_weight, io_max, io_iops) unless
 # the environment sets them; read before config.sh so they come before x86sim.env's / limits.env's host-wide values
-[ "${A64_STOP_ONLY:-0}" = 1 ] || eval "$(python3 -I "$X86SIM_ROOT/cli/libexec/limits.py" device-env "$A64_DEVICE" 2>/dev/null)"
-# erase / clone (devctl.py) hold <phone>/.lifecycle.lock while they work: no boot of a phone being erased. Checked after
-# this process exists with A64_DEVICE, as they look for it after taking the lock (whichever comes second sees the other).
+[ "${A64_STOP_ONLY:-0}" = 1 ] || eval "$("$X86SIM_ROOT/tools/launcher/target/release/x86sim-ctl" limits device-env "$A64_DEVICE" 2>/dev/null)"
+# erase / clone (x86sim-ctl devctl) hold <phone>/.lifecycle.lock while they work: no boot of a phone being erased.
+# Checked after this process exists with A64_DEVICE, as they look for it after taking the lock (whichever comes second
+# sees the other).
 if [ -d "$A64_DEVICE" ] && ! flock -n "$A64_DEVICE/.lifecycle.lock" true 2>/dev/null; then
 	echo "boot-a64: $A64_DEVICE is being erased or cloned" >&2; exit 1
 fi
@@ -35,14 +36,14 @@ export X86SIM_RUNTIME=${A64_RUNTIME:-$X86SIM_ROOT/runtimes/${A64_RT_DIR:-ios-27.
 # iOS 27.2 24B8117 and the iPhone Duo) is "unavailable" in CoreSimulator, which won't boot it (A64_RUNTIME: no check)
 # (stopping is always allowed: A64_STOP_ONLY ends a device that is running, unavailable or not)
 if [ -z "${A64_RUNTIME:-}" ] && [ "${A64_STOP_ONLY:-0}" != 1 ] && ! python3 "$X86SIM_ROOT/cli/libexec/arm64/device-a64.py" check "$X86SIM_DEVICE"; then exit 1; fi
-# Limits: the host-wide limits (X86SIM_MAX_DEVICES, X86SIM_MIN_FREE_MEM, X86SIM_MAX_LOAD; cli/libexec/limits.py,
-# docs/LIMITS.md) for every boot, whoever starts it: a slot is claimed for this device under a host-wide lock (two boots
-# racing for the last slot: one gets it), held by this process until its container runs. A boot the launcher / MCP /
+# Limits: the host-wide limits (X86SIM_MAX_DEVICES, X86SIM_MIN_FREE_MEM, X86SIM_MAX_LOAD; x86sim-ctl limits, core
+# limits.rs, docs/LIMITS.md) for every boot, whoever starts it: a slot is claimed for this device under a host-wide lock
+# (two boots racing for the last slot: one gets it), held by this process until its container runs. A boot the launcher / MCP /
 # pool already let through finds its claim and takes it over. At a limit: refused (exit 3), or with
 # X86SIM_LIMITS_WAIT=S it waits up to S seconds for room. X86SIM_LIMITS=0: no check. A64_GATE_ONLY=1: only this check,
 # then exit 0 (tests/cli/limits-boot.sh).
 if [ "${A64_STOP_ONLY:-0}" != 1 ] && [ "${X86SIM_LIMITS:-1}" != 0 ]; then
-	python3 -I "$X86SIM_ROOT/cli/libexec/limits.py" gate "$A64_DEVICE" --owner $$ --wait "${X86SIM_LIMITS_WAIT:-0}" || exit 3
+	"$X86SIM_ROOT/tools/launcher/target/release/x86sim-ctl" limits gate "$A64_DEVICE" --owner $$ --wait "${X86SIM_LIMITS_WAIT:-0}" || exit 3
 fi
 [ "${A64_GATE_ONLY:-0}" = 1 ] && exit 0
 A64_BUILD=$(basename "$(dirname "$X86SIM_RUNTIME")" | sed -n 's/^\(ios\|tvos\|watchos\|xros\)-[0-9.]*-\([0-9A-Za-z]*\)-arm64$/\2/p')
@@ -81,7 +82,7 @@ export X86SIM_MEM_MAX=${X86SIM_MEM_MAX-12G}
 X=$X86SIM_ROOT; cd "$X" || exit 1
 D=$X86SIM_DEVICE; ST=$X86SIM_STATE; SECS=${SECS:-90}
 mkdir -p "$D" "$ST"
-# Speed 22: the booted device, for simview (input socket, logs) and the launcher
+# Speed 22: the booted device, for the CLI (input socket, logs) and the launcher
 [ -n "${A64_STOP_ONLY:-}" ] || echo "$D" >"$ST/device"
 rm -rf "$D"/data/var/log/*.log
 # Speed 1: start this boot's mtlvk when Metal is requested. Own socket + pidfile under var/run-a64.
@@ -248,7 +249,7 @@ MIN="com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.system com.appl
 # logd_helper") and stored entries came back without their messages ("<compose failure [shared UUID]>"). ~15 MB each.
 # appprotectiond (Speed 5): without it SpringBoard's ServerBackedClientPolicyStore retries com.apple.appprotectiond.read
 # ~5x/s for the whole boot (on-demand, EnablePressuredExit: idle cost only once looked up).
-# openurl: com.x86sim.openurl (arm64 build) so simtouch.py app/openurl works on the a64 device.
+# openurl: com.x86sim.openurl (arm64 build) so x86sim app / openurl (x86sim-ctl simtouch) works on the a64 device.
 # InputUI (Speed 12): the keyboard service (LaunchAngel, on demand: started at SpringBoard's first osservice request).
 # Without the job SpringBoard's bootstrap of osservice<com.apple.InputUI> fails ~60 times per boot and text fields get no
 # keyboard. assistantd (Apple's plist since Speed 26) serves dictation and settings: without them each failed dictation availability
@@ -705,7 +706,7 @@ if [ -n "${A64_CLONE_FROM:-}" ] && [ ! -d "$D/data" ] && [ -d "$A64_CLONE_FROM/d
 	mkdir -p "$D/data/var/log" "$D/data/var/run" "$D/data/tmp"
 	echo "  cloned data/ from $A64_CLONE_FROM"
 fi
-# A watch paired with an iPhone (x86sim pair / pair_activate / unpair, cli/libexec/pairs.py; var/device_pairs.json as
+# A watch paired with an iPhone (x86sim pair / pair_activate / unpair, x86sim-ctl pairs; var/device_pairs.json as
 # Apple's device_set.plist DevicePairs). On a Mac CoreSimulatorService hands each device the other's ids_simd port and
 # has the device's CoreSimulatorBridge connect IDS to it and make it NanoRegistry's active pair, every boot of the pair.
 # Here pairsimhost (host/pairsimhost, RunAtLoad) does both for this device: it holds com.apple.IDSSimRPC.remote.<peer>
@@ -715,7 +716,7 @@ fi
 PAIR_PEER= PAIR_ACTIVE=0 PAIR_SOCKDIR=
 if [ "$A64_PLATFORM" = ios ] || [ "$A64_PLATFORM" = watchos ]; then
 	PAIR_UDID=$(sed -n 's/^SIMULATOR_UDID=//p' "$D/sim.env" 2>/dev/null)
-	[ -n "$PAIR_UDID" ] && eval "$(python3 -I "$X/cli/libexec/pairs.py" boot-env "$PAIR_UDID")"
+	[ -n "$PAIR_UDID" ] && eval "$("$X/tools/launcher/target/release/x86sim-ctl" pairs boot-env "$PAIR_UDID")"
 	# the pairing this boot runs with (launcher core pairs.rs: a pair / unpair / pair_activate since then is pending
 	# until the device restarts)
 	[ -n "${A64_STOP_ONLY:-}" ] || printf '%s %s\n' "$PAIR_PEER" "$PAIR_ACTIVE" >"$D/pair-boot"

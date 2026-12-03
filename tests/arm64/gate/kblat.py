@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """tests/arm64/gate/kblat.py (Input: host keyboard latency): typing latency key -> screen.
 Types TEXT at RATE keys/s into the focused field (via simhid's socket, or with --wtype through the launcher window,
-which must have keyboard focus), records the frame ring meanwhile and OCRs the field crop of each changed frame.
+which must have keyboard focus), records the frame ring's field crop meanwhile (x86sim-ctl fbring capture) and OCRs
+each changed frame.
 Per key: send time -> first frame whose field text is at least that long. Prints p50/p90/max and the final text.
     kblat.py RATE TEXT [--crop x0,y0,x1,y1] [--wtype] [--clear N]
 Env: SIMHID_SOCKET, SIMFB_RING_LINUX."""
-import hashlib, os, socket, subprocess, sys, threading, time
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../cli/libexec"))
-import fbring  # noqa: E402
+import hashlib, os, signal, socket, struct, subprocess, sys, tempfile, time
+CTL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools/launcher/target/release/x86sim-ctl")
 
 KEYS = {}
 for i, c in enumerate("abcdefghijklmnopqrstuvwxyz"):
@@ -26,26 +26,12 @@ def main(a):
     for i, x in enumerate(a):
         if x == "--crop": crop = tuple(map(int, a[i + 1].split(",")))
         if x == "--clear": clear = int(a[i + 1])
-    ring = fbring.Ring(os.environ.get("SIMFB_RING_LINUX", "/dev/shm/x86sim-a64-simfb.ring"))
-    frames, stop = [], [False]
     x0, y0, x1, y1 = crop
-
-    def grab():
-        f = ring.latest()
-        if not f: return None
-        w, h, stride, seq, t, px = f
-        rows = b"".join(px[y * stride + x0 * 4:y * stride + x1 * 4] for y in range(y0, y1))
-        return seq, t, rows
-
-    def rec():
-        last = None
-        while not stop[0]:
-            s = ring.wait(last or 0, 0.2)
-            if s == last: continue
-            last = s
-            g = grab()
-            if g: frames.append(g)
-    th = threading.Thread(target=rec); th.start()
+    # the field crop of every published frame, as RGB (t_ns, w, h, rows), until stopped
+    cap = tempfile.NamedTemporaryFile(prefix="kblat-", suffix=".frames", delete=False).name
+    rec = subprocess.Popen([CTL, "fbring", "capture", cap, "3600", "1", "--crop", "%d,%d,%d,%d" % crop],
+                           stdout=subprocess.DEVNULL, env=dict(os.environ, SIMFB_RING_LINUX=os.environ.get(
+                               "SIMFB_RING_LINUX", "/dev/shm/x86sim-a64-simfb.ring")))
     sk = None
     if not wt:
         sk = socket.socket(socket.AF_UNIX); sk.connect(os.environ["SIMHID_SOCKET"]); sk.sendall(b"kbidle 300\n" + (b"kbsettle %d\n" % int(os.environ["KBSETTLE"]) if os.environ.get("KBSETTLE") else b""))
@@ -67,15 +53,20 @@ def main(a):
         while time.monotonic() < tgt: time.sleep(0.001)
         sends.append(time.time_ns()); send_char(c)
     time.sleep(4)
-    stop[0] = True; th.join()
+    rec.send_signal(signal.SIGTERM); rec.wait(30)
+    frames = []
+    with open(cap, "rb") as f:
+        while len(hd := f.read(16)) == 16:
+            t, w, h = struct.unpack("<QII", hd)
+            frames.append((t, w, h, f.read(w * h * 3)))
+    os.unlink(cap)
     # OCR distinct crops
-    W, H = x1 - x0, y1 - y0
     cache, seen = {}, []
-    for seq, t, rows in frames:
+    for t, W, H, rows in frames:
         h = hashlib.md5(rows).hexdigest()
         if h not in cache:
             from PIL import Image
-            im = Image.frombytes("RGBA", (W, H), rows, "raw", "BGRA").convert("L")
+            im = Image.frombytes("RGB", (W, H), rows).convert("L")
             p = "/tmp/kblat-crop.png"; im.save(p)
             o = subprocess.run(["tesseract", p, "stdout", "--psm", "7"], capture_output=True, text=True).stdout.strip()
             o = o.replace("|", "").strip(); cache[h] = "" if o.lower() in ("search", "q search") else o

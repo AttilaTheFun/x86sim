@@ -1499,21 +1499,8 @@ pub fn drag(inst: &Instance, sp: Space, from: (f64, f64), to: (f64, f64), ms: u6
     let (a, b) = (sp.norm(from.0, from.1), sp.norm(to.0, to.1));
     let mut h = hid_for(inst, sp);
     let edge = hid::edge_at(a.0, a.1, scr.0 as u32, scr.1 as u32);
-    let n = (ms / 16).max(2);
-    h.touch("down", a.0, a.1, edge);
-    for i in 1..=n {
-        std::thread::sleep(Duration::from_millis(ms / n));
-        // ease out into a hold, so UIKit sees the finger stop (no momentum)
-        let f = i as f32 / n as f32;
-        let f = if hold_ms > 0 { 1.0 - (1.0 - f).powi(3) } else { f };
-        h.touch("move", a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f, None);
-    }
-    let end = Instant::now() + Duration::from_millis(hold_ms);
-    while Instant::now() < end {
-        std::thread::sleep(Duration::from_millis(16));
-        h.touch("move", b.0, b.1, None);
-    }
-    h.touch("up", b.0, b.1, None);
+    // ease out into a hold, so UIKit sees the finger stop (no momentum)
+    h.swipe(a, b, ms as f64, hold_ms as f64, edge);
 }
 
 /// Resolves a target to an element of a fresh snapshot (a ref: of the last one, checked against the screen now)
@@ -2174,19 +2161,12 @@ pub fn pinch(inst: &Instance, center: Option<&str>, at: Option<(f64, f64)>, r1: 
     anyhow::ensure!(simhid_up(inst), "{}: its touch input (host/indigohid) does not answer (is the device still starting?)", inst.name);
     let mut hd = hid_for(inst, sp);
     let n = (ms.max(50) / 16).clamp(4, 200);
-    let send = |hd: &mut Hid, phase: &str, t: f64| {
+    // the fingers rest a moment before they lift, so the gesture ends without a fling
+    hd.touch2_path(ms.max(50) as f64, n, |t| {
         let ((x1, y1), (x2, y2)) = fingers(r1 + (r2 - r1) * t, a0 + (a1 - a0) * t);
         let (p, q) = (sp.norm(x1, y1), sp.norm(x2, y2));
-        hd.touch2(phase, p.0, p.1, q.0, q.1);
-    };
-    send(&mut hd, "down", 0.0);
-    for i in 1..=n {
-        std::thread::sleep(Duration::from_millis(ms.max(50) / n));
-        send(&mut hd, "move", i as f64 / n as f64);
-    }
-    // the fingers rest a moment before they lift, so the gesture ends without a fling
-    std::thread::sleep(Duration::from_millis(50));
-    send(&mut hd, "up", 1.0);
+        (p.0, p.1, q.0, q.1)
+    });
     let mut did = format!("pinched {what}at ({cx:.0},{cy:.0}) from radius {r1:.0} to {r2:.0}");
     if rotate_deg != 0.0 {
         did += &format!(", turned {rotate_deg:.0} degrees");
@@ -2407,21 +2387,7 @@ pub fn press(inst: &Instance, button: &str, ms: u64, after: After) -> Result<Out
 /// Opens a URL as `simctl openurl` (host/openurl's queue file in the device)
 pub fn open_url(inst: &Instance, url: &str, after: After) -> Result<Outcome> {
     let before = last(inst);
-    let q = inst.dir.join("data/tmp/x86sim-openurl");
-    let staging = q.with_extension(format!("new.{}", std::process::id()));
-    std::fs::write(&staging, format!("{url}\n"))?;
-    let lock = std::fs::OpenOptions::new().create(true).append(true).open(q.with_extension("lock"))?;
-    use std::os::fd::AsRawFd;
-    unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) };
-    for _ in 0..100 {
-        if !q.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    let r = std::fs::rename(&staging, &q);
-    unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_UN) };
-    r?;
+    crate::openurl::enqueue(&inst.dir.join("data"), url)?;
     if after != After::None {
         // web pages open in Safari; other schemes in whichever app claims them (the front changes, or not at all)
         let l = url.to_lowercase();

@@ -21,6 +21,9 @@ pub mod desktop;
 pub mod applesim;
 pub mod devicemodel;
 pub mod dev;
+pub mod devlife;
+/// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim-ctl devctl
+pub mod devctl;
 pub mod devapp;
 pub mod devdelete;
 pub mod devpods;
@@ -29,7 +32,10 @@ pub mod devrust;
 pub mod devxcode;
 pub mod discover;
 pub mod dyldcache;
+/// a command's failure with its exit status (x86sim-ctl)
+pub mod exit;
 pub mod features;
+pub mod framecheck;
 pub mod gpu;
 pub mod health;
 pub mod hid;
@@ -51,6 +57,8 @@ pub mod logs;
 pub mod pairs;
 pub mod pool;
 pub mod procs;
+/// Permission prompts answered from the screen's text (x86sim dismiss)
+pub mod prompts;
 pub mod profile;
 pub mod record;
 pub mod macho;
@@ -60,13 +68,19 @@ pub mod marks;
 pub mod net;
 /// Text in pixels: OCR of frames (snapshot ocr=true, views with no elements)
 pub mod ocr;
+/// host/openurl's queue: URLs to open, requests and their answers (simctl / devctl), os_log files
+pub mod openurl;
 pub mod ring;
 /// Web Inspector: Safari and WKWebView pages over webinspectord (RWI)
 pub mod rwi;
 pub mod rtdelete;
 pub mod rundir;
+pub mod saved;
 pub mod setup;
+pub mod simenv;
 /// Share: phones in a browser (x86sim serve)
 pub mod share;
 pub mod sim;
+/// simctl's developer commands for a device (x86sim-ctl simctl): host/openurl requests, apps, the screen, spawn
+pub mod simctl;
 pub mod update;

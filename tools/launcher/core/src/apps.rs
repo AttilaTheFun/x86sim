@@ -1,5 +1,6 @@
 //! Apps on a phone, as `xcrun simctl install|uninstall|launch|listapps`: the requests go to the phone's
-//! com.x86sim.openurl job (host/openurl) through cli/x86sim (appinstall.sh / simctl.py), which installs through
+//! com.x86sim.openurl job (host/openurl), install / uninstall through cli/x86sim (appinstall.sh), launch / listapps /
+//! terminate directly (crate::simctl). It installs through
 //! InstallCoordination -> installd (LaunchServices registers the app, the home screen shows its icon) and launches
 //! through FrontBoard. Used by the launcher ("Install app…") and the MCP tools app_install / app_uninstall /
 //! app_launch / app_list.
@@ -72,20 +73,19 @@ pub fn launch(inst: &Instance, bundle_id: &str, args: &[String]) -> Result<Strin
     launch_env(inst, bundle_id, args, &[])
 }
 
-/// `launch` with environment variables for the app (simctl launch's SIMCTL_CHILD_*, `x86sim launch --env K=V`)
+/// `launch` with environment variables for the app (simctl launch's SIMCTL_CHILD_*, `x86sim launch --env K=V`).
+/// Answers simctl launch's line "<bundle id>: <pid>".
 pub fn launch_env(inst: &Instance, bundle_id: &str, args: &[String], env: &[(String, String)]) -> Result<String> {
     for (k, _) in env {
         anyhow::ensure!(!k.is_empty() && !k.contains('=') && !k.contains('\0'), "environment variable name {k:?}: not empty, no '='");
     }
-    let kv: Vec<String> = env.iter().map(|(k, v)| format!("{k}={v}")).collect();
-    let mut a = vec!["launch"];
-    for e in &kv {
-        a.extend(["--env", e.as_str()]);
+    let mut l = crate::simctl::Launch { bundle: bundle_id.to_string(), args: args.to_vec(), ..Default::default() };
+    for (k, v) in env {
+        l.env.insert(k.clone(), serde_json::json!(v));
     }
-    // a bundle id that starts with '-' must not be read as an option
-    a.extend(["--", bundle_id]);
-    a.extend(args.iter().map(|s| s.as_str()));
-    helper(inst, &a)
+    crate::simctl::simctl_child_env(&mut l.env);
+    let pid = crate::simctl::launch(&crate::simctl::Dev::of(inst), &l).map_err(|e| anyhow::anyhow!("launch {bundle_id}: {e}"))?;
+    Ok(format!("{bundle_id}: {pid}"))
 }
 
 /// An app a device has, read from its files (no running phone needed)
@@ -134,12 +134,14 @@ pub fn on_disk(inst: &Instance) -> Vec<AppEntry> {
     v
 }
 
-/// Installed apps (simctl listapps): the helper's JSON answer
+/// Installed apps (simctl listapps): its table, a line per app (bundle id, type, name)
 pub fn list(inst: &Instance) -> Result<String> {
-    helper(inst, &["listapps"])
+    let apps = crate::simctl::listapps(&crate::simctl::Dev::of(inst)).map_err(|e| anyhow::anyhow!("listapps: {e}"))?;
+    Ok(crate::simctl::listapps_text(&apps).trim().to_string())
 }
 
-/// Stops a running app (simctl terminate)
+/// Stops a running app (simctl terminate); answers nothing (as the command prints nothing)
 pub fn terminate(inst: &Instance, bundle_id: &str) -> Result<String> {
-    helper(inst, &["terminate", bundle_id])
+    crate::simctl::terminate(&crate::simctl::Dev::of(inst), bundle_id).map_err(|e| anyhow::anyhow!("terminate {bundle_id}: {e}"))?;
+    Ok(String::new())
 }

@@ -295,7 +295,8 @@ fn darwin_to_linux(p: &str) -> String {
     p.to_string()
 }
 
-fn symbols(h: &Header, mem: &dyn AddrSpace, slide: u64) -> Vec<(u64, Option<String>)> {
+/// An image's functions: (address + slide, its name if the symbol table has one), sorted
+pub fn symbols(h: &Header, mem: &dyn AddrSpace, slide: u64) -> Vec<(u64, Option<String>)> {
     let mut v: BTreeMap<u64, Option<String>> = BTreeMap::new();
     for a in function_entries(h, mem) {
         v.insert(a.wrapping_add(slide), None);
