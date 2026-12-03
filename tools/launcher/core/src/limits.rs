@@ -98,18 +98,7 @@ fn env_set(k: &str) -> Option<String> {
     std::env::var(k).ok().filter(|v| !v.is_empty())
 }
 
-/// Python's float() of a setting: None when unreadable
-fn pyfloat(s: &str) -> Option<f64> {
-    let t = s.trim();
-    let t = t.replace('_', "");
-    match t.to_ascii_lowercase().as_str() {
-        "inf" | "+inf" | "infinity" | "+infinity" => Some(f64::INFINITY),
-        "-inf" | "-infinity" => Some(f64::NEG_INFINITY),
-        "nan" | "+nan" | "-nan" => Some(f64::NAN),
-        _ if t.is_empty() || t.contains(|c: char| c.is_ascii_alphabetic() && c != 'e' && c != 'E') => None,
-        _ => t.parse().ok(),
-    }
-}
+use crate::pyjson::float_parse as pyfloat;
 
 /// '5G' / '512M' / '5120' (MB) / '' -> MB (0 = off); None if unreadable
 pub fn size_mb(v: &str) -> Option<f64> {

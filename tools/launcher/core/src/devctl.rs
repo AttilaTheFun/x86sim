@@ -248,7 +248,7 @@ fn pl_str(v: &plist::Value) -> String {
         plist::Value::String(s) => s.clone(),
         plist::Value::Integer(i) => i.as_signed().map(|x| x.to_string()).or_else(|| i.as_unsigned().map(|x| x.to_string())).unwrap_or_default(),
         plist::Value::Boolean(b) => if *b { "True" } else { "False" }.into(),
-        plist::Value::Real(f) => crate::hid::py_float(*f),
+        plist::Value::Real(f) => crate::pyjson::float_repr(*f),
         o => format!("{o:?}"),
     }
 }
@@ -1314,86 +1314,10 @@ fn applog(c: &mut Ctx, a: &[String]) -> R {
     Ok(())
 }
 
-// ---- Python's text forms (the former script's output, kept) ----
+// ---- Python's text forms (the former script's output, kept): crate::pyjson's ----
 
-/// Python's repr() of a str: single quotes unless it has ' and no "
-pub fn py_repr_str(s: &str) -> String {
-    let q = if s.contains('\'') && !s.contains('"') { '"' } else { '\'' };
-    let mut o = String::new();
-    o.push(q);
-    for ch in s.chars() {
-        match ch {
-            '\\' => o.push_str("\\\\"),
-            '\n' => o.push_str("\\n"),
-            '\r' => o.push_str("\\r"),
-            '\t' => o.push_str("\\t"),
-            c if c == q => {
-                o.push('\\');
-                o.push(c);
-            }
-            c if (c as u32) < 0x20 || (0x7f..0xa0).contains(&(c as u32)) => o.push_str(&format!("\\x{:02x}", c as u32)),
-            c => o.push(c),
-        }
-    }
-    o.push(q);
-    o
-}
-
-/// Python's repr() of what json.loads gives
-pub fn py_repr(v: &Value) -> String {
-    match v {
-        Value::Null => "None".into(),
-        Value::Bool(b) => if *b { "True" } else { "False" }.into(),
-        Value::Number(n) => n.as_i64().map(|i| i.to_string()).or_else(|| n.as_u64().map(|u| u.to_string())).unwrap_or_else(|| crate::hid::py_float(n.as_f64().unwrap_or(0.0))),
-        Value::String(s) => py_repr_str(s),
-        Value::Array(a) => format!("[{}]", a.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
-        Value::Object(o) => format!("{{{}}}", o.iter().map(|(k, v)| format!("{}: {}", py_repr_str(k), py_repr(v))).collect::<Vec<_>>().join(", ")),
-    }
-}
-
-/// Python's str() of what json.loads gives
-pub fn py_str(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        o => py_repr(o),
-    }
-}
-
-fn py_truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
-
-/// A JSON string as Python's json.dumps writes it (non-ASCII as \u escapes)
-fn py_json_str(s: &str) -> String {
-    let mut o = String::from("\"");
-    for ch in s.chars() {
-        match ch {
-            '"' => o.push_str("\\\""),
-            '\\' => o.push_str("\\\\"),
-            '\n' => o.push_str("\\n"),
-            '\r' => o.push_str("\\r"),
-            '\t' => o.push_str("\\t"),
-            '\u{8}' => o.push_str("\\b"),
-            '\u{c}' => o.push_str("\\f"),
-            c if (c as u32) < 0x20 || (c as u32) > 0x7e => {
-                let mut b = [0u16; 2];
-                for u in c.encode_utf16(&mut b) {
-                    o.push_str(&format!("\\u{:04x}", u));
-                }
-            }
-            c => o.push(c),
-        }
-    }
-    o.push('"');
-    o
-}
+pub use crate::pyjson::{str_repr as py_repr_str, value_repr as py_repr, value_str as py_str};
+use crate::pyjson::{json_string as py_json_str, value_truthy as py_truthy};
 
 #[cfg(test)]
 mod tests {

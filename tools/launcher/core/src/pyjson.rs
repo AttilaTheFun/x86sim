@@ -4,7 +4,11 @@
 //!   another tool wrote (launcher.json, var/device_pairs.json, claims.json) is written back with its own key order;
 //! - [`dumps`] formats as `json.dumps(v)` (", " and ": " separators) or `json.dumps(v, indent=N)`, non-ASCII escaped
 //!   (`ensure_ascii`), floats as Python prints them (`30.0`, `1e-05`);
-//! - [`Py::py_str`] / [`Py::repr`] are Python's `str()` / `repr()` of the value, for messages that quote one.
+//! - [`Py::py_str`] / [`Py::repr`] are Python's `str()` / `repr()` of the value, for messages that quote one;
+//! - the same for a `serde_json::Value` ([`value_repr`], [`value_str`], [`value_truthy`], [`dumps_sorted`]: what
+//!   `json.loads` gave the script), and Python's `float()` of a string ([`float_parse`]).
+//!
+//! The one home of these Python forms: simctl, devctl, simtouch, limits, saved, pairs and simenv all use them.
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use std::fmt::Write;
 
@@ -410,14 +414,138 @@ pub fn str_repr(x: &str) -> String {
                 s.push('\\');
                 s.push(c);
             }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                let _ = write!(s, "\\x{:02x}", c as u32);
+            c if !printable(c) => {
+                let u = c as u32;
+                let _ = match u {
+                    0..=0xff => write!(s, "\\x{u:02x}"),
+                    0x100..=0xffff => write!(s, "\\u{u:04x}"),
+                    _ => write!(s, "\\U{u:08x}"),
+                };
             }
             c => s.push(c),
         }
     }
     s.push(q);
     s
+}
+
+/// Python's `str.isprintable()` of one character, for the characters a tool's text meets: controls (Cc), the
+/// separators other than the space (Zs, Zl, Zp), the common format characters (Cf) and private use (Co)
+fn printable(c: char) -> bool {
+    !matches!(c as u32,
+        0..=0x1f | 0x7f..=0xa0 | 0xad | 0x600..=0x605 | 0x61c | 0x6dd | 0x70f | 0x1680 | 0x180e | 0x2000..=0x200f
+        | 0x2028..=0x202f | 0x205f..=0x2064 | 0x2066..=0x206f | 0x3000 | 0xe000..=0xf8ff | 0xfeff | 0xfff9..=0xfffb
+        | 0xfffe | 0xffff)
+}
+
+/// Python's `float(s)`: spaces around it, "_" only between digits, inf / infinity / nan in any case with one sign
+pub fn float_parse(s: &str) -> Option<f64> {
+    let t = s.trim();
+    let b = t.as_bytes();
+    for (i, &c) in b.iter().enumerate() {
+        if c == b'_' && !(i > 0 && b[i - 1].is_ascii_digit() && b.get(i + 1).is_some_and(u8::is_ascii_digit)) {
+            return None;
+        }
+    }
+    let t = t.replace('_', "");
+    let l = t.to_ascii_lowercase();
+    let body = l.strip_prefix(['+', '-']).unwrap_or(&l);
+    match body {
+        "inf" | "infinity" => return Some(if l.starts_with('-') { f64::NEG_INFINITY } else { f64::INFINITY }),
+        "nan" => return Some(f64::NAN),
+        _ => {}
+    }
+    if body.is_empty() || !body.bytes().all(|c| c.is_ascii_digit() || matches!(c, b'.' | b'e' | b'+' | b'-')) {
+        return None;
+    }
+    t.parse().ok()
+}
+
+/// Python's truth value of what `json.loads` gave
+pub fn value_truthy(v: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64() != Some(0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
+/// `str(v)` of what `json.loads` gave
+pub fn value_str(v: &serde_json::Value) -> String {
+    match v {
+        serde_json::Value::String(s) => s.clone(),
+        o => value_repr(o),
+    }
+}
+
+/// `repr(v)` of what `json.loads` gave (objects in their order, 'single' quoted strings)
+pub fn value_repr(v: &serde_json::Value) -> String {
+    use serde_json::Value;
+    match v {
+        Value::Null => "None".into(),
+        Value::Bool(b) => if *b { "True" } else { "False" }.into(),
+        Value::Number(n) => n.as_i64().map(|i| i.to_string()).or_else(|| n.as_u64().map(|u| u.to_string())).unwrap_or_else(|| float_repr(n.as_f64().unwrap_or(0.0))),
+        Value::String(s) => str_repr(s),
+        Value::Array(a) => format!("[{}]", a.iter().map(value_repr).collect::<Vec<_>>().join(", ")),
+        Value::Object(o) => format!("{{{}}}", o.iter().map(|(k, v)| format!("{}: {}", str_repr(k), value_repr(v))).collect::<Vec<_>>().join(", ")),
+    }
+}
+
+/// A JSON string as `json.dumps` writes it (non-ASCII as \u escapes)
+pub fn json_string(x: &str) -> String {
+    let mut s = String::new();
+    json_str(&mut s, x);
+    s
+}
+
+/// `json.dumps(v, indent=N, sort_keys=True)` of a `serde_json::Value`
+pub fn dumps_sorted(v: &serde_json::Value, indent: usize) -> String {
+    use serde_json::Value;
+    fn go(v: &Value, level: usize, ind: usize, out: &mut String) {
+        let pad = |l: usize| " ".repeat(l * ind);
+        match v {
+            Value::Object(m) if !m.is_empty() => {
+                let mut keys: Vec<&String> = m.keys().collect();
+                keys.sort();
+                out.push_str("{\n");
+                for (i, k) in keys.iter().enumerate() {
+                    out.push_str(&pad(level + 1));
+                    json_str(out, k);
+                    out.push_str(": ");
+                    go(&m[*k], level + 1, ind, out);
+                    out.push_str(if i + 1 < keys.len() { ",\n" } else { "\n" });
+                }
+                out.push_str(&pad(level));
+                out.push('}');
+            }
+            Value::Array(a) if !a.is_empty() => {
+                out.push_str("[\n");
+                for (i, x) in a.iter().enumerate() {
+                    out.push_str(&pad(level + 1));
+                    go(x, level + 1, ind, out);
+                    out.push_str(if i + 1 < a.len() { ",\n" } else { "\n" });
+                }
+                out.push_str(&pad(level));
+                out.push(']');
+            }
+            Value::Object(_) => out.push_str("{}"),
+            Value::Array(_) => out.push_str("[]"),
+            Value::String(s) => json_str(out, s),
+            Value::Null => out.push_str("null"),
+            Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            Value::Number(n) => match n.as_f64().filter(|_| n.is_f64()) {
+                Some(f) => out.push_str(&float_json(f)),
+                None => out.push_str(&n.to_string()),
+            },
+        }
+    }
+    let mut out = String::new();
+    go(v, 0, indent, &mut out);
+    out
 }
 
 /// Python's `round(x, n)` for the few digits the tools show (ties to even, as Python's)
@@ -464,5 +592,33 @@ mod tests {
         assert_eq!(round(2.5, 0), 2.0);
         assert_eq!(round(8.215, 2), 8.21);
         assert_eq!(round(31.96, 1), 32.0);
+    }
+
+    #[test]
+    fn python_float() {
+        assert_eq!(float_parse(" 1_000.5 "), Some(1000.5));
+        assert_eq!(float_parse("1e-5"), Some(1e-5));
+        assert_eq!(float_parse("-INF"), Some(f64::NEG_INFINITY));
+        assert_eq!(float_parse("+Infinity"), Some(f64::INFINITY));
+        assert!(float_parse("+nan").is_some_and(f64::is_nan));
+        for bad in ["", "abc", "_1", "1_", "1__0", "1_.5", "+-inf", "5G", "1nan", "--1", "0x10"] {
+            assert_eq!(float_parse(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn python_repr_of_unprintables() {
+        assert_eq!(str_repr("a\u{7f}b\u{85}\u{a0}"), "'a\\x7fb\\x85\\xa0'");
+        assert_eq!(str_repr("\u{ad}\u{200b}\u{2028}x\u{e9}"), "'\\xad\\u200b\\u2028x\u{e9}'");
+        assert_eq!(str_repr("it's"), "\"it's\"");
+    }
+
+    #[test]
+    fn values_as_python() {
+        let v: serde_json::Value = serde_json::json!({"b": [1, 2.5, null, true], "a": "\u{e9}", "c": {}});
+        assert_eq!(dumps_sorted(&v, 2), "{\n  \"a\": \"\\u00e9\",\n  \"b\": [\n    1,\n    2.5,\n    null,\n    true\n  ],\n  \"c\": {}\n}");
+        assert_eq!(value_repr(&serde_json::json!([1.0, "x", false, null])), "[1.0, 'x', False, None]");
+        assert!(!value_truthy(&serde_json::json!(0)) && value_truthy(&serde_json::json!("0")));
+        assert_eq!(value_str(&serde_json::json!("x")), "x");
     }
 }

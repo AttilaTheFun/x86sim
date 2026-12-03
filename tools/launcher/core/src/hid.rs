@@ -400,11 +400,7 @@ impl Hid {
 
 /// A float as Python's str() writes it ("2.5", "-1.0", "30.0"): simtouch's protocol lines kept as they were
 pub fn py_float(v: f64) -> String {
-    if v.is_finite() && v.fract() == 0.0 && v.abs() < 1e16 {
-        format!("{v:.1}")
-    } else {
-        format!("{v}")
-    }
+    crate::pyjson::float_repr(v)
 }
 
 /// The edge a touch at normalized (x, y) begins on, for a screen of w x h device pixels.

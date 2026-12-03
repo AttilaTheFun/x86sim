@@ -76,17 +76,7 @@ fn bad<T>(msg: impl Into<String>) -> Result<T, Bad> {
     Err(Bad(msg.into()))
 }
 
-/// Python's float() of a string
-fn pyfloat(s: &str) -> Option<f64> {
-    let t = s.trim();
-    match t.to_ascii_lowercase().as_str() {
-        "inf" | "+inf" | "infinity" | "+infinity" => Some(f64::INFINITY),
-        "-inf" | "-infinity" => Some(f64::NEG_INFINITY),
-        "nan" | "+nan" | "-nan" => Some(f64::NAN),
-        _ if t.is_empty() || t.contains(|c: char| c.is_ascii_alphabetic() && c != 'e' && c != 'E') => None,
-        _ => t.replace('_', "").parse().ok(),
-    }
-}
+use crate::pyjson::float_parse as pyfloat;
 
 fn onoff(v: &Py, key: &str) -> Result<&'static str, Bad> {
     match v.py_str().trim().to_lowercase().as_str() {

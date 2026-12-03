@@ -126,17 +126,7 @@ impl Args {
     }
 }
 
-/// Python's float() / int() of an argument
-fn py_float(s: &str) -> Option<f64> {
-    let t = s.trim();
-    match t.to_ascii_lowercase().as_str() {
-        "inf" | "+inf" | "infinity" => Some(f64::INFINITY),
-        "-inf" | "-infinity" => Some(f64::NEG_INFINITY),
-        "nan" => Some(f64::NAN),
-        _ if t.contains(|c: char| c.is_ascii_alphabetic() && c != 'e' && c != 'E') => None,
-        _ => t.parse().ok(),
-    }
-}
+use x86sim_core::pyjson::float_parse as py_float;
 
 fn negative_number(a: &str) -> bool {
     a.starts_with('-') && a[1..].parse::<f64>().is_ok() && !a[1..].starts_with(|c: char| c.is_alphabetic())
