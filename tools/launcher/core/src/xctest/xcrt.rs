@@ -322,24 +322,30 @@ impl Device {
     /// Linux paths (existing, or new in an existing directory; relative ones from here) as the device sees them: an
     /// option's path value, a bundle given alone (merge's / compare's)
     fn guest_args(args: &[String]) -> Vec<String> {
-        args.iter().enumerate().map(|(k, a)| {
-            let after_opt = k > 0 && PATH_OPTS.contains(&args[k - 1].as_str());
-            let bundle = !a.starts_with('-') && a.trim_end_matches('/').ends_with(".xcresult");
-            let abs = std::path::absolute(a).unwrap_or_else(|_| a.into());
-            if (after_opt || bundle) && (Path::new(a).exists() || (after_opt && abs.parent().is_some_and(Path::is_dir))) {
-                dv(&abs)
-            } else {
-                a.clone()
-            }
-        }).collect()
+        args.iter()
+            .enumerate()
+            .map(|(k, a)| {
+                let after_opt = k > 0 && PATH_OPTS.contains(&args[k - 1].as_str());
+                let bundle = !a.starts_with('-') && a.trim_end_matches('/').ends_with(".xcresult");
+                let abs = std::path::absolute(a).unwrap_or_else(|_| a.into());
+                if (after_opt || bundle) && (Path::new(a).exists() || (after_opt && abs.parent().is_some_and(Path::is_dir))) {
+                    dv(&abs)
+                } else {
+                    a.clone()
+                }
+            })
+            .collect()
     }
 
     /// The tool's translations are saved once: every call saving them again cost ~1.5 s
     fn cached(&self) -> bool {
         let name = format!(".{}.bin", super::file_name(&self.tool));
-        std::fs::read_dir(crate::aot::scratch()).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("jc-")).any(|e| {
-            std::fs::read_dir(e.path()).into_iter().flatten().flatten().any(|f| f.file_name().to_string_lossy().ends_with(&name))
-        })
+        std::fs::read_dir(crate::aot::scratch())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("jc-"))
+            .any(|e| std::fs::read_dir(e.path()).into_iter().flatten().flatten().any(|f| f.file_name().to_string_lossy().ends_with(&name)))
     }
 
     pub fn many(&self, cmds: &[Vec<String>]) -> Result<Vec<(i32, String, String)>> {
@@ -369,14 +375,16 @@ impl Device {
             let args = vec![dv(work.join("list")), dv(&work), self.jobs.to_string()];
             crate::simctl::run_in_device(&dev, &dv(&self.batch), &args, &env, (3 * cmds.len()).max(300) as f64, &mut |b| said.extend_from_slice(b), &mut |_| {})?;
             let said = String::from_utf8_lossy(&said).into_owned();
-            Ok((0..cmds.len()).map(|k| {
-                let rd = |ext: &str| std::fs::read(work.join(format!("{k}.{ext}"))).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
-                let rc = rd("rc");
-                // (the translator's own lines on the tool's stderr are not the tool's)
-                let err: String = super::actionlog::lines_keep(&rd("err").unwrap_or_default()).into_iter().filter(|l| !l.starts_with("arm64host: ")).collect();
-                let status = rc.as_deref().and_then(|r| r.trim().parse().ok()).unwrap_or(125);
-                (status, rd("out").unwrap_or_default(), if rc.is_some() { err } else { format!("xcrt: no status ({})", &said[said.len().saturating_sub(300)..]) })
-            }).collect())
+            Ok((0..cmds.len())
+                .map(|k| {
+                    let rd = |ext: &str| std::fs::read(work.join(format!("{k}.{ext}"))).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
+                    let rc = rd("rc");
+                    // (the translator's own lines on the tool's stderr are not the tool's)
+                    let err: String = super::actionlog::lines_keep(&rd("err").unwrap_or_default()).into_iter().filter(|l| !l.starts_with("arm64host: ")).collect();
+                    let status = rc.as_deref().and_then(|r| r.trim().parse().ok()).unwrap_or(125);
+                    (status, rd("out").unwrap_or_default(), if rc.is_some() { err } else { format!("xcrt: no status ({})", &said[said.len().saturating_sub(300)..]) })
+                })
+                .collect())
         })();
         let _ = std::fs::remove_dir_all(&work);
         r
@@ -385,7 +393,10 @@ impl Device {
 
 /// (device dir, platform) to run in: $X86SIM_XCRT_PHONE, `x86sim --phone`'s, else the first one running
 pub fn running_device() -> Option<(PathBuf, String)> {
-    let want = std::env::var("X86SIM_XCRT_PHONE").ok().filter(|v| !v.is_empty()).or_else(|| std::env::var("X86SIM_PHONE_GIVEN").ok().filter(|v| !v.is_empty()).and_then(|_| std::env::var("X86SIM_DEVICE").ok()));
+    let want = std::env::var("X86SIM_XCRT_PHONE")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var("X86SIM_PHONE_GIVEN").ok().filter(|v| !v.is_empty()).and_then(|_| std::env::var("X86SIM_DEVICE").ok()));
     for i in crate::instance::list() {
         if let Some(w) = &want {
             let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.into());

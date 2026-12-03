@@ -22,6 +22,7 @@ pub mod simctl;
 pub mod simdevice;
 pub mod simenv;
 pub mod simtouch;
+pub mod test;
 pub mod xcresult;
 pub mod xcrt;
 

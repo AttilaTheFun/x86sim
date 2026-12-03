@@ -281,14 +281,14 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             ExitCode::SUCCESS
         }
         "test" if take_flag(&mut args, "--xctest") => {
-            // XCTest bundles of a Swift package, run by cli/libexec/xctest.py (x86sim test --spm)
+            // XCTest bundles of a Swift package, run by x86sim test --spm (x86sim-ctl test, core xctest/)
             let phone = take_opt(&mut args, "--phone");
             let dir = take_dir(&mut args);
             anyhow::ensure!(args.is_empty(), "unexpected arguments: {} (x86sim test options go after --)", args.join(" "));
             let inst = dev::pick_phone(phone.as_deref())?;
             let dir = dir.canonicalize().unwrap_or(dir);
-            let mut c = dev::command(x86sim_core::aot::repo_root().join("cli/x86sim"));
-            c.arg("--phone").arg(&inst.dir).arg("test").arg("--spm").arg(&dir).args(&app_args);
+            let mut c = dev::command(x86sim_core::simctl::ctl_bin());
+            c.env("X86SIM_DEVICE", &inst.dir).arg("test").arg("--spm").arg(&dir).args(&app_args);
             exec(c)
         }
         "run" | "test" => {
@@ -305,7 +305,11 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
                 ExitCode::SUCCESS
             } else {
                 let t = dev::smoke_test(&dir, &inst, &o, secs, shot.as_deref(), &mut |l| println!("{l}"))?;
-                println!("== {}: {}", if t.passed { "PASS" } else { "FAIL" }, if t.passed { format!("{} still running after {secs} s", t.run.bundle_id) } else { format!("{} not running after {secs} s", t.run.bundle_id) });
+                println!(
+                    "== {}: {}",
+                    if t.passed { "PASS" } else { "FAIL" },
+                    if t.passed { format!("{} still running after {secs} s", t.run.bundle_id) } else { format!("{} not running after {secs} s", t.run.bundle_id) }
+                );
                 ExitCode::from(if t.passed { 0 } else { 1 })
             }
         }

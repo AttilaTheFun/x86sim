@@ -404,7 +404,13 @@ pub fn write_many(ss: &[Summary], bundle: &Path, products: Option<&Path>) -> Res
         }
         let parts: Vec<_> = ws.iter().map(|w| w.parts.clone().unwrap_or_default()).collect();
         let merge = |k: fn(&super::writer::Parts) -> &Val| merge_objects(parts.iter().map(k).collect());
-        let root = o!("ActionsInvocationRecord", metadataRef = Val::Ref(parts[0].meta.clone(), Some("ActionsInvocationMetadata")), metrics = merge(|p| &p.metrics), issues = merge(|p| &p.issues), actions = parts.iter().map(|p| p.action.clone()).collect::<Vec<_>>());
+        let root = o!(
+            "ActionsInvocationRecord",
+            metadataRef = Val::Ref(parts[0].meta.clone(), Some("ActionsInvocationMetadata")),
+            metrics = merge(|p| &p.metrics),
+            issues = merge(|p| &p.issues),
+            actions = parts.iter().map(|p| p.action.clone()).collect::<Vec<_>>()
+        );
         let st = &mut ws[0].st;
         st.obj(&root)
     })
@@ -433,7 +439,8 @@ mod tests {
 
     #[test]
     fn typed_encoding() {
-        let x = o!("ActionTestMetadata", name = vs("t()"), duration = vd(0.5), summaryRef = Val::Ref("0~AA".into(), Some("ActionTestSummary")), tags = Vec::<Val>::new(), missing = vso(None::<String>));
+        let x =
+            o!("ActionTestMetadata", name = vs("t()"), duration = vd(0.5), summaryRef = Val::Ref("0~AA".into(), Some("ActionTestSummary")), tags = Vec::<Val>::new(), missing = vso(None::<String>));
         let (b, refs) = encode(&x);
         // (the Python writer's bytes for the same object)
         assert_eq!(String::from_utf8(b).unwrap(), "[T[K2:_nV18:ActionTestMetadataK2:_s[K2:_nV35:ActionTestSummaryIdentifiableObjectK2:_s[K2:_nV25:ActionAbstractTestSummary]]]K8:duration[T[K2:_nV6:Double]K2:_vV3:0.5]K4:name[T[K2:_nV6:String]K2:_vV3:t()]K10:summaryRef[T[K2:_nV9:Reference]K2:id[S6:StringK2:_vV4:0~AA]K10:targetType[T[K2:_nV14:TypeDefinition]K4:name[S6:StringK2:_vV17:ActionTestSummary]]]K4:tags[T[K2:_nV5:Array]]]");

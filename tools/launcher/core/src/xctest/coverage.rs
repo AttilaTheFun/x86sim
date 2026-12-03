@@ -183,7 +183,14 @@ pub fn report(cov: &Coverage) -> Option<Report> {
                 let last = regs.iter().map(|x| x[2].as_i64().unwrap_or(0)).max().unwrap_or(0);
                 let ex: Vec<i64> = da.keys().copied().filter(|n| first <= *n && *n <= last).collect();
                 let name = fn_["name"].as_str().unwrap_or("");
-                funcs.push((names.get(name).cloned().unwrap_or(name.into()), first, last - first + 1, fn_["count"].as_i64().unwrap_or(0), ex.len(), ex.iter().filter(|n| function_line_count(&regs, **n) > 0).count()));
+                funcs.push((
+                    names.get(name).cloned().unwrap_or(name.into()),
+                    first,
+                    last - first + 1,
+                    fn_["count"].as_i64().unwrap_or(0),
+                    ex.len(),
+                    ex.iter().filter(|n| function_line_count(&regs, **n) > 0).count(),
+                ));
             }
             funcs.sort_by_key(|f| f.1); // (stable: llvm-cov's order within a line, as xccov's)
             let mut blob = (funcs.len() as u32).to_le_bytes().to_vec();
@@ -198,22 +205,47 @@ pub fn report(cov: &Coverage) -> Option<Report> {
                 blob.push(0);
             }
             let (c, n) = (f["summary"]["lines"]["covered"].as_i64().unwrap_or(0), f["summary"]["lines"]["count"].as_i64().unwrap_or(0));
-            files.push(Ns::Obj(&["XCTHCodeCoverageFile", "XCTHCoverageDataContainer", "NSObject"], vec![("coveredLines", Ns::Int(c)), ("functions", Ns::Data(blob)), ("documentLocation", fname.clone().into()),
-                ("name", super::file_name(&fname).into()), ("executableLines", Ns::Int(n))]));
+            files.push(Ns::Obj(
+                &["XCTHCodeCoverageFile", "XCTHCoverageDataContainer", "NSObject"],
+                vec![
+                    ("coveredLines", Ns::Int(c)),
+                    ("functions", Ns::Data(blob)),
+                    ("documentLocation", fname.clone().into()),
+                    ("name", super::file_name(&fname).into()),
+                    ("executableLines", Ns::Int(n)),
+                ],
+            ));
             pc += c;
             pn += n;
         }
         let main = bins[0].strip_suffix(".debug.dylib").unwrap_or(&bins[0]).to_string();
-        targets.push(Ns::Obj(&["XCTHCodeCoverageTarget", "XCTHCoverageDataContainer", "NSObject"], vec![("productPath", main.into()), ("coveredLines", Ns::Int(pc)),
-            ("buildableIdentifier", format!("{}:primary", prod.name).into()), ("sourceFiles", Ns::MutArray(files)), ("name", prod.name.clone().into()), ("executableLines", Ns::Int(pn))]));
+        targets.push(Ns::Obj(
+            &["XCTHCodeCoverageTarget", "XCTHCoverageDataContainer", "NSObject"],
+            vec![
+                ("productPath", main.into()),
+                ("coveredLines", Ns::Int(pc)),
+                ("buildableIdentifier", format!("{}:primary", prod.name).into()),
+                ("sourceFiles", Ns::MutArray(files)),
+                ("name", prod.name.clone().into()),
+                ("executableLines", Ns::Int(pn)),
+            ],
+        ));
         tot_c += pc;
         tot_n += pn;
     }
     if targets.is_empty() {
         return None;
     }
-    let root = Ns::Obj(&["XCTHCodeCoverage", "XCTHCoverageDataContainer", "NSObject"], vec![("coveredLines", Ns::Int(tot_c)), ("creationErrors", Ns::Array(vec![])),
-        ("name", super::writer::uid(&[&"coverage", &pd]).into()), ("executableLines", Ns::Int(tot_n)), ("buildableCoverageObjects", Ns::Array(targets))]);
+    let root = Ns::Obj(
+        &["XCTHCodeCoverage", "XCTHCoverageDataContainer", "NSObject"],
+        vec![
+            ("coveredLines", Ns::Int(tot_c)),
+            ("creationErrors", Ns::Array(vec![])),
+            ("name", super::writer::uid(&[&"coverage", &pd]).into()),
+            ("executableLines", Ns::Int(tot_n)),
+            ("buildableCoverageObjects", Ns::Array(targets)),
+        ],
+    );
     Some(Report { report: archive(&root), covered: tot_c, executable: tot_n, archive: coverage_archive(&per_file, &segs) })
 }
 
@@ -259,7 +291,14 @@ fn covered_binaries(root: &Path) -> BTreeMap<String, Vec<String>> {
 pub fn report_products(xctestrun: Option<&str>) -> Option<Vec<String>> {
     let d = plist::Value::from_file(xctestrun?).ok()?.into_dictionary()?;
     let infos = d.get("CodeCoverageBuildableInfos")?.as_array().filter(|a| !a.is_empty())?;
-    Some(infos.iter().filter_map(|i| i.as_dictionary()).filter(|i| i.get("IncludeInReport").and_then(|v| v.as_boolean()) == Some(true)).filter_map(|i| i.get("Name")?.as_string().map(String::from)).collect())
+    Some(
+        infos
+            .iter()
+            .filter_map(|i| i.as_dictionary())
+            .filter(|i| i.get("IncludeInReport").and_then(|v| v.as_boolean()) == Some(true))
+            .filter_map(|i| i.get("Name")?.as_string().map(String::from))
+            .collect(),
+    )
 }
 
 /// Merges the test processes' profiles and reports line coverage per product and file, as xccov view --report
@@ -309,10 +348,15 @@ pub fn collect(profraw: &Path, root: &Path, out: &Path, say: &mut dyn FnMut(&str
             continue;
         }
         let num = |x: &Value| (x["covered"].as_i64().unwrap_or(0), x["count"].as_i64().unwrap_or(0), round(x["percent"].as_f64().unwrap_or(0.0), 2));
-        let mut files: Vec<CovFile> = data["files"].as_array().into_iter().flatten().map(|f| {
-            let (c, n, p) = num(&f["summary"]["lines"]);
-            CovFile { file: f["filename"].as_str().unwrap_or("").into(), covered: c, executable: n, percent: p }
-        }).collect();
+        let mut files: Vec<CovFile> = data["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|f| {
+                let (c, n, p) = num(&f["summary"]["lines"]);
+                CovFile { file: f["filename"].as_str().unwrap_or("").into(), covered: c, executable: n, percent: p }
+            })
+            .collect();
         files.sort_by(|a, b| a.file.cmp(&b.file));
         let (c, n, p) = num(&data["totals"]["lines"]);
         res.products.push(CovProduct { name: product, binaries: bins, covered: c, executable: n, percent: p, files });
@@ -345,6 +389,7 @@ mod tests {
         assert_eq!(u32::from_le_bytes(b[..4].try_into().unwrap()), 3);
         assert_eq!(u64::from_le_bytes(b[4..12].try_into().unwrap()), 1 << 63 | 1 << 48 | 2);
         let segs: Vec<Value> = serde_json::from_str("[[1,1,2,true,true,false],[1,5,0,true,true,false],[1,9,2,true,false,false]]").unwrap();
-        assert_eq!(subranges(&da, &segs), vec![(1, 5, 4, 0), (3, 1, 0, 2), (4, 1, 0, 2)]); // (the Python writer's)
+        assert_eq!(subranges(&da, &segs), vec![(1, 5, 4, 0), (3, 1, 0, 2), (4, 1, 0, 2)]);
+        // (the Python writer's)
     }
 }

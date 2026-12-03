@@ -1,7 +1,7 @@
 //! simctl diagnose: x86Sim's and the devices' logs, crash reports, settings and state in one folder or archive, in
 //! the layout of Apple's (Xcode 27.2's for an iOS 27.2 device; each file holds x86Sim's counterpart: its device set,
 //! runtimes, host and logs), plus what a bug report on x86Sim needs. `gather` is also a failed test run's
-//! simctl_diagnostics (xcresult.py). Not here, nothing in x86Sim to gather: SharedWebCredentialsState.txt and
+//! simctl_diagnostics (xctest/writer.rs). Not here, nothing in x86Sim to gather: SharedWebCredentialsState.txt and
 //! lsaw.csstoredump (CoreSimulator asks swcd / lsd through host-side SPI), dyld_cache_logs, simdiskimaged.log,
 //! Simulator.log.
 use crate::aot::repo_root;

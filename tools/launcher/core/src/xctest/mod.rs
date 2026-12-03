@@ -10,15 +10,25 @@
 //! - `report`: the console's closing lines, junit.xml, -enumerate-tests' listing
 //! - `shard`: one run spread over several devices (x86Sim's own); `xcrt`: Apple's xcresulttool run in a device
 pub mod actionlog;
+pub mod args;
 pub mod bundle;
+pub mod config;
 pub mod coverage;
 pub mod keyed;
 pub mod model;
+pub mod parser;
+pub mod report;
+pub mod runner;
+pub mod shard;
 pub mod stream;
+pub mod symbols;
+pub mod targets;
 pub mod writer;
 pub mod xcrt;
 
 use std::path::{Path, PathBuf};
+
+pub use args::{main, run_json, Args};
 
 /// Linux's / as processes in a device see it
 pub const DV: &str = crate::rundir::DARLING_VIEW;
@@ -47,7 +57,15 @@ pub struct Platform {
 pub const PLATFORMS: [Platform; 4] = [
     Platform { id: "ios", name: "iPhoneSimulator", triple: "arm64-apple-ios-simulator", ident: "com.apple.platform.iphonesimulator", desc: "iOS Simulator", sdk: "iphonesimulator", os: "iOS" },
     Platform { id: "tvos", name: "AppleTVSimulator", triple: "arm64-apple-tvos-simulator", ident: "com.apple.platform.appletvsimulator", desc: "tvOS Simulator", sdk: "appletvsimulator", os: "tvOS" },
-    Platform { id: "watchos", name: "WatchSimulator", triple: "arm64-apple-watchos-simulator", ident: "com.apple.platform.watchsimulator", desc: "watchOS Simulator", sdk: "watchsimulator", os: "watchOS" },
+    Platform {
+        id: "watchos",
+        name: "WatchSimulator",
+        triple: "arm64-apple-watchos-simulator",
+        ident: "com.apple.platform.watchsimulator",
+        desc: "watchOS Simulator",
+        sdk: "watchsimulator",
+        os: "watchOS",
+    },
     Platform { id: "xros", name: "XRSimulator", triple: "arm64-apple-xros-simulator", ident: "com.apple.platform.xrsimulator", desc: "visionOS Simulator", sdk: "xrsimulator", os: "visionOS" },
 ];
 
@@ -337,7 +355,19 @@ mod tests {
 
     #[test]
     fn floats_as_python() {
-        for (x, s) in [(0.1, "0.1"), (12.0, "12.0"), (1e-5, "1e-05"), (0.0001, "0.0001"), (1.5e16, "1.5e+16"), (123456.789, "123456.789"), (-2.5, "-2.5"), (1e16, "1e+16"), (0.000123, "0.000123"), (0.0009164810180664062, "0.0009164810180664062"), (0.031000137329101562, "0.031000137329101562")] {
+        for (x, s) in [
+            (0.1, "0.1"),
+            (12.0, "12.0"),
+            (1e-5, "1e-05"),
+            (0.0001, "0.0001"),
+            (1.5e16, "1.5e+16"),
+            (123456.789, "123456.789"),
+            (-2.5, "-2.5"),
+            (1e16, "1e+16"),
+            (0.000123, "0.000123"),
+            (0.0009164810180664062, "0.0009164810180664062"),
+            (0.031000137329101562, "0.031000137329101562"),
+        ] {
             assert_eq!(py_float(x), s);
         }
     }
@@ -349,4 +379,9 @@ mod tests {
         assert_eq!(safe_name("a b//c"), "a_b_c");
         assert_eq!(safe_name("a_ b"), "a__b");
     }
+}
+
+/// shutil.move: a rename, or a copy and delete across file systems (the work dir is on /tmp)
+pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::rename(from, to).or_else(|_| std::fs::copy(from, to).and_then(|_| std::fs::remove_file(from)))
 }

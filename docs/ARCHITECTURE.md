@@ -476,8 +476,7 @@ ring with ffmpeg.
 
 ## CLI
 
-`cli/x86sim` reads `x86sim.env` through `cli/lib/config.sh` (also used by every script; `cli/lib/x86config.py` for
-Python) and dispatches to the scripts in `cli/libexec` (`x86sim help` lists the commands). Defaults are the arm64
+`cli/x86sim` reads `x86sim.env` through `cli/lib/config.sh` (also used by every script) and dispatches to the scripts in `cli/libexec` (`x86sim help` lists the commands). Defaults are the arm64
 runtime (`runtimes/ios-27.2-24B8117-arm64/RuntimeRoot`) and device (`var/device-a64`). Large scratch files (Darling
 prefixes, JIT/AOT caches) are in `$X86SIM_SCRATCH`. The commands that are Rust tools (`snapshot` and the other agent
 commands, `dev`, `serve`, `pool`, `account`, `debug`'s session, `profile`, `net`, `gpu`) run the binaries in

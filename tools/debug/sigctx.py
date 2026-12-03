@@ -8,11 +8,17 @@ general registers before it, the symbolized rip, and the words at rsp.
     tools/debug/sigctx.py <core> [words]
 """
 import os, re, subprocess, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cli/lib"))
-import x86config  # noqa: E402
+ROOT = os.environ.get("X86SIM_ROOT") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-X = x86config.ROOT
-MLDR = x86config.get("X86SIM_PREFIX") + "/libexec/darling/usr/libexec/darling/mldr"
+
+def config(key):
+    """cli/lib/config.sh's value of key (x86Sim's configuration, as the shell tools see it)"""
+    out = subprocess.run(["sh", "-c", '. "$1" >/dev/null 2>&1; env -0', "sh", os.path.join(ROOT, "cli/lib/config.sh")],
+                         env=dict(os.environ, X86SIM_ROOT=ROOT), capture_output=True, check=True).stdout
+    return dict(kv.split("=", 1) for kv in out.decode().split("\0") if "=" in kv)[key]
+
+X = ROOT
+MLDR = config("X86SIM_PREFIX") + "/libexec/darling/usr/libexec/darling/mldr"
 NAMES = "R8 R9 R10 R11 R12 R13 R14 R15 RDI RSI RBP RBX RDX RAX RCX RSP RIP EFL".split()
 
 def gdb(core, *cmds):
@@ -36,7 +42,7 @@ def sym(maps, *addrs):
 
 def main():
     core, n = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 4000
-    maps = x86config.get("X86SIM_SCRATCH") + "/sigctx.maps"  # x86Sim: not /tmp (small tmpfs)
+    maps = config("X86SIM_SCRATCH") + "/sigctx.maps"  # x86Sim: not /tmp (small tmpfs)
     with open(maps, "w") as f:
         f.write(subprocess.run(["sh", "-c", "readelf -n '%s' | awk '/Page size:/{print \"pagesize\", $3} /NT_FILE/{f=1} f && /^ +0x/ {s=$1; e=$2; o=$3; getline p; gsub(/^ +/,\"\",p); print s, e, o, p}'" % core],
                                capture_output=True, text=True).stdout)

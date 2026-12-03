@@ -513,8 +513,29 @@ mod tests {
     #[test]
     fn typed_json_lines() {
         let l = line("advisoryMessage", "AdvisoryMessageEventPayload", vec![("message", vs("Testing…")), ("progress", vd(1.0))], &[]);
-        assert_eq!(l, r#"{"_type":{"_name":"StreamedEvent"},"name":{"_type":{"_name":"String"},"_value":"advisoryMessage"},"structuredPayload":{"_type":{"_name":"AdvisoryMessageEventPayload","_supertype":{"_name":"AnyStreamedEventPayload"}},"message":{"_type":{"_name":"String"},"_value":"Testing…"},"progress":{"_type":{"_name":"Double"},"_value":"1.0"}}}"#);
-        let c = chunks("Test Case 'x' started.\na\n/p/T.swift:3: error: -[C t] : no\nb\nTest Case 'x' failed (0.1 seconds).\n");
-        assert_eq!(c.iter().map(|x| x.0).collect::<Vec<_>>(), vec![false, false, true, false]);
+        assert_eq!(
+            l,
+            r#"{"_type":{"_name":"StreamedEvent"},"name":{"_type":{"_name":"String"},"_value":"advisoryMessage"},"structuredPayload":{"_type":{"_name":"AdvisoryMessageEventPayload","_supertype":{"_name":"AnyStreamedEventPayload"}},"message":{"_type":{"_name":"String"},"_value":"Testing…"},"progress":{"_type":{"_name":"Double"},"_value":"1.0"}}}"#
+        );
+        let c = chunks("Test Case '-[T.C a]' started.\nprinted 1\nprinted 2\n/s/C.swift:7: error: -[T.C a] : XCTAssertTrue failed\nTest Case '-[T.C a]' failed (0.1 seconds).\n");
+        assert_eq!(
+            c,
+            vec![
+                (false, "Test Case '-[T.C a]' started.\n".into()),
+                (false, "printed 1\nprinted 2\n".into()),
+                (true, "/s/C.swift:7: error: -[T.C a] : XCTAssertTrue failed\n".into()),
+                (false, "Test Case '-[T.C a]' failed (0.1 seconds).\n".into())
+            ]
+        );
+        assert_eq!(chunks("Test Case 'x' started.\nlog\nTest Case 'x' passed (0.0 seconds).\n").len(), 2);
+        // (an empty array has no "_values"; a reference's type with its supertypes; a command's tail says its exit code)
+        assert_eq!(js(&Val::Arr(vec![]), None), json!({"_type": {"_name": "Array"}}));
+        let r = js(&Val::Ref("0~abc".into(), Some("ActionTestSummary")), None);
+        assert_eq!(r["targetType"]["supertype"]["name"]["_value"], "ActionTestSummaryIdentifiableObject");
+        let sec = Obj { t: "ActivityLogCommandInvocationSection", f: vec![("domainType", vs("d")), ("title", vs("t")), ("commandDetails", vs("c")), ("emittedOutput", vs("")), ("duration", vd(0.5))] };
+        let (head, sup) = part(&sec, &HEAD_KEYS, "Head");
+        assert_eq!((head.as_obj().unwrap().t, sup), ("ActivityLogCommandInvocationSectionHead", vec!["ActivityLogSectionHead"]));
+        let (tail, _) = part(&sec, &TAIL_KEYS, "Tail");
+        assert_eq!(tail.as_obj().unwrap().text("exitCode"), Some("0"));
     }
 }

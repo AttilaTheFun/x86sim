@@ -99,7 +99,7 @@ Re-run it after a new Xcode or runtime, a fixture change (stale goldens) or a ne
 ## Mac-free mode
 
 A run needs no Mac: the goldens are in the repo, and x86Sim's bundles are read by **Apple's own xcresulttool** run in
-the phone (`cli/libexec/xcrt.py`, `x86sim xcresulttool`; set up from the user's Xcode.xip by `x86sim dev setup sdk
+the phone (`x86sim-ctl xcrt`, `x86sim xcresulttool`; set up from the user's Xcode.xip by `x86sim dev setup sdk
 --xip`). It is only a reader: nothing x86Sim outputs comes from it. Its output equals the Mac's byte for byte (cmp on a
 summary; the self-check below on whole bundles).
 
@@ -130,16 +130,16 @@ Linux). Each piece today, measured:
 | Main Thread Checker (`libMainThreadChecker.dylib`) | Apple (runtime) | inserted where Xcode's .xctestrun puts it (new) |
 | sanitizer runtimes | Apple (Xcode.xip) | UBSan works; ASan / TSan shadow memory does not map under the translator (docs) |
 | xcresulttool | Apple (Xcode.xip), in a phone | the suite's reader, `x86sim xcresulttool`, the stand-in's `xcrun xcresulttool` |
-| xccov | **ours** (llvm-profdata / llvm-cov in xctest.py) | Xcode's xccov links DVTFoundation, IDEFoundation and XCTHarness (44 Xcode binaries); DVTFoundation hard-links DiskArbitration, the IDE frameworks AppKit and ApplicationServices: macOS-only, not in any simulator runtime (65 of the 108 system libraries of its closure). Needs a macOS userland, below |
-| xcodebuild (its test scheduler, the IDE session, the console, .xctestrun writing, the result bundle writer IDEFoundation, the build log) | **ours**: the stand-in, `x86sim test` (xctest.py), `xcresult.py`, `swiftbuild/xctestrun.py`, `buildlog.py` | xcodebuild links DVTSystemPrerequisites and loads the IDE frameworks at run time: the same macOS-only closure as xccov |
-| the IDE session (XCTest's results, activities, attachments, metrics, Swift Testing events, as Xcode receives them through testmanagerd) | **ours**: libsimshim's XCTest hooks (`simshim_xct.c`), libsimswt, xctest.py's log parsing | x86Sim runs XCTest without an IDE session. A glue that plays Xcode's side of testmanagerd's DTX link (DTXConnectionServices is in the runtime; the protocol is XCTest's own, readable from its headers) would replace these with XCTest's own messages and bring back `XCTestSessionIdentifier`, `reportResultsToIDE` and `testApplicationDependencies`: the largest work item |
-| in-process symbolication of issues (`file:line` XCTest prints) | **ours** (dsymutil / llvm-symbolizer in xctest.py rewriting lines) | XCTest's own symbolication fails here: CoreSymbolication finds no image owner. Fixed half: a guest's `task_info(TASK_DYLD_INFO)` now gives dyld_sim's list (translator); open: dyld's process-info API answers from `task_get_dyld_image_infos` (Darling's two host images). Work item in the translator / Darling |
+| xccov | **ours** (llvm-profdata / llvm-cov in core `xctest/coverage.rs`) | Xcode's xccov links DVTFoundation, IDEFoundation and XCTHarness (44 Xcode binaries); DVTFoundation hard-links DiskArbitration, the IDE frameworks AppKit and ApplicationServices: macOS-only, not in any simulator runtime (65 of the 108 system libraries of its closure). Needs a macOS userland, below |
+| xcodebuild (its test scheduler, the IDE session, the console, .xctestrun writing, the result bundle writer IDEFoundation, the build log) | **ours**: the stand-in, `x86sim test` (core `xctest/`), `swiftbuild/xctestrun.py`, `buildlog.py` | xcodebuild links DVTSystemPrerequisites and loads the IDE frameworks at run time: the same macOS-only closure as xccov |
+| the IDE session (XCTest's results, activities, attachments, metrics, Swift Testing events, as Xcode receives them through testmanagerd) | **ours**: libsimshim's XCTest hooks (`simshim_xct.c`), libsimswt, x86sim test's log parsing | x86Sim runs XCTest without an IDE session. A glue that plays Xcode's side of testmanagerd's DTX link (DTXConnectionServices is in the runtime; the protocol is XCTest's own, readable from its headers) would replace these with XCTest's own messages and bring back `XCTestSessionIdentifier`, `reportResultsToIDE` and `testApplicationDependencies`: the largest work item |
+| in-process symbolication of issues (`file:line` XCTest prints) | **ours** (dsymutil / llvm-symbolizer in core `xctest/symbols.rs` rewriting lines) | XCTest's own symbolication fails here: CoreSymbolication finds no image owner. Fixed half: a guest's `task_info(TASK_DYLD_INFO)` now gives dyld_sim's list (translator); open: dyld's process-info API answers from `task_get_dyld_image_infos` (Darling's two host images). Work item in the translator / Darling |
 | CoreSimulator, simctl | glue (x86Sim's device control, `xcrun simctl` stand-in) | off the phone on a Mac too |
 | `simctl diagnose` (and the `simctl_diagnostics` of a failing run's bundle) | glue (core `diagnose.rs` gather: Apple's layout, the runtime's own `launchctl dumpstate` in the phone, the device's logd stores as `system.logarchive`) | CoreSimulator's gathering is host-side on a Mac too; `SharedWebCredentialsState.txt` / `lsaw.csstoredump` come from CoreSimulator SPI into swcd / lsd that no runtime tool exposes (allowlist `diagnose-no-source`) |
 | the build (Swift Build via sweetpad, SwiftPM) | glue (Linux) | builds the products Apple's test tools run |
 | the build log and the build's console | Swift Build's own build events (`swbuild`'s JSON stream, kept by the fork's `swiftbuild/swbuild-events`) laid out as Xcode lays them out (`swiftbuild/buildlog.py`) | Xcode makes its log from the same build service messages; Swift Package builds (`x86sim test --spm`) are SwiftPM's native build, not yet Swift Build |
 
-What `x86sim test` (xctest.py) assumes of the phone's openurl service (`simctl.request`), to be kept when the
+What `x86sim test` (core `xctest/runner.rs`) assumes of the phone's openurl service (`simctl.request`), to be kept when the
 device control moves (to Apple's CoreSimulatorBridge):
 - `spawn` (logic tests: the `xctest` agent): path, arguments, environment as given (DYLD_* as well, and no inherited
   `OS_ACTIVITY_MODE=disable`: XCTest's NSLog / os_log lines must reach the output), stdout+stderr into a file in the
@@ -154,7 +154,7 @@ device control moves (to Apple's CoreSimulatorBridge):
    the arm64e macOS system libraries from a macOS restore image (Apple publishes them without an Apple ID, as the
    simulator runtimes), the translator taking arm64e (pointer authentication) and the macOS platform, and the
    Mac-side services those tools talk to (CoreSimulator). With it the stand-in becomes a launcher around Apple's
-   xcodebuild, and xcresult.py, the console reconstruction, xctestrun.py and buildlog.py go.
+   xcodebuild, and the result bundle writer (core `xctest/`), the console reconstruction, xctestrun.py and buildlog.py go.
 2. The IDE-session glue over testmanagerd (DTX): removes simshim_xct.c, libsimswt and the log parsing.
 3. dyld's process info for translated processes: XCTest's own symbolication; removes the symbolizer code.
 

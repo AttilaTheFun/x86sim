@@ -13,11 +13,17 @@ import struct
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cli/lib"))
-import x86config  # noqa: E402
+ROOT = os.environ.get("X86SIM_ROOT") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def config(key):
+    """cli/lib/config.sh's value of key (x86Sim's configuration, as the shell tools see it)"""
+    out = subprocess.run(["sh", "-c", '. "$1" >/dev/null 2>&1; env -0', "sh", os.path.join(ROOT, "cli/lib/config.sh")],
+                         env=dict(os.environ, X86SIM_ROOT=ROOT), capture_output=True, check=True).stdout
+    return dict(kv.split("=", 1) for kv in out.decode().split("\0") if "=" in kv)[key]
 
 PAGE = 4096
-DARLING_ROOT = x86config.get("X86SIM_PREFIX") + "/libexec/darling"
+DARLING_ROOT = config("X86SIM_PREFIX") + "/libexec/darling"
 SYSTEM_ROOT = "/Volumes/SystemRoot"
 FAT_MAGIC = 0xCAFEBABE
 CPU_TYPE_X86_64 = 0x01000007
@@ -29,7 +35,7 @@ def linux_path(path):
         return path[len(SYSTEM_ROOT):]
     # gcore (taken from outside) records the container's overlay paths, which only
     # exist inside its mount namespace; the lower layer is the install prefix
-    overlay = x86config.get("X86SIM_DPREFIX")
+    overlay = config("X86SIM_DPREFIX")
     if path.startswith(overlay + "/") and not os.path.exists(path):
         return DARLING_ROOT + path[len(overlay):]
     if path.startswith("/home/"):

@@ -262,7 +262,7 @@ Apps (as xcrun simctl install/uninstall/launch)
   io screenshot [out.png] | io recordVideo [--codec h264|hevc] [--secs N] OUT.mp4
                        as simctl io: newest frame / MP4 from the frame ring until Ctrl-C
 
-Tests (as xcodebuild test-without-building; cli/libexec/xctest.py, `x86sim test --help`)
+Tests (as xcodebuild test-without-building; x86sim-ctl test, `x86sim test --help`)
   test [PHONE] --xctestrun FILE.xctestrun [--only-testing T] [--skip-testing T] [--json F] [--junit F]
   test [PHONE] --app A.app [--test-bundle B.xctest] | --test-bundle B.xctest | --ui-test-runner R.app --app A.app
   test [PHONE] --spm DIR
@@ -479,14 +479,14 @@ case $c in
 				ctl saved test "$_n" "$@"
 			fi
 		done
-		# XCTest / XCUITest bundles (xctest.py); a leading <device> as for launch
+		# XCTest / XCUITest bundles (x86sim-ctl test, core xctest/); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 2 ] && case $1 in -*|*.xctestrun|fetch-platform) false ;; *) true ;; esac && pick_device "$1"; then shift; use_device; fi
 		export X86SIM_DEVICE
-		exec python3 "$L/xctest.py" "$@" ;;
+		ctl test "$@" ;;
 	xcresulttool)
-		# Apple's xcresulttool (from Xcode.xip) run in a booted device: no Mac (xcrt.py)
-		exec python3 "$L/xcrt.py" "$@" ;;
+		# Apple's xcresulttool (from Xcode.xip) run in a booted device: no Mac (x86sim-ctl xcrt)
+		ctl xcrt "$@" ;;
 	debug)
 		# LLDB on an app in the phone (x86sim-ctl debug, the stub in libarm64jit); a leading <device> as for launch
 		. "$X/cli/lib/pickdevice.sh"
