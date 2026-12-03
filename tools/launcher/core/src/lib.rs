@@ -69,4 +69,6 @@ pub mod setup;
 /// Share: phones in a browser (x86sim serve)
 pub mod share;
 pub mod sim;
+/// simctl's developer commands for a device (x86sim-ctl simctl): host/openurl requests, apps, the screen, spawn
+pub mod simctl;
 pub mod update;
