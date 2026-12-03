@@ -55,8 +55,14 @@ pub struct AppState {
 }
 
 /// Installed apps (simctl listapps --json): bundle id -> its Info (Path, CFBundleExecutable, CFBundleDisplayName ...)
+/// A device that is off answers at once (its openurl cannot answer: listapps waited its whole 60 s, and sim_capture
+/// with it)
 pub fn installed(inst: &Instance) -> Result<HashMap<String, Value>> {
-    let apps = crate::simctl::listapps(&crate::simctl::Dev::of(inst)).map_err(|e| anyhow::anyhow!("listapps: {e}"))?;
+    let dev = crate::simctl::Dev::of(inst);
+    if !dev.running() {
+        bail!("{} is off (start it: sim_start)", inst.name);
+    }
+    let apps = crate::simctl::listapps(&dev).map_err(|e| anyhow::anyhow!("listapps: {e}"))?;
     Ok(apps.into_iter().collect())
 }
 
