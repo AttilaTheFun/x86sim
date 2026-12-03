@@ -105,6 +105,14 @@ pub struct Source {
 }
 
 impl Source {
+    /// A ring's checks on the device that draws into it (its platform picks the home check); no ring, or a ring of no
+    /// device: the configured device. With the configured device for every ring, an Apple TV's home screen was
+    /// judged as an iPhone's and never passed.
+    pub fn new(ring: Option<PathBuf>) -> Source {
+        let device = ring.as_deref().and_then(device_of_ring).unwrap_or_else(crate::devlife::configured_device);
+        Source { ring, device }
+    }
+
     pub fn stats(&self) -> Option<Stats> {
         frame(self.ring.as_deref(), &self.device).as_ref().and_then(stats)
     }
@@ -134,10 +142,16 @@ impl Source {
     }
 }
 
-/// The home check on a ring (the launcher's sim status), the device's platform from $X86SIM_DEVICE as the command
+/// The device whose frame ring `ring` is (its sim.env's, or the one a start from here gives it), links resolved
+pub fn device_of_ring(ring: &Path) -> Option<PathBuf> {
+    let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let want = real(ring);
+    crate::instance::list().into_iter().find(|i| real(&i.ring) == want || real(&crate::instance::ring_for(&i.id)) == want).map(|i| i.dir)
+}
+
+/// The home check on a ring (the launcher's sim status), on the platform of the ring's device
 pub fn home(ring_path: &Path) -> bool {
-    let dev = crate::devlife::configured_device();
-    check(frame(Some(ring_path), &dev).as_ref().and_then(stats), "home", None, is_tvos(&dev)).0
+    Source::new(Some(ring_path.to_path_buf())).check("home", None).0
 }
 
 #[cfg(test)]
