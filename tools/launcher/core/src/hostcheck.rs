@@ -64,7 +64,7 @@ pub fn run(aot: bool) -> Report {
         },
         Err(e) => item("GPU for phones", Level::Warn, format!("{e:#}"), "x86sim gpu lists the GPUs the helper sees."),
     });
-    // the installed translator against the images x86sim-aot names (its symbol table only: cheap, also with --no-aot)
+    // the installed translator against the images x86sim aot names (its symbol table only: cheap, also with --no-aot)
     checks.extend(translator_item(crate::key::translator().exists(), crate::key::translator_mismatch(), crate::key::translator_behind_source()));
     // runtimes on disk and their AOT image
     let rts = crate::host::runtimes();
@@ -162,13 +162,13 @@ fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
             if st.translator_mismatch.is_some() {
                 item(name, Level::Warn, format!("{}, AOT image not usable by the installed translator", r.build), "Reinstall the translator: linux/arm64jit/install.sh")
             } else if let Some(w) = st.coverage_low.as_ref().filter(|_| st.image_present) {
-                item(name, Level::Warn, format!("{}, AOT image small: {w}", r.build), format!("Update it: x86sim-aot --jc {} update", r.jc.display()))
+                item(name, Level::Warn, format!("{}, AOT image small: {w}", r.build), format!("Update it: x86sim aot --jc {} update", r.jc.display()))
             } else if st.image_present && st.image_current {
                 item(name, Level::Ok, format!("{}, AOT image current ({} chunks)", r.build, st.total), "")
             } else if st.image_present {
-                item(name, Level::Warn, format!("{}, AOT image out of date ({} of {} chunks current)", r.build, st.up_to_date, st.total), format!("Phones boot, partly translated live. Update it: the launcher's Pre-translate, or x86sim-aot --jc {} update", r.jc.display()))
+                item(name, Level::Warn, format!("{}, AOT image out of date ({} of {} chunks current)", r.build, st.up_to_date, st.total), format!("Phones boot, partly translated live. Update it: the launcher's Pre-translate, or x86sim aot --jc {} update", r.jc.display()))
             } else {
-                item(name, Level::Warn, format!("{}, no AOT image", r.build), format!("Phones boot but translate everything live (slow first boots). Build it: the launcher's Pre-translate, or x86sim-aot --jc {} build", r.jc.display()))
+                item(name, Level::Warn, format!("{}, no AOT image", r.build), format!("Phones boot but translate everything live (slow first boots). Build it: the launcher's Pre-translate, or x86sim aot --jc {} build", r.jc.display()))
             }
         }
         Err(e) => item(name, Level::Warn, format!("{}, AOT state unknown: {e:#}", r.build), ""),

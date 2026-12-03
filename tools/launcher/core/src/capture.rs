@@ -79,8 +79,8 @@ pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_
         return Ok(json!({"phone": inst.name, "running": true, "started": false, "keeper": st}));
     }
     let _ = std::fs::remove_file(sock_path(inst));   // a dead keeper's socket: nobody answers it
-    // x86sim-mcp / x86sim-serve start it too: the keeper is x86sim's, beside them
-    let ax_bin = crate::aot::bin("x86sim");
+    // x86sim mcp / x86sim serve start it too: the keeper is x86sim's, beside them
+    let ax_bin = crate::aot::bin();
     let log = std::fs::File::create(log_path(inst))?;
     let mut cmd = Command::new(&ax_bin);
     cmd.arg("--phone").arg(&inst.dir).args(["capture", "ring", "serve", "--secs", &secs.to_string(), "--fps", &fps.to_string(), "--max-life", &max_life.to_string()]);

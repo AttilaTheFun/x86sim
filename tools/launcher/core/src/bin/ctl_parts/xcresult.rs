@@ -1,4 +1,4 @@
-//! x86sim-ctl xcresult: a run's results.json written as an Xcode .xcresult (core xctest::bundle), as x86sim test
+//! x86sim ctl xcresult: a run's results.json written as an Xcode .xcresult (core xctest::bundle), as x86sim test
 //! writes it with --result-bundle; several results.json (one per device): one bundle with an action per device
 use anyhow::Result;
 use clap::Parser;
@@ -16,7 +16,7 @@ struct Args {
 }
 
 pub fn main(a: Vec<String>) -> Result<i32> {
-    let a: Args = super::parse("x86sim-ctl xcresult", a);
+    let a: Args = super::parse("x86sim ctl xcresult", a);
     let (out, ins) = a.files.split_last().expect("two files");
     let ss = ins.iter().map(|p| Ok(serde_json::from_slice::<Summary>(&std::fs::read(p)?)?)).collect::<Result<Vec<_>>>()?;
     if ss.len() > 1 {

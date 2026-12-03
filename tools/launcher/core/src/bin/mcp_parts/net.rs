@@ -1,4 +1,4 @@
-//! x86sim-mcp: net_capture / net_log / net_request / net_mock, the network traffic of native apps
+//! x86sim mcp: net_capture / net_log / net_request / net_mock, the network traffic of native apps
 //! (x86sim_core::net, host/simnet). Kept apart from mcp.rs like mcp_parts/profile.rs.
 use serde_json::{json, Value};
 use std::time::Duration;

@@ -1,4 +1,4 @@
-//! x86sim-ctl limits: host resource limits for booting devices (core limits.rs, docs/LIMITS.md)
+//! x86sim ctl limits: host resource limits for booting devices (core limits.rs, docs/LIMITS.md)
 use anyhow::Result;
 use clap::Parser;
 use x86sim_core::limits::{self as lim, EXIT_LIMIT};

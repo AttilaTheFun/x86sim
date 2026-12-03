@@ -1,4 +1,4 @@
-//! x86sim-mcp: a device's translator settings (core jitconf.rs, <device>/translator.conf): sim_translator.
+//! x86sim mcp: a device's translator settings (core jitconf.rs, <device>/translator.conf): sim_translator.
 use serde_json::{json, Value};
 use x86sim_core::{instance, jitconf};
 

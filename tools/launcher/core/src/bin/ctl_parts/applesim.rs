@@ -1,4 +1,4 @@
-//! x86sim-ctl applesim: Apple's simulator parts from the user's Xcode.xip (core applesim.rs)
+//! x86sim ctl applesim: Apple's simulator parts from the user's Xcode.xip (core applesim.rs)
 use anyhow::Result;
 use clap::Parser;
 
@@ -10,7 +10,7 @@ enum Cmd {
 }
 
 pub fn main(a: Vec<String>) -> Result<i32> {
-    let Cmd::Problem { platform } = super::parse("x86sim-ctl applesim", a);
+    let Cmd::Problem { platform } = super::parse("x86sim ctl applesim", a);
     Ok(match x86sim_core::applesim::problem(platform.as_deref()) {
         Some(p) => {
             println!("{p}");

@@ -344,7 +344,7 @@ fn child(base: &[String], out: &Path, timeout: f64, k: usize, attempt: usize, de
     let js = d.join("summary.json");
     let Ok(log) = std::fs::File::create(d.join("console.log")) else { return (None, "no-result") };
     use std::os::unix::process::CommandExt;
-    let mut cmd = std::process::Command::new(crate::simctl::ctl_bin());
+    let mut cmd = crate::aot::tool("ctl");
     cmd.arg("test")
         .args(base)
         .args(args)
@@ -397,7 +397,7 @@ fn child(base: &[String], out: &Path, timeout: f64, k: usize, attempt: usize, de
 /// The run's enabled tests (Target/Class/test() identifiers), listed on dev
 fn enumerate_tests(base: &[String], dev: &Path, work: &Path) -> Result<Vec<String>> {
     let out = work.join("enumeration.json");
-    let mut cmd = std::process::Command::new(crate::simctl::ctl_bin());
+    let mut cmd = crate::aot::tool("ctl");
     cmd.arg("test")
         .args(base)
         .args(["--enumerate-tests", "--enumeration-format", "json", "--enumeration-style", "flat", "--enumeration-output"])

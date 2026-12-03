@@ -128,7 +128,7 @@ impl Hid {
     }
 
     /// Connects now (send connects on demand and drops a line it cannot deliver): for a caller that reports a phone
-    /// whose input socket is missing (x86sim-ctl simtouch)
+    /// whose input socket is missing (x86sim ctl simtouch)
     pub fn connect(&mut self) -> std::io::Result<()> {
         if self.sock.is_some() {
             return Ok(());

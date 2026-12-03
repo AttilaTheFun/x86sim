@@ -1,4 +1,4 @@
-//! x86sim-ctl runtime: simulator runtimes from Apple, no Mac and no Apple ID (core runtimefetch.rs; `x86sim runtime`)
+//! x86sim ctl runtime: simulator runtimes from Apple, no Mac and no Apple ID (core runtimefetch.rs; `x86sim runtime`)
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;

@@ -1,4 +1,4 @@
-//! x86sim-ctl device: arm64 devices of the phone models (core devices.rs; `x86sim device`)
+//! x86sim ctl device: arm64 devices of the phone models (core devices.rs; `x86sim device`)
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;

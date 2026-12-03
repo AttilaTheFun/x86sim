@@ -1,4 +1,4 @@
-//! x86sim-mcp: devices and apps, round 2 (feat/agent-tools-2 D): sim_delete, app_state, sim_processes;
+//! x86sim mcp: devices and apps, round 2 (feat/agent-tools-2 D): sim_delete, app_state, sim_processes;
 //! app_terminate signal=kill. Kept apart from mcp.rs's own tools so
 //! the two merge easily; mcp.rs adds `tools()` to its list and asks `call()` first.
 use serde_json::{json, Value};

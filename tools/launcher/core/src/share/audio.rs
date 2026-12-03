@@ -1,4 +1,4 @@
-//! Share: the phone's sound for the browser, and a browser's microphone for the phone. x86sim-ctl simaudio (the
+//! Share: the phone's sound for the browser, and a browser's microphone for the phone. x86sim ctl simaudio (the
 //! phone's coreaudiod, one a boot) offers every output stream of the phone on its tap, `<state dir>/simaudio-tap.sock`
 //! (protocol there). An `Audio` a phone, started by the first listener, mixes those streams to 48 kHz stereo on a
 //! 10 ms clock and encodes each 10 ms once for every listener: Opus (libopus, built from source into the binary) or

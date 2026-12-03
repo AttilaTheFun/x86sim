@@ -1,4 +1,4 @@
-//! The host-side services a phone's boot starts (the boot, `x86sim-ctl <tool>`), each one long-running process
+//! The host-side services a phone's boot starts (the boot, `x86sim ctl <tool>`), each one long-running process
 //! with threads and blocking sockets.
 pub mod dns;
 pub mod fmrelay;

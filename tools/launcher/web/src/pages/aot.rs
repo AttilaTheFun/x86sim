@@ -33,7 +33,7 @@ pub fn Pretranslate() -> Element {
     let (total, need, upd) = (n("total"), n("stale") + n("missing"), n("up_to_date"));
     let present = s.as_ref().is_some_and(|s| s["image_present"] == true);
     let current = s.as_ref().is_some_and(|s| s["image_current"] == true);
-    // the installed translator can't use the image x86sim-aot names (key.rs translator_mismatch): nothing to run here
+    // the installed translator can't use the image x86sim aot names (key.rs translator_mismatch): nothing to run here
     let mismatch = v["translator_mismatch"].as_str().map(String::from);
     let building = v["building"] == true;
     let auto = v["auto"] == true;

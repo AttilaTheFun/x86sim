@@ -1,13 +1,13 @@
 //! AOT cache 1: the AOT cache manages itself. Nothing here needs a user command; it runs from the normal flows:
 //!
-//! - app install / uninstall (`x86sim install|uninstall` -> `x86sim-aot app install|prune`): a transaction under the
+//! - app install / uninstall (`x86sim install|uninstall` -> `x86sim aot app install|prune`): a transaction under the
 //!   cache dir's lock. crate::placement edits a *staged* copy of the placement table (stale app rows pruned, the new app
 //!   in the first free gap, least recently used apps evicted when the window is full; system rows never move), the
 //!   app's chunks are built against it, the image for the staged table is assembled, and only then is the table
 //!   committed (a rename). Until that moment every phone keeps the last good table and the image named for it; if
 //!   the build fails nothing is committed. A chunk that fails twice is left out of an image that is otherwise
 //!   complete (aot::build_locked), so a failed app chunk never takes the system tier's image with it.
-//! - every finished `x86sim-aot update` / `build`, and each boot (`x86sim-aot maintain`, from the boot once the
+//! - every finished `x86sim aot update` / `build`, and each boot (`x86sim aot maintain`, from the boot once the
 //!   phone is idle): `collect` below, and at boot first a heal: if the image the current table names is missing it
 //!   is assembled from the chunks that are up to date (seconds), instead of every process translating live.
 //!
@@ -175,7 +175,7 @@ pub fn maintain(p: &Paths, cfg: &Config) -> Result<String> {
         if let Some(mb) = aot::image_code_bytes(&img).map(|b| b >> 20).filter(|&mb| aot::process_room_mb(mb) < aot::FULL_LIVE_ROOM_MB) {
             let gone = aot::evict_past_room(p)?;
             if gone.is_empty() {
-                out.push(format!("room: image {mb} MB leaves {} MB per process, no chunk lies past the limit (x86sim-aot build --full trims it)", aot::process_room_mb(mb)));
+                out.push(format!("room: image {mb} MB leaves {} MB per process, no chunk lies past the limit (x86sim aot build --full trims it)", aot::process_room_mb(mb)));
             } else {
                 let opts = BuildOpts { workers: 1, assemble_only: true, ..Default::default() };
                 let r = aot::build_locked(p, cfg, &opts, &mut progress_printer());

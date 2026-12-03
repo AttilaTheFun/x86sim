@@ -1,4 +1,4 @@
-//! x86sim-ctl simdevice: simctl's device-level commands (core simdevice.rs, diagnose.rs); getenv and upgrade act on
+//! x86sim ctl simdevice: simctl's device-level commands (core simdevice.rs, diagnose.rs); getenv and upgrade act on
 //! the configured device (cli/x86sim picks it)
 use anyhow::Result;
 use clap::Parser;

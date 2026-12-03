@@ -1,13 +1,13 @@
-//! Boots and stops a phone (`x86sim-ctl boot`; the launcher, hub, MCP and pool start it through crate::instance).
+//! Boots and stops a phone (`x86sim ctl boot`; the launcher, hub, MCP and pool start it through crate::instance).
 //!
 //! A boot runs every process of the phone under libarm64jit in a Darling prefix of its own (A64_DPREFIX, default
 //! $X86SIM_SCRATCH/a64prefix<sfx>: only that container is shut down and restarted), with its device dir (A64_DEVICE),
 //! state dir (A64_STATE, default var/run-a64<sfx>) and frame ring. It is one process, named `x86sim-boot`, that
 //!   1. gates on the host limits (crate::limits; a slot claimed for this device, owned by this process),
 //!   2. starts the GPU helper (mtlvk.rs) and writes the device (jobs.rs -> crate::mksimdevice) and prefix (prep.rs),
-//!   3. stops the device's last container (container.rs) and starts its host services (`x86sim-ctl simaudio`,
+//!   3. stops the device's last container (container.rs) and starts its host services (`x86sim ctl simaudio`,
 //!      `jetsam`, `mdnsresponder`, `fmrelay`: crate::services),
-//!   4. starts the container in a systemd scope with IO / CPU / memory caps (`x86sim-ctl boot inner`),
+//!   4. starts the container in a systemd scope with IO / CPU / memory caps (`x86sim ctl boot inner`),
 //!   5. keeps watching the phone: its GPU helper, the AOT image check, the page-cache records, the boot watchdog
 //!      (crate::bootwatch). SECS (default 90) seconds in, it prints a summary; without A64_KEEP=1 it then stops the
 //!      phone, else it lives on until its watches end (the GPU helper's: with the container).
@@ -160,15 +160,11 @@ fn sim_var(lines: &[String], k: &str) -> String {
     lines.iter().find_map(|l| l.strip_prefix(k)?.strip_prefix('=')).unwrap_or("").to_string()
 }
 
-fn exe() -> PathBuf {
-    crate::aot::bin("x86sim-ctl")
-}
-
-/// A host service of the boot (`x86sim-ctl <args>`), in a session of its own, its pid in <state>/<name>.pid
+/// A host service of the boot (`x86sim ctl <args>`), in a session of its own, its pid in <state>/<name>.pid
 fn service(cfg: &Cfg, st: &Path, name: &str, args: &[&std::ffi::OsStr], extra: &[(&str, &str)]) {
     let Some((out, err)) = std::fs::File::create(st.join(format!("{name}.log"))).ok().and_then(|l| Some((l.try_clone().ok()?, l))) else { return };
-    let mut c = cfg.cmd(exe());
-    c.args(args).envs(extra.iter().copied()).stdout(out).stderr(err);
+    let mut c = cfg.cmd(crate::aot::bin());
+    c.arg("ctl").args(args).envs(extra.iter().copied()).stdout(out).stderr(err);
     if let Ok(pid) = spawn_detached(&mut c, true, false) {
         let pidname = if name == "mdnsresponder" { "mdns" } else { name };
         let _ = std::fs::write(st.join(format!("{pidname}.pid")), format!("{pid}\n"));
@@ -187,8 +183,10 @@ fn stop_services(st: &Path) {
     let mine = st.join("mDNSResponder");
     for p in Proc::all().filter(|p| p.comm() == "x86sim-ctl") {
         let a = p.argv();
-        if a.len() == 3 && a[1] == "mdnsresponder" && same_path(Path::new(&a[2]), &mine) {
-            proc::kill(p.0, libc::SIGTERM);
+        if let [_, _, tool, sock] = a.as_slice() {
+            if tool == "mdnsresponder" && same_path(Path::new(sock), &mine) {
+                proc::kill(p.0, libc::SIGTERM);
+            }
         }
     }
 }
@@ -220,7 +218,7 @@ pub fn stop(dev: &Path, st: &Path, prefix: &Path, keep_mtlvk: bool) -> Result<()
     Ok(())
 }
 
-/// `x86sim-ctl boot --stop`: stops A64_DEVICE (A64_STATE, A64_DPREFIX as for a boot)
+/// `x86sim ctl boot --stop`: stops A64_DEVICE (A64_STATE, A64_DPREFIX as for a boot)
 pub fn stop_cli() -> Result<i32> {
     let root = crate::aot::repo_root();
     let dev = device_of_env(&root);
@@ -229,14 +227,14 @@ pub fn stop_cli() -> Result<i32> {
     Ok(0)
 }
 
-/// `x86sim-ctl boot [JOB...]`: boots A64_DEVICE (extra JOBs: mksimdevice's job specs). Exit 3 at a host limit, 1 when
+/// `x86sim ctl boot [JOB...]`: boots A64_DEVICE (extra JOBs: mksimdevice's job specs). Exit 3 at a host limit, 1 when
 /// the device can't boot.
 pub fn start(extra: &[String]) -> Result<i32> {
     let root = crate::aot::repo_root();
     let dev = device_of_env(&root);
     // the device resolved in the environment and the boot's name, for every check that looks for a boot of a device
     if std::env::var_os("A64_DEVICE").as_deref() != Some(dev.as_os_str()) {
-        return Err(Command::new(exe()).arg("boot").args(extra).env("A64_DEVICE", &dev).exec().into());
+        return Err(crate::aot::tool("ctl").arg("boot").args(extra).env("A64_DEVICE", &dev).exec().into());
     }
     // SAFETY: plain libc call with a NUL-terminated name
     unsafe { libc::prctl(libc::PR_SET_NAME, c"x86sim-boot".as_ptr()) };
@@ -805,8 +803,8 @@ impl Boot {
     /// Metal until rebooted). A64_KEEP=1: it runs up to a day, else SECS + 5 s.
     fn start_container(&self, st: &Path, prefix: &Path, cmdfile: &Path, hot: &str) -> Result<()> {
         let timeout = if self.keep { 86400 } else { self.secs + 5 };
-        let me = exe();
-        let argv = [me.as_os_str(), "boot".as_ref(), "inner".as_ref()];
+        let me = crate::aot::bin();
+        let argv = [me.as_os_str(), "ctl".as_ref(), "boot".as_ref(), "inner".as_ref()];
         let mut c = container::scope(&|k| self.cfg.var(k), &format!("x86sim-{}", std::process::id()), &argv);
         let log = std::fs::File::create(st.join("lsim.out"))?;
         c.env_clear().envs(&self.cfg.env).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
@@ -820,18 +818,18 @@ impl Boot {
         Ok(())
     }
 
-    /// Speed 18: once the phone is idle, AOT cache upkeep (x86sim-aot maintain: an image for the current placement from
+    /// Speed 18: once the phone is idle, AOT cache upkeep (x86sim aot maintain: an image for the current placement from
     /// the chunks that are up to date, then the cleanup of what nothing uses), then the image checked against this
     /// runtime / placement / codegen (<state>/aot-status.txt, the launcher offers the rebuild). A missing image, one a
     /// translator update made stale, or one far smaller than planned is rebuilt at once (2 builders, nice 19, idle
     /// IO); X86SIM_AOT_AUTOUPDATE=1 also a partly stale one, =0 never. RAM 14: the programs running then are this
     /// runtime's residents, ranked higher for the image (hot.rs RESIDENT_WEIGHT): the union over boots.
     fn aot_upkeep(&self, dev: &Path, st: &Path, prefix: &Path, jc: &Path) -> Option<std::thread::JoinHandle<()>> {
-        let aot = crate::aot::bin("x86sim-aot");
+        let aot = crate::aot::bin();
         if !is_exec(&aot) {
             return None;
         }
-        // the installed translator must key its cache as x86sim-aot names the image (core key.rs): said at once
+        // the installed translator must key its cache as x86sim aot names the image (core key.rs): said at once
         if let Some(w) = crate::key::translator_mismatch() {
             eprintln!("x86sim boot: NO AOT IMAGE for this phone's processes: {w}");
         }
@@ -864,7 +862,7 @@ impl Boot {
             let run = |args: &[&str], log: &str| {
                 let Ok(out) = std::fs::File::create(st.join(log)) else { return };
                 let mut c = Command::new("nice");
-                c.args(["-n", "19", "ionice", "-c", "3"]).arg(&aot).arg("--jc").arg(&jc).arg("--device").arg(&dev).args(args);
+                c.args(["-n", "19", "ionice", "-c", "3"]).arg(&aot).arg("aot").arg("--jc").arg(&jc).arg("--device").arg(&dev).args(args);
                 let _ = c.env_clear().envs(&env).stdin(Stdio::null()).stdout(out.try_clone().expect("log")).stderr(out).status();
             };
             run(&["maintain"], "aot-maintain.log");
@@ -958,10 +956,10 @@ fn summary(st: &Path, prefix: &Path) {
     }
 }
 
-/// `x86sim-ctl boot scope [--device DIR] CMD...`: CMD in the systemd scope a boot of DIR would get (its own caps, then
+/// `x86sim ctl boot scope [--device DIR] CMD...`: CMD in the systemd scope a boot of DIR would get (its own caps, then
 /// the configuration's), as this process (the scope's unit: x86sim-<pid>)
 pub fn scope_cli(dev: Option<&Path>, cmd: &[String]) -> Result<i32> {
-    anyhow::ensure!(!cmd.is_empty(), "x86sim-ctl boot scope [--device DIR] CMD...");
+    anyhow::ensure!(!cmd.is_empty(), "x86sim ctl boot scope [--device DIR] CMD...");
     let cfg = Cfg::load(&dev.map(crate::limits::device_vars).unwrap_or_default())?;
     let argv: Vec<&std::ffi::OsStr> = cmd.iter().map(|s| s.as_ref()).collect();
     Err(container::scope(&|k| cfg.var(k), &format!("x86sim-{}", std::process::id()), &argv).env_clear().envs(&cfg.env).exec().into())

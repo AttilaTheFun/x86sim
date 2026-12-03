@@ -1,4 +1,4 @@
-//! A command's failure with the exit status it gives (x86sim-ctl; other anyhow errors exit 1)
+//! A command's failure with the exit status it gives (x86sim ctl; other anyhow errors exit 1)
 #[derive(Debug)]
 pub struct Exit(pub i32, pub String);
 

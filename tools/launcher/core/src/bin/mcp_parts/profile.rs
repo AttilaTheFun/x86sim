@@ -1,4 +1,4 @@
-//! x86sim-mcp: profile_start / profile_stop, the CPU profiler (x86sim_core::profile: libarm64jit's sampler, started
+//! x86sim mcp: profile_start / profile_stop, the CPU profiler (x86sim_core::profile: libarm64jit's sampler, started
 //! and stopped at run time in one process). One profile per phone at a time; kept apart from mcp.rs like
 //! mcp_parts/debug.rs.
 use serde_json::{json, Value};

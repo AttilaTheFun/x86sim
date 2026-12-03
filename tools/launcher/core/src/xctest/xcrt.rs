@@ -409,7 +409,7 @@ pub fn running_device() -> Option<(PathBuf, String)> {
 pub fn main(a: Vec<String>) -> Result<i32> {
     match a.first().map(String::as_str) {
         Some("setup") => {
-            let xip = (a.get(1).map(String::as_str) == Some("--xip")).then(|| a.get(2)).flatten().ok_or_else(|| crate::exit::fail(2, "usage: x86sim-ctl xcrt setup --xip Xcode.xip"))?;
+            let xip = (a.get(1).map(String::as_str) == Some("--xip")).then(|| a.get(2)).flatten().ok_or_else(|| crate::exit::fail(2, "usage: x86sim ctl xcrt setup --xip Xcode.xip"))?;
             setup(Path::new(xip), &mut |l| eprintln!("{l}"))?;
             Ok(0)
         }

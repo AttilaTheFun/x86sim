@@ -1,4 +1,4 @@
-//! x86sim-mcp: the GPU a device renders on (core gpu.rs; BootSettings::gpu): sim_gpu lists the host's GPUs and sets a
+//! x86sim mcp: the GPU a device renders on (core gpu.rs; BootSettings::gpu): sim_gpu lists the host's GPUs and sets a
 //! device's. Kept apart from mcp.rs's own tools so the two merge easily.
 use serde_json::{json, Value};
 use x86sim_core::{gpu, instance};

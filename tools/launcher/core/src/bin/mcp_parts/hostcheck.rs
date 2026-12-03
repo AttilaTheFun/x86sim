@@ -1,4 +1,4 @@
-//! x86sim-mcp: host_check, can a phone run on this machine and what is missing (core hostcheck.rs). Kept apart from
+//! x86sim mcp: host_check, can a phone run on this machine and what is missing (core hostcheck.rs). Kept apart from
 //! mcp.rs's own tools so the two merge easily.
 use serde_json::{json, Value};
 

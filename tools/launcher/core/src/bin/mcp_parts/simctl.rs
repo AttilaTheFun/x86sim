@@ -1,4 +1,4 @@
-//! x86sim-mcp: simctl-parity tools (deleting an OS version, ui / status bar / pasteboard / keychain / language / time
+//! x86sim mcp: simctl-parity tools (deleting an OS version, ui / status bar / pasteboard / keychain / language / time
 //! zone / fidelity, erase / clone, app logs, video recording). Kept apart from mcp.rs's own tools so the two merge
 //! easily; mcp.rs adds `tools()` to its list and asks `call()` first.
 //! The device settings, erase / clone and app logs are core devctl.rs; simctl's commands (screenshot, recordVideo,

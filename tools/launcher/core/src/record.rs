@@ -1,5 +1,5 @@
 //! Screen recording you start and stop (MCP `sim_record_video action=start|stop|status`, CLI `x86sim record`):
-//! the recorder is `x86sim-ctl simctl io recordVideo` (crate::simctl::record: simfb's frame ring to ffmpeg), run in the
+//! the recorder is `x86sim ctl simctl io recordVideo` (crate::simctl::record: simfb's frame ring to ffmpeg), run in the
 //! background with
 //! --secs = max_secs; stop sends it SIGTERM (by the pid recorded at start), which it takes as Ctrl-C: ffmpeg finishes
 //! the file (moov atom) and the recorder exits. One recording per device; its state is a small JSON file in the scratch
@@ -10,7 +10,7 @@ use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,7 +60,7 @@ pub fn start(inst: &Instance, path: &Path, max_secs: f64, codec: &str) -> Result
     let max_secs = max_secs.clamp(1.0, 3600.0);
     let log = scratch().join(format!("record-{}.log", inst.id));
     let out = std::fs::File::create(&log)?;
-    let mut cmd = Command::new(crate::simctl::ctl_bin());
+    let mut cmd = crate::aot::tool("ctl");
     cmd.args(["simctl", "io", "recordVideo", "--codec", codec, "--secs", &max_secs.to_string()]).arg(&path);
     // this device, and its frame ring whatever the caller's environment says: an MCP server started from a shell that
     // sourced cli/lib/config.sh inherits the configured device's SIMFB_RING_LINUX

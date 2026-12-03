@@ -68,7 +68,7 @@ impl Plan {
             return Some("it is downloading: stop the download first".into());
         }
         if let Some(p) = self.aot_running {
-            return Some(format!("its code is being pre-translated (x86sim-aot pid {p}): stop that first"));
+            return Some(format!("its code is being pre-translated (x86sim aot pid {p}): stop that first"));
         }
         None
     }

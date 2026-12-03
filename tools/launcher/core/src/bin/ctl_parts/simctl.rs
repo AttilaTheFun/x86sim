@@ -1,4 +1,4 @@
-//! x86sim-ctl simctl: simctl's developer commands for the configured device (core simctl.rs)
+//! x86sim ctl simctl: simctl's developer commands for the configured device (core simctl.rs)
 use super::{catch, stopped};
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};

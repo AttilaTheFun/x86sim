@@ -1,4 +1,4 @@
-//! mDNSResponder stand-in (`x86sim-ctl mdnsresponder SOCKET`, the boot): every process's libsystem_dnssd talks to
+//! mDNSResponder stand-in (`x86sim ctl mdnsresponder SOCKET`, the boot): every process's libsystem_dnssd talks to
 //! /var/run/mDNSResponder, linked to SOCKET, as the simulator talks to the Mac's daemon. Protocol: Apple's
 //! mDNSShared/dnssd_ipc.h, VERSION 1: a 28-byte big-endian header (version, datalen, ipc_flags, op, client_context[8]
 //! echoed raw, reg_index) and data. A request's 4-byte error code goes back on its connection, or on the socketpair end
@@ -675,7 +675,7 @@ impl Session {
     }
 }
 
-/// `x86sim-ctl mdnsresponder PATH`: serves until killed
+/// `x86sim ctl mdnsresponder PATH`: serves until killed
 pub fn run(path: &Path) -> std::io::Result<()> {
     let ifindex = default_ifindex();
     match std::fs::remove_file(path) {

@@ -1,4 +1,4 @@
-//! The phone's audio devices on Linux (the Mac's coreaudiod): `x86sim-ctl simaudio SOCKET`, started on every boot.
+//! The phone's audio devices on Linux (the Mac's coreaudiod): `x86sim ctl simaudio SOCKET`, started on every boot.
 //! libsimaudio (host/simaudio, in every simulator process) connects once a stream: a 16-byte header ("x86A", u32
 //! direction 0 out / 1 in, u32 rate, u32 channels, little endian), then float32 interleaved PCM. With
 //! X86SIM_AUDIO_PLAYBACK=1 each output stream plays through its own `pw-cat --playback` (or pacat on PipeWire < 1.4)
@@ -447,7 +447,7 @@ fn abs_dir(path: &Path) -> PathBuf {
     std::path::absolute(path).ok().and_then(|p| Some(p.parent()?.to_path_buf())).unwrap_or_else(|| "/".into())
 }
 
-/// `x86sim-ctl simaudio SOCKET`: serves until killed
+/// `x86sim ctl simaudio SOCKET`: serves until killed
 pub fn run(path: &Path) -> std::io::Result<()> {
     let volume = std::env::var("X86SIM_AUDIO_VOLUME").unwrap_or_else(|_| "0.5".into());
     let playback = std::env::var("X86SIM_AUDIO_PLAYBACK").map(|v| v != "0").unwrap_or(true);

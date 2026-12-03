@@ -1,4 +1,4 @@
-//! x86sim-ctl prefetch: the boot's page-cache warmup (core services/prefetch.rs; the boot)
+//! x86sim ctl prefetch: the boot's page-cache warmup (core services/prefetch.rs; the boot)
 use anyhow::Result;
 use clap::Parser;
 use x86sim_core::services::prefetch;
@@ -32,7 +32,7 @@ enum Cmd {
 }
 
 pub fn main(a: Vec<String>) -> Result<i32> {
-    match super::parse("x86sim-ctl prefetch", a) {
+    match super::parse("x86sim ctl prefetch", a) {
         Cmd::Record { hotfile, files } => prefetch::record(&hotfile, &files)?,
         Cmd::RecordSeq { hotfile, secs, step, files } => prefetch::record_seq(&hotfile, secs, step, &files)?,
         Cmd::Read { hotfiles } => hotfiles.iter().filter_map(|h| prefetch::read_ordered(h)).for_each(|n| println!("prefetch: read {} MB", n >> 20)),

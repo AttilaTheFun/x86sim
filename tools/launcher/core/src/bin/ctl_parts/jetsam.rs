@@ -1,4 +1,4 @@
-//! x86sim-ctl jetsam: the phone's jetsam stand-in (core services/jetsam.rs; the boot starts it)
+//! x86sim ctl jetsam: the phone's jetsam stand-in (core services/jetsam.rs; the boot starts it)
 use anyhow::Result;
 use clap::Parser;
 use x86sim_core::services::jetsam;
@@ -23,7 +23,7 @@ struct Args {
 }
 
 pub fn main(a: Vec<String>) -> Result<i32> {
-    let a: Args = super::parse("x86sim-ctl jetsam", a);
+    let a: Args = super::parse("x86sim ctl jetsam", a);
     match (a.simulate, a.front) {
         (Some(f), _) => jetsam::simulate(&f)?,
         (None, true) => println!("{}", jetsam::front_json()?),

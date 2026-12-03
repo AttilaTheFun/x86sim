@@ -1,23 +1,24 @@
-//! x86sim-aot: the chunked AOT image, feature toggles and sim control from the command line.
+//! x86sim aot: the chunked AOT image, feature toggles and sim control from the command line.
 //!
-//!   x86sim-aot [--jc DIR] status [--json] [--all]       per-chunk state: up to date / stale (why) / missing; exit 2
+//!   x86sim aot [--jc DIR] status [--json] [--all]       per-chunk state: up to date / stale (why) / missing; exit 2
 //!                                                        when the installed translator can't use the image
-//!   x86sim-aot translator [--json]                      can the installed translator use the images x86sim-aot names
+//!   x86sim aot translator [--json]                      can the installed translator use the images x86sim aot names
 //!                                                        (one line; exit 2 when not; the boot logs it)
-//!   x86sim-aot [--jc DIR] update [--workers N]          rebuild only stale and missing chunks, then assemble
-//!   x86sim-aot [--jc DIR] build [--full] [--workers N] [--only NAME]
-//!   x86sim-aot [--jc DIR] measure [--workers N]         every chunk of the scope, unlimited, sizes only
-//!   x86sim-aot [--jc DIR] config [KEY VALUE]            scope (hot|loaded|all), budget_mb, follow_features, training
-//!   x86sim-aot [--jc DIR] --device D app install APP...  place an installed app and build its chunks (one transaction)
-//!   x86sim-aot [--jc DIR] --device D app prune [DATA]     drop the rows / chunks of apps that exist on no phone
-//!   x86sim-aot [--jc DIR] maintain                        boot upkeep: an image for the current placement, cleanup
-//!   x86sim-aot [--jc DIR] gc                              the cleanup alone (AOT cache 1: appcache.rs)
-//!   x86sim-aot features list|get ID|set ID on|off|preset full|lean|minimal [--device DIR]
-//!   x86sim-aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
-//!   x86sim-aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
-//!   x86sim-aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
+//!   x86sim aot [--jc DIR] update [--workers N]          rebuild only stale and missing chunks, then assemble
+//!   x86sim aot [--jc DIR] build [--full] [--workers N] [--only NAME]
+//!   x86sim aot [--jc DIR] measure [--workers N]         every chunk of the scope, unlimited, sizes only
+//!   x86sim aot [--jc DIR] config [KEY VALUE]            scope (hot|loaded|all), budget_mb, follow_features, training
+//!   x86sim aot [--jc DIR] --device D app install APP...  place an installed app and build its chunks (one transaction)
+//!   x86sim aot [--jc DIR] --device D app prune [DATA]     drop the rows / chunks of apps that exist on no phone
+//!   x86sim aot [--jc DIR] maintain                        boot upkeep: an image for the current placement, cleanup
+//!   x86sim aot [--jc DIR] gc                              the cleanup alone (AOT cache 1: appcache.rs)
+//!   x86sim aot features list|get ID|set ID on|off|preset full|lean|minimal [--device DIR]
+//!   x86sim aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
+//!   x86sim aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
+//!   x86sim aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
 use anyhow::{bail, Context, Result};
 use std::path::PathBuf;
+use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use x86sim_core::{aot, features, instance, sim};
@@ -28,13 +29,15 @@ extern "C" fn on_signal(_: libc::c_int) {
     CANCEL.store(true, Ordering::Relaxed);
 }
 
-fn main() {
-    unsafe {
-        libc::signal(libc::SIGPIPE, libc::SIG_DFL); // `| head` ends quietly
-    }
-    if let Err(e) = run() {
-        eprintln!("x86sim-aot: {e:#}");
-        std::process::exit(x86sim_core::exit::code(&e));
+pub fn main(args: Vec<String>) -> ExitCode {
+    // `| head` ends quietly
+    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    match run(args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("x86sim-aot: {e:#}");
+            ExitCode::from(x86sim_core::exit::code(&e) as u8)
+        }
     }
 }
 
@@ -56,8 +59,7 @@ fn fmt_s(s: f64) -> String {
     }
 }
 
-fn run() -> Result<()> {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+fn run(mut args: Vec<String>) -> Result<()> {
     // a phone brings its iOS version, and with it the cache dir (27.0: the default one, others jc-<build>)
     // --device: a path, a folder (device-a64-qa) or a phone's name ("QA")
     // an existing path is made absolute: it ends up inside Darling under /Volumes/SystemRoot, where a relative
@@ -109,7 +111,7 @@ fn run() -> Result<()> {
                     "image code {} MB: {} MB of each process's code cache left for its own code{}",
                     st.image_mb,
                     st.process_room_mb,
-                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim-aot maintain, at every boot, trims it)" } else { "" }
+                    if st.room_low { " (low: busy apps continue in the overflow region; x86sim aot maintain, at every boot, trims it)" } else { "" }
                 );
             }
             println!(
@@ -130,7 +132,7 @@ fn run() -> Result<()> {
             }
             let need = st.stale + st.missing;
             if need > 0 {
-                println!("{need} of {} chunks need rebuilding (x86sim-aot update)", st.total);
+                println!("{need} of {} chunks need rebuilding (x86sim aot update)", st.total);
             }
             for c in st.chunks.iter().filter(|c| all || c.state != "up-to-date") {
                 println!("  {:10} {:6.1} MB  {}{}", c.state, c.slot_mb, c.name, if c.reasons.is_empty() { String::new() } else { format!("  [{}]", c.reasons.join("; ")) });

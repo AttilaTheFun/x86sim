@@ -859,8 +859,8 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
     let s = load_settings(&inst.dir);
     let log = std::fs::File::create(boot_log(inst))?;
     let mut cmd = Command::new("setsid");
-    cmd.arg(crate::aot::bin("x86sim-ctl"))
-        .arg("boot")
+    cmd.arg(crate::aot::bin())
+        .args(["ctl", "boot"])
         .current_dir(repo_root())
         .env("A64_KEEP", "1")
         .env("X86SIM_METAL", &s.metal)
@@ -896,7 +896,7 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
             cmd.env("A64_MTLVK_WAIT", std::fs::canonicalize(w).unwrap_or_else(|_| w.to_path_buf()));
         }
     }
-    Ok(cmd.spawn().context("starting x86sim-ctl boot")?.id())
+    Ok(cmd.spawn().context("starting x86sim ctl boot")?.id())
 }
 
 /// Stops a phone: its container, then every GPU helper (mtlvk) no running phone uses any more: its own, unless another

@@ -1,4 +1,4 @@
-//! x86sim-serve: watch and drive x86Sim's phones from a browser (x86sim_core::share). `x86sim serve` runs it.
+//! x86sim serve: watch and drive x86Sim's phones from a browser (x86sim_core::share). `x86sim serve` runs it.
 use serde_json::Value;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -76,15 +76,10 @@ fn open_browser(url: &str) {
     let _ = std::process::Command::new("xdg-open").arg(url).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
 }
 
-fn main() {
+pub fn main(args: Vec<String>) {
     // printing into a closed pipe (`| head`) ends quietly; the server itself ignores SIGPIPE (run)
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
-    }
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    // x86sim profile: CPU profile of an app (profile.rs)
-    if args.first().map(String::as_str) == Some("profile") {
-        std::process::exit(x86sim_core::profile::cli(&args[1..]));
     }
     // x86sim open: the hub in an app window (share/app.rs), started first when it is not running; the app menu entry
     // (install-desktop / uninstall-desktop: AppRun's commands)
@@ -122,10 +117,6 @@ fn main() {
             }
         }
         return;
-    }
-    // x86sim inspect: Web Inspector for a phone's pages (share/inspect.rs)
-    if args.first().map(String::as_str) == Some("inspect") {
-        std::process::exit(share::inspect::cli(&args[1..]));
     }
     let mut opts = Options::default();
     let (mut bg, mut open, mut phone, mut sub, mut role, mut link_ttl) = (false, false, None::<String>, None::<String>, Role::View, 3600u64);

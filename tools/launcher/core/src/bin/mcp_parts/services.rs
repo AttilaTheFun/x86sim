@@ -1,7 +1,7 @@
-//! x86sim-mcp: the device services simctl offers besides apps and the screen: simulated location, app permissions
+//! x86sim mcp: the device services simctl offers besides apps and the screen: simulated location, app permissions
 //! (privacy), remote notifications (push) and the Photos library (addmedia). Kept apart from mcp.rs's own tools so
 //! the two merge easily; mcp.rs adds `tools()` to its list and asks `call()` first.
-//! Each calls x86sim_core::simctl, as the CLI's commands of the same names (x86sim-ctl simctl) do.
+//! Each calls x86sim_core::simctl, as the CLI's commands of the same names (x86sim ctl simctl) do.
 use serde_json::{json, Value};
 use x86sim_core::instance;
 use x86sim_core::simctl::{self as sc, Dev, Location};
@@ -73,7 +73,7 @@ pub fn privacy_args(a: &Value) -> anyhow::Result<Vec<String>> {
     let bid = a["bundle_id"].as_str().map(str::trim).filter(|b| !b.is_empty());
     anyhow::ensure!(act == "reset" || bid.is_some(), "{act} needs bundle_id");
     if let Some(b) = bid {
-        anyhow::ensure!(crate::mcp_simctl::valid_bundle_id(b), "bundle_id {b:?} is not a bundle id (com.example.App)");
+        anyhow::ensure!(super::mcp_simctl::valid_bundle_id(b), "bundle_id {b:?} is not a bundle id (com.example.App)");
     }
     let mut v = vec![act.to_string(), svc.to_string()];
     v.extend(bid.map(String::from));
@@ -92,7 +92,7 @@ pub fn push_args(a: &Value) -> anyhow::Result<(String, Value)> {
     anyhow::ensure!(p["aps"].is_object(), "payload: no \"aps\" dictionary (e.g. {{\"aps\": {{\"alert\": \"Hello\"}}}})");
     let bid = a["bundle_id"].as_str().or(p["Simulator Target Bundle"].as_str()).map(str::trim).unwrap_or("");
     anyhow::ensure!(!bid.is_empty(), "bundle_id required (or \"Simulator Target Bundle\" in the payload)");
-    anyhow::ensure!(crate::mcp_simctl::valid_bundle_id(bid), "bundle_id {bid:?} is not a bundle id (com.example.App)");
+    anyhow::ensure!(super::mcp_simctl::valid_bundle_id(bid), "bundle_id {bid:?} is not a bundle id (com.example.App)");
     Ok((bid.to_string(), p))
 }
 
