@@ -5,3 +5,5 @@
 # without a policy floor
 OPUS_NO_PKG = "1"
 CMAKE_POLICY_VERSION_MINIMUM = "3.5"
+# libopus installs into <out>/lib, where audiopus_sys looks, also on systems whose GNUInstallDirs picks lib64 (Fedora)
+CMAKE_TOOLCHAIN_FILE = { value = ".cargo/opus.cmake", relative = true }
