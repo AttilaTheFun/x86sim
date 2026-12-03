@@ -3,7 +3,7 @@
 //! sim_saved (saved device states: core saved.rs).
 //! Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks `call()`.
 use serde_json::{json, Value};
-use x86sim_core::{compare, instance, pyjson, saved, simenv};
+use x86sim_core::{compare, instance, saved, simenv};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     let onoff = json!({"type": "boolean"});
@@ -58,12 +58,12 @@ fn env_spec(a: &Value) -> Value {
 fn sim_env(inst: &instance::Instance, a: &Value) -> anyhow::Result<Value> {
     let spec = env_spec(a);
     anyhow::ensure!(spec.as_object().is_some_and(|m| !m.is_empty()), "nothing to set: give at least one setting");
-    let steps = simenv::plan(&pyjson::Py::from_value(&spec)).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let steps = simenv::plan(&serde_json::from_value(spec)?)?;
     if a["dry_run"].as_bool() == Some(true) {
-        return Ok(simenv::dry_run(&inst.dir, &steps).to_value());
+        return Ok(serde_json::to_value(simenv::dry_run(&inst.dir, &steps))?);
     }
     // a failed setting still answers: ok=false and which one
-    Ok(simenv::apply(&inst.dir, &steps, a["restart"].as_bool() == Some(true)).to_value())
+    Ok(serde_json::to_value(simenv::apply(&inst.dir, &steps, a["restart"].as_bool() == Some(true)))?)
 }
 
 fn screen_compare(inst: Option<&instance::Instance>, a: &Value) -> anyhow::Result<Value> {
@@ -106,19 +106,18 @@ fn saved(a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::Instance>) -> a
     let s = |k: &str| a[k].as_str().map(str::trim).filter(|s| !s.is_empty()).map(String::from);
     let name = || s("name").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("name: the saved state's name"));
     let replace = a["replace"].as_bool() == Some(true);
-    let f = |e: saved::Fail| anyhow::anyhow!("{}", e.text);
     Ok(match a["action"].as_str().unwrap_or("") {
-        "list" => json!({"saved": saved::entries(true).iter().map(|e| e.to_value()).collect::<Vec<_>>()}),
-        "delete" => json!({"done": "delete", "name": a["name"], "log": saved::delete(&name()?).map_err(f)?}),
+        "list" => json!({"saved": saved::entries(true)}),
+        "delete" => json!({"done": "delete", "name": a["name"], "log": saved::delete(&name()?)?}),
         // the device named, never a default one
         "save" => {
             anyhow::ensure!(s("phone").is_some(), "save needs phone: the device to save (off)");
-            let log = saved::save(&phone()?.dir.display().to_string(), &name()?, replace).map_err(f)?;
+            let log = saved::save(&phone()?.dir.display().to_string(), &name()?, replace)?;
             json!({"done": "save", "name": a["name"], "log": log})
         }
         "restore" => {
             let new = s("new_phone").filter(|n| !n.starts_with('-')).ok_or_else(|| anyhow::anyhow!("new_phone: the new device's name"))?;
-            let (dst, log) = saved::restore(&name()?, &new, replace).map_err(f)?;
+            let (dst, log) = saved::restore(&name()?, &new, replace)?;
             json!({"device": dst.display().to_string(), "name": a["new_phone"], "from": a["name"], "log": log})
         }
         o => anyhow::bail!("action {o:?}: save, list, delete or restore"),
