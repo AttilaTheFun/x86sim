@@ -3,12 +3,13 @@ mod ctl_parts;
 use ctl_parts::*;
 use std::io::Write;
 
-const TOOLS: &str = "simctl, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv, jetsam, simaudio, mdnsresponder, fmrelay, prefetch";
+const TOOLS: &str = "debug, simctl, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv, jetsam, simaudio, mdnsresponder, fmrelay, prefetch";
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
     let tool = if a.is_empty() { String::new() } else { a.remove(0) };
     let r = match tool.as_str() {
+        "debug" => debug::main(a),
         "simctl" => simctl::main(a),
         "devctl" => devctl::main(a),
         "simtouch" => simtouch::main(a),

@@ -67,6 +67,8 @@ pub struct Header {
     pub symtab: Option<(u32, u32, u32, u32)>,
     /// install names of LC_LOAD_DYLIB / weak / reexport / lazy / upward
     pub dylibs: Vec<String>,
+    /// LC_BUILD_VERSION's platform (simulators: 7 iOS, 8 tvOS, 9 watchOS, 12 visionOS)
+    pub platform: Option<u32>,
 }
 
 impl Header {
@@ -124,6 +126,7 @@ impl Header {
                         h.dylibs.push(cstr(&b[off + no..off + cs]));
                     }
                 }
+                0x32 if cs >= 12 => h.platform = Some(u32le(b, off + 8)),
                 LC_UUID if cs >= 24 => h.uuid = Some(b[off + 8..off + 24].try_into().unwrap()),
                 LC_FUNCTION_STARTS => h.function_starts = Some((u32le(b, off + 8), u32le(b, off + 12))),
                 LC_SYMTAB => h.symtab = Some((u32le(b, off + 8), u32le(b, off + 12), u32le(b, off + 16), u32le(b, off + 20))),

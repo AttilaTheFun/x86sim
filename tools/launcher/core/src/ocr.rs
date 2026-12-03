@@ -35,7 +35,7 @@ pub fn models_dir() -> PathBuf {
     base.join("x86sim/ocr")
 }
 
-fn sha256_file(p: &Path) -> Result<String> {
+pub fn sha256_file(p: &Path) -> Result<String> {
     use sha2::Digest;
     let mut f = std::fs::File::open(p)?;
     let mut h = sha2::Sha256::new();

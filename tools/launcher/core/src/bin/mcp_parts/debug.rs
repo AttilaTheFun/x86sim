@@ -1,9 +1,9 @@
-//! x86sim-mcp: debug_start / debug_command / debug_stop, LLDB on an app in a phone (cli/x86sim debug,
-//! cli/libexec/lldbattach.py: a background lldb session per phone over the stub in libarm64jit). Kept apart from
-//! mcp.rs like mcp_parts/simctl.rs.
+//! x86sim-mcp: debug_start / debug_command / debug_stop, LLDB on an app in a phone (`x86sim-ctl debug`,
+//! x86sim_core::debug: a background lldb session per phone over the stub in libarm64jit). Kept apart from mcp.rs like
+//! mcp_parts/simctl.rs.
 use serde_json::{json, Value};
 use std::process::{Command, Stdio};
-use x86sim_core::{aot::repo_root, instance};
+use x86sim_core::{aot::repo_root, instance, simctl::ctl_bin};
 
 pub fn tools(phone: &Value) -> Vec<Value> {
     vec![
@@ -25,9 +25,9 @@ pub fn tools(phone: &Value) -> Vec<Value> {
 }
 
 fn run(inst: &instance::Instance, args: &[String]) -> anyhow::Result<Value> {
-    let out = x86sim_core::cancel::output(Command::new(repo_root().join("cli/x86sim"))
-        .arg("--phone").arg(&inst.dir).arg("debug").args(args)
-        .current_dir(repo_root()).stdin(Stdio::null()))?;
+    // a process of its own: a cancelled call kills it (cancel::output), the session it starts lives on
+    let out = x86sim_core::cancel::output(Command::new(ctl_bin()).arg("debug").args(args)
+        .env("X86SIM_DEVICE", &inst.dir).current_dir(repo_root()).stdin(Stdio::null()))?;
     let text = String::from_utf8_lossy(&out.stdout);
     match serde_json::from_str::<Value>(text.trim().lines().last().unwrap_or("")) {
         Ok(v) => Ok(v),

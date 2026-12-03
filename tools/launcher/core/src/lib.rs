@@ -20,6 +20,8 @@ pub mod desktop;
 /// Xcode's 3D device models (the iPhone Duo's), read from the user's own Xcode.xip
 pub mod applesim;
 pub mod devicemodel;
+/// x86sim debug: LLDB on an app in a phone (the stub in libarm64jit; the MCP session through lldb-dap)
+pub mod debug;
 pub mod dev;
 pub mod devlife;
 /// simctl's device settings and lifecycle (ui, status_bar, pasteboard, locale, erase, clone, app logs): x86sim-ctl devctl
@@ -85,4 +87,6 @@ pub mod share;
 pub mod sim;
 /// simctl's developer commands for a device (x86sim-ctl simctl): host/openurl requests, apps, the screen, spawn
 pub mod simctl;
+/// the Swift toolchain's lldb set up for x86sim debug
+pub mod swiftlldb;
 pub mod update;
