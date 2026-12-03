@@ -2,7 +2,7 @@
 
 x86Sim checks the host's limits before every boot, whatever starts it: the web hub, the MCP server (`sim_start`,
 `sim_restart`, the pool), `x86sim start`, `x86sim pool up`, `x86sim test` (its clone pool), the stand-in `xcodebuild`
-(through `x86sim test`), and `cli/libexec/arm64/boot-a64.sh` started by hand. Each device also runs in a systemd user
+(through `x86sim test`), and `x86sim-ctl boot` started by hand. Each device also runs in a systemd user
 scope with its own caps.
 
 ## Host-wide limits
@@ -30,7 +30,7 @@ x86sim limits check [NAME]          # exit 3 and the reason when a boot would be
 
 ## Per-device caps
 
-Each device's scope (`cli/libexec/limited.sh`) takes its own values from the device's `launcher.json`; an empty one
+Each device's scope (core `boot/container.rs`) takes its own values from the device's `launcher.json`; an empty one
 falls back to the host-wide variable of the same name (`limits.env`, `x86sim.env`), then to the default. They apply at
 the device's next start.
 
@@ -95,13 +95,13 @@ when it may write the setting, and otherwise says to run `x86sim pool ksm idle` 
 | `x86sim start NAME [--wait S]` | refused (exit 1, the reason), or waits up to S seconds |
 | `x86sim pool up N` | boots as many as fit and stops there, saying why (as for memory). `--force` passes the pool's own memory reserve, never the host limits. Its reserve is the larger of 3 GB and `X86SIM_MIN_FREE_MEM` |
 | `x86sim test` (clones), stand-in `xcodebuild` | go through the pool: fewer clones, the rest of the tests run on the device itself |
-| `boot-a64.sh` by hand | exit 3 with the reason; `X86SIM_LIMITS_WAIT=S` waits up to S seconds |
+| `x86sim-ctl boot` by hand | exit 3 with the reason; `X86SIM_LIMITS_WAIT=S` waits up to S seconds |
 
 `X86SIM_LIMITS=0` in the environment turns the checks off for that boot (the only way past them).
 
 ## How the count works
 
-`tools/launcher/core/src/limits.rs` is the one implementation: `x86sim limits` and `boot-a64.sh` run it as
+`tools/launcher/core/src/limits.rs` is the one implementation: `x86sim limits` and `x86sim-ctl boot` run it as
 `x86sim-ctl limits`, and the launcher, hub, MCP and pool call it directly.
 
 - A device counts while its `darlingserver` runs (the one whose environment names `X86SIM_DEVICE`; AOT builders and
@@ -112,8 +112,8 @@ when it may write the setting, and otherwise says to run `x86sim pool ksm idle` 
   letting go. Two boots racing for the last slot take the lock in turn and the second sees the first's claim
   (`tests/cli/test_limits.py` races two processes for one slot). Older checkouts' Python limits tool uses the same
   lock and claims file, so boots from both honour each other's claims.
-- The hub, MCP and CLI check (and claim, for 2 minutes) in their own process before they spawn `boot-a64.sh`, so a
-  refusal comes back at once; `boot-a64.sh` checks again, finds that claim for its device and takes it over with its
+- The hub, MCP and CLI check (and claim, for 2 minutes) in their own process before they spawn `x86sim-ctl boot`, so a
+  refusal comes back at once; the boot checks again, finds that claim for its device and takes it over with its
   own pid. A device that already runs, or holds a claim, always passes (a restart).
 
 Read-only views: `x86sim limits [--json]`, `x86sim check` (a **Limits** line, Warn while a boot would be refused),

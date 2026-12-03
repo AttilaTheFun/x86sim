@@ -29,15 +29,15 @@ pre-translated (AOT) image. Everything CoreSimulator and the Mac host would prov
 handshake, the display, touch input, GPU, cross-process surfaces, DNS, network state, host file services) is replaced by
 small programs in this repo: some run **inside Darling** as simulator binaries (`host/`, arm64 builds under
 `host/<name>/arm64`), some run **natively on Linux** (`linux/`, `cli/libexec`). Phones are started by the hub
-(`tools/launcher`, x86sim-serve) through `cli/libexec/arm64/boot-a64.sh`.
+(`tools/launcher`, x86sim-serve) through `x86sim-ctl boot` (core `src/boot/`).
 
 ```
  Linux host                                             Darling container (one prefix per phone)
  ---------------------------------------------          -------------------------------------------------------------
  launcher (tools/launcher) / x86sim-aot                 darling shell -> simhost (host/simhost, x86_64)
-   boot-a64.sh: mksimdevice, mtlvk, x86sim-ctl               -> launchd_sim (runtime)  [device: <device>/data]
+   x86sim-ctl boot: mksimdevice, mtlvk, x86sim-ctl          -> launchd_sim (runtime)  [device: <device>/data]
                 mdnsresponder / simaudio / jetsam              -> the runtime's daemons and agents (backboardd, SpringBoard,
-   limited.sh scope -> boot-inner.sh -> darling shell             cfprefsd, lsd, runningboardd, ..., apps)
+   systemd scope -> x86sim-ctl boot inner -> darling shell        cfprefsd, lsd, runningboardd, ..., apps)
                                                                -> our jobs: metalhostd, iosurfaced, netconfig,
                                                                   fpsim2host, openurl, fseventsd, nisimhost, mmhost
                                                         every arm64 process: mldr -> arm64host -> libarm64jit.so (ELF)
@@ -132,12 +132,12 @@ and the shipped `cli/libexec/arm64/training-<build>.x86t`.
 
 Ranking: the code slab is smaller than what the profiles ask for (an iOS hot set wants about 3 GB of 1.7), so blocks
 are ranked by the number of programs that ran them (`core/src/hot.rs`) and the slab is filled from the top. Programs
-that run at idle on every boot count as 4 programs each (`RESIDENT_WEIGHT`): `boot-a64.sh` records them in
+that run at idle on every boot count as 4 programs each (`RESIDENT_WEIGHT`): the boot records them in
 `aot/resident.txt`, the union over boots, so SpringBoard's own code is not pushed out by code that several test apps
 happen to share. The chunk builders always translate (they do not use the interpreter tier), and a chunk that was
 built empty although it has training counts as stale.
 
-Upkeep is incremental. 90 s after a boot, once the phone is idle, `boot-a64.sh` runs `x86sim-aot maintain` (an image
+Upkeep is incremental. 90 s after a boot, once the phone is idle, the boot runs `x86sim-aot maintain` (an image
 for the current placement assembled from the chunks that are up to date, then the cleanup of images, chunks and
 per-process caches nothing uses any more) and `x86sim-aot status`, which notes in `$ST/aot-status.txt` how many chunks
 need rebuilding. After a translator update (chunks stale for a new codegen, new code flags or other host CPU features) or with no image, `x86sim-aot update` runs
@@ -151,32 +151,35 @@ The launcher names images and chunks itself (core `key.rs`), so it must key them
 up. libarm64jit says how in its `x86sim_a64_key_scheme` symbol (2: codegen, flags, placement and host CPU features;
 a library from before that symbol counts as 2 when it has `Jit::HostFeatures`, else 1), which `key.rs` reads from the
 installed file without running it. When it differs from `KEY_SCHEME`, no process can use any image: `x86sim-aot status`
-says so instead of "current" (exit 2, `translator_mismatch` in `--json`), `update` / `build` refuse, `boot-a64.sh` warns
+says so instead of "current" (exit 2, `translator_mismatch` in `--json`), `update` / `build` refuse, the boot warns
 at once (`x86sim-aot translator`), and `x86sim check` and the hub's Pre-translate page show it. Bump both together with
 every change to what a key holds.
 
-## Booting: boot-a64.sh, simhost and launchd_sim
+## Booting: x86sim-ctl boot, simhost and launchd_sim
 
-`cli/libexec/arm64/boot-a64.sh` boots one device (`A64_DEVICE`, default `var/device-a64`; its iOS version is
-`<device>/runtime`, `A64_RUNTIME` overrides). It:
+`x86sim-ctl boot` (core `src/boot/`) boots one device (`A64_DEVICE`, default `var/device-a64`; its iOS version is
+`<device>/runtime`, `A64_RUNTIME` overrides; `x86sim-ctl boot --stop` stops it). It is one process, named
+`x86sim-boot`, that outlives whoever started it. It:
 
 1. starts this boot's mtlvk when `X86SIM_METAL` is not `0` (own socket and pidfile in the state dir, one per GPU
    choice: `mtlvk<key>.sock`, see [METAL.md](METAL.md#gpu-selection)), or shares a running one (`A64_MTLVK_SOCKET`);
-   an mtlvk other phones render through is never stopped, and a stop (`A64_STOP_ONLY=1`) starts none;
-2. picks the job list (`A64_JOBS=min|slim|std|full`, default `std`; each job's reason is in a comment), applies the
+   an mtlvk other phones render through is never stopped, and a stop starts none;
+2. picks the job list (`A64_JOBS=min|slim|std|full`, default `std`; `boot/jobs.rs`, each job's reason in a comment), applies the
    device's feature toggles (`<device>/features.json`, definitions in `cli/libexec/arm64/features-def.json`) and
-   `A64_DROP`, and runs `x86sim-ctl mksimdevice` (core mksimdevice.rs);
+   `A64_DROP`, and writes the device (core mksimdevice.rs) and its preferences and prefix (`boot/prep.rs`);
 3. stops this prefix's previous container (its own processes only, found by exact checks), then starts
    `x86sim-ctl mdnsresponder`, `jetsam` and `simaudio` (core `src/services/`);
-4. runs `cli/libexec/arm64/boot-inner.sh` inside the systemd scope of `cli/libexec/limited.sh` (IO cap, memory cap
+4. runs `x86sim-ctl boot inner` inside a systemd scope (`boot/container.rs`: IO cap, memory cap
    `X86SIM_MEM_MAX`, CPU cap `X86SIM_CPU_QUOTA`, under `x86sim.slice`: docs/LIMITS.md; without a systemd user manager, uncapped and outside any scope), which moves this phone's Darling processes into the scope and runs `darling shell` with
-   `host/simhost/simhost`, which execs the runtime's `launchd_sim` with the device's environment.
+   `host/simhost/simhost`, which execs the runtime's `launchd_sim` with the device's environment;
+5. watches the phone: it restarts its mtlvk if it goes, checks the AOT image once the phone is idle, records the
+   page-cache ranges for the next boot's prefetch, and restarts a boot that stalls before home (core bootwatch.rs).
 
 Darling's own macOS launchd jobs that the simulator never needs at load start on demand (usernoted, the macOS
 locationd, launchservicesd, securityd, aslmanager, diskarbitrationd) or not at all (eventmonitor, settingsd);
 `A64_HOST_DAEMONS=all` keeps every job as installed. A device whose runtime does not take its model (the runtime
 profile's `unsupportedDeviceTypes` / `restrictedToDeviceTypes`, e.g. the iPhone Duo on iOS 27.2) is "unavailable", as
-in CoreSimulator: `x86sim device check` refuses to boot it, create it or clone it; stopping is always allowed.
+in CoreSimulator: the boot and `x86sim device check` refuse it, as do create and clone; stopping is always allowed.
 
 `mksimdevice` writes the device the way CoreSimulator does on a Mac: `<device>/data` (the device's home),
 `LaunchDaemons/` and `LaunchAngels/` with only the requested jobs (copied from the runtime, or synthetic
@@ -188,9 +191,9 @@ host side) plays CoreSimulator's part of the launchd handshake (bootstrap port, 
 holding-tank child). launchd_sim's log is in the prefix at
 `private/var/tmp/com.apple.CoreSimulator.SimDevice.<UDID>/launchd.log`.
 
-The launcher (`tools/launcher`, `core/src/sim.rs` and `instance.rs`) runs boot-a64.sh with `A64_KEEP=1`, the phone's
+The launcher (`tools/launcher`, `core/src/sim.rs` and `instance.rs`) runs `x86sim-ctl boot` with `A64_KEEP=1`, the phone's
 `A64_DPREFIX` and `X86SIM_METAL`, finds a phone's processes by exact checks (its prefix's darlingserver and its
-descendants). Its window is the hub page (`x86sim open`).
+descendants) and stops it in its own process (`boot::stop`). Its window is the hub page (`x86sim open`).
 
 ## Apple TV, Apple Watch and Apple Vision Pro (tvOS / watchOS / visionOS)
 
@@ -207,11 +210,11 @@ differs from iOS:
   bootstrap mode once loaded; tvOS's and watchOS's put every job in `system`, which stays in bootstrap mode (every
   request of its jobs deferred, so nothing gets past xpcproxy_sim) until the host sends MIG 700 of subsystem 700
   (launchd_sim the server): a send right to a host port, which launchd_sim also watches for death. simhost sends it
-  when `SIMHOST_BOOTSTRAP_DONE=1` (boot-a64.sh, for non-iOS runtimes).
+  when `SIMHOST_BOOTSTRAP_DONE=1` (the boot, for non-iOS runtimes).
 - **Shell and jobs**: PineBoard (tvOS), Carousel (watchOS) and SurfBoard (visionOS) take SpringBoard's place;
-  boot-a64.sh has their job lists (`TV_UI`, `WATCH_UI`, `XR_UI`) and leaves out shared jobs the runtime doesn't ship.
+  `boot/jobs.rs` has their job lists (`TV_UI`, `WATCH_UI`, `XR_UI`) and leaves out shared jobs the runtime doesn't ship.
 - **visionOS needs Metal**: `vhmdd` (the simulator's virtual head-mounted display) and `wakeboardd` (its Metal
-  compositor) put the room on the screen, so boot-a64.sh refuses to boot a Vision Pro with `X86SIM_METAL=0` or
+  compositor) put the room on the screen, so the boot refuses to boot a Vision Pro with `X86SIM_METAL=0` or
   without a working mtlvk.
 - **The cache holds MTLSimImplementation**, whose calls into Metal can't be rebound: metalhostd patches the two
   device entry points in its own process (WORKAROUNDS.md).
@@ -284,7 +287,7 @@ times are `X86SIM_JETSAM_*` variables listed in `core/src/services/jetsam.rs`. `
 Other memory measures: the frame ring's idle trim and skipped repeated frames (below), the translator's file trim and
 shared AOT image pages (above), pool devices
 opting in to kernel same-page merging (`PR_SET_MEMORY_MERGE`; [USAGE.md](USAGE.md#device-pool)), and the per-device
-memory cap `X86SIM_MEM_MAX` of `limited.sh`'s systemd scope.
+memory cap `X86SIM_MEM_MAX` of the boot's systemd scope.
 
 ## Display: simfb and the frame ring
 
@@ -343,7 +346,7 @@ which refuses that for shmem pages, as a `/dev/udmabuf` dma-buf; mtlvk writes wh
 `<socket>.state`). Render targets over IOSurfaces of the screen's size are the exception: mtlvk draws them in VRAM and
 copies them to the surface's pages once per command buffer (blending into host pages crossed PCIe for every layer).
 CoreAnimation's render server, the wallpaper and apps all use it (`X86SIM_METAL=all`, the default of the launcher and of
-boot-a64.sh run by hand; `0` = software rendering).
+`x86sim-ctl boot` run by hand; `0` = software rendering).
 
 Each device has a GPU setting (auto, cpu, or one GPU by its Vulkan device UUID; `x86sim gpu`, MCP `sim_gpu`, the
 the hub's GPU fold), applied at its next start. There is one mtlvk per GPU in use, shared by the devices on
@@ -360,7 +363,7 @@ surfaces are shared anonymous memory (memfds in darlingserver) handed out as `xp
 
 The simulator resolves names through the host's mDNSResponder socket (`/var/run/mDNSResponder`).
 `x86sim-ctl mdnsresponder` (core `services/mdns.rs`, real DNS through its own stub resolver, `services/dns.rs`) implements the dnssd_ipc protocol on Linux at
-`$ST/mDNSResponder` (one server per boot, started by boot-a64.sh), linked into the container's `/var/run`
+`$ST/mDNSResponder` (one server per boot, started by the boot), linked into the container's `/var/run`
 (`X86SIM_MDNS=0`: none). Bonjour works on the device itself: services registered through it are found by Browse and
 Resolve, so apps on one device can advertise and connect; there is no multicast DNS on the host's network.
 Network state (what a Mac's configd publishes) comes from core `mksimdevice.rs` (the Linux default-route
@@ -377,7 +380,7 @@ id, openat/mkdirat/... on behalf of extensions, package lookup, directory entrie
 ## Audio: simaudio
 
 `host/simaudio/arm64/libsimaudio.dylib`, injected into each process, provides the audio devices a Mac's CoreSimulator
-and coreaudiod would, and streams PCM over `simaudio.sock` to `x86sim-ctl simaudio`, which boot-a64.sh starts on
+and coreaudiod would, and streams PCM over `simaudio.sock` to `x86sim-ctl simaudio`, which the boot starts on
 every boot. With `X86SIM_AUDIO=1` it plays the output on PipeWire and records the host's microphone (`pw-cat -a`; with
 PipeWire before 1.4, whose pw-cat has no raw mode, `pacat`/`parec --raw` through pipewire-pulse); otherwise input
 streams get silence. Either way it offers the output streams on a tap, `simaudio-tap.sock` in the state dir, where

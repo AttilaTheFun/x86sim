@@ -7,7 +7,7 @@
 // computed from where the simulator windows are on the Mac's screen. NISession.discoveryToken waits for that check-in:
 // with no such service here the check-in failed and the token stayed nil.
 //
-// This simulator job (cli/libexec/arm64/boot-a64.sh: com.x86sim.nisimhost, MachServices
+// This simulator job (x86sim-ctl boot: com.x86sim.nisimhost, MachServices
 // com.apple.CoreSimulator.NearbyInteraction, started at the first lookup; simshim keeps the connection a simulator one)
 // answers the same messages for this one device. Wire format, as Apple's CoreSimulator 1174.21 sends it (seen with
 // a probe in Apple's iOS 27.2 simulator):

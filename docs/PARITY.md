@@ -89,7 +89,7 @@ performance metrics); repetitions, retries, time limits, test plan configuration
 | Networking, DNS | Linux's network | same | regression apps, sdkcov |
 | Bonjour | on the device itself (apps on one phone find each other) | gap across the network: no multicast DNS on the host's LAN | sdkcov MultipeerConnectivity, on-device Bonjour |
 | Network conditioning | none | gap (unverified what Xcode 27 offers here) | |
-| Maps | the app runs | close: tiles draw (boot-a64.sh writes geod's seed manifest; geod downloads Apple's resources) | |
+| Maps | the app runs | close: tiles draw (the boot writes geod's seed manifest; geod downloads Apple's resources) | |
 | Siri | the Siri button and feature toggle exist | unverified | |
 | Apple Intelligence (FoundationModels) | through a Mac with Apple Intelligence (`X86SIM_FM_RELAY`) | same requirement as Apple's simulator; without a Mac: "not ready" | sdkcov with the relay (iPad = Apple) |
 | Pairing a watch with an iPhone | `x86sim pair WATCH PHONE` (MCP `sim_pair`): both booted, IDS between them (host/pairsimhost), NanoRegistry pairs them, WatchConnectivity works; the iPhone's Watch app shows the watch, draws every Face Gallery preview (Metal faces too) and changes its faces (set as current, edits, Face Gallery's Add) | same answers as Apple's 27.2 pair (messages, application context; userInfo transfers finish and are never delivered on both; a face chosen on the phone shows on the watch in seconds, one chosen on the watch never reaches the phone on both); a pair change applies when the device restarts: the launcher, web page and MCP restart booted devices for it (Apple's applies at once, without a reboot) | tests/apps/x86wcpair (`run.sh WATCH PHONE` / `--mac`, `faces.sh WATCH PHONE`, `gallery.sh WATCH PHONE`) |

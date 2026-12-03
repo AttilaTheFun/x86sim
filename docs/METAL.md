@@ -9,7 +9,7 @@ processes, imported without copies). mtlprobe: 46/46 when stage 5 landed (the ou
 probe ([LINUX-BUILD.md](LINUX-BUILD.md): the one failure is the 1206-wide IOSurface render).
 
 **Metal is on by default**, in the launcher (its boot setting passes `X86SIM_METAL=all` to
-`cli/libexec/arm64/boot-a64.sh`) and in boot-a64.sh run by hand (`all` when `X86SIM_METAL` is unset); `X86SIM_METAL=0`
+`x86sim-ctl boot`) and in `x86sim-ctl boot` run by hand (`all` when `X86SIM_METAL` is unset); `X86SIM_METAL=0`
 gives the software renderer. With software rendering iconservicesagent has no Core Image context (CoreUI's
 `+[CUIShapeEffectStack sharedCIContext]` is nil without a Metal device and it traps), so icons it has not cached yet,
 such as Settings' row icons, stay gray placeholders. CoreAnimation's own Metal renderer composites the screen on the host GPU into
@@ -78,7 +78,7 @@ Cross-process IOSurfaces (`com.apple.IOSurface.Remote`, host/iosurfaced/iosurfac
 ## Gating
 
 `x86sim-ctl mksimdevice` (core mksimdevice.rs) adds the `com.x86sim.metalhostd` job only when `X86SIM_METAL` is set and not `0`.
-`cli/libexec/arm64/boot-a64.sh` starts this boot's mtlvk on `mtlvk<key>.sock` in its state dir (log
+`x86sim-ctl boot` (core `boot/mtlvk.rs`) starts this boot's mtlvk on `mtlvk<key>.sock` in its state dir (log
 `mtlvk<key>.log`; the key names the GPU choice, see [GPU selection](#gpu-selection)), or shares a
 running one (`A64_MTLVK_SOCKET`), and waits up to 5 s for the socket. If mtlvk does not come up, it boots with
 `X86SIM_METAL=0`:
@@ -132,9 +132,9 @@ and the one a running device renders on.
   versions, and the PCI vendor:device takes over when it changed (RADV derives its UUID from the PCI address, so a
   card moved to another slot gets a new one). The loader's index is never stored: its order can change between boots.
 - **Passing it on**: the launcher keeps the setting per device (`BootSettings::gpu`, `core/src/gpu.rs`) and passes it
-  to boot-a64.sh as `MTLVK_DEVICE_ID`. By hand, `MTLVK_DEVICE_ID=<id>|cpu|auto` or `MTLVK_DEVICE=<n>` (the n-th device
+  to the boot as `MTLVK_DEVICE_ID`. By hand, `MTLVK_DEVICE_ID=<id>|cpu|auto` or `MTLVK_DEVICE=<n>` (the n-th device
   in the loader's order) do the same.
-- **One mtlvk per GPU choice**: boot-a64.sh derives a key from the choice (`a64_gpu_key`: none for auto, `-cpu`,
+- **One mtlvk per GPU choice**: the boot derives a key from the choice (`boot::mtlvk::key`: none for auto, `-cpu`,
   `-i<n>` for an index, else `-` and the first 8 hex digits of the UUID) and runs that choice's mtlvk at
   `<state dir>/mtlvk<key>.{sock,pid,log}`. Devices that want the same GPU share one mtlvk (it keeps an object table per
   connection); a device switched to another GPU gets another mtlvk and never reuses or stops the one other devices
@@ -142,8 +142,8 @@ and the one a running device renders on.
   start finds a helper on the same GPU and how a running device's GPU is shown (`phones_list`'s `gpu_name`, the
   launcher's cards and overview).
 - **Lifetime**: an mtlvk's users are counted by the resolved socket path in the environment of other devices'
-  darlingservers and booting boot-a64.sh processes; it is stopped only when none is left. Stopping a device
-  (`A64_STOP_ONLY=1`) starts no mtlvk.
+  darlingservers and booting `x86sim-boot` processes; it is stopped only when none is left. Stopping a device starts
+  no mtlvk.
 - **lavapipe for `cpu`**: x86Sim comes with its own lavapipe, so `cpu` is a choice on every computer: one with no GPU,
   one with no Vulkan driver or loader installed, or one whose user wants a device off the GPU. `build/lavapipe.sh`
   builds it from Mesa's pinned source release (26.2.5, sha256 checked) with only llvmpipe and lavapipe, no window
@@ -211,8 +211,8 @@ build/mac-build-arm64-shims.sh metalhostd iosurfaced mtlprobe         # -> host/
 cd external/darling/build && ninja src/external/darlingserver/darlingserver src/external/xnu/darling/src/libsystem_kernel/libsystem_kernel.dylib
 # test: starts mtlvk, boots a minimal arm64 device (metalhostd + mtlprobe + iosurfaced) in its own prefix
 SECS=60 tests/metal/run-probe-a64.sh
-# the normal boot: Metal for every process (boot-a64.sh starts mtlvk; X86SIM_METAL=0 for software rendering)
-X86SIM_METAL=all A64_KEEP=1 cli/libexec/arm64/boot-a64.sh
+# the normal boot: Metal for every process (the boot starts mtlvk; X86SIM_METAL=0 for software rendering)
+X86SIM_METAL=all A64_KEEP=1 tools/launcher/target/release/x86sim-ctl boot
 ```
 
 Probe output (2026-10-27, RTX 5090, driver 615.78.08), stage 5 (46/46). Every result is checked on the CPU:
@@ -391,7 +391,7 @@ unimplemented.
 
 ## Robustness (mtlvk missing or dying)
 
-- At boot: boot-a64.sh boots in software if mtlvk doesn't start. If metalhostd starts without mtlvk, it stays in
+- At boot: the boot runs in software if mtlvk doesn't start. If metalhostd starts without mtlvk, it stays in
   *refusing* mode: it holds the service names but cancels every client connection, so MTLSimDriver reports no
   device and processes render in software. It probes for mtlvk every 10 s and exits when it is back, so that
   launchd's next instance serves again.

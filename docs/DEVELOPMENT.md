@@ -86,7 +86,7 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
 5. **Pre-translate** (optional, much faster boots and app opens):
    `tools/launcher/target/release/x86sim-aot --device $PWD/var/device-a64 build --full`, or the hub's
    Pre-translate page.
-6. **Boot:** from the hub (`cli/x86sim open`), or `A64_KEEP=1 cli/libexec/arm64/boot-a64.sh` (see *Usage*). A boot without the
+6. **Boot:** from the hub (`cli/x86sim open`), or `A64_KEEP=1 tools/launcher/target/release/x86sim-ctl boot` (see *Usage*). A boot without the
    pre-translated image works too: cold code starts in the translator's interpreter tier
    ([ARCHITECTURE.md](ARCHITECTURE.md#arm64-code-arm64host-and-libarm64jit)).
 
@@ -96,8 +96,8 @@ Commands that need root (installing Darling, killing the setuid `darling` launch
 ## Usage
 
 Phones are started from the hub, with `x86sim-aot --device NAME sim start|stop|restart`, or by hand with
-`cli/libexec/arm64/boot-a64.sh` (`A64_DEVICE=<dir>` for another device, `A64_KEEP=1` to keep it running,
-`A64_STOP_ONLY=1` to stop it). [USAGE.md](USAGE.md) and [AGENT-TOOLS.md](AGENT-TOOLS.md) describe the commands; the
+`x86sim-ctl boot` (`A64_DEVICE=<dir>` for another device, `A64_KEEP=1` to keep it running; `x86sim-ctl boot --stop`
+stops it). [USAGE.md](USAGE.md) and [AGENT-TOOLS.md](AGENT-TOOLS.md) describe the commands; the
 ones used most while developing, with a phone running:
 
 ```sh

@@ -4,7 +4,7 @@
 // linked in, so no guest's open waits for the 2-5 s copy and no guest thread does the work (Speed 34's copy thread
 // inside UserEventAgent died after ~350 MB). Marker HP.building (O_EXCL, our pid; one older than 300 s or of a dead pid
 // is taken over); copies of other layouts in HP's directory are dropped; a copy that gets mostly 4 KB pages is not kept
-// and HP.small tells later processes not to try again this boot (boot-a64.sh clears it). Log: <dir>/a64hugecopy.log.
+// and HP.small tells later processes not to try again this boot (the boot clears it). Log: <dir>/a64hugecopy.log.
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>

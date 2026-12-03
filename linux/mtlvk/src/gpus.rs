@@ -1,5 +1,5 @@
 //! Which Vulkan device mtlvk serves on: the list (`mtlvk --list-gpus`), the choice (MTLVK_DEVICE_ID, MTLVK_DEVICE)
-//! and the record of what it chose (`<socket>.gpu` beside its socket, read by boot-a64.sh and the launcher).
+//! and the record of what it chose (`<socket>.gpu` beside its socket, read by the boot and the launcher).
 //!
 //! A GPU is named by its Vulkan deviceUUID, which the spec keeps the same across processes, reboots and driver
 //! versions, with its PCI vendor:device as a fallback (RADV derives its UUID from the PCI address, so a card moved to
@@ -67,7 +67,7 @@ fn uuid_str(u: &[u8; 16]) -> String {
     format!("{}-{}-{}-{}-{}", &h[0..8], &h[8..12], &h[12..16], &h[16..20], &h[20..32])
 }
 
-/// What mtlvk was asked for: MTLVK_DEVICE_ID, else MTLVK_DEVICE's index, else auto (boot-a64.sh's a64_gpu_want says
+/// What mtlvk was asked for: MTLVK_DEVICE_ID, else MTLVK_DEVICE's index, else auto (the boot's key for it, core boot/mtlvk.rs, says
 /// the same, to tell whether a running mtlvk serves the GPU a boot wants)
 pub fn want() -> String {
     match std::env::var("MTLVK_DEVICE_ID").map(|v| v.trim().to_string()) {

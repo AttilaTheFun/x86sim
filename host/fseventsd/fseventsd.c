@@ -6,7 +6,7 @@
 // logged "Unable to retrieve FSEvent stream UUID" and disabled a replicated FileProvider domain (POSIX 19), so the
 // domain's extension never ran.
 //
-// This simulator job (cli/libexec/arm64/boot-a64.sh: com.x86sim.fseventsd, MachServices com.apple.FSEvents, started at
+// This simulator job (x86sim-ctl boot: com.x86sim.fseventsd, MachServices com.apple.FSEvents, started at
 // the first lookup) speaks fseventsd's MIG protocol, as the iOS / tvOS / watchOS / visionOS 27.2 runtimes' CoreServices
 // client sends it (disassembled; the same messages Apple's macOS 27 fseventsd answers, checked with a raw MIG probe on
 // the Mac). Requests (to com.apple.FSEvents unless noted; replies are id + 100):
