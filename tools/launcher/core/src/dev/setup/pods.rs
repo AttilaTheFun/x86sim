@@ -47,7 +47,10 @@ fn stamp() -> String {
 
 fn installed() -> bool {
     let h = pod_home();
-    h.join("ruby/bin/ruby").is_file() && std::fs::read_to_string(h.join("stamp")).is_ok_and(|s| s.trim() == stamp()) && pod().is_some()
+    // the wrapper too: an older install's ran the gems with files from omarchy-apple-dev's checkout
+    h.join("ruby/bin/ruby").is_file()
+        && std::fs::read_to_string(h.join("stamp")).is_ok_and(|s| s.trim() == stamp())
+        && std::fs::read_to_string(bin_dir().join("pod")).is_ok_and(|s| s.contains(" tool pod "))
 }
 
 pub fn piece() -> Piece {

@@ -47,7 +47,7 @@ pub fn download(pin: &pins::Pin, to: &Path, say: Say) -> Result<()> {
     let url = pin.url();
     let want = pin.sha256()?.to_string();
     let mut c = Command::new("curl");
-    c.args(["-fL", "--retry", "3", "--progress-bar", "-o"]).arg(to).arg(&url);
+    c.args(["-fsSL", "--retry", "3", "-o"]).arg(to).arg(&url);
     anyhow::ensure!(stream(c, say)? == 0, "download failed: {url}");
     let mut h = sha2::Sha256::new();
     std::io::copy(&mut std::fs::File::open(to)?, &mut h)?;

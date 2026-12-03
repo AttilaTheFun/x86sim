@@ -58,36 +58,23 @@ fn out(c: &mut Command) -> Result<String> {
 
 /// The images whose link stubs the sysroot carries (the Swift ones and UIKitCore are optional: iOS 27 folds UIKitCore
 /// into UIKit, and the Swift overlay libraries differ by release)
-const IMAGES: &[&str] = &[
-    "/usr/lib/libSystem.B.dylib",
-    "/usr/lib/libobjc.A.dylib",
-    "/usr/lib/libc++.1.dylib",
-    "/usr/lib/libc++abi.dylib",
-    "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
-    "/System/Library/Frameworks/Foundation.framework/Foundation",
-    "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
-    "/System/Library/Frameworks/QuartzCore.framework/QuartzCore",
-    "/System/Library/Frameworks/UIKit.framework/UIKit",
-    "/System/Library/Frameworks/UIKitCore.framework/UIKitCore",
-    "/System/Library/Frameworks/SwiftUI.framework/SwiftUI",
-    "/System/Library/Frameworks/SwiftUICore.framework/SwiftUICore",
-    "/System/Library/Frameworks/Combine.framework/Combine",
-    "/System/Library/Frameworks/CoreTransferable.framework/CoreTransferable",
-    "/System/Library/Frameworks/DeveloperToolsSupport.framework/DeveloperToolsSupport",
-    "/usr/lib/swift/libswiftCore.dylib",
-    "/usr/lib/swift/libswiftSwiftOnoneSupport.dylib",
-    "/usr/lib/swift/libswift_Concurrency.dylib",
-    "/usr/lib/swift/libswift_StringProcessing.dylib",
-    "/usr/lib/swift/libswift_RegexParser.dylib",
-    "/usr/lib/swift/libswiftDarwin.dylib",
-    "/usr/lib/swift/libswiftObjectiveC.dylib",
-    "/usr/lib/swift/libswiftDispatch.dylib",
-    "/usr/lib/swift/libswiftCoreFoundation.dylib",
-    "/usr/lib/swift/libswiftFoundation.dylib",
-    "/usr/lib/swift/libswiftCoreGraphics.dylib",
-    "/usr/lib/swift/libswiftUIKit.dylib",
-    "/usr/lib/swift/libswiftQuartzCore.dylib",
-];
+const IMAGES: &str = "/usr/lib/libSystem.B.dylib /usr/lib/libobjc.A.dylib /usr/lib/libc++.1.dylib /usr/lib/libc++abi.dylib \
+    /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation \
+    /System/Library/Frameworks/Foundation.framework/Foundation \
+    /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics \
+    /System/Library/Frameworks/QuartzCore.framework/QuartzCore /System/Library/Frameworks/UIKit.framework/UIKit \
+    /System/Library/Frameworks/UIKitCore.framework/UIKitCore /System/Library/Frameworks/SwiftUI.framework/SwiftUI \
+    /System/Library/Frameworks/SwiftUICore.framework/SwiftUICore \
+    /System/Library/Frameworks/Combine.framework/Combine \
+    /System/Library/Frameworks/CoreTransferable.framework/CoreTransferable \
+    /System/Library/Frameworks/DeveloperToolsSupport.framework/DeveloperToolsSupport \
+    /usr/lib/swift/libswiftCore.dylib /usr/lib/swift/libswiftSwiftOnoneSupport.dylib \
+    /usr/lib/swift/libswift_Concurrency.dylib /usr/lib/swift/libswift_StringProcessing.dylib \
+    /usr/lib/swift/libswift_RegexParser.dylib /usr/lib/swift/libswiftDarwin.dylib \
+    /usr/lib/swift/libswiftObjectiveC.dylib /usr/lib/swift/libswiftDispatch.dylib \
+    /usr/lib/swift/libswiftCoreFoundation.dylib /usr/lib/swift/libswiftFoundation.dylib \
+    /usr/lib/swift/libswiftCoreGraphics.dylib /usr/lib/swift/libswiftUIKit.dylib \
+    /usr/lib/swift/libswiftQuartzCore.dylib";
 
 fn optional_image(i: &str) -> bool {
     i.ends_with("/UIKitCore") || i.starts_with("/usr/lib/swift/") || ["/SwiftUI", "/SwiftUICore", "/Combine", "/CoreTransferable", "/DeveloperToolsSupport"].iter().any(|s| i.ends_with(s))
@@ -236,7 +223,7 @@ fn cut_stubs(tbd: &Path, say: Say) -> Result<()> {
     }
     let cache = find_cache(&dsc).context("no dyld_shared_cache_arm64e in the download")?;
     std::fs::create_dir_all(tbd)?;
-    for image in IMAGES {
+    for image in IMAGES.split_whitespace() {
         let ok = Command::new(&ipsw).args(["dyld", "tbd"]).arg(&cache).arg(image).arg("-o").arg(tbd).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
         match (ok, optional_image(image)) {
             (true, _) => {}
@@ -444,18 +431,9 @@ pub fn conc_files(src: &Path, gen: &Path) -> Result<Vec<PathBuf>> {
     let re = regex_lite::Regex::new(r"(?m)^\s*([A-Za-z0-9_+/]+\.swift(?:\.gyb)?)\s*(?:#.*)?$").unwrap();
     let names = re.captures_iter(&cm).map(|c| c[1].to_string()).collect();
     let skip = |n: &str| {
-        [
-            "Embedded",
-            "PlatformExecutorCooperative",
-            "PlatformExecutorNone",
-            "PlatformExecutorLinux",
-            "PlatformExecutorWindows",
-            "PlatformExecutorFreeBSD",
-            "PlatformExecutorOpenBSD",
-            "PlatformExecutorAndroid",
-        ]
-        .iter()
-        .any(|s| n.starts_with(s))
+        "Embedded PlatformExecutorCooperative PlatformExecutorNone PlatformExecutorLinux PlatformExecutorWindows PlatformExecutorFreeBSD PlatformExecutorOpenBSD PlatformExecutorAndroid"
+            .split_whitespace()
+            .any(|s| n.starts_with(s))
     };
     sources(&c, &gen.join("conc"), names, skip, false, &["--line-directive".into(), "".into()])
 }
@@ -491,8 +469,13 @@ fn availability(src: &Path) -> Result<Vec<String>> {
     Ok(t.lines().filter(|l| l.starts_with("SwiftStdlib")).flat_map(|l| ["-Xfrontend".into(), "-define-availability".into(), "-Xfrontend".into(), l.to_string()]).collect())
 }
 
-fn args(a: &[&str]) -> Vec<String> {
+fn w2(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()
+}
+
+/// Whitespace-separated words
+fn w(s: &str) -> Vec<String> {
+    s.split_whitespace().map(String::from).collect()
 }
 
 fn clone(url: &str, tag: &str, to: &Path, sparse: Option<&[&str]>) -> Result<()> {
@@ -534,61 +517,32 @@ pub fn build_stdlib(say: Say) -> Result<()> {
     }
     say("== 2. flags from the source tree");
     let av = availability(&src)?;
-    let defs = args(&[
-        "-DSWIFT_STDLIB_SUPPORT_BACK_DEPLOYMENT",
-        "-DSWIFT_ENABLE_REFLECTION",
-        "-DSWIFT_STDLIB_HAS_DLADDR",
-        "-DSWIFT_STDLIB_HAS_DLSYM=1",
-        "-DSWIFT_STDLIB_HAS_FILESYSTEM",
-        "-DSWIFT_STDLIB_HAS_DARWIN_LIBMALLOC=1",
-        "-DSWIFT_STDLIB_HAS_ASL",
-        "-DSWIFT_STDLIB_HAS_STDIN",
-        "-DSWIFT_STDLIB_HAS_ENVIRON",
-        "-DSWIFT_STDLIB_HAS_LOCALE",
-        "-DSWIFT_RUNTIME_OS_VERSIONING",
-        "-DSWIFT_STDLIB_ENABLE_VECTOR_TYPES",
-        "-DSWIFT_STDLIB_HAS_TYPE_PRINTING",
-        "-DSWIFT_STDLIB_ENABLE_UNICODE_DATA",
-        "-DSWIFT_THREADING_DARWIN",
-        "-DSWIFT_LIBRARY_EVOLUTION=1",
-    ]);
+    let defs = w("-DSWIFT_STDLIB_SUPPORT_BACK_DEPLOYMENT -DSWIFT_ENABLE_REFLECTION -DSWIFT_STDLIB_HAS_DLADDR \
+                       -DSWIFT_STDLIB_HAS_DLSYM=1 -DSWIFT_STDLIB_HAS_FILESYSTEM -DSWIFT_STDLIB_HAS_DARWIN_LIBMALLOC=1 \
+                       -DSWIFT_STDLIB_HAS_ASL -DSWIFT_STDLIB_HAS_STDIN -DSWIFT_STDLIB_HAS_ENVIRON -DSWIFT_STDLIB_HAS_LOCALE \
+                       -DSWIFT_RUNTIME_OS_VERSIONING -DSWIFT_STDLIB_ENABLE_VECTOR_TYPES -DSWIFT_STDLIB_HAS_TYPE_PRINTING \
+                       -DSWIFT_STDLIB_ENABLE_UNICODE_DATA -DSWIFT_THREADING_DARWIN -DSWIFT_LIBRARY_EVOLUTION=1");
     let shims = tc.join("lib/swift/shims");
     let mut common = vec!["-target".into(), format!("arm64-apple-ios{}", min()), "-sdk".into(), s(&sr), "-resource-dir".into(), s(&res)];
-    common.extend(args(&[
-        "-parse-as-library",
-        "-wmo",
-        "-enable-library-evolution",
-        "-swift-version",
-        "5",
-        "-Xfrontend",
-        "-enable-lexical-lifetimes=false",
-        "-Xfrontend",
-        "-target-min-inlining-version",
-        "-Xfrontend",
-        "min",
-        "-Xfrontend",
-        "-disable-availability-checking",
-        "-Xfrontend",
-        "-disable-implicit-concurrency-module-import",
-        "-Xfrontend",
-        "-disable-implicit-string-processing-module-import",
-    ]));
+    common.extend(w("-parse-as-library -wmo -enable-library-evolution -swift-version 5 -Xfrontend -enable-lexical-lifetimes=false \
+                          -Xfrontend -target-min-inlining-version -Xfrontend min -Xfrontend -disable-availability-checking -Xfrontend \
+                          -disable-implicit-concurrency-module-import -Xfrontend -disable-implicit-string-processing-module-import"));
     common.extend(["-Xcc".into(), format!("-fmodule-map-file={}", shims.join("module.modulemap").display()), "-Xcc".into(), format!("-I{}", shims.display())]);
     common.extend(["-Xcc".into(), "-isystem".into(), "-Xcc".into(), s(sr.join("usr/include")), "-Xcc".into(), "-D__unused=__attribute__((unused))".into()]);
     let emit = |name: &str| vec!["-emit-module".to_string(), "-emit-module-path".into(), s(out.join(format!("{name}.swiftmodule")))];
-    let inline = args(&["-Xfrontend", "-target-min-inlining-version", "-Xfrontend", "min"]);
+    let inline = w2(&["-Xfrontend", "-target-min-inlining-version", "-Xfrontend", "min"]);
     let dirs = [res.join("iphoneos")];
 
     say("== 3. Swift (core standard library)");
     if !built("Swift") {
         let files = core_files(&src, &out.join("gen"))?;
-        let mut a = args(&["-module-name", "Swift", "-parse-stdlib", "-O"]);
+        let mut a = w2(&["-module-name", "Swift", "-parse-stdlib", "-O"]);
         a.extend(inline.clone());
         a.extend(av.clone());
         a.extend(defs.clone());
-        a.extend(args(&["-DSWIFT_STDLIB_HAS_COMMANDLINE", "-DswiftCore_EXPORTS", "-Xfrontend", "-enable-experimental-concise-pound-file"]));
+        a.extend(w2(&["-DSWIFT_STDLIB_HAS_COMMANDLINE", "-DswiftCore_EXPORTS", "-Xfrontend", "-enable-experimental-concise-pound-file"]));
         a.extend(features(&src, &["public/core/CMakeLists.txt", "cmake/modules/SwiftSource.cmake"])?);
-        a.extend(args(&["-Xfrontend", "-enable-ossa-modules", "-Xllvm", "-sil-inline-generics", "-Xllvm", "-sil-partial-specialization", "-enforce-exclusivity=checked"]));
+        a.extend(w2(&["-Xfrontend", "-enable-ossa-modules", "-Xllvm", "-sil-inline-generics", "-Xllvm", "-sil-partial-specialization", "-enforce-exclusivity=checked"]));
         a.extend(common.clone());
         a.extend(emit("Swift"));
         a.extend(files.iter().map(s));
@@ -597,7 +551,7 @@ pub fn build_stdlib(say: Say) -> Result<()> {
     }
     say("== 4. SwiftOnoneSupport");
     if !built("SwiftOnoneSupport") {
-        let mut a = args(&["-module-name", "SwiftOnoneSupport", "-parse-stdlib", "-O", "-Xfrontend", "-disable-access-control"]);
+        let mut a = w2(&["-module-name", "SwiftOnoneSupport", "-parse-stdlib", "-O", "-Xfrontend", "-disable-access-control"]);
         a.extend(av.clone());
         a.extend(defs.clone());
         a.extend(common.clone());
@@ -610,11 +564,11 @@ pub fn build_stdlib(say: Say) -> Result<()> {
     say("== 5. _Concurrency");
     if !built("_Concurrency") {
         let files = conc_files(&src, &out.join("gen"))?;
-        let mut a = args(&["-module-name", "_Concurrency", "-parse-stdlib", "-O"]);
+        let mut a = w2(&["-module-name", "_Concurrency", "-parse-stdlib", "-O"]);
         a.extend(inline.clone());
         a.extend(av.clone());
         a.extend(defs.clone());
-        a.extend(args(&["-DSWIFT_CONCURRENCY_USES_DISPATCH", "-Xfrontend", "-enable-ossa-modules", "-enforce-exclusivity=checked"]));
+        a.extend(w2(&["-DSWIFT_CONCURRENCY_USES_DISPATCH", "-Xfrontend", "-enable-ossa-modules", "-enforce-exclusivity=checked"]));
         a.extend(features(&src, &["public/Concurrency/CMakeLists.txt", "cmake/modules/SwiftSource.cmake"])?);
         a.push("-strict-memory-safety".into());
         a.extend(common.clone());
@@ -633,20 +587,10 @@ pub fn build_stdlib(say: Say) -> Result<()> {
         walk(&sp.join("Sources").join(m), &mut files);
         files.retain(|f| f.extension().is_some_and(|e| e == "swift"));
         files.sort();
-        let mut a = args(&["-module-name", m]);
+        let mut a = w2(&["-module-name", m]);
         a.extend(av.clone());
-        a.extend(args(&[
-            "-O",
-            "-Xfrontend",
-            "-enable-lexical-lifetimes=false",
-            "-enable-experimental-feature",
-            "Extern",
-            "-enable-experimental-feature",
-            "SuppressedAssociatedTypes",
-            "-enable-experimental-feature",
-            "AllowUnsafeAttribute",
-            "-strict-memory-safety",
-        ]));
+        a.extend(w("-O -Xfrontend -enable-lexical-lifetimes=false -enable-experimental-feature Extern -enable-experimental-feature \
+                         SuppressedAssociatedTypes -enable-experimental-feature AllowUnsafeAttribute -strict-memory-safety"));
         a.extend(internal.clone());
         a.extend(common.clone());
         a.extend(emit(m));
@@ -790,29 +734,16 @@ pub fn overlays(say: Say) -> Result<()> {
     // every overlay module: the clang Darwin module from the include tree, the framework modules in sdkm, apinotes
     let shims = tc.join("lib/swift/shims");
     let mut common = vec!["-target".into(), format!("arm64-apple-ios{}", min()), "-sdk".into(), s(&sr), "-resource-dir".into(), s(&res)];
-    common.extend(args(&[
-        "-parse-as-library",
-        "-wmo",
-        "-enable-library-evolution",
-        "-swift-version",
-        "5",
-        "-Xfrontend",
-        "-disable-availability-checking",
-        "-Xfrontend",
-        "-disable-implicit-string-processing-module-import",
-        "-Xcc",
-        "-fapinotes-modules",
-        "-Xcc",
-        "-fapinotes",
-    ]));
+    common.extend(w("-parse-as-library -wmo -enable-library-evolution -swift-version 5 -Xfrontend -disable-availability-checking \
+                          -Xfrontend -disable-implicit-string-processing-module-import -Xcc -fapinotes-modules -Xcc -fapinotes"));
     common.extend(["-Xcc".into(), format!("-fmodule-map-file={}", shims.join("module.modulemap").display()), "-Xcc".into(), format!("-I{}", shims.display())]);
     common.extend(["-I".into(), s(&ovl), "-I".into(), s(sdkm.join("ovlshims")), "-F".into(), s(sdkm.join("Frameworks")), "-Xcc".into(), "-F".into(), "-Xcc".into(), s(sdkm.join("Frameworks"))]);
     common.extend(["-I".into(), s(&darwin), "-Xcc".into(), "-isystem".into(), "-Xcc".into(), s(&darwin), "-Xcc".into(), "-isystem".into(), "-Xcc".into(), s(sr.join("usr/include"))]);
-    common.extend(args(&["-Xcc", "-D__unused=__attribute__((unused))", "-Xcc", "-DSWIFT_STDLIB_HAS_ENVIRON=1"]));
+    common.extend(w2(&["-Xcc", "-D__unused=__attribute__((unused))", "-Xcc", "-DSWIFT_STDLIB_HAS_ENVIRON=1"]));
     let build_module = |m: &str, files: Vec<PathBuf>, say: Say| -> Result<()> {
         let b = ovl.join(format!("{m}.build"));
         std::fs::create_dir_all(&b)?;
-        let mut a = args(&["-module-name", m, "-O"]);
+        let mut a = w2(&["-module-name", m, "-O"]);
         a.extend(common.clone());
         a.extend(["-emit-module".into(), "-emit-module-path".into(), s(b.join(format!("{m}.swiftmodule")))]);
         a.extend(files.iter().map(s));
@@ -956,29 +887,9 @@ fn darwin_tree(d: &Path, oss: &Path, sr: &Path, ov: &Path) -> Result<()> {
 /// The swift-5.3 Foundation overlay files used, made to compile with today's swiftc against this sysroot. Every edit
 /// must apply: a miss means the source drifted.
 pub fn foundation_sources(src: &Path, out: &Path) -> Result<Vec<PathBuf>> {
-    const FILES: &[&str] = &[
-        "String",
-        "NSString",
-        "NSArray",
-        "NSDictionary",
-        "NSSet",
-        "NSNumber",
-        "NSFastEnumeration",
-        "Boxing",
-        "NSRange",
-        "NSGeometry",
-        "ReferenceConvertible",
-        "Foundation",
-        "Data",
-        "DataProtocol",
-        "ContiguousBytes",
-        "Collections+DataProtocol",
-        "NSData+DataProtocol",
-        "Pointers+DataProtocol",
-        "NSError",
-        "NSStringEncodings",
-        "URL",
-    ];
+    const FILES: &str = "String NSString NSArray NSDictionary NSSet NSNumber NSFastEnumeration Boxing NSRange NSGeometry \
+        ReferenceConvertible Foundation Data DataProtocol ContiguousBytes Collections+DataProtocol NSData+DataProtocol \
+        Pointers+DataProtocol NSError NSStringEncodings URL";
     const EDITS: &[(&str, &str, &str)] = &[
         ("NSStringEncodings", "    return String.localizedName(of: self)", "    return \"String.Encoding(\\(rawValue))\""),
         ("NSNumber", "if let nsDecimalNumber: NSDecimalNumber = self as? NSDecimalNumber {\n            return AnyHashable(nsDecimalNumber.decimalValue)\n        } else if self === kCFBooleanTrue", "if self === kCFBooleanTrue"),
@@ -1010,21 +921,9 @@ pub fn foundation_sources(src: &Path, out: &Path) -> Result<Vec<PathBuf>> {
     ];
     const REPEAT: &[(&str, &str)] = &[("NSError", "extension MachErrorCode"), ("NSError", "extension MachError")];
     // URL.swift: the resource-value and bookmark API (needs URLResourceKey & co; the plugins do not use it)
-    const URL_FUNCS: &[&str] = &[
-        "removeAllCachedResourceValues",
-        "removeCachedResourceValue",
-        "promisedItemResourceValues",
-        "setResourceValue",
-        "setResourceValues",
-        "getResourceValue",
-        "bookmarkData",
-        "resourceValues",
-        "writeBookmarkData",
-        "setTemporaryResourceValue",
-        "checkPromisedItemIsReachable",
-        "startAccessingSecurityScopedResource",
-        "stopAccessingSecurityScopedResource",
-    ];
+    const URL_FUNCS: &str = "removeAllCachedResourceValues removeCachedResourceValue promisedItemResourceValues setResourceValue \
+        setResourceValues getResourceValue bookmarkData resourceValues writeBookmarkData setTemporaryResourceValue \
+        checkPromisedItemIsReachable startAccessingSecurityScopedResource stopAccessingSecurityScopedResource";
     const URL_BLOCKS: &[&str] = &[
         "    @available(swift, obsoleted: 4.2)\n    public init?(resolvingBookmarkData",
         "public struct URLResourceValues {",
@@ -1034,8 +933,8 @@ pub fn foundation_sources(src: &Path, out: &Path) -> Result<Vec<PathBuf>> {
 
     std::fs::create_dir_all(out)?;
     let mut text = std::collections::BTreeMap::new();
-    for f in FILES {
-        text.insert(*f, std::fs::read_to_string(src.join(format!("{f}.swift"))).with_context(|| format!("missing {f}"))?);
+    for f in FILES.split_whitespace() {
+        text.insert(f, std::fs::read_to_string(src.join(format!("{f}.swift"))).with_context(|| format!("missing {f}"))?);
     }
     for (f, old, new) in EDITS {
         let t = text.get_mut(f).unwrap();
@@ -1058,7 +957,7 @@ pub fn foundation_sources(src: &Path, out: &Path) -> Result<Vec<PathBuf>> {
     }
     let url = text.get_mut("URL").unwrap();
     for _ in 0..3 {
-        for name in URL_FUNCS {
+        for name in URL_FUNCS.split_whitespace() {
             let re = regex_lite::Regex::new(&format!(r"\n    public (?:mutating |static )?func {name}\b")).unwrap();
             while let Some(m) = re.find(url) {
                 let Some(r) = remove_block(&url[m.start() + 1..], "public") else { break };

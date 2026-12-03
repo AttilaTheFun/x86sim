@@ -41,6 +41,8 @@ fn job_steps(kind: &str) -> &'static [&'static str] {
         "lldb" => &["== swift lldb: /", "== swift lldb: download", "== swift lldb: unpack", "== swift lldb: toolchain view"],
         "cocoapods" => &["== cocoapods", "== Ruby", "== CocoaPods"],
         "swiftbuild" => &["== swiftbuild", "== download sweetpad"],
+        "rust" => &["rust: rustup target add"],
+        "dotnet" => &["[dotnet] .NET SDK", "[dotnet] mono toolchain", "[dotnet] dotnet workload install", "[dotnet] startup hook", "[dotnet] Xcode.app"],
         k if super::gen::is_tool(k) => super::gen::job_steps(k),
         "repair" => &["venv ok", "Installed actool", "Building OpenAppleMacrosServer"],
         // Download Xcode (account.rs get_xcode)

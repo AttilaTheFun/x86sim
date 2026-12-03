@@ -22,7 +22,7 @@ pub enum Place {
     SdkPlatforms,
     /// a shim dir a caller puts first on PATH: dev_home()/shims/NAME (xcbuild, CocoaPods, Carthage, ...)
     Shims(&'static str),
-    /// a fixed dir (the `pod` wrapper in the CocoaPods home)
+    /// a fixed dir its own setup step writes the wrapper into (the `pod` wrapper in the CocoaPods home)
     Dir(fn() -> PathBuf),
 }
 
@@ -112,12 +112,13 @@ pub fn write_wrapper(dir: &Path, name: &str) -> Result<bool> {
     Ok(true)
 }
 
-/// Writes every tool's wrappers (SDK places only when the SDK bundle exists); returns how many changed
+/// Writes every tool's wrappers (SDK places only when the SDK bundle exists, Dir places by their setup step); returns
+/// how many changed
 pub fn write_wrappers() -> Result<usize> {
     let mut n = 0;
     for t in TOOLS {
         for &pl in t.places {
-            if matches!(pl, Place::SdkDeveloper | Place::SdkPlatforms) && !sdk_bundle().join("Developer").is_dir() {
+            if matches!(pl, Place::Dir(_)) || (matches!(pl, Place::SdkDeveloper | Place::SdkPlatforms) && !sdk_bundle().join("Developer").is_dir()) {
                 continue;
             }
             for d in dirs(pl) {

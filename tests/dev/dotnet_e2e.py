@@ -9,7 +9,7 @@ MSBuild tasks against the Darwin SDK, NativeAOT for iossimulator-arm64, clang + 
          handler moves the pc to a throw helper)
   tap    tapping "Add one" makes it "Count: 1"
 
-Needs dotnet/setup.sh run once (OAD_DOTNET, as for build.sh).
+Needs `x86sim dev setup dotnet` run once.
 Usage: tests/dev/dotnet_e2e.py [--phone at2-kmp] [--model "iPhone 17"] [--work DIR] [--mcp PATH] [--app PATH.app]
        [--keep]
 Run it under `systemd-run --user --scope -p MemoryMax=5G` (MSBuild and ILCompiler). Exit status: failed checks.
