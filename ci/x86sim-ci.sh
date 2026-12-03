@@ -4,7 +4,7 @@
 #
 #   x86sim-ci.sh install [latest|vX.Y.Z|PATH.AppImage|installed]
 #                         the release AppImage, unpacked once (no FUSE needed) into $X86SIM_CI_DIR/appimage, with
-#                         x86sim / x86sim-aot commands in $X86SIM_CI_DIR/bin (added to GITHUB_PATH when there is one)
+#                         the x86sim command in $X86SIM_CI_DIR/bin (added to GITHUB_PATH when there is one)
 #   x86sim-ci.sh cache-keys
 #                         KEY=VALUE lines: what to cache and under which keys (runtime-path/-key, prepared-path/-key)
 #   x86sim-ci.sh prepare  Darling usable without root, the runtime (downloaded from Apple when not cached), its
@@ -49,7 +49,6 @@ run() {
 	"$@"
 }
 x86sim() { "$CI_DIR/bin/x86sim" "$@"; }
-x86sim_aot() { "$CI_DIR/bin/x86sim-aot" "$@"; }
 group() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::group::$*"; else say "$*"; fi; }
 endgroup() { [ -z "${GITHUB_ACTIONS:-}" ] || echo "::endgroup::"; }
 
@@ -90,9 +89,7 @@ cmd_install() {
 			(cd "$CI_DIR" && ./x86sim.AppImage --appimage-extract >/dev/null) && mv "$CI_DIR/squashfs-root" "$CI_DIR/appimage"
 		fi
 		printf '#!/bin/sh\nexec "%s/appimage/AppRun" x86sim "$@"\n' "$CI_DIR" > "$CI_DIR/bin/x86sim"
-		printf '#!/bin/sh\nexec "%s/appimage/AppRun" aot "$@"\n' "$CI_DIR" > "$CI_DIR/bin/x86sim-aot"
-		printf '#!/bin/sh\nexec "%s/appimage/AppRun" mcp "$@"\n' "$CI_DIR" > "$CI_DIR/bin/x86sim-mcp"
-		chmod +x "$CI_DIR/bin/"*
+		chmod +x "$CI_DIR/bin/x86sim"
 	fi
 	[ -z "${GITHUB_PATH:-}" ] || echo "$CI_DIR/bin" >> "$GITHUB_PATH"
 	[ "${X86SIM_CI_DRY:-0}" = 1 ] || "$CI_DIR/appimage/AppRun" version 2>/dev/null || true
@@ -127,7 +124,7 @@ darling_mode() {
 		say "in a container without user namespaces: Darling's nonroot mode"
 		return 0
 	fi
-	die "Darling needs unprivileged user namespaces (or a root install: x86sim-aot setup install-darling); see docs/CI.md"
+	die "Darling needs unprivileged user namespaces (or a root install: x86sim aot setup install-darling); see docs/CI.md"
 }
 
 runtime_dir() {
@@ -140,7 +137,7 @@ cmd_prepare() {
 	darling_mode
 	mkdir -p "$DATA" "$CACHE"
 	group "setup check"
-	x86sim_aot setup check || true
+	x86sim aot setup check || true
 	endgroup
 	if ! runtime_dir >/dev/null; then
 		group "runtime $RUNTIME from Apple (about 8 GB)"
@@ -151,7 +148,7 @@ cmd_prepare() {
 	fi
 	group "pre-translated image"
 	# only stale and missing chunks are built: nothing when the cache had them
-	run timeout 7200 "$CI_DIR/bin/x86sim-aot" update
+	run timeout 7200 "$CI_DIR/bin/x86sim" aot update
 	endgroup
 	if [ -f "$DATA/var/saved/$(slug "$BASE")/saved.json" ]; then
 		say "base device: saved state $BASE (cached)"
@@ -206,10 +203,10 @@ cmd_collect() {
 	local dir=${1:?collect DIR}
 	mkdir -p "$dir/devices" "$dir/host"
 	x86sim limits --json > "$dir/host/limits.json" 2>&1 || true
-	x86sim_aot check --json --no-aot > "$dir/host/check.json" 2>&1 || true
+	x86sim aot check --json --no-aot > "$dir/host/check.json" 2>&1 || true
 	x86sim pool status --pool "$POOL" > "$dir/host/pool.txt" 2>&1 || true
 	local running
-	running=$(x86sim_aot sim status --json 2>/dev/null | python3 -c 'import json,sys; print(" ".join(s["id"] for s in json.load(sys.stdin) if s.get("state") not in ("off", None)))' || true)
+	running=$(x86sim aot sim status --json 2>/dev/null | python3 -c 'import json,sys; print(" ".join(s["id"] for s in json.load(sys.stdin) if s.get("state") not in ("off", None)))' || true)
 	local d
 	for d in $running; do
 		say "collecting $d"
