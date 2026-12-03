@@ -53,11 +53,9 @@ pub fn component(name: &'static str) -> span::EnteredSpan {
     tracing::info_span!("component", component = name).entered()
 }
 
-/// Also writes `component`'s lines to `path` (appended, or a new file)
+/// Also writes `component`'s lines to `path`: appended, or a new file at its first line (none without one)
 pub fn to_file(component: &str, path: &Path, append: bool) {
-    if let Ok(f) = File::options().create(true).write(true).append(append).truncate(!append).open(path) {
-        files().push((component.into(), f));
-    }
+    files().push(Sink { component: component.into(), path: path.into(), append, file: None });
 }
 
 /// A device's display name (<device>/name), else its dir's
@@ -65,9 +63,16 @@ pub fn device_name(dir: &Path) -> String {
     std::fs::read_to_string(dir.join("name")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| dir.file_name().unwrap_or_default().to_string_lossy().into_owned())
 }
 
-static FILES: Mutex<Vec<(String, File)>> = Mutex::new(Vec::new());
+struct Sink {
+    component: String,
+    path: std::path::PathBuf,
+    append: bool,
+    file: Option<File>,
+}
 
-fn files() -> std::sync::MutexGuard<'static, Vec<(String, File)>> {
+static FILES: Mutex<Vec<Sink>> = Mutex::new(Vec::new());
+
+fn files() -> std::sync::MutexGuard<'static, Vec<Sink>> {
     FILES.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -188,8 +193,13 @@ impl<S: Subscriber + for<'a> LookupSpan<'a>> Layer<S> for Lines {
         let component = f.component.clone().unwrap_or_else(|| self.component.clone());
         let (line, timed) = self.format(*e.metadata().level(), e.metadata().target(), f);
         let _ = std::io::stderr().write_all(line.as_bytes());
-        for (_, file) in files().iter_mut().filter(|(c, _)| *c == component) {
-            let _ = file.write_all(timed.as_bytes());
+        for s in files().iter_mut().filter(|s| s.component == component) {
+            if s.file.is_none() {
+                s.file = File::options().create(true).write(true).append(s.append).truncate(!s.append).open(&s.path).ok();
+            }
+            if let Some(f) = &mut s.file {
+                let _ = f.write_all(timed.as_bytes());
+            }
         }
     }
 }
@@ -216,6 +226,7 @@ mod tests {
         let (human, json) = (dir.join("human.log"), dir.join("json.log"));
         to_file("t-human", &human, false);
         to_file("t-json", &json, false);
+        to_file("t-none", &dir.join("none.log"), false);
         let sub = |json, component: &str| {
             tracing_subscriber::registry().with(Lines { component: component.into(), device: Some("phone".into()), json, time: false }.with_filter(Targets::new().with_default(Level::INFO)))
         };
@@ -234,6 +245,7 @@ mod tests {
         assert_eq!(h, ["[phone] t-human: up", "[watch] t-human: WARNING: gone now pid=3 session=7"]);
         let j: Value = serde_json::from_str(std::fs::read_to_string(&json).unwrap().trim()).unwrap();
         assert_eq!((j["component"].as_str(), j["device"].as_str(), j["message"].as_str(), j["n"].as_u64(), j["level"].as_str()), (Some("t-json"), Some("phone"), Some("ok"), Some(2), Some("info")));
+        assert!(!dir.join("none.log").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
