@@ -236,7 +236,7 @@ cp x86sim.env.example x86sim.env
 make darling-install                             # the system layer; asks for sudo
 make mtlvk                                       # Metal on Vulkan
 linux/arm64jit/install.sh                        # the arm64 translator
-(cd tools/launcher && cargo build --release)     # x86sim (cli/x86sim links to it), the hub (x86sim-serve), the tools
+(cd tools/launcher && cargo build --release)     # x86sim (cli/x86sim links to it): the commands and the hub
 cli/x86sim open                                  # the hub in an app window
 ```
 

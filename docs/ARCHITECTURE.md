@@ -29,15 +29,15 @@ pre-translated (AOT) image. Everything CoreSimulator and the Mac host would prov
 handshake, the display, touch input, GPU, cross-process surfaces, DNS, network state, host file services) is replaced by
 small programs in this repo: some run **inside Darling** as simulator binaries (`host/`, arm64 builds under
 `host/<name>/arm64`), some run **natively on Linux** (`linux/`, `cli/libexec`). Phones are started by the hub
-(`tools/launcher`, x86sim-serve) through `x86sim-ctl boot` (core `src/boot/`).
+(`tools/launcher`, x86sim serve) through `x86sim ctl boot` (core `src/boot/`).
 
 ```
  Linux host                                             Darling container (one prefix per phone)
  ---------------------------------------------          -------------------------------------------------------------
- launcher (tools/launcher) / x86sim-aot                 darling shell -> simhost (host/simhost, x86_64)
-   x86sim-ctl boot: mksimdevice, mtlvk, x86sim-ctl          -> launchd_sim (runtime)  [device: <device>/data]
+ launcher (tools/launcher) / x86sim aot                 darling shell -> simhost (host/simhost, x86_64)
+   x86sim ctl boot: mksimdevice, mtlvk, x86sim ctl          -> launchd_sim (runtime)  [device: <device>/data]
                 mdnsresponder / simaudio / jetsam              -> the runtime's daemons and agents (backboardd, SpringBoard,
-   systemd scope -> x86sim-ctl boot inner -> darling shell        cfprefsd, lsd, runningboardd, ..., apps)
+   systemd scope -> x86sim ctl boot inner -> darling shell        cfprefsd, lsd, runningboardd, ..., apps)
                                                                -> our jobs: metalhostd, iosurfaced, netconfig,
                                                                   fpsim2host, openurl, fseventsd, nisimhost, mmhost
                                                         every arm64 process: mldr -> arm64host -> libarm64jit.so (ELF)
@@ -45,11 +45,11 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
                                                                              libsimaudio; libsimax / libsimnet on demand
 
  mtlvk (linux/mtlvk, Vulkan; one per GPU in use) <== Unix socket + memfds ==  metalhostd (MTLSimImplementation on vkmtl)
- x86sim-ctl mdnsresponder   <== dnssd_ipc socket ======     libsystem_dnssd in every process
+ x86sim ctl mdnsresponder   <== dnssd_ipc socket ======     libsystem_dnssd in every process
  mksimdevice (host network) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
- hub / x86sim-ctl fb2png <== frame ring ==============    SimFramebuffer.framework (host/simfb) in backboardd
- hub / x86sim-ctl simtouch == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
- x86sim-ctl simaudio (PipeWire, tap) <== simaudio.sock ==     libsimaudio (host/simaudio) in each process
+ hub / x86sim ctl fb2png <== frame ring ==============    SimFramebuffer.framework (host/simfb) in backboardd
+ hub / x86sim ctl simtouch == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
+ x86sim ctl simaudio (PipeWire, tap) <== simaudio.sock ==     libsimaudio (host/simaudio) in each process
  launcher core (ax.rs: snapshot, tap, ...) == simax sockets ==> libsimax (host/simax) in every UIKit process
  lldb / x86sim profile == x86sim-dbg-<UDID>-<pid>.sock ==>    libarm64jit's GDB stub and sampler
  launcher core (rwi.rs) == x86sim-rwi-<UDID>.sock ==>         the runtime's webinspectord
@@ -94,14 +94,14 @@ Inside libarm64jit (`linux/arm64jit`):
   `.aot` image holds pre-translated code and is loaded at process start (`X86SIM_A64_AOT=0` disables it).
   Each process's code cache holds the image plus 384 MB for its own translations (at most 2000 MB, the rel32 reach of
   translated code). Translated code is never freed, so when the cache fills, new code continues in an overflow region
-  reserved below it (up to 2016 MB, `X86SIM_A64_CODECACHE_OVERFLOW_MB`); `x86sim-aot status` shows how much room an
+  reserved below it (up to 2016 MB, `X86SIM_A64_CODECACHE_OVERFLOW_MB`); `x86sim aot status` shows how much room an
   image leaves, and updates keep at least 256 MB of it.
   A device's own translator settings (`<device>/translator.conf`, `x86sim translator`, read by every process at its
   start; [DEBUGGING.md](DEBUGGING.md#translator-settings-per-device)) go into the build id when they may change
   translated code, so such a process never shares an image or `.bin` files made without them.
 
 Non-cache Mach-Os (runtime binaries, apps) get fixed addresses from a placement table
-(`cli/libexec/arm64/placement-<build>.txt`, `x86sim-ctl mkplacement`), copied into the cache dir; the AOT image must be built
+(`cli/libexec/arm64/placement-<build>.txt`, `x86sim ctl mkplacement`), copied into the cache dir; the AOT image must be built
 with the same table.
 
 **Tiers.** Code that is not in the AOT image is first run by a small A64 interpreter in dynarmic: a block is
@@ -120,7 +120,7 @@ once a process is quiet, its clean file-backed pages (AOT image, the image's ind
 minute after its file RSS grew. Pages of the AOT image stay shared between processes: image code is never linked to
 code a process translated itself (such a link made the image page private).
 
-### Pre-translation (tools/launcher x86sim-aot)
+### Pre-translation (tools/launcher x86sim aot)
 
 `tools/launcher/core/src/aot.rs` builds the AOT image in chunks: one per dyld-cache dylib, placed runtime Mach-O or
 placed app executable. Each chunk is translated by libarm64jit's builder into its own slot of the code slab (translated
@@ -137,10 +137,10 @@ that run at idle on every boot count as 4 programs each (`RESIDENT_WEIGHT`): the
 happen to share. The chunk builders always translate (they do not use the interpreter tier), and a chunk that was
 built empty although it has training counts as stale.
 
-Upkeep is incremental. 90 s after a boot, once the phone is idle, the boot runs `x86sim-aot maintain` (an image
+Upkeep is incremental. 90 s after a boot, once the phone is idle, the boot runs `x86sim aot maintain` (an image
 for the current placement assembled from the chunks that are up to date, then the cleanup of images, chunks and
-per-process caches nothing uses any more) and `x86sim-aot status`, which notes in `$ST/aot-status.txt` how many chunks
-need rebuilding. After a translator update (chunks stale for a new codegen, new code flags or other host CPU features) or with no image, `x86sim-aot update` runs
+per-process caches nothing uses any more) and `x86sim aot status`, which notes in `$ST/aot-status.txt` how many chunks
+need rebuilding. After a translator update (chunks stale for a new codegen, new code flags or other host CPU features) or with no image, `x86sim aot update` runs
 right away, so headless phones (MCP, CLI, no launcher) do not run without one; `X86SIM_AOT_AUTOUPDATE=1` does that for a partly stale
 image too, `=0` never. Only stale chunks are rebuilt, each
 into its own slot. The hub runs the same update by itself (while a page of it is open): at start, after a device stops, when versions
@@ -150,15 +150,15 @@ then start only from Start / Update).
 The launcher names images and chunks itself (core `key.rs`), so it must key them as the installed translator looks them
 up. libarm64jit says how in its `x86sim_a64_key_scheme` symbol (2: codegen, flags, placement and host CPU features;
 a library from before that symbol counts as 2 when it has `Jit::HostFeatures`, else 1), which `key.rs` reads from the
-installed file without running it. When it differs from `KEY_SCHEME`, no process can use any image: `x86sim-aot status`
+installed file without running it. When it differs from `KEY_SCHEME`, no process can use any image: `x86sim aot status`
 says so instead of "current" (exit 2, `translator_mismatch` in `--json`), `update` / `build` refuse, the boot warns
-at once (`x86sim-aot translator`), and `x86sim check` and the hub's Pre-translate page show it. Bump both together with
+at once (`x86sim aot translator`), and `x86sim check` and the hub's Pre-translate page show it. Bump both together with
 every change to what a key holds.
 
-## Booting: x86sim-ctl boot, simhost and launchd_sim
+## Booting: x86sim ctl boot, simhost and launchd_sim
 
-`x86sim-ctl boot` (core `src/boot/`) boots one device (`A64_DEVICE`, default `var/device-a64`; its iOS version is
-`<device>/runtime`, `A64_RUNTIME` overrides; `x86sim-ctl boot --stop` stops it). It is one process, named
+`x86sim ctl boot` (core `src/boot/`) boots one device (`A64_DEVICE`, default `var/device-a64`; its iOS version is
+`<device>/runtime`, `A64_RUNTIME` overrides; `x86sim ctl boot --stop` stops it). It is one process, named
 `x86sim-boot`, that outlives whoever started it. It:
 
 1. starts this boot's mtlvk when `X86SIM_METAL` is not `0` (own socket and pidfile in the state dir, one per GPU
@@ -168,8 +168,8 @@ every change to what a key holds.
    device's feature toggles (`<device>/features.json`, definitions in `cli/libexec/arm64/features-def.json`) and
    `A64_DROP`, and writes the device (core mksimdevice.rs) and its preferences and prefix (`boot/prep.rs`);
 3. stops this prefix's previous container (its own processes only, found by exact checks), then starts
-   `x86sim-ctl mdnsresponder`, `jetsam` and `simaudio` (core `src/services/`);
-4. runs `x86sim-ctl boot inner` inside a systemd scope (`boot/container.rs`: IO cap, memory cap
+   `x86sim ctl mdnsresponder`, `jetsam` and `simaudio` (core `src/services/`);
+4. runs `x86sim ctl boot inner` inside a systemd scope (`boot/container.rs`: IO cap, memory cap
    `X86SIM_MEM_MAX`, CPU cap `X86SIM_CPU_QUOTA`, under `x86sim.slice`: docs/LIMITS.md; without a systemd user manager, uncapped and outside any scope), which moves this phone's Darling processes into the scope and runs `darling shell` with
    `host/simhost/simhost`, which execs the runtime's `launchd_sim` with the device's environment;
 5. watches the phone: it restarts its mtlvk if it goes, checks the AOT image once the phone is idle, records the
@@ -191,7 +191,7 @@ host side) plays CoreSimulator's part of the launchd handshake (bootstrap port, 
 holding-tank child). launchd_sim's log is in the prefix at
 `private/var/tmp/com.apple.CoreSimulator.SimDevice.<UDID>/launchd.log`.
 
-The launcher (`tools/launcher`, `core/src/sim.rs` and `instance.rs`) runs `x86sim-ctl boot` with `A64_KEEP=1`, the phone's
+The launcher (`tools/launcher`, `core/src/sim.rs` and `instance.rs`) runs `x86sim ctl boot` with `A64_KEEP=1`, the phone's
 `A64_DPREFIX` and `X86SIM_METAL`, finds a phone's processes by exact checks (its prefix's darlingserver and its
 descendants) and stops it in its own process (`boot::stop`). Its window is the hub page (`x86sim open`).
 
@@ -273,7 +273,7 @@ There is no proxy and no certificate: HTTPS is seen in the clear because the hoo
 
 ## Jetsam
 
-The simulator has no memorystatus, and every process carries a few hundred MB under the JIT. `x86sim-ctl jetsam`
+The simulator has no memorystatus, and every process carries a few hundred MB under the JIT. `x86sim ctl jetsam`
 reclaims what a device's jetsam would (idle extensions, suspended background apps, clean idle-exit daemons, system XPC
 services), reading the records Darling's `libsystem_kernel` keeps in the container
 (`/private/var/run/x86sim-suspended/<pid>`, `/private/var/run/x86sim-jetsam/<pid>`: band, dirty flags, background
@@ -299,7 +299,7 @@ in `sim.env`; one ring per device, `x86sim-a64[-<name>]-simfb.ring`) and linked 
 integrated screens (the iPhone Duo: the outer `LCD` and the inner `LCD-1`) gets one display per screen of its
 capabilities, each with its own ring, present queue and pacing. Every publish wakes Linux readers through a futex on
 the ring's seq word (ring version 2), so they sleep while the screen doesn't change. Linux readers: the hub
-(`x86sim serve`, `core/src/ring.rs`) and `x86sim-ctl` on the same reader: `fb2png` (screenshots), `fpsmeter`,
+(`x86sim serve`, `core/src/ring.rs`) and `x86sim ctl` on the same reader: `fb2png` (screenshots), `fpsmeter`,
 `framecheck` (boot waits), `fbring` (the measuring tools in tests/ read frames through it).
 
 - **GPU completion**: with Metal, a present is copied once every command buffer committed before its
@@ -323,7 +323,7 @@ backboardd loads Apple's own `SimulatorHID.framework` (from the user's Xcode.xip
 mouse and trackpad. It registers at `IndigoHIDRegistrationPort`, which `host/indigohid` (a launchd job) holds as a
 Mac's SimulatorKit does, and gets the Indigo messages SimulatorKit would send for x86Sim's input lines from
 `<device>/data/simhid.sock` ([protocols/SIMHID.md](protocols/SIMHID.md)), used by the hub (`core/src/hid.rs`),
-`x86sim serve` and `x86sim-ctl simtouch`. The glue also does what the Mac's side does outside SimulatorHID
+`x86sim serve` and `x86sim ctl simtouch`. The glue also does what the Mac's side does outside SimulatorHID
 (biometrics, Shake, StandBy, orientation, the hardware keyboard's connection); an iPhone Duo's hinge is a small bundle
 beside Apple's (`host/indigohid/hinge.m`).
 
@@ -346,7 +346,7 @@ which refuses that for shmem pages, as a `/dev/udmabuf` dma-buf; mtlvk writes wh
 `<socket>.state`). Render targets over IOSurfaces of the screen's size are the exception: mtlvk draws them in VRAM and
 copies them to the surface's pages once per command buffer (blending into host pages crossed PCIe for every layer).
 CoreAnimation's render server, the wallpaper and apps all use it (`X86SIM_METAL=all`, the default of the launcher and of
-`x86sim-ctl boot` run by hand; `0` = software rendering).
+`x86sim ctl boot` run by hand; `0` = software rendering).
 
 Each device has a GPU setting (auto, cpu, or one GPU by its Vulkan device UUID; `x86sim gpu`, MCP `sim_gpu`, the
 the hub's GPU fold), applied at its next start. There is one mtlvk per GPU in use, shared by the devices on
@@ -362,7 +362,7 @@ surfaces are shared anonymous memory (memfds in darlingserver) handed out as `xp
 ## Network: mdnsresponder and netconfig
 
 The simulator resolves names through the host's mDNSResponder socket (`/var/run/mDNSResponder`).
-`x86sim-ctl mdnsresponder` (core `services/mdns.rs`, real DNS through its own stub resolver, `services/dns.rs`) implements the dnssd_ipc protocol on Linux at
+`x86sim ctl mdnsresponder` (core `services/mdns.rs`, real DNS through its own stub resolver, `services/dns.rs`) implements the dnssd_ipc protocol on Linux at
 `$ST/mDNSResponder` (one server per boot, started by the boot), linked into the container's `/var/run`
 (`X86SIM_MDNS=0`: none). Bonjour works on the device itself: services registered through it are found by Browse and
 Resolve, so apps on one device can advertise and connect; there is no multicast DNS on the host's network.
@@ -380,7 +380,7 @@ id, openat/mkdirat/... on behalf of extensions, package lookup, directory entrie
 ## Audio: simaudio
 
 `host/simaudio/arm64/libsimaudio.dylib`, injected into each process, provides the audio devices a Mac's CoreSimulator
-and coreaudiod would, and streams PCM over `simaudio.sock` to `x86sim-ctl simaudio`, which the boot starts on
+and coreaudiod would, and streams PCM over `simaudio.sock` to `x86sim ctl simaudio`, which the boot starts on
 every boot. With `X86SIM_AUDIO=1` it plays the output on PipeWire and records the host's microphone (`pw-cat -a`; with
 PipeWire before 1.4, whose pw-cat has no raw mode, `pacat`/`parec --raw` through pipewire-pulse); otherwise input
 streams get silence. Either way it offers the output streams on a tap, `simaudio-tap.sock` in the state dir, where
@@ -411,7 +411,7 @@ Apple's Remote Web Inspector protocol (`core/src/rwi.rs`). All three are describ
 ## Device types and models
 
 `cli/lib/devicetypes-a64.json` and `cli/lib/devicetype-<model>.json` (capabilities) come from Xcode's device type
-plists, read on Linux by `core/src/devicetypes.rs` (`x86sim-ctl xip devicetypes`) from Xcode.xip (its
+plists, read on Linux by `core/src/devicetypes.rs` (`x86sim ctl xip devicetypes`) from Xcode.xip (its
 `XcodeSystemResources.pkg`, streamed by `core/src/xip.rs`), an Xcode.app or the bare package. Which models a runtime takes comes from the runtime's own
 profile. `x86sim account download-xcode` compares a downloaded Xcode's device types with the committed ones
 (`--update-devicetypes` writes `cli/lib`).
@@ -430,12 +430,13 @@ test (`HitMesh::trace`) its tests check. Without the model the page shows the Du
 
 ## The hub and its tools
 
-`tools/launcher` is a Cargo workspace with one crate, `core`: the library everything shares, and the command-line tools
-`x86sim` (the user's command; `cli/x86sim` links to it), `x86sim-ctl` (the boot and the device tools scripts run),
-`x86sim-aot`, `x86sim-mcp` and `x86sim-serve`. There is no desktop GUI (an egui one was removed in favour of the web page; the feature-by-feature
+`tools/launcher` is a Cargo workspace with one crate, `core`: the library everything shares, and one program, `x86sim`
+(`cli/x86sim` links to it). Its subcommands include `x86sim ctl` (the boot and the device tools scripts run),
+`x86sim aot`, `x86sim mcp` and `x86sim serve`; each of these names its process `x86sim-ctl`, `x86sim-aot`,
+`x86sim-mcp` or `x86sim-serve`, which is how the boot finds its services and the hub its runs. There is no desktop GUI (an egui one was removed in favour of the web page; the feature-by-feature
 port is [WEB-HUB-PARITY.md](WEB-HUB-PARITY.md)).
 
-The hub is `x86sim-serve` (`core/src/share`): an HTTP and WebSocket server, one thread a connection, that streams
+The hub is `x86sim serve` (`core/src/share`): an HTTP and WebSocket server, one thread a connection, that streams
 each device's frame ring as H.264 (or JPEG) and its audio from simaudio's tap, takes input, and serves the page.
 `server.rs` has the device routes and the access rules (tokens, the owner, this machine's browser), `device.rs` the
 device page's panels, `hub/` what the page manages on the machine (devices, versions, pre-translation with its
@@ -463,7 +464,7 @@ installApplication:consumeSource:options:completion:]` -> installcoordinationd -
 SpringBoard (icon). The device type's capabilities (`cli/lib/devicetype-<model>.json`) are written as
 `<device>/capabilities.plist` and given to MobileGestalt with `SIMULATOR_CAPABILITIES`.
 
-simctl's developer commands (`x86sim-ctl simctl`, `tools/launcher/core/src/simctl.rs`: `x86sim launch|terminate|
+simctl's developer commands (`x86sim ctl simctl`, `tools/launcher/core/src/simctl.rs`: `x86sim launch|terminate|
 get_app_container|listapps|push|location|addmedia|log stream|io|pidof|spawn|appinfo|install_app_data`) go to the same job as one-line JSON requests (`req <id> <json>`, answered by a
 `result <id> <json>` log line). The job does what CoreSimulatorBridge does inside a Mac's device, with the Bridge's
 entitlements: FrontBoard's debug options (`__DebugOptions`: arguments, environment, stdout/stderr paths for
@@ -481,8 +482,8 @@ ring with ffmpeg.
 
 `cli/x86sim` is a link to the `x86sim` binary (`tools/launcher/core/src/bin/x86sim.rs`; `x86sim help` lists the
 commands). It picks the device (`--phone`, a leading device name, `$X86SIM_DEVICE`, else the configured one) and runs
-each command in its own process: x86sim-ctl's tools, the agent commands, `pool`, `dev`, `account`, `devapp`, the test
-engine (`test`, `xcresulttool`: core `xctest/`); it execs x86sim-serve for `open` / `serve`, and `make`.
+each command in its own process: the ctl tools, the agent commands, `pool`, `dev`, `account`, `devapp`, the test
+engine (`test`, `xcresulttool`: core `xctest/`), the hub (`open`, `serve`); it execs only `make` and repos.sh.
 The configuration has one implementation, `cli/lib/config.sh` (`x86sim.env`, `~/.config/x86sim/limits.env`, the
 defaults): the Makefile and the build scripts source it before any Rust is built, and the Rust core
 (`core/src/config.rs`) reads what it settles. Defaults are the arm64 runtime
@@ -502,10 +503,10 @@ JIT/AOT caches) are in `$X86SIM_SCRATCH`.
 | debugger, profiler | lldb, `x86sim profile` | `/run/user/<uid>/x86sim-dbg-<UDID>-<pid>.sock` | libarm64jit (gdbstub.cpp, prof.cpp) |
 | web inspection | launcher core (rwi.rs) | `/run/user/<uid>/x86sim-rwi-<UDID>.sock` | the runtime's webinspectord |
 | IOSurface | IOSurface.framework | XPC `com.apple.IOSurface.Remote` + xpc_shmem | iosurfaced |
-| DNS | libsystem_dnssd | `/var/run/mDNSResponder` -> the boot's `mDNSResponder` socket | x86sim-ctl mdnsresponder |
+| DNS | libsystem_dnssd | `/var/run/mDNSResponder` -> the boot's `mDNSResponder` socket | x86sim ctl mdnsresponder |
 | network state | mksimdevice (boot) | plist -> netconfig -> host-configd | configd_sim (SimulatorSupport) |
-| audio | libsimaudio | `simaudio.sock` | x86sim-ctl simaudio (PipeWire; its tap: x86sim serve) |
+| audio | libsimaudio | `simaudio.sock` | x86sim ctl simaudio (PipeWire; its tap: x86sim serve) |
 | host files | FileProvider | XPC `com.apple.FileProvider.sim2host` | fpsim2host |
 | install app | x86sim install (core apps.rs copies the .app into `data/tmp/x86sim-install`) | `<device>/data/tmp/x86sim-openurl` | openurl job -> InstallCoordination -> installd |
 | open URL/app | x86sim openurl/app | `<device>/data/tmp/x86sim-openurl` | openurl job -> FrontBoard |
-| simctl commands | x86sim launch/push/... (x86sim-ctl simctl) | `req <id> <json>` in `<device>/data/tmp/x86sim-openurl`, `result` lines in its log | openurl job -> FrontBoard, UserNotifications, Photos, CoreLocation, LaunchServices |
+| simctl commands | x86sim launch/push/... (x86sim ctl simctl) | `req <id> <json>` in `<device>/data/tmp/x86sim-openurl`, `result` lines in its log | openurl job -> FrontBoard, UserNotifications, Photos, CoreLocation, LaunchServices |

@@ -113,7 +113,7 @@ Semantics first, ARIA only to fill gaps.
 
 ```sh
 build/web.sh                                   # page → core/src/share/dist (commit dist)
-(cd tools/launcher && cargo build --release --bin x86sim-serve)
+(cd tools/launcher && cargo build --release)
 node tests/hub-web/a11y.mjs [--shots DIR]      # accessibility: tree, names, contrast, targets, reflow, focus, dialogs
 node tests/hub-web/run.mjs                     # behaviour
 node tests/hub-web/frames.mjs                  # device frames

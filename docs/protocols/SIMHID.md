@@ -12,7 +12,7 @@ to SimulatorHID. Here `host/indigohid` (launchd job `com.x86sim.indigohid`, Mach
 
 Clients: the launcher (`tools/launcher/core/src/hid.rs`), `x86sim serve`'s page, the MCP tools (sim_button, sim_crown,
 sim_shake, sim_orientation, sim_biometric, sim_gamepad, sim_pointer, sim_system, sim_fold, tap, swipe, ...),
-`x86sim-ctl simtouch` (`x86sim tap|swipe|pinch|key|text|home|lock|crown|button|...|raw`; the
+`x86sim ctl simtouch` (`x86sim tap|swipe|pinch|key|text|home|lock|crown|button|...|raw`; the
 same `hid.rs`).
 
 What is ours, and why:

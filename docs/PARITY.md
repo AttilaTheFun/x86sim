@@ -24,7 +24,7 @@ entitlement-gated services) is not counted as an x86Sim gap.
 - **Input checks** (`tests/apps/sdkcov/inputs.sh`): shake, orientation, biometrics, game controller, memory warning,
   push, context menus, pickers, widgets, Control Center and others driven on both sides.
 - **The regression apps** in `tests/apps` (UIKit, SwiftUI, networking, Core Data, Metal, SpriteKit, audio).
-- **End-to-end scripts** that drive `x86sim-mcp` on a phone as an agent does: `tests/ax` (snapshots, actions, OCR and
+- **End-to-end scripts** that drive `x86sim mcp` on a phone as an agent does: `tests/ax` (snapshots, actions, OCR and
   marks, permission prompts, games, network capture and mocks; `tools_e2e.py`: what every tool shares — schemas,
   unknown and missing arguments, devices that are off, a sweep of every tool), `tests/dev` (every app toolchain of
   [BUILDING-APPS.md](BUILDING-APPS.md), built on Linux and run), `tests/share` (the browser view), `tests/account`,
@@ -103,9 +103,9 @@ The `appinfo` to `darwinup` rows: checked against Xcode 27.2's `xcrun simctl` (i
 
 | `xcrun simctl` | x86Sim | Rating |
 |---|---|---|
-| `list` | `x86sim-aot sim status`, `x86sim device list`, MCP `phones_list` / `sim_devices` | same |
+| `list` | `x86sim aot sim status`, `x86sim device list`, MCP `phones_list` / `sim_devices` | same |
 | `create` | `x86sim device create --model M [NAME]`, MCP `sim_add_device` | same |
-| `boot`, `shutdown` | `x86sim-aot --device NAME sim start\|stop\|restart`, MCP `sim_start` / `sim_stop` / `sim_restart` | same (start returns at once: wait with `x86sim wait home`) |
+| `boot`, `shutdown` | `x86sim aot --device NAME sim start\|stop\|restart`, MCP `sim_start` / `sim_stop` / `sim_restart` | same (start returns at once: wait with `x86sim wait home`) |
 | `delete` | `x86sim device delete NAME [--stop]`, MCP `sim_delete`, the launcher | same |
 | `rename` | the launcher only | close |
 | `erase`, `clone` | `x86sim erase NAME`, `x86sim clone NAME NEW`, MCP `sim_erase` / `sim_clone` (phone off, named explicitly) | same |
@@ -157,7 +157,7 @@ benchmarks. Full table, diagnosis and perf ratios: [tests/web/webcov/COVERAGE.md
 | Forms and controls | `fill` (a whole form), `set_value` (sliders, switches, steppers, pickers, dates), `drag`, `expect` (checks with conditions), `batch` (several tools in one call) | better |
 | Game engines and other UI kits | Flutter's semantics tree, SpriteKit / SceneKit named nodes, Unity objects (IL2CPP) in the snapshot | better |
 | An app's network traffic | `x86sim net`, MCP `net_capture` / `net_log` / `net_request` / `net_mock`: URLSession requests with headers, bodies and timings, mock answers and failures, no proxy ([protocols/NET.md](protocols/NET.md)) | better: simctl has none (Instruments' network template not compared) |
-| MCP server | `x86sim-mcp`, 117 tools | unverified against what Xcode 27 ships for agents |
+| MCP server | `x86sim mcp`, 117 tools | unverified against what Xcode 27 ships for agents |
 | Device pool with leases | `x86sim pool`, MCP `phone_take` / `phone_release` | better |
 | Build-install-launch in one call | `x86sim dev run`, MCP `dev_run` | close to `xcodebuild` + `simctl` |
 | Watch or drive a device from a browser, share it | `x86sim serve`, MCP `share_*`, Tailscale / cloudflared | better: Apple has no browser streaming |

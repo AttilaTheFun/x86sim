@@ -2,7 +2,7 @@
 """RAM 1: PSS of the running arm64 sim by mapping category and by process, from /proc/<pid>/smaps.
 
 The sim = the darlingserver of A64_DPREFIX (default $X86SIM_SCRATCH/a64prefix) and all its descendants, plus mtlvk
-(the same set as `x86sim-aot sim status`). Categories:
+(the same set as `x86sim aot sim status`). Categories:
   runtime-files   the runtime's files, mostly the dyld shared cache (clean, shared page cache)
   aot.map/.idx    the AOT image and its index (clean, shared; COW'd link patches show under pd)
   aot.map(huge)   the image's 2 MB-page copy on tmpfs (X86SIM_A64_AOT_HUGE_DIR); its whole size is RAM
