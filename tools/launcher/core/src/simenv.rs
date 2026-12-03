@@ -3,14 +3,14 @@
 //! x86sim command that already sets it, in an order that works. `x86sim-ctl simenv` is the CLI (the old
 //! cli/libexec/simenv.py is a shim that runs it); the MCP server calls [`plan`] and [`apply`] directly.
 //!
-//! Each step runs `cli/x86sim --phone DEVICE <command>` (ui, locale, timezone, keychain: devctl; status_bar, location,
-//! privacy: simctl), as simenv.py did, so those commands stay the one place that sets each thing.
-use crate::aot::repo_root;
+//! Each step is the x86sim command's own library call, in this process: ui, locale, timezone, keychain and status_bar
+//! are crate::devctl's, location and privacy crate::simctl's, so those stay the one place that sets each thing. The
+//! text a step reports and whether it worked are what `x86sim --phone DEVICE <command>` printed and exited with (the
+//! former simenv.py ran it as a process). --restart is crate::sim's stop and start, as `x86sim stop` / `x86sim start
+//! --wait 120`.
 use crate::devlife;
 use crate::pyjson::{self, dict, Py};
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::time::Duration;
+use std::path::Path;
 
 /// The help text of `x86sim env`
 pub const DOC: &str = r#"
@@ -59,8 +59,8 @@ pub const KEYS: [&str; 13] = [
     "keychain_reset",
     "clock",
 ];
-/// Each step's x86sim command may take this long
-const STEP_TIMEOUT: u64 = 60;
+/// `--restart` waits up to this long for room under the host limits (`x86sim start --wait 120`)
+const RESTART_WAIT_S: u64 = 120;
 
 /// A bad argument, file or setting: "x86sim env: <msg>", exit 2
 #[derive(Debug, Clone)]
@@ -399,20 +399,31 @@ pub fn phone_name(dev: &Path) -> String {
     dev.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default().replace("device-a64-", "")
 }
 
-fn x86sim() -> PathBuf {
-    repo_root().join("cli/x86sim")
+/// A step's output as the former subprocess gave it: its stdout and stderr, each trimmed, one line apart
+fn joined(so: &str, se: &str) -> String {
+    let (so, se) = (so.trim(), se.trim());
+    format!("{so}{}{se}", if !so.is_empty() && !se.is_empty() { "\n" } else { "" }).trim().to_string()
 }
 
-/// `x86sim --phone DEV <args>`: (it worked, its stdout and stderr together, trimmed)
+/// `x86sim --phone DEV <args>`, run in this process: (it worked, its stdout and stderr together, trimmed). ui,
+/// locale, timezone, keychain and status_bar are devctl's; location and privacy simctl's.
 pub fn run_x86sim(dev: &Path, args: &[String]) -> (bool, String) {
-    match devlife::run_within(Command::new(x86sim()).arg("--phone").arg(dev).args(args), Duration::from_secs(STEP_TIMEOUT)) {
-        Ok(Some(o)) => {
-            let (so, se) = (String::from_utf8_lossy(&o.stdout).trim().to_string(), String::from_utf8_lossy(&o.stderr).trim().to_string());
-            let out = format!("{so}{}{se}", if !so.is_empty() && !se.is_empty() { "\n" } else { "" });
-            (o.status.success(), out.trim().to_string())
+    let Some((cmd, rest)) = args.split_first() else { return (false, "no command".into()) };
+    match cmd.as_str() {
+        "ui" | "locale" | "timezone" | "keychain" | "status_bar" => {
+            let (mut o, mut e) = (Vec::new(), Vec::new());
+            let code = crate::devctl::run(dev, cmd, rest, &mut crate::devctl::Io { out: &mut o, err: &mut e, stdin: &mut std::io::empty(), stop: &|| false });
+            (code == 0, joined(&String::from_utf8_lossy(&o), &String::from_utf8_lossy(&e)))
         }
-        Ok(None) => (false, format!("no answer in {STEP_TIMEOUT} s")),
-        Err(e) => (false, format!("{}: {e}", x86sim().display())),
+        "location" | "privacy" => {
+            let d = crate::simctl::Dev::new(dev);
+            let r = if cmd == "location" { crate::simctl::location_cmd(&d, rest, &mut std::io::empty()) } else { crate::simctl::privacy_cmd(&d, rest).map(|_| None) };
+            match r {
+                Ok(t) => (true, joined(t.as_deref().unwrap_or(""), "")),
+                Err(f) => (false, joined("", &f.msg)),
+            }
+        }
+        _ => (false, format!("x86sim env: no step runs x86sim {cmd}")),
     }
 }
 
@@ -479,25 +490,11 @@ pub fn apply(dev: &Path, steps: &[Step], restart: bool) -> Py {
     }
     let mut restarted = false;
     if restart && needs_restart {
-        let x = x86sim();
-        let text = |r: &std::io::Result<Option<std::process::Output>>, limit: u64| match r {
-            Ok(Some(o)) => {
-                let e = String::from_utf8_lossy(&o.stderr).to_string();
-                (if e.is_empty() { String::from_utf8_lossy(&o.stdout).to_string() } else { e }).trim().to_string()
-            }
-            Ok(None) => format!("no answer in {limit} s"),
-            Err(e) => e.to_string(),
-        };
-        let ok = |r: &std::io::Result<Option<std::process::Output>>| matches!(r, Ok(Some(o)) if o.status.success());
-        let r = devlife::run_within(Command::new(&x).arg("stop").arg(dev), Duration::from_secs(180));
-        let (good, why) = if ok(&r) {
-            let r2 = devlife::run_within(Command::new(&x).arg("start").arg(dev).args(["--wait", "120"]), Duration::from_secs(600));
-            (ok(&r2), text(&r2, 600))
-        } else {
-            (false, text(&r, 180))
-        };
-        restarted = good;
-        if !restarted {
+        // as `x86sim stop` then `x86sim start --wait 120` (x86sim-aot sim): an error is the text x86sim-aot printed
+        let aot = |e: anyhow::Error| format!("x86sim-aot: {e:#}");
+        let r = crate::sim::stop(dev).map_err(aot).and_then(|_| crate::sim::start_wait(dev, RESTART_WAIT_S).map_err(aot));
+        restarted = r.is_ok();
+        if let Err(why) = r {
             failed += 1;
             results.push(dict([("setting", Py::str("restart")), ("ok", Py::Bool(false)), ("error", Py::Str(why))]));
         }
@@ -561,5 +558,15 @@ mod tests {
         assert_eq!(e(&["--status-bar", "frob=1"]), "status_bar: unknown field(s) frob; known: time, dataNetwork, wifiMode, wifiBars, cellularMode, cellularBars, operatorName, batteryState, batteryLevel");
         assert_eq!(e(&[]), "nothing to set (x86sim env --help)");
         assert_eq!(e(&["--locale"]), "--locale needs a value");
+    }
+
+    #[test]
+    fn steps_in_process() {
+        assert_eq!(joined("  out \n", "\n err "), "out\nerr");
+        assert_eq!(joined("", " err "), "err");
+        assert_eq!(run_x86sim(Path::new("/nonexistent"), &v(&["frob"])), (false, "x86sim env: no step runs x86sim frob".to_string()));
+        // devctl's usage error, as `x86sim ui frob` printed it (exit 2)
+        let (ok, t) = run_x86sim(Path::new("/nonexistent/device-a64-x"), &v(&["privacy", "grant", "nosuch", "com.x"]));
+        assert!(!ok && t.starts_with("usage: x86sim privacy grant|revoke|reset"), "{t}");
     }
 }

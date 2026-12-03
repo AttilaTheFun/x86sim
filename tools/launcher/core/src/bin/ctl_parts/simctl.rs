@@ -120,9 +120,7 @@ fn next_arg(a: &mut Vec<String>, what: &str) -> Res<String> {
     Ok(a.remove(0))
 }
 
-fn float_arg(v: &str, what: &str) -> Res<f64> {
-    sc::py_float_parse(v).map_or_else(|| die(format!("x86sim: {what}: not a number: {}", sc::py_repr_str(v)), 1), Ok)
-}
+use sc::float_arg;
 
 fn cmd_pidof(dev: &Dev, a: Vec<String>) -> Res<i32> {
     if a.len() != 1 {
@@ -355,68 +353,14 @@ fn cmd_push(dev: &Dev, a: Vec<String>) -> Res<i32> {
 }
 
 fn cmd_location(dev: &Dev, a: Vec<String>) -> Res<i32> {
-    let (act, rest) = match a.split_first() {
-        Some((x, r)) => (x.as_str(), r.to_vec()),
-        None => ("", vec![]),
-    };
-    if act == "clear" && rest.is_empty() {
-        sc::location(dev, &sc::Location::Clear)?;
-    } else if act == "set" && rest.len() == 1 {
-        let [lat, lon] = sc::latlon(&rest[0])?;
-        sc::location(dev, &sc::Location::Set(lat, lon))?;
-    } else if act == "list" && rest.is_empty() {
-        // simctl's table: the scenarios' localized names
-        let mut t = format!("{:<20} Description\n{}", "Name", "=".repeat(56));
-        for (n, _) in sc::location_scenarios(dev)? {
-            t += &format!("\n{} {n}", pad(&n, 20));
-        }
+    if let Some(t) = sc::location_cmd(dev, &a, &mut std::io::stdin())? {
         out(&t);
-    } else if act == "run" && rest.len() == 1 && !rest[0].contains(',') && rest[0] != "-" {
-        // as simctl: the scenario by its listed (localized) name, run silently
-        sc::location(dev, &sc::Location::Scenario(rest[0].clone()))?;
-    } else if matches!(act, "start" | "run") && !rest.is_empty() {
-        let (mut opts, mut pts): (Vec<(String, f64)>, Vec<[f64; 2]>) = (vec![], vec![]);
-        for x in &rest {
-            if let Some((k, v)) = x.strip_prefix("--").and_then(|r| r.split_once('=')) {
-                if !matches!(k, "speed" | "distance" | "interval") {
-                    return die(sc::LOCATION_USAGE, 2);
-                }
-                let v = float_arg(v, &format!("--{k}"))?;
-                match opts.iter_mut().find(|o| o.0 == k) {
-                    Some(o) => o.1 = v,
-                    None => opts.push((k.into(), v)),
-                }
-            } else if x == "-" {
-                let mut s = String::new();
-                use std::io::Read;
-                let _ = std::io::stdin().read_to_string(&mut s);
-                for l in s.split_inclusive('\n').filter(|l| !l.trim().is_empty()) {
-                    pts.push(sc::latlon(l)?);
-                }
-            } else {
-                pts.push(sc::latlon(x)?);
-            }
-        }
-        if pts.len() < 2 {
-            return die(format!("x86sim location {act}: at least two waypoints"), 2);
-        }
-        sc::location(dev, &sc::Location::Route { points: pts, opts })?;
-    } else {
-        return die(sc::LOCATION_USAGE, 2);
     }
     Ok(0)
 }
 
-fn pad(s: &str, n: usize) -> String {
-    format!("{s}{}", " ".repeat(n.saturating_sub(s.chars().count())))
-}
-
 fn cmd_privacy(dev: &Dev, a: Vec<String>) -> Res<i32> {
-    let ok = matches!(a.len(), 2 | 3) && matches!(a[0].as_str(), "grant" | "revoke" | "reset") && sc::PRIVACY_SERVICES.contains(&a[1].as_str()) && (a[0] == "reset" || a.len() == 3);
-    if !ok {
-        return die(format!("usage: x86sim privacy grant|revoke|reset <service> [<bundle id>]\n  services: {}", sc::PRIVACY_SERVICES.join(" ")), 2);
-    }
-    sc::privacy(dev, &a[0], &a[1], a.get(2).map(String::as_str))?;
+    sc::privacy_cmd(dev, &a)?;
     Ok(0)
 }
 

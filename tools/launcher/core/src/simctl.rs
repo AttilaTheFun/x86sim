@@ -16,8 +16,8 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// Linux's / as seen inside Darling (cli/lib/config.sh X86SIM_DVIEW)
-pub const DVIEW: &str = "/Volumes/SystemRoot";
+/// Linux's / as seen inside Darling (cli/lib/config.sh X86SIM_DVIEW): crate::rundir::DARLING_VIEW
+pub use crate::rundir::DARLING_VIEW as DVIEW;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Errors
@@ -231,8 +231,12 @@ pub fn app_info(dev: &Dev, bid: &str) -> Res<Value> {
 
 /// Environment for an app whose os_log goes to <data>/var/log/oslog.<executable>.<pid>.log: libsimshim's built-in
 /// os_log formatter (host/simshim/diag/oslogdiag.m) turns on for X86SIM_OSLOG, without logd or diagnosticd
+/// (crate::openurl::oslog_env, as name / value pairs)
 pub fn oslog_env(dev: &Dev) -> Vec<(String, String)> {
-    vec![("X86SIM_OSLOG".into(), "all".into()), ("X86SIM_OSLOG_DIR".into(), format!("{DVIEW}{}", dev.data().join("var/log").display()))]
+    match crate::openurl::oslog_env(&dev.data()) {
+        Value::Object(m) => m.into_iter().map(|(k, v)| (k, v.as_str().unwrap_or_default().to_string())).collect(),
+        _ => vec![],
+    }
 }
 
 /// simctl: SIMCTL_CHILD_NAME=value in our environment -> NAME=value for the app / program, unless given already
@@ -464,6 +468,74 @@ pub fn location(dev: &Dev, l: &Location) -> Res<()> {
         }
     };
     check(request(dev, "location", kw, 60)?, "location").map(|_| ())
+}
+
+/// A number argument (`what` names it): "x86sim: <what>: not a number: '<v>'", exit 1
+pub fn float_arg(v: &str, what: &str) -> Res<f64> {
+    py_float_parse(v).map_or_else(|| fail(format!("x86sim: {what}: not a number: {}", py_repr_str(v)), 1), Ok)
+}
+
+/// `x86sim location ARGS` (as simctl location): set / clear / run a scenario / start or run a route ('-': waypoints
+/// read from `stdin`), or list's table (Some(text) to print)
+pub fn location_cmd(dev: &Dev, a: &[String], stdin: &mut dyn Read) -> Res<Option<String>> {
+    let (act, rest) = match a.split_first() {
+        Some((x, r)) => (x.as_str(), r.to_vec()),
+        None => ("", vec![]),
+    };
+    if act == "clear" && rest.is_empty() {
+        location(dev, &Location::Clear)?;
+    } else if act == "set" && rest.len() == 1 {
+        let [lat, lon] = latlon(&rest[0])?;
+        location(dev, &Location::Set(lat, lon))?;
+    } else if act == "list" && rest.is_empty() {
+        // simctl's table: the scenarios' localized names
+        let mut t = format!("{:<20} Description\n{}", "Name", "=".repeat(56));
+        for (n, _) in location_scenarios(dev)? {
+            t += &format!("\n{} {n}", pad(&n, 20));
+        }
+        return Ok(Some(t));
+    } else if act == "run" && rest.len() == 1 && !rest[0].contains(',') && rest[0] != "-" {
+        // as simctl: the scenario by its listed (localized) name, run silently
+        location(dev, &Location::Scenario(rest[0].clone()))?;
+    } else if matches!(act, "start" | "run") && !rest.is_empty() {
+        let (mut opts, mut pts): (Vec<(String, f64)>, Vec<[f64; 2]>) = (vec![], vec![]);
+        for x in &rest {
+            if let Some((k, v)) = x.strip_prefix("--").and_then(|r| r.split_once('=')) {
+                if !matches!(k, "speed" | "distance" | "interval") {
+                    return fail(LOCATION_USAGE, 2);
+                }
+                let v = float_arg(v, &format!("--{k}"))?;
+                match opts.iter_mut().find(|o| o.0 == k) {
+                    Some(o) => o.1 = v,
+                    None => opts.push((k.into(), v)),
+                }
+            } else if x == "-" {
+                let mut s = String::new();
+                let _ = stdin.read_to_string(&mut s);
+                for l in s.split_inclusive('\n').filter(|l| !l.trim().is_empty()) {
+                    pts.push(latlon(l)?);
+                }
+            } else {
+                pts.push(latlon(x)?);
+            }
+        }
+        if pts.len() < 2 {
+            return fail(format!("x86sim location {act}: at least two waypoints"), 2);
+        }
+        location(dev, &Location::Route { points: pts, opts })?;
+    } else {
+        return fail(LOCATION_USAGE, 2);
+    }
+    Ok(None)
+}
+
+/// `x86sim privacy grant|revoke|reset SERVICE [BUNDLEID]` (as simctl privacy), its arguments checked
+pub fn privacy_cmd(dev: &Dev, a: &[String]) -> Res<()> {
+    let ok = matches!(a.len(), 2 | 3) && matches!(a[0].as_str(), "grant" | "revoke" | "reset") && PRIVACY_SERVICES.contains(&a[1].as_str()) && (a[0] == "reset" || a.len() == 3);
+    if !ok {
+        return fail(format!("usage: x86sim privacy grant|revoke|reset <service> [<bundle id>]\n  services: {}", PRIVACY_SERVICES.join(" ")), 2);
+    }
+    privacy(dev, &a[0], &a[1], a.get(2).map(String::as_str))
 }
 
 /// A "<lat>,<lon>" pair (float() each, spaces around them allowed)

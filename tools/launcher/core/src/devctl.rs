@@ -1127,7 +1127,7 @@ impl Symbolizer {
     }
 
     fn file_sym(&mut self, path: &str, off: u64) -> String {
-        let p = path.strip_prefix("/Volumes/SystemRoot").unwrap_or(path).to_string();
+        let p = path.strip_prefix(crate::rundir::DARLING_VIEW).unwrap_or(path).to_string();
         let (text, syms) = self.files.entry(p.clone()).or_insert_with(|| macho_syms(Path::new(&p)));
         let vm = text.wrapping_add(off);
         let base = p.rsplit('/').next().unwrap_or(&p);

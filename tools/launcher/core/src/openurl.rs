@@ -80,9 +80,9 @@ fn rand_u64() -> u64 {
 
 /// The environment of an app whose os_log goes to <data>/var/log/oslog.<executable>.<pid>.log: libsimshim's built-in
 /// os_log formatter (host/simshim/diag/oslogdiag.m) turns on for X86SIM_OSLOG, without logd or diagnosticd
+/// (X86SIM_DVIEW is a constant of cli/lib/config.sh: crate::rundir::DARLING_VIEW, the one copy of it here)
 pub fn oslog_env(data: &Path) -> Value {
-    let dview = std::env::var("X86SIM_DVIEW").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "/Volumes/SystemRoot".into());
-    serde_json::json!({"X86SIM_OSLOG": "all", "X86SIM_OSLOG_DIR": format!("{dview}{}", data.join("var/log").display())})
+    serde_json::json!({"X86SIM_OSLOG": "all", "X86SIM_OSLOG_DIR": format!("{}{}", crate::rundir::DARLING_VIEW, data.join("var/log").display())})
 }
 
 /// `x86sim log stream`: the os_log files of processes the diag shim formats (data/var/log/oslog.<prog>.<pid>.log),

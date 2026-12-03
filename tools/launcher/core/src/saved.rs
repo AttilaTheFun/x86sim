@@ -40,9 +40,7 @@ fn root() -> PathBuf {
 }
 
 /// cli/x86sim
-pub fn x86sim() -> PathBuf {
-    root().join("cli/x86sim")
-}
+pub use crate::aot::x86sim_cli as x86sim;
 
 fn var() -> PathBuf {
     realpath(&root().join("var"))
