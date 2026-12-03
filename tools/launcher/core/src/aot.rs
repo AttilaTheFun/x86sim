@@ -73,7 +73,7 @@ pub fn repo_root() -> PathBuf {
     }
     // a build in place (<root>/tools/launcher/target/release/<exe>, as in the AppImage's data dir): that root
     if let Some(r) = std::env::current_exe().ok().and_then(|e| e.ancestors().nth(5).map(Path::to_path_buf)) {
-        if r.join("cli/libexec/arm64/boot-a64.sh").exists() {
+        if r.join("cli/libexec/arm64/features-def.json").exists() {
             return r;
         }
     }
@@ -456,7 +456,7 @@ fn stub_sources(p: &Paths, uuid: &str) -> Vec<discover::Source> {
 /// Discover the chunk sources, the hot set and the scope (no translation).
 pub fn plan(p: &Paths, cfg: &Config) -> Result<Plan> {
     // the placement table is part of the image's key: a phone's first boot copies the committed one into the cache dir
-    // (boot-a64.sh). Pre-translating before any boot (the setup page) must use that same table, or it builds an image
+    // (the boot). Pre-translating before any boot (the setup page) must use that same table, or it builds an image
     // under a key no phone looks for.
     if !p.placement().exists() {
         let build = p.jc.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("jc-")).unwrap_or("");
@@ -2584,7 +2584,7 @@ mod tests {
     #[test]
     fn a_key_changed_by_the_translator_alone_reads_as_a_translator_update() {
         // same file, address and codegen, another key: the translator's flags or the host CPU features changed (as
-        // every chunk did with a663a2dd). boot-a64.sh rebuilds on "[translator update" by itself.
+        // every chunk did with a663a2dd). The boot rebuilds on "[translator update" by itself.
         let d = std::env::temp_dir().join(format!("aot-keychg-test-{}", std::process::id()));
         let p = Paths::new(&d);
         std::fs::create_dir_all(p.chunks()).unwrap();

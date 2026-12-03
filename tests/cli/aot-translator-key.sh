@@ -3,7 +3,7 @@
 # main's libarm64jit predated the host CPU features in the key, so no phone process ever found the image, while
 # `x86sim-aot status` said "current"). Builds stand-in libarm64jit.so files with clang (only the symbols core key.rs
 # reads), puts each in a private root's darling-prefix (X86SIM_ROOT) and checks `x86sim-aot translator`'s line and
-# exit code, and the boot's warning line. Needs tools/launcher built (cargo build --release) and clang.
+# exit code (the boot warns with the same mismatch text: core boot/, key.rs). Needs tools/launcher built (cargo build --release) and clang.
 set -u
 X=$(cd "$(dirname "$0")/../.." && pwd)
 A=$X/tools/launcher/target/release/x86sim-aot
@@ -44,11 +44,4 @@ if python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["usable"] is
 else
 	echo "FAIL: --json: $j"; fail=1
 fi
-# the boot's line (boot-a64.sh, run alone with AOTBIN set)
-snippet=$(sed -n '/^AOTBIN=/,/^\t\[ "\$TL_RC" = 2 \]/p' "$X/cli/libexec/arm64/boot-a64.sh" | sed '1d;2d')
-[ -n "$snippet" ] || { echo "FAIL: boot-a64.sh's translator check not found"; exit 1; }
-line=$(X86SIM_ROOT=$W/before AOTBIN=$A bash -c "$snippet" 2>&1)
-if grep -q '^boot-a64: NO AOT IMAGE for this phone.s processes: installed translator is older' <<< "$line"; then echo "ok: boot: $line"; else echo "FAIL: boot line: \"$line\""; fail=1; fi
-line=$(X86SIM_ROOT=$W/marked AOTBIN=$A bash -c "$snippet" 2>&1)
-[ -z "$line" ] && echo "ok: boot: nothing said for a matching translator" || { echo "FAIL: boot said \"$line\" for a matching translator"; fail=1; }
 exit $fail

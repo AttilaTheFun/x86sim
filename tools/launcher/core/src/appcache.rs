@@ -7,7 +7,7 @@
 //!   committed (a rename). Until that moment every phone keeps the last good table and the image named for it; if
 //!   the build fails nothing is committed. A chunk that fails twice is left out of an image that is otherwise
 //!   complete (aot::build_locked), so a failed app chunk never takes the system tier's image with it.
-//! - every finished `x86sim-aot update` / `build`, and each boot (`x86sim-aot maintain`, from boot-a64.sh once the
+//! - every finished `x86sim-aot update` / `build`, and each boot (`x86sim-aot maintain`, from the boot once the
 //!   phone is idle): `collect` below, and at boot first a heal: if the image the current table names is missing it
 //!   is assembled from the chunks that are up to date (seconds), instead of every process translating live.
 //!
@@ -58,7 +58,7 @@ fn image_for(cfg: &Config, placement: &Path) -> Result<String> {
     Ok(key::image_name(&uuid, key::build_id(placement)))
 }
 
-/// The table every phone reads; the shipped one when the cache dir has none yet (as boot-a64.sh and aot::plan do).
+/// The table every phone reads; the shipped one when the cache dir has none yet (as the boot and aot::plan do).
 fn ensure_table(p: &Paths) -> Result<()> {
     if p.placement().exists() {
         return Ok(());
@@ -150,7 +150,7 @@ fn transact(p: &Paths, cfg: &Config, job: Job, only: Vec<String>, workers: usize
     Ok(r.message)
 }
 
-/// Boot-time upkeep (boot-a64.sh, once the phone is idle): skipped while another build / install holds the cache.
+/// Boot-time upkeep (the boot, once the phone is idle): skipped while another build / install holds the cache.
 pub fn maintain(p: &Paths, cfg: &Config) -> Result<String> {
     let Some(_lock) = Lock::try_acquire(&aot::jc_lock_path(p))? else {
         return Ok("busy: another build or install holds the cache".into());

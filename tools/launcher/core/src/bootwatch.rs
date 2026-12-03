@@ -1,5 +1,5 @@
-//! A boot that stalls before its home screen (`x86sim-ax bootwatch DEVICE`, run for every boot by
-//! cli/libexec/arm64/bootwatch.sh): the phone is restarted once. A boot counts as stalled when, its launchd_sim up and
+//! A boot that stalls before its home screen (`guard`, run by every boot: crate::boot; A64_BOOTWATCH=0: off): the phone
+//! is restarted once. A boot counts as stalled when, its launchd_sim up and
 //! no home screen yet,
 //!   - no frame with anything on it came within `A64_STALL_NOFRAME` s (default 180: a boot takes 8-20 s, a fresh
 //!     device's first one up to a few minutes, with frames all along), or
@@ -145,31 +145,75 @@ pub fn watch(inst: &Instance, test: bool) -> Verdict {
     }
 }
 
-/// `x86sim-ax bootwatch DEVICE_DIR`: prints the verdict; exit status 0 home or off, 3 stalled (bootwatch.sh then saves
-/// what the stall looks like and restarts the phone), 4 stalled again within the cooldown (left as it is)
-pub fn cli(args: &[String]) -> anyhow::Result<i32> {
-    let dir = args.first().ok_or_else(|| anyhow::anyhow!("bootwatch DEVICE_DIR"))?;
-    let inst = instance::load(Path::new(dir));
-    let test = std::env::var("A64_STALL_TEST").is_ok_and(|v| v == "1");
-    Ok(match watch(&inst, test) {
-        Verdict::Home => {
-            println!("{}: home", inst.name);
-            0
+/// When the phone was last restarted for a stall, and why
+pub fn last_restart(dir: &Path) -> Option<(f64, String)> {
+    let t = std::fs::read_to_string(marker(dir)).ok()?;
+    let mut l = t.lines();
+    Some((l.next()?.trim().parse().ok()?, l.next().unwrap_or("").to_string()))
+}
+
+/// Watches a boot (`watch`); a stalled one gets its diagnostics saved to <state>/stall-<time>/ (the launchd log, every
+/// thread of the phone's processes: comm, wchan, syscall), a line in <state>/bootwatch.log and the boot's log, and one
+/// restart, outside this boot (the restart's stop ends it) in a transient scope (a service's end would kill the
+/// restarted boot). Within the cooldown a phone that stalls again is left as it is, for a look. A64_STALL_CORES=1 also
+/// takes cores of fork children stuck on a futex (a single thread in __futex_wait: launchd's spawn children were): the
+/// registers name the lock; their signal handlers may swallow one signal, so QUIT, then ABRT, then SEGV.
+pub fn guard(dev: &Path, st: &Path, prefix: &Path) {
+    let inst = instance::load(dev);
+    let say = |m: &str| {
+        use std::io::Write;
+        let line = format!("{} bootwatch: {m}", crate::services::hms());
+        println!("{line}");
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(st.join("bootwatch.log")) {
+            let _ = writeln!(f, "{line}");
         }
-        Verdict::Off => {
-            println!("{}: off", inst.name);
-            0
+    };
+    let Verdict::Stalled(why) = watch(&inst, std::env::var("A64_STALL_TEST").is_ok_and(|v| v == "1")) else { return };
+    if restarted_recently(dev) {
+        return say(&format!("{}: stalled again ({why}), within {:.0} s of the last restart: left as it is", inst.name, env_s("A64_STALL_COOLDOWN", 600.0)));
+    }
+    note_restart(dev, &why);
+    let now = crate::capture::local_time(now()).replace('-', "").replace(' ', "-").replace(':', "");
+    let out = st.join(format!("stall-{now}"));
+    let _ = std::fs::create_dir_all(&out);
+    let _ = std::fs::copy(st.join("launchd.log"), out.join("launchd.log"));
+    let (env_a, env_b) = (format!("DPREFIX={}", prefix.display()), format!("__mldr_sockpath={}/.darlingserver.sock", prefix.display()));
+    let phone: Vec<crate::boot::proc::Proc> = crate::boot::proc::Proc::all().filter(|p| p.env().iter().any(|kv| *kv == env_a || *kv == env_b)).collect();
+    let rd = |p: String| std::fs::read_to_string(p).unwrap_or_default().trim().to_string();
+    let mut threads = String::new();
+    for p in &phone {
+        for t in std::fs::read_dir(format!("/proc/{}/task", p.0)).into_iter().flatten().flatten() {
+            let t = t.path();
+            let sc: Vec<String> = rd(format!("{}/syscall", t.display())).split(' ').take(3).map(str::to_string).collect();
+            threads += &format!("{} {} {} {} {} {}\n", p.comm(), p.0, t.file_name().unwrap_or_default().to_string_lossy(), rd(format!("{}/comm", t.display())), rd(format!("{}/wchan", t.display())), sc.join(" "));
         }
-        Verdict::Stalled(why) if restarted_recently(&inst.dir) => {
-            println!("{}: stalled again ({why}), within {:.0} s of the last restart: left as it is", inst.name, env_s("A64_STALL_COOLDOWN", 600.0));
-            4
+    }
+    let _ = std::fs::write(out.join("threads.txt"), threads);
+    if std::env::var("A64_STALL_CORES").is_ok_and(|v| v == "1") {
+        for p in phone.iter().filter(|p| std::fs::read_dir(format!("/proc/{}/task", p.0)).map(|d| d.count()).unwrap_or(0) == 1 && rd(format!("/proc/{}/wchan", p.0)) == "__futex_wait") {
+            let _ = std::fs::OpenOptions::new().create(true).append(true).open(out.join("forkstuck.txt")).and_then(|mut f| std::io::Write::write_all(&mut f, format!("{} {}\n", p.0, p.comm()).as_bytes()));
+            for sig in [libc::SIGQUIT, libc::SIGABRT, libc::SIGSEGV] {
+                if !p.alive() {
+                    break;
+                }
+                crate::boot::proc::kill(p.0, sig);
+                std::thread::sleep(Duration::from_secs(3));
+            }
+            std::thread::sleep(Duration::from_secs(2));
+            let _ = std::process::Command::new("coredumpctl").args(["--no-pager", "dump", &p.0.to_string(), "-o"]).arg(out.join(format!("core.{}", p.0))).output();
         }
-        Verdict::Stalled(why) => {
-            note_restart(&inst.dir, &why);
-            println!("{}: boot stalled ({why}): restarting it once", inst.name);
-            3
-        }
-    })
+    }
+    say(&format!("{}: boot stalled ({why}): restarting it once (diagnostics in {})", inst.name, out.display()));
+    let aot = crate::aot::repo_root().join("tools/launcher/target/release/x86sim-aot");
+    let ph = dev.file_name().unwrap_or_default().to_string_lossy();
+    let unit = format!("--unit=x86sim-bootwatch-{}-{now}", ph.strip_prefix("device-a64-").unwrap_or(&ph));
+    let mut c = std::process::Command::new("systemd-run");
+    c.args(["--user", "--quiet", "--scope", &unit]).arg(&aot);
+    if !crate::sim::user_systemd() {
+        c = std::process::Command::new(&aot);
+    }
+    c.arg("--device").arg(dev).args(["sim", "restart"]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    let _ = crate::boot::proc::spawn_detached(&mut c, true, false);
 }
 
 #[cfg(test)]

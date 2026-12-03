@@ -1,14 +1,15 @@
-//! x86sim-ctl <tool> ARGS: the device-driving commands that cli/x86sim, boot-a64.sh, the tests and scripts run
+//! x86sim-ctl <tool> ARGS: the device-driving commands that cli/x86sim, the boot, the tests and scripts run
 mod ctl_parts;
 use ctl_parts::*;
 use std::io::Write;
 
-const TOOLS: &str = "debug, simctl, simdevice, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv, jetsam, simaudio, mdnsresponder, fmrelay, prefetch, placeapp, mkplacement, mksimdevice, device, applesim, runtime";
+const TOOLS: &str = "boot, debug, simctl, simdevice, devctl, simtouch, fbring, fb2png, framecheck, fpsmeter, limits, saved, pairs, simenv, jetsam, simaudio, mdnsresponder, fmrelay, prefetch, placeapp, mkplacement, mksimdevice, device, applesim, runtime";
 
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
     let tool = if a.is_empty() { String::new() } else { a.remove(0) };
     let r = match tool.as_str() {
+        "boot" => boot::main(a),
         "debug" => debug::main(a),
         "simctl" => simctl::main(a),
         "simdevice" => simdevice::main(a),

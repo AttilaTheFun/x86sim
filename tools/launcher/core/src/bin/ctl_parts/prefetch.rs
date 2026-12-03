@@ -1,4 +1,4 @@
-//! x86sim-ctl prefetch: the boot's page-cache warmup (core services/prefetch.rs; boot-a64.sh, boot-inner.sh)
+//! x86sim-ctl prefetch: the boot's page-cache warmup (core services/prefetch.rs; the boot)
 use anyhow::Result;
 use clap::Parser;
 use x86sim_core::services::prefetch;

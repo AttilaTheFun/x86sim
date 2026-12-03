@@ -1,4 +1,4 @@
-//! Jetsam stand-in (`x86sim-ctl jetsam`, boot-a64.sh; X86SIM_JETSAM=0 off). The simulator has no memorystatus and
+//! Jetsam stand-in (`x86sim-ctl jetsam`, the boot; X86SIM_JETSAM=0 off). The simulator has no memorystatus and
 //! every process here carries 100-500 MB, so this reclaims what a device's jetsam would once it has been idle a while
 //! (X86SIM_JETSAM_<KNOB> seconds, [`KNOBS`]):
 //! - an extension suspended EXT s; WebKit's helpers go with their host app;

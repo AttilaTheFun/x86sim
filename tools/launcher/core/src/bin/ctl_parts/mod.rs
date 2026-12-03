@@ -1,5 +1,6 @@
 //! The tools of x86sim-ctl, one module each, and what they share
 pub mod applesim;
+pub mod boot;
 pub mod debug;
 pub mod device;
 pub mod devctl;

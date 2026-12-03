@@ -30,6 +30,6 @@ home 4; touch_ swipe 603 2615 603 1700 400 300; sleep 4; shot "$O/switcher.png";
 c=$(crashes); [ -n "$c" ] && say "CRASH in: $c"
 say "--- extra training done $(date +%T)"
 [ "${NOSTOP:-0}" = 1 ] && exit 0
-A64_STOP_ONLY=1 A64_DEVICE="$DEV" cli/libexec/arm64/boot-a64.sh >/dev/null 2>&1
+A64_DEVICE="$DEV" tools/launcher/target/release/x86sim-ctl boot --stop >/dev/null 2>&1
 [ "${NOUPDATE:-0}" = 1 ] && exit 0
 nice -n 10 "$AOT" --device "$DEV" update 2>&1 | tail -5 | tee -a "$O/gate.log"

@@ -1,6 +1,6 @@
 //! Apple's own simulator parts the phones run (SimulatorHID, CoreSimulatorBridge, ...): taken from the user's
 //! Xcode.xip by `tools/applesim/extract-applesim.py` into `$XDG_DATA_HOME/x86sim/applesim` (X86SIM_APPLESIM
-//! overrides), never committed or shipped. boot-a64.sh checks them with `x86sim-ctl applesim problem PLATFORM`.
+//! overrides), never committed or shipped. The boot checks them (`problem`).
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end check of the boot watchdog (cli/libexec/arm64/bootwatch.sh, tools/launcher/core/src/bootwatch.rs)
+"""x86Sim: end-to-end check of the boot watchdog (tools/launcher/core/src/bootwatch.rs, run by every boot)
 through x86sim-mcp, on a phone of your own that is off:
 
   restart  booted with A64_STALL_TEST=1 (home never counts) and a short idle limit, the phone counts as stalled once

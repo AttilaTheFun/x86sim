@@ -1,4 +1,4 @@
-//! x86sim-ctl mksimdevice: makes or refreshes a device for launchd_sim (core mksimdevice.rs; boot-a64.sh runs it at
+//! x86sim-ctl mksimdevice: makes or refreshes a device for launchd_sim (core mksimdevice.rs; the boot runs it at
 //! every boot). Prints "DEVICE UDID".
 use anyhow::Result;
 use clap::Parser;

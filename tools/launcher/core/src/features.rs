@@ -1,5 +1,5 @@
 //! Per-device feature toggles (`<device>/features.json`), defined in cli/libexec/arm64/features-def.json (shared with
-//! boot-a64.sh, which applies them at the next boot).
+//! the boot, crate::boot::jobs, which applies them at the next boot).
 use anyhow::{bail, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -21,6 +21,10 @@ pub struct Feature {
     pub add_jobs: Vec<String>,
     #[serde(default)]
     pub park: Vec<String>,
+    #[serde(default)]
+    pub unpark: Vec<String>,
+    #[serde(default)]
+    pub keep_widgets: bool,
     #[serde(default)]
     pub chunks: Vec<String>,
     #[serde(default)]

@@ -36,7 +36,7 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// `export K=V` lines for DEVICE's own caps that the environment does not set (boot-a64.sh)
+    /// `export K=V` lines for DEVICE's own caps that the environment does not set (what a boot applies)
     DeviceEnv { device: String },
     /// Host-wide settings in ~/.config/x86sim/limits.env (an empty VALUE removes one)
     Set {
@@ -84,7 +84,7 @@ pub fn main(a: Vec<String>) -> Result<i32> {
             return verdict(&dev, lim::try_gate(&dev, 0, 0.0, false)?, json);
         }
         Cmd::Release { device, owner } => lim::release(&lim::device_of(&device).display().to_string(), owner)?,
-        Cmd::DeviceEnv { device } => lim::device_env(&lim::device_of(&device)).iter().for_each(|l| println!("{l}")),
+        Cmd::DeviceEnv { device } => lim::device_vars(&lim::device_of(&device)).iter().for_each(|(k, v)| println!("export {k}={v}")),
         Cmd::Status { json: true } => println!("{}", serde_json::to_string_pretty(&lim::status_now()?)?),
         Cmd::Status { json: false } => print!("{}", lim::status_now()?),
     }

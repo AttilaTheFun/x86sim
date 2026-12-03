@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck -x ci/x86sim-ci.sh cli/libexec/limited.sh
+        run: shellcheck -x ci/x86sim-ci.sh
       - name: actionlint
         run: |
           bash <(curl -fsSL --max-time 60 https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"

@@ -1,7 +1,7 @@
 //! Watch / iPhone pairs (simctl pair): var/device_pairs.json, `{"pairs": {UUID: {"companion": phone UDID, "gizmo":
 //! watch UDID, "active": bool, "together": bool}}}`, written only here.
 //!
-//! A device pairs at boot: boot-a64.sh evaluates [`boot_env`] and writes the pairing it runs with to
+//! A device pairs at boot: the boot (crate::boot) takes [`boot_pair`] and writes the pairing it runs with to
 //! `<device>/pair-boot`; a running device whose file differs from what it would get now has a change pending, which
 //! [`apply`] restarts it for. An unpair leaves `<device>/pair-cleanup` (the next boot drops the NanoRegistry pairing).
 //! Together (default on): starting or stopping either device of the phone's active pair does the other too.
@@ -64,7 +64,7 @@ pub fn store_path() -> PathBuf {
     repo_root().join("var/device_pairs.json")
 }
 
-/// The pairs in a store file's text, sorted by UUID (as boot_env walks them)
+/// The pairs in a store file's text, sorted by UUID (as boot_pair walks them)
 pub fn parse(text: &str) -> Vec<Pair> {
     let st: Store = serde_json::from_str(text).unwrap_or_default();
     st.pairs.into_iter().map(|(id, r)| Pair { id, phone: r.companion, watch: r.gizmo, active: r.active, together: r.together }).collect()
@@ -87,7 +87,7 @@ pub fn list() -> Vec<Pair> {
     v
 }
 
-/// The pair a device boots with (as [`boot_env`]): a phone's active pair (else its first), a watch's one pair
+/// The pair a device boots with (crate::boot): a phone's active pair (else its first), a watch's one pair
 pub fn boot_pair<'a>(pairs: &'a [Pair], udid: &str) -> Option<&'a Pair> {
     let mut best: Option<&Pair> = None;
     for p in pairs.iter().filter(|p| p.peer_of(udid).is_some()) {
@@ -106,7 +106,7 @@ pub fn active_pair<'a>(pairs: &'a [Pair], udid: &str) -> Option<&'a Pair> {
     boot_pair(pairs, udid).filter(|p| p.active)
 }
 
-/// "<peer> <active>" as boot-a64.sh writes it to <device>/pair-boot for the pairing it would boot with now
+/// "<peer> <active>" as the boot writes it to <device>/pair-boot for the pairing it would boot with now
 pub fn expected_boot(pairs: &[Pair], udid: &str) -> String {
     match boot_pair(pairs, udid) {
         Some(p) => format!("{} {}", p.peer_of(udid).unwrap_or(""), p.active as u8),
@@ -220,17 +220,6 @@ pub fn activate(id: &str) -> Result<()> {
 /// Start and stop the pair's two devices together, or not
 pub fn set_together(id: &str, on: bool) -> Result<()> {
     edit(id, |v, i| v[i].together = on)
-}
-
-/// For boot-a64.sh: `PAIR_PEER=.. PAIR_ACTIVE=0|1 PAIR_ROLE=phone|watch| PAIR_SOCKDIR=..` for the device with this UDID
-/// (a phone with several pairs: its active one, as Apple connects only the active pair's watch)
-pub fn boot_env(udid: &str) -> String {
-    let pairs = list();
-    let (peer, active, role) = match boot_pair(&pairs, udid) {
-        Some(p) => (p.peer_of(udid).unwrap_or(""), p.active as u8, if p.phone == udid { "phone" } else { "watch" }),
-        None => ("", 0, ""),
-    };
-    format!("PAIR_PEER={peer} PAIR_ACTIVE={active} PAIR_ROLE={role} PAIR_SOCKDIR={}", sock_dir().display())
 }
 
 /// The devices whose pairing changed while they run, of those with these UDIDs (all devices when empty)

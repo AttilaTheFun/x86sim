@@ -30,11 +30,6 @@ enum Cmd {
         #[arg(long, short)]
         json: bool,
     },
-    /// The shell assignments boot-a64.sh evaluates for the device with this UDID
-    #[command(name = "boot-env")]
-    BootEnv {
-        udid: String,
-    },
 }
 
 pub fn main(a: Vec<String>) -> Result<i32> {
@@ -56,7 +51,6 @@ fn run(c: Cmd) -> Result<()> {
                 println!("    Watch: {} ({})\n    Phone: {} ({})", i.watch.name, i.watch.udid, i.phone.name, i.phone.udid);
             }
         }
-        Cmd::BootEnv { udid } => println!("{}", pairs::boot_env(&udid)),
     }
     Ok(())
 }

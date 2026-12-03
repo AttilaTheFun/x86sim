@@ -566,7 +566,7 @@ impl Ctx<'_, '_> {
         self.own_phone("erase")?;
         anyhow::ensure!(!is_default(&self.dev) || force, "x86sim erase: this is the main device (var/device-a64); add --force to erase it anyway");
         let dev = self.dev.clone();
-        let _lock = crate::devlife::Lifecycle::take(&dev, &repo_root(), "erase")?;
+        let _lock = crate::devlife::Lifecycle::take(&dev, "erase")?;
         let data = dev.join("data");
         if data.is_dir() {
             std::fs::remove_dir_all(&data).with_context(|| format!("x86sim erase: {}", data.display()))?;
@@ -604,7 +604,7 @@ impl Ctx<'_, '_> {
         }
         let slug = crate::devlife::slug(name);
         anyhow::ensure!(!slug.is_empty(), fail(2, "x86sim clone: give the new device a name"));
-        let _lock = crate::devlife::Lifecycle::take(&dev, &repo_root(), "clone")?;
+        let _lock = crate::devlife::Lifecycle::take(&dev, "clone")?;
         let new = crate::devlife::realpath(&repo_root().join("var")).join(format!("device-a64-{slug}"));
         // made here (atomically: a second clone of the same name fails), then filled
         std::fs::create_dir(&new).map_err(|e| {
