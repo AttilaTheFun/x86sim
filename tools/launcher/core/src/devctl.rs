@@ -83,19 +83,7 @@ pub fn config_device() -> PathBuf {
 /// The device as boot-a64.sh boots it (realpath -m): the paths in its data must be that one (a checkout whose var/ is a
 /// symlink otherwise rewrote a clone's stores to the symlinked path)
 pub fn real(dev: &Path) -> PathBuf {
-    std::fs::canonicalize(dev).unwrap_or_else(|_| {
-        // realpath -m: the part that exists resolved, the rest as given
-        let mut p = dev.to_path_buf();
-        let mut tail = vec![];
-        while !p.exists() {
-            let Some(n) = p.file_name().map(|n| n.to_os_string()) else { break };
-            tail.push(n);
-            p.pop();
-        }
-        let mut r = std::fs::canonicalize(&p).unwrap_or(p);
-        r.extend(tail.iter().rev());
-        r
-    })
+    crate::devlife::realpath(dev)
 }
 
 struct Ctx<'a, 'b> {
@@ -160,100 +148,21 @@ pub fn run_captured(dev: &Path, cmd: &str, args: &[String], stop: &dyn Fn() -> b
     Ok(text)
 }
 
-// ---- device state ----
+// ---- device state (crate::devlife: the one implementation, shared with saved / simenv) ----
 
-fn read_proc(p: &str) -> Option<Vec<u8>> {
-    std::fs::read(p).ok()
-}
+pub use crate::devlife::running;
 
-/// The device's launchd_sim is alive (as the launcher's Monitor finds it)
-pub fn running(dev: &Path) -> bool {
-    let markers: Vec<String> = [real(dev), dev.to_path_buf()].iter().map(|d| format!("/Volumes/SystemRoot{}/data/var/run/launchd_bootstrap.plist", d.display())).collect();
-    for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
-        let p = e.file_name().to_string_lossy().into_owned();
-        if !p.bytes().all(|b| b.is_ascii_digit()) {
-            continue;
-        }
-        let Some(comm) = read_proc(&format!("/proc/{p}/comm")) else { continue };
-        if String::from_utf8_lossy(&comm).trim() != "launchd_sim" {
-            continue;
-        }
-        let Some(cl) = read_proc(&format!("/proc/{p}/cmdline")) else { continue };
-        let cl = String::from_utf8_lossy(&cl);
-        if markers.iter().any(|m| cl.contains(m.as_str())) {
-            return true;
-        }
-    }
-    false
-}
-
-/// Pids of anything booting, running or stopping the device: a process whose environment names it (A64_DEVICE: the
-/// launcher's boot-a64.sh, and everything boot-a64.sh starts after it exports it; a relative one resolved against the
-/// process's cwd), a boot-a64.sh started without A64_DEVICE (the default device), or its launchd_sim (-1). running()
-/// alone missed a device still starting (no launchd_sim yet).
+/// Pids of anything booting, running or stopping the device (crate::devlife::boot_processes, for this checkout)
 pub fn boot_processes(dev: &Path) -> Vec<i64> {
-    let realdev = real(dev);
-    let default = real(&repo_root().join("var/device-a64"));
-    // ourselves and our ancestors (a shell that exported A64_DEVICE runs this erase) are not the device
-    let mut mine = std::collections::HashSet::new();
-    let mut q = std::process::id() as i64;
-    while q > 1 && mine.insert(q) {
-        let Ok(st) = std::fs::read_to_string(format!("/proc/{q}/stat")) else { break };
-        match st.rsplit_once(')').and_then(|(_, r)| r.split_whitespace().nth(1)).and_then(|x| x.parse().ok()) {
-            Some(pp) => q = pp,
-            None => break,
-        }
-    }
-    let mut out = vec![];
-    for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
-        let Ok(p) = e.file_name().to_string_lossy().parse::<i64>() else { continue };
-        if mine.contains(&p) {
-            continue;
-        }
-        let (Some(env), Some(cmd)) = (read_proc(&format!("/proc/{p}/environ")), read_proc(&format!("/proc/{p}/cmdline"))) else { continue };
-        let val = env.split(|b| *b == 0).find_map(|e| e.strip_prefix(b"A64_DEVICE=")).map(|v| String::from_utf8_lossy(v).into_owned());
-        match val {
-            Some(v) => {
-                let mut path = PathBuf::from(&v);
-                if !path.is_absolute() {
-                    let Ok(cwd) = std::fs::read_link(format!("/proc/{p}/cwd")) else { continue };
-                    path = cwd.join(v);
-                }
-                if real(&path) == realdev {
-                    out.push(p);
-                }
-            }
-            None => {
-                if cmd.windows(11).any(|w| w == b"boot-a64.sh") && realdev == default {
-                    out.push(p);
-                }
-            }
-        }
-    }
-    if running(dev) {
-        out.push(-1);
-    }
-    out
+    crate::devlife::boot_processes(dev, &repo_root())
 }
 
-/// An exclusive flock on <device>/.lifecycle.lock while erase / clone work: boot-a64.sh refuses to start a device
-/// whose lock is held (it checks after its own process exists, and erase checks for boot processes after taking the
-/// lock: whichever comes second sees the other). Released when dropped.
-pub struct Lifecycle {
-    _lock: std::fs::File,
-}
+/// The lifecycle lock erase / clone hold (crate::devlife::Lifecycle), its refusal as a devctl failure (exit 1)
+struct Lifecycle;
 
 impl Lifecycle {
-    pub fn take(dev: &Path, what: &str) -> Result<Lifecycle, Fail> {
-        use std::os::fd::AsRawFd;
-        let f = std::fs::OpenOptions::new().create(true).append(true).open(dev.join(".lifecycle.lock")).map_err(|e| Fail { code: 1, msg: format!("x86sim {what}: {e}") })?;
-        if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-            return die(format!("x86sim {what}: the device is being erased or cloned already"), 1);
-        }
-        if !boot_processes(dev).is_empty() {
-            return die(format!("x86sim {what}: stop the device first: it is running, starting or stopping (as simctl: Unable to {what} in current state: Booted)"), 1);
-        }
-        Ok(Lifecycle { _lock: f })
+    fn take(dev: &Path, what: &str) -> Result<crate::devlife::Lifecycle, Fail> {
+        crate::devlife::Lifecycle::take(dev, &repo_root(), what).map_err(|msg| Fail { code: 1, msg })
     }
 }
 
@@ -269,7 +178,7 @@ pub fn platform(dev: &Path) -> &'static str {
 }
 
 fn runtime_dir(dev: &Path) -> String {
-    std::fs::read_to_string(dev.join("runtime")).map(|s| s.trim().to_string()).unwrap_or_else(|_| "ios-27.2-24B8117-arm64".into())
+    crate::devlife::runtime_dir(dev)
 }
 
 // ---- host/openurl ----
@@ -913,20 +822,9 @@ fn python() -> &'static str {
     "python3"
 }
 
-/// sim.env, capabilities, LaunchDaemons for the device (mksimdevice.py, as device-a64.py create runs it)
+/// sim.env, capabilities, LaunchDaemons for the device (crate::devlife::regenerate)
 fn regenerate(dev: &Path) -> R {
-    let root = repo_root();
-    let st = Command::new(python())
-        .arg(root.join("cli/libexec/mksimdevice.py"))
-        .arg(dev)
-        .env("X86SIM_ARCH", "arm64")
-        .env("X86SIM_DEVICE", dev)
-        .env("X86SIM_RUNTIME", root.join("runtimes").join(runtime_dir(dev)).join("RuntimeRoot"))
-        .env("X86SIM_JOBLOG", "1")
-        .env_remove("X86SIM_STATE")
-        .stdout(Stdio::null())
-        .status();
-    match st {
+    match crate::devlife::regenerate(dev, &repo_root()) {
         Ok(s) if s.success() => Ok(()),
         Ok(s) => die(format!("x86sim: mksimdevice.py {} failed ({s})", dev.display()), 1),
         Err(e) => die(format!("x86sim: mksimdevice.py: {e}"), 1),
@@ -972,18 +870,9 @@ fn erase(c: &mut Ctx, a: &[String]) -> R {
     Ok(())
 }
 
-/// The folder name a clone named `name` gets (device-a64-<slug>): lowercase letters and digits, '-' between, at most 24
+/// The folder name a clone named `name` gets (device-a64-<slug>): crate::devlife::slug
 pub fn clone_slug(name: &str) -> String {
-    let mut s = String::new();
-    for ch in name.to_lowercase().chars() {
-        if ch.is_ascii_lowercase() || ch.is_ascii_digit() {
-            s.push(ch);
-        } else if !s.ends_with('-') {
-            s.push('-');
-        }
-    }
-    let s: String = s.trim_matches('-').chars().take(24).collect();
-    s.trim_matches('-').to_string()
+    crate::devlife::slug(name)
 }
 
 /// Runs a helper script, its output passed on to ours
@@ -1029,17 +918,10 @@ fn clone(c: &mut Ctx, a: &[String]) -> R {
         let _ = std::fs::remove_dir_all(&new);
         return die("x86sim clone: copying failed", 1);
     }
-    for x in ["var/log", "var/run", "tmp"] {
-        let d = new.join("data").join(x);
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).map_err(|e| Fail { code: 1, msg: format!("x86sim clone: {}: {e}", d.display()) })?;
-    }
-    for x in ["data/simhid.sock", "data/framebuffer.bgra", "launcher.json.lock", ".lifecycle.lock"] {
-        let _ = std::fs::remove_file(new.join(x));
-    }
+    crate::devlife::clean_copy(&new).map_err(|(d, e)| Fail { code: 1, msg: format!("x86sim clone: {}: {e}", d.display()) })?;
     std::fs::write(new.join("name"), format!("{name}\n")).map_err(|e| Fail { code: 1, msg: format!("x86sim clone: {e}") })?;
     // its stores keep the source's absolute paths (lsd's csstore, FrontBoard's db): rewritten to the clone's own
-    let _ = run_forward(c, Command::new(python()).arg(repo_root().join("cli/libexec/arm64/device-repath.py")).arg(&new).arg(&dev), false);
+    let _ = run_forward(c, &mut crate::devlife::repath_command(&new, &dev, &repo_root()), false);
     regenerate(&new)?; // sim.env with its own paths and UDID (from its path)
     c.out(&new.display().to_string());
     Ok(())

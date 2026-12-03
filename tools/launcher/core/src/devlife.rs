@@ -1,6 +1,8 @@
-//! A device's life as cli/libexec/devctl.py sees it, for the ported tools that act on a whole device folder (saved,
-//! simenv): is it running, is anything booting or stopping it, and the lifecycle lock erase / clone / save hold.
-//! The same rules as devctl.py's running(), boot_processes() and Lifecycle, and boot-a64.sh's check of the lock.
+//! A device's life, for every tool that acts on a whole device folder (devctl's erase / clone, saved, simenv, simctl):
+//! is it running, is anything booting or stopping it, the lifecycle lock erase / clone / save hold, and what a copy
+//! of a device needs (its folder name, the run state it must not take along, its sim.env made anew). The one
+//! implementation of the former devctl.py's running(), boot_processes() and Lifecycle, and of boot-a64.sh's check of
+//! the lock.
 use std::os::unix::io::AsRawFd;
 use std::path::{Component, Path, PathBuf};
 
@@ -141,6 +143,65 @@ impl Lifecycle {
     }
 }
 
+/// A copied device's folder name from its name (device-a64-<slug>; clone, saved): lower case letters and digits, "-"
+/// between, 24 at most. Empty when the name has no letter or digit.
+pub fn slug(name: &str) -> String {
+    let mut s = String::new();
+    for c in name.to_lowercase().chars() {
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            s.push(c);
+        } else if !s.ends_with('-') {
+            s.push('-');
+        }
+    }
+    let s: String = s.trim_matches('-').chars().take(24).collect();
+    s.trim_matches('-').to_string()
+}
+
+/// What must not travel with a copy of a device (clone, saved): logs, run state and tmp emptied; sockets, the frame
+/// buffer and locks removed. Err: the folder that could not be made again.
+pub fn clean_copy(d: &Path) -> Result<(), (PathBuf, std::io::Error)> {
+    for x in ["data/var/log", "data/var/run", "data/tmp"] {
+        let p = d.join(x);
+        let _ = std::fs::remove_dir_all(&p);
+        std::fs::create_dir_all(&p).map_err(|e| (p, e))?;
+    }
+    for x in ["data/simhid.sock", "data/framebuffer.bgra", "launcher.json.lock", ".lifecycle.lock"] {
+        let _ = std::fs::remove_file(d.join(x));
+    }
+    Ok(())
+}
+
+/// The device's runtimes/ folder name (its `runtime` file)
+pub fn runtime_dir(dev: &Path) -> String {
+    std::fs::read_to_string(dev.join("runtime")).map(|s| s.trim().to_string()).unwrap_or_else(|_| "ios-27.2-24B8117-arm64".into())
+}
+
+/// sim.env, capabilities and LaunchDaemons made anew for a device (mksimdevice.py, as device-a64.py create runs it;
+/// erase, clone, saved restore): its exit status. Its stdout is dropped, its stderr passed on.
+pub fn regenerate(dev: &Path, root: &Path) -> std::io::Result<std::process::ExitStatus> {
+    use std::process::Stdio;
+    std::process::Command::new("python3")
+        .arg(root.join("cli/libexec/mksimdevice.py"))
+        .arg(dev)
+        .env("X86SIM_ARCH", "arm64")
+        .env("X86SIM_DEVICE", dev)
+        .env("X86SIM_RUNTIME", root.join("runtimes").join(runtime_dir(dev)).join("RuntimeRoot"))
+        .env("X86SIM_JOBLOG", "1")
+        .env_remove("X86SIM_STATE")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .status()
+}
+
+/// device-repath.py: a copied device's stores (lsd's csstore, FrontBoard's db) rewritten from `from`'s absolute
+/// paths to `dev`'s own (clone, saved restore)
+pub fn repath_command(dev: &Path, from: &Path, root: &Path) -> std::process::Command {
+    let mut c = std::process::Command::new("python3");
+    c.arg(root.join("cli/libexec/arm64/device-repath.py")).arg(dev).arg(from);
+    c
+}
+
 /// Runs `cmd` with stdin closed and its output captured, for up to `limit` (Python's subprocess.run(...,
 /// capture_output=True, timeout=...)). Err: it did not start; Ok(None): still running at the limit, killed (by its pid).
 pub fn run_within(cmd: &mut std::process::Command, limit: std::time::Duration) -> std::io::Result<Option<std::process::Output>> {
@@ -184,5 +245,30 @@ mod tests {
     fn realpath_of_missing_paths() {
         assert_eq!(realpath(Path::new("/v/device-a64-phone")), PathBuf::from("/v/device-a64-phone"));
         assert_eq!(realpath(Path::new("/tmp/../tmp/./nope/x")), std::fs::canonicalize("/tmp").unwrap().join("nope/x"));
+        // ".." after a folder that does not exist: dropped with it, as os.path.realpath (devctl's own real() kept it)
+        assert_eq!(realpath(Path::new("/no-such-dir-x86sim/../tmp/x")), std::fs::canonicalize("/tmp").unwrap().join("x"));
+    }
+
+    #[test]
+    fn slugs() {
+        assert_eq!(slug("My Phone 2"), "my-phone-2");
+        assert_eq!(slug("  --\u{dc}n\u{ef}code!! "), "n-code");
+        assert_eq!(slug("!!!"), "");
+        assert_eq!(slug("a very long device name that goes on"), "a-very-long-device-name");
+    }
+
+    #[test]
+    fn clean_copy_empties_run_state() {
+        let d = std::env::temp_dir().join(format!("x86sim-devlife-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("data/var/log")).unwrap();
+        std::fs::write(d.join("data/var/log/a.log"), "x").unwrap();
+        std::fs::write(d.join(".lifecycle.lock"), "").unwrap();
+        std::fs::write(d.join("name"), "keep\n").unwrap();
+        clean_copy(&d).unwrap();
+        assert!(d.join("data/var/log").is_dir() && !d.join("data/var/log/a.log").exists());
+        assert!(d.join("data/var/run").is_dir() && d.join("data/tmp").is_dir());
+        assert!(!d.join(".lifecycle.lock").exists() && d.join("name").exists());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

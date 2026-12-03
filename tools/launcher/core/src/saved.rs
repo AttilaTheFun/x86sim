@@ -53,18 +53,9 @@ pub fn saved_dir() -> PathBuf {
     var().join("saved")
 }
 
-/// A saved state's (or device's) folder name from its name: lower case letters and digits, "-" between, 24 at most
+/// A saved state's (or device's) folder name from its name (crate::devlife::slug): Err when it has no letter or digit
 pub fn slug(name: &str) -> R<String> {
-    let mut s = String::new();
-    for c in name.to_lowercase().chars() {
-        if c.is_ascii_lowercase() || c.is_ascii_digit() {
-            s.push(c);
-        } else if !s.ends_with('-') {
-            s.push('-');
-        }
-    }
-    let s: String = s.trim_matches('-').chars().take(24).collect();
-    let s = s.trim_matches('-').to_string();
+    let s = devlife::slug(name);
     if s.is_empty() {
         return die("give it a name (letters or digits)", 2);
     }
@@ -103,17 +94,6 @@ pub fn size_mb(path: &Path) -> Option<i64> {
     String::from_utf8_lossy(&o.stdout).split_whitespace().next()?.parse().ok()
 }
 
-/// What must not travel with a copy: logs, run state, sockets, locks (as clone)
-fn clean_copy(d: &Path) {
-    for x in ["data/var/log", "data/var/run", "data/tmp"] {
-        let _ = std::fs::remove_dir_all(d.join(x));
-        let _ = std::fs::create_dir_all(d.join(x));
-    }
-    for x in ["data/simhid.sock", "data/framebuffer.bgra", "launcher.json.lock", ".lifecycle.lock"] {
-        let _ = std::fs::remove_file(d.join(x));
-    }
-}
-
 /// src's contents into a new folder dst (reflinks where the file system has them)
 fn copy(src: &Path, dst: &Path) -> R<()> {
     if let Some(p) = dst.parent() {
@@ -131,7 +111,8 @@ fn copy(src: &Path, dst: &Path) -> R<()> {
         let _ = std::fs::remove_dir_all(dst);
         return die(format!("copying {} failed", src.display()), 1);
     }
-    clean_copy(dst);
+    // (best effort, as saved.py: a folder it cannot make again is left out)
+    let _ = devlife::clean_copy(dst);
     Ok(())
 }
 
@@ -256,22 +237,9 @@ pub fn delete(name: &str) -> R<String> {
     Ok(format!("deleted {}", m.get("name").map(Py::py_str).unwrap_or_default()))
 }
 
-/// sim.env, capabilities and LaunchDaemons made anew for a device (devctl.py regenerate: mksimdevice.py, as
-/// device-a64.py create runs it)
+/// sim.env, capabilities and LaunchDaemons made anew for a device (crate::devlife::regenerate)
 fn regenerate(dev: &Path) -> R<()> {
-    let rt = std::fs::read_to_string(dev.join("runtime")).map(|s| s.trim().to_string()).unwrap_or_else(|_| "ios-27.2-24B8117-arm64".into());
-    let ok = Command::new("python3")
-        .arg(root().join("cli/libexec/mksimdevice.py"))
-        .arg(dev)
-        .env("X86SIM_ARCH", "arm64")
-        .env("X86SIM_DEVICE", dev)
-        .env("X86SIM_RUNTIME", root().join("runtimes").join(&rt).join("RuntimeRoot"))
-        .env("X86SIM_JOBLOG", "1")
-        .env_remove("X86SIM_STATE")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success());
+    let ok = devlife::regenerate(dev, &root()).is_ok_and(|s| s.success());
     if ok { Ok(()) } else { die(format!("mksimdevice.py {} failed", dev.display()), 1) }
 }
 
@@ -307,7 +275,7 @@ pub fn restore(name: &str, new: &str, replace: bool) -> R<(PathBuf, String)> {
     std::fs::write(dst.join("name"), format!("{new}\n")).or_else(|e| die(format!("{}: {e}", dst.display()), 1))?;
     // the copy's stores hold the saved device's absolute paths: rewritten to its own (as clone)
     let from = m.get("from_path").map(Py::py_str).unwrap_or_default();
-    let _ = Command::new("python3").arg(root().join("cli/libexec/arm64/device-repath.py")).arg(&dst).arg(&from).stdin(Stdio::null()).stdout(Stdio::null()).status();
+    let _ = devlife::repath_command(&dst, Path::new(&from), &root()).stdin(Stdio::null()).stdout(Stdio::null()).status();
     // sim.env with its own paths and UDID
     regenerate(&dst)?;
     let log = format!("made {new} from {} in {:.1} s", m.get("name").map(Py::py_str).unwrap_or_default(), t0.elapsed().as_secs_f64());

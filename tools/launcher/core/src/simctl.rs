@@ -110,17 +110,9 @@ impl Dev {
         t.lines().filter_map(|l| l.strip_prefix(&pre)).next().map(String::from)
     }
 
-    /// Its launchd_sim is alive (devctl.py running(), as the launcher's Monitor finds it)
+    /// Its launchd_sim is alive (crate::devlife::running)
     pub fn running(&self) -> bool {
-        let real = std::fs::canonicalize(&self.dir).unwrap_or_else(|_| self.dir.clone());
-        let m1 = format!("{DVIEW}{}/data/var/run/launchd_bootstrap.plist", real.display());
-        let m2 = format!("{DVIEW}{}/data/var/run/launchd_bootstrap.plist", self.dir.display());
-        proc_pids().into_iter().any(|p| {
-            read_lossy(&format!("/proc/{p}/comm")).trim() == "launchd_sim" && {
-                let cl = read_lossy(&format!("/proc/{p}/cmdline"));
-                cl.contains(&m1) || cl.contains(&m2)
-            }
-        })
+        crate::devlife::running(&self.dir)
     }
 }
 
