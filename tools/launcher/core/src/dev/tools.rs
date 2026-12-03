@@ -35,7 +35,12 @@ pub struct Tool {
 }
 
 /// Every tool. Add one line per tool; its module owns the rest.
-pub const TOOLS: &[Tool] = &[Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run }];
+pub const TOOLS: &[Tool] = &[
+    Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run },
+    Tool { name: "ibtool", places: &[Place::SdkPlatforms], run: super::ib::run },
+    Tool { name: "momc", places: &[Place::SdkPlatforms], run: super::momc::run },
+    Tool { name: "xcstringstool", places: &[Place::SdkPlatforms], run: super::xcstrings::run },
+];
 
 pub fn find(name: &str) -> Option<&'static Tool> {
     TOOLS.iter().find(|t| t.name == name)

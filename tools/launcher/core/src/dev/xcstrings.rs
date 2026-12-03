@@ -806,7 +806,12 @@ fn generate_symbols(input: &str, outdir: &str, language: &[String]) -> R<i32> {
     Ok(0)
 }
 
-/// `x86sim tool xcstringstool ARGS`: the exit status
+/// `x86sim tool xcstringstool ARGS`
+pub fn run(args: Vec<std::ffi::OsString>) -> anyhow::Result<i32> {
+    Ok(main(&args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()))
+}
+
+/// xcstringstool's exit status
 pub fn main(argv: &[String]) -> i32 {
     let cli = match crate::exit::parse::<Cli>("xcstringstool", argv) {
         Ok(c) => c,

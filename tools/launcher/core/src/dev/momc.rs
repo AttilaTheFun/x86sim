@@ -1196,7 +1196,12 @@ fn codegen(o: &Opts) -> R<()> {
     Ok(())
 }
 
-/// `x86sim tool momc ARGS`: the exit status
+/// `x86sim tool momc ARGS`
+pub fn run(args: Vec<std::ffi::OsString>) -> anyhow::Result<i32> {
+    Ok(main(&args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()))
+}
+
+/// momc's exit status
 pub fn main(argv: &[String]) -> i32 {
     let o = match parse_args(argv) {
         Ok(o) => o,

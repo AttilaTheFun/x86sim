@@ -451,11 +451,12 @@ fn fallback(argv: &[String], err: &str) -> Option<i32> {
     if std::env::var("OAD_IBTOOL_STRICT").as_deref() == Ok("1") {
         return None;
     }
-    let sp = crate::devxcode::swiftbuild_dir().join("current/sweetpad");
-    let ok = std::fs::metadata(&sp).is_ok_and(|m| std::os::unix::fs::PermissionsExt::mode(&m.permissions()) & 0o111 != 0);
-    if !ok {
-        return None;
-    }
+    // Swift Build runs build tasks with its own environment (no OAD_SWIFTBUILD_DIR): setup leaves a `sweetpad` link
+    // next to the SDK's ibtool wrappers
+    let mut cands: Vec<PathBuf> = super::tools::dirs(super::tools::Place::SdkPlatforms).into_iter().map(|d| d.join("sweetpad")).collect();
+    cands.push(super::setup::swiftbuild::swiftbuild_dir().join("current/sweetpad"));
+    let exec = |p: &PathBuf| std::fs::metadata(p).is_ok_and(|m| std::os::unix::fs::PermissionsExt::mode(&m.permissions()) & 0o111 != 0);
+    let sp = cands.into_iter().find(exec)?;
     eprintln!("warning: ibtool: {err}; compiled with sweetpad's ibtool instead (loads in UIKit, not byte-identical to Apple's ibtool)");
     // sweetpad is one binary for its tools: it acts as the one argv[0] names
     let real = std::fs::canonicalize(&sp).unwrap_or(sp);
@@ -492,7 +493,12 @@ fn partial_plists(argv: &[String]) -> R<()> {
     Ok(())
 }
 
-/// `x86sim tool ibtool ARGS`: the exit status
+/// `x86sim tool ibtool ARGS`
+pub fn run(args: Vec<std::ffi::OsString>) -> anyhow::Result<i32> {
+    Ok(main(&args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()))
+}
+
+/// ibtool's exit status
 pub fn main(argv: &[String]) -> i32 {
     if argv.iter().any(|a| a == "--version") {
         print!("{VERSION_XML}");
