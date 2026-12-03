@@ -25,9 +25,9 @@ struct Args {
 pub fn main(a: Vec<String>) -> Result<i32> {
     let a: Args = super::parse("x86sim-ctl jetsam", a);
     match (a.simulate, a.front) {
-        (Some(f), _) => jetsam::simulate(&f).map_err(anyhow::Error::msg)?,
-        (None, true) => println!("{}", jetsam::front_json().map_err(anyhow::Error::msg)?),
-        _ => jetsam::run(a.once, a.v, a.status).map_err(anyhow::Error::msg)?,
+        (Some(f), _) => jetsam::simulate(&f)?,
+        (None, true) => println!("{}", jetsam::front_json()?),
+        _ => jetsam::run(a.once, a.v, a.status)?,
     }
     Ok(0)
 }
