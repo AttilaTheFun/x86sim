@@ -409,8 +409,33 @@ static std::string g_main_path;  // the main executable's Darwin path
 // the host dyld owns the struct: its infoArray starts with the main executable, and notification, dyldImageLoadAddress
 // and dyldAllImageInfosAddress (the struct's own address) are set. dyld_sim's has none of them (libarm64jit maps the
 // main executable). Rebuilt on every request (lldb asks again at every image list change).
+// The same copy is a guest's task_info(TASK_DYLD_INFO) of itself (handlers.cpp), which code inspecting "its" dyld reads
+// (#166). dyldImageLoadAddress is dyld_sim, which names itself /usr/lib/dyld (LC_ID_DYLINKER). dyldPath and dyldVersion
+// were NULL; on Apple's simulator they are the host dyld's "/usr/lib/dyld" and its project number ("27062"). Here: the
+// same path, and dyld_sim's number (the digits after "PROJECT:dyld-" in its version string, "27104" in iOS 27.2).
 static u64 g_dbg_infos[512];
 static u64 g_dbg_array[3 * 8192];
+static const char *dyld_version() {  // first called from guest code: g_dyld_mh is set before dyld_sim runs
+    static const std::string v = [] {
+        const uint32_t *h = (const uint32_t *)g_dyld_mh;
+        if (!h) return std::string();
+        const char *lc = (const char *)(h + 8), *end = lc + h[5];
+        u64 text = 0;
+        for (uint32_t i = 0; i < h[4] && lc + 8 <= end && ((const uint32_t *)lc)[1]; i++, lc += ((const uint32_t *)lc)[1])
+            if (((const uint32_t *)lc)[0] == 0x19 /* LC_SEGMENT_64 */ && !strncmp(lc + 8, "__TEXT", 16)) {
+                text = *(const u64 *)(lc + 32);  // vmsize
+                break;
+            }
+        static const char kTag[] = "PROJECT:dyld-";
+        const char *s = text ? (const char *)memmem(h, text, kTag, sizeof kTag - 1) : nullptr;
+        if (!s) return std::string();
+        s += sizeof kTag - 1;
+        const char *e = s;
+        while (e < (const char *)h + text && ((*e >= '0' && *e <= '9') || *e == '.')) e++;
+        return std::string(s, e);
+    }();
+    return v.empty() ? nullptr : v.c_str();
+}
 u64 a64_all_image_infos() {
     u64 *src = g_all_image_infos;
     memcpy(g_dbg_infos, src, sizeof g_dbg_infos);
@@ -430,6 +455,8 @@ u64 a64_all_image_infos() {
     p[1] = (u64)g_dbg_array;
     p[2] = g_dbg_notifier;
     if (!p[4]) p[4] = g_dyld_mh;
+    if (!p[6]) p[6] = (u64)dyld_version();  // dyldVersion
+    if (!p[24]) p[24] = (u64)"/usr/lib/dyld";  // dyldPath
     p[13] = (u64)p;  // dyldAllImageInfosAddress: else lldb "relocates" dyld by the difference
     return (u64)p;
 }
