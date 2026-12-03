@@ -571,11 +571,8 @@ impl Session {
                     },
                 );
                 if ipc_flags & IPC_FLAGS_NOREPLY == 0 {
-                    // as mDNSResponder, which answers a registration only once its name is probed (3 probes, 250 ms
-                    // apart): an immediate reply raced a client that registers and cancels at once (MCNearbyService-
-                    // Advertiser start + stop): it arrived for a registration already torn down and libsystem_dnssd
-                    // called its NULL callback (SIGSEGV at pc 0 in DNSServiceProcessResult). reply() drops it once
-                    // the client cancelled or closed.
+                    // after probing, as mDNSResponder: an immediate reply to a register + cancel crashed libsystem_dnssd
+                    // (NULL callback); reply() drops it once the client cancelled or closed
                     let body = [s(&name), s(&dotted(&regtype)), s(if domain.is_empty() { "local." } else { &domain })].concat();
                     std::thread::spawn(move || {
                         std::thread::sleep(REG_PROBE);

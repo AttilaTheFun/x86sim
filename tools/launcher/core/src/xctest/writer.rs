@@ -38,6 +38,21 @@ impl Default for Val {
     }
 }
 
+/// `[]`: an empty array field
+impl super::bundle::Field for [Val; 0] {
+    fn field(self) -> Option<Val> {
+        Some(Val::Arr(vec![]))
+    }
+}
+
+fn no_coverage() -> Val {
+    o! { "CodeCoverageInfo", hasCoverageData = vb(false) }
+}
+
+fn action_result(name: &str, status: &str, metrics: Val, issues: Val) -> Val {
+    o! { "ActionResult", resultName = vs(name), status = vs(status), metrics = metrics, issues = issues, coverage = no_coverage() }
+}
+
 /// The objects -resultStreamPath's events are made of
 #[derive(Default)]
 pub struct StreamParts {
@@ -360,7 +375,7 @@ pub fn text_location(path: &str, line: Option<i64>, column: Option<i64>, when: O
     format!("file://{}{}", super::quote(path, "/"), if frag.is_empty() { String::new() } else { format!("#{}", frag.join("&")) })
 }
 
-fn text_doc(url: String) -> Val {
+pub fn text_doc(url: String) -> Val {
     o! { "DocumentLocation", concreteTypeName = vs("DVTTextDocumentLocation"), url = vs(url) }
 }
 
@@ -401,7 +416,7 @@ fn expression(x: &Expression) -> Val {
 fn test_tags(tags: &[String]) -> Vec<Val> {
     let mut v = tags.to_vec();
     v.sort();
-    v.into_iter().map(|x| o! { "TestTag", identifier = vs(""), name = vs(x), anchors = Vec::<Val>::new() }).collect()
+    v.into_iter().map(|x| o! { "TestTag", identifier = vs(""), name = vs(x), anchors = [] }).collect()
 }
 
 fn performance_metric(m: &Metric) -> Val {
@@ -607,7 +622,7 @@ impl<'a> Writer<'a> {
         k.extend_from_slice(key);
         o! {
             "ActionTestActivitySummary", title = vs(title), activityType = vs(format!("com.apple.dt.xctest.activity-type.{kind}")), uuid = vs(uid(&k)), start = vt(when), finish = vt(when),
-            attachments = vec![att.clone()], subactivities = Vec::<Val>::new(), failureSummaryIDs = Vec::<Val>::new(), expectedFailureIDs = Vec::<Val>::new(), warningSummaryIDs = Vec::<Val>::new()
+            attachments = vec![att.clone()], subactivities = [], failureSummaryIDs = [], expectedFailureIDs = [], warningSummaryIDs = []
         }
     }
 
@@ -625,7 +640,7 @@ impl<'a> Writer<'a> {
             out.push(o! {
                 "ActionTestActivitySummary", title = vs(&n.title), activityType = vs(n.kind.clone().unwrap_or_else(|| "com.apple.dt.xctest.activity-type.internal".into())), uuid = vs(&n.uuid),
                 start = vto(n.start), finish = vto(n.finish), attachments = mine, subactivities = subs, failureSummaryIDs = fails.get(&n.uuid).into_iter().flatten().map(vs).collect::<Vec<_>>(),
-                expectedFailureIDs = Vec::<Val>::new(), warningSummaryIDs = Vec::<Val>::new()
+                expectedFailureIDs = [], warningSummaryIDs = []
             });
         }
         Ok(out)
@@ -794,41 +809,14 @@ impl<'a> Writer<'a> {
         let reps = run.map(|r| o! { "ActionTestRepetitionPolicySummary", iteration = vi(r.iteration), totalIterations = rep.total.map(vi), repetitionMode = vso(rep.mode.clone()) });
         let perf: Vec<Val> = if swift || run.is_some() { vec![] } else { t.metrics.iter().map(performance_metric).collect() };
         let (nperf, nfails, nacts) = (perf.len() as i64, fails.len() as i64, acts.len() as i64);
-        let summ = o!(
-            "ActionTestSummary",
-            name = vs(&name),
-            identifier = vs(&ident),
-            identifierURL = vs(&url),
-            testStatus = vs(status),
-            duration = vd(dur),
-            performanceMetrics = perf,
-            failureSummaries = fails,
-            expectedFailures = expected,
-            skipNoticeSummary = skip,
-            activitySummaries = acts,
-            arguments = args,
-            warningSummaries = Vec::<Val>::new(),
+        let tracked = t.bugs.iter().map(|x| o! { "IssueTrackingMetadata", identifier = vso(x.id.clone()), url = x.url.clone().filter(|u| !u.is_empty()).map(|u| Val::Leaf("URL", u)), comment = vso(x.title.clone()), summary = vs("") });
+        let summ = o! {
+            "ActionTestSummary", name = vs(&name), identifier = vs(&ident), identifierURL = vs(&url), testStatus = vs(status), duration = vd(dur), performanceMetrics = perf,
+            failureSummaries = fails, expectedFailures = expected, skipNoticeSummary = skip, activitySummaries = acts, arguments = args, warningSummaries = [],
             summary = if swift { vso(t.display_name.clone().filter(|x| !x.is_empty())) } else { None },
-            documentation = if swift { t.comments.iter().map(|c| o!("TestDocumentation", content = vs(c), format = vs("plain"))).collect() } else { vec![] },
-            trackedIssues = if swift {
-                t.bugs
-                    .iter()
-                    .map(|x| {
-                        o!(
-                            "IssueTrackingMetadata",
-                            identifier = vso(x.id.clone()),
-                            url = x.url.clone().filter(|u| !u.is_empty()).map(|u| Val::Leaf("URL", u)),
-                            comment = vso(x.title.clone()),
-                            summary = vs("")
-                        )
-                    })
-                    .collect()
-            } else {
-                vec![]
-            },
-            tags = if swift { test_tags(&t.tags) } else { vec![] },
-            repetitionPolicySummary = reps
-        );
+            documentation = if swift { t.comments.iter().map(|c| o! { "TestDocumentation", content = vs(c), format = vs("plain") }).collect() } else { vec![] },
+            trackedIssues = if swift { tracked.collect() } else { vec![] }, tags = if swift { test_tags(&t.tags) } else { vec![] }, repetitionPolicySummary = reps
+        };
         let r = self.st.obj(&summ)?;
         let meta = o! {
             "ActionTestMetadata", name = vs(&name), identifier = vs(&ident), identifierURL = vs(url), testStatus = vs(status), duration = vd(dur), summaryRef = Val::Ref(r, Some("ActionTestSummary")),
@@ -842,9 +830,8 @@ impl<'a> Writer<'a> {
         let mut p = vec![target];
         p.extend(ident.split('/'));
         let g = o! {
-            "ActionTestSummaryGroup", name = vs(name), identifier = vs(ident), identifierURL = vs(self.url(&p)), duration = vd(dur), subtests = subtests, failureSummaries = Vec::<Val>::new(),
-            warningSummaries = Vec::<Val>::new(), expectedFailures = Vec::<Val>::new(), activitySummaries = Vec::<Val>::new(),
-            summary = vso(traits.and_then(|t| t.display()).filter(|x| !x.is_empty())), documentation = Vec::<Val>::new(), trackedIssues = Vec::<Val>::new(),
+            "ActionTestSummaryGroup", name = vs(name), identifier = vs(ident), identifierURL = vs(self.url(&p)), duration = vd(dur), subtests = subtests, failureSummaries = [], warningSummaries = [],
+            expectedFailures = [], activitySummaries = [], summary = vso(traits.and_then(|t| t.display()).filter(|x| !x.is_empty())), documentation = [], trackedIssues = [],
             tags = test_tags(traits.map(|t| t.tags()).unwrap_or(&[]))
         };
         self.stream.groups.entry(name.into()).or_insert_with(|| g.clone());
@@ -937,14 +924,12 @@ impl<'a> Writer<'a> {
                 associatedError = err.map(associated_error)
             };
             let test = o! {
-                "ActionTestSummary", name = vs(&sf.name), identifier = vs(&sf.name), testStatus = vs("Failure"), duration = vd(0.0), failureSummaries = vec![fail.clone()],
-                activitySummaries = Vec::<Val>::new(), arguments = Vec::<Val>::new(), documentation = Vec::<Val>::new(), expectedFailures = Vec::<Val>::new(), performanceMetrics = Vec::<Val>::new(),
-                tags = Vec::<Val>::new(), trackedIssues = Vec::<Val>::new(), warningSummaries = Vec::<Val>::new()
+                "ActionTestSummary", name = vs(&sf.name), identifier = vs(&sf.name), testStatus = vs("Failure"), duration = vd(0.0), failureSummaries = vec![fail.clone()], activitySummaries = [],
+                arguments = [], documentation = [], expectedFailures = [], performanceMetrics = [], tags = [], trackedIssues = [], warningSummaries = []
             };
             let group = o! {
-                "ActionTestSummaryGroup", name = vs("System Failures"), identifier = vs("System Failures"), duration = vd(0.0), subtests = vec![test], failureSummaries = Vec::<Val>::new(),
-                warningSummaries = Vec::<Val>::new(), expectedFailures = Vec::<Val>::new(), activitySummaries = Vec::<Val>::new(), documentation = Vec::<Val>::new(), trackedIssues = Vec::<Val>::new(),
-                tags = Vec::<Val>::new()
+                "ActionTestSummaryGroup", name = vs("System Failures"), identifier = vs("System Failures"), duration = vd(0.0), subtests = vec![test], failureSummaries = [], warningSummaries = [],
+                expectedFailures = [], activitySummaries = [], documentation = [], trackedIssues = [], tags = []
             };
             return Ok(testable(vec![group], vec![fail], "", ""));
         }
@@ -1118,8 +1103,7 @@ impl<'a> Writer<'a> {
 
     fn issues_of(fails: Vec<Val>, errors: Vec<Val>, warnings: Vec<Val>) -> Val {
         o! {
-            "ResultIssueSummaries", analyzerWarningSummaries = Vec::<Val>::new(), errorSummaries = errors, testFailureSummaries = fails, warningSummaries = warnings,
-            testWarningSummaries = Vec::<Val>::new()
+            "ResultIssueSummaries", analyzerWarningSummaries = [], errorSummaries = errors, testFailureSummaries = fails, warningSummaries = warnings, testWarningSummaries = []
         }
     }
 
@@ -1151,14 +1135,12 @@ impl<'a> Writer<'a> {
             .unwrap_or_else(|| self.scheme.clone());
         let issue = o! { "IssueSummary", issueType = vs("Uncategorized"), message = vs(&err) };
         let log = o! {
-            "ActivityLogSection", domainType = vs("com.apple.dt.unit.cocoaUnitTest"), title = vs(&title), startTime = vt(self.t0), duration = vd(0.0), result = vs("failed"),
-            subsections = Vec::<Val>::new(), attachments = Vec::<Val>::new(),
-            messages = vec![o! { "ActivityLogMessage", r#type = vs("error"), title = vs(&err), shortTitle = vs(&err), annotations = Vec::<Val>::new() }]
+            "ActivityLogSection", domainType = vs("com.apple.dt.unit.cocoaUnitTest"), title = vs(&title), startTime = vt(self.t0), duration = vd(0.0), result = vs("failed"), subsections = [],
+            attachments = [], messages = vec![o! { "ActivityLogMessage", r#type = vs("error"), title = vs(&err), shortTitle = vs(&err), annotations = [] }]
         };
         let log_ref = self.st.obj(&log)?;
         let metrics =
             |errors: i64| o! { "ResultMetrics", analyzerWarningCount = vi(0), errorCount = vi(errors), warningCount = vi(0), testsCount = vi(0), testsFailedCount = vi(0), testsSkippedCount = vi(0) };
-        let nocov = || o! { "CodeCoverageInfo", hasCoverageData = vb(false) };
         let nodev = || {
             o! {
                 "ActionDeviceRecord", name = vs(""), isConcreteDevice = vb(false), operatingSystemVersion = vs(""), operatingSystemVersionWithBuildNumber = vs(""), nativeArchitecture = vs(""),
@@ -1170,11 +1152,9 @@ impl<'a> Writer<'a> {
             "ActionRunDestinationRecord", displayName = vs(""), targetArchitecture = vs(""), targetDeviceRecord = nodev(), localComputerRecord = nodev(),
             targetSDKRecord = o! { "ActionSDKRecord", name = vs(""), identifier = vs(""), operatingSystemVersion = vs(""), isInternal = vb(false) }
         };
-        let action = o! {
-            "ActionResult", resultName = vs("All Tests"), status = vs("failedToStart"), metrics = metrics(1), issues = Self::issues_of(vec![], vec![issue.clone()], vec![]), coverage = nocov(),
-            logRef = Val::Ref(log_ref, Some("ActivityLogSection"))
-        };
-        let build = o! { "ActionResult", resultName = vs("Build Succeeded"), status = vs("succeeded"), metrics = metrics(0), issues = Self::issues_of(vec![], vec![], vec![]), coverage = nocov() };
+        let mut action = action_result("All Tests", "failedToStart", metrics(1), Self::issues_of(vec![], vec![issue.clone()], vec![]));
+        action.obj_mut().set("logRef", Val::Ref(log_ref, Some("ActivityLogSection")));
+        let build = action_result("Build Succeeded", "succeeded", metrics(0), Self::issues_of(vec![], vec![], vec![]));
         let rec = o! {
             "ActionRecord", schemeCommandName = vs("Test"), schemeTaskName = vs("BuildAndAction"), title = vs(&title), startedTime = vt(self.t0), endedTime = vt(self.t0), runDestination = dest,
             buildResult = build, actionResult = action, testPlanName = if self.plan_used { Some(vs(&self.plan)) } else { None }
@@ -1227,8 +1207,7 @@ impl<'a> Writer<'a> {
                     let (a, e, l) = groups.remove(&n).unwrap_or_default();
                     o! {
                         "ActivityLogMajorSection", domainType = vs("Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"), title = vs(format!("Testing {n}")),
-                        subtitle = vs(format!("Test plan {}", self.plan)), startTime = vt(a), duration = vd(e - a), result = vs("succeeded"), subsections = l, messages = Vec::<Val>::new(),
-                        attachments = Vec::<Val>::new()
+                        subtitle = vs(format!("Test plan {}", self.plan)), startTime = vt(a), duration = vd(e - a), result = vs("succeeded"), subsections = l, messages = [], attachments = []
                     }
                 }
             })
@@ -1245,7 +1224,7 @@ impl<'a> Writer<'a> {
         let summaries: Vec<Val> = if cancelled {
             vec![]
         } else if runs.is_empty() {
-            vec![o! { "ActionTestPlanRunSummary", name = vs(RUN_NAME), testableSummaries = Vec::<Val>::new() }]
+            vec![o! { "ActionTestPlanRunSummary", name = vs(RUN_NAME), testableSummaries = [] }]
         } else {
             runs.into_iter().map(|(n, ts)| o! { "ActionTestPlanRunSummary", name = vs(n), testableSummaries = ts }).collect()
         };
@@ -1253,14 +1232,14 @@ impl<'a> Writer<'a> {
         if cancelled && logs.is_empty() {
             logs = vec![o! {
                 "ActivityLogSection", domainType = vs("Xcode.IDEActivityLogDomainType.LaunchLog"), title = vs("Launch actions"), startTime = vt(self.t0), duration = vd(0.0), result = vs("succeeded"),
-                subsections = Vec::<Val>::new(), messages = Vec::<Val>::new(), attachments = Vec::<Val>::new()
+                subsections = [], messages = [], attachments = []
             }];
         }
         let msg = "Testing cancelled because the build failed.";
         let top_log = o! {
             "ActivityLogSection", domainType = vs("com.apple.dt.unit.cocoaUnitTest"), title = vs(format!("Test {}", self.scheme)), startTime = vt(self.t0), duration = vd(end - self.t0),
-            result = vs("succeeded"), subsections = logs, attachments = Vec::<Val>::new(),
-            messages = if cancelled { vec![o! { "ActivityLogMessage", r#type = vs("error"), title = vs(msg), shortTitle = vs(msg), annotations = Vec::<Val>::new() }] } else { vec![] }
+            result = vs("succeeded"), subsections = logs, attachments = [],
+            messages = if cancelled { vec![o! { "ActivityLogMessage", r#type = vs("error"), title = vs(msg), shortTitle = vs(msg), annotations = [] }] } else { vec![] }
         };
         let log_ref = self.st.obj(&top_log)?;
         self.stream.log = Some(top_log);
@@ -1277,8 +1256,7 @@ impl<'a> Writer<'a> {
                 a_err.push(o! { "IssueSummary", issueType = vs("Uncategorized"), message = vs(format!("{} ({})", sf.name, sf.message)) });
             }
         }
-        let nocov = || o! { "CodeCoverageInfo", hasCoverageData = vb(false) };
-        let mut cov = nocov();
+        let mut cov = no_coverage();
         let mut pct = None;
         if let Some(rep) = s.coverage.as_ref().and_then(super::coverage::report) {
             let (cf, ix) = (self.st.raw(&rep.archive.0)?, self.st.raw(&rep.archive.1)?);
@@ -1290,23 +1268,19 @@ impl<'a> Writer<'a> {
         }
         let failed = s.result != "passed";
         let issues = self.issues.clone();
-        let mut action = o!(
-            "ActionResult",
-            resultName = vs("action"),
-            status = vs(if cancelled {
-                "cancelled"
-            } else if failed {
-                "failed"
-            } else {
-                "succeeded"
-            }),
-            metrics = self.metrics(true, a_err.len(), 0),
-            issues = Self::issues_of(issues.clone(), a_err.clone(), vec![]),
-            coverage = cov,
-            logRef = Val::Ref(log_ref, Some("ActivityLogSection")),
-            testsRef = Val::Ref(tests_ref, Some("ActionTestPlanRunSummaries")),
-            diagnosticsRef = diag.map(|x| Val::Ref(x, None))
-        );
+        let status = match (cancelled, failed) {
+            (true, _) => "cancelled",
+            (_, true) => "failed",
+            _ => "succeeded",
+        };
+        let mut action = action_result("action", status, self.metrics(true, a_err.len(), 0), Self::issues_of(issues.clone(), a_err.clone(), vec![]));
+        let ao = action.obj_mut();
+        ao.set("coverage", cov);
+        ao.set("logRef", Val::Ref(log_ref, Some("ActivityLogSection")));
+        ao.set("testsRef", Val::Ref(tests_ref, Some("ActionTestPlanRunSummaries")));
+        if let Some(d) = diag {
+            ao.set("diagnosticsRef", Val::Ref(d, None));
+        }
         if s.enumeration.is_some() {
             // xcodebuild -enumerate-tests: nothing ran (no tests, no action log; its diagnostics: the listings')
             action.obj_mut().remove("testsRef");
@@ -1317,10 +1291,11 @@ impl<'a> Writer<'a> {
             Some(l) => Some(self.build_log(l)?),
             None => None,
         };
-        let mut build = o! {
-            "ActionResult", resultName = vs("build"), status = vs(s.build.clone().unwrap_or_else(|| "notRequested".into())), metrics = self.metrics(false, b_err.len(), b_warn.len()),
-            issues = Self::issues_of(vec![], b_err.clone(), b_warn.clone()), coverage = nocov(), logRef = blog.map(|x| Val::Ref(x, Some("ActivityLogSection")))
-        };
+        let mut build = action_result("build", s.build.as_deref().unwrap_or("notRequested"), self.metrics(false, b_err.len(), b_warn.len()), Self::issues_of(vec![], b_err.clone(), b_warn.clone()));
+        if let Some(x) = blog {
+            build.obj_mut().set("logRef", Val::Ref(x, Some("ActivityLogSection")));
+        }
+        let not_requested = |name: &str| action_result(name, "notRequested", self.metrics(false, 0, 0), Self::issues_of(vec![], vec![], vec![]));
         let di = self.di.clone();
         let dest = || {
             o! {
@@ -1334,11 +1309,9 @@ impl<'a> Writer<'a> {
             // build-for-testing test-without-building on one command line: the build is its own action, then the run
             records.push(o! {
                 "ActionRecord", schemeCommandName = vs("Test"), schemeTaskName = vs("Build"), title = vs(format!("Build for Testing \"{}\"", self.scheme)), startedTime = vt(self.t0),
-                endedTime = vt(self.t0), runDestination = dest(), buildResult = build,
-                actionResult = o! { "ActionResult", resultName = vs("action"), status = vs("notRequested"), metrics = self.metrics(false, 0, 0), issues = Self::issues_of(vec![], vec![], vec![]), coverage = nocov() }
+                endedTime = vt(self.t0), runDestination = dest(), buildResult = build, actionResult = not_requested("action")
             });
-            build =
-                o! { "ActionResult", resultName = vs("build"), status = vs("notRequested"), metrics = self.metrics(false, 0, 0), issues = Self::issues_of(vec![], vec![], vec![]), coverage = nocov() };
+            build = not_requested("build");
         }
         let built_here = s.build.is_some() && !separate;
         // test-without-building: "Action", no title; xcodebuild test: "BuildAndAction", titled with the project
