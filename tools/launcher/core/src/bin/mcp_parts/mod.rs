@@ -1,59 +1,58 @@
-//! x86sim-mcp: a small MCP server (JSON-RPC 2.0 over stdio, one message per line) for the x86Sim arm64 simulator:
+//! x86sim mcp: a small MCP server (JSON-RPC 2.0 over stdio, one message per line) for the x86Sim arm64 simulator:
 //! feature toggles (list / get / set / preset), sim control (status / start / stop / restart to apply) and the AOT
 //! image status. Uses x86sim-core like the CLI and the GUI.
 //!
-//! Register it with an MCP client, e.g. `claude mcp add x86sim -- /path/to/x86sim-mcp`.
-#![recursion_limit = "512"]
+//! Register it with an MCP client, e.g. `claude mcp add x86sim -- /path/to/x86sim mcp`.
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use x86sim_core::{aot, apps, ax, features, instance, sim};
 // ---- simctl parity (feat/ap-simctl): runtime_delete, sim_ui, sim_status_bar, ... in their own module ----
-#[path = "mcp_parts/simctl.rs"]
+#[path = "simctl.rs"]
 mod mcp_simctl;
 // ---- XCTest (feat/ap-xctest): xctest_run ----
-#[path = "mcp_parts/xctest.rs"]
+#[path = "xctest.rs"]
 mod mcp_xctest;
 // ---- Accessibility Inspector (feat/r2-axinspect): ax_inspect, ax_audit, ax_action ----
-#[path = "mcp_parts/axinspect.rs"]
+#[path = "axinspect.rs"]
 mod mcp_axinspect;
 // ---- Web Inspector (feat/r2-webinspect): web_targets, web_eval, web_console, web_dom, web_network ----
-#[path = "mcp_parts/web.rs"]
+#[path = "web.rs"]
 mod mcp_web;
 // ---- LLDB (feat/r2-lldb): debug_start, debug_command, debug_stop ----
-#[path = "mcp_parts/debug.rs"]
+#[path = "debug.rs"]
 mod mcp_debug;
 // ---- CPU profiler (feat/r2-profiler): profile_start, profile_stop ----
-#[path = "mcp_parts/profile.rs"]
+#[path = "profile.rs"]
 mod mcp_profile;
 // ---- device services (simctl location / privacy / push / addmedia): sim_location, sim_privacy, sim_push, sim_addmedia ----
-#[path = "mcp_parts/services.rs"]
+#[path = "services.rs"]
 mod mcp_services;
 // ---- network capture of native apps: net_capture, net_log, net_request, net_mock ----
-#[path = "mcp_parts/net.rs"]
+#[path = "net.rs"]
 mod mcp_net;
 // ---- agent actions, round 2 (feat/agent-tools-2 C/D): fill, ... ----
-#[path = "mcp_parts/actions.rs"]
+#[path = "actions.rs"]
 mod mcp_actions;
 // ---- devices and apps, round 2 (feat/agent-tools-2 D): sim_delete, ... ----
-#[path = "mcp_parts/devices.rs"]
+#[path = "devices.rs"]
 mod mcp_devices;
 // ---- the GPU a device renders on: sim_gpu ----
-#[path = "mcp_parts/gpu.rs"]
+#[path = "gpu.rs"]
 mod mcp_gpu;
-#[path = "mcp_parts/documents.rs"]
+#[path = "documents.rs"]
 mod mcp_documents;
-#[path = "mcp_parts/hostcheck.rs"]
+#[path = "hostcheck.rs"]
 mod mcp_hostcheck;
 // ---- test setup: sim_env, screen_compare ----
-#[path = "mcp_parts/testkit.rs"]
+#[path = "testkit.rs"]
 mod mcp_testkit;
 // ---- a device's translator settings: sim_translator ----
-#[path = "mcp_parts/translator.rs"]
+#[path = "translator.rs"]
 mod mcp_translator;
-#[path = "mcp_parts/targets.rs"]
+#[path = "targets.rs"]
 mod mcp_targets;
 // ---- capture bundles and the frame keeper: sim_capture ----
-#[path = "mcp_parts/capture.rs"]
+#[path = "capture.rs"]
 mod mcp_capture;
 
 fn tools() -> Value {
@@ -248,7 +247,7 @@ fn phone_of(a: &Value, cfg: &aot::Config) -> anyhow::Result<instance::Instance> 
         return instance::find(k).ok_or_else(|| {
             let names = instance::list().iter().map(|i| i.name.clone()).collect::<Vec<_>>().join(", ");
             if names.is_empty() {
-                // a copy of x86sim-mcp outside the checkout (a worktree's build) finds no var/ of devices
+                // a copy of x86sim mcp outside the checkout (a worktree's build) finds no var/ of devices
                 anyhow::anyhow!("no device {k:?}: no devices at all under {} (set X86SIM_ROOT to the x86Sim checkout)", aot::repo_root().join("var").display())
             } else {
                 anyhow::anyhow!("no device {k:?} (devices: {names})")
@@ -327,7 +326,7 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     r
 }
 
-/// Issue #60: jetsam (x86sim-ctl jetsam) spares the app that was in front when the device was last used: host/indigohid marks
+/// Issue #60: jetsam (x86sim ctl jetsam) spares the app that was in front when the device was last used: host/indigohid marks
 /// it (<device>/data/tmp/x86sim-input's mtime) for touches, keys and buttons. These tools drive the app in front
 /// without simhid (in-app accessibility actions, simctl launches / URLs, page scripts, LLDB), so they mark it too.
 fn note_use(name: &str, a: &Value) {
@@ -798,7 +797,7 @@ fn write_msg(out: &Out, v: &Value) {
 /// agent's parallel snapshot and tap on two devices don't wait for each other while two taps on one device never
 /// interleave. notifications/cancelled ends a call's waits and the commands it runs, and its answer is not sent.
 /// A call with a progressToken gets notifications/progress every 5 s while it runs.
-fn main() {
+pub fn main() -> std::process::ExitCode {
     use std::collections::HashMap;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -890,6 +889,7 @@ fn main() {
     while !inflight.lock().unwrap().is_empty() {
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+    std::process::ExitCode::SUCCESS
 }
 
 // ==== Phone pool + device builds (feat/ap-ipa-pool): pool_status / phone_take / phone_release, app_install of an .ipa

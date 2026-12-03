@@ -235,7 +235,7 @@ pub fn save_hub(s: &HubSettings) -> Result<()> {
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Fetch {
     pub build: String,
-    /// the process group leader (setsid by `fetch`), or the `x86sim-ctl runtime fetch` process
+    /// the process group leader (setsid by `fetch`), or the `x86sim runtime fetch` process
     pub pid: u32,
     /// "starting" | "downloading" | "decrypting" | "unpacking"
     pub phase: String,
@@ -270,7 +270,7 @@ fn curl_time(s: &str) -> Option<u64> {
     Some(p.iter().fold(0, |a, v| a * 60 + v))
 }
 
-/// Downloads in progress (`x86sim-ctl runtime fetch BUILD` processes), with progress from curl's meter in the log.
+/// Downloads in progress (`x86sim ctl runtime fetch BUILD` processes), with progress from curl's meter in the log.
 pub fn fetches() -> Vec<Fetch> {
     let mut out: Vec<Fetch> = vec![];
     let mut groups: std::collections::HashMap<u32, Vec<String>> = std::collections::HashMap::new(); // pgid -> comms
@@ -282,12 +282,11 @@ pub fn fetches() -> Vec<Fetch> {
         let pgid: u32 = rest.split_whitespace().nth(2).and_then(|x| x.parse().ok()).unwrap_or(0);
         let comm = proc_read(pid, "comm").trim().to_string();
         groups.entry(pgid).or_default().push(comm.clone());
-        if comm == "x86sim-ctl" {
+        // `x86sim runtime fetch BUILD` (fetch), or `x86sim ctl runtime fetch BUILD`
+        if comm.starts_with("x86sim") {
             let args: Vec<String> = proc_read(pid, "cmdline").split('\0').map(String::from).collect();
-            if let [_, r, f, b, ..] = args.as_slice() {
-                if r == "runtime" && f == "fetch" {
-                    found.push((pid, pgid, b.clone()));
-                }
+            if let Some([_, _, b]) = args.windows(3).find(|w| w[0] == "runtime" && w[1] == "fetch") {
+                found.push((pid, pgid, b.clone()));
             }
         }
     }

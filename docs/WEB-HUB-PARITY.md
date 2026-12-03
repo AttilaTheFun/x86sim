@@ -1,6 +1,6 @@
 # Desktop GUI → web hub: feature comparison
 
-The desktop launcher (`tools/launcher/gui`, egui/eframe, about 11k lines) is removed. The web hub (`x86sim-serve`,
+The desktop launcher (`tools/launcher/gui`, egui/eframe, about 11k lines) is removed. The web hub (`x86sim serve`,
 `tools/launcher/core/src/share`) is the only GUI. This table lists every desktop feature and its state in the web hub
 before the port (**before**), and after it (**after**). It was the checklist of the change that dropped the GUI;
 screenshots of the result are in [screens/web-hub](screens/web-hub).
@@ -144,7 +144,7 @@ has = the same feature, partial = some of it, missing = not there. "core" names 
 
 | Feature | Before | After |
 |---|---|---|
-| Desktop entry and icon (`install-desktop`) | GUI binary | `x86sim-serve install-desktop` (Setup step 6); the entry opens the app window |
+| Desktop entry and icon (`install-desktop`) | GUI binary | `x86sim serve install-desktop` (Setup step 6); the entry opens the app window |
 | `x86sim.AppImage` with no command opens the GUI | GUI binary | opens the hub in an app window |
 | Every key reaches the phone (Ctrl+W, Ctrl+T, F11 …) | GUI window | app window (`--app`): Ctrl+T/N/W/L/R/P/F, F5, F11, F12, Alt+Left reach the page (tests/hub-latency/keys.sh); Super and the compositor's own bindings stay the desktop's, as for the egui window |
 </content>

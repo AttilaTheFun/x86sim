@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim Speed 1c: x86sim-ctl fb2png / ring decode must use IOSurface stride, not width*4.
+"""x86Sim Speed 1c: x86sim ctl fb2png / ring decode must use IOSurface stride, not width*4.
 
 A 1206-wide BGRA frame has tight rows of 4824 bytes and a 64-byte-aligned stride of 4864.
 Decoding with Pillow frombuffer/frombytes without the real stride (or with w*4) shifts every
@@ -57,18 +57,18 @@ def main():
     # fb2png refuses a short buffer (tight-only bytes with a padded stride header)
     scratch = os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim"))
     root = os.path.join(os.path.dirname(__file__), "../..")
-    ctl = os.path.join(root, "tools/launcher/target/release/x86sim-ctl")
+    x86sim = os.path.join(root, "tools/launcher/target/release/x86sim")
     with tempfile.TemporaryDirectory(dir=scratch) as td:
         dump = os.path.join(td, "frame.bgra")
         out = os.path.join(td, "out.png")
         # header claims stride 4864 but only tight*h pixels follow
         open(dump, "wb").write(struct.pack("<4I", W, H, STRIDE, 1) + px[: TIGHT * H])
-        r = subprocess.run([ctl, "fb2png", dump, out], capture_output=True, text=True)
+        r = subprocess.run([x86sim, "ctl", "fb2png", dump, out], capture_output=True, text=True)
         assert r.returncode == 2, (r.returncode, r.stderr)
         assert "refusing wrong-stride" in r.stderr
         # full padded buffer saves a straight bar
         open(dump, "wb").write(struct.pack("<4I", W, H, STRIDE, 1) + px)
-        r = subprocess.run([ctl, "fb2png", dump, out], capture_output=True, text=True)
+        r = subprocess.run([x86sim, "ctl", "fb2png", dump, out], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         got = np.array(Image.open(out))
         for y in range(H):

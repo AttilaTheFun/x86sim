@@ -338,7 +338,7 @@ fn spawn_reset(st: &mut State, id: &str, mode: &str, why: &str) -> Result<()> {
     let apps = m.lease.as_ref().map(|l| l.apps_at_take.join(",")).unwrap_or_default();
     let watch_apps = m.lease.as_ref().map(|l| l.watch_apps_at_take.join(",")).unwrap_or_default();
     let log = std::fs::File::create(dir().join(format!("{}.{id}.reset.log", st.pool)))?;
-    let mut cmd = Command::new(crate::aot::bin("x86sim"));
+    let mut cmd = Command::new(crate::aot::bin());
     cmd.args(["pool", "_reset", &st.pool, id, mode, &apps, &watch_apps]).stdin(Stdio::null()).stdout(log.try_clone()?).stderr(log);
     use std::os::unix::process::CommandExt;
     // SAFETY: setsid in the child before exec: the worker outlives the caller (an MCP server, a CLI)

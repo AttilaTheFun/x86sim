@@ -1,4 +1,4 @@
-//! x86sim-ctl saved: saved device states (core saved.rs). A saved state is a device folder taken while the device is
+//! x86sim ctl saved: saved device states (core saved.rs). A saved state is a device folder taken while the device is
 //! off (a reflink copy: no space until one of them changes, on btrfs / XFS); one saved after the device reached its
 //! home screen boots its copies without the first boot's work.
 use super::{catch, signal};
@@ -114,7 +114,7 @@ fn test(name: &str, args: Vec<String>) -> Result<i32> {
         {
             return Ok(130);
         }
-        Ok(wait(Command::new(x86sim_core::simctl::ctl_bin()).arg("test").args(&rest).env("X86SIM_DEVICE", d).spawn()?, None, true).unwrap_or(130))
+        Ok(wait(x86sim_core::aot::tool("ctl").arg("test").args(&rest).env("X86SIM_DEVICE", d).spawn()?, None, true).unwrap_or(130))
     };
     let r = run().unwrap_or_else(|e| {
         eprintln!("x86sim saved: {e:#}");

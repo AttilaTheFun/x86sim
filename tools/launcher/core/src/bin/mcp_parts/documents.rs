@@ -1,4 +1,4 @@
-//! x86sim-mcp: sim_documents, the Files app's On My iPhone (core documents.rs). Kept apart from mcp.rs's own tools so
+//! x86sim mcp: sim_documents, the Files app's On My iPhone (core documents.rs). Kept apart from mcp.rs's own tools so
 //! the two merge easily.
 use serde_json::{json, Value};
 use x86sim_core::{documents, instance};

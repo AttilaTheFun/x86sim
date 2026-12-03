@@ -1,4 +1,4 @@
-//! `x86sim open` (and the app menu entry, and the AppImage with no command): the hub (x86sim-serve, started when it is
+//! `x86sim open` (and the app menu entry, and the AppImage with no command): the hub (x86sim serve, started when it is
 //! not running) in an app window of its own.
 //!
 //! The window is a Chromium-family browser's app window (`--app=URL`) with a profile of its own: no tabs, no address bar,
@@ -41,7 +41,7 @@ fn url(st: &super::State, route: &str) -> String {
 pub fn open(route: &str) -> Result<String> {
     let st = match super::status() {
         Some(st) => st,
-        None => super::start(&super::Options::default()).context("starting the hub (x86sim-serve)")?,
+        None => super::start(&super::Options::default()).context("starting the hub (x86sim serve)")?,
     };
     let u = url(&st, route);
     let profile = data_dir().join("app-window");

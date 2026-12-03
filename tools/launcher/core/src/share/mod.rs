@@ -1,5 +1,5 @@
 //! Share: watch and drive phones from a browser, here or elsewhere (`x86sim serve`, the MCP share_* tools, the
-//! launcher's Share button). One server process for every phone (x86sim-serve, server.rs) on loopback by default;
+//! launcher's Share button). One server process for every phone (x86sim serve, server.rs) on loopback by default;
 //! tailscale / cloudflared tunnels (tunnel.rs) for other machines. The server writes its state (pid, port, tokens,
 //! tunnels and their URLs) to $XDG_RUNTIME_DIR/x86sim-serve.json (0600): the CLI, the MCP server and the launcher
 //! find it there and talk to it over loopback with its control token.
@@ -155,7 +155,7 @@ pub fn read_state() -> Option<State> {
 }
 
 fn alive(pid: u32) -> bool {
-    pid > 0 && unsafe { libc::kill(pid as i32, 0) } == 0 && std::fs::read_to_string(format!("/proc/{pid}/cmdline")).is_ok_and(|c| c.contains("x86sim-serve"))
+    pid > 0 && unsafe { libc::kill(pid as i32, 0) } == 0 && std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|c| c.trim() == "x86sim-serve")
 }
 
 /// The running server's state; a state file left by a server that died is cleaned up (its tailscale ports turned off)
@@ -281,7 +281,7 @@ pub fn start(opts: &Options) -> Result<State> {
         }
         return status().context("the server went away");
     }
-    let exe = crate::aot::bin("x86sim-serve");
+    let exe = crate::aot::bin();
     anyhow::ensure!(exe.is_file(), "{} is not built (cd tools/launcher && cargo build --release)", exe.display());
     let log = log_path();
     if let Some(d) = log.parent() {
@@ -300,7 +300,7 @@ pub fn start(opts: &Options) -> Result<State> {
         Some(pid) => pid,
         None => {
             let mut cmd = std::process::Command::new("setsid");
-            cmd.arg(&exe).args(args_of(opts)).stdin(std::process::Stdio::null()).stdout(lf.try_clone()?).stderr(lf);
+            cmd.arg(&exe).arg("serve").args(args_of(opts)).stdin(std::process::Stdio::null()).stdout(lf.try_clone()?).stderr(lf);
             let mut child = cmd.spawn().context("starting x86sim-serve")?;
             // setsid execs in place (no fork when we are not a group leader): the child's pid is the server's
             let pid = child.id();
@@ -321,10 +321,10 @@ pub fn start(opts: &Options) -> Result<State> {
         }
         if !alive(pid) && read_state().is_none() {
             let tail: String = std::fs::read_to_string(&log).unwrap_or_default().lines().rev().take(5).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n");
-            bail!("x86sim-serve exited: {tail}");
+            bail!("x86sim serve exited: {tail}");
         }
     }
-    read_state().context("x86sim-serve did not come up (see ~/.local/state/x86sim/serve.log)")
+    read_state().context("x86sim serve did not come up (see ~/.local/state/x86sim/serve.log)")
 }
 
 /// The unit of the server for this XDG_RUNTIME_DIR (one server per user and runtime dir, as its state file)
@@ -335,7 +335,7 @@ fn unit_name() -> String {
     format!("x86sim-serve-{:08x}", h.finish() as u32)
 }
 
-/// x86sim-serve as a transient systemd user service (`systemd-run --user`), with this process's environment and its
+/// x86sim serve as a transient systemd user service (`systemd-run --user`), with this process's environment and its
 /// output appended to the log; returns the server's pid (the unit's main process)
 fn start_unit(exe: &std::path::Path, opts: &Options, log: &std::path::Path) -> Result<u32> {
     let unit = unit_name();
@@ -359,7 +359,7 @@ fn start_unit(exe: &std::path::Path, opts: &Options, log: &std::path::Path) -> R
             cmd.arg("-E").arg(format!("{k}={v}"));
         }
     }
-    cmd.arg(exe).args(args_of(opts)).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped());
+    cmd.arg(exe).arg("serve").args(args_of(opts)).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped());
     let out = cmd.output().context("systemd-run x86sim-serve")?;
     anyhow::ensure!(out.status.success(), "systemd-run x86sim-serve: {}", String::from_utf8_lossy(&out.stderr).trim());
     let end = Instant::now() + Duration::from_secs(5);
@@ -410,7 +410,7 @@ pub fn api(st: &State, method: &str, path: &str, body: Option<Value>) -> Result<
     let code: u16 = head.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0);
     let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
     if code != 200 {
-        bail!("x86sim-serve {path}: {code} {}", v["error"].as_str().unwrap_or(body));
+        bail!("x86sim serve {path}: {code} {}", v["error"].as_str().unwrap_or(body));
     }
     Ok(v)
 }
@@ -499,7 +499,7 @@ pub fn share_urls(st: &State, role: Role, phone: Option<&str>) -> Vec<(String, S
     urls(st, tok, phone)
 }
 
-// ---- MCP (x86sim-mcp): share_* tools, kept here so the server's file only gains a hook ----
+// ---- MCP (x86sim mcp): share_* tools, kept here so the server's file only gains a hook ----
 
 pub fn mcp_tools() -> Vec<Value> {
     let phone = json!({"type": "string", "description": "a device (name, folder or path): the link opens it directly and, for share_link, is limited to it"});

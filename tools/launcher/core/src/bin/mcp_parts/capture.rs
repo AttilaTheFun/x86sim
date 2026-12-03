@@ -1,4 +1,4 @@
-//! x86sim-mcp: capture bundles and the frame keeper (core capture.rs): sim_capture.
+//! x86sim mcp: capture bundles and the frame keeper (core capture.rs): sim_capture.
 use serde_json::{json, Value};
 use x86sim_core::{capture, instance};
 

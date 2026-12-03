@@ -1,7 +1,7 @@
 //! Apps on a phone, as `xcrun simctl install|uninstall|launch|listapps`: install / uninstall go to the phone's
 //! com.x86sim.openurl job (host/openurl) as one line each, launch / listapps / terminate as its JSON requests
 //! (crate::simctl). It installs through InstallCoordination -> installd (LaunchServices registers the app, the home
-//! screen shows its icon) and launches through FrontBoard. Used by `x86sim install|uninstall` (x86sim-ctl simctl),
+//! screen shows its icon) and launches through FrontBoard. Used by `x86sim install|uninstall` (x86sim ctl simctl),
 //! x86sim test, the hub ("Install app…") and the MCP tools app_install / app_uninstall / app_launch / app_list.
 use crate::instance::Instance;
 use crate::simctl::Dev;
@@ -52,12 +52,11 @@ fn app_aot_jc(dev: &Path) -> Option<PathBuf> {
     std::env::var("X86SIM_APP_AOT").map_or(true, |v| v == "1").then(|| Dev::new(dev).sim_env("X86SIM_A64_JITCACHE_DIR")).flatten().map(PathBuf::from)
 }
 
-/// `x86sim-aot --jc <jc> --device <dev> app ...` (crate::appcache): the app tier's placement and image for an
+/// `x86sim aot --jc <jc> --device <dev> app ...` (crate::appcache): the app tier's placement and image for an
 /// install / uninstall, in one transaction. Its last output line; None when it failed (the app then runs live).
 fn aot_update(dev: &Path, jc: &Path, args: &[&std::ffi::OsStr]) -> Option<String> {
-    let aot = crate::aot::bin("x86sim-aot");
     // its progress goes to stderr; stdout's last line is the result
-    let out = Command::new(aot).arg("--jc").arg(jc).arg("--device").arg(dev).arg("app").args(args).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
+    let out = crate::aot::tool("aot").arg("--jc").arg(jc).arg("--device").arg(dev).arg("app").args(args).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).lines().last().unwrap_or_default().to_string())
 }
 

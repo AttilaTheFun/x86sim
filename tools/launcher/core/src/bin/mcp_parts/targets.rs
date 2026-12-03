@@ -1,4 +1,4 @@
-//! x86sim-mcp: `role` beside `target` on every tool that takes a target (tap, wait_for, expect, long_press, ...):
+//! x86sim mcp: `role` beside `target` on every tool that takes a target (tap, wait_for, expect, long_press, ...):
 //! role=icon target=Siri is the target `icon:Siri` (x86sim_core::ax::parse_target), matched only by elements of that
 //! role. Kept apart from mcp.rs: tools() extends each schema, call() folds the role into the target.
 use serde_json::{json, Value};

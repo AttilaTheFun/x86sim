@@ -1,5 +1,5 @@
 # The hub's page (x86Sim's only GUI), in Rust: Dioxus compiled to WebAssembly. build/web.sh builds it with cargo,
-# wasm-bindgen-cli and Tailwind's standalone binary (no Node) into ../core/src/share/dist, which x86sim-serve embeds.
+# wasm-bindgen-cli and Tailwind's standalone binary (no Node) into ../core/src/share/dist, which x86sim serve embeds.
 # A workspace of its own (with hubapi, the API types the server shares): the host build (tools/launcher) never compiles
 # the page.
 [workspace]

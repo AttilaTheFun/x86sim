@@ -1584,7 +1584,7 @@ pub fn get_xcode(o: &GetXcode, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     if !o.setup_sdk {
         say("== xcode: Apple's simulator parts");
         if let Err(e) = crate::applesim::extract(&xip, &[], say) {
-            failed.push(format!("Apple's simulator parts: {e:#}; retry: x86sim-ctl xip applesim {}", xip.display()));
+            failed.push(format!("Apple's simulator parts: {e:#}; retry: x86sim ctl xip applesim {}", xip.display()));
         }
         say("== xcode: 3D device models");
         if let Err(e) = crate::devicemodel::extract(&xip, say) {

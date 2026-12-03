@@ -417,9 +417,8 @@ pub fn run(o: &Opts, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     };
     run_to("x86sim_version.log", Command::new("sh").args(["-c", "git -C \"$0\" describe --always --dirty --tags; git -C \"$0\" log -1 --format='%H %ci %s'; git -C \"$0\" submodule status"]).arg(&root));
     note("Collecting x86Sim host logs...", &mut log);
-    let aot = crate::aot::bin("x86sim-aot");
-    if aot.exists() {
-        run_to("host_check.log", Command::new(&aot).args(["check", "--no-aot"]));
+    if crate::aot::bin().exists() {
+        run_to("host_check.log", crate::aot::tool("aot").args(["check", "--no-aot"]));
     }
     let mut sink = Sink { out: &out, log: Some(&mut log) };
     for e in std::fs::read_dir(root.join("var")).into_iter().flatten().flatten() {

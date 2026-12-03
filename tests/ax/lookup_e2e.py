@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of finding things on a phone through x86sim-mcp (the phone running, at its home screen):
+"""x86Sim: end-to-end checks of finding things on a phone through x86sim mcp (the phone running, at its home screen):
 
   procs    sim_processes lists the phone's processes with names, launchd labels, both pids, RSS / PSS and CPU, filtered
            by name or pid and sorted; app_state of com.apple.springboard (no installed app) is the system process
@@ -90,7 +90,7 @@ class Run:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-lookup"))
     a = ap.parse_args()

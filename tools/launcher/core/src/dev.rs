@@ -459,7 +459,7 @@ pub fn start_job(kind: &str, args: &[String]) -> Result<Job> {
         .arg("sh")
         .arg(d.join("job.log"))
         .arg(d.join("job.rc"))
-        .arg(crate::aot::bin("x86sim"))
+        .arg(crate::aot::bin())
         .args(["dev", "setup"])
         .arg(kind)
         .args(args)
@@ -1080,7 +1080,7 @@ pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
         "device" if matches!(kind.as_str(), "expo" | "reactnative") => {
             // a Release device build (its JavaScript bundled by the build), then xtool signs it with the Apple ID
             // and installs it, as flutter/build.sh --install does
-            let mut c = command(crate::aot::bin("x86sim"));
+            let mut c = command(crate::aot::bin());
             c.args(["dev", "rn-device"]);
             c
         }
@@ -1144,7 +1144,7 @@ pub fn pick_phone(key: Option<&str>) -> Result<Instance> {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// MCP tools (x86sim-mcp merges these into its list and sends dev_* calls here)
+// MCP tools (x86sim mcp merges these into its list and sends dev_* calls here)
 
 pub fn mcp_tools() -> Vec<serde_json::Value> {
     use serde_json::json;

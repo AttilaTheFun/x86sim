@@ -5,7 +5,7 @@ Full releases are tagged `v<version>` (first: `v0.1.0`, 2026-11-11; this documen
 `v<version>-pre<N>`. The repository and its releases are public (`x86sim/x86sim`).
 
 What a release is: one AppImage built by `.github/workflows/release.yml` from a tag, with its `.zsync` and
-`SHA256SUMS`. It carries Darling, the translator, mtlvk, the hub (x86sim-serve) and the command-line tools, and our
+`SHA256SUMS`. It carries Darling, the translator, mtlvk, the hub (x86sim serve) and the command-line tools, and our
 simulator-side binaries; nothing from Apple. The hub's Setup page (or `x86sim.AppImage aot setup ...`) checks the
 computer, makes Darling usable (no root in userns or nonroot mode, one password prompt in system mode), downloads the
 runtime from Apple, pre-translates it and creates the first device.
@@ -18,10 +18,10 @@ runtime from Apple, pre-translates it and creates the first device.
 | Darling | `make darling-install`: ~26k ninja targets, installed to `darling-prefix/`, then `bin/darling` chowned root + setuid (`tools/debug/dinstall.sh`) | **yes**: setuid root | the install prefix is **compiled into** the binaries (`darling` execs `$PREFIX/bin/darlingserver`, darlingserver overlays `$PREFIX/libexec/darling`, mldr loads `$PREFIX/libexec/usr/lib/dyld`) |
 | arm64jit | `linux/arm64jit/install.sh`: libarm64jit.so, a64hugecopy and host/arm64host (built with Darling's in-tree ld64 and Darling's own SDK) copied into the prefix | no | no |
 | mtlvk | `make mtlvk` (Rust, Vulkan through the loader) | no | needs the user's Vulkan driver at run time |
-| Launcher | `cargo build --release` in tools/launcher (x86sim, x86sim-ctl, x86sim-serve with the hub's page built in, x86sim-aot, x86sim-mcp; the page: build/web.sh, committed) | no | no |
+| Launcher | `cargo build --release` in tools/launcher (one program, x86sim: its hub `x86sim serve` has the page built in; the page: build/web.sh, committed) | no | no |
 | iOS runtime | `x86sim runtime fetch 24B8117`: Apple catalogue + gdmf, 8 GB download (curl, resumable), `ipsw fw aea` decrypt, the Apple Archive reader (core aar.rs), `7z x -snld`, symlink repair. ~45 GB free during, ~27 GB after | no | Apple content: per machine, never redistributed |
 | Maps seed | the boot writes `runtimes/geo-seed` (geod's seed manifest; geod downloads Apple's resources itself) | no | nothing to ship |
-| AOT image | x86sim-aot / Pre-translate page: built from the runtime, keyed by the translator's codegen version (read from libarm64jit.so's `g_build`, core/src/key.rs) | no | derived from Apple's code: local only |
+| AOT image | x86sim aot / Pre-translate page: built from the runtime, keyed by the translator's codegen version (read from libarm64jit.so's `g_build`, core/src/key.rs) | no | derived from Apple's code: local only |
 | First phone | `x86sim device create` / the hub's Add device; a fresh phone's first boot can stall once (the hub restarts it automatically) | no | |
 | Kernel | overlayfs (Darling's container), 6.11+ for PROCMAP_QUERY (faster darlingserver; older kernels fall back), no binfmt, no kernel module, no ptrace needs for normal use | - | |
 | GPU | Vulkan driver (NVIDIA proprietary, Mesa RADV/ANV) + loader; without one, software rendering. AMD (RADV): read-write access to `/dev/udmabuf`, else buffers are copied ([METAL.md](METAL.md)) | - | yes |
@@ -36,7 +36,7 @@ usr/share/x86sim/
   VERSION, DARLING_ID          version; content hash of the Darling tree (a new AppImage reinstalls Darling only if it changed)
   payload/                     `git ls-files` of cli host linux tools/debug tests (and docs/RELEASE.md,
                                README.md, LICENSE) + build outputs at their repo paths (linux/mtlvk/target/release/mtlvk,
-                               tools/launcher/target/release/x86sim and x86sim-{ctl,aot,mcp,serve}) +
+                               tools/launcher/target/release/x86sim, the one program) +
                                external/omarchy-apple-dev's install-toolchain.sh, ship.sh, ship-mac.sh, device-run.sh,
                                tools/, sdk-free/, flutter/, kmp/, patches/, compat/ (no receipts, docs, tests or demos)
   darling/                     Darling installed with prefix /opt/x86sim/darling (DESTDIR), + libarm64jit.so,

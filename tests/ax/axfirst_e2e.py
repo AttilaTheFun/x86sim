@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end timing of an agent's first snapshot (what every agent session pays first), through x86sim-mcp,
+"""x86Sim: end-to-end timing of an agent's first snapshot (what every agent session pays first), through x86sim mcp,
 on a phone of your own that is off. The phone is booted, left idle, and then:
 
   cold     the first snapshot of the boot is fast (under --cold-max s, default 1.5; was ~6.8 s: a suspended
@@ -34,7 +34,7 @@ def labels(s):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-first"))
     ap.add_argument("--idle", type=float, default=30, help="idle time after the home screen, before the first snapshot")
     ap.add_argument("--idle-later", type=float, default=0, help="idle time before the last warm check (0: skipped)")

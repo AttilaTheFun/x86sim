@@ -8,8 +8,8 @@ description: Drive x86Sim's simulated iPhones, iPads, Apple TVs, Apple Watches a
 x86Sim runs Apple's simulator runtimes on x86-64 Linux. Every device is called a *phone* (also iPads, TVs, watches,
 Vision Pros) and is named by its name (`ram2`), folder (`device-a64-ram2`) or path.
 
-**Commands.** In a checkout: `cli/x86sim` and `tools/launcher/target/release/x86sim-aot`. From the AppImage:
-`./x86sim-*.AppImage x86sim ...` and `./x86sim-*.AppImage aot ...`. Below, `x86sim` and `x86sim-aot` stand for those.
+**Commands.** In a checkout: `cli/x86sim`. From the AppImage: `./x86sim-*.AppImage x86sim ...` (and
+`./x86sim-*.AppImage aot ...` for `x86sim aot ...`). Below, `x86sim` stands for those.
 `x86sim help`, `x86sim pool help`, `x86sim dev help`, `x86sim serve --help` print the exact flags.
 
 **Always name the phone** (`x86sim --phone NAME <command>`). Without it the CLI uses `X86SIM_DEVICE` from
@@ -19,9 +19,9 @@ agents or the user may be using other phones.
 ## 1. Get a phone
 
 ```sh
-x86sim-aot sim status                         # every phone: model, OS, off/starting/running, MB, CPU, "home"
+x86sim aot sim status                         # every phone: model, OS, off/starting/running, MB, CPU, "home"
 x86sim device models                          # models; then: x86sim device create --model "iPhone 17 Pro" qa
-x86sim-aot --device qa sim start              # boots in the background (stop / restart likewise)
+x86sim aot --device qa sim start              # boots in the background (stop / restart likewise)
 x86sim --phone qa wait home 300               # returns once the home screen is drawn
 x86sim device delete qa --stop                # when done: folder, state, prefix, ring (MCP sim_delete stop=true)
 x86sim gpu qa list                            # the host's GPUs; `x86sim gpu qa set amd|nvidia|cpu|auto` (MCP sim_gpu)
@@ -287,7 +287,7 @@ for JSON only). MCP: `xctest_run`. An Xcode project's unit test targets build on
 Linux: a UI test runner comes from Xcode's `xcodebuild build-for-testing` (copy the whole `Build/Products` dir with
 the `.xctestrun`). XCTest's frameworks come from Xcode:
 if it says "no XCTest frameworks", run `x86sim dev setup sdk --xip Xcode.xip` (the Darwin SDK, built on Linux from
-Xcode.xip, holds them). UI tests need the phone's `xctest` feature (on by default; `x86sim-aot --device qa features set xctest on`
+Xcode.xip, holds them). UI tests need the phone's `xctest` feature (on by default; `x86sim aot --device qa features set xctest on`
 and a restart if someone turned it off). A run takes seconds for unit tests, ~5-10 s per UI test.
 
 ## 8. Show a phone to a human
@@ -346,20 +346,20 @@ up only if the app sets `isInspectable = true` (as on Apple's simulator); Safari
   - tvOS and watchOS have no `ui appearance` and no `status_bar` overrides (unsupported, as in Apple's simulator),
     and no software keyboard to toggle.
 - Settings changes (`ui`, `status_bar`, `locale`) on a phone that is off apply at its next boot.
-- Stop a phone with `x86sim-aot --device NAME sim stop` (or MCP `sim_stop`), never by signalling processes; kill only
+- Stop a phone with `x86sim aot --device NAME sim stop` (or MCP `sim_stop`), never by signalling processes; kill only
   PIDs you started, never `pkill -f`.
 - A boot reaches the home screen in roughly 10-20 s with an up-to-date pre-translated image, longer on a phone's
   first boot; `sim start` returns at once, so always `wait home` (or poll `sim status` for `home`).
 
 ## MCP
 
-The same features are MCP tools (`x86sim-mcp`, stdio): `snapshot`, `tap`, `type`, `fill`, `set_value`, `drag`, `expect`, `batch`, `wait_for`, `sim_delete`, `app_state`, `sim_record_video` (`action=start|stop|status`), `screenshot`,
+The same features are MCP tools (`x86sim mcp`, stdio): `snapshot`, `tap`, `type`, `fill`, `set_value`, `drag`, `expect`, `batch`, `wait_for`, `sim_delete`, `app_state`, `sim_record_video` (`action=start|stop|status`), `screenshot`,
 `app_install`, `app_launch` (`args`, `env`), `pinch`, `sim_location`, `sim_privacy`, `sim_push`, `sim_addmedia`, `xctest_run`, `web_eval`, `phone_take`, `share_start`, `sim_ui`, `app_logs`, `dev_run`, `ax_audit`, `profile_start`, `net_log`, `sim_gpu`, `sim_translator` and the rest (123 tools;
 docs/AGENT-TOOLS.md lists them by group). Tools that act on a device take `phone`.
 
 ```sh
 claude mcp add x86sim -- /path/to/x86sim-*.AppImage mcp       # AppImage
-claude mcp add x86sim -- /path/to/x86sim/tools/launcher/target/release/x86sim-mcp   # checkout
+claude mcp add x86sim -- /path/to/x86sim/tools/launcher/target/release/x86sim mcp   # checkout
 ```
 
 `batch` runs a known flow in one call: `steps=[{"tool": "tap", "target": "Log In"}, {"tool": "fill", ...}, {"tool":

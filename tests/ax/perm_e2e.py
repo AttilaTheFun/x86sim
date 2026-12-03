@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: a permission prompt whose app goes away, through the MCP server (x86sim-mcp over stdio) on a running phone,
+"""x86Sim: a permission prompt whose app goes away, through the MCP server (x86sim mcp over stdio) on a running phone,
 with tests/apps/x86perm (asks for location, or contacts with the launch argument "contacts", and shows the status).
 
 Apple's own simulator (iOS 27.2, checked with this app on the Mac, 2026-11-25): the prompt STAYS on screen after its app
@@ -123,7 +123,7 @@ def round_(m, a, name, how, prompt, key, args=()):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--app", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps/x86perm.app"))
     ap.add_argument("--out", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "perm-e2e"))
     ap.add_argument("--device", default="", help="the phone's folder, for x86sim spawn (default $X86SIM_ROOT/var/device-a64-PHONE)")

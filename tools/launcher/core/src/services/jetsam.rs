@@ -1,4 +1,4 @@
-//! Jetsam stand-in (`x86sim-ctl jetsam`, the boot; X86SIM_JETSAM=0 off). The simulator has no memorystatus and
+//! Jetsam stand-in (`x86sim ctl jetsam`, the boot; X86SIM_JETSAM=0 off). The simulator has no memorystatus and
 //! every process here carries 100-500 MB, so this reclaims what a device's jetsam would once it has been idle a while
 //! (X86SIM_JETSAM_<KNOB> seconds, [`KNOBS`]):
 //! - an extension suspended EXT s; WebKit's helpers go with their host app;
@@ -750,7 +750,7 @@ impl Jetsam {
     }
 }
 
-/// `x86sim-ctl jetsam [--once] [-v] [--status]`
+/// `x86sim ctl jetsam [--once] [-v] [--status]`
 pub fn run(once: bool, verbose: bool, status: bool) -> anyhow::Result<()> {
     if env("X86SIM_JETSAM").as_deref() == Some("0") {
         return Ok(());

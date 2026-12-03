@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: end-to-end checks of the device and app tools (round 2) through x86sim-mcp:
+"""x86Sim: end-to-end checks of the device and app tools (round 2) through x86sim mcp:
 
   delete   sim_add_device + sim_start a scratch device, sim_delete refuses it running, deletes it with stop=true:
            its folder, state dir, prefix and ring are gone; the overlay's root-owned work folder is gone too
@@ -226,7 +226,7 @@ class Run:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-devices"))
     ap.add_argument("--app", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "apps/x86forms.app"))

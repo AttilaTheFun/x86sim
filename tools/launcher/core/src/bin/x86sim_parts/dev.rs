@@ -280,14 +280,14 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             ExitCode::SUCCESS
         }
         "test" if take_flag(&mut args, "--xctest") => {
-            // XCTest bundles of a Swift package, run by x86sim test --spm (x86sim-ctl test, core xctest/)
+            // XCTest bundles of a Swift package, run by x86sim test --spm (x86sim ctl test, core xctest/)
             let phone = take_opt(&mut args, "--phone");
             let dir = take_dir(&mut args);
             anyhow::ensure!(args.is_empty(), "unexpected arguments: {} (x86sim test options go after --)", args.join(" "));
             let inst = dev::pick_phone(phone.as_deref())?;
             let dir = dir.canonicalize().unwrap_or(dir);
-            let mut c = dev::command(x86sim_core::simctl::ctl_bin());
-            c.env("X86SIM_DEVICE", &inst.dir).arg("test").arg("--spm").arg(&dir).args(&app_args);
+            let mut c = dev::command(x86sim_core::aot::bin());
+            c.env("X86SIM_DEVICE", &inst.dir).args(["ctl", "test"]).arg("--spm").arg(&dir).args(&app_args);
             exec(c)
         }
         "run" | "test" => {

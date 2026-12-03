@@ -1,4 +1,4 @@
-//! x86Sim hub: the page x86sim-serve serves, x86Sim's only GUI (Dioxus, compiled to WebAssembly). A sidebar of pages
+//! x86Sim hub: the page x86sim serve serves, x86Sim's only GUI (Dioxus, compiled to WebAssembly). A sidebar of pages
 //! (Devices, Develop, Versions, Pre-translate; Setup and Settings at its foot) for the server's owner, a device's page
 //! for everyone a link lets in; routes in route.rs. The hub has no keys of its own: keyboard input goes to the device's
 //! screen (engine.js) and to the browser's own focus and dialog keys.

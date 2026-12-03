@@ -9,7 +9,7 @@ processes, imported without copies). mtlprobe: 46/46 when stage 5 landed (the ou
 probe ([LINUX-BUILD.md](LINUX-BUILD.md): the one failure is the 1206-wide IOSurface render).
 
 **Metal is on by default**, in the launcher (its boot setting passes `X86SIM_METAL=all` to
-`x86sim-ctl boot`) and in `x86sim-ctl boot` run by hand (`all` when `X86SIM_METAL` is unset); `X86SIM_METAL=0`
+`x86sim ctl boot`) and in `x86sim ctl boot` run by hand (`all` when `X86SIM_METAL` is unset); `X86SIM_METAL=0`
 gives the software renderer. With software rendering iconservicesagent has no Core Image context (CoreUI's
 `+[CUIShapeEffectStack sharedCIContext]` is nil without a Metal device and it traps), so icons it has not cached yet,
 such as Settings' row icons, stay gray placeholders. CoreAnimation's own Metal renderer composites the screen on the host GPU into
@@ -77,8 +77,8 @@ Cross-process IOSurfaces (`com.apple.IOSurface.Remote`, host/iosurfaced/iosurfac
 
 ## Gating
 
-`x86sim-ctl mksimdevice` (core mksimdevice.rs) adds the `com.x86sim.metalhostd` job only when `X86SIM_METAL` is set and not `0`.
-`x86sim-ctl boot` (core `boot/mtlvk.rs`) starts this boot's mtlvk on `mtlvk<key>.sock` in its state dir (log
+`x86sim ctl mksimdevice` (core mksimdevice.rs) adds the `com.x86sim.metalhostd` job only when `X86SIM_METAL` is set and not `0`.
+`x86sim ctl boot` (core `boot/mtlvk.rs`) starts this boot's mtlvk on `mtlvk<key>.sock` in its state dir (log
 `mtlvk<key>.log`; the key names the GPU choice, see [GPU selection](#gpu-selection)), or shares a
 running one (`A64_MTLVK_SOCKET`), and waits up to 5 s for the socket. If mtlvk does not come up, it boots with
 `X86SIM_METAL=0`:
@@ -212,7 +212,7 @@ cd external/darling/build && ninja src/external/darlingserver/darlingserver src/
 # test: starts mtlvk, boots a minimal arm64 device (metalhostd + mtlprobe + iosurfaced) in its own prefix
 SECS=60 tests/metal/run-probe-a64.sh
 # the normal boot: Metal for every process (the boot starts mtlvk; X86SIM_METAL=0 for software rendering)
-X86SIM_METAL=all A64_KEEP=1 tools/launcher/target/release/x86sim-ctl boot
+X86SIM_METAL=all A64_KEEP=1 tools/launcher/target/release/x86sim ctl boot
 ```
 
 Probe output (2026-10-27, RTX 5090, driver 615.78.08), stage 5 (46/46). Every result is checked on the CPU:

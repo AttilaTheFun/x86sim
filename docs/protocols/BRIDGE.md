@@ -4,7 +4,7 @@ A device runs Apple's own `CoreSimulatorBridge` (from the user's Xcode.xip, core
 `Resources/Platforms/<platform>/usr/libexec/CoreSimulatorBridge`) as its launchd job `com.apple.CoreSimulator.bridge`,
 with Apple's plist (`Library/LaunchDaemons/com.apple.CoreSimulator.bridge.plist`: KeepAlive, MachServices
 `com.apple.CoreSimulator.host_support`, `.accessibility`, `.SimPasteboardInterface`, `.darwin_notification_bridge`,
-`.CoreSimulatorBridge.lifecycle_support`, notifyd launch events). `x86sim-ctl mksimdevice` (core mksimdevice.rs) writes it with two
+`.CoreSimulatorBridge.lifecycle_support`, notifyd launch events). `x86sim ctl mksimdevice` (core mksimdevice.rs) writes it with two
 changes only: the program path climbed out of the runtime root (as x86Sim's own jobs), and `DYLD_FRAMEWORK_PATH` to the
 platform's `Library/PrivateFrameworks`, because the Bridge links CoreSimulatorUtilities by its Mac path
 (`/Library/Developer/PrivateFrameworks/CoreSimulator.framework/.../CoreSimulatorUtilities`). `X86SIM_BRIDGE=0` leaves it
@@ -12,8 +12,8 @@ out.
 
 On a Mac, CoreSimulatorService is the Bridge's client: `-[SimDevice launchApplicationWithID:options:pid:error:]` and
 the other simctl operations call CoreSimulator.framework's `host_support_mig_*` stubs. Here `host/openurl/bridge.m`
-(inside the device, the `com.x86sim.openurl` job) is that client for `x86sim-ctl simctl` (core `simctl.rs`), `x86sim test` (core `xctest/`),
-`x86sim-ctl devctl` (core `devctl.rs`, `openurl.rs`) and the launcher; their requests (`launch`, `terminate`, `container`, `listapps`, `push`, `location`, `ui`, `keychain`,
+(inside the device, the `com.x86sim.openurl` job) is that client for `x86sim ctl simctl` (core `simctl.rs`), `x86sim test` (core `xctest/`),
+`x86sim ctl devctl` (core `devctl.rs`, `openurl.rs`) and the launcher; their requests (`launch`, `terminate`, `container`, `listapps`, `push`, `location`, `ui`, `keychain`,
 `install` / `uninstall` / URL lines) keep their names and answers, and `{"cmd": "bridge", "routine": R, "strings": [],
 "ints": [], "object": {}}` is a raw call.
 

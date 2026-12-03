@@ -1,4 +1,4 @@
-//! x86sim-mcp: test setup tools. sim_env (a device's test environment in one call: core simenv.rs, which runs the ui /
+//! x86sim mcp: test setup tools. sim_env (a device's test environment in one call: core simenv.rs, which runs the ui /
 //! locale / timezone / status_bar / location / privacy / keychain commands), screen_compare (core compare.rs),
 //! sim_saved (saved device states: core saved.rs).
 //! Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks `call()`.

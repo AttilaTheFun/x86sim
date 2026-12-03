@@ -1,4 +1,4 @@
-//! FoundationModels relay to a Mac with Apple Intelligence (`x86sim-ctl fmrelay SOCKET USER@MAC`, the boot with
+//! FoundationModels relay to a Mac with Apple Intelligence (`x86sim ctl fmrelay SOCKET USER@MAC`, the boot with
 //! X86SIM_FM_RELAY). com.x86sim.mmhost (host/mmhost) plays the Mac's com.apple.modelmanager.simulator in the phone and
 //! hands each connection's serialized XPC to SOCKET; each is pumped unchanged through ssh to fmrelay-mac
 //! (host/mmhost/fmrelay-mac.c), built on the Mac at start into ~/Library/Caches/x86sim-fmrelay/<hash>/ over one shared

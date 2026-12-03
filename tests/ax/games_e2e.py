@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """x86Sim: end-to-end checks of what the snapshot reads from game engines (host/simax/simax_engines.m,
-simax_unity.m; docs/protocols/SIMAX.md "Engines"), driven through x86sim-mcp over stdio on a running phone.
+simax_unity.m; docs/protocols/SIMAX.md "Engines"), driven through x86sim mcp over stdio on a running phone.
 
   sprite   SpriteKit (tests/apps/x86games): named nodes are `node` elements; hidden, off-view and unnamed nodes are
            not; a moving node keeps its ref; tap reaches a node; wait_for gone sees a removed one
@@ -186,7 +186,7 @@ class Games(Run):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone", required=True)
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.expanduser("~/scratch/x86sim/ax-e2e"))
     sc = os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim"))

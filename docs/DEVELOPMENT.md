@@ -39,8 +39,8 @@ tests/      sample apps and sdkcov (tests/apps), arm64 JIT tests (tests/arm64), 
             shaders), end-to-end checks through MCP (tests/ax, tests/dev, tests/mcp, tests/share, tests/account),
             tests/lldb, tests/profile, tests/web/webcov, perf.py; the hub page in a browser (tests/hub-web: run.mjs,
             frames.mjs for every device type's bezel and screen; tests/hub-latency)
-tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: x86sim-serve) and the Rust command-line tools (x86sim-aot, -mcp, -ax, -dev, -serve, -pool,
-            -account, -devapp); debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
+tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: the one program x86sim, whose subcommands
+            include the hub (serve), ctl, aot and mcp); debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
             devicetypes/, devicemodels/: device types and the iPhone Duo's 3D model out of Xcode.xip
 build/      build scripts for the host/ and tests/ binaries, run on Linux (mac-build-*.sh keep their names;
             linux-env.sh, linux-swiftc.sh, linux-metal.sh, linux-bin/); sdk/: the SDKs; release/: the AppImage
@@ -62,7 +62,7 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
    ```
 2. **Build the command-line tools and the hub** (`cli/x86sim` links to the `x86sim` binary built here):
    ```sh
-   (cd tools/launcher && cargo build --release)   # x86sim, x86sim-ctl, x86sim-serve (the hub), x86sim-aot, x86sim-mcp
+   (cd tools/launcher && cargo build --release)   # x86sim: the commands, the hub (x86sim serve), x86sim ctl / aot / mcp
    ```
    Then **get the iOS 27.2 runtime** straight from Apple (about 8 GB download, ~23 GB unpacked):
    ```sh
@@ -87,9 +87,9 @@ phone) from the hub's Setup page; see [docs/RELEASE.md](RELEASE.md). From source
    linux/arm64jit/install.sh             # the arm64 JIT, installed into Darling
    ```
 5. **Pre-translate** (optional, much faster boots and app opens):
-   `tools/launcher/target/release/x86sim-aot --device $PWD/var/device-a64 build --full`, or the hub's
+   `tools/launcher/target/release/x86sim aot --device $PWD/var/device-a64 build --full`, or the hub's
    Pre-translate page.
-6. **Boot:** from the hub (`cli/x86sim open`), or `A64_KEEP=1 tools/launcher/target/release/x86sim-ctl boot` (see *Usage*). A boot without the
+6. **Boot:** from the hub (`cli/x86sim open`), or `A64_KEEP=1 tools/launcher/target/release/x86sim ctl boot` (see *Usage*). A boot without the
    pre-translated image works too: cold code starts in the translator's interpreter tier
    ([ARCHITECTURE.md](ARCHITECTURE.md#arm64-code-arm64host-and-libarm64jit)).
 
@@ -98,8 +98,8 @@ Commands that need root (installing Darling, killing the setuid `darling` launch
 
 ## Usage
 
-Phones are started from the hub, with `x86sim-aot --device NAME sim start|stop|restart`, or by hand with
-`x86sim-ctl boot` (`A64_DEVICE=<dir>` for another device, `A64_KEEP=1` to keep it running; `x86sim-ctl boot --stop`
+Phones are started from the hub, with `x86sim aot --device NAME sim start|stop|restart`, or by hand with
+`x86sim ctl boot` (`A64_DEVICE=<dir>` for another device, `A64_KEEP=1` to keep it running; `x86sim ctl boot --stop`
 stops it). [USAGE.md](USAGE.md) and [AGENT-TOOLS.md](AGENT-TOOLS.md) describe the commands; the
 ones used most while developing, with a phone running:
 
@@ -145,7 +145,7 @@ model. The Mac's `modelmanagerd` must offer `com.apple.modelmanager.simulator` (
 `launchctl print system/com.apple.modelmanagerd` lists it under endpoints); no SIP or security change is involved.
 
 The device then runs `modelmanagerd`, `modelcatalogd`, `generativeexperiencesd` and `dasd` as Apple's simulator does,
-and `host/mmhost` in place of the Mac's service, which hands each connection to `x86sim-ctl fmrelay`; that one
+and `host/mmhost` in place of the Mac's service, which hands each connection to `x86sim ctl fmrelay`; that one
 replays it to the Mac's `modelmanagerd` message for message (`host/mmhost/xpcwire.h`). The model reads available about
 a minute after boot (on Apple's simulator too: `generativeexperiencesd`'s boot task decides it). If the Mac can't be
 reached the model stays `modelNotReady`, as on a Mac without the service. Off (the default), none of this runs.
@@ -202,5 +202,5 @@ adding to what it holds (`--merge`: a block keeps the higher program count) and 
 install's `~/.cache/x86sim/jc-<build>`; each dir adds every program's newest profile, a program's blocks counted once):
 
     T=cli/libexec/arm64/training-24B8117.x86t
-    tools/launcher/target/release/x86sim-aot --jc ~/scratch/x86sim/jc-24B8117 export-training \
+    tools/launcher/target/release/x86sim aot --jc ~/scratch/x86sim/jc-24B8117 export-training \
         --out $T --merge $T ~/.cache/x86sim/jc-24B8117

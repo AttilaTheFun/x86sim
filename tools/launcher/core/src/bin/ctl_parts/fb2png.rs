@@ -1,4 +1,4 @@
-//! x86sim-ctl fb2png [SOURCE] [OUT.png] [DIV]: the device's newest frame as an RGB PNG (`x86sim screenshot`), DIV times
+//! x86sim ctl fb2png [SOURCE] [OUT.png] [DIV]: the device's newest frame as an RGB PNG (`x86sim screenshot`), DIV times
 //! smaller. SOURCE: a .ring file; `ring` or a framebuffer.bgra path (the default): $SIMFB_RING_LINUX's ring, else the
 //! device's dump when it is under 10 s old; else a dump file. A buffer shorter than stride * height or a stride under
 //! width * 4 is refused (exit 2): decoding rows at the wrong stride shears the picture.

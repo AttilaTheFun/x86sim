@@ -1,4 +1,4 @@
-//! x86sim-ctl pairs: a watch paired with an iPhone (core pairs.rs), as simctl's pair / unpair / pair_activate / list
+//! x86sim ctl pairs: a watch paired with an iPhone (core pairs.rs), as simctl's pair / unpair / pair_activate / list
 //! pairs. The pair is recorded here; the devices pair when they boot.
 use anyhow::Result;
 use clap::Parser;

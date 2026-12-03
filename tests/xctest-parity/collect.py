@@ -2,7 +2,7 @@
 """x86Sim XCTest parity suite: read result bundles with Apple's own xcresulttool, the same way for Apple's bundles and
 x86Sim's. Two ways to run Apple's tool, one reader:
   - on the comparison Mac (parity.py ships this file there; `python3 collect.py DIR...`): xcrun xcresulttool
-  - on Linux (parity.py imports it; x86sim-ctl xcrt): Xcode's own xcresulttool, from the user's Xcode.xip, run inside an
+  - on Linux (parity.py imports it; x86sim ctl xcrt): Xcode's own xcresulttool, from the user's Xcode.xip, run inside an
     x86Sim device (its output is byte for byte the Mac's)
 
     collect.py DIR...      each DIR holds R.xcresult; writes DIR/collected.json

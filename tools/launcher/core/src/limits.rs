@@ -1,5 +1,5 @@
 //! Host resource limits (docs/LIMITS.md): devices running at once, the free memory and load a boot needs, the memory
-//! of all devices together, each device's caps. `x86sim-ctl limits`, the boot's gate, the hub, MCP and pool use it.
+//! of all devices together, each device's caps. `x86sim ctl limits`, the boot's gate, the hub, MCP and pool use it.
 //!
 //! State: <run dir>/x86sim-limits/{lock,claims.json}, shared by every checkout. A device counts while its
 //! darlingserver hosts launchd_sim, or while a boot that passed the gate is still starting (its claim: the owner lives

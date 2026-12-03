@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """tests/arm64/gate/kblat.py (Input: host keyboard latency): typing latency key -> screen.
 Types TEXT at RATE keys/s into the focused field (via simhid's socket, or with --wtype through the launcher window,
-which must have keyboard focus), records the frame ring's field crop meanwhile (x86sim-ctl fbring capture) and OCRs
+which must have keyboard focus), records the frame ring's field crop meanwhile (x86sim ctl fbring capture) and OCRs
 each changed frame.
 Per key: send time -> first frame whose field text is at least that long. Prints p50/p90/max and the final text.
     kblat.py RATE TEXT [--crop x0,y0,x1,y1] [--wtype] [--clear N]
 Env: SIMHID_SOCKET, SIMFB_RING_LINUX."""
 import hashlib, os, signal, socket, struct, subprocess, sys, tempfile, time
-CTL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools/launcher/target/release/x86sim-ctl")
+X86SIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools/launcher/target/release/x86sim")
 
 KEYS = {}
 for i, c in enumerate("abcdefghijklmnopqrstuvwxyz"):
@@ -29,7 +29,7 @@ def main(a):
     x0, y0, x1, y1 = crop
     # the field crop of every published frame, as RGB (t_ns, w, h, rows), until stopped
     cap = tempfile.NamedTemporaryFile(prefix="kblat-", suffix=".frames", delete=False).name
-    rec = subprocess.Popen([CTL, "fbring", "capture", cap, "3600", "1", "--crop", "%d,%d,%d,%d" % crop],
+    rec = subprocess.Popen([X86SIM, "ctl", "fbring", "capture", cap, "3600", "1", "--crop", "%d,%d,%d,%d" % crop],
                            stdout=subprocess.DEVNULL, env=dict(os.environ, SIMFB_RING_LINUX=os.environ.get(
                                "SIMFB_RING_LINUX", "/dev/shm/x86sim-a64-simfb.ring")))
     sk = None

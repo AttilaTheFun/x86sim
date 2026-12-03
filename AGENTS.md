@@ -20,7 +20,7 @@
   - Fixtures only an Apple framework can write are made by guest programs built here and run on a phone (sdkcov's
     `res/*.mov` / `res/sdkcovGK.sks`: `tests/apps/sdkcov/res/sdkcovRes.sh`).
   - Simulator device types (`cli/lib/devicetype*.json`) come from Xcode.xip too (its XcodeSystemResources.pkg), read
-    on Linux by core `devicetypes.rs` (`x86sim-ctl xip devicetypes`); which ones a runtime takes comes from the runtime's profile.
+    on Linux by core `devicetypes.rs` (`x86sim ctl xip devicetypes`); which ones a runtime takes comes from the runtime's profile.
   - The iPhone Duo's 3D model (Xcode DeviceHub's `V68.usdz`, Apple's) is never committed or shipped: each user's own
     Xcode.xip gives it (core `devicemodel.rs`, run by `account download-xcode` / `dev setup sdk
     --xip`) into ~/.local/share/x86sim/devicemodels; without it the launcher and web page show the Duo flat.

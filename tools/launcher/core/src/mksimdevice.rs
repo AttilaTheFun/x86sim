@@ -1,7 +1,7 @@
 //! A device's data dir and launchd setup for launchd_sim, laid out as CoreSimulator makes them on a Mac
 //! (research/macref/launchd_bootstrap.xml): <device>/data, LaunchDaemons holding only the given jobs (plus the device's
 //! own LaunchAngels dir inside the runtime's), capabilities.plist, data/var/run/launchd_bootstrap.plist and sim.env (the
-//! environment launchd_sim starts with). The boot runs it at every boot (`x86sim-ctl mksimdevice`); device create,
+//! environment launchd_sim starts with). The boot runs it at every boot (`x86sim ctl mksimdevice`); device create,
 //! erase, clone, saved restore and the pool run it in-process. Options come from an [`Env`] (X86SIM_* variables).
 use crate::devlife::realpath;
 use crate::rundir::DARLING_VIEW as DV;

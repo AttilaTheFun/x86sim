@@ -26,7 +26,7 @@ const MIN: &str = "com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.s
 // logd_helper") and stored entries came back without their messages ("<compose failure [shared UUID]>"). ~15 MB each.
 // appprotectiond (Speed 5): without it SpringBoard's ServerBackedClientPolicyStore retries com.apple.appprotectiond.read
 // ~5x/s for the whole boot (on-demand, EnablePressuredExit: idle cost only once looked up).
-// openurl: com.x86sim.openurl (arm64 build) so x86sim app / openurl (x86sim-ctl simtouch) works on the a64 device.
+// openurl: com.x86sim.openurl (arm64 build) so x86sim app / openurl (x86sim ctl simtouch) works on the a64 device.
 // InputUI (Speed 12): the keyboard service (LaunchAngel, on demand: started at SpringBoard's first osservice request).
 // Without the job SpringBoard's bootstrap of osservice<com.apple.InputUI> fails ~60 times per boot and text fields get no
 // keyboard. assistantd (Apple's plist since Speed 26) serves dictation and settings: without them each failed dictation availability
@@ -234,7 +234,7 @@ const FULL_UI: &str = "com.apple.chronod";
 // FoundationModels (iOS, visionOS), only with X86SIM_FM_RELAY (1: $X86SIM_MAC, or user@host): the system model runs on
 // a Mac with Apple Intelligence, as Apple's simulators run it on theirs. modelmanagerd, modelcatalogd and
 // generativeexperiencesd as in Apple's simulators; HostInferenceProviderService.appex (modelmanagerd's extension) asks
-// com.apple.modelmanager.simulator, the Mac's service: mmhost (host/mmhost) serves it and x86sim-ctl fmrelay relays
+// com.apple.modelmanager.simulator, the Mac's service: mmhost (host/mmhost) serves it and x86sim ctl fmrelay relays
 // it to the Mac. dasd: generativeexperiencesd learns that the host model is there only in its background system task
 // AvailabilityUpdateTask.Boot, which dasd runs (Apple's simulator: ~1 min after boot); without it the model stayed
 // modelNotReady. Without the relay none of these run (they start at boot, ~250 MB together, for a model that would only
@@ -255,7 +255,7 @@ fn ours(platform: &str, hostdir: &str, fm: bool, hid: bool) -> Vec<String> {
         v.push(format!("com.x86sim.nisimhost={}|mach:com.apple.CoreSimulator.NearbyInteraction", h("nisimhost")));
     }
     v.push(format!("com.x86sim.fseventsd={}|mach:com.apple.FSEvents", h("fseventsd")));
-    // Input: Apple's SimulatorHID (from the user's Xcode.xip, x86sim-ctl applesim; mksimdevice points backboardd at
+    // Input: Apple's SimulatorHID (from the user's Xcode.xip, x86sim ctl applesim; mksimdevice points backboardd at
     // it) registers at IndigoHIDRegistrationPort, which host/indigohid holds (started by that registration) as a Mac's
     // SimulatorKit does; it turns <data>/simhid.sock's lines into Apple's Indigo messages (docs/protocols/SIMHID.md)
     if hid {

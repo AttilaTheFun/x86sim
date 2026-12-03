@@ -1,4 +1,4 @@
-//! x86sim-mcp: xctest_run, XCTest / XCUITest bundles on a phone (core xctest/, in this process), as
+//! x86sim mcp: xctest_run, XCTest / XCUITest bundles on a phone (core xctest/, in this process), as
 //! `xcodebuild test-without-building` runs them in Apple's simulator. Kept apart from mcp.rs like mcp_parts/simctl.rs.
 use serde_json::{json, Value};
 use x86sim_core::instance;

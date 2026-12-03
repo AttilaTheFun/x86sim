@@ -1,5 +1,7 @@
-//! The x86sim binary's own commands that were binaries of their own
+//! x86sim's commands that were programs of their own
 pub mod account;
+pub mod aot;
 pub mod dev;
 pub mod devapp;
 pub mod pool;
+pub mod serve;

@@ -85,7 +85,7 @@ pub fn stop(darling: &Path, dev: &Path, st: &Path, prefix: &Path) {
         std::thread::sleep(Duration::from_millis(100));
     }
     // its scope's join loop polls on for up to 3 s: erase / clone right after a stop found the phone still starting
-    for p in Proc::all().filter(|p| p.comm() == "x86sim-ctl" && p.argv().get(1..3).is_some_and(|a| a == ["boot", "join"]) && p.var("DPREFIX").is_some_and(|d| Path::new(&d) == prefix)) {
+    for p in Proc::all().filter(|p| p.comm() == "x86sim-ctl" && p.argv().get(1..4).is_some_and(|a| a == ["ctl", "boot", "join"]) && p.var("DPREFIX").is_some_and(|d| Path::new(&d) == prefix)) {
         proc::kill(p.0, libc::SIGTERM);
     }
     let init = prefix.join(".init.pid");
@@ -176,26 +176,26 @@ pub fn join_scope(prefix: &Path, udid: &str) {
     }
 }
 
-/// `x86sim-ctl boot inner` (in the scope): warm the page cache with the last boot's hot ranges (A64_PREFETCH_HOT,
+/// `x86sim ctl boot inner` (in the scope): warm the page cache with the last boot's hot ranges (A64_PREFETCH_HOT,
 /// read from inside the scope so they count against its IO cap), join the phone's escapees for 90 s (a child, ending
 /// with the darlingserver), then become `timeout A64_TIMEOUT darling shell sh -c <A64_CMDFILE>`.
 pub fn inner() -> anyhow::Result<i32> {
     use std::os::unix::process::CommandExt;
     let var = |k: &str| std::env::var(k).unwrap_or_default();
-    let me = std::env::current_exe()?;
+    let me = crate::aot::bin();
     let hot = var("A64_PREFETCH_HOT");
     if !hot.is_empty() {
-        let _ = proc::spawn_detached(Command::new(&me).arg("prefetch").arg("apply").args(hot.split_whitespace()).stdout(Stdio::null()).stderr(Stdio::null()), false, false);
+        let _ = proc::spawn_detached(Command::new(&me).args(["ctl", "prefetch", "apply"]).args(hot.split_whitespace()).stdout(Stdio::null()).stderr(Stdio::null()), false, false);
     }
     let cmd = std::fs::read_to_string(var("A64_CMDFILE"))?;
     let udid = cmd.split("SIMULATOR_UDID=").nth(1).map(|r| r.chars().take_while(|c| c.is_ascii_hexdigit() || *c == '-').collect::<String>()).unwrap_or_default();
     join_scope(Path::new(&var("DPREFIX")), &udid);
-    let _ = proc::spawn_detached(Command::new(&me).args(["boot", "join"]).env("A64_UDID", &udid).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()), false, false);
+    let _ = proc::spawn_detached(Command::new(&me).args(["ctl", "boot", "join"]).env("A64_UDID", &udid).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()), false, false);
     let err = Command::new("timeout").arg(var("A64_TIMEOUT")).arg(var("X86SIM_DARLING")).args(["shell", "sh", "-c", &cmd]).stdin(Stdio::null()).exec();
     Err(err.into())
 }
 
-/// `x86sim-ctl boot join`: join_scope every 3 s for 90 s, or until the phone's darlingserver is gone
+/// `x86sim ctl boot join`: join_scope every 3 s for 90 s, or until the phone's darlingserver is gone
 pub fn join_loop() -> anyhow::Result<i32> {
     let prefix = std::path::PathBuf::from(std::env::var("DPREFIX").unwrap_or_default());
     let udid = std::env::var("A64_UDID").unwrap_or_default();

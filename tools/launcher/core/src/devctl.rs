@@ -1,5 +1,5 @@
 //! simctl's device settings and lifecycle (ui, status_bar, pbcopy / pbpaste, keychain, erase, clone) plus language,
-//! time zone, fidelity and an app's logs: `x86sim-ctl devctl`, and in-process for the MCP server, the hub and simenv.
+//! time zone, fidelity and an app's logs: `x86sim ctl devctl`, and in-process for the MCP server, the hub and simenv.
 //! A running device is changed through host/openurl (devctl.m: what CoreSimulatorBridge does on a Mac); one that is
 //! off gets the same preferences written into its data, read at its next boot.
 use crate::aot::{repo_root, scratch};
@@ -577,9 +577,8 @@ impl Ctx<'_, '_> {
         let _ = std::fs::remove_dir_all(dev.join("LaunchDaemons"));
         crate::devlife::regenerate(&dev, &repo_root()).context("x86sim")?;
         // the pre-translated code of apps that were only on this device goes at the next upkeep; prune now (best effort)
-        let aot = crate::aot::bin("x86sim-aot");
-        if aot.exists() {
-            let _ = Command::new(aot).arg("--device").arg(&dev).args(["app", "prune"]).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        if crate::aot::bin().exists() {
+            let _ = crate::aot::tool("aot").arg("--device").arg(&dev).args(["app", "prune"]).stdout(Stdio::null()).stderr(Stdio::null()).status();
         }
         self.out(&format!("erased {} (its next boot is a first boot)", dev.display()));
         Ok(())

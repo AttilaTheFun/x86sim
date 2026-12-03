@@ -1,4 +1,4 @@
-//! x86sim-mcp: the Accessibility Inspector's tools (ax_inspect, ax_audit, ax_action; x86sim_core::axinspect /
+//! x86sim mcp: the Accessibility Inspector's tools (ax_inspect, ax_audit, ax_action; x86sim_core::axinspect /
 //! axaudit). Kept apart from mcp.rs's own tools so the two merge easily; mcp.rs adds `tools()` to its list and asks
 //! `call()` first.
 use serde_json::{json, Value};

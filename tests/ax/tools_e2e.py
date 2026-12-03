@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x86Sim: checks of the agent tools' MCP layer (x86sim-mcp over stdio): what every tool shares, before any one tool's
+"""x86Sim: checks of the agent tools' MCP layer (x86sim mcp over stdio): what every tool shares, before any one tool's
 own work. Most need no running phone; `shot` needs one.
 
   schema   tools/list: every tool has a description and an object schema, its required arguments are among its
@@ -188,7 +188,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--phone")
     ap.add_argument("--off")
-    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim-mcp"))
+    ap.add_argument("--mcp", default=os.path.join(ROOT, "tools/launcher/target/release/x86sim"))
     ap.add_argument("--only", default="")
     ap.add_argument("--out", default=os.path.join(os.environ.get("X86SIM_SCRATCH", os.path.expanduser("~/scratch/x86sim")), "tools_e2e"))
     a = ap.parse_args()

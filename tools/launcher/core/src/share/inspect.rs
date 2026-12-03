@@ -287,7 +287,7 @@ pub fn inspector_url(inst: &Instance, page: Option<&str>) -> anyhow::Result<Stri
     Ok(u)
 }
 
-/// `x86sim inspect` (x86sim-serve inspect ...): exit status
+/// `x86sim inspect` (x86sim serve inspect ...): exit status
 pub fn cli(args: &[String]) -> i32 {
     let (mut phone, mut url, mut list, mut open) = (None::<String>, None::<String>, false, true);
     let mut i = 0;

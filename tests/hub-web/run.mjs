@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The hub's page in a real browser (headless Chrome over the DevTools protocol; Node's own WebSocket, no packages),
-// against a private x86sim-serve with its own X86SIM_ROOT (one stopped fake device with log files, a pool made on the
+// against a private x86sim serve with its own X86SIM_ROOT (one stopped fake device with log files, a pool made on the
 // way): every page renders, the hub has no keys of its own, settings persist, the add-device dialog opens, Pools sits
 // at the top of Devices, every tooltip stays inside the window and off the device screen at several window sizes, the
 // log panel keeps one line per entry (full on hover), selects, picks, copies and follows, and the server's access rules
@@ -8,7 +8,7 @@
 // never touches a real device.
 //
 //   node tests/hub-web/run.mjs [--shots DIR]
-// X86SIM_SERVE: the x86sim-serve binary (default: tools/launcher/target/release, then $CARGO_TARGET_DIR/release);
+// X86SIM_BIN: the x86sim program (default: tools/launcher/target/release, then $CARGO_TARGET_DIR/release);
 // X86SIM_BROWSER: Chrome / Chromium; X86SIM_TEST_TMP: where the private dirs go (default: the system's temp dir).
 import { spawn } from "node:child_process";
 import { mkdtempSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
@@ -18,8 +18,8 @@ import { fileURLToPath } from "node:url";
 
 const X = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
-const serve = [process.env.X86SIM_SERVE, join(X, "tools/launcher/target/release/x86sim-serve"), process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "release/x86sim-serve")].find((p) => p && existsSync(p));
-if (!serve) { console.error("hub-web: x86sim-serve is not built (cd tools/launcher && cargo build --release)"); process.exit(2); }
+const x86sim = [process.env.X86SIM_BIN, join(X, "tools/launcher/target/release/x86sim"), process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, "release/x86sim")].find((p) => p && existsSync(p));
+if (!x86sim) { console.error("hub-web: x86sim is not built (cd tools/launcher && cargo build --release)"); process.exit(2); }
 const browser = [process.env.X86SIM_BROWSER, "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome-stable", "/usr/bin/google-chrome"].find((p) => p && existsSync(p));
 if (!browser) { console.error("hub-web: no Chrome / Chromium (X86SIM_BROWSER)"); process.exit(2); }
 
@@ -46,7 +46,7 @@ process.on("exit", () => { cleanup(); try { rmSync(T, { recursive: true, force: 
 const deadline = setTimeout(() => { console.error("hub-web: timed out"); cleanup(); process.exit(3); }, 420000);
 
 const env = { ...process.env, XDG_RUNTIME_DIR: join(T, "rt"), XDG_CONFIG_HOME: join(T, "cfg"), XDG_STATE_HOME: join(T, "state"), X86SIM_ROOT: join(T, "root"), X86SIM_SCRATCH: join(T, "scratch"), X86SIM_NO_AUTO_AOT: "1" };
-const srv = spawn(serve, ["run", "--listen", `127.0.0.1:${port}`], { env, stdio: ["ignore", "pipe", "pipe"] });
+const srv = spawn(x86sim, ["serve", "run", "--listen", `127.0.0.1:${port}`], { env, stdio: ["ignore", "pipe", "pipe"] });
 procs.push(srv);
 const base = `http://127.0.0.1:${port}`;
 for (let i = 0; i < 100; i++) { try { if ((await fetch(base + "/api/me", { headers: { "X-X86sim": "1" } })).ok) break; } catch {} await sleep(100); }
