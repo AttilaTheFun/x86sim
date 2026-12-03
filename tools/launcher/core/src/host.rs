@@ -66,7 +66,7 @@ pub struct Catalogue {
     #[serde(default)]
     pub beta: bool,
     /// a build for particular devices: the general build of the same release it stands beside (Apple's
-    /// sdkToSimulatorMappings, runtime-fetch.py alt_of), as iOS 27.2 24B91016s (iPhone Duo) beside 24B8117; empty for
+    /// sdkToSimulatorMappings, crate::runtimefetch), as iOS 27.2 24B91016s (iPhone Duo) beside 24B8117; empty for
     /// a general build. Which devices it is for is in the runtime's own profile, so known once downloaded (or from the
     /// general build's unsupported list, when that one is here).
     #[serde(default)]
@@ -100,8 +100,9 @@ pub fn catalogue(refresh: bool) -> Vec<Catalogue> {
             return v;
         }
     }
-    let out = Command::new(repo_root().join("cli/x86sim")).args(["runtime", "list", "all", "json"]).stdin(Stdio::null()).output();
-    let v: Vec<Catalogue> = out.ok().and_then(|o| serde_json::from_slice(&o.stdout).ok()).unwrap_or_default();
+    let all: Vec<&str> = crate::runtimefetch::PLATFORMS.iter().map(|p| p.0).collect();
+    let rows = crate::runtimefetch::index().map(|idx| crate::runtimefetch::catalogue(&idx, &all)).unwrap_or_default();
+    let v: Vec<Catalogue> = serde_json::to_value(rows).ok().and_then(|j| serde_json::from_value(j).ok()).unwrap_or_default();
     if !v.is_empty() {
         let _ = crate::aot::write_json(&cache, &v);
     }
@@ -234,7 +235,7 @@ pub fn save_hub(s: &HubSettings) -> Result<()> {
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Fetch {
     pub build: String,
-    /// the process group leader (setsid by `fetch`), or the runtime-fetch.py process
+    /// the process group leader (setsid by `fetch`), or the `x86sim-ctl runtime fetch` process
     pub pid: u32,
     /// "starting" | "downloading" | "decrypting" | "unpacking"
     pub phase: String,
@@ -269,7 +270,7 @@ fn curl_time(s: &str) -> Option<u64> {
     Some(p.iter().fold(0, |a, v| a * 60 + v))
 }
 
-/// Downloads in progress (runtime-fetch.py fetch BUILD processes), with progress from curl's meter in the log.
+/// Downloads in progress (`x86sim-ctl runtime fetch BUILD` processes), with progress from curl's meter in the log.
 pub fn fetches() -> Vec<Fetch> {
     let mut out: Vec<Fetch> = vec![];
     let mut groups: std::collections::HashMap<u32, Vec<String>> = std::collections::HashMap::new(); // pgid -> comms
@@ -281,13 +282,11 @@ pub fn fetches() -> Vec<Fetch> {
         let pgid: u32 = rest.split_whitespace().nth(2).and_then(|x| x.parse().ok()).unwrap_or(0);
         let comm = proc_read(pid, "comm").trim().to_string();
         groups.entry(pgid).or_default().push(comm.clone());
-        if comm.starts_with("python") {
+        if comm == "x86sim-ctl" {
             let args: Vec<String> = proc_read(pid, "cmdline").split('\0').map(String::from).collect();
-            if let Some(i) = args.iter().position(|a| a.ends_with("arm64/runtime-fetch.py")) {
-                if args.get(i + 1).map(String::as_str) == Some("fetch") {
-                    if let Some(b) = args.get(i + 2) {
-                        found.push((pid, pgid, b.clone()));
-                    }
+            if let [_, r, f, b, ..] = args.as_slice() {
+                if r == "runtime" && f == "fetch" {
+                    found.push((pid, pgid, b.clone()));
                 }
             }
         }

@@ -9,6 +9,7 @@ pub mod framecheck;
 pub mod limits;
 pub mod mksimdevice;
 pub mod pairs;
+pub mod runtime;
 pub mod saved;
 pub mod simctl;
 pub mod simenv;
