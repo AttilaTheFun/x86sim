@@ -43,7 +43,7 @@ Devices
                        on it are shown first; a running device blocks it (--stop stops those devices first)
   logs [label]         list the device's job logs, or tail one (<device>/data/var/log/<label>.log)
   logs BUNDLEID [--follow] [--relaunch] [--lines N]
-                       an app's os_log and the crash report of its last run, symbolicated (devctl.py applog);
+                       an app's os_log and the crash report of its last run, symbolicated (x86sim-ctl devctl applog);
                        --relaunch restarts it with its os_log recorded and follows it
   erase | clone NEWNAME
                        the device back to new (simctl erase) / a copy as a new device (simctl clone); the device must be off
@@ -160,7 +160,7 @@ Display and input
                        at: a place on the screen, 0..1 as shown), a Vision Pro's pointer
   trackpad on|off      an iPad's trackpad device (Apple's Simulate Trackpad; Settings shows Trackpad). Its gestures
                        are not simulated (see docs/protocols/SIMHID.md): pinch / pan2 / swipe from an edge instead
-                       input through the SimulatorHID stand-in (simtouch.py; device pixels). Apple TV: the arrow keys,
+                       input through the SimulatorHID stand-in (x86sim-ctl simtouch; device pixels). Apple TV: the arrow keys,
                        return (select) and escape (back) are the remote
   fps [secs]           delivered frames per second (fpsmeter.py)
   open [PAGE|DEVICE]   the hub (the GUI: devices, versions, pre-translate, settings, setup, develop) in an app window;
@@ -347,9 +347,9 @@ cmd_logs() {
 	local d=$X86SIM_DEVICE/data/var/log
 	if [ $# = 0 ]; then ls -t "$d"; return; fi
 	# --app BUNDLEID: always the app's log (the MCP server's app_logs: never a job log that `tail -F` follows forever)
-	if [ "$1" = --app ]; then shift; exec python3 "$L/devctl.py" applog "$@"; fi
-	# an app (bundle id): its os_log and its last crash (devctl.py applog); else a job's log (a name in var/log, no path)
-	if [ ! -e "$d/$1.log" ] && case $1 in *.*) true ;; *) false ;; esac; then exec python3 "$L/devctl.py" applog "$@"; fi
+	if [ "$1" = --app ]; then shift; ctl devctl applog "$@"; fi
+	# an app (bundle id): its os_log and its last crash (x86sim-ctl devctl applog); else a job's log (a name in var/log, no path)
+	if [ ! -e "$d/$1.log" ] && case $1 in *.*) true ;; *) false ;; esac; then ctl devctl applog "$@"; fi
 	case $1 in */*|..*|-*) echo "x86sim logs: $1 is not a job or app name" >&2; exit 2 ;; esac
 	exec tail -n "${LINES:-50}" -F "$d/$1.log"
 }
@@ -366,6 +366,12 @@ while [ $# -ge 2 ] && { [ "$1" = --phone ] || [ "$1" = -p ]; }; do
 done
 [ $# -ge 1 ] || { usage; exit 2; }
 c=$1; shift
+# the device-driving tools ported from cli/libexec (tools/launcher x86sim-ctl: devctl, simtouch, ...)
+ctl() {
+	local b=$X/tools/launcher/target/release/x86sim-ctl
+	[ -x "$b" ] || { echo "x86sim: build the launcher first: cd tools/launcher && cargo build --release" >&2; exit 1; }
+	exec "$b" "$@"
+}
 # the agent commands (tools/launcher x86sim-ax, the MCP server's core)
 ax() {
 	local b=$X/tools/launcher/target/release/x86sim-ax
@@ -397,13 +403,13 @@ case $c in
 			p=$1; shift; ax --phone "$p" audit "$@"
 		fi
 		ax "${c#ax-}" "$@" ;;
-	# tap X Y / swipe X1 Y1 X2 Y2 in device pixels (simtouch.py); tap @e3 / tap "General" / swipe up: an element or
+	# tap X Y / swipe X1 Y1 X2 Y2 in device pixels (x86sim-ctl simtouch); tap @e3 / tap "General" / swipe up: an element or
 	# direction (x86sim-ax, points)
-	tap) if [ $# -ge 2 ] && num "$1" && num "$2"; then exec python3 "$L/simtouch.py" tap "$@"; else ax tap "$@"; fi ;;
-	swipe) if [ $# -ge 4 ] && num "$1"; then exec python3 "$L/simtouch.py" swipe "$@"; else ax swipe "$@"; fi ;;
-	key) if [ $# = 1 ] && num "$1"; then exec python3 "$L/simtouch.py" key "$@"; else ax key "$@"; fi ;;
+	tap) if [ $# -ge 2 ] && num "$1" && num "$2"; then ctl simtouch tap "$@"; else ax tap "$@"; fi ;;
+	swipe) if [ $# -ge 4 ] && num "$1"; then ctl simtouch swipe "$@"; else ax swipe "$@"; fi ;;
+	key) if [ $# = 1 ] && num "$1"; then ctl simtouch key "$@"; else ax key "$@"; fi ;;
 	pinch|pan2|home|lock|crown|openurl|app|dismiss|raw|button|shake|rotate|orientation|biometric|gamepad|memwarn|pointer|gesture|appswitcher|standby|trackpad)
-		exec python3 "$L/simtouch.py" "$c" "$@" ;;
+		ctl simtouch "$c" "$@" ;;
 	keyboard)
 		# a leading <device> as for the simctl-style commands (the hub's Simulate section passes the phone's folder)
 		. "$X/cli/lib/pickdevice.sh"
@@ -447,7 +453,7 @@ case $c in
 		ax net "$@" ;;
 	# type: into the focused field as the software keyboard (any text; --clear --submit; --keys: key presses)
 	type) ax type "$@" ;;
-	text) exec python3 "$L/simtouch.py" text "$*" ;;
+	text) ctl simtouch text "$*" ;;
 	fps) exec python3 "$L/fpsmeter.py" "${1:-10}" ;;
 	open|app|gui|launcher)
 		# the hub in an app window (core share/app.rs)
@@ -523,7 +529,7 @@ case $c in
 		[ -x "$b" ] || { echo "x86sim pool: build tools/launcher first (cargo build --release)" >&2; exit 1; }
 		exec "$b" "$@" ;;
 	ui|status_bar|statusbar|pbcopy|pbpaste|pbsync|keychain|locale|timezone|fidelity|erase|clone)
-		# simctl's device settings / erase / clone (devctl.py); a leading <device> as for the commands above
+		# simctl's device settings / erase / clone (x86sim-ctl devctl); a leading <device> as for the commands above
 		. "$X/cli/lib/pickdevice.sh"
 		if [ $# -ge 1 ] && { [ $# -ge 2 ] || case $c in erase|keychain|ui|fidelity|timezone|locale|pbpaste|pbsync) true ;; *) false ;; esac; } && pick_device "$1"; then shift; use_device; fi
 		[ "$c" = statusbar ] && c=status_bar
@@ -533,7 +539,8 @@ case $c in
 			case "$X86SIM_DEVICE" in */var/device-a64*) ;; *) echo "x86sim $c: name the device (x86sim $c NAME); ${1:-none given} is no device" >&2; exit 2 ;; esac
 			[ "${_picked:-}" = 1 ] || { echo "x86sim $c: no device ${1:-} (x86sim device list)" >&2; exit 2; } ;;
 		esac
-		exec python3 "$L/devctl.py" "$c" "$@" ;;
+		export X86SIM_DEVICE
+		ctl devctl "$c" "$@" ;;
 	env)
 		# a device's test environment in one command (simenv.py): a leading <device> as for ui
 		. "$X/cli/lib/pickdevice.sh"

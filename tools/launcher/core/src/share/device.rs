@@ -237,12 +237,8 @@ impl Devices {
 }
 
 /// cli/x86sim <cmd> <device> <args…> (as the launcher's Simulate section runs it)
+/// `x86sim ui` / `fidelity` on the device (core devctl.rs)
 fn cli(inst: &Instance, args: &[&str]) -> Result<String, String> {
-    let mut c = std::process::Command::new(crate::aot::repo_root().join("cli/x86sim"));
-    c.arg(args[0]).arg(&inst.dir).args(&args[1..]).stdin(std::process::Stdio::null());
-    match c.output() {
-        Ok(o) if o.status.success() => Ok(String::from_utf8_lossy(&o.stdout).trim().to_string()),
-        Ok(o) => Err(String::from_utf8_lossy(&o.stderr).trim().to_string()),
-        Err(e) => Err(e.to_string()),
-    }
+    let rest: Vec<String> = args[1..].iter().map(|s| s.to_string()).collect();
+    crate::devctl::run_captured(&inst.dir, args[0], &rest, &|| false).map(|t| t.trim().to_string()).map_err(|e| e.to_string())
 }

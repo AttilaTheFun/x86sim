@@ -1076,15 +1076,12 @@ fn device_post(srv: &Arc<Server>, inst: &instance::Instance, act: &str, req: &mu
 }
 
 /// cli/x86sim <cmd> <device> <args…>
+/// `x86sim clone` / `erase` on the device (core devctl.rs): its output, or the last line of its error
 fn cli(inst: &instance::Instance, args: &[&str]) -> anyhow::Result<String> {
-    let mut c = std::process::Command::new(crate::aot::repo_root().join("cli/x86sim"));
-    c.arg(args[0]).arg(&inst.dir).args(&args[1..]).stdin(std::process::Stdio::null());
-    let o = c.output()?;
-    if o.status.success() {
-        Ok(String::from_utf8_lossy(&o.stdout).trim().to_string())
-    } else {
-        let e = String::from_utf8_lossy(&o.stderr);
-        anyhow::bail!("{}", e.trim().lines().last().unwrap_or("failed"))
+    let rest: Vec<String> = args[1..].iter().map(|s| s.to_string()).collect();
+    match crate::devctl::run_captured(&inst.dir, args[0], &rest, &|| false) {
+        Ok(t) => Ok(t.trim().to_string()),
+        Err(e) => anyhow::bail!("{}", e.to_string().trim().lines().last().unwrap_or("failed")),
     }
 }
 
