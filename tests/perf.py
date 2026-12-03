@@ -12,10 +12,9 @@ Frame times come from simfb's ring (each slot's publish time, CLOCK_REALTIME), l
 touch-moved line is written to simhid's socket to the publish time of the first frame after it (the viewer's own
 presentation is not included). CPU: utime+stime from /proc for Darling processes (grouped by program), darlingserver,
 mtlvk, the viewer and the stream."""
-import os, struct, subprocess, sys, time
+import os, subprocess, sys, threading, time
 L = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cli", "libexec")
-sys.path.insert(0, L)
-import fbring  # noqa: E402
+CTL = os.path.join(os.path.dirname(os.path.dirname(L)), "tools/launcher/target/release/x86sim-ctl")
 
 sys.path.insert(0, os.path.join(os.path.dirname(L), "lib"))
 import x86config  # noqa: E402
@@ -31,11 +30,9 @@ class Touches:
         self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.s.connect(os.path.realpath(sock))   # a long device path is a symlink to a short socket
         self.w, self.h = 1206, 2622
-        r = fbring.Ring()
-        if r._open() and r.mm and r.mm[:4] == b"SFBR":
-            w, h = struct.unpack_from("<II", r.mm, 16)
-            if w > 0 and h > 0:
-                self.w, self.h = w, h
+        r = subprocess.run([CTL, "fbring", "size"], capture_output=True, text=True)
+        if r.returncode == 0 and len(r.stdout.split()) == 2:
+            self.w, self.h = map(int, r.stdout.split())
 
     def touch(self, phase, x, y):
         self.s.sendall(("touch %s %.5f %.5f\n" % (phase, x / self.w, y / self.h)).encode())
@@ -165,25 +162,31 @@ class CPU:
 
 
 class Frames:
-    """Publish times of every frame (seq -> time_ns), polled from the ring's slots."""
+    """Publish times of every frame (seq -> time_ns), from the ring's slots as `x86sim-ctl fbring follow` reports them
+    (one line per frame, as it is published), read by a thread."""
     def __init__(self):
-        self.r = fbring.Ring()
         self.t = {}
         self.age = {}   # seq -> submit -> publish (ms), simfb's slot age_us (0 from an older simfb)
+        self.last = 0
+        self.p = subprocess.Popen([CTL, "fbring", "follow"], stdout=subprocess.PIPE, text=True)
+        threading.Thread(target=self._read, daemon=True).start()
+        time.sleep(0.05)   # (the slots the ring holds now)
+
+    def _read(self):
+        for line in self.p.stdout:
+            seq, t, age = map(int, line.split())
+            self.t[seq] = t
+            self.age[seq] = age / 1000
+            self.last = max(self.last, seq)
+
+    def __del__(self):
+        self.p.kill()
 
     def poll(self):
-        mm = self.r.mm if self.r._open() else None
-        if mm is None:
-            return
-        n = struct.unpack_from("<I", mm, 8)[0]
-        for i in range(n):
-            seq, t, age = struct.unpack_from("<QQ12xI", mm, 64 + 32 * i)
-            if seq and seq not in self.t:
-                self.t[seq] = t
-                self.age[seq] = age / 1000
+        pass
 
     def seq(self):
-        return self.r.seq()
+        return self.last
 
     def run(self, secs, step=0.001):
         end = time.monotonic() + secs

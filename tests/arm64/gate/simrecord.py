@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """x86Sim: record the simulator's frame ring to video at real timing, with touches drawn like Xcode's "Show Touches",
-and measure app-open latency frame-accurately.
-    simrecord.py capture OUT.frames SECS [SCALE]      copy every published ring frame (slot t_ns, CLOCK_REALTIME) to
-                                                      OUT.frames, downscaled by SCALE (default 2); prints the wall
-                                                      time span. Run it around a tap/launch.
+and measure app-open latency frame-accurately (tests/arm64/gate tapm.sh, openm.sh). Needs numpy.
+    x86sim-ctl fbring capture OUT.frames SECS [SCALE]
+                                                      (the recording) every published ring frame (slot t_ns,
+                                                      CLOCK_REALTIME) to OUT.frames, downscaled by SCALE (default 2).
+                                                      Run it around a tap/launch.
     simrecord.py render OUT.frames OUT.mp4 [--touches simhid.log] [--fps 60] [--label TEXT]   (SIMRECORD_CLEAN=1: no timer)
                                                       constant-fps mp4 (each output frame shows the newest ring frame
                                                       at that wall time), touch overlay from host/indigohid's log lines
@@ -18,31 +19,8 @@ and measure app-open latency frame-accurately.
                                                       side by side, each trimmed to start PRE s before its t0 (video
                                                       seconds) so both t0 line up; shared timer = seconds since t0
 File format: per frame u64 t_ns, u32 w, u32 h, then w*h*3 bytes RGB."""
-import json, os, re, struct, subprocess, sys, time
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, os, re, struct, subprocess, sys
 import numpy as np
-
-
-def capture(out, secs, scale=2):
-    import fbring
-    r = fbring.Ring()
-    end = time.time() + secs
-    last = r.seq() or 0
-    n = 0
-    with open(out, "wb") as f:
-        # include the current frame as the "before" picture
-        fr = r.latest()
-        while time.time() < end:
-            if fr:
-                w, h, stride, seq, t, px = fr
-                a = np.frombuffer(px, np.uint8, h * stride).reshape(h, stride // 4, 4)[:, :w]
-                a = a[::scale, ::scale, 2::-1]   # BGRA -> RGB
-                a = np.ascontiguousarray(a)
-                f.write(struct.pack("<QII", t, a.shape[1], a.shape[0])); f.write(a.tobytes()); n += 1
-                last = seq
-            cur = r.wait(last, timeout=min(0.5, max(0.01, end - time.time())))
-            fr = r.latest() if cur != last else None
-    print(json.dumps({"frames": n, "out": out}))
 
 
 def read_frames(path):
@@ -203,9 +181,7 @@ def main(a):
         print(__doc__); return
     c = a[0]
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-    if c == "capture":
-        capture(a[1], float(a[2]), int(a[3]) if len(a) > 3 else 2)
-    elif c == "render":
+    if c == "render":
         render(a[1], a[2], opt("--touches"), int(opt("--fps", 60)), opt("--label"), int(opt("--t0", 0)) or None)
     elif c == "open":
         print(json.dumps(open_metrics([(t / 1e9, small(i.astype(np.float32))) for t, i in read_frames(a[1])], int(a[2]) / 1e9)))

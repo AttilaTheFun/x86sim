@@ -32,28 +32,32 @@ One ring per display, written in the user's runtime directory: `sim.env`'s `SIMF
 `/Volumes/SystemRoot/run/user/<uid>/x86sim-a64[-<name>]-simfb.ring` for device `device-a64[-<name>]`
 (`cli/lib/x86config.py` `run_dir`: `$XDG_RUNTIME_DIR`, else `/run/user/<uid>`, else a private `/tmp/x86sim-<uid>`).
 boot-a64.sh links it from `/dev/shm/<same name>`, and `$SIMFB_RING_LINUX` (default
-`/dev/shm/x86sim-a64-simfb.ring`, the default device's) names the ring for the Python readers. Readers:
-`cli/libexec/fbring.py` (library), `fb2png.py`, `fpsmeter.py`, `framecheck.py`, and the
-launcher's `tools/launcher/core/src/ring.rs` (which reads a booted device's ring path from its `sim.env`).
+`/dev/shm/x86sim-a64-simfb.ring`, the default device's) names the ring for the command-line readers. The reader is
+`tools/launcher/core/src/ring.rs`: the hub and the launcher (which read a booted device's ring path from its
+`sim.env`), and `x86sim-ctl` `fb2png` (`x86sim screenshot`), `framecheck` (`x86sim wait`), `fpsmeter` (`x86sim fps`)
+and `fbring` (the ring's state; `size`, `follow` and `capture` for the measuring tools in tests/: `tests/perf.py`,
+`tests/arm64/gate/simrecord.py`, `kblat.py`).
 
 ```
-x86Sim: reader for host/simfb's shared-memory frame ring (/dev/shm/x86sim-simfb.ring).
 Layout (little-endian), written by simfb in SFBSwapchainSwapSubmit's copy:
   header (4096 bytes): magic 'SFBR' u32, version u32, nslots u32, slot_bytes u32, width u32, height u32,
       stride u32, pad u32, seq u64 (frames published), latest u32 (slot of frame seq), pad u32,
       then per slot (at 64 + 32*i): seq u64 (0 while being written), time_ns u64 (CLOCK_REALTIME at publish),
-      width u32, height u32, stride u32, pad u32
+      width u32, height u32, stride u32, age_us u32
   statistics at 192 (u64 each, since simfb's process started): submits, superseded (a newer present came while
       waiting for the GPU), watchdog (copied after 1 s without GPU completion), copied, ready_at_submit, wait_ns
       (sum of submit->GPU-complete waits of copied presents), wait_max_ns, copy_ns (sum of copy times), copy_max_ns, pid
   slot i at 4096 + i*slot_bytes: BGRA rows (stride bytes each).
+  want_ns u64 at 48: CLOCK_REALTIME ns until which a reader wants frames; every read moves it 3 s ahead. Past it,
+      simfb publishes a changed screen at most once a second (it holds the newest present, published then or as soon
+      as a reader comes back) instead of copying frames no one reads. held u64 at 56: 1 while it holds one; a reader
+      that finds it set after its stamp waits (<= 0.25 s) for that frame before reading pixels.
 simfb writes a slot other than the latest, then sets its slot seq and the header's latest/seq. A reader copies the
 latest slot and checks the slot's seq is unchanged afterwards (it only changes once nslots-1 newer frames came).
 Fallback: the old framebuffer.bgra file ({w, h, stride, seq} + rows), which simfb still writes every 2 s.
-    cli/libexec/fbring.py            print the ring's state
 ```
 
-(The block above is `fbring.py`'s own header.) In `simfb.c` the last u32 of a slot record is `age_us`: the publish
+(The block above is also `ring.rs`'s header: change both with `simfb.c`.) A slot record's `age_us` is the publish
 time minus the present's `SwapSubmit` time in microseconds. `nslots` is 3; the header keeps room for 4 slot records,
 so the statistics stay at 192.
 
@@ -66,7 +70,7 @@ still screen costs one frame of shared memory per display.
 
 **Wakeups (version 2).** After each publish simfb calls Linux `futex(FUTEX_WAKE)` on the low 32 bits of the
 header's `seq` (offset 32; a shared futex, the page is a `/dev/shm` file; Darling processes make Linux syscalls
-directly). Readers wait with `FUTEX_WAIT` on that word (`fbring.Ring.wait(seq, timeout)`, which falls back to 4 ms
+directly). Readers wait with `FUTEX_WAIT` on that word (`ring.rs` `Ring::wait(seq, timeout)`, which falls back to 4 ms
 polling for a version-1 ring), so nothing wakes while the screen is still.
 
 The ring is recreated by each boot's simfb (a new file per process, renamed into place, so readers of an older ring

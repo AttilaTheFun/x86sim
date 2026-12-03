@@ -47,7 +47,7 @@ small programs in this repo: some run **inside Darling** as simulator binaries (
  mtlvk (linux/mtlvk, Vulkan; one per GPU in use) <== Unix socket + memfds ==  metalhostd (MTLSimImplementation on vkmtl)
  mdnsresponder.py (linux/mdnsd) <== dnssd_ipc socket ======  libsystem_dnssd in every process
  hostnet.py (linux/hostnet) --plist--> netconfig -> host-configd store -> configd_sim's SimulatorSupport
- hub / fb2png.py        <== frame ring ===============    SimFramebuffer.framework (host/simfb) in backboardd
+ hub / x86sim-ctl fb2png <== frame ring ==============    SimFramebuffer.framework (host/simfb) in backboardd
  hub / x86sim-ctl simtouch == simhid.sock ==> host/indigohid == Indigo ==> Apple's SimulatorHID.framework in backboardd
  simaudio.py (PipeWire, tap) <== simaudio.sock ==             libsimaudio (host/simaudio) in each process
  launcher core (ax.rs: snapshot, tap, ...) == simax sockets ==> libsimax (host/simax) in every UIKit process
@@ -296,8 +296,8 @@ in `sim.env`; one ring per device, `x86sim-a64[-<name>]-simfb.ring`) and linked 
 integrated screens (the iPhone Duo: the outer `LCD` and the inner `LCD-1`) gets one display per screen of its
 capabilities, each with its own ring, present queue and pacing. Every publish wakes Linux readers through a futex on
 the ring's seq word (ring version 2), so they sleep while the screen doesn't change. Linux readers: the hub
-(`x86sim serve`, `core/src/ring.rs`), `fb2png.py` (screenshots), `fpsmeter.py`,
-`framecheck.py`, `simrecord.py`.
+(`x86sim serve`, `core/src/ring.rs`) and `x86sim-ctl` on the same reader: `fb2png` (screenshots), `fpsmeter`,
+`framecheck` (boot waits), `fbring` (the measuring tools in tests/ read frames through it).
 
 - **GPU completion**: with Metal, a present is copied once every command buffer committed before its
   `SFBSwapchainSwapSubmit` has completed; a 1 s watchdog copies anyway.
