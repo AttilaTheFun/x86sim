@@ -40,11 +40,10 @@ ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
 rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
 rten-imageproc = "0.28"
 sha2 = "0.10"
-# Apple Account sign-in (account.rs): SRP-6a with PBKDF2-SHA256 as Apple's sign-in wants, base64 for its JSON, and the
-# .xip's zlib table of contents (HTTP stays curl)
-num-bigint = "0.4"
+# Apple Account sign-in (account.rs): SRP-6a (rsa's BigUint, below) with PBKDF2-SHA256 as Apple's sign-in wants, base64
+# for its JSON, and the .xip's zlib table of contents (HTTP stays curl)
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
-base64 = "0.22"
+base64 = "0.23"
 flate2 = "1"
 # Xcode's 3D device models (devicemodel.rs): Apple's .usdz read from the user's own Xcode.xip (never shipped); a pure Rust
 # USD reader and the package's zip (the web page decodes the textures itself)

@@ -27,7 +27,7 @@
 //! the password (and a second code if Apple asks for one): one sign-in for the user.
 use anyhow::{anyhow, bail, Context, Result};
 use base64::Engine as _;
-use num_bigint::BigUint;
+use rsa::BigUint;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
