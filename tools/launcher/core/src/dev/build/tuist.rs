@@ -13,6 +13,7 @@
 //! in one workspace, Tuist's server features, resource synthesizers.
 use super::{lookup, Say};
 use crate::dev::xcbuild::path::{abspath, basename, dirname, join, normpath, relpath};
+use crate::dev::xcodebuild::xctestrun::truthy;
 use crate::exit::Exit;
 use anyhow::{bail, Context, Result};
 use indexmap::IndexMap;
@@ -149,11 +150,6 @@ fn case(v: &J) -> (&str, &J) {
         J::String(s) => (s, &NULL),
         _ => ("", &NULL),
     }
-}
-
-/// Python's truth of a JSON value (missing = null)
-fn truthy(v: &J) -> bool {
-    !(matches!(v, J::Null | J::Bool(false)) || v.as_f64() == Some(0.0) || v == "" || v.as_array().is_some_and(Vec::is_empty) || v.as_object().is_some_and(Map::is_empty))
 }
 
 /// A payload's "_0" when it has one
@@ -800,7 +796,7 @@ pub fn generate(path: &Path, say: Say) -> Result<()> {
 
 /// `x86sim tool tuist ARGS`
 pub fn main(argv: Vec<OsString>) -> Result<i32> {
-    let a: Vec<String> = argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let a = crate::dev::tools::strings(argv);
     let Some(cmd) = a.first().filter(|c| !matches!(c.as_str(), "-h" | "--help" | "help")) else {
         println!("{USAGE}");
         return Ok(0);

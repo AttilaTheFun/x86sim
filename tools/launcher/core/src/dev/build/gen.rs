@@ -60,12 +60,7 @@ pub fn xcodegen() -> Result<Command> {
 /// look at Carthage/Build)
 pub fn prepare(d: &Path, kind: Kind, platform: &str, say: Say) -> Result<()> {
     if d.join("Cartfile").is_file() {
-        let plat = match platform {
-            "tvos" => "tvOS",
-            "watchos" => "watchOS",
-            "xros" => "visionOS",
-            _ => "iOS",
-        };
+        let plat = crate::sim::platform_name(platform);
         let mut c = carthage(&["bootstrap", "--use-xcframeworks", "--cache-builds", "--platform", plat])?;
         c.current_dir(d);
         say(&format!("== carthage bootstrap ({plat})"));

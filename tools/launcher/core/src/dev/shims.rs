@@ -131,8 +131,9 @@ const PLUTIL_USAGE: &str = "plutil (x86Sim): -lint, -p, -convert xml1|binary1|js
 -replace / -insert keypath -type value (or -bool -integer -float -string -date -data -xml -json), -remove keypath, -create xml1|binary1. \
 Key paths use dots; array members are numbers.";
 
-use plist::Value as P;
+use super::build::xtool::sorted;
 use crate::dev::tools::strings;
+use plist::Value as P;
 
 /// A plist (XML or binary) or JSON file ("-": stdin)
 fn load(path: &str) -> Result<P> {
@@ -182,19 +183,6 @@ impl serde::Serialize for Json<'_> {
     }
 }
 
-/// Keys sorted at every level (plistlib writes them so)
-fn sorted(v: &P) -> P {
-    match v {
-        P::Dictionary(d) => {
-            let mut d: plist::Dictionary = d.iter().map(|(k, v)| (k.clone(), sorted(v))).collect();
-            d.sort_keys();
-            P::Dictionary(d)
-        }
-        P::Array(a) => P::Array(a.iter().map(sorted).collect()),
-        v => v.clone(),
-    }
-}
-
 /// str() of a scalar as Python printed it
 fn scalar(v: &P) -> String {
     match v {
@@ -229,9 +217,10 @@ fn dump(v: &P, fmt: &str) -> Result<Vec<u8>> {
     let mut out = vec![];
     match fmt {
         "json" => serde_json::to_writer(&mut out, &Json(v))?,
-        "binary1" => plist::to_writer_binary(&mut out, &sorted(v))?,
+        // (keys sorted at every level: plistlib writes them so)
+        "binary1" => plist::to_writer_binary(&mut out, &sorted(v.clone()))?,
         "xml1" => {
-            plist::to_writer_xml(&mut out, &sorted(v))?;
+            plist::to_writer_xml(&mut out, &sorted(v.clone()))?;
             out.push(b'\n');
         }
         "raw" => match v {

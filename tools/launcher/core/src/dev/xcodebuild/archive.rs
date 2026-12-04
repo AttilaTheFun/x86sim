@@ -70,9 +70,11 @@ pub fn sdks() -> Vec<Sdk> {
         ("MacOSX", "macOS", "macosx"),
     ] {
         let pp = b.join(format!("Developer/Platforms/{plat}.platform"));
-        let ss = glob(pp.join(format!("Developer/SDKs/{plat}*.sdk")));
-        for s in ss.into_iter().filter(|s| s.file_name().unwrap().to_string_lossy()[plat.len()..].starts_with(|c: char| c.is_ascii_digit())) {
-            let n = s.file_name().unwrap().to_string_lossy().into_owned();
+        for s in glob(pp.join(format!("Developer/SDKs/{plat}*.sdk"))) {
+            let n = s.file_name().unwrap().to_string_lossy();
+            if !n[plat.len()..].starts_with(|c: char| c.is_ascii_digit()) {
+                continue;
+            }
             let ver = n[plat.len()..n.len() - 4].to_string();
             found.push(Sdk {
                 canonical_name: format!("{sdk}{ver}"),

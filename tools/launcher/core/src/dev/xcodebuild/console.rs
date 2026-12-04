@@ -73,7 +73,7 @@ pub fn write_build_log(x: &mut Ctx, ok: bool, out_dir: &Path) -> Result<Option<P
             .unwrap_or(json!({}));
             if let Some(sev @ ("error" | "warning")) = d["severity"].as_str() {
                 let location = if loc["path"].as_str().is_some_and(|p| !p.is_empty()) {
-                    let mut l = loc.clone();
+                    let mut l = loc;
                     l["locationType"] = "path".into();
                     l
                 } else {
@@ -85,10 +85,10 @@ pub fn write_build_log(x: &mut Ctx, ok: bool, out_dir: &Path) -> Result<Option<P
     }
     let log = buildlog::build_log(&events, &title, x.last.started, x.last.ended, ok);
     let failed = buildlog::failed_commands(&events);
-    x.last.failed = failed.clone();
+    let doc = json!({"status": if ok { "succeeded" } else { "failed" }, "project": name, "scheme": a.opts.get("-scheme"), "issues": buildlog::issues(&events), "failed": failed, "log": log});
+    x.last.failed = failed;
     std::fs::create_dir_all(out_dir)?;
     let f = out_dir.join("build-log.json");
-    let doc = json!({"status": if ok { "succeeded" } else { "failed" }, "project": name, "scheme": a.opts.get("-scheme"), "issues": buildlog::issues(&events), "failed": failed, "log": log});
     std::fs::write(&f, py_json(&doc, 1))?;
     Ok(Some(f))
 }

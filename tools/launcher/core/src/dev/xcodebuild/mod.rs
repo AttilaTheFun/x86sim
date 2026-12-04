@@ -27,6 +27,7 @@ mod package;
 pub mod sweetpad;
 pub mod xctestrun;
 
+use crate::dev::xcbuild::path::{normpath, relpath};
 use crate::exit::fail;
 use anyhow::Result;
 use args::{invocation, sim_platform, Args, Kind};
@@ -35,7 +36,6 @@ use std::cell::OnceCell;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use crate::dev::xcbuild::path::{normpath, relpath};
 use xctestrun::Plan;
 
 pub use crate::services::now;
@@ -72,9 +72,7 @@ pub fn die<T>(msg: &str, code: i32) -> Result<T> {
 }
 
 /// Python's str() of a JSON value (settings, scheme names)
-pub fn py_str(v: &J) -> String {
-    crate::xctest::py_str(v)
-}
+pub use crate::xctest::py_str;
 
 /// JSON as Python's json.dumps(v, indent=N) writes it (non-ASCII escaped, ", " / ": ")
 pub fn py_json<T: serde::Serialize>(v: &T, indent: usize) -> String {
@@ -173,7 +171,7 @@ impl Ctx {
 
 /// `x86sim tool xcodebuild ARGS`
 pub fn run(argv: Vec<OsString>) -> Result<i32> {
-    let argv: Vec<String> = argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let argv = crate::dev::tools::strings(argv);
     match main(argv) {
         // (an exit whose lines were printed already: xcodebuild's refusal of a destination)
         Err(e) if e.downcast_ref::<crate::exit::Exit>().is_some_and(|x| x.1.is_empty()) => Ok(crate::exit::code(&e)),
@@ -207,7 +205,7 @@ fn main(argv: Vec<String>) -> Result<i32> {
         return package::test(&mut Ctx::new(a), &argv);
     }
     if xcbuild || package {
-        return xcbuild_engine(&argv);
+        return crate::dev::xcbuild::run(argv.into_iter().map(OsString::from).collect());
     }
     let mut x = Ctx::new(a);
     let a = &x.a;
@@ -303,11 +301,6 @@ fn command_line_settings(a: &Args) -> Vec<(String, String)> {
     m.into_iter().collect()
 }
 
-/// XCODEBUILD_ENGINE=xcbuild, and a Swift package directory: the CocoaPods workspace builder (xcbuild)
-fn xcbuild_engine(argv: &[String]) -> Result<i32> {
-    crate::dev::xcbuild::run(argv.iter().map(OsString::from).collect())
-}
-
 fn repetition_note(a: &Args) -> Option<String> {
     let n = a.opt("-test-iterations");
     let more = |d: u32| if n.is_none() { format!(" Pass -test-iterations also to override the default of running up to {d} times.") } else { String::new() };
@@ -388,10 +381,9 @@ fn test(x: &mut Ctx, run: bool, mut build: bool, chain: bool) -> Result<i32> {
                 // Xcode writes the bundle of a test action whose build failed: the build's log and errors, testing
                 // cancelled; its cancelled scheduling.log for each test target the run would have run
                 let mut only: Vec<String> = vec![];
-                for t in &x.a.only_testing {
-                    let t = t.split('/').next().unwrap_or("").to_string();
-                    if !only.contains(&t) {
-                        only.push(t);
+                for t in x.a.only_testing.iter().map(|t| t.split('/').next().unwrap_or("")) {
+                    if !only.iter().any(|o| o == t) {
+                        only.push(t.into());
                     }
                 }
                 let names = if only.is_empty() { x.a.scheme_testables() } else { only };
@@ -657,7 +649,10 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
     let current = a.opt("-testPlan").map(String::from).or_else(|| plans.iter().find(|p| p.1).map(|p| p.0.clone()));
     let defaults: Vec<&String> = plans.iter().filter(|p| p.1).map(|p| &p.0).collect();
     let deps = xctestrun::built_products(&root);
-    let mut common = xctestrun::Common {
+    // the installed toolchains Xcode lists for each product: its own and the Metal toolchain (x86Sim's sdks/metal-*,
+    // fetched from Apple: the same identifier)
+    let metal = args::glob(crate::aot::repo_root().join("sdks/metal-toolchain-*/root/Metal.xctoolchain/ToolchainInfo.plist"));
+    let common = xctestrun::Common {
         scheme: scheme.clone(),
         project_name: projs.first().map(|p| args::stem(&p.to_string_lossy())).unwrap_or(pname.clone()),
         project_rel: prel,
@@ -666,12 +661,8 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
         sources: target_sources(a, &root),
         identities: Some(xctestrun::identities_of(&deps, &root)),
         deps,
-        toolchains: vec![],
+        toolchains: metal.iter().filter_map(|p| xctestrun::read_json(p)?["Identifier"].as_str().map(String::from)).collect(),
     };
-    // the installed toolchains Xcode lists for each product: its own and the Metal toolchain (x86Sim's sdks/metal-*,
-    // fetched from Apple: the same identifier)
-    let metal = args::glob(crate::aot::repo_root().join("sdks/metal-toolchain-*/root/Metal.xctoolchain/ToolchainInfo.plist"));
-    common.toolchains = metal.iter().filter_map(|p| xctestrun::read_json(p)?["Identifier"].as_str().map(String::from)).collect();
     let cov = x.coverage_on();
     let dd = root.parent().and_then(Path::parent).map(Path::to_path_buf).unwrap_or_default();
     if cpath.is_some() && dd.file_name().is_some() && dd.join("Build").is_dir() {
@@ -772,7 +763,7 @@ fn target_sources(a: &Args, products_root: &Path) -> std::collections::HashMap<S
         }
     }
     let names: std::collections::BTreeSet<String> = ids.keys().chain(files.keys()).cloned().collect();
-    names.into_iter().map(|t| (t.clone(), xctestrun::Sources { id: ids.get(&t).cloned().unwrap_or_default(), files: files.get(&t).cloned().unwrap_or_default() })).collect()
+    names.into_iter().map(|t| (t.clone(), xctestrun::Sources { id: ids.remove(&t).unwrap_or_default(), files: files.remove(&t).unwrap_or_default() })).collect()
 }
 
 #[cfg(test)]

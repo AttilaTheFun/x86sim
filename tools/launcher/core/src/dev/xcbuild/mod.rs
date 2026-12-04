@@ -596,7 +596,7 @@ fn build_package(a: &Args) -> Result<i32> {
 
 /// `x86sim tool xcbuild ARGS` (`step FILE`: one action of the ninja file)
 pub fn run(argv: Vec<OsString>) -> Result<i32> {
-    let argv: Vec<String> = argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let argv = crate::dev::tools::strings(argv);
     if argv.first().map(String::as_str) == Some("step") {
         return steps::run(Path::new(argv.get(1).context("step FILE")?));
     }

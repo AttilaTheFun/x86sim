@@ -6,7 +6,9 @@
 //!
 //! The environment between the stand-in and these children is their private protocol:
 //! X86SIM_SWBUILD_{REAL,EVENTS,CONTINUE_AFTER_ERRORS,TOOL_LINES,XCODE_PROVISIONING}, X86SIM_PROVISIONING_{REAL,LOG,AS_IS}.
+use crate::dev::tools::strings;
 use crate::dev::tools::{self, Place};
+use crate::dev::var as env;
 use anyhow::{Context, Result};
 use plist::Value;
 use std::ffi::OsString;
@@ -14,8 +16,6 @@ use std::io::{BufRead, Read, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use crate::dev::tools::strings;
-use crate::dev::var as env;
 
 fn shim(dir: &'static str, name: &str) -> Result<PathBuf> {
     let d = &tools::dirs(Place::Shims(dir))[0];

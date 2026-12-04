@@ -25,25 +25,13 @@ pub fn devices() -> Vec<Dev> {
     crate::instance::summaries_unprobed(0)
         .into_iter()
         .filter_map(|d| {
-            let (os, ver) = d.os.split_once(' ').unwrap_or((d.os.as_str(), ""));
-            let platform = match os {
-                "iOS" | "tvOS" | "watchOS" | "visionOS" => format!("{os} Simulator"),
-                _ => return None,
-            };
-            if !d.installed || d.id.ends_with("-template") {
+            let (os, ver) = d.os.split_once(' ').unwrap_or((&d.os, ""));
+            if !matches!(os, "iOS" | "tvOS" | "watchOS" | "visionOS") || !d.installed || d.id.ends_with("-template") {
                 return None;
             }
-            let abs = std::path::absolute(&d.path).unwrap_or(d.path.clone());
-            Some(Dev {
-                name: d.name.clone(),
-                model: d.model.clone(),
-                platform,
-                os: ver.to_string(),
-                udid: crate::mksimdevice::uuid5_url(abs.to_string_lossy().as_bytes()),
-                path: d.path.clone(),
-                id: d.id.clone(),
-                running: d.state != "off",
-            })
+            let (platform, os) = (format!("{os} Simulator"), ver.to_string());
+            let abs = std::path::absolute(&d.path).unwrap_or_else(|_| d.path.clone());
+            Some(Dev { udid: crate::mksimdevice::uuid5_url(abs.to_string_lossy().as_bytes()), running: d.state != "off", name: d.name, model: d.model, platform, os, path: d.path, id: d.id })
         })
         .collect()
 }
@@ -185,12 +173,13 @@ fn state_dir(d: &Dev) -> PathBuf {
 /// on the machine): the destination device's, else x86Sim's newest of the SDK's version
 pub fn runtime_root(x: &Ctx, sdk: &str, version: &str) -> Option<PathBuf> {
     let root = crate::aot::repo_root();
+    let mut devs = None;
     for dest in &x.a.destinations {
         let kv = pairs(dest);
         if !names_device(dest, &kv) {
             continue;
         }
-        let rt = matching(&kv, &devices()).and_then(|d| std::fs::read_to_string(d.path.join("runtime")).ok()).map(|s| s.trim().to_string());
+        let rt = matching(&kv, devs.get_or_insert_with(devices)).and_then(|d| std::fs::read_to_string(d.path.join("runtime")).ok()).map(|s| s.trim().to_string());
         if let Some(r) = rt.map(|rt| root.join("runtimes").join(rt).join("RuntimeRoot")).filter(|r| r.is_dir()) {
             return Some(r);
         }
