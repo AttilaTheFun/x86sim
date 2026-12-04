@@ -549,66 +549,7 @@ fn compile(input: &str, outdir: &str, format: &str, languages: &[String], binary
 const HEADER: &str = "// \n// GeneratedStringSymbols_{stem}.swift\n// Auto-Generated symbols for localized strings defined in \u{201c}{name}\u{201d}.\n// \n\nimport Foundation\n\n#if SWIFT_PACKAGE\nprivate nonisolated let resourceBundle = Foundation.Bundle.module\n@available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)\nprivate nonisolated let resourceBundleDescription = LocalizedStringResource.BundleDescription.atURL(resourceBundle.bundleURL)\n#else\n\nprivate class ResourceBundleClass {}\n@available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)\nprivate nonisolated let resourceBundleDescription = LocalizedStringResource.BundleDescription.forClass(ResourceBundleClass.self)\n#endif\n";
 
 /// Swift reserved words: a symbol that is one is escaped with backticks, so the generated file compiles
-const SWIFT_KEYWORDS: &[&str] = &[
-    "associatedtype",
-    "borrowing",
-    "class",
-    "consuming",
-    "deinit",
-    "enum",
-    "extension",
-    "fileprivate",
-    "func",
-    "import",
-    "init",
-    "inout",
-    "internal",
-    "let",
-    "nonisolated",
-    "open",
-    "operator",
-    "private",
-    "precedencegroup",
-    "protocol",
-    "public",
-    "rethrows",
-    "static",
-    "struct",
-    "subscript",
-    "typealias",
-    "var",
-    "break",
-    "case",
-    "catch",
-    "continue",
-    "default",
-    "defer",
-    "do",
-    "else",
-    "fallthrough",
-    "for",
-    "guard",
-    "if",
-    "in",
-    "repeat",
-    "return",
-    "throw",
-    "switch",
-    "where",
-    "while",
-    "Any",
-    "as",
-    "await",
-    "false",
-    "is",
-    "nil",
-    "self",
-    "Self",
-    "super",
-    "throws",
-    "true",
-    "try",
-];
+const SWIFT_KEYWORDS: &str = "associatedtype borrowing class consuming deinit enum extension fileprivate func import init inout internal let nonisolated open operator private precedencegroup protocol public rethrows static struct subscript typealias var break case catch continue default defer do else fallthrough for guard if in repeat return throw switch where while Any as await false is nil self Self super throws true try";
 
 /// The Swift parameter type for one format specifier, as Xcode 27 picks it
 fn swift_type(length: Option<&str>, conv: &str) -> &'static str {
@@ -671,7 +612,7 @@ fn identifier(key: &str) -> String {
     if name.starts_with(|c: char| c.is_numeric()) {
         return format!("_{name}");
     }
-    if SWIFT_KEYWORDS.contains(&name.as_str()) {
+    if SWIFT_KEYWORDS.split_whitespace().any(|k| k == name) {
         format!("`{name}`")
     } else {
         name

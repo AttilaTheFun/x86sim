@@ -30,7 +30,7 @@ fn sysroot() -> PathBuf {
 }
 
 fn env_or(k: &str, d: &str) -> String {
-    std::env::var(k).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| d.into())
+    crate::dev::var(k).unwrap_or_else(|| d.into())
 }
 
 /// $SDKFREE_CLANG, else the Swift toolchain's clang

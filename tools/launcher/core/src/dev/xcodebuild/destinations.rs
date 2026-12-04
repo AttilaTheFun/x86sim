@@ -52,10 +52,6 @@ fn line(d: &Dev) -> String {
     format!("{{ platform:{}, arch:arm64, id:{}, OS:{}, name:{} }}", d.platform, d.udid, d.os, d.name)
 }
 
-fn version_key(v: &str) -> Vec<u64> {
-    v.split('.').map(|x| x.parse().unwrap_or(0)).collect()
-}
-
 /// The device a simulator destination names, as Xcode matches it: platform, OS (a version, or latest), id (the UDID;
 /// here also the device's folder or name), name (the device's name; here also its model, as Apple's simulators are
 /// named after theirs): a running one first
@@ -65,8 +61,8 @@ fn matching<'a>(kv: &[(String, String)], devs: &'a [Dev]) -> Option<&'a Dev> {
     match get("OS").filter(|v| *v != "latest") {
         Some(w) => c.retain(|d| d.os == w || d.os.starts_with(&format!("{w}."))),
         None => {
-            if let Some(top) = c.iter().map(|d| version_key(&d.os)).max() {
-                c.retain(|d| version_key(&d.os) == top);
+            if let Some(top) = c.iter().map(|d| crate::devices::vkey(&d.os)).max() {
+                c.retain(|d| crate::devices::vkey(&d.os) == top);
             }
         }
     }

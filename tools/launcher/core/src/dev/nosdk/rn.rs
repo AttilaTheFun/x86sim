@@ -120,24 +120,10 @@ pub fn js(app: &Path, out: &Path) -> Result<i32> {
     let out = std::fs::canonicalize(out)?;
     let s = |p: PathBuf| p.to_string_lossy().into_owned();
     println!("== metro bundle");
-    tail3(
-        &[
-            "npx",
-            "react-native",
-            "bundle",
-            "--platform",
-            "ios",
-            "--dev",
-            "false",
-            "--entry-file",
-            "index.js",
-            "--bundle-output",
-            &s(out.join("main.jsbundle")),
-            "--assets-dest",
-            &s(out.join("assets")),
-        ],
-        app,
-    )?;
+    let (bundle, assets) = (s(out.join("main.jsbundle")), s(out.join("assets")));
+    let mut args: Vec<&str> = "npx react-native bundle --platform ios --dev false --entry-file index.js --bundle-output".split(' ').collect();
+    args.extend([bundle.as_str(), "--assets-dest", &assets]);
+    tail3(&args, app)?;
     println!("== hermes bytecode");
     let hermesc = std::env::var_os("HERMESC").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| app.join("node_modules/hermes-compiler/hermesc/linux64-bin/hermesc"));
     run_cmd(Command::new(&hermesc).args(["-O", "-emit-binary", "-out"]).arg(out.join("main.hbc")).arg(out.join("main.jsbundle")))?;

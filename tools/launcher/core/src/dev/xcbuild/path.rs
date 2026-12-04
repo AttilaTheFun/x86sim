@@ -49,6 +49,20 @@ pub fn abspath(p: &str) -> String {
     }
 }
 
+/// os.path.relpath
+pub fn relpath(p: &str, start: &str) -> String {
+    let (p, s) = (abspath(p), abspath(start));
+    let pc: Vec<&str> = p.split('/').filter(|c| !c.is_empty()).collect();
+    let sc: Vec<&str> = s.split('/').filter(|c| !c.is_empty()).collect();
+    let n = pc.iter().zip(&sc).take_while(|(a, b)| a == b).count();
+    let parts: Vec<&str> = std::iter::repeat_n("..", sc.len() - n).chain(pc[n..].iter().copied()).collect();
+    if parts.is_empty() {
+        ".".into()
+    } else {
+        parts.join("/")
+    }
+}
+
 pub fn dirname(p: &str) -> &str {
     let head = &p[..p.rfind('/').map_or(0, |i| i + 1)];
     if !head.is_empty() && head.bytes().any(|c| c != b'/') {

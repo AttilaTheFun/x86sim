@@ -7,97 +7,19 @@ use anyhow::Result;
 use unicode_general_category::{get_general_category as cat, GeneralCategory as G};
 
 /// Members the SDK has already: Xcode leaves an asset of that name out of the shortcuts
-fn sdk_members(kind: &str) -> &'static [&'static str] {
+fn sdk_members(kind: &str) -> &'static str {
     match kind {
-        "Color" => &["accentColor", "black", "blue", "brown", "clear", "cyan", "gray", "green", "indigo", "mint", "orange", "pink", "primary", "purple", "red", "secondary", "teal", "white", "yellow"],
-        "UIColor" => &[
-            "black",
-            "blue",
-            "brown",
-            "clear",
-            "cyan",
-            "darkGray",
-            "darkText",
-            "gray",
-            "green",
-            "label",
-            "lightGray",
-            "lightText",
-            "link",
-            "magenta",
-            "orange",
-            "placeholderText",
-            "purple",
-            "red",
-            "separator",
-            "tintColor",
-            "white",
-            "yellow",
-        ],
-        "NSColor" => &["black", "blue", "brown", "clear", "cyan", "darkGray", "gray", "green", "labelColor", "lightGray", "magenta", "orange", "purple", "red", "white", "yellow"],
-        "UIImage" => &["actions", "add", "checkmark", "remove", "strokedCheckmark"],
-        _ => &[],
+        "Color" => "accentColor black blue brown clear cyan gray green indigo mint orange pink primary purple red secondary teal white yellow",
+        "UIColor" => "black blue brown clear cyan darkGray darkText gray green label lightGray lightText link magenta orange placeholderText purple red separator tintColor white yellow",
+        "NSColor" => "black blue brown clear cyan darkGray gray green labelColor lightGray magenta orange purple red white yellow",
+        "UIImage" => "actions add checkmark remove strokedCheckmark",
+        _ => "",
     }
 }
 
+
 /// Swift keywords a member declaration escapes
-const KEYWORDS: &[&str] = &[
-    "associatedtype",
-    "class",
-    "deinit",
-    "enum",
-    "extension",
-    "fileprivate",
-    "func",
-    "import",
-    "init",
-    "inout",
-    "internal",
-    "let",
-    "open",
-    "operator",
-    "private",
-    "precedencegroup",
-    "protocol",
-    "public",
-    "rethrows",
-    "static",
-    "struct",
-    "subscript",
-    "typealias",
-    "var",
-    "break",
-    "case",
-    "catch",
-    "continue",
-    "default",
-    "defer",
-    "do",
-    "else",
-    "fallthrough",
-    "for",
-    "guard",
-    "if",
-    "in",
-    "repeat",
-    "return",
-    "throw",
-    "switch",
-    "where",
-    "while",
-    "Any",
-    "as",
-    "await",
-    "false",
-    "is",
-    "nil",
-    "self",
-    "Self",
-    "super",
-    "throws",
-    "true",
-    "try",
-];
+const KEYWORDS: &str = "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private precedencegroup protocol public rethrows static struct subscript typealias var break case catch continue default defer do else fallthrough for guard if in repeat return throw switch where while Any as await false is nil self Self super throws true try";
 
 /// CJK ideographs Unicode gives a numeric value (Numeric_Type=Numeric): Swift's Character.isNumber sees them
 const CJK_NUMERIC: &str =
@@ -169,7 +91,7 @@ pub fn swift_member(name: &str) -> Result<String> {
     if matches!(name, "_" | "Type" | "Protocol") {
         anyhow::bail!("symbol name {} cannot be a Swift member", repr(name));
     }
-    Ok(if KEYWORDS.contains(&name) { format!("`{name}`") } else { name.into() })
+    Ok(if KEYWORDS.split_whitespace().any(|k| k == name) { format!("`{name}`") } else { name.into() })
 }
 
 /// (name, is a color) of every color set and image set of a catalog, with the folder namespaces actool uses
@@ -216,7 +138,7 @@ pub fn symbol_extensions(assets: &[(String, bool)], platform: Platform) -> Resul
     .into();
     l.extend([format!("#if canImport({kit})"), format!("import {kit}"), "#endif".into(), String::new()]);
     let mut block = |kind: &str, resource: &str, names: &std::collections::BTreeSet<String>, init: &dyn Fn(&str) -> String, guard: Option<&str>| {
-        let names: Vec<&String> = names.iter().filter(|n| !sdk_members(kind).contains(&n.as_str())).collect();
+        let names: Vec<&String> = names.iter().filter(|n| !sdk_members(kind).split_whitespace().any(|m| m == n.as_str())).collect();
         if names.is_empty() {
             return;
         }

@@ -20,6 +20,7 @@ use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use crate::dev::tools::strings;
 
 /// What a call comes to
 #[derive(Debug, PartialEq)]
@@ -89,10 +90,6 @@ pub fn command_v(name: &str) -> Option<PathBuf> {
         return ok(Path::new(name)).then(|| PathBuf::from(name));
     }
     std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).map(|d| d.join(name)).find(|p| ok(p))
-}
-
-fn strings(argv: Vec<OsString>) -> Vec<String> {
-    argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect()
 }
 
 fn log_call(var: &str, args: &[String]) {

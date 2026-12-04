@@ -555,16 +555,7 @@ impl Gen {
                     (k, v)
                 })
                 .collect();
-            for k in [
-                "PRODUCT_BUNDLE_IDENTIFIER",
-                "EXECUTABLE_NAME",
-                "PRODUCT_NAME",
-                "DEVELOPMENT_LANGUAGE",
-                "MARKETING_VERSION",
-                "CURRENT_PROJECT_VERSION",
-                "PRODUCT_BUNDLE_PACKAGE_TYPE",
-                "PRODUCT_MODULE_NAME",
-            ] {
+            for k in "PRODUCT_BUNDLE_IDENTIFIER EXECUTABLE_NAME PRODUCT_NAME DEVELOPMENT_LANGUAGE MARKETING_VERSION CURRENT_PROJECT_VERSION PRODUCT_BUNDLE_PACKAGE_TYPE PRODUCT_MODULE_NAME".split(' ') {
                 settings.entry(k.into()).or_insert_with(|| g(k));
             }
             let rest = format!("{}{}", if !ip.is_empty() && Path::new(&ip).exists() { format!(" | {}", nesc(&ip)) } else { String::new() }, order_only(&prev));

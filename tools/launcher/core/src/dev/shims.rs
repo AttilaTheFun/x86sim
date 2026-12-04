@@ -14,10 +14,6 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn strings(argv: Vec<OsString>) -> Vec<String> {
-    argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect()
-}
-
 /// exec a program (127 when it can't run, as the shell's exec)
 fn exec(prog: impl AsRef<std::ffi::OsStr>, args: &[impl AsRef<std::ffi::OsStr>]) -> Result<i32> {
     let e = Command::new(prog.as_ref()).args(args).exec();
@@ -136,6 +132,7 @@ const PLUTIL_USAGE: &str = "plutil (x86Sim): -lint, -p, -convert xml1|binary1|js
 Key paths use dots; array members are numbers.";
 
 use plist::Value as P;
+use crate::dev::tools::strings;
 
 /// A plist (XML or binary) or JSON file ("-": stdin)
 fn load(path: &str) -> Result<P> {
@@ -545,20 +542,8 @@ pub fn xcodebuild_flutter(args: Vec<OsString>) -> Result<i32> {
 
 /// "Xcode V\nBuild version B" from the SDK xtool built (Flutter and React Native ask it)
 pub(crate) fn xcode_version() {
-    let mut vs: Vec<PathBuf> = std::fs::read_dir(super::home().join(".cache/xtool"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("darwin-") && n.ends_with(".xtoolsdk.version.plist")))
-        .collect();
-    vs.sort();
-    let v = vs.last().and_then(|p| plist::from_file::<_, plist::Dictionary>(p).ok());
-    let get = |k| v.as_ref().and_then(|d| d.get(k)?.as_string().map(str::to_string));
-    match (get("CFBundleShortVersionString"), get("ProductBuildVersion")) {
-        (Some(x), Some(b)) => println!("Xcode {x}\nBuild version {b}"),
-        _ => println!("Xcode 27.0\nBuild version 27A266a"),
-    }
+    let (x, b) = super::ship::stamp::xcode_version().unwrap_or(("27.0".into(), "27A266a".into()));
+    println!("Xcode {x}\nBuild version {b}");
 }
 
 // ------------------------------------------------------------------------------------------------ __LINKEDIT alignment

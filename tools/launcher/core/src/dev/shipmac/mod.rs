@@ -19,6 +19,7 @@ use clap::Parser;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use crate::dev::var as env;
 
 #[derive(Parser, Debug)]
 #[command(name = "x86sim dev ship-mac", args_conflicts_with_subcommands = true)]
@@ -73,10 +74,6 @@ impl Package {
 
 fn say(l: &str) {
     println!("{l}");
-}
-
-fn env(k: &str) -> Option<String> {
-    std::env::var(k).ok().filter(|v| !v.is_empty())
 }
 
 /// A key of the package's Info.plist (the generator writes it, build settings expanded)

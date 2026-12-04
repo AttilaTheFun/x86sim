@@ -16,6 +16,7 @@ use super::{download, Say};
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use crate::dev::var as env;
 
 /// $SDKFREE_HOME, else $XDG_DATA_HOME/omarchy-apple-dev/sdk-free
 pub fn home() -> PathBuf {
@@ -38,10 +39,6 @@ pub fn piece() -> Piece {
         (true, false) => Piece::new("sysroot", "No-Xcode sysroot", "warn", "link stubs and headers; the Swift modules are not built yet", fix),
         _ => Piece::new("sysroot", "No-Xcode sysroot", "missing", "not built yet (from a connected iPhone, or Apple's public iOS update)", fix),
     }
-}
-
-fn env(k: &str) -> Option<String> {
-    std::env::var(k).ok().filter(|v| !v.is_empty())
 }
 
 /// cp -R FROM/. TO/ (or a file)

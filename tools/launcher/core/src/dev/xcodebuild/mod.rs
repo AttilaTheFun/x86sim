@@ -35,6 +35,7 @@ use std::cell::OnceCell;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use crate::dev::xcbuild::path::{normpath, relpath};
 use xctestrun::Plan;
 
 pub use crate::services::now;
@@ -566,7 +567,7 @@ fn run_tests(x: &Ctx, phones: &[String], source: Vec<String>, build: bool, build
             // without -resultBundlePath xcodebuild writes one in the derived data: Logs/Test/Test-<Scheme>-<time>.xcresult
             let derived = match (a.opt("-derivedDataPath"), xctestrun) {
                 (Some(d), _) => PathBuf::from(d),
-                (None, Some(xr)) => normpath(&args::parent_abs(xr).join("../..")),
+                (None, Some(xr)) => PathBuf::from(normpath(&args::parent_abs(xr).join("../..").to_string_lossy())),
                 (None, None) => std::env::current_dir()?.join(".build"),
             };
             console::default_result_bundle(a, &derived, xctestrun)?
@@ -595,21 +596,6 @@ fn run_tests(x: &Ctx, phones: &[String], source: Vec<String>, build: bool, build
         eprintln!("** TEST {}FAILED **\n", if build { "" } else { "EXECUTE " });
     }
     Ok(if r == 0 { 0 } else { 65 })
-}
-
-/// os.path.normpath of an absolute path
-fn normpath(p: &Path) -> PathBuf {
-    let mut out = PathBuf::from("/");
-    for c in p.components() {
-        match c {
-            std::path::Component::ParentDir => {
-                out.pop();
-            }
-            std::path::Component::Normal(n) => out.push(n),
-            _ => {}
-        }
-    }
-    out
 }
 
 /// The .xctestrun build-for-testing wrote into the products dir (sweetpad does not always name it)
@@ -660,7 +646,7 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
     let cpath = container.as_ref().map(|c| c.1.clone());
     let base = args::parent_abs(Path::new(cpath.as_deref().unwrap_or(".")));
     let prel = match projs.first() {
-        Some(p) => pathdiff(&std::path::absolute(p)?, &base),
+        Some(p) => relpath(&p.to_string_lossy(), &base.to_string_lossy()),
         None => cpath.clone().unwrap_or_default(),
     };
     let d = xctestrun::read_json(&xr).unwrap_or_default();
@@ -760,20 +746,6 @@ fn plan_xctestrun(x: &Ctx, plan: &str) -> Result<Option<PathBuf>> {
     Ok(xr)
 }
 
-/// os.path.relpath(path, base) for absolute paths
-pub fn pathdiff(path: &Path, base: &Path) -> String {
-    let p: Vec<_> = path.components().collect();
-    let b: Vec<_> = base.components().collect();
-    let n = p.iter().zip(&b).take_while(|(x, y)| x == y).count();
-    let mut out: Vec<String> = std::iter::repeat_n("..".to_string(), b.len() - n).collect();
-    out.extend(p[n..].iter().map(|c| c.as_os_str().to_string_lossy().into_owned()));
-    if out.is_empty() {
-        ".".into()
-    } else {
-        out.join("/")
-    }
-}
-
 /// {product name: (the target's GUID, its Swift sources)} (pbxproj, Swift Build's SwiftFileLists)
 fn target_sources(a: &Args, products_root: &Path) -> std::collections::HashMap<String, xctestrun::Sources> {
     use regex_lite::Regex;
@@ -811,13 +783,6 @@ mod tests {
     fn python_json() {
         let v = serde_json::json!({"a": ["é", {}], "b": []});
         assert_eq!(py_json(&v, 2), "{\n  \"a\": [\n    \"\\u00e9\",\n    {}\n  ],\n  \"b\": []\n}");
-    }
-
-    #[test]
-    fn paths() {
-        assert_eq!(pathdiff(Path::new("/a/b/c.xcodeproj"), Path::new("/a")), "b/c.xcodeproj");
-        assert_eq!(pathdiff(Path::new("/a/x"), Path::new("/a/b")), "../x");
-        assert_eq!(normpath(Path::new("/a/b/../../c")), PathBuf::from("/c"));
     }
 
     #[test]

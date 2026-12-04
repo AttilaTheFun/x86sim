@@ -14,14 +14,8 @@ use std::io::{BufRead, Read, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-
-fn strings(argv: Vec<OsString>) -> Vec<String> {
-    argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect()
-}
-
-fn env(k: &str) -> Option<String> {
-    std::env::var(k).ok().filter(|v| !v.is_empty())
-}
+use crate::dev::tools::strings;
+use crate::dev::var as env;
 
 fn shim(dir: &'static str, name: &str) -> Result<PathBuf> {
     let d = &tools::dirs(Place::Shims(dir))[0];

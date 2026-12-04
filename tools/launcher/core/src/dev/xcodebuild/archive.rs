@@ -20,10 +20,6 @@ pub fn xcode_version() -> (String, String) {
     ("27.0".into(), "27A266a".into())
 }
 
-fn version_key(v: &str) -> Vec<u64> {
-    v.split('.').map(|x| x.parse().unwrap_or(0)).collect()
-}
-
 /// The SDK's version as Xcode names .xctestrun files (iPhoneSimulator27.2.sdk -> 27.2)
 pub fn sdk_version(sdk: &str) -> String {
     let vs: Vec<String> = sim_platform(sdk)
@@ -42,7 +38,7 @@ pub fn sdk_version(sdk: &str) -> String {
             )
         })
         .unwrap_or_default();
-    vs.into_iter().max_by_key(|v| version_key(v)).unwrap_or_else(|| xcode_version().0)
+    vs.into_iter().max_by_key(|v| crate::devices::vkey(v)).unwrap_or_else(|| xcode_version().0)
 }
 
 #[derive(serde::Serialize, Clone)]

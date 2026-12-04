@@ -3,6 +3,7 @@
 //! 25249) writes them: the same archive keys, `note:` / `warning:` lines and generated text. The bytes are the ones
 //! the Python original wrote (plistlib's layout, pyplist.rs).
 use super::py::{repr_f64, repr_str};
+use super::xcbuild::path::abspath;
 use super::pyplist::V;
 use super::xmltree::El;
 use base64::Engine;
@@ -948,22 +949,6 @@ fn parse_args(argv: &[String]) -> Result<Opts, i32> {
     };
     (o.input, o.dest) = (input.clone(), dest.clone());
     Ok(o)
-}
-
-/// os.path.abspath: joined to the working directory, "." and ".." resolved by text
-fn abspath(p: &str) -> String {
-    let full = if p.starts_with('/') { p.to_string() } else { format!("{}/{p}", std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default()) };
-    let mut out: Vec<&str> = vec![];
-    for part in full.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                out.pop();
-            }
-            x => out.push(x),
-        }
-    }
-    format!("/{}", out.join("/"))
 }
 
 fn write(p: &Path, data: &[u8]) -> R<()> {

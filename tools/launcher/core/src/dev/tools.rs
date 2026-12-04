@@ -95,6 +95,11 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "xcstringstool", places: &[Place::SdkPlatforms], run: super::xcstrings::run },
 ];
 
+/// A tool's arguments as text
+pub fn strings(argv: Vec<OsString>) -> Vec<String> {
+    argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect()
+}
+
 pub fn find(name: &str) -> Option<&'static Tool> {
     TOOLS.iter().find(|t| t.name == name)
 }

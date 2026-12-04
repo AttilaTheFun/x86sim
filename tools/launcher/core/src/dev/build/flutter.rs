@@ -17,10 +17,7 @@ use anyhow::{bail, ensure, Context, Result};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-
-fn env(k: &str) -> Option<String> {
-    std::env::var(k).ok().filter(|v| !v.is_empty())
-}
+use crate::dev::var as env;
 
 fn fail(msg: impl Into<String>) -> anyhow::Error {
     Exit(1, msg.into()).into()

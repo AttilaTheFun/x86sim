@@ -12,10 +12,7 @@ use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
-
-fn strings(a: Vec<OsString>) -> Vec<String> {
-    a.into_iter().map(|a| a.to_string_lossy().into_owned()).collect()
-}
+use crate::dev::tools::strings;
 
 fn exec(prog: impl AsRef<std::ffi::OsStr>, args: impl IntoIterator<Item = impl AsRef<std::ffi::OsStr>>) -> Result<i32> {
     let e = Command::new(prog.as_ref()).args(args).exec();

@@ -12,7 +12,7 @@
 //! libraries and SDKs, explicit and automatic schemes, ProjectDescriptionHelpers. Not covered: plugins, several projects
 //! in one workspace, Tuist's server features, resource synthesizers.
 use super::{lookup, Say};
-use crate::dev::xcbuild::path::{abspath, basename, dirname, join, normpath};
+use crate::dev::xcbuild::path::{abspath, basename, dirname, join, normpath, relpath};
 use crate::exit::Exit;
 use anyhow::{bail, Context, Result};
 use indexmap::IndexMap;
@@ -180,19 +180,6 @@ fn path_of(p: &J, manifest_dir: &str, root: &str) -> String {
             }
             normpath(&join(if p["type"] == "relativeToRoot" { root } else { manifest_dir }, s))
         }
-    }
-}
-
-fn relpath(p: &str, start: &str) -> String {
-    let (a, b) = (abspath(start), abspath(p));
-    let a: Vec<&str> = a.split('/').filter(|x| !x.is_empty()).collect();
-    let b: Vec<&str> = b.split('/').filter(|x| !x.is_empty()).collect();
-    let i = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-    let v: Vec<&str> = std::iter::repeat_n("..", a.len() - i).chain(b[i..].iter().copied()).collect();
-    if v.is_empty() {
-        ".".into()
-    } else {
-        v.join("/")
     }
 }
 

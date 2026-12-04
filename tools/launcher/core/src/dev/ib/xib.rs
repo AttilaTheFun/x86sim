@@ -368,150 +368,28 @@ fn font_new(b: &mut B, fd: &El, where_: &str) -> R<usize> {
 
 // ---------------------------------------------------------------- element shapes
 
-const SWITCH_ATTRS: &[&str] = &[
-    "opaque",
-    "contentMode",
-    "id",
-    "userLabel",
-    "ambiguous",
-    "horizontalHuggingPriority",
-    "verticalHuggingPriority",
-    "contentHorizontalAlignment",
-    "contentVerticalAlignment",
-    "translatesAutoresizingMaskIntoConstraints",
-    "on",
-    "customClass",
-    "customModule",
-    "customModuleProvider",
-];
-const SLIDER_ATTRS: &[&str] = &[
-    "opaque",
-    "contentMode",
-    "id",
-    "userLabel",
-    "contentHorizontalAlignment",
-    "contentVerticalAlignment",
-    "value",
-    "minValue",
-    "maxValue",
-    "translatesAutoresizingMaskIntoConstraints",
-    "customClass",
-    "customModule",
-    "customModuleProvider",
-];
-
-fn allowed_attrs(shape: &str) -> Option<&'static [&'static str]> {
-    Some(match shape {
-        "view" => &["key", "contentMode", "id", "opaque", "clipsSubviews", "multipleTouchEnabled", "autoresizesSubviews", "translatesAutoresizingMaskIntoConstraints"],
-        "label" => &[
-            "contentMode",
-            "id",
-            "opaque",
-            "userInteractionEnabled",
-            "text",
-            "textAlignment",
-            "horizontalHuggingPriority",
-            "verticalHuggingPriority",
-            "translatesAutoresizingMaskIntoConstraints",
-            "lineBreakMode",
-            "baselineAdjustment",
-            "adjustsFontSizeToFit",
-            "adjustsFontForContentSizeCategory",
-            "numberOfLines",
-            "minimumScaleFactor",
-            "adjustsLetterSpacingToFitWidth",
-            "preferredMaxLayoutWidth",
-            "horizontalCompressionResistancePriority",
-            "verticalCompressionResistancePriority",
-            "ambiguous",
-            "customClass",
-            "customModule",
-            "customModuleProvider",
-            "userLabel",
-            "clipsSubviews",
-            "minimumFontSize",
-        ],
-        "placeholder" => &["placeholderIdentifier", "id", "userLabel", "customClass", "customModule", "customModuleProvider"],
-        "tableViewCell" => &[
-            "clipsSubviews",
-            "contentMode",
-            "preservesSuperviewLayoutMargins",
-            "selectionStyle",
-            "accessoryType",
-            "indentationWidth",
-            "reuseIdentifier",
-            "textLabel",
-            "detailTextLabel",
-            "style",
-            "id",
-            "customClass",
-            "customModule",
-            "customModuleProvider",
-        ],
-        "tableViewCellContentView" => {
-            &["key", "opaque", "clipsSubviews", "multipleTouchEnabled", "contentMode", "preservesSuperviewLayoutMargins", "insetsLayoutMarginsFromSafeArea", "tableViewCell", "id"]
-        }
-        "cell-label" => &[
-            "opaque",
-            "multipleTouchEnabled",
-            "contentMode",
-            "insetsLayoutMarginsFromSafeArea",
-            "text",
-            "textAlignment",
-            "lineBreakMode",
-            "baselineAdjustment",
-            "adjustsFontForContentSizeCategory",
-            "adjustsFontSizeToFit",
-            "ambiguous",
-            "id",
-        ],
-        "stackView" => &["opaque", "contentMode", "id", "axis", "distribution", "alignment", "spacing", "translatesAutoresizingMaskIntoConstraints"],
-        "textField" => &[
-            "opaque",
-            "contentMode",
-            "id",
-            "contentHorizontalAlignment",
-            "contentVerticalAlignment",
-            "placeholder",
-            "textAlignment",
-            "adjustsFontForContentSizeCategory",
-            "minimumFontSize",
-            "translatesAutoresizingMaskIntoConstraints",
-        ],
-        "button" => &[
-            "opaque",
-            "contentMode",
-            "id",
-            "contentHorizontalAlignment",
-            "contentVerticalAlignment",
-            "buttonType",
-            "lineBreakMode",
-            "translatesAutoresizingMaskIntoConstraints",
-            "customClass",
-            "customModule",
-            "customModuleProvider",
-        ],
-        "imageView" => &[
-            "contentMode",
-            "id",
-            "opaque",
-            "clipsSubviews",
-            "userInteractionEnabled",
-            "image",
-            "catalog",
-            "horizontalHuggingPriority",
-            "verticalHuggingPriority",
-            "translatesAutoresizingMaskIntoConstraints",
-        ],
-        "switch" => SWITCH_ATTRS,
-        "slider" => SLIDER_ATTRS,
-        "collectionView" => &["key", "clipsSubviews", "multipleTouchEnabled", "contentMode", "dataMode", "prefetchingEnabled", "translatesAutoresizingMaskIntoConstraints", "id"],
-        "collectionViewFlowLayout" => &["key", "automaticEstimatedItemSize", "minimumLineSpacing", "minimumInteritemSpacing", "sectionInsetReference", "id"],
-        "collectionViewCell" => &["opaque", "clipsSubviews", "multipleTouchEnabled", "contentMode", "reuseIdentifier", "id", "userLabel", "customClass", "customModule", "customModuleProvider"],
-        "collectionReusableView" => &["key", "opaque", "clipsSubviews", "multipleTouchEnabled", "contentMode", "reuseIdentifier", "id", "customClass", "customModule", "customModuleProvider"],
-        "collectionViewCellContentView" => &["key", "opaque", "clipsSubviews", "multipleTouchEnabled", "contentMode", "insetsLayoutMarginsFromSafeArea", "id"],
+fn allowed_attrs(shape: &str) -> Option<Vec<&'static str>> {
+    let a = match shape {
+        "view" => "key contentMode id opaque clipsSubviews multipleTouchEnabled autoresizesSubviews translatesAutoresizingMaskIntoConstraints",
+        "label" => "contentMode id opaque userInteractionEnabled text textAlignment horizontalHuggingPriority verticalHuggingPriority translatesAutoresizingMaskIntoConstraints lineBreakMode baselineAdjustment adjustsFontSizeToFit adjustsFontForContentSizeCategory numberOfLines minimumScaleFactor adjustsLetterSpacingToFitWidth preferredMaxLayoutWidth horizontalCompressionResistancePriority verticalCompressionResistancePriority ambiguous customClass customModule customModuleProvider userLabel clipsSubviews minimumFontSize",
+        "placeholder" => "placeholderIdentifier id userLabel customClass customModule customModuleProvider",
+        "tableViewCell" => "clipsSubviews contentMode preservesSuperviewLayoutMargins selectionStyle accessoryType indentationWidth reuseIdentifier textLabel detailTextLabel style id customClass customModule customModuleProvider",
+        "tableViewCellContentView" => "key opaque clipsSubviews multipleTouchEnabled contentMode preservesSuperviewLayoutMargins insetsLayoutMarginsFromSafeArea tableViewCell id",
+        "cell-label" => "opaque multipleTouchEnabled contentMode insetsLayoutMarginsFromSafeArea text textAlignment lineBreakMode baselineAdjustment adjustsFontForContentSizeCategory adjustsFontSizeToFit ambiguous id",
+        "stackView" => "opaque contentMode id axis distribution alignment spacing translatesAutoresizingMaskIntoConstraints",
+        "textField" => "opaque contentMode id contentHorizontalAlignment contentVerticalAlignment placeholder textAlignment adjustsFontForContentSizeCategory minimumFontSize translatesAutoresizingMaskIntoConstraints",
+        "button" => "opaque contentMode id contentHorizontalAlignment contentVerticalAlignment buttonType lineBreakMode translatesAutoresizingMaskIntoConstraints customClass customModule customModuleProvider",
+        "imageView" => "contentMode id opaque clipsSubviews userInteractionEnabled image catalog horizontalHuggingPriority verticalHuggingPriority translatesAutoresizingMaskIntoConstraints",
+        "switch" => "opaque contentMode id userLabel ambiguous horizontalHuggingPriority verticalHuggingPriority contentHorizontalAlignment contentVerticalAlignment translatesAutoresizingMaskIntoConstraints on customClass customModule customModuleProvider",
+        "slider" => "opaque contentMode id userLabel contentHorizontalAlignment contentVerticalAlignment value minValue maxValue translatesAutoresizingMaskIntoConstraints customClass customModule customModuleProvider",
+        "collectionView" => "key clipsSubviews multipleTouchEnabled contentMode dataMode prefetchingEnabled translatesAutoresizingMaskIntoConstraints id",
+        "collectionViewFlowLayout" => "key automaticEstimatedItemSize minimumLineSpacing minimumInteritemSpacing sectionInsetReference id",
+        "collectionViewCell" => "opaque clipsSubviews multipleTouchEnabled contentMode reuseIdentifier id userLabel customClass customModule customModuleProvider",
+        "collectionReusableView" => "key opaque clipsSubviews multipleTouchEnabled contentMode reuseIdentifier id customClass customModule customModuleProvider",
+        "collectionViewCellContentView" => "key opaque clipsSubviews multipleTouchEnabled contentMode insetsLayoutMarginsFromSafeArea id",
         _ => return None,
-    })
+    };
+    Some(a.split_whitespace().collect())
 }
 
 fn allowed_subs(shape: &str) -> &'static [&'static str] {
@@ -541,7 +419,7 @@ fn allowed_subs(shape: &str) -> &'static [&'static str] {
 pub fn check_shape(el: &El, where_: &str, shape: Option<&str>) -> R<()> {
     let shape = shape.unwrap_or(&el.tag);
     let Some(allowed) = allowed_attrs(shape) else { refuse!("unsupported element <{}> ({where_})", el.tag) };
-    let unknown = el.unknown_attrs(allowed);
+    let unknown = el.unknown_attrs(&allowed);
     if !unknown.is_empty() {
         refuse!("<{}> has unsupported attribute(s) {} ({where_})", el.tag, repr_list(&unknown));
     }

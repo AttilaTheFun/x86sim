@@ -16,6 +16,7 @@ mod packages;
 mod plan;
 
 use super::pbxproj::{self, Pbxproj};
+pub(crate) use super::xcbuild::path::relpath;
 use super::xcbuild::path::{abspath, basename, dirname, join, normpath, quote};
 use crate::exit::fail;
 use anyhow::{Context, Result};
@@ -195,20 +196,6 @@ pub(crate) fn repr(s: &str) -> String {
 
 fn repr_list<S: AsRef<str>>(v: &[S]) -> String {
     format!("[{}]", v.iter().map(|s| repr(s.as_ref())).collect::<Vec<_>>().join(", "))
-}
-
-/// os.path.relpath: `p` from `start` (both made absolute)
-pub fn relpath(p: &str, start: &str) -> String {
-    let (p, s) = (abspath(p), abspath(start));
-    let pc: Vec<&str> = p.split('/').filter(|c| !c.is_empty()).collect();
-    let sc: Vec<&str> = s.split('/').filter(|c| !c.is_empty()).collect();
-    let n = pc.iter().zip(&sc).take_while(|(a, b)| a == b).count();
-    let parts: Vec<&str> = std::iter::repeat_n("..", sc.len() - n).chain(pc[n..].iter().copied()).collect();
-    if parts.is_empty() {
-        ".".into()
-    } else {
-        parts.join("/")
-    }
 }
 
 pub(crate) fn exists(p: &str) -> bool {
