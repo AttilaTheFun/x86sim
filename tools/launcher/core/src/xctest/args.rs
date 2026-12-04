@@ -88,8 +88,9 @@ pub struct Args {
     /// with --result-bundle: its result stream (xcodebuild -resultStreamPath)
     #[arg(long)]
     pub result_stream: Option<String>,
-    /// end as xcodebuild ACTION does (test / test-without-building): its closing lines and statuses
-    #[arg(long, value_parser = ["test", "test-without-building"])]
+    /// end as xcodebuild ACTION does (test / test-without-building): its closing lines and statuses (internal: the
+    /// xcodebuild stand-in's)
+    #[arg(long, hide = true, value_parser = ["test", "test-without-building"])]
     pub xcodebuild: Option<String>,
     /// the same tests on another device too, at once (repeatable: several -destination)
     #[arg(long)]

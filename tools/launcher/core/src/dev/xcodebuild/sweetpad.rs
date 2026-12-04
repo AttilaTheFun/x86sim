@@ -1,7 +1,7 @@
 //! Swift Build through sweetpad's Linux CLI: its environment, the build settings the command line adds, the ndjson
 //! build stream (Xcode's lines held back for the log, diagnostics kept), the retries the stand-in makes, `settings
 //! show`, `scheme list`.
-use super::args::{invocation_arg, Args};
+use super::args::Args;
 use super::{die, helpers, py_json, say, Ctx};
 use anyhow::{Context, Result};
 use indexmap::IndexMap;
@@ -205,7 +205,7 @@ pub fn run(x: &mut Ctx, cmd: &[&str], extra: &[String], stream: bool) -> Result<
     full.extend(extra.iter().cloned());
     let sp = sweetpad()?;
     if a.flag("-verbose") {
-        say(&format!("run: {} {}", sp.display(), full.iter().map(|f| shell_quote(f)).collect::<Vec<_>>().join(" ")));
+        say(&format!("run: {} {}", sp.display(), full.iter().map(|f| super::args::invocation_arg(f)).collect::<Vec<_>>().join(" ")));
     }
     let mut env = build_env()?;
     // Swift Build's build events (x86sim tool swbuild-events between sweetpad and swbuild): Xcode's build log and
@@ -304,14 +304,6 @@ pub fn run(x: &mut Ctx, cmd: &[&str], extra: &[String], stream: bool) -> Result<
     }
     let data = res.get("data").filter(|d| d.is_object()).cloned().unwrap_or(json!({}));
     Ok(Run { ok, data, diags: diags.join("\n") })
-}
-
-fn shell_quote(s: &str) -> String {
-    if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "@%+=:,./-_".contains(c)) {
-        s.into()
-    } else {
-        format!("'{}'", s.replace('\'', "'\"'\"'"))
-    }
 }
 
 /// KEY=MIN for a deployment-target error, when no target of the project sets KEY above MIN
@@ -523,9 +515,4 @@ pub fn list_project(x: &Ctx) -> Result<i32> {
     }
     schemes.iter().for_each(|s| super::out(&format!("        {s}")));
     Ok(0)
-}
-
-/// a scheme / file argument as the verbose run line quotes it
-pub fn quote_args(v: &[String]) -> String {
-    v.iter().map(|x| invocation_arg(x)).collect::<Vec<_>>().join(" ")
 }

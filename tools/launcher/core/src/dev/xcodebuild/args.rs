@@ -395,6 +395,54 @@ pub fn glob_tree(root: &Path, want: &dyn Fn(&str) -> bool) -> Vec<PathBuf> {
     out
 }
 
+/// Python's glob.glob of a pattern with `*` in its path components: sorted; hidden entries only for a component that
+/// starts with "."
+pub fn glob(pat: impl AsRef<Path>) -> Vec<PathBuf> {
+    fn wild(p: &str, s: &str) -> bool {
+        let parts: Vec<&str> = p.split('*').collect();
+        let (first, last) = (parts[0], parts[parts.len() - 1]);
+        let mut rest = match s.strip_prefix(first) {
+            Some(r) if r.len() >= last.len() => &r[..r.len() - last.len()],
+            _ => return false,
+        };
+        if !s.ends_with(last) {
+            return false;
+        }
+        for mid in &parts[1..parts.len() - 1] {
+            match rest.find(mid) {
+                Some(i) => rest = &rest[i + mid.len()..],
+                None => return false,
+            }
+        }
+        true
+    }
+    let mut found = vec![PathBuf::new()];
+    for c in pat.as_ref().components() {
+        let c = c.as_os_str().to_string_lossy().into_owned();
+        found = if !c.contains('*') {
+            found.into_iter().map(|p| p.join(&c)).filter(|p| p.symlink_metadata().is_ok()).collect()
+        } else {
+            found
+                .iter()
+                .flat_map(|d| {
+                    let rd = std::fs::read_dir(if d.as_os_str().is_empty() { Path::new(".") } else { d });
+                    let mut v: Vec<PathBuf> = rd
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                        .map(|e| e.file_name().to_string_lossy().into_owned())
+                        .filter(|n| wild(&c, n) && (!n.starts_with('.') || c.starts_with('.')))
+                        .map(|n| d.join(n))
+                        .collect();
+                    v.sort();
+                    v
+                })
+                .collect()
+        };
+    }
+    found
+}
+
 /// "KEY=VALUE" pairs as a map
 pub fn settings_map(s: &[String]) -> Vec<(String, String)> {
     s.iter().map(|x| x.split_once('=').map(|(k, v)| (k.to_string(), v.to_string())).unwrap_or((x.clone(), String::new()))).collect()

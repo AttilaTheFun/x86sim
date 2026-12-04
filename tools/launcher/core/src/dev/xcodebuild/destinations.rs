@@ -205,15 +205,7 @@ pub fn runtime_root(x: &Ctx, sdk: &str, version: &str) -> Option<PathBuf> {
         "xrsimulator" => "xros",
         _ => "ios",
     };
-    let want = format!("{prefix}-{version}-");
-    let mut hits: Vec<PathBuf> = std::fs::read_dir(root.join("runtimes"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with(&want))
-        .map(|e| e.path().join("RuntimeRoot"))
-        .filter(|p| p.symlink_metadata().is_ok())
-        .collect();
+    let mut hits = super::args::glob(root.join(format!("runtimes/{prefix}-{version}-*/RuntimeRoot")));
     // a release build (24B8117) over a seed's (24B91016s)
     static REL: std::sync::LazyLock<regex_lite::Regex> = std::sync::LazyLock::new(|| regex_lite::Regex::new(r"-\d+[A-Z]\d+-").unwrap());
     hits.sort_by_key(|p| (!REL.is_match(&p.to_string_lossy()), p.clone()));

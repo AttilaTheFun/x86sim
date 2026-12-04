@@ -510,30 +510,23 @@ fn run_tests(x: &Ctx, phones: &[String], source: Vec<String>, build: bool, build
         let n = if m.chars().all(|c| c.is_ascii_digit()) { m.parse::<u64>().unwrap_or(2).min(2).to_string() } else { "2".into() };
         cmd.extend(["--parallel-workers".into(), n]);
     }
-    if a.flag("-disable-concurrent-destination-testing") {
-        cmd.push("--serial-destinations".into());
-    }
-    if let Some(v) = a.opt("-maximum-concurrent-test-simulator-destinations") {
-        cmd.extend(["--max-concurrent-destinations".into(), v.into()]);
-    }
-    for t in &a.only_testing {
-        cmd.extend(["--only-testing".into(), t.clone()]);
-    }
-    for t in &a.skip_testing {
-        cmd.extend(["--skip-testing".into(), t.clone()]);
-    }
-    if a.flag("-verbose") {
-        cmd.push("--verbose".into());
-    }
-    // a test plan's configurations (each runs, as xcodebuild runs them)
-    for o in ["-only-test-configuration", "-skip-test-configuration"] {
+    // xcodebuild's test options as the engine takes them (-x V: --x V)
+    let vals = "-maximum-concurrent-test-simulator-destinations -only-test-configuration -skip-test-configuration -collect-test-diagnostics \
+        -test-iterations -test-timeouts-enabled -default-test-execution-time-allowance -maximum-test-execution-time-allowance";
+    for o in vals.split_whitespace() {
         if let Some(v) = a.opt(o) {
-            cmd.extend([format!("-{o}"), v.into()]);
+            cmd.extend([if o.starts_with("-maximum-concurrent") { "--max-concurrent-destinations".into() } else { format!("-{o}") }, v.into()]);
         }
     }
-    if let Some(v) = a.opt("-collect-test-diagnostics") {
-        cmd.extend(["--collect-test-diagnostics".into(), v.into()]);
-    }
+    let flags = [
+        ("-disable-concurrent-destination-testing", "--serial-destinations"),
+        ("-verbose", "--verbose"),
+        ("-retry-tests-on-failure", "--retry-tests-on-failure"),
+        ("-run-tests-until-failure", "--run-tests-until-failure"),
+    ];
+    cmd.extend(flags.iter().filter(|(o, _)| a.flag(o)).map(|(_, f)| f.to_string()));
+    cmd.extend(a.only_testing.iter().flat_map(|t| ["--only-testing".to_string(), t.clone()]));
+    cmd.extend(a.skip_testing.iter().flat_map(|t| ["--skip-testing".to_string(), t.clone()]));
     // -enumerate-tests: the tests the run would run, listed, none run
     if a.flag("-enumerate-tests") {
         cmd.push("--enumerate-tests".into());
@@ -545,28 +538,13 @@ fn run_tests(x: &Ctx, phones: &[String], source: Vec<String>, build: bool, build
         }
     }
     // -testLanguage / -testRegion: Xcode applies them to a scheme's run, not to an -xctestrun given on the command line
-    if a.opt("-xctestrun").is_none() {
-        for (o, f) in [("-testLanguage", "--test-language"), ("-testRegion", "--test-region")] {
-            if let Some(v) = a.opt(o) {
-                cmd.extend([f.into(), v.into()]);
-            }
-        }
-    }
-    if let Some(v) = a.opt("-test-iterations") {
-        cmd.extend(["--test-iterations".into(), v.into()]);
-    }
-    for f in ["-retry-tests-on-failure", "-run-tests-until-failure"] {
-        if a.flag(f) {
-            cmd.push(format!("-{f}"));
+    for (o, f) in [("-testLanguage", "--test-language"), ("-testRegion", "--test-region")] {
+        if let (Some(v), None) = (a.opt(o), a.opt("-xctestrun")) {
+            cmd.extend([f.into(), v.into()]);
         }
     }
     if a.opt("-test-repetition-relaunch-enabled").is_some_and(|v| v.to_uppercase() == "YES") {
         cmd.push("--test-repetition-relaunch".into()); // each repetition a new test process
-    }
-    for o in ["-test-timeouts-enabled", "-default-test-execution-time-allowance", "-maximum-test-execution-time-allowance"] {
-        if let Some(v) = a.opt(o) {
-            cmd.extend([format!("-{o}"), v.into()]);
-        }
     }
     if x.coverage_on() {
         cmd.push("--coverage".into());
@@ -643,24 +621,10 @@ fn newest_xctestrun(a: &Args) -> Option<PathBuf> {
         Some(d) => vec![d.into()],
         None => {
             let (name, _) = a.container_name();
-            let dd = crate::dev::home().join("Library/Developer/Xcode/DerivedData");
-            let mut v: Vec<PathBuf> =
-                std::fs::read_dir(&dd).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&format!("{name}-")))).collect();
-            v.sort();
-            v
+            args::glob(crate::dev::home().join(format!("Library/Developer/Xcode/DerivedData/{name}-*")))
         }
     };
-    let runs: Vec<PathBuf> = roots
-        .iter()
-        .flat_map(|r| {
-            std::fs::read_dir(r.join("Build/Products"))
-                .into_iter()
-                .flatten()
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.extension().is_some_and(|e| e == "xctestrun") && !p.file_name().unwrap().to_string_lossy().starts_with('.'))
-        })
-        .collect();
+    let runs: Vec<PathBuf> = roots.iter().flat_map(|r| args::glob(r.join("Build/Products/*.xctestrun"))).collect();
     let base = |p: &PathBuf| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let scheme = a.scheme();
     let mut mine: Vec<PathBuf> = runs.iter().filter(|r| scheme.is_some_and(|s| base(r).strip_prefix(s).is_some_and(|rest| rest.starts_with(['-', '_'])))).cloned().collect();
@@ -702,8 +666,8 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
         Some(p) => pathdiff(&std::path::absolute(p)?, &base),
         None => cpath.clone().unwrap_or_default(),
     };
-    let d = xctestrun::read_dict(&xr).unwrap_or_default();
-    let ci_scheme = d.get("ContainerInfo").and_then(|c| c.as_dictionary()?.get("SchemeName")?.as_string().map(String::from)).filter(|s| !s.is_empty());
+    let d = xctestrun::read_json(&xr).unwrap_or_default();
+    let ci_scheme = d["ContainerInfo"]["SchemeName"].as_str().filter(|s| !s.is_empty()).map(String::from);
     let scheme = a.scheme().map(String::from).or(ci_scheme).unwrap_or(pname.clone());
     let version = archive::sdk_version(sdk);
     let plans = a.scheme_plans();
@@ -723,18 +687,8 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
     };
     // the installed toolchains Xcode lists for each product: its own and the Metal toolchain (x86Sim's sdks/metal-*,
     // fetched from Apple: the same identifier)
-    let sdks = crate::aot::repo_root().join("sdks");
-    let mut metal: Vec<PathBuf> = std::fs::read_dir(&sdks)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("metal-toolchain-")))
-        .map(|p| p.join("root/Metal.xctoolchain/ToolchainInfo.plist"))
-        .filter(|p| p.is_file())
-        .collect();
-    metal.sort();
-    common.toolchains = metal.iter().filter_map(|p| xctestrun::read_dict(p)?.get("Identifier")?.as_string().map(String::from)).collect();
+    let metal = args::glob(crate::aot::repo_root().join("sdks/metal-toolchain-*/root/Metal.xctoolchain/ToolchainInfo.plist"));
+    common.toolchains = metal.iter().filter_map(|p| xctestrun::read_json(p)?["Identifier"].as_str().map(String::from)).collect();
     let cov = x.coverage_on();
     let dd = root.parent().and_then(Path::parent).map(Path::to_path_buf).unwrap_or_default();
     if cpath.is_some() && dd.file_name().is_some() && dd.join("Build").is_dir() {
@@ -746,27 +700,21 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
         .collect();
         let _ = xctestrun::write_plist(&dd.join("info.plist"), &plist::Value::Dictionary(info));
     }
-    let set_container = |out: &mut plist::Dictionary, md: bool| {
-        let ci = if md { out.get_mut("__xctestrun_metadata__").and_then(|m| m.as_dictionary_mut()) } else { Some(out) };
-        if let Some(c) = ci.and_then(|m| m.get_mut("ContainerInfo")).and_then(|c| c.as_dictionary_mut()) {
-            c.insert("ContainerName".into(), plist::Value::String(pname.clone()));
-        }
-    };
     let (Some(current), false) = (current.clone(), plans.is_empty()) else {
         let mut out = xctestrun::rewrite(&d, &common, None, false, cov);
-        set_container(&mut out, true);
+        out["__xctestrun_metadata__"]["ContainerInfo"]["ContainerName"] = pname.into();
         let dst = root.join(xctestrun::file_name(&scheme, sdk, &version, None));
-        xctestrun::write_plist(&dst, &plist::Value::Dictionary(out))?;
+        xctestrun::write_json(&dst, &out)?;
         if std::path::absolute(&dst)? != std::path::absolute(&xr)? {
             let _ = std::fs::remove_file(&xr);
         }
         return Ok(Some(dst));
     };
-    let emit = |name: &str, data: &plist::Dictionary, src: Option<&Path>| -> Result<PathBuf> {
+    let emit = |name: &str, data: &J, src: Option<&Path>| -> Result<PathBuf> {
         let mut out = xctestrun::rewrite(data, &common, Some(name), defaults.iter().any(|d| *d == name), true);
-        set_container(&mut out, false);
+        out["ContainerInfo"]["ContainerName"] = pname.clone().into();
         let dst = root.join(xctestrun::file_name(&scheme, sdk, &version, Some(name)));
-        xctestrun::write_plist(&dst, &plist::Value::Dictionary(out))?;
+        xctestrun::write_json(&dst, &out)?;
         if let Some(s) = src.filter(|s| s.exists()) {
             if std::path::absolute(&dst)? != std::path::absolute(s)? {
                 let _ = std::fs::remove_file(s);
@@ -780,7 +728,7 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
             say(&format!("the .xctestrun of test plan {name}: Swift Build wrote none"));
             continue;
         };
-        if let Some(pd) = xctestrun::read_dict(&src) {
+        if let Some(pd) = xctestrun::read_json(&src) {
             emit(name, &pd, Some(&src))?;
         }
     }
@@ -849,19 +797,9 @@ fn target_sources(a: &Args, products_root: &Path) -> std::collections::HashMap<S
     let dd = args::parent_abs(&args::parent_abs(products_root));
     let mut files = std::collections::HashMap::new();
     let inter = dd.join("Build/Intermediates.noindex");
-    let ls = |d: &Path| -> Vec<PathBuf> { std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| !p.file_name().unwrap().to_string_lossy().starts_with('.')).collect() };
-    for p1 in ls(&inter).into_iter().filter(|p| p.extension().is_some_and(|e| e == "build")) {
-        for p2 in ls(&p1) {
-            for p3 in ls(&p2).into_iter().filter(|p| p.extension().is_some_and(|e| e == "build")) {
-                for p4 in ls(&p3.join("Objects-normal")) {
-                    for fl in ls(&p4).into_iter().filter(|p| p.extension().is_some_and(|e| e == "SwiftFileList")) {
-                        if let Ok(t) = std::fs::read_to_string(&fl) {
-                            let stem = fl.file_stem().unwrap().to_string_lossy().into_owned();
-                            files.insert(stem, t.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect::<Vec<_>>());
-                        }
-                    }
-                }
-            }
+    for fl in args::glob(inter.join("*.build/*/*.build/Objects-normal/*/*.SwiftFileList")) {
+        if let Ok(t) = std::fs::read_to_string(&fl) {
+            files.insert(fl.file_stem().unwrap().to_string_lossy().into_owned(), t.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect::<Vec<_>>());
         }
     }
     let names: std::collections::BTreeSet<String> = ids.keys().chain(files.keys()).cloned().collect();

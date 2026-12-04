@@ -146,9 +146,9 @@ fn derived_data_layout(a: &super::args::Args) {
 
 /// The scheme an .xctestrun was built from (its ContainerInfo)
 pub fn xctestrun_scheme(path: &Path) -> Option<String> {
-    let d = super::xctestrun::read_dict(path)?;
-    let md = d.get("__xctestrun_metadata__").and_then(|m| m.as_dictionary()?.get("ContainerInfo")).or(d.get("ContainerInfo"))?;
-    md.as_dictionary()?.get("SchemeName")?.as_string().map(String::from)
+    let d = super::xctestrun::read_json(path)?;
+    let ci = [&d["__xctestrun_metadata__"]["ContainerInfo"], &d["ContainerInfo"]].into_iter().find(|c| c.as_object().is_some_and(|o| !o.is_empty()))?;
+    ci["SchemeName"].as_str().map(String::from)
 }
 
 /// Where xcodebuild writes a test action's bundle without -resultBundlePath:

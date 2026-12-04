@@ -116,14 +116,7 @@ fn swiftbuild(x: &mut Ctx, name: &str, phones: Vec<String>) -> Result<i32> {
     }
     let prod = dd.join("Build/Products").join(format!("{config}-{}", x.a.sdk()));
     // (in the scheme's order as Xcode runs a package's test targets: by name, last first)
-    let mut bundles: Vec<PathBuf> = std::fs::read_dir(&prod)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "xctest") && !p.file_name().unwrap().to_string_lossy().starts_with('.'))
-        .collect();
-    bundles.sort();
+    let mut bundles = super::args::glob(prod.join("*.xctest"));
     bundles.reverse();
     if bundles.is_empty() {
         return die(&format!("the package built no test bundle ({})", prod.display()), 65);

@@ -142,15 +142,15 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   logs:", "Failing tests:" as Xcode names them, `** TEST [EXECUTE ]SUCCEEDED / FAILED **`, which CI log parsers read,
   each on Xcode's stream: a failing run's "Failing tests:" and verdict on stderr after xcodebuild's
   `IDETestOperationsObserverDebug` lines, a passing run's verdict on stdout, as `xcodebuild ... | xcpretty` sees them;
-  a parallel run's workers' lines after "Testing started", as Xcode prints them; `x86sim test
-  --xcodebuild ACTION` does the same; a build, in `build`, `build-for-testing` and `test`, prints Xcode's log of it,
+  a parallel run's workers' lines after "Testing started", as Xcode prints them; the stand-in runs
+  `x86sim test`'s engine in its own process for that; a build, in `build`, `build-for-testing` and `test`, prints Xcode's log of it,
   task by task, with the compiler's diagnostics as Swift prints them, and a failed test build ends with Xcode's
   "Testing failed:" and "The following build commands failed:") and puts `x86sim test`'s own output next to the bundle
   (`<bundle>.x86sim/`). Its `test` also puts the build in it, as Xcode does: the build log (`xcresulttool get log
   --type build`: one section per Swift Build task that ran, with Xcode's titles, commands and times, read from the
   build's `XCBuildData`), its errors and warnings (`get build-results`, with the issue types of the compilers'
   serialized diagnostics: Swift's diagnostic groups, clang's categories), and when the build fails, a bundle with the
-  errors and "Testing cancelled because the build failed." (`x86sim test --build-log`).
+  errors and "Testing cancelled because the build failed.".
 - **`build-for-testing` writes Xcode's `.xctestrun` files**: `<Scheme>_<sdk><version>-<arch>.xctestrun` (format 1)
   for a scheme without test plans, one `<Scheme>_<Plan>_...` (format 2) per test plan of the scheme (with `-testPlan`,
   that plan's), with Xcode's keys (every product, the bundle identifiers and process names for crash reports, Xcode's

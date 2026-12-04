@@ -1,5 +1,5 @@
 //! archive, -exportArchive, -create-xcframework, and what the Darwin SDK bundle answers (-version, -showsdks).
-use super::args::sim_platform;
+use super::args::{glob, sim_platform};
 use super::{die, out, py_json, say, sweetpad, Ctx};
 use anyhow::{Context, Result};
 use plist::{Dictionary, Value};
@@ -9,15 +9,7 @@ use std::process::Command;
 /// (Xcode version, build) of the SDK bundle's version.plist, else xtool's cache's
 pub fn xcode_version() -> (String, String) {
     let mut cands: Vec<PathBuf> = sweetpad::sdk_bundle().map(|b| vec![b.join("version.plist")]).unwrap_or_default();
-    let mut cache: Vec<PathBuf> = std::fs::read_dir(crate::dev::home().join(".cache/xtool"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("darwin-") && n.to_string_lossy().ends_with(".xtoolsdk.version.plist")))
-        .collect();
-    cache.sort();
-    cands.extend(cache);
+    cands.extend(glob(crate::dev::home().join(".cache/xtool/darwin-*.xtoolsdk.version.plist")));
     for v in cands {
         if let Ok(d) = plist::from_file::<_, Dictionary>(&v) {
             let g = |k: &str, dflt: &str| d.get(k).and_then(Value::as_string).unwrap_or(dflt).to_string();
@@ -81,15 +73,8 @@ pub fn sdks() -> Vec<Sdk> {
         ("MacOSX", "macOS", "macosx"),
     ] {
         let pp = b.join(format!("Developer/Platforms/{plat}.platform"));
-        let mut ss: Vec<PathBuf> = std::fs::read_dir(pp.join("Developer/SDKs"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().strip_prefix(plat).is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()) && r.ends_with(".sdk"))))
-            .collect();
-        ss.sort();
-        for s in ss {
+        let ss = glob(pp.join(format!("Developer/SDKs/{plat}*.sdk")));
+        for s in ss.into_iter().filter(|s| s.file_name().unwrap().to_string_lossy()[plat.len()..].starts_with(|c: char| c.is_ascii_digit())) {
             let n = s.file_name().unwrap().to_string_lossy().into_owned();
             let ver = n[plat.len()..n.len() - 4].to_string();
             found.push(Sdk {
@@ -170,11 +155,7 @@ pub fn archive(x: &mut Ctx) -> Result<i32> {
         ok = framework_archive(x, &path)?;
         data = serde_json::json!({});
     }
-    let made = ["archivePath", "archive"].iter().find_map(|k| data[*k].as_str().filter(|s| !s.is_empty()).map(PathBuf::from)).or_else(|| {
-        let mut v: Vec<PathBuf> = std::fs::read_dir(&out_dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "xcarchive")).collect();
-        v.sort();
-        v.into_iter().next()
-    });
+    let made = ["archivePath", "archive"].iter().find_map(|k| data[*k].as_str().filter(|s| !s.is_empty()).map(PathBuf::from)).or_else(|| glob(out_dir.join("*.xcarchive")).into_iter().next());
     if let (true, Some(m)) = (ok, made) {
         if std::path::absolute(&m)? != std::path::absolute(&path)? {
             rmtree(&path);
@@ -217,9 +198,7 @@ fn framework_archive(x: &Ctx, path: &Path) -> Result<bool> {
     if !x.a.settings.iter().any(|s| s == "SKIP_INSTALL=YES") {
         let dst = path.join("Products/Library/Frameworks");
         std::fs::create_dir_all(&dst)?;
-        let mut fws: Vec<PathBuf> = std::fs::read_dir(&products).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "framework")).collect();
-        fws.sort();
-        for f in fws {
+        for f in glob(products.join("*.framework")) {
             copy_tree(&f, &dst.join(f.file_name().unwrap()), true)?;
         }
     }
@@ -273,37 +252,21 @@ fn archs(binary: &Path) -> Result<Vec<String>> {
 fn platform(binary: &Path, arch: &str) -> Result<(String, Option<String>)> {
     let text = String::from_utf8_lossy(&Command::new(llvm("otool")?).args(["-arch", arch, "-l"]).arg(binary).output()?.stdout).into_owned();
     static BV: std::sync::LazyLock<regex_lite::Regex> = std::sync::LazyLock::new(|| regex_lite::Regex::new(r"(?s)cmd LC_BUILD_VERSION\s.*?\n\s*platform (\S+)").unwrap());
-    if let Some(m) = BV.captures(&text) {
-        let p = &m[1];
-        let n: u32 = p.parse().unwrap_or_else(|_| match p.to_uppercase().as_str() {
-            "MACOS" => 1,
-            "IOS" => 2,
-            "TVOS" => 3,
-            "WATCHOS" => 4,
-            "MACCATALYST" => 6,
-            "IOSSIMULATOR" => 7,
-            "TVOSSIMULATOR" => 8,
-            "WATCHOSSIMULATOR" => 9,
-            "XROS" => 11,
-            "XROSSIMULATOR" => 12,
-            _ => 0,
-        });
-        let r = match n {
-            1 => Some(("macos", None)),
-            2 => Some(("ios", None)),
-            3 => Some(("tvos", None)),
-            4 => Some(("watchos", None)),
-            6 => Some(("ios", Some("maccatalyst"))),
-            7 => Some(("ios", Some("simulator"))),
-            8 => Some(("tvos", Some("simulator"))),
-            9 => Some(("watchos", Some("simulator"))),
-            11 => Some(("xros", None)),
-            12 => Some(("xros", Some("simulator"))),
-            _ => None,
-        };
-        if let Some((p, v)) = r {
-            return Ok((p.into(), v.map(String::from)));
-        }
+    // LC_BUILD_VERSION platform (number or otool's name) -> (SupportedPlatform, SupportedPlatformVariant)
+    const P: [(&str, &str, &str, &str); 10] = [
+        ("1", "MACOS", "macos", ""),
+        ("2", "IOS", "ios", ""),
+        ("3", "TVOS", "tvos", ""),
+        ("4", "WATCHOS", "watchos", ""),
+        ("6", "MACCATALYST", "ios", "maccatalyst"),
+        ("7", "IOSSIMULATOR", "ios", "simulator"),
+        ("8", "TVOSSIMULATOR", "tvos", "simulator"),
+        ("9", "WATCHOSSIMULATOR", "watchos", "simulator"),
+        ("11", "XROS", "xros", ""),
+        ("12", "XROSSIMULATOR", "xros", "simulator"),
+    ];
+    if let Some(p) = BV.captures(&text).and_then(|m| P.iter().find(|p| p.0 == &m[1] || p.1 == m[1].to_uppercase())) {
+        return Ok((p.2.into(), Some(p.3.to_string()).filter(|v| !v.is_empty())));
     }
     for (cmd, plat) in [("LC_VERSION_MIN_MACOSX", "macos"), ("LC_VERSION_MIN_IPHONEOS", "ios"), ("LC_VERSION_MIN_TVOS", "tvos"), ("LC_VERSION_MIN_WATCHOS", "watchos")] {
         if text.contains(&format!("cmd {cmd}")) {
@@ -381,11 +344,7 @@ pub fn create_xcframework(argv: &[String]) -> Result<i32> {
         let dest = out_path.join(&ident);
         std::fs::create_dir_all(&dest)?;
         let name = src.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        if src.is_dir() {
-            copy_tree(&src, &dest.join(&name), false)?;
-        } else {
-            copy_tree(&src, &dest.join(&name), false)?;
-        }
+        copy_tree(&src, &dest.join(&name), false)?;
         let mut lib = Dictionary::new();
         lib.insert("LibraryIdentifier".into(), Value::String(ident.clone()));
         lib.insert("LibraryPath".into(), Value::String(name.clone()));
