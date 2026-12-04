@@ -825,18 +825,6 @@ fn info_value(app: &Path, key: &str) -> Option<String> {
     Some(plist::Value::from_file(app.join("Info.plist")).ok()?.into_dictionary()?.get(key).and_then(|v| v.as_string()).unwrap_or_default().to_string())
 }
 
-/// Entitlements in a file's signature (for checks and tests): the XML, or None.
-pub fn entitlements_of(file: &Path) -> Result<Option<String>> {
-    let (img, _, _) = arm64_image(&std::fs::read(file)?)?;
-    Ok(scan_thin(&img)?.entitlements.map(|v| String::from_utf8_lossy(&v).into_owned()))
-}
-
-/// Platform of a file's arm64 image (for checks and tests)
-pub fn platform_of(file: &Path) -> Result<u32> {
-    let (img, _, _) = arm64_image(&std::fs::read(file)?)?;
-    Ok(scan_thin(&img)?.platform)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
