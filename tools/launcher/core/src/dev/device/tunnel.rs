@@ -7,22 +7,13 @@ use super::{home, run, Killed};
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
 
 fn records_dir() -> PathBuf {
     home().join(".local/share/pymobiledevice3")
 }
 
 fn records() -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = std::fs::read_dir(records_dir())
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("remote_") && n.to_string_lossy().ends_with(".plist")))
-        .collect();
-    v.sort();
-    v
+    super::ls_ext(records_dir(), "plist").into_iter().filter(|p| super::name(p).starts_with("remote_")).collect()
 }
 
 /// The glue in pymobiledevice3's own Python
@@ -84,10 +75,7 @@ pub(super) fn open(pmd3: &Path, udid: Option<&str>, host: &str, log: &Path) -> R
     let f = std::fs::File::create(log)?;
     let mut t = Killed(command(pmd3, udid, host, None, 3600)?.stdout(f.try_clone()?).stderr(f).spawn()?);
     let rsd = || std::fs::read_to_string(log).unwrap_or_default().lines().find(|l| l.starts_with("RSD ")).map(String::from);
-    let t0 = Instant::now();
-    while rsd().is_none() && t.0.try_wait().is_ok_and(|s| s.is_none()) && t0.elapsed() < Duration::from_secs(30) {
-        std::thread::sleep(Duration::from_millis(200));
-    }
+    super::poll(30.0, || rsd().is_some() || !t.0.try_wait().is_ok_and(|s| s.is_none()));
     match rsd().as_deref().map(|l| l.split_whitespace().collect::<Vec<_>>()).as_deref() {
         Some([_, h, p, ..]) => Ok((t, h.to_string(), p.to_string())),
         _ => {

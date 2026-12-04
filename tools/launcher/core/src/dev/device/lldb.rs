@@ -2,8 +2,7 @@
 //! Image, gives LLDB the phone's Swift runtime on disk (Linux LLDB misreads String from process memory), stops and
 //! reinstalls the app (not with --attach), then attaches: by default over pymobiledevice3's in-process userspace
 //! tunnel (no root) through a local debugserver forwarder; with --sudo through a kernel tunnel and `debugserver lldb`.
-use super::Killed;
-use super::{cache, quiet, rc, run, status, Dev};
+use super::{cache, ls, name, poll, quiet, rc, run, status, Dev, Killed};
 use crate::dev::pins;
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
@@ -11,7 +10,6 @@ use sha2::Digest;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
 
 /// The Developer Disk Image (DDI_DIR, else the pinned one, downloaded and checked)
 fn ddi() -> Result<PathBuf> {
@@ -58,7 +56,7 @@ fn sysroot(d: &Dev, info: &Value, rsd: &[String]) -> Result<PathBuf> {
     }
     println!("Copying the shared cache from the iPhone (once per iOS build, a few GB)");
     run(Command::new(&d.pmd3).args(["developer", "fetch-symbols", "download"]).arg(sym.join("dsc")).args(rsd))?;
-    let dsc = find(&sym.join("dsc"), &|p| p.file_name().is_some_and(|n| n == "dyld_shared_cache_arm64e")).into_iter().next().context("fetch-symbols left no dyld_shared_cache_arm64e")?;
+    let dsc = find(&sym.join("dsc"), "dyld_shared_cache_arm64e").context("fetch-symbols left no dyld_shared_cache_arm64e")?;
     let o = Command::new(&d.ipsw).args(["dyld", "info"]).arg(&dsc).arg("--dylibs").stderr(Stdio::null()).output()?;
     let libs: Vec<String> = String::from_utf8_lossy(&o.stdout)
         .lines()
@@ -75,18 +73,9 @@ fn sysroot(d: &Dev, info: &Value, rsd: &[String]) -> Result<PathBuf> {
     Ok(sym)
 }
 
-/// Files under DIR (any depth) that match
-fn find(dir: &Path, want: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
-    let mut out = vec![];
-    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let p = e.path();
-        if e.file_type().is_ok_and(|t| t.is_dir()) {
-            out.extend(find(&p, want));
-        } else if want(&p) {
-            out.push(p);
-        }
-    }
-    out
+/// The first file named NAME under DIR (any depth)
+fn find(dir: &Path, n: &str) -> Option<PathBuf> {
+    ls(dir).into_iter().find_map(|p| if p.is_dir() { find(&p, n) } else { (name(&p) == n).then_some(p) })
 }
 
 /// The debugserver forwarder: a session of its own (Ctrl-C at LLDB's prompt must not reach it). Stopped with SIGINT
@@ -100,17 +89,6 @@ impl Forwarder {
     fn log(&self) -> String {
         std::fs::read_to_string(&self.log).unwrap_or_default()
     }
-
-    fn wait(&mut self, secs: f64, done: &dyn Fn(&mut Self) -> bool) -> bool {
-        let t = Instant::now();
-        while t.elapsed().as_secs_f64() < secs {
-            if done(self) {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        }
-        done(self)
-    }
 }
 
 impl Drop for Forwarder {
@@ -118,11 +96,11 @@ impl Drop for Forwarder {
         let pid = self.child.id() as i32;
         if self.child.try_wait().is_ok_and(|s| s.is_none()) {
             if self.log().contains("connection established") {
-                self.wait(5.0, &|f| f.log().contains("was closed"));
+                poll(5.0, || self.log().contains("was closed"));
             }
             // SAFETY: signals to our own child
             unsafe { libc::kill(pid, libc::SIGINT) };
-            if !self.wait(5.0, &|f| f.child.try_wait().is_ok_and(|s| s.is_some())) {
+            if !poll(5.0, || self.child.try_wait().is_ok_and(|s| s.is_some())) {
                 eprintln!("WARNING: debugserver forwarder {pid} ignored SIGINT; sending SIGTERM");
                 unsafe { libc::kill(pid, libc::SIGTERM) };
             }
@@ -177,10 +155,7 @@ pub(super) fn session(d: &Dev) -> Result<()> {
         let f = std::fs::File::create(&log)?;
         _tunnel = Some(Killed(Command::new("sudo").arg(&d.pmd3).args(["lockdown", "start-tunnel"]).args(&d.udid).stdout(f.try_clone()?).stderr(f).spawn()?));
         let text = || std::fs::read_to_string(&log).unwrap_or_default();
-        let t = Instant::now();
-        while !text().contains("RSD Port") && t.elapsed() < Duration::from_secs(30) {
-            std::thread::sleep(Duration::from_secs(1));
-        }
+        poll(30.0, || text().contains("RSD Port"));
         let t = text();
         let after = |k: &str| t.lines().find_map(|l| l.split_once(k)).map(|(_, v)| v.split(' ').next().unwrap_or("").to_string());
         let port = after("RSD Port: ").map(|p| p.chars().take_while(char::is_ascii_digit).collect::<String>()).unwrap_or_default();
@@ -254,7 +229,7 @@ fn userspace(d: &Dev, bid: &str, us: &[String], sym: &Path, cmds: &[String], pyh
     // SAFETY: setsid in the child before exec
     unsafe { c.pre_exec(|| (libc::setsid() >= 0).then_some(()).ok_or_else(std::io::Error::last_os_error)) };
     let mut fwd = Forwarder { child: c.spawn()?, log };
-    fwd.wait(60.0, &|f| f.child.try_wait().is_ok_and(|s| s.is_some()) || (f.log().contains("Started port forwarding") && listening(port)));
+    poll(60.0, || fwd.child.try_wait().is_ok_and(|s| s.is_some()) || (fwd.log().contains("Started port forwarding") && listening(port)));
     if !listening(port) {
         eprint!("debugserver forwarder did not start:\n{}", fwd.log());
         return Err(quiet(1));
@@ -326,13 +301,8 @@ pub fn shadow() -> Result<(PathBuf, PathBuf)> {
     anyhow::ensure!(rd.is_dir(), "no SDK resource dir at {}", rd.display());
     anyhow::ensure!(sdk.is_dir(), "no iPhoneOS SDK at {}", sdk.display());
     anyhow::ensure!(real.join("bin/lldb").is_file(), "no lldb in {}/bin", real.display());
-    let names = |d: &Path| -> Vec<String> {
-        let mut v: Vec<String> = std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-        v.sort();
-        v
-    };
     let is_versioned = |n: &str| n.strip_prefix("liblldb.so.").is_some_and(|v| v.split('.').count() == 3 && v.split('.').all(|p| !p.is_empty()));
-    let lib = names(&real.join("lib")).into_iter().find(|n| is_versioned(n)).with_context(|| format!("no liblldb.so.X.Y.Z in {}/lib", real.display()))?;
+    let lib = ls(real.join("lib")).iter().map(|p| name(p)).find(|n| is_versioned(n)).with_context(|| format!("no liblldb.so.X.Y.Z in {}/lib", real.display()))?;
     // LLDB's Python package: the one whose _lldb*.so is this liblldb
     let real_lib = real.join("lib").join(&lib).canonicalize()?;
     let mut inits = vec![];
@@ -368,8 +338,8 @@ pub fn shadow() -> Result<(PathBuf, PathBuf)> {
         return Ok(out);
     }
     // holding the lock, no other build runs: clear what killed builds left
-    for n in names(&cache).into_iter().filter(|n| n.starts_with(".build.") || n.starts_with(".old.")) {
-        let _ = std::fs::remove_dir_all(cache.join(n));
+    for p in ls(&cache).into_iter().filter(|p| name(p).starts_with(".build.") || name(p).starts_with(".old.")) {
+        let _ = std::fs::remove_dir_all(p);
     }
     let tmp = crate::dev::setup::pods::tempdir(&cache, ".build")?;
     build_shadow(&real, &rd, &lib, pkg.as_deref(), copy == "1", &tmp.0)?;
@@ -401,15 +371,7 @@ fn walk(root: &Path, dir: &Path, depth: usize, out: &mut Vec<String>) {
 }
 
 fn lldb_sos(dir: &Path) -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("_lldb") && n.to_string_lossy().ends_with(".so")))
-        .collect();
-    v.sort();
-    v
+    ls(dir).into_iter().filter(|p| name(p).starts_with("_lldb") && name(p).ends_with(".so")).collect()
 }
 
 fn build_shadow(real: &Path, rd: &Path, lib: &str, pkg: Option<&str>, copy: bool, tmp: &Path) -> Result<()> {
@@ -429,12 +391,7 @@ fn build_shadow(real: &Path, rd: &Path, lib: &str, pkg: Option<&str>, copy: bool
     let mid = &lib[..lib.rfind('.').unwrap()];
     symlink(lib, u.join("lib").join(mid))?;
     symlink(mid, u.join("lib/liblldb.so"))?;
-    let entries = |d: &Path, dots: bool| -> Vec<(String, PathBuf)> {
-        let mut v: Vec<(String, PathBuf)> =
-            std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.path())).filter(|(n, _)| dots || !n.starts_with('.')).collect();
-        v.sort();
-        v
-    };
+    let entries = |d: &Path, dots: bool| -> Vec<(String, PathBuf)> { ls(d).into_iter().map(|p| (name(&p), p)).filter(|(n, _)| dots || !n.starts_with('.')).collect() };
     let exists = |p: &Path| p.symlink_metadata().is_ok();
     for (n, e) in entries(&real.join("lib"), false) {
         if n != "swift" && !n.starts_with("liblldb.so") {

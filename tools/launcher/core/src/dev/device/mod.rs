@@ -11,7 +11,7 @@ pub mod tunnel;
 use super::home;
 use anyhow::{bail, Context, Result};
 use clap::Parser;
-use std::io::{BufRead, Read};
+use std::io::BufRead;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -130,11 +130,37 @@ pub(super) fn cache() -> PathBuf {
     home().join(".cache/omarchy-apple-dev")
 }
 
+/// DIR's entries, sorted
+pub(super) fn ls(dir: impl AsRef<Path>) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    v.sort();
+    v
+}
+
+pub(super) fn name(p: &Path) -> String {
+    p.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned())
+}
+
+/// DIR's entries ending in .EXT
+pub(super) fn ls_ext(dir: impl AsRef<Path>, ext: &str) -> Vec<PathBuf> {
+    ls(dir).into_iter().filter(|p| p.extension().is_some_and(|e| e == ext)).collect()
+}
+
+/// Polls F every 100 ms for up to SECS: whether it came true
+pub(super) fn poll(secs: f64, mut f: impl FnMut() -> bool) -> bool {
+    let t = Instant::now();
+    while !f() {
+        if t.elapsed().as_secs_f64() >= secs {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    true
+}
+
 /// The first xtool/*.app
 pub(super) fn first_app() -> Option<PathBuf> {
-    let mut v: Vec<PathBuf> = std::fs::read_dir("xtool").into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "app")).collect();
-    v.sort();
-    v.into_iter().next()
+    ls_ext("xtool", "app").into_iter().next()
 }
 
 pub(super) fn executable(app: &Path) -> Result<String> {
@@ -167,29 +193,6 @@ static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
 extern "C" fn on_int(_: libc::c_int) {
     INTERRUPTED.store(true, Ordering::Relaxed);
-}
-
-/// A command's stdout within SECS (stderr dropped); None when it ran out of time (killed with its group) or failed
-/// to start
-fn timed(c: &mut Command, secs: u64) -> Option<Vec<u8>> {
-    let mut ch = c.stdout(Stdio::piped()).stderr(Stdio::null()).process_group(0).spawn().ok()?;
-    let mut out = ch.stdout.take().unwrap();
-    let reader = std::thread::spawn(move || {
-        let mut v = vec![];
-        let _ = out.read_to_end(&mut v);
-        v
-    });
-    let t = Instant::now();
-    while ch.try_wait().ok()?.is_none() {
-        if t.elapsed() > Duration::from_secs(secs) {
-            // SAFETY: our child's own group
-            unsafe { libc::kill(-(ch.id() as i32), libc::SIGTERM) };
-            let _ = ch.wait();
-            return None;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    reader.join().ok()
 }
 
 impl Dev {
@@ -271,7 +274,9 @@ impl Dev {
             eprintln!("Refusing to stream: {bid} is not the bundle id this run installed.");
             return Err(quiet(1));
         }
-        let pkill = || timed(Command::new(&self.pmd3).args(["developer", "dvt", "pkill", "--bundle", &ibid]).args(conn), 30);
+        // the tool's answers within 30 s
+        let t30 = |args: &[&str]| Command::new("timeout").arg("30").arg(&self.pmd3).args(args).args(conn).stdin(Stdio::null()).stderr(Stdio::null()).output();
+        let pkill = || drop(t30(&["developer", "dvt", "pkill", "--bundle", &ibid]));
         println!("== Console stream of {ibid} for {secs} s ==");
         let (r, w) = std::io::pipe()?;
         // unbuffered: the pid line must reach us before the stream is cut
@@ -321,8 +326,7 @@ impl Dev {
                 }
             }
             Some(pid) => {
-                let ps = timed(Command::new(&self.pmd3).args(["developer", "dvt", "proclist"]).args(conn), 30);
-                let ps: Vec<serde_json::Value> = ps.and_then(|o| serde_json::from_slice(&o).ok()).unwrap_or_default();
+                let ps: Vec<serde_json::Value> = t30(&["developer", "dvt", "proclist"]).ok().and_then(|o| serde_json::from_slice(&o.stdout).ok()).unwrap_or_default();
                 let running = ps.iter().any(|p| p["pid"].as_i64().map(|p| p.to_string()) == Some(pid.clone()));
                 let fatal = text.contains("uncaught exception") || text.contains("Terminating app");
                 println!("running after {secs} s: {}", if running { "yes" } else { "no" });
@@ -353,9 +357,7 @@ impl Dev {
         let app_root = if pkg.ends_with(".ipa") {
             let to = self.tmp.join("ipa");
             std::fs::File::open(pkg).map_err(anyhow::Error::from).and_then(|f| Ok(zip::ZipArchive::new(f)?.extract(&to)?)).map_err(|_| fail(format!("cannot unpack {pkg}")))?;
-            let mut apps: Vec<PathBuf> = std::fs::read_dir(to.join("Payload")).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "app")).collect();
-            apps.sort();
-            apps.into_iter().next().unwrap_or_else(|| to.join("Payload/*.app"))
+            ls_ext(to.join("Payload"), "app").into_iter().next().unwrap_or_else(|| to.join("Payload/*.app"))
         } else {
             PathBuf::from(pkg)
         };
@@ -365,23 +367,20 @@ impl Dev {
         }
         let mut bins = vec![app_root.join(&exe)];
         for ext in ["framework", "dylib"] {
-            let mut v: Vec<PathBuf> = std::fs::read_dir(app_root.join("Frameworks")).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == ext)).collect();
-            v.sort();
-            bins.extend(v.into_iter().map(|f| if f.is_dir() { f.join(f.file_stem().unwrap()) } else { f }).filter(|f| f.is_file()));
+            bins.extend(ls_ext(app_root.join("Frameworks"), ext).into_iter().map(|f| if f.is_dir() { f.join(f.file_stem().unwrap()) } else { f }).filter(|f| f.is_file()));
         }
         std::fs::create_dir_all(&dir)?;
         println!("== Pulling crash reports into {dir}");
         if !Command::new(&self.pmd3).args(["crash", "pull", &dir, "--rsd", host, port]).status().is_ok_and(|s| s.success()) {
             return Err(fail("crash pull failed".into()));
         }
-        let mut reports: Vec<PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "ips")).collect();
-        reports.sort();
+        let reports = ls_ext(&dir, "ips");
         if reports.is_empty() {
             println!("no .ips report in {dir}");
         }
         let mut got = false;
         for r in reports {
-            let name = r.file_name().unwrap().to_string_lossy().into_owned();
+            let name = name(&r);
             println!("== Crash report: {name}");
             if let Err(e) = symbolicate::print(&r, &bins) {
                 eprintln!("error: {e:#}");
