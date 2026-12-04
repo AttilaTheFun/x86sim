@@ -359,7 +359,7 @@ fn macho_exports(p: &Path) -> Option<std::collections::HashSet<String>> {
     None
 }
 
-fn sha_files(files: &[PathBuf], extra: &[u8]) -> Option<String> {
+pub(super) fn sha_files(files: &[PathBuf], extra: &[u8]) -> Option<String> {
     use sha2::Digest;
     let mut h = sha2::Sha256::new();
     h.update(extra);
