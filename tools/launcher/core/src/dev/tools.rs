@@ -84,6 +84,9 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "codesign@lines", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::codesign_lines },
     Tool { name: "appintentsmetadataprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::metadata_lines },
     Tool { name: "appintentsnltrainingprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::nltraining_lines },
+    Tool { name: "ibtool", places: &[Place::SdkPlatforms], run: super::ib::run },
+    Tool { name: "momc", places: &[Place::SdkPlatforms], run: super::momc::run },
+    Tool { name: "xcstringstool", places: &[Place::SdkPlatforms], run: super::xcstrings::run },
 ];
 
 pub fn find(name: &str) -> Option<&'static Tool> {
