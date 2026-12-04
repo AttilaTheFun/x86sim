@@ -73,7 +73,7 @@ pub fn used_pages(paths: &[String]) -> Vec<(String, Vec<u8>)> {
             }
             let (o, mask) = ((off / pg) as usize, &mut used[i].1);
             // bit 63: present
-            for (j, _) in buf.chunks_exact(8).enumerate().filter(|(_, c)| c[7] >> 7 == 1) {
+            for (j, _) in buf.as_chunks::<8>().0.iter().enumerate().filter(|(_, c)| c[7] >> 7 == 1) {
                 if mask.len() <= o + j {
                     mask.resize(o + j + 1, 0);
                 }
@@ -105,7 +105,7 @@ fn ones(m: &[u8]) -> u64 {
 }
 
 fn mb(pages: u64) -> u64 {
-    pages * page() >> 20
+    (pages * page()) >> 20
 }
 
 /// The FILEs that exist (a glob that matched nothing arrives literally) and the directories
@@ -132,12 +132,15 @@ pub fn record(hot: &str, files: &[String]) -> std::io::Result<()> {
     write_hot(hot, &out)
 }
 
+/// (step, the pages first present then) of one file
+type Steps = Vec<(u64, Vec<u8>)>;
+
 /// As record, sampled every `step` s for `secs` s: each range with the time it was first seen
 pub fn record_seq(hot: &str, secs: f64, step: f64, files: &[String]) -> std::io::Result<()> {
     let files = existing(files);
     let mut seen: HashMap<String, Vec<u8>> = HashMap::new();
     // per path, in the order they first had pages: (step, pages first present then)
-    let mut first: Vec<(String, Vec<(u64, Vec<u8>)>)> = vec![];
+    let mut first: Vec<(String, Steps)> = vec![];
     let t0 = Instant::now();
     loop {
         let t = t0.elapsed().as_secs_f64();
@@ -185,9 +188,10 @@ pub fn read_ordered(hot: &str) -> Option<u64> {
     let files = open_entries(hot)?;
     let mut work: Vec<(f64, usize, u64, u64)> = vec![];
     for (i, (_, e)) in files.iter().enumerate() {
-        match e.timed.is_empty() {
-            true => work.extend(e.ranges.iter().map(|r| (0.0, i, r[0], r[1]))),
-            false => work.extend(e.timed.iter().map(|r| (r.2, i, r.0, r.1))),
+        if e.timed.is_empty() {
+            work.extend(e.ranges.iter().map(|r| (0.0, i, r[0], r[1])));
+        } else {
+            work.extend(e.timed.iter().map(|r| (r.2, i, r.0, r.1)));
         }
     }
     work.sort_by(|x, y| x.0.total_cmp(&y.0).then((x.1, x.2).cmp(&(y.1, y.2))));

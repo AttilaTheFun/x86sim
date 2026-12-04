@@ -513,6 +513,13 @@ impl Srp {
     }
 }
 
+/// A DER certificate as PEM (64-column base64)
+pub fn pem(der: &[u8]) -> String {
+    let b64 = B64.encode(der);
+    let lines: Vec<&str> = b64.as_bytes().chunks(64).map(|c| std::str::from_utf8(c).unwrap_or("")).collect();
+    format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", lines.join("\n"))
+}
+
 pub fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
@@ -1453,9 +1460,6 @@ pub fn verify_xip(p: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
     let root = certs.iter().position(|c| hex(&sha256(&[c])) == APPLE_ROOT_CA_SHA256).context("the .xip's signature doesn't chain to Apple Root CA: not Apple's file")?;
     let tmp = std::env::temp_dir().join(format!("x86sim-xip-{}", std::process::id()));
     std::fs::create_dir_all(&tmp)?;
-    let pem = |d: &[u8]| {
-        format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", B64.encode(d).as_bytes().chunks(64).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join("\n"))
-    };
     std::fs::write(tmp.join("leaf.pem"), pem(&certs[0]))?;
     std::fs::write(tmp.join("root.pem"), pem(&certs[root]))?;
     std::fs::write(tmp.join("chain.pem"), certs.iter().enumerate().filter(|(i, _)| *i != 0 && *i != root).map(|(_, c)| pem(c)).collect::<String>())?;

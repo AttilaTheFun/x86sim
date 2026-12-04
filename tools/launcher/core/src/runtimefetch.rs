@@ -108,10 +108,8 @@ pub fn catalogue(idx: &plist::Dictionary, platforms: &[&str]) -> Vec<Row> {
 
 /// Apple's root CA as PEM in `dir` (gdmf's certificate chains to it)
 fn apple_ca(dir: &Path) -> Result<PathBuf> {
-    let b64 = base64::engine::general_purpose::STANDARD.encode(curl(&[APPLE_ROOT])?);
-    let lines: Vec<&str> = b64.as_bytes().chunks(64).map(|c| std::str::from_utf8(c).unwrap_or("")).collect();
     let pem = dir.join("apple-root.pem");
-    std::fs::write(&pem, format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", lines.join("\n")))?;
+    std::fs::write(&pem, crate::account::pem(&curl(&[APPLE_ROOT])?))?;
     Ok(pem)
 }
 

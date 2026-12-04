@@ -2,10 +2,10 @@
 //! formats the simulator's own programs read).
 use crate::mksimdevice::{read_dict, write_binary, write_xml};
 use anyhow::Result;
-use tracing::{info, warn};
 use plist::{Dictionary, Uid, Value};
 use serde_json::json;
 use std::path::{Path, PathBuf};
+use tracing::{info, warn};
 
 const DV: &str = "/Volumes/SystemRoot";
 
