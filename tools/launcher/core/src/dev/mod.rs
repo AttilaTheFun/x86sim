@@ -12,7 +12,8 @@
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
 //! Modules to come (round 7): project.rs + build/ (detection, xtool / KMP / Rust / .NET builds), xcodebuild/,
-//! xcrun.rs, pbxproj.rs, ib/, momc.rs, xcstrings.rs, xcbuild/, shims.rs, build/{xcode,gen,tuist,pods,shells}.rs.
+//! xcrun.rs, ib/, momc.rs, xcstrings.rs, build/{xcode,gen,tuist,pods,shells}.rs. Here: pbxproj.rs, xcbuild/ (the
+//! CocoaPods workspace builder), shims.rs (the PATH shims).
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
@@ -26,8 +27,10 @@ pub mod metro;
 pub mod pbxproj;
 pub mod pins;
 pub mod setup;
+pub mod shims;
 pub mod status;
 pub mod tools;
+pub mod xcbuild;
 
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
 pub use setup::{install_swift, run_installer, setup_lldb, swift_url, verify};
