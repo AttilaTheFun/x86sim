@@ -25,14 +25,14 @@ and MCP `dev_status` show its progress, `x86sim dev job --follow` its log).
 
 ## What a project can be
 
-`x86sim dev build` / `run` hand the directory to the fork's `tools/build-project`, which detects the project's kind
-(`tools/buildproject/detect.py`; the first rule that matches wins) and runs every step that kind needs. x86Sim holds
-the build lock, keeps the log, and then installs and launches the `.app`.
+`x86sim dev build` / `run` detect the project's kind (the first rule that matches wins: the table's order, core
+`dev/project.rs`) and run every step that kind needs, under the build lock, with a log; then they install and launch
+the `.app`.
 
 | Project | Detected by | How it builds | Setup beyond `x86sim dev setup` | Checked by |
 |---|---|---|---|---|
-| Swift package app (Swift, SwiftUI, Objective-C, C, C++) | `Package.swift` + `xtool.yml` | `ship.sh --simulator` (Swift and xtool) | none | `x86sim dev setup verify` |
-| Kotlin Multiplatform | an xtool app whose `xtool.env` names `KMP_GRADLE_ROOT` | `kmp/build-app.sh`: Gradle, Kotlin/Native's link for `ios_simulator_arm64`, then the app | Gradle | `tests/dev/kmp_e2e.py` (a Compose Multiplatform counter) |
+| Swift package app (Swift, SwiftUI, Objective-C, C, C++) | `Package.swift` + `xtool.yml` | `xtool dev build`, then the app laid out as Xcode lays it out (Interface Builder files, privacy manifest and `ROOT_RESOURCES` at the bundle root, the app icon by `actool`, resources copied to the root) | none | `x86sim dev setup verify` |
+| Kotlin Multiplatform | an xtool app whose `xtool.env` names `KMP_GRADLE_ROOT` | Gradle, Kotlin/Native's link for `ios_simulator_arm64` (Gradle skips it off a Mac), then the xtool app | Gradle | `tests/dev/kmp_e2e.py` (a Compose Multiplatform counter) |
 | Xcode project or workspace | an `.xcodeproj` / `.xcworkspace` | Apple's open-source Swift Build through the fork's `linux-bin/xcodebuild` (scheme `$XCODE_SCHEME`, else the project's name) | `x86sim dev setup swiftbuild` (about 220 MB) | `tests/dev/xcode_e2e.py` (Objective-C, mixed workspace, widgets and watch apps, Swift packages) |
 | Carthage | a `Cartfile` next to the Xcode project | `carthage bootstrap`, then the Xcode build | `x86sim dev setup carthage` (Carthage built from source) | `tests/dev/deps_e2e.py` |
 | XcodeGen | `project.yml` | `xcodegen generate`, then the Xcode build | `x86sim dev setup xcodegen` | `tests/dev/deps_e2e.py` |
@@ -44,8 +44,8 @@ the build lock, keeps the log, and then installs and launches the `.app`.
 | NativeScript | `package.json` with `@nativescript/ios` | the fork's `shells/nativescript/ns` prepares `platforms/ios` with a Linux-built metadata generator, then the Xcode build | swiftbuild; node / npm | `tests/dev/shells_e2e.py` |
 | Godot 4 | `project.godot` | `shells/godot/export.sh` exports for iOS; always a device build (the template's simulator library is x86_64 only), converted for the simulator at install | swiftbuild; Godot and its iOS export template | `tests/dev/shells_e2e.py` |
 | Unity | `ProjectSettings/ProjectVersion.txt` + `Assets/` | `shells/unity/build.sh` exports (IL2CPP), then the Xcode build for the arm64 simulator | swiftbuild; the Unity editor for Linux with iOS Build Support and a license (`UNITY_EDITOR` / `UNITY_HOME`) | `tests/dev/shells_e2e.py --only unity` |
-| Rust | `Cargo.toml` (or `src-tauri/Cargo.toml`) with a `[package]` name | cargo for `aarch64-apple-ios-sim` with the Darwin SDK and `ld64.lld`, then the `.app` (`rust/build.py`) | `x86sim dev setup rust` (rustup targets) | `tests/dev/rust_e2e.py`: UIKit through objc2, Tauri 2, Dioxus mobile, Bevy |
-| .NET for iOS, MAUI | a `.csproj` whose target frameworks include `net*-ios` | `dotnet/build.sh`: the iOS workload on Linux, NativeAOT | `x86sim dev setup dotnet` | `tests/dev/dotnet_e2e.py` (a UIKit counter in C#) |
+| Rust | `Cargo.toml` (or `src-tauri/Cargo.toml`) with a `[package]` name | cargo for `aarch64-apple-ios-sim` with the Darwin SDK and `ld64.lld`, then the `.app`; settings in `[package.metadata.ios]` | `x86sim dev setup rust` (rustup targets) | `tests/dev/rust_e2e.py`: UIKit through objc2, Tauri 2, Dioxus mobile, Bevy |
+| .NET for iOS, MAUI | a `.csproj` whose target frameworks include `net*-ios` | the iOS workload on Linux, NativeAOT | `x86sim dev setup dotnet` (the first build runs it) | `tests/dev/dotnet_e2e.py` (a UIKit counter in C#) |
 | Flutter | `pubspec.yaml` | device builds only: `x86sim dev device` / `ship` (`flutter/build.sh`, `flutter/ship.sh`); `x86sim dev build` refuses and says so. A device build installs on x86Sim like any other (`x86sim install App.ipa`). Plugins that ship only a podspec build with CocoaPods | cocoapods for such plugins | |
 | Bazel `rules_apple` | `MODULE.bazel` / `WORKSPACE` naming rules_apple | does not build on Linux yet; `x86sim dev build` names the reason (the fork's `bazel/README.md`) | | `tests/dev/deps_e2e.py` (the refusal) |
 
@@ -82,11 +82,48 @@ Notes per toolchain:
 
 ## Real devices and publishing
 
-- **Run on a device**: `device-run.sh` (`x86sim dev device`) pairs an iPhone, builds, signs, installs and launches the
-  app over USB or the tailnet, attaches LLDB, streams its console and symbolicates crash reports.
-- **Publish**: `ship.sh` (`x86sim dev ship`) builds a release `.ipa`, creates certificates and profiles, signs it and
-  uploads it to App Store Connect and TestFlight (`--upload`). `ship-mac.sh` (`x86sim dev ship-mac`) does the same for
-  macOS apps, with Developer ID signing and optional notarization.
+- **Run on a device**: `x86sim dev device` (core `dev/device/`) builds, signs, installs and launches the app on an
+  iPhone over USB or the tailnet, attaches LLDB, streams its console and symbolicates crash reports. It drives
+  pymobiledevice3 (its venv), xtool, ipsw and lldb, which `x86sim dev setup` installs. Sign in once with `x86sim dev auth`.
+
+  ```sh
+  x86sim dev device                       # USB: build, app icon, sign, install, launch
+  x86sim dev device --lldb                # ... then LLDB on it (no root; Swift p / po); --attach: the app already there
+  x86sim dev device --lldb --sudo         # through a kernel tunnel and `debugserver lldb` instead
+  x86sim dev device --rsd HOST PORT App.ipa --console 20 --symbolicate   # a signed build through an RSD address
+  x86sim dev device tailnet-pair          # once, phone on USB, iOS 27: a pairing record that works from any host
+  x86sim dev device --over-tailnet 100.x.y.z App.ipa --console          # no cable, no Mac (sudo for the TUN device)
+  x86sim dev device tailnet 100.x.y.z --hold 600                        # just the tunnel: prints RSD HOST PORT
+  x86sim dev device symbolicate crash.ips --binary App.app/App          # an .ips report against local Mach-O files
+  ```
+
+  `--console [SECONDS]` streams the app's output, then prints `running after N s: yes/no` and `fatal text seen:
+  yes/no` and stops the app (exit 1 when the launch never started, e.g. a locked phone). `--symbolicate [DIR]` pulls
+  the phone's crash reports (default `./crash-<UTC time>`) and prints each with the app's and its frameworks' frames
+  resolved. LLDB: `LLDB_CMDS` (commands after the attach, one per line), `LLDB_LOAD_LEVEL=complete` (full system
+  symbols, minutes over the tunnel), `LLDB_PYTHONHOME` (a CPython of the version lldb links), `LLDB_PLAIN=1` (the
+  toolchain's lldb: no Swift expressions), `DDI_DIR` (another Developer Disk Image). The first `--lldb` per iOS build
+  copies the phone's Swift runtime out of its shared cache (a few GB) into `~/.cache/omarchy-apple-dev/DeviceSupport`.
+  Over the tailnet the phone needs Wi-Fi on (any network) and the Tailscale app connected; the pairing record
+  (`~/.local/share/pymobiledevice3/remote_<udid>.plist`) holds a private key: copy it like an SSH key. `--network`
+  (mDNS, same LAN) is blocked by iOS 26 for Linux hosts.
+- **Publish**: `x86sim dev ship` builds an xtool project's release `.ipa` as Xcode lays it out (the build-environment
+  Info.plist keys, SwiftPM's dynamic libraries as frameworks, the App Intents metadata and App Shortcuts training
+  Xcode writes), signs it inside-out with rcodesign and validates it offline against what App Store Connect rejects.
+  Without `ASC_KEY_ID` it signs with a local TEST identity (Apple rejects it: it checks the pipeline); with an App
+  Store Connect API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`) it makes or reuses the Apple Distribution
+  certificate (the key stays on this machine), registers the bundle ids, enables the capabilities the app's
+  entitlements request (`ASC_ENTITLEMENTS_PATH`: push, Sign in with Apple, Associated Domains; `APP_GROUPS`) and makes
+  the App Store profiles; `--upload` sends it to TestFlight; `--xcarchive [PATH]` adds an `.xcarchive` for Xcode's
+  Organizer. `ASC_EXPORT_OPTIONS` takes an Xcode ExportOptions.plist (team, certificate, named profiles);
+  `ASC_SIGNING_KEY` / `ASC_SIGNING_CERT` / `ASC_PROFILE` with `x86sim dev ship given-identity` sign with an identity
+  made elsewhere. `--device [TEAMID]` / `--simulator` lay the app out for an install instead. Each step also runs on
+  its own: `x86sim dev ship validate | upload | publish | xcarchive | provision-dev | sign-dev | fill-team-prefix |
+  appintents ...` (`publish` attaches the uploaded build to its App Store version and fills What's New from a
+  release_notes.json; `provision-dev` + `sign-dev` sign a development `.ipa` for a phone without xtool). App
+  Shortcuts training needs Xcode's SiriSSUKitModel resources, which `x86sim dev setup sdk` keeps beside the SDK cache
+  (or `SSU_RESOURCES`). `ship-mac.sh` (`x86sim dev ship-mac`) does the same for macOS apps, with Developer ID signing
+  and optional notarization.
 - A device build made here also runs on x86Sim: `x86sim install` converts an `.ipa`, an `.xcarchive` or a device
   `.app` for the simulator ([USAGE.md](USAGE.md#device-builds)).
 

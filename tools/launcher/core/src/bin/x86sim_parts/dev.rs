@@ -34,7 +34,7 @@ Projects (DIR defaults to the current directory)
   new NAME [PARENT]    a new SwiftUI app (xtool new), for every platform x86Sim runs
   projects [--json]    recent projects
   build [DIR] [--phone P | --platform ios|tvos|watchos|xros] [--release]
-                       simulator build (ship.sh --simulator; for a React Native / Expo app: npm install, expo
+                       simulator build (xtool, laid out as Xcode does; for a React Native / Expo app: npm install, expo
                        prebuild, pod install and the CocoaPods workspace, built on Linux; for an .xcodeproj /
                        .xcworkspace: Swift Build, scheme $XCODE_SCHEME or the project's name); the .app's path is the
                        last line
@@ -48,8 +48,24 @@ Projects (DIR defaults to the current directory)
                        failed). App-hosted and UI test bundles come from Xcode: see docs/TESTING.md
 
 Real devices and publishing (run in DIR)
-  device [DIR] [ARGS]  device-run.sh: build, install and launch on a USB / tailnet iPhone (--lldb, --console, ...)
-  ship [DIR] [ARGS]    ship.sh: App Store .ipa, validate, --upload to TestFlight (flutter/ship.sh for Flutter)
+  device [DIR] [--lldb|--attach [--sudo]] [--network] [-u UDID]
+                       build, icon, sign, install and launch on a USB iPhone (xtool); --lldb / --attach: LLDB on
+                       it (Swift p/po; LLDB_CMDS, LLDB_LOAD_LEVEL, LLDB_PYTHONHOME, LLDB_PLAIN); a React Native /
+                       Expo app: a Release device build installed with xtool
+  device [DIR] --rsd HOST PORT PKG | --over-tailnet HOST PKG [--console [SECS]] [--symbolicate [DIR]]
+                       a signed .app / .ipa through an RSD address or over the tailnet (iOS 27, sudo): install,
+                       launch, stream its console, pull its crash reports symbolicated
+  device tailnet-pair | tailnet HOST [--hold S] | symbolicate REPORT.ips [--binary MACHO]... | lldb-shadow
+                       pair once over USB for the tailnet; a held tunnel (prints RSD HOST PORT); a crash report
+                       symbolicated; the Swift-expression lldb
+  ship [DIR] [--upload] [--xcarchive [PATH]] | --device [TEAMID] | --simulator
+                       an App Store .ipa: built, signed (the local TEST identity unless ASC_KEY_ID is set), validated
+                       offline, --upload to TestFlight; --device / --simulator: the app laid out for an install
+                       (flutter/ship.sh for Flutter)
+  ship validate IPA | upload IPA | publish IPA|APP NOTES.json | xcarchive APP [-o OUT] | provision-dev --bundle-id ID...
+       | sign-dev APP OUT.ipa | fill-team-prefix --team T|--profile P|--from-xtool-auth BUNDLE... | stamp | stamp-sdk
+       | frameworks | identity | given-identity | test-identity | appintents
+                       one step on its own (x86sim dev ship --help)
   ship-mac [DIR] [ARGS] ship-mac.sh: macOS app, Developer ID / App Store
   nosdk CMD [ARGS]     the no-Xcode mode's builds for a real iPhone (setup --mode no-xcode; docs/NO-XCODE.md): cc,
                        rncc, swiftc, swiftui-build, flutter-build [--debug] APP, ship [--upload] APP, rn-build, rn-js,
@@ -335,10 +351,21 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
                 ExitCode::from(if t.passed { 0 } else { 1 })
             }
         }
-        "device" | "ship" | "ship-mac" => {
+        "device" => {
             let dir = take_dir(&mut args);
             args.extend(app_args);
-            exec(dev::passthrough(cmd, &dir, &args)?)
+            ExitCode::from(x86sim_core::exit::report(dev::device::main(&dir, &args).map(|_| 0)).clamp(0, 255) as u8)
+        }
+        "ship" | "ship-mac" => {
+            let dir = take_dir(&mut args);
+            args.extend(app_args);
+            let c = dev::passthrough(cmd, &dir, &args)?;
+            // ours (not flutter/ship.sh): in this process, on the terminal
+            if c.get_program() == x86sim_core::aot::bin().as_os_str() {
+                ExitCode::from(x86sim_core::exit::report(dev::ship::main(&dir, &args)).clamp(0, 255) as u8)
+            } else {
+                exec(c)
+            }
         }
         "convert" => {
             args.extend(app_args);
@@ -361,11 +388,11 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             let stop = take_flag(&mut args, "--stop");
             let dir = take_dir(&mut args);
             let p = dev::project(&dir)?;
-            anyhow::ensure!(matches!(p.kind.as_str(), "expo" | "reactnative"), "{}: not a React Native / Expo app", p.dir.display());
+            anyhow::ensure!(p.kind.is_js(), "{}: not a React Native / Expo app", p.dir.display());
             if stop {
                 println!("{}", if dev::metro::stop_metro(&p.dir)? { "stopped" } else { "no Metro started by x86sim dev for this app" });
             } else {
-                dev::metro::start_metro(&p.dir, &p.kind, &mut |l| println!("{l}"))?;
+                dev::metro::start_metro(&p.dir, p.kind.as_str(), &mut |l| println!("{l}"))?;
                 println!("Metro: http://localhost:8081");
             }
             ExitCode::SUCCESS
@@ -374,14 +401,6 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             dev::metro::reload()?;
             println!("reloaded");
             ExitCode::SUCCESS
-        }
-        "rn-device" => {
-            // x86sim dev device for a React Native / Expo app: device build, then xtool install (sign + install)
-            let p = dev::project(Path::new("."))?;
-            let app = dev::device_build(&p.dir, true, &mut |l| println!("{l}"))?;
-            let mut c = dev::command(dev::which("xtool").unwrap_or_else(|| PathBuf::from("xtool")));
-            c.arg("install").arg(&app).args(&args).args(&app_args);
-            exec(c)
         }
         "path" => {
             println!("{}", dev::assets().display());

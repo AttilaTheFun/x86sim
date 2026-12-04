@@ -65,6 +65,12 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "strip@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::strip },
     Tool { name: "dsymutil@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::dsymutil },
     Tool { name: "ld@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::ld },
+    // cargo's linker and cc-rs's compiler for the two iOS targets (build/rust.rs)
+    Tool { name: "aarch64-apple-ios-sim-cc", places: &[Place::Shims("rust")], run: super::build::rust::cc_sim },
+    Tool { name: "aarch64-apple-ios-cc", places: &[Place::Shims("rust")], run: super::build::rust::cc_device },
+    // the Mac tools the .NET iOS workload's tasks run (build/dotnet.rs)
+    Tool { name: "codesign", places: &[Place::Shims("dotnet")], run: super::build::dotnet::codesign },
+    Tool { name: "derq", places: &[Place::Shims("dotnet")], run: super::build::dotnet::derq },
 ];
 
 pub fn find(name: &str) -> Option<&'static Tool> {

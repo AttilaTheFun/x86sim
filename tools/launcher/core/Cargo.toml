@@ -81,3 +81,13 @@ shlex = "1"
 # lines and JSON are log.rs's: no fmt, ansi, regex filter or json features)
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }
+# x86sim dev ship (dev/ship/): signing identities and App Store profiles (RSA keys, X.509 certificates and requests,
+# CMS), the App Store Connect API's ES256 tokens, MD5 for its upload checksums and the App Shortcuts model's name,
+# and Apple's LZFSE (the reference C encoder, byte for byte what Xcode writes) for the App Shortcuts archive
+rsa = { version = "0.9", default-features = false, features = ["std", "sha2", "pem"] }
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pkcs8", "pem", "std"] }
+x509-cert = { version = "0.2", default-features = false, features = ["pem", "std"] }
+cms = { version = "0.2", default-features = false, features = ["std"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+md-5 = { version = "0.10", default-features = false }
+lzfse = "0.2"

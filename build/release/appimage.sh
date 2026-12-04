@@ -51,7 +51,7 @@ rm -rf "$P/linux/mtlvk/src" "$P/tests/metal/shaders"
 O=$X/external/omarchy-apple-dev
 [ -f "$O/install-toolchain.sh" ] || { echo "appimage: external/omarchy-apple-dev is not checked out (git submodule update --init external/omarchy-apple-dev)" >&2; exit 1; }
 mkdir -p "$P/external/omarchy-apple-dev"
-git -C "$O" ls-files -z -- install-toolchain.sh ship.sh ship-mac.sh device-run.sh tools sdk-free flutter kmp patches compat \
+git -C "$O" ls-files -z -- install-toolchain.sh ship-mac.sh tools sdk-free flutter kmp patches compat \
 	swiftbuild linux-bin cocoapods carthage xcodegen tuist rust dotnet shells fastlane bazel \
 	LICENSE README.md CHANGELOG.md docs/DISTROS.md | (cd "$O" && xargs -0 cp --parents -t "$P/external/omarchy-apple-dev")
 echo "  omarchy-apple-dev $(git -C "$O" describe --tags --always), $(du -sh "$P/external/omarchy-apple-dev" | cut -f1)"

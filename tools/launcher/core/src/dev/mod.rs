@@ -8,13 +8,17 @@
 //!   - projects, build() and run() (here): detect a project, build it for a phone's platform under the build lock,
 //!     install and launch (the key loop); Metro for React Native (metro.rs);
 //!   - convert (convert/): an Xcode project as an xtool package; intentbuilder.rs: `x86sim tool intentbuilderc`;
-//!   - pass-throughs for device runs and App Store builds.
+//!   - real iPhones (device/: USB, the tailnet, LLDB, the console, crash reports);
+//!   - App Store builds (ship/: signing, provisioning, App Store Connect, offline validation, .xcarchive);
+//!   - the no-Xcode mode's builds for a real iPhone (nosdk/);
+//!   - pass-throughs for Flutter App Store builds and macOS apps.
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
-//! Modules to come (round 7): project.rs + build/ (detection, xtool / KMP / Rust / .NET builds), xcodebuild/,
-//! xcrun.rs, ib/, momc.rs, xcstrings.rs, build/{xcode,gen,tuist,pods,shells}.rs. Here: pbxproj.rs, xcbuild/ (the
-//! CocoaPods workspace builder), shims.rs (the PATH shims).
+//!   - project.rs: what kind of project a directory is; build/: building it (xtool, KMP, Rust, .NET in-process).
+//!
+//! Modules to come (round 7): xcodebuild/, xcrun.rs, ib/, momc.rs, xcstrings.rs, build/{xcode,gen,tuist,pods,shells}.rs.
+//! Here: pbxproj.rs, xcbuild/ (the CocoaPods workspace builder), shims.rs (the PATH shims).
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
@@ -24,18 +28,23 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+pub mod build;
 pub mod convert;
+pub mod device;
 pub mod intentbuilder;
 pub mod metro;
 pub mod nosdk;
 pub mod pbxproj;
 pub mod pins;
+pub mod project;
 pub mod setup;
 pub mod shims;
+pub mod ship;
 pub mod status;
 pub mod tools;
 pub mod xcbuild;
 
+pub use project::{Kind, Project};
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
 pub use setup::{install_swift, run_installer, setup_lldb, swift_url, verify};
 pub use status::{status, Piece, Status};
@@ -266,65 +275,16 @@ pub struct Projects {
     pub projects: Vec<Project>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
-pub struct Project {
-    pub dir: PathBuf,
-    pub name: String,
-    /// The fork's tools/build-project detects it (its buildproject/detect.py has the rules): xtool (Package.swift +
-    /// xtool.yml), dotnet (a net*-ios .csproj), flutter, expo / reactnative, rust (a cargo package), carthage /
-    /// xcodegen / tuist / bazel, swiftpm (no xtool.yml), xcodeproj (an .xcodeproj / .xcworkspace), capacitor,
-    /// cordova, nativescript, godot, unity (shell apps and engine exports)
-    pub kind: String,
-    pub bundle_id: String,
-    /// the last simulator build's .app, if any
-    pub app: Option<PathBuf>,
-}
-
-/// The fork's build entry point: detects a project's kind and runs every step its build needs
-pub fn build_project() -> PathBuf {
-    fork_dir().join("tools/build-project")
-}
-
-/// `build-project ARGS` (python3 -I: the script finds its own modules)
-fn build_project_command() -> Command {
-    let mut c = command("python3");
-    c.arg("-I").arg(build_project()).env("OAD_SETUP_HINT", "x86sim dev setup {}");
-    c
-}
-
-/// build-project --describe for every dir (one run: a project list costs one Python start)
-fn describe(dirs: &[PathBuf]) -> Vec<Result<Project>> {
-    if dirs.is_empty() {
-        return vec![];
-    }
-    let out = build_project_command().arg("--describe").args(dirs).stdin(Stdio::null()).stderr(Stdio::piped()).output();
-    let out = match out {
-        Ok(o) if o.status.success() => o,
-        Ok(o) => return dirs.iter().map(|_| Err(anyhow::anyhow!("build-project --describe: {}", String::from_utf8_lossy(&o.stderr).trim()))).collect(),
-        Err(e) => return dirs.iter().map(|_| Err(anyhow::anyhow!("running {}: {e}", build_project().display()))).collect(),
-    };
-    String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .map(|l| {
-            let v: serde_json::Value = serde_json::from_str(l).with_context(|| format!("build-project --describe said {l:?}"))?;
-            if let Some(e) = v["error"].as_str() {
-                bail!("{e}");
-            }
-            Ok(serde_json::from_value::<Project>(v)?)
-        })
-        .collect()
-}
-
 pub fn project(dir: &Path) -> Result<Project> {
     let dir = dir.canonicalize().with_context(|| format!("{} not found", dir.display()))?;
     anyhow::ensure!(dir.is_dir(), "{} is not a directory", dir.display());
-    describe(&[dir]).pop().unwrap_or_else(|| Err(anyhow::anyhow!("build-project --describe gave no answer")))
+    project::describe(&dir)
 }
 
 /// The recent projects that still exist
 pub fn recent() -> Vec<Project> {
     let dirs: Vec<PathBuf> = load_settings().recent.iter().filter_map(|d| d.canonicalize().ok()).filter(|d| d.is_dir()).collect();
-    describe(&dirs).into_iter().filter_map(Result::ok).collect()
+    dirs.iter().filter_map(|d| project::describe(d).ok()).collect()
 }
 
 /// `xtool new NAME` in PARENT (a SwiftUI app); its platforms are widened to every simulator x86Sim runs (the template
@@ -383,19 +343,18 @@ impl Drop for BuildLock {
     }
 }
 
-/// Builds a project for the simulator with the fork's tools/build-project (every kind: it detects the project and
-/// runs its steps). Output goes to `say` and to work_dir()/build-<name>.log. Returns the .app.
+/// Builds a project for a simulator of the platform (build/: every kind). Output goes to `say` and to
+/// work_dir()/build-<name>.log. Returns the .app.
 pub fn build(dir: &Path, o: &BuildOpts, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     let p = project(dir)?;
     // what x86sim dev setup installs, checked here so the error names the setup step
-    match p.kind.as_str() {
-        "flutter" => bail!("{}: Flutter apps build for real iPhones only (x86sim dev device / ship); simulator builds need an xtool project", p.dir.display()),
-        "rust" if o.platform == "ios" => {
+    match p.kind {
+        Kind::Rust if o.platform == "ios" => {
             let mut why = setup::rust::missing();
             why.extend(status().pieces.iter().filter(|x| x.id == "sdk" && x.state != "ok").map(|x| format!("{}: {}", x.title, x.detail)));
             anyhow::ensure!(why.is_empty(), "the Rust iOS build is not ready ({}); see x86sim dev status", why.join("; "));
         }
-        "xtool" | "dotnet" => {
+        Kind::Xtool | Kind::Dotnet => {
             let st = status();
             if !st.ready_sim {
                 let why: Vec<String> =
@@ -407,49 +366,34 @@ pub fn build(dir: &Path, o: &BuildOpts, say: &mut dyn FnMut(&str)) -> Result<Pat
         }
         _ => {}
     }
-    let mut c = build_project_command();
-    c.arg(&p.dir).args(["--platform", &o.platform, "--simulator"]).current_dir(&p.dir);
-    if o.release {
-        c.arg("--release");
-    }
-    let app = run_build_project(c, &p.name, say)?;
+    let app = logged(&p, say, |say| build::build(&p, &o.platform, false, o.release, say))?;
     remember(&p.dir, None);
     Ok(app)
 }
 
-/// An unsigned device build (React Native / Expo: what `x86sim dev device` signs and installs with xtool)
+/// An unsigned device build (React Native / Expo: what `x86sim dev device` signs and installs with xtool; Rust, .NET)
 pub fn device_build(dir: &Path, release: bool, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     let p = project(dir)?;
-    let mut c = build_project_command();
-    c.arg(&p.dir).args(["--platform", "ios", "--device"]).current_dir(&p.dir);
-    if release {
-        c.arg("--release");
-    }
-    run_build_project(c, &p.name, say)
+    logged(&p, say, |say| build::build(&p, "ios", true, release, say))
 }
 
-/// Runs build-project under the build lock, its output to `say` and to work_dir()/build-<name>.log: the .app of its
-/// last `app: ` line, or its `error: ` line
-fn run_build_project(c: Command, name: &str, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
+/// A build under the build lock, its output to `say` and to work_dir()/build-<name>.log
+fn logged(p: &Project, say: &mut dyn FnMut(&str), f: impl FnOnce(&mut dyn FnMut(&str)) -> Result<PathBuf>) -> Result<PathBuf> {
     let _lock = BuildLock::take(say)?;
-    let log_path = work_dir().join(format!("build-{name}.log"));
+    let log_path = work_dir().join(format!("build-{}.log", p.name));
     let mut log = std::fs::File::create(&log_path).ok();
-    let (mut app, mut err) = (None, None);
-    let rc = stream(c, &mut |l: &str| {
+    let r = f(&mut |l: &str| {
         if let Some(f) = log.as_mut() {
             let _ = writeln!(f, "{l}");
         }
-        if let Some(a) = l.strip_prefix("app: ") {
-            app = Some(PathBuf::from(a.trim()));
-        } else if let Some(e) = l.strip_prefix("error: ") {
-            err = Some(e.trim().to_string());
-        }
         say(l);
-    })?;
-    if rc != 0 {
-        bail!("{} (log: {})", err.unwrap_or_else(|| format!("build failed (exit {rc})")), log_path.display());
-    }
-    app.with_context(|| format!("the build named no .app (log: {})", log_path.display()))
+    });
+    r.map_err(|e| {
+        if let Some(f) = log.as_mut() {
+            let _ = writeln!(f, "error: {e:#}");
+        }
+        anyhow::anyhow!("{e:#} (log: {})", log_path.display())
+    })
 }
 
 #[derive(Debug, Clone)]
@@ -520,8 +464,8 @@ pub fn run(dir: &Path, inst: &Instance, o: &RunOpts, say: &mut dyn FnMut(&str)) 
     };
     let bundle_id = crate::apps::bundle_id(&app).unwrap_or(p.bundle_id.clone());
     // a Debug React Native / Expo build loads its JavaScript from Metro
-    if matches!(p.kind.as_str(), "expo" | "reactnative") && !o.release {
-        metro::start_metro(&p.dir, &p.kind, say)?;
+    if p.kind.is_js() && !o.release {
+        metro::start_metro(&p.dir, p.kind.as_str(), say)?;
     }
     let (state, _) = phone_state(inst);
     if state == "off" {
@@ -598,32 +542,23 @@ pub fn smoke_test(dir: &Path, inst: &Instance, o: &RunOpts, secs: u64, shot: Opt
 // ---------------------------------------------------------------------------------------------------------------
 // pass-throughs (the CLI runs them on the terminal; MCP captures them)
 
-/// The fork's script for a verb: device -> device-run.sh, ship -> ship.sh (flutter/ship.sh for a Flutter app),
-/// ship-mac -> ship-mac.sh
+/// The command for a verb: device -> `x86sim dev device` (device/), ship -> `x86sim dev ship` (ship/; flutter/ship.sh
+/// for a Flutter app), ship-mac -> ship-mac.sh
 pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
     let f = fork_dir();
-    let kind = project(dir).map(|p| p.kind).unwrap_or_default();
+    // a Flutter app's App Store build is flutter/ship.sh's; a step on its own (validate, ...) is ours for any app
+    let flutter = verb == "ship" && project(dir).is_ok_and(|p| p.kind == Kind::Flutter) && args.first().is_none_or(|a| a.starts_with('-'));
     let mut c = match verb {
-        "device" if matches!(kind.as_str(), "expo" | "reactnative") => {
-            // a Release device build (its JavaScript bundled by the build), then xtool signs it with the Apple ID
-            // and installs it, as flutter/build.sh --install does
+        // x86sim dev device / ship run in their own process (device::main, ship::main): MCP's time limit and output
+        // capture
+        "device" | "ship" if !flutter => {
             let mut c = command(crate::aot::bin());
-            c.args(["dev", "rn-device"]);
-            c
-        }
-        "device" => {
-            let mut c = command("bash");
-            c.arg(f.join("device-run.sh"));
-            c
-        }
-        "ship" if kind == "flutter" => {
-            let mut c = command("bash");
-            c.arg(f.join("flutter/ship.sh"));
+            c.args(["dev", verb]);
             c
         }
         "ship" => {
             let mut c = command("bash");
-            c.arg(f.join("ship.sh"));
+            c.arg(f.join("flutter/ship.sh"));
             c
         }
         "ship-mac" => {
@@ -635,7 +570,7 @@ pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
     };
     c.args(args).current_dir(dir);
     // flutter/ship.sh [--upload] <app dir>
-    if verb == "ship" && kind == "flutter" {
+    if flutter {
         c.arg(dir);
     }
     Ok(c)
@@ -683,15 +618,15 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
         json!({"name": "dev_new", "description": "Make a new SwiftUI app project (xtool new) in parent (default: ~/x86sim-apps), set up for every simulator platform. Returns its directory.",
                "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "a Swift identifier, e.g. HelloApp"}, "parent": {"type": "string"}}, "required": ["name"]}}),
         json!({"name": "dev_projects", "description": "Recently built app projects: name, kind, bundle id, directory, last build.", "inputSchema": {"type": "object", "properties": {}}}),
-        json!({"name": "dev_build", "description": "Build an app project for the simulator (xtool: omarchy-apple-dev ship.sh --simulator; an .xcodeproj / .xcworkspace: Swift Build; React Native / Expo: CocoaPods + xcbuild; a Rust cargo package: rust/build.py; .NET for iOS: dotnet/build.sh; Kotlin Multiplatform: kmp/build-app.sh), for a device's platform (or platform: ios, tvos, watchos, xros). Returns the .app path and the build log's tail.",
+        json!({"name": "dev_build", "description": "Build an app project for the simulator (xtool: xtool dev build, then the app laid out as Xcode does, icon included; an .xcodeproj / .xcworkspace: Swift Build; React Native / Expo: CocoaPods + xcbuild; a Rust cargo package: cargo for aarch64-apple-ios-sim; .NET for iOS: NativeAOT; Kotlin Multiplatform: the shared framework linked, then the xtool app), for a device's platform (or platform: ios, tvos, watchos, xros). Returns the .app path and the build log's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "platform": {"type": "string", "enum": ["ios", "tvos", "watchos", "xros"]}, "release": {"type": "boolean"}}, "required": ["project"]}}),
         json!({"name": "dev_run", "description": "Build an app project for a device, install it and launch it (the edit-build-run loop). start=true boots the device first when it is off (minutes). args go to the app. Returns the bundle id, the install / launch answers and the log's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "start": {"type": "boolean"}, "release": {"type": "boolean"}, "no_build": {"type": "boolean"}, "args": args}, "required": ["project"]}}),
         json!({"name": "dev_test", "description": "Smoke-test an app project on a device: build, install, launch, wait secs (default 10), check it is still running, take a screenshot (PNG path in the answer). passed=false when the app died.",
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "start": {"type": "boolean"}, "secs": {"type": "integer"}, "screenshot": {"type": "string"}}, "required": ["project"]}}),
-        json!({"name": "dev_device", "description": "omarchy-apple-dev device-run.sh in the project: build, sign, install and launch on a real iPhone over USB or the tailnet (needs a paired iPhone and xtool auth). args are device-run.sh's (e.g. [\"--console\", \"20\"]); interactive LLDB is not available here. Runs up to 30 minutes; returns the output's tail.",
+        json!({"name": "dev_device", "description": "x86sim dev device in the project: build, sign, install and launch on a real iPhone over USB or the tailnet (needs a paired iPhone and xtool auth). args are x86sim dev device's (e.g. [\"--rsd\", HOST, PORT, \"App.ipa\", \"--console\", \"20\", \"--symbolicate\"], [\"--over-tailnet\", \"100.x.y.z\", \"App.ipa\"], [\"symbolicate\", \"crash.ips\", \"--binary\", \"App\"]); interactive LLDB is not available here (LLDB_CMDS scripts it). Runs up to 30 minutes; returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args}, "required": ["project"]}}),
-        json!({"name": "dev_ship", "description": "omarchy-apple-dev ship.sh in the project (flutter/ship.sh for a Flutter app): an App Store .ipa, signed and validated offline; args [\"--upload\"] uploads to TestFlight (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH in the environment), [\"--device\", TEAMID], [\"--xcarchive\"]. ship_mac=true runs ship-mac.sh. Returns the output's tail.",
+        json!({"name": "dev_ship", "description": "x86sim dev ship in the project (flutter/ship.sh for a Flutter app): an App Store .ipa, signed (the local TEST identity unless ASC_KEY_ID is set) and validated offline; args [\"--upload\"] uploads to TestFlight (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH in the environment), [\"--device\", TEAMID] a device build, [\"--simulator\"], [\"--xcarchive\"] an .xcarchive too; or a step on its own: [\"validate\", IPA], [\"upload\", IPA], [\"publish\", IPA, NOTES_JSON], [\"xcarchive\", APP], [\"provision-dev\", \"--bundle-id\", ID], [\"sign-dev\", APP, OUT_IPA], [\"fill-team-prefix\", \"--team\", TEAMID, APP] (x86sim dev ship --help lists them). ship_mac=true runs ship-mac.sh. Returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args, "ship_mac": {"type": "boolean"}}, "required": ["project"]}}),
         json!({"name": "dev_reload", "description": "Reload the JavaScript of the React Native / Expo apps connected to Metro (what pressing r in Metro does; edits already arrive by Fast Refresh). dev_run starts Metro for a Debug build.",
                "inputSchema": {"type": "object", "properties": {}}}),
@@ -822,9 +757,12 @@ pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> 
             let mut args = vec![s("xcodeproj")];
             args.extend(strs("args"));
             let (lines, r) = convert::main(&args);
-            let mut out: Vec<String> = lines.into_iter().map(|l| match l {
-                convert::Line::Out(s) | convert::Line::Err(s) => s,
-            }).collect();
+            let mut out: Vec<String> = lines
+                .into_iter()
+                .map(|l| match l {
+                    convert::Line::Out(s) | convert::Line::Err(s) => s,
+                })
+                .collect();
             let rc = r.as_ref().map_or_else(crate::exit::code, |_| 0);
             if let Err(e) = r {
                 out.push(format!("{e:#}"));

@@ -36,8 +36,8 @@ pub fn piece() -> Piece {
     }
 }
 
-/// `x86sim dev setup rust` (and step all when rustup is there): the iOS targets. R7-b: the link check through the
-/// build's cc wrapper (rust/setup.sh linked a C file for both targets) belongs with the Rust build.
+/// `x86sim dev setup rust` (and step all when rustup is there): the iOS targets, then a C program linked for both
+/// through the build's cc wrappers
 pub fn install(say: &mut dyn FnMut(&str)) -> Result<i32> {
     let Some(rustup) = which("rustup") else {
         say(if which("cargo").is_some() {
@@ -58,6 +58,7 @@ pub fn install(say: &mut dyn FnMut(&str)) -> Result<i32> {
             return Ok(rc);
         }
     }
-    say(&format!("rust: ready ({})", TARGETS.join(", ")));
+    let sdk = super::super::build::rust::link_check(say)?;
+    say(&format!("rust: ready ({}, SDK {sdk})", TARGETS.join(", ")));
     Ok(0)
 }

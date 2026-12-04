@@ -1489,14 +1489,18 @@ A step of the plan (--dry-run) or of its run
 | `projects` | [Project] | always |  |
 | `schema` | 1 | always | the layout version of this JSON |
 
+`Kind`: "xtool" | "flutter" | "godot" | "unity" | "capacitor" | "cordova" | "nativescript" | "expo" | "reactnative" | "rust" | "bazel" | "tuist" | "xcodegen" | "carthage" | "dotnet" | "xcodeproj" | "swiftpm"
+
 `Project`
+
+`x86sim dev projects --json`: one project
 
 | field | type | present | meaning |
 |---|---|---|---|
 | `app` | string or null | always | the last simulator build's .app, if any |
 | `bundle_id` | string | always |  |
 | `dir` | string | always |  |
-| `kind` | string | always | The fork's tools/build-project detects it (its buildproject/detect.py has the rules): xtool (Package.swift + xtool.yml), dotnet (a net*-ios .csproj), flutter, expo / reactnative, rust (a cargo package), carthage / xcodegen / tuist / bazel, swiftpm (no xtool.yml), xcodeproj (an .xcodeproj / .xcworkspace), capacitor, cordova, nativescript, godot, unity (shell apps and engine exports) |
+| `kind` | Kind | always | What x86sim dev builds it as (the first rule that matches wins): xtool (Package.swift + xtool.yml), flutter, godot, unity, capacitor, cordova, nativescript (shell apps and engine exports), expo / reactnative, rust (a cargo package), bazel, tuist / xcodegen / carthage, dotnet (a net*-ios .csproj), xcodeproj (an .xcodeproj / .xcworkspace), swiftpm (no xtool.yml) |
 | `name` | string | always |  |
 <!-- /fields -->
 
