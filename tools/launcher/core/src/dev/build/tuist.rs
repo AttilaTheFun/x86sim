@@ -27,63 +27,35 @@ const USAGE: &str = "usage: x86sim tool tuist generate [--path DIR] [--no-open] 
        x86sim tool tuist version";
 
 /// Folders that stand for their contents (an asset catalog, an icon, a bundle, ...)
-const OPAQUE: &[&str] = &[
-    ".xcassets", ".icon", ".bundle", ".xcdatamodeld", ".xcmappingmodel", ".scnassets", ".rcproject", ".playground", ".framework", ".xcframework", ".docc", ".mlpackage", ".xcstrings", ".storyboardc",
-];
+const OPAQUE: &str = "xcassets icon bundle xcdatamodeld xcmappingmodel scnassets rcproject playground framework xcframework docc mlpackage xcstrings storyboardc";
 
 fn opaque(p: &str) -> bool {
-    OPAQUE.iter().any(|e| p.ends_with(e))
+    OPAQUE.split(' ').any(|e| p.strip_suffix(e).is_some_and(|r| r.ends_with('.')))
 }
 
-/// Tuist's product (snake_case spelled camelCase) as XcodeGen's target type
-fn product_type(p: &str) -> Option<&'static str> {
-    Some(match p {
-        "app" => "application",
-        "framework" => "framework",
-        "staticFramework" => "framework.static",
-        "staticLibrary" => "library.static",
-        "dynamicLibrary" => "library.dynamic",
-        "unitTests" => "bundle.unit-test",
-        "uiTests" => "bundle.ui-testing",
-        "bundle" => "bundle",
-        "appExtension" => "app-extension",
-        "watch2App" => "application.watchapp2",
-        "watch2Extension" => "watchkit2-extension",
-        "appClip" => "application.on-demand-install-capable",
-        "commandLineTool" | "macro" => "tool",
-        "messagesExtension" => "app-extension.messages",
-        "stickerPackExtension" => "app-extension.messages-sticker-pack",
-        "extensionKitExtension" => "extensionkit-extension",
-        "tvTopShelfExtension" => "tv-app-extension",
-        "xpc" => "xpc-service",
-        "systemExtension" => "system-extension",
-        _ => return None,
-    })
+/// KEY:VALUE in a table of them
+fn lookup(table: &'static str, key: &str) -> Option<&'static str> {
+    table.split_whitespace().find_map(|kv| kv.strip_prefix(key)?.strip_prefix(':'))
 }
+
+/// Tuist's products (snake_case spelled camelCase) as XcodeGen's target types, and their default bundle types
+const PRODUCTS: &str = "app:application framework:framework staticFramework:framework.static staticLibrary:library.static
+    dynamicLibrary:library.dynamic unitTests:bundle.unit-test uiTests:bundle.ui-testing bundle:bundle appExtension:app-extension
+    watch2App:application.watchapp2 watch2Extension:watchkit2-extension appClip:application.on-demand-install-capable
+    commandLineTool:tool macro:tool messagesExtension:app-extension.messages stickerPackExtension:app-extension.messages-sticker-pack
+    extensionKitExtension:extensionkit-extension tvTopShelfExtension:tv-app-extension xpc:xpc-service systemExtension:system-extension";
+const PACKAGE_TYPES: &str = "app:APPL appClip:APPL uiTests:BNDL unitTests:BNDL bundle:BNDL framework:FMWK staticFramework:FMWK
+    appExtension:XPC! stickerPackExtension:XPC! messagesExtension:XPC! xpc:XPC! extensionKitExtension:XPC! systemExtension:SYSX
+    watch2App:$(PRODUCT_BUNDLE_PACKAGE_TYPE) watch2Extension:$(PRODUCT_BUNDLE_PACKAGE_TYPE) tvTopShelfExtension:$(PRODUCT_BUNDLE_PACKAGE_TYPE)";
+const PLATFORMS: &str = "iPhone:iOS iPad:iOS macWithiPadDesign:iOS macCatalyst:iOS appleWatch:watchOS appleTv:tvOS appleVision:visionOS
+    appleVisionWithiPadDesign:visionOS mac:macOS";
 
 fn camel(p: &str) -> String {
-    let mut out = String::new();
-    let mut up = false;
-    for c in p.chars() {
-        if c == '_' {
-            up = true;
-        } else {
-            out.push(if up { c.to_ascii_uppercase() } else { c });
-            up = false;
-        }
-    }
-    out
+    p.split('_').enumerate().map(|(i, w)| if i == 0 { w.to_string() } else { w[..1.min(w.len())].to_uppercase() + &w[1.min(w.len())..] }).collect()
 }
 
 fn platform_of(d: &str) -> Option<&'static str> {
-    Some(match d {
-        "iPhone" | "iPad" | "macWithiPadDesign" | "macCatalyst" => "iOS",
-        "appleWatch" => "watchOS",
-        "appleTv" => "tvOS",
-        "appleVision" | "appleVisionWithiPadDesign" => "visionOS",
-        "mac" => "macOS",
-        _ => return None,
-    })
+    lookup(PLATFORMS, d)
 }
 
 fn pd_dir() -> Result<PathBuf> {
@@ -96,17 +68,8 @@ fn pd_dir() -> Result<PathBuf> {
 
 /// Tuist's root: the closest directory up with a Tuist/ directory, Tuist.swift or .git
 fn root_of(path: &str) -> String {
-    let mut d = path.to_string();
-    loop {
-        if ["Tuist", "Tuist.swift", ".git"].iter().any(|m| Path::new(&join(&d, m)).exists()) {
-            return d;
-        }
-        let parent = dirname(&d).to_string();
-        if parent == d {
-            return path.to_string();
-        }
-        d = parent;
-    }
+    let found = Path::new(path).ancestors().find(|d| ["Tuist", "Tuist.swift", ".git"].iter().any(|m| d.join(m).exists()));
+    found.map_or(path.into(), |d| d.to_string_lossy().into_owned())
 }
 
 fn build_dir(path: &str) -> Result<String> {
@@ -126,8 +89,7 @@ fn swiftc(args: &[String], cwd: &str, say: Say) -> Result<()> {
 
 /// Tuist/ProjectDescriptionHelpers as a module next to ProjectDescription, rebuilt when a helper changes: its flags
 fn helpers(root: &str, out: &str, pd: &str, say: Say) -> Result<Vec<String>> {
-    let srcs = glob(&join(root, "Tuist/ProjectDescriptionHelpers/**/*.swift"));
-    let mut srcs: Vec<String> = srcs.into_iter().filter(|s| s.ends_with(".swift")).collect();
+    let mut srcs = glob(&join(root, "Tuist/ProjectDescriptionHelpers/**/*.swift"));
     srcs.sort();
     if srcs.is_empty() {
         return Ok(vec![]);
@@ -142,12 +104,17 @@ fn helpers(root: &str, out: &str, pd: &str, say: Say) -> Result<Vec<String>> {
     let lib = join(&d, "libProjectDescriptionHelpers.so");
     if !Path::new(&lib).is_file() {
         std::fs::create_dir_all(&d)?;
-        let mut a: Vec<String> = ["-emit-library", "-emit-module", "-module-name", "ProjectDescriptionHelpers", "-parse-as-library", "-I"].map(String::from).to_vec();
-        a.extend([join(pd, "modules"), "-L".into(), join(pd, "lib"), "-lProjectDescription".into(), "-o".into(), lib, "-emit-module-path".into(), join(&d, "ProjectDescriptionHelpers.swiftmodule")]);
+        let m = join(&d, "ProjectDescriptionHelpers.swiftmodule");
+        let mut a = strs(&["-emit-library", "-emit-module", "-module-name", "ProjectDescriptionHelpers", "-parse-as-library", "-I", &join(pd, "modules"), "-L", &join(pd, "lib")]);
+        a.extend(strs(&["-lProjectDescription", "-o", &lib, "-emit-module-path", &m]));
         a.extend(srcs);
         swiftc(&a, &d, say)?;
     }
-    Ok(["-I", &d, "-L", &d, "-lProjectDescriptionHelpers", "-Xlinker", "-rpath", "-Xlinker", &d].map(String::from).to_vec())
+    Ok(strs(&["-I", &d, "-L", &d, "-lProjectDescriptionHelpers", "-Xlinker", "-rpath", "-Xlinker", &d]))
+}
+
+fn strs(v: &[&str]) -> Vec<String> {
+    v.iter().map(|s| s.to_string()).collect()
 }
 
 /// The manifest (Project.swift / Workspace.swift) as Tuist's JSON, or None
@@ -159,11 +126,10 @@ fn dump(path: &str, kind: &str, say: Say) -> Result<Option<J>> {
     let pd = pd_dir()?.to_string_lossy().into_owned();
     let out = build_dir(path)?;
     let exe = join(&out, &format!("{kind}-manifest"));
-    let mut a: Vec<String> = vec!["-I".into(), join(&pd, "modules"), "-L".into(), join(&pd, "lib"), "-lProjectDescription".into()];
-    a.extend(["-Xlinker", "-rpath", "-Xlinker"].map(String::from));
-    a.push(join(&pd, "lib"));
+    let lib = join(&pd, "lib");
+    let mut a = strs(&["-I", &join(&pd, "modules"), "-L", &lib, "-lProjectDescription", "-Xlinker", "-rpath", "-Xlinker", &lib]);
     a.extend(helpers(&root_of(path), &out, &pd, say)?);
-    a.extend([manifest.clone(), "-o".into(), exe.clone()]);
+    a.extend(strs(&[&manifest, "-o", &exe]));
     swiftc(&a, path, say)?;
     let o = Command::new(&exe).arg("--tuist-dump").current_dir(path).stdin(Stdio::null()).output()?;
     let text = String::from_utf8_lossy(&o.stdout);
@@ -192,19 +158,17 @@ fn case(v: &J) -> (&str, &J) {
 
 /// Python's truth of a JSON value (missing = null)
 fn truthy(v: &J) -> bool {
-    match v {
-        J::Null => false,
-        J::Bool(b) => *b,
-        J::Number(n) => n.as_f64() != Some(0.0),
-        J::String(s) => !s.is_empty(),
-        J::Array(a) => !a.is_empty(),
-        J::Object(o) => !o.is_empty(),
-    }
+    !(matches!(v, J::Null | J::Bool(false)) || v.as_f64() == Some(0.0) || v == "" || v.as_array().is_some_and(Vec::is_empty) || v.as_object().is_some_and(Map::is_empty))
 }
 
 /// A payload's "_0" when it has one
 fn p0(v: &J) -> &J {
     v.get("_0").unwrap_or(v)
+}
+
+/// A JSON array's items (none for anything else)
+fn arr(v: &J) -> impl Iterator<Item = &J> {
+    v.as_array().into_iter().flatten()
 }
 
 fn s(v: &J) -> &str {
@@ -295,89 +259,75 @@ fn magic(s: &str) -> bool {
     s.contains(['*', '?', '['])
 }
 
-/// fnmatch on one name: * ? [seq] [!seq]
-fn fnmatch(name: &[char], pat: &[char]) -> bool {
-    match pat.first() {
-        None => name.is_empty(),
-        Some('*') => (0..=name.len()).any(|i| fnmatch(&name[i..], &pat[1..])),
-        Some('?') => !name.is_empty() && fnmatch(&name[1..], &pat[1..]),
-        Some('[') => {
-            let neg = pat.get(1) == Some(&'!');
-            let start = 1 + neg as usize;
-            // "]" right after the opening is a member
-            let Some(end) = pat.iter().skip(start + 1).position(|c| *c == ']').map(|e| e + start + 1) else {
-                return name.first() == Some(&'[') && fnmatch(&name[1..], &pat[1..]);
-            };
-            let Some(&c) = name.first() else { return false };
-            let set = &pat[start..end];
-            let mut hit = false;
-            let mut i = 0;
-            while i < set.len() {
-                if i + 2 < set.len() && set[i + 1] == '-' {
-                    hit |= set[i] <= c && c <= set[i + 2];
-                    i += 3;
-                } else {
-                    hit |= set[i] == c;
-                    i += 1;
+/// fnmatch on one name: * ? [seq] [!seq] (as a regex)
+fn fnmatch(name: &str, pat: &str) -> bool {
+    let (mut re, mut rest) = (String::from("^"), pat);
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        match c {
+            '*' => re += ".*",
+            '?' => re += ".",
+            // a class runs to the first "]" after its first member ([!...]: not those)
+            '[' => match rest.get(1 + rest.starts_with('!') as usize..).and_then(|r| r.find(']')).map(|e| e + 1 + rest.starts_with('!') as usize) {
+                Some(e) => {
+                    let (neg, set) = rest[..e].strip_prefix('!').map_or((false, &rest[..e]), |s| (true, s));
+                    let set = set.replace('\\', "\\\\").replace('[', "\\[").replace('^', "\\^");
+                    re += &format!("[{}{set}]", if neg { "^" } else { "" });
+                    rest = &rest[e + 1..];
                 }
-            }
-            hit != neg && fnmatch(&name[1..], &pat[end + 1..])
+                None => re += "\\[",
+            },
+            c => re += &regex_lite::escape(&c.to_string()),
         }
-        Some(&p) => name.first() == Some(&p) && fnmatch(&name[1..], &pat[1..]),
     }
+    regex_lite::Regex::new(&(re + "$")).is_ok_and(|r| r.is_match(name))
+}
+
+fn lexists(p: &str) -> bool {
+    std::fs::symlink_metadata(p).is_ok()
 }
 
 fn listdir(d: &str, dironly: bool) -> Vec<String> {
-    let rd = std::fs::read_dir(if d.is_empty() { "." } else { d });
-    rd.map(|r| r.flatten().filter(|e| !dironly || Path::new(&join(d, &e.file_name().to_string_lossy())).is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default()
+    let names = std::fs::read_dir(if d.is_empty() { "." } else { d }).map(|r| r.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_else(|_| vec![]);
+    names.into_iter().filter(|n: &String| !dironly || Path::new(&join(d, n)).is_dir()).collect()
 }
 
-fn rlistdir(d: &str, dironly: bool, out: &mut Vec<String>, prefix: &str) {
+/// Every name below D (relative), hidden ones and their contents left out
+fn rlistdir(d: &str, dironly: bool, prefix: &str, out: &mut Vec<String>) {
     for x in listdir(d, dironly).into_iter().filter(|x| !x.starts_with('.')) {
-        let rel = join(prefix, &x);
-        out.push(rel.clone());
-        rlistdir(&join(d, &x), dironly, out, &rel);
+        out.push(join(prefix, &x));
+        rlistdir(&join(d, &x), dironly, &join(prefix, &x), out);
     }
 }
 
-fn glob_in(dir: &str, base: &str, dironly: bool) -> Vec<String> {
-    let names = if base == "**" {
-        let mut v = vec![];
-        if dir.is_empty() || Path::new(dir).is_dir() {
-            v.push(String::new());
-        }
-        rlistdir(dir, dironly, &mut v, "");
-        v
-    } else if magic(base) {
-        let p: Vec<char> = base.chars().collect();
-        listdir(dir, dironly).into_iter().filter(|n| (base.starts_with('.') || !n.starts_with('.')) && fnmatch(&n.chars().collect::<Vec<_>>(), &p)).collect()
-    } else {
-        let p = join(dir, base);
-        let ok = if base.is_empty() { Path::new(dir).is_dir() } else { std::fs::symlink_metadata(&p).is_ok() };
-        if ok {
-            vec![base.to_string()]
+/// Python's glob.glob(PAT, recursive=True): `**` any depth, hidden names only for parts that start with "."
+fn glob_at(pat: &str, dironly: bool) -> Vec<String> {
+    let (dir, base) = (dirname(pat), basename(pat));
+    let here = |d: &str| if base.is_empty() { Path::new(d).is_dir() } else { lexists(&join(d, base)) };
+    if !magic(pat) {
+        return if here(dir) { vec![pat.into()] } else { vec![] };
+    }
+    let dirs = if dir != pat && magic(dir) { glob_at(dir, true) } else { vec![dir.into()] };
+    let mut out = vec![];
+    for d in dirs {
+        let names = if base == "**" {
+            let mut v = if d.is_empty() || Path::new(&d).is_dir() { vec![String::new()] } else { vec![] };
+            rlistdir(&d, dironly, "", &mut v);
+            v
+        } else if magic(base) {
+            listdir(&d, dironly).into_iter().filter(|n| (base.starts_with('.') || !n.starts_with('.')) && fnmatch(n, base)).collect()
+        } else if here(&d) {
+            vec![base.into()]
         } else {
             vec![]
-        }
-    };
-    names.into_iter().map(|n| join(dir, &n)).collect()
-}
-
-fn glob_dirs(pat: &str, dironly: bool) -> Vec<String> {
-    let (dir, base) = (dirname(pat), basename(pat));
-    if !magic(pat) {
-        let ok = if base.is_empty() { Path::new(dir).is_dir() } else { std::fs::symlink_metadata(pat).is_ok() };
-        return if ok { vec![pat.to_string()] } else { vec![] };
+        };
+        out.extend(names.iter().map(|n| join(&d, n)));
     }
-    if dir.is_empty() {
-        return glob_in("", base, dironly).into_iter().map(|p| p.trim_start_matches('/').to_string()).collect();
-    }
-    let dirs = if dir != pat && magic(dir) { glob_dirs(dir, true) } else { vec![dir.to_string()] };
-    dirs.iter().flat_map(|d| glob_in(d, base, dironly)).collect()
+    out
 }
 
 fn glob(pat: &str) -> Vec<String> {
-    glob_dirs(pat, false)
+    glob_at(pat, false)
 }
 
 /// A file inside an opaque folder stands for that folder
@@ -428,17 +378,8 @@ fn default_info(t: &J, project: &J) -> Option<Map<String, J>> {
     let mut c = json!({"CFBundleDevelopmentRegion": "$(DEVELOPMENT_LANGUAGE)", "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)", "CFBundleInfoDictionaryVersion": "6.0",
                        "CFBundleName": "$(PRODUCT_NAME)", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1"});
     let c = c.as_object_mut().unwrap();
-    let ptype = match product.as_str() {
-        "app" | "appClip" => "APPL",
-        "uiTests" | "unitTests" | "bundle" => "BNDL",
-        "framework" | "staticFramework" => "FMWK",
-        "appExtension" | "stickerPackExtension" | "messagesExtension" | "xpc" | "extensionKitExtension" => "XPC!",
-        "systemExtension" => "SYSX",
-        "watch2App" | "watch2Extension" | "tvTopShelfExtension" => "$(PRODUCT_BUNDLE_PACKAGE_TYPE)",
-        _ => "",
-    };
-    if !ptype.is_empty() {
-        c.insert("CFBundlePackageType".into(), ptype.into());
+    if let Some(t) = lookup(PACKAGE_TYPES, &product) {
+        c.insert("CFBundlePackageType".into(), t.into());
     }
     let dests: Vec<&str> = t["destinations"].as_array().map(|a| a.iter().map(s).collect()).unwrap_or_default();
     let plats: std::collections::HashSet<Option<&str>> = dests.iter().map(|d| platform_of(d)).collect();
@@ -447,46 +388,38 @@ fn default_info(t: &J, project: &J) -> Option<Map<String, J>> {
         c.insert("CFBundleExecutable".into(), "$(EXECUTABLE_NAME)".into());
     }
     let orient = |v: &[&str]| J::from(v.iter().map(|o| format!("UIInterfaceOrientation{o}")).collect::<Vec<_>>());
+    let mut add = |j: J| c.extend(j.as_object().cloned().unwrap_or_default());
     if product == "app" && has("iOS") {
-        c.insert("LSRequiresIPhoneOS".into(), true.into());
-        c.insert("UIRequiredDeviceCapabilities".into(), json!(["armv7"]));
-        c.insert("UISupportedInterfaceOrientations".into(), orient(&["Portrait", "LandscapeLeft", "LandscapeRight"]));
-        c.insert("UIApplicationSceneManifest".into(), json!({"UIApplicationSupportsMultipleScenes": false, "UISceneConfigurations": {}}));
+        add(json!({"LSRequiresIPhoneOS": true, "UIRequiredDeviceCapabilities": ["armv7"], "UISupportedInterfaceOrientations": orient(&["Portrait", "LandscapeLeft", "LandscapeRight"]),
+                   "UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": false, "UISceneConfigurations": {}}}));
         if dests.contains(&"iPad") {
-            c.insert("UISupportedInterfaceOrientations~ipad".into(), orient(&["Portrait", "PortraitUpsideDown", "LandscapeLeft", "LandscapeRight"]));
+            add(json!({"UISupportedInterfaceOrientations~ipad": orient(&["Portrait", "PortraitUpsideDown", "LandscapeLeft", "LandscapeRight"])}));
         }
     }
     if product == "app" && has("macOS") {
-        c.extend(json!({"CFBundleIconFile": "", "LSMinimumSystemVersion": "$(MACOSX_DEPLOYMENT_TARGET)", "NSMainStoryboardFile": "Main", "NSPrincipalClass": "NSApplication"}).as_object().unwrap().clone());
+        add(json!({"CFBundleIconFile": "", "LSMinimumSystemVersion": "$(MACOSX_DEPLOYMENT_TARGET)", "NSMainStoryboardFile": "Main", "NSPrincipalClass": "NSApplication"}));
     }
     if has("macOS") {
-        c.insert("NSHumanReadableCopyright".into(), "Copyright ©. All rights reserved.".into());
+        add(json!({"NSHumanReadableCopyright": "Copyright ©. All rights reserved."}));
     }
-    let host = project["targets"].as_array().into_iter().flatten().find(|h| h["dependencies"].as_array().into_iter().flatten().any(|d| case(d).0 == "target" && case(d).1["name"] == t["name"]));
+    let host = arr(&project["targets"]).find(|h| arr(&h["dependencies"]).any(|d| case(d).0 == "target" && case(d).1["name"] == t["name"]));
     if product == "watch2App" {
-        c.insert("CFBundleDisplayName".into(), t["name"].clone());
-        c.insert("WKWatchKitApp".into(), true.into());
-        c.insert("UISupportedInterfaceOrientations".into(), orient(&["Portrait", "PortraitUpsideDown"]));
+        add(json!({"CFBundleDisplayName": t["name"], "WKWatchKitApp": true, "UISupportedInterfaceOrientations": orient(&["Portrait", "PortraitUpsideDown"])}));
         if let Some(h) = host {
-            c.insert("WKCompanionAppBundleIdentifier".into(), h["bundleId"].clone());
+            add(json!({"WKCompanionAppBundleIdentifier": h["bundleId"]}));
         }
     }
     if product == "watch2Extension" {
-        c.insert("CFBundleDisplayName".into(), t["name"].clone());
-        c.insert("WKExtensionDelegateClassName".into(), "$(PRODUCT_MODULE_NAME).ExtensionDelegate".into());
         let attrs = host.map_or(json!({}), |h| json!({"WKAppBundleIdentifier": h["bundleId"]}));
-        c.insert("NSExtension".into(), json!({"NSExtensionAttributes": attrs, "NSExtensionPointIdentifier": "com.apple.watchkit"}));
+        add(json!({"CFBundleDisplayName": t["name"], "WKExtensionDelegateClassName": "$(PRODUCT_MODULE_NAME).ExtensionDelegate",
+                   "NSExtension": {"NSExtensionAttributes": attrs, "NSExtensionPointIdentifier": "com.apple.watchkit"}}));
     }
     Some(c.clone())
 }
 
-fn swift_json(args: &[&str], cwd: Option<&str>) -> Result<Option<J>> {
-    let mut c = crate::dev::command("swift");
-    c.args(args).stdin(Stdio::null());
-    if let Some(d) = cwd {
-        c.current_dir(d);
-    }
-    let o = c.output().context("swift")?;
+/// `swift package dump-package` of the package in DIR
+fn dump_package(dir: &str) -> Result<Option<J>> {
+    let o = crate::dev::command("swift").args(["package", "dump-package", "--package-path", dir]).stdin(Stdio::null()).output().context("swift")?;
     Ok(if o.status.success() { serde_json::from_slice(&o.stdout).ok() } else { None })
 }
 
@@ -507,21 +440,13 @@ fn package_products(packages: &IndexMap<String, J>, out: &str, say: Say) -> Resu
         let deps: Vec<String> = remote
             .iter()
             .map(|(_, p)| {
-                let r = |k: &str| s(&p[k]).to_string();
-                let req = if p.get("from").is_some() {
-                    format!("from: \"{}\"", r("from"))
-                } else if p.get("minorVersion").is_some() {
-                    format!(".upToNextMinor(from: \"{}\")", r("minorVersion"))
-                } else if p.get("exactVersion").is_some() {
-                    format!("exact: \"{}\"", r("exactVersion"))
-                } else if p.get("minVersion").is_some() {
-                    format!("\"{}\"..<\"{}\"", r("minVersion"), r("maxVersion"))
-                } else if p.get("branch").is_some() {
-                    format!("branch: \"{}\"", r("branch"))
-                } else {
-                    format!("revision: \"{}\"", r("revision"))
+                let forms = [("from", "from: \"{}\""), ("minorVersion", ".upToNextMinor(from: \"{}\")"), ("exactVersion", "exact: \"{}\""), ("minVersion", ""), ("branch", "branch: \"{}\"")];
+                let req = match forms.iter().find(|(k, _)| p.get(k).is_some()) {
+                    Some(("minVersion", _)) => format!("\"{}\"..<\"{}\"", s(&p["minVersion"]), s(&p["maxVersion"])),
+                    Some((k, f)) => f.replace("{}", s(&p[k])),
+                    None => format!("revision: \"{}\"", s(&p["revision"])),
                 };
-                format!("        .package(url: \"{}\", {req}),", r("url"))
+                format!("        .package(url: \"{}\", {req}),", s(&p["url"]))
             })
             .collect();
         let manifest = format!("// swift-tools-version: 5.9\nimport PackageDescription\nlet package = Package(name: \"Deps\", dependencies: [\n{}\n])\n", deps.join("\n"));
@@ -533,7 +458,7 @@ fn package_products(packages: &IndexMap<String, J>, out: &str, say: Say) -> Resu
         }
         let state: J = serde_json::from_slice(&std::fs::read(join(&d, ".build/workspace-state.json"))?)?;
         let bare = |u: &str| u.trim_end_matches('/').strip_suffix(".git").unwrap_or(u.trim_end_matches('/')).to_string();
-        for dep in state["object"]["dependencies"].as_array().into_iter().flatten() {
+        for dep in arr(&state["object"]["dependencies"]) {
             let url = bare(s(&dep["packageRef"]["location"]));
             if let Some((name, _)) = remote.iter().find(|(_, p)| bare(s(&p["url"])) == url) {
                 dirs.insert(name.to_string(), join(&d, &format!(".build/checkouts/{}", s(&dep["subpath"]))));
@@ -542,8 +467,8 @@ fn package_products(packages: &IndexMap<String, J>, out: &str, say: Say) -> Resu
     }
     let mut found = IndexMap::new();
     for (name, path) in &dirs {
-        if let Some(m) = swift_json(&["package", "dump-package", "--package-path", path], None)? {
-            for prod in m["products"].as_array().into_iter().flatten() {
+        if let Some(m) = dump_package(path)? {
+            for prod in arr(&m["products"]) {
                 found.entry(s(&prod["name"]).to_string()).or_insert(name.clone());
             }
         }
@@ -599,8 +524,8 @@ fn packages(project: &J, path: &str, root: &str) -> Result<IndexMap<String, J>> 
     }
     let tuist_pkg = join(root, "Tuist/Package.swift");
     if Path::new(&tuist_pkg).is_file() {
-        let m = swift_json(&["package", "dump-package", "--package-path", dirname(&tuist_pkg)], None)?.unwrap_or_default();
-        for dep in m["dependencies"].as_array().into_iter().flatten() {
+        let m = dump_package(dirname(&tuist_pkg))?.unwrap_or_default();
+        for dep in arr(&m["dependencies"]) {
             let (k, v) = case(dep);
             let v = if v.is_array() { &v[0] } else { v };
             if k == "sourceControl" {
@@ -627,8 +552,21 @@ fn rv_name<'a>(v: &'a J, default: &'a str) -> &'a str {
     v["configuration"]["rawValue"].as_str().unwrap_or(default)
 }
 
+/// An XcodeGen spec: XcodeGen keeps the order of its maps (the project's target list), so these keep the manifest's
+#[derive(serde::Serialize)]
+struct Spec {
+    #[serde(flatten)]
+    rest: J,
+    configs: IndexMap<String, J>,
+    targets: IndexMap<String, J>,
+    #[serde(skip_serializing_if = "IndexMap::is_empty")]
+    packages: IndexMap<String, J>,
+    #[serde(skip_serializing_if = "IndexMap::is_empty")]
+    schemes: IndexMap<String, J>,
+}
+
 /// Tuist's project JSON as an XcodeGen spec
-fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
+fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<Spec> {
     let out = build_dir(path)?;
     let mut sp = json!({"name": project["name"], "options": {"createIntermediateGroups": true, "groupSortPosition": "top", "transitivelyLinkDependencies": false}});
     if truthy(&project["organizationName"]) {
@@ -638,7 +576,7 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
     let dflt = json!([{"name": {"rawValue": "Debug"}, "variant": "debug"}, {"name": {"rawValue": "Release"}, "variant": "release"}]);
     let configs = if truthy(&pset["configurations"]) { pset["configurations"].as_array().unwrap() } else { dflt.as_array().unwrap() };
     let cname = |c: &J| s(&c["name"]["rawValue"]).to_string();
-    sp["configs"] = J::Object(configs.iter().map(|c| (cname(c), c["variant"].clone())).collect());
+    let spec_configs = configs.iter().map(|c| (cname(c), c["variant"].clone())).collect();
     let pconf: Map<String, J> = configs.iter().filter(|c| truthy(&c["settings"])).map(|c| (cname(c), settings_dict(&c["settings"]))).collect();
     sp["settings"] = json!({"base": settings_dict(&pset["base"]), "configs": pconf});
     for c in configs.iter().filter(|c| truthy(&c["xcconfig"])) {
@@ -650,20 +588,17 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
         _ => {}
     }
     let packages = packages(project, path, root)?;
-    if !packages.is_empty() {
-        sp["packages"] = json!(packages);
-    }
     let products = if packages.is_empty() { IndexMap::new() } else { package_products(&packages, &out, say)? };
     let rel = |p: &J| relpath(&path_of(p, path, root), path);
 
     // the targets in the manifest's order (automatic schemes list their tests in it)
     let mut targets: IndexMap<String, J> = IndexMap::new();
-    for t in project["targets"].as_array().into_iter().flatten() {
+    for t in arr(&project["targets"]) {
         let name = s(&t["name"]).to_string();
         let product = camel(s(&t["product"]));
         let dests: Vec<&str> = t["destinations"].as_array().map(|a| a.iter().map(s).collect()).unwrap_or_default();
         let platform = dests.iter().find_map(|d| platform_of(d)).unwrap_or("iOS");
-        let ty = product_type(&product).with_context(|| format!("{name}: unsupported product {}", t["product"]))?;
+        let ty = lookup(PRODUCTS, &product).with_context(|| format!("{name}: unsupported product {}", t["product"]))?;
         let ty = if product == "app" && platform == "watchOS" { "application" } else { ty };
         let mut x = json!({"type": ty, "platform": platform, "sources": [], "dependencies": [], "settings": {"base": {}, "configs": {}}});
         if let Some(dt) = t["deploymentTargets"].get(platform).filter(|d| truthy(d)) {
@@ -688,7 +623,13 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
             "file" => _ = base.insert("INFOPLIST_FILE".into(), rel(&ip["path"]).into()),
             "default" | "extendingDefault" | "dictionary" => {
                 let mut content = if ik == "dictionary" { Map::new() } else { default_info(t, project).unwrap_or_default() };
-                content.extend(plist_dict(if ik == "extendingDefault" { &ip["with"] } else if ik == "dictionary" { &ip["_0"] } else { &J::Null }));
+                content.extend(plist_dict(if ik == "extendingDefault" {
+                    &ip["with"]
+                } else if ik == "dictionary" {
+                    &ip["_0"]
+                } else {
+                    &J::Null
+                }));
                 x["info"] = json!({"path": format!("Derived/InfoPlists/{name}-Info.plist"), "properties": content});
             }
             _ => {}
@@ -700,7 +641,7 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
             _ => {}
         }
         base.extend(settings_dict(&t["settings"]["base"]).as_object().cloned().unwrap_or_default());
-        for c in t["settings"]["configurations"].as_array().into_iter().flatten() {
+        for c in arr(&t["settings"]["configurations"]) {
             if truthy(&c["settings"]) {
                 x["settings"]["configs"][cname(c)] = settings_dict(&c["settings"]);
             }
@@ -717,33 +658,26 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
         // sources and resources, globbed as Tuist globs them
         let mut seen = std::collections::HashSet::new();
         let mut sources = vec![];
-        for g in t["sources"]["globs"].as_array().into_iter().flatten() {
-            let ex: Vec<String> = g["excluding"].as_array().into_iter().flatten().map(|e| path_of(e, path, root)).collect();
-            for f in expand(&path_of(&g["glob"], path, root), &ex) {
-                if seen.insert(f.clone()) {
-                    let mut e = json!({"path": relpath(&f, path), "buildPhase": "sources"});
-                    if truthy(&g["compilerFlags"]) {
-                        e["compilerFlags"] = g["compilerFlags"].clone();
-                    }
-                    sources.push(e);
-                }
+        let ex = |v: &J| arr(&v["excluding"]).map(|e| path_of(e, path, root)).collect::<Vec<_>>();
+        let mut found = vec![];
+        for g in arr(&t["sources"]["globs"]) {
+            let flags = Some(&g["compilerFlags"]).filter(|f| truthy(f)).map(|f| ("compilerFlags", f.clone()));
+            found.extend(expand(&path_of(&g["glob"], path, root), &ex(g)).into_iter().map(|f| (f, "sources", flags.clone())));
+        }
+        for r in arr(&t["resources"]["resources"]) {
+            match case(r) {
+                ("glob", v) => found.extend(expand(&path_of(&v["pattern"], path, root), &ex(v)).into_iter().map(|f| (f, "resources", None))),
+                ("folderReference", v) => found.push((path_of(&v["path"], path, root), "resources", Some(("type", J::from("folder"))))),
+                _ => bail!("{name}: unsupported resource {r}"),
             }
         }
-        for r in t["resources"]["resources"].as_array().into_iter().flatten() {
-            let (k, v) = case(r);
-            let files = match k {
-                "glob" => expand(&path_of(&v["pattern"], path, root), &v["excluding"].as_array().into_iter().flatten().map(|e| path_of(e, path, root)).collect::<Vec<_>>()),
-                "folderReference" => vec![path_of(&v["path"], path, root)],
-                _ => bail!("{name}: unsupported resource {r}"),
-            };
-            for f in files {
-                if seen.insert(f.clone()) {
-                    let mut e = json!({"path": relpath(&f, path), "buildPhase": "resources"});
-                    if k == "folderReference" {
-                        e["type"] = "folder".into();
-                    }
-                    sources.push(e);
+        for (f, phase, extra) in found {
+            if seen.insert(f.clone()) {
+                let mut e = json!({"path": relpath(&f, path), "buildPhase": phase});
+                if let Some((k, v)) = extra {
+                    e[k] = v;
                 }
+                sources.push(e);
             }
         }
         x["sources"] = sources.into();
@@ -751,7 +685,7 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
             say(&format!("tuist: warning: {name}: headers are not carried over"));
         }
         let mut deps = vec![];
-        for d in t["dependencies"].as_array().into_iter().flatten() {
+        for d in arr(&t["dependencies"]) {
             let (k, v) = case(d);
             let weak = |mut j: J| {
                 if v["status"] == "optional" {
@@ -780,35 +714,33 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
             });
         }
         x["dependencies"] = deps.into();
-        for sc in t["scripts"].as_array().into_iter().flatten() {
+        for sc in arr(&t["scripts"]) {
             let (sk, sv) = case(&sc["script"]);
             let body = match sk {
                 "embedded" => p0(sv).as_str().map(String::from).unwrap_or_else(|| p0(sv).to_string()),
                 "scriptPath" | "tool" => {
                     let head = if sk == "scriptPath" { s(&sv["path"]["pathString"]) } else { s(&sv["path"]) };
-                    std::iter::once(head).chain(sv["args"].as_array().into_iter().flatten().map(s)).collect::<Vec<_>>().join(" ")
+                    std::iter::once(head).chain(arr(&sv["args"]).map(s)).collect::<Vec<_>>().join(" ")
                 }
                 _ => sv.to_string(),
             };
-            let mut e = json!({"name": sc.get("name").cloned().unwrap_or("Script".into()), "script": body, "basedOnDependencyAnalysis": sc.get("basedOnDependencyAnalysis").cloned().unwrap_or(true.into())});
+            let mut e =
+                json!({"name": sc.get("name").cloned().unwrap_or("Script".into()), "script": body, "basedOnDependencyAnalysis": sc.get("basedOnDependencyAnalysis").cloned().unwrap_or(true.into())});
             for (a, b) in [("inputPaths", "inputFiles"), ("outputPaths", "outputFiles")] {
                 if truthy(&sc[a]) {
                     e[b] = sc[a].clone();
                 }
             }
             let key = if sc["order"] == "pre" { "preBuildScripts" } else { "postBuildScripts" };
-            if x.get(key).is_none() {
-                x[key] = json!([]);
-            }
-            x[key].as_array_mut().unwrap().push(e);
+            x[key] = J::Array([x[key].as_array().cloned().unwrap_or_default(), vec![e]].concat());
         }
         targets.insert(name, x);
     }
 
     // schemes: the manifest's, and Tuist's automatic ones unless disabled
-    let mut schemes = Map::new();
-    for sch in project["schemes"].as_array().into_iter().flatten() {
-        let build: Map<String, J> = sch["buildAction"]["targets"].as_array().into_iter().flatten().map(|r| (s(&r["targetName"]).to_string(), J::from("all"))).collect();
+    let mut schemes = IndexMap::new();
+    for sch in arr(&project["schemes"]) {
+        let build: Map<String, J> = arr(&sch["buildAction"]["targets"]).map(|r| (s(&r["targetName"]).to_string(), J::from("all"))).collect();
         let mut e = json!({"build": {"targets": build}});
         let ta = &sch["testAction"];
         if truthy(&ta["targets"]) {
@@ -836,11 +768,8 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
             if schemes.contains_key(tn) || (ty.starts_with("bundle.") && ty.contains("test")) {
                 continue;
             }
-            let tests: Vec<&String> = targets
-                .iter()
-                .filter(|(_, y)| matches!(s(&y["type"]), "bundle.unit-test" | "bundle.ui-testing") && y["dependencies"].as_array().into_iter().flatten().any(|d| d["target"] == **tn))
-                .map(|(n, _)| n)
-                .collect();
+            let tests: Vec<&String> =
+                targets.iter().filter(|(_, y)| matches!(s(&y["type"]), "bundle.unit-test" | "bundle.ui-testing") && arr(&y["dependencies"]).any(|d| d["target"] == **tn)).map(|(n, _)| n).collect();
             let mut e = json!({"build": {"targets": {tn.as_str(): "all"}}, "run": {"config": "Debug"}});
             if !tests.is_empty() {
                 e["test"] = json!({"config": "Debug", "targets": tests});
@@ -848,11 +777,7 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<J> {
             schemes.insert(tn.clone(), e);
         }
     }
-    sp["targets"] = J::Object(targets.into_iter().collect());
-    if !schemes.is_empty() {
-        sp["schemes"] = J::Object(schemes);
-    }
-    Ok(sp)
+    Ok(Spec { rest: sp, configs: spec_configs, targets, packages, schemes })
 }
 
 /// `tuist generate` in PATH: the .xcodeproj (XcodeGen) and the .xcworkspace around it
@@ -863,7 +788,7 @@ pub fn generate(path: &Path, say: Say) -> Result<()> {
     let project = dump(&path, "project", say)?.with_context(|| format!("no Project.swift in {path}"))?;
     let workspace = dump(&path, "workspace", say)?;
     if let Some(w) = &workspace {
-        if w["projects"].as_array().into_iter().flatten().any(|p| normpath(&path_of(p, &path, &root)) != path) {
+        if arr(&w["projects"]).any(|p| normpath(&path_of(p, &path, &root)) != path) {
             bail!("a workspace with several projects is not supported here yet");
         }
     }
@@ -943,7 +868,10 @@ mod tests {
     fn values() {
         assert_eq!(camel("unit_tests"), "unitTests");
         assert_eq!(camel("app"), "app");
-        assert_eq!(product_type(&camel("static_framework")), Some("framework.static"));
+        assert_eq!(lookup(PRODUCTS, &camel("static_framework")), Some("framework.static"));
+        assert_eq!(lookup(PRODUCTS, "framework"), Some("framework"));
+        assert!(fnmatch("A.xcassets", "[A-Z].xc*") && !fnmatch("a.xcassets", "[!a-z]*") && fnmatch("]x", "[]]x") && fnmatch("[x", "[x"));
+        assert!(opaque("Res/A.xcassets") && !opaque("Res/Axcassets"));
         assert_eq!(relpath("/a/b/c", "/a/d"), "../b/c");
         assert_eq!(version_str(&json!({"major": 1, "minor": 2, "patch": 3, "prereleaseIdentifiers": ["beta"]})), "1.2.3-beta");
         assert_eq!(requirement(&json!({"upToNextMajor": {"from": "5.0.0"}})).unwrap(), json!({"from": "5.0.0"}));

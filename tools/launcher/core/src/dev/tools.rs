@@ -126,7 +126,8 @@ pub fn shim_path(dir: &str, name: &str) -> Option<PathBuf> {
 /// The first dir of a place with every wrapper that goes there written: what a caller puts on PATH
 pub fn ready(p: Place) -> Result<PathBuf> {
     let d = dirs(p).into_iter().next().context("no such dir")?;
-    for t in TOOLS.iter().filter(|t| t.places.iter().any(|q| format!("{q:?}") == format!("{p:?}"))) {
+    let same = |q: &Place| std::mem::discriminant(q) == std::mem::discriminant(&p) && !matches!((q, p), (Place::Shims(a), Place::Shims(b)) if *a != b);
+    for t in TOOLS.iter().filter(|t| t.places.iter().any(same)) {
         write_wrapper(&d, t.name)?;
     }
     Ok(d)

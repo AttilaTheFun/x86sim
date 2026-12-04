@@ -175,7 +175,16 @@ pub fn godot_export(proj: &Path, out: &Path, say: Say) -> Result<PathBuf> {
     let log = out.join("export.log");
     let f = std::fs::File::create(&log)?;
     // Godot returns non-zero when only the .ipa step (macOS) was skipped; the Xcode project is what counts
-    let _ = Command::new(&editor).arg("--headless").arg("--path").arg(&proj).args(["--export-debug", &preset]).arg(out.join(format!("{app}.ipa"))).stdin(Stdio::null()).stdout(f.try_clone()?).stderr(f).status();
+    let _ = Command::new(&editor)
+        .arg("--headless")
+        .arg("--path")
+        .arg(&proj)
+        .args(["--export-debug", &preset])
+        .arg(out.join(format!("{app}.ipa")))
+        .stdin(Stdio::null())
+        .stdout(f.try_clone()?)
+        .stderr(f)
+        .status();
     for l in std::fs::read_to_string(&log).unwrap_or_default().lines().filter(|l| (l.starts_with("ERROR") || l.starts_with("WARNING")) && !l.contains(".ipa can only be built on macOS")) {
         say(l);
     }
