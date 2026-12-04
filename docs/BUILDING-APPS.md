@@ -124,6 +124,9 @@ Notes per toolchain:
   Shortcuts training needs Xcode's SiriSSUKitModel resources, which `x86sim dev setup sdk` keeps beside the SDK cache
   (or `SSU_RESOURCES`). `ship-mac.sh` (`x86sim dev ship-mac`) does the same for macOS apps, with Developer ID signing
   and optional notarization.
+- **Without Xcode.xip**: `x86sim dev setup toolchain --mode no-xcode` makes a sysroot from a connected iPhone (or
+  Apple's public iOS update) instead, and `x86sim dev nosdk` builds Objective-C, Swift, Flutter, React Native and
+  SwiftUI apps for a real iPhone with it, signs and uploads them ([NO-XCODE.md](NO-XCODE.md)).
 - A device build made here also runs on x86Sim: `x86sim install` converts an `.ipa`, an `.xcarchive` or a device
   `.app` for the simulator ([USAGE.md](USAGE.md#device-builds)).
 

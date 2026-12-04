@@ -297,8 +297,15 @@ pub fn edit_names(d: &mut Vec<u8>, ops: &[String]) -> Result<()> {
     }
     let sizeofcmds = le(d, 20)? as usize;
     let mut cmds = commands(d)?;
-    // (the first non-zero 32-bit word at +48 of a segment command)
-    let first = cmds.iter().filter(|(c, _)| *c == 0x19).filter_map(|(_, b)| le(b, 48).ok().filter(|&v| v != 0)).min().map_or(d.len(), |v| v as usize);
+    // the first section's file offset: the load commands may grow up to it (the fork's script read the segment's
+    // filesize there and refused every real image)
+    let first = cmds
+        .iter()
+        .filter(|(c, _)| *c == 0x19)
+        .flat_map(|(_, b)| (0..le(b, 64).unwrap_or(0) as usize).filter_map(move |k| le(b, 72 + 80 * k + 48).ok()))
+        .filter(|&o| o != 0)
+        .min()
+        .map_or(d.len(), |v| v as usize);
     let arg = |i: usize| ops.get(i).cloned().context("missing value");
     let mut i = 0;
     while i < ops.len() {

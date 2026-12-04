@@ -30,14 +30,14 @@ pub fn ship(app: &Path, upload: bool) -> Result<i32> {
         }
     }
 
-    println!("== 1. App Store Info.plist keys and Mach-O sdk");
+    println!("== 1. App Store Info.plist keys and Mach-O sdk ==");
     let build = std::env::var("BUILD_NUMBER").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| {
         let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         crate::xctest::strftime(t as f64, "%Y%m%d%H%M", true)
     });
     println!("{}", stamp::stamp(&bundle, &build)?);
 
-    println!("== 2. Distribution identity and signature");
+    println!("== 2. Distribution identity and signature ==");
     if !set("ASC_ENTITLEMENTS_PATH") {
         eprintln!("warning: ASC_ENTITLEMENTS_PATH is not set: signing WITHOUT the Sign in with Apple, push (aps-environment) and Associated Domains entitlements — the capability entitlements come only from that file, never from the provisioning profile");
     }
@@ -52,7 +52,7 @@ pub fn ship(app: &Path, upload: bool) -> Result<i32> {
     // inside out: the frameworks first, so the app seals signed nested code
     sign::sign_app(&bundle, &sign_dir, &team)?;
 
-    println!("== 3. Package");
+    println!("== 3. Package ==");
     let ipa = out.join("Runner-store.ipa");
     let stage = tmp("x86sim-nosdk-ship")?;
     std::fs::create_dir(stage.0.join("Payload"))?;
@@ -60,12 +60,12 @@ pub fn ship(app: &Path, upload: bool) -> Result<i32> {
     zip_payload(&stage.0, &ipa)?;
     println!("wrote {}", ipa.display());
 
-    println!("== 4. Offline App Store validation");
+    println!("== 4. Offline App Store validation ==");
     if validate::validate(&ipa)? != 0 {
         return Ok(1);
     }
     if upload {
-        println!("== 5. Upload");
+        println!("== 5. Upload ==");
         asc::upload(&ipa)?;
     }
     Ok(0)

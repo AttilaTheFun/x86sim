@@ -129,7 +129,7 @@ enum Cmd {
 
 /// `x86sim dev nosdk ARGS` and `x86sim tool nosdk ARGS`
 pub fn run(args: Vec<OsString>) -> Result<i32> {
-    let cmd = match Cmd::try_parse_from(std::iter::once(OsString::from("nosdk")).chain(args)) {
+    let cmd = match Cmd::try_parse_from(std::iter::once(OsString::from("x86sim dev nosdk")).chain(args)) {
         Ok(c) => c,
         Err(e) => {
             let _ = e.print();
