@@ -165,8 +165,9 @@ fn warn_user_tools(say: Say) {
 
 /// The toolchain (xtool, rcodesign, ipsw, pymobiledevice3), then the build files for the mode: the Darwin SDK from an
 /// Xcode.xip (full), or the sysroot from an iPhone / Apple's iOS update (no-xcode); CocoaPods and the Rust targets
-/// with it. `repair` re-registers the SDK into the Swift toolchain on PATH after a toolchain swap. Returns the exit
-/// status (1 when the SDK still needs an Xcode.xip).
+/// with it. `repair` rewrites the tool files other programs run (the upgrade from an older install) and re-registers
+/// the SDK into the Swift toolchain on PATH (after a toolchain swap); nothing is downloaded. Returns the exit status
+/// (1 when the SDK still needs an Xcode.xip).
 pub fn run_installer(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: Say) -> Result<i32> {
     if let Some(x) = xip {
         anyhow::ensure!(x.is_file(), "{} is not a file", x.display());
@@ -205,6 +206,8 @@ fn toolchain(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: Say) -> 
     anyhow::ensure!(matches!(mode.as_str(), "full" | "no-xcode"), "unknown mode '{mode}': use full or no-xcode");
     let expected = &pins::get("xtool").sdk_stamp;
     if repair {
+        // every tool file other programs run (an older install's pointed into omarchy-apple-dev's checkout)
+        say(&format!("== tool files: {} rewritten", super::tools::write_wrappers()?));
         // the venv first: the no-Xcode repair needs it too
         device::ensure_venv(say)?;
         if mode == "no-xcode" {
@@ -229,6 +232,9 @@ fn toolchain(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: Say) -> 
             }
         };
         sdk::complete(say)?;
+        if swiftbuild::sweetpad().is_some() {
+            swiftbuild::complete_bundle(&sdk_bundle(), say)?;
+        }
         sdk::survive_status(&from, say);
         return Ok(0);
     }

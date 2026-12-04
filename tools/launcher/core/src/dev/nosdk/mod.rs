@@ -43,7 +43,7 @@ pub fn assets_dir() -> PathBuf {
 }
 
 /// The wrappers under the home: (file, `x86sim tool nosdk` command)
-const WRAPPERS: &[(&str, &str)] = &[
+pub const WRAPPERS: &[(&str, &str)] = &[
     ("cc.sh", "cc"),
     ("swiftc.sh", "swiftc"),
     ("flutter-build.sh", "flutter-build"),
@@ -58,18 +58,8 @@ const WRAPPERS: &[(&str, &str)] = &[
 
 /// The user wrappers and the shims (setup, and every flutter-build)
 pub fn write_wrappers() -> Result<()> {
-    let h = home();
-    for (file, cmd) in WRAPPERS {
-        let p = h.join(file);
-        tools::write_file(p.parent().unwrap(), p.file_name().unwrap().to_str().unwrap(), &tools::wrapper(&format!("nosdk {cmd}")))?;
-    }
-    let dir = shims_dir();
-    for t in tools::TOOLS {
-        if t.places.iter().any(|p| matches!(p, tools::Place::Dir(_)) && tools::dirs(*p) == [dir.clone()]) {
-            tools::write_wrapper(&dir, t.name)?;
-        }
-    }
-    Ok(())
+    std::fs::create_dir_all(shims_dir())?;
+    tools::write_wrappers().map(drop)
 }
 
 /// The shims `flutter assemble` finds first on PATH

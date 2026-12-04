@@ -218,21 +218,53 @@ pub fn write_file(dir: &Path, file: &str, text: &str) -> Result<bool> {
     Ok(true)
 }
 
-/// Writes every tool's wrappers (SDK places only when the SDK bundle exists, Dir places by their setup step); returns
-/// how many changed
-pub fn write_wrappers() -> Result<usize> {
-    let mut n = 0;
+/// Every wrapper an install has, as (required, dir, file, text): the bin and shim dirs (not required: written when
+/// used), the SDK bundle's places when it has a Developer dir, a fixed dir once its setup made it (`pod`, the no-Xcode
+/// shims), the no-Xcode mode's commands and the Developer dir `xcode-select -p` made
+fn targets() -> Vec<(bool, PathBuf, String, String)> {
+    let sdk = sdk_bundle().join("Developer").is_dir();
+    let mut v = vec![];
     for t in TOOLS {
         for &pl in t.places {
-            if matches!(pl, Place::Dir(_)) || (matches!(pl, Place::SdkDeveloper | Place::SdkPlatforms) && !sdk_bundle().join("Developer").is_dir()) {
-                continue;
-            }
-            for d in dirs(pl) {
-                n += write_wrapper(&d, t.name)? as usize;
-            }
+            let keep = match pl {
+                Place::SdkDeveloper | Place::SdkPlatforms => sdk,
+                Place::Dir(f) => f().is_dir(),
+                Place::Bin | Place::Shims(_) => true,
+            };
+            let req = !matches!(pl, Place::Bin | Place::Shims(_));
+            v.extend(dirs(pl).into_iter().filter(|_| keep).map(|d| (req, d, file_name(t.name).to_string(), wrapper(t.name))));
         }
     }
-    Ok(n)
+    if super::nosdk::home().is_dir() {
+        v.extend(super::nosdk::WRAPPERS.iter().map(|(f, cmd)| {
+            let p = super::nosdk::home().join(f);
+            (true, p.parent().unwrap().to_path_buf(), p.file_name().unwrap().to_string_lossy().into_owned(), wrapper(&format!("nosdk {cmd}")))
+        }));
+    }
+    let dev = xb::helpers::developer_dir().join("usr/bin");
+    if dev.is_dir() {
+        v.extend(["xcodebuild", "xcode-select"].map(|t| (true, dev.clone(), t.to_string(), wrapper(t))));
+    }
+    v
+}
+
+/// Writes every wrapper an install has (an older install's files and links there replaced: the upgrade from
+/// omarchy-apple-dev's, a moved x86Sim); returns how many changed
+pub fn write_wrappers() -> Result<usize> {
+    targets().iter().try_fold(0, |n, (_, d, f, text)| Ok(n + write_file(d, f, text)? as usize))
+}
+
+/// The installed wrappers that are not this x86sim's (`x86sim dev setup repair` rewrites them)
+pub fn stale() -> Vec<PathBuf> {
+    targets()
+        .into_iter()
+        .map(|(req, d, f, text)| (req, d.join(f), text))
+        .filter(|(req, p, text)| match std::fs::symlink_metadata(p) {
+            Ok(m) => m.is_symlink() || std::fs::read_to_string(p).ok().as_ref() != Some(text),
+            Err(_) => *req,
+        })
+        .map(|(_, p, _)| p)
+        .collect()
 }
 
 #[cfg(test)]

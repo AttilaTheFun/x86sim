@@ -391,6 +391,11 @@ pub fn nltraining_lines(a: Vec<OsString>) -> Result<i32> {
 
 // ------------------------------------------------------------------------------------------------ xcode-select
 
+/// The Developer dir `xcode-select -p` answers (made on its first call)
+pub fn developer_dir() -> PathBuf {
+    crate::dev::xdg("XDG_CACHE_HOME", ".cache").join("omarchy-apple-dev/Developer")
+}
+
 /// `x86sim tool xcode-select`: for build scripts that ask where Xcode is (-p) and then use $DEVELOPER_DIR/usr/bin/
 /// xcodebuild or $DEVELOPER_DIR/Platforms/...: a Developer dir of the Darwin SDK bundle's Platforms and Toolchains and
 /// the xcodebuild / xcode-select wrappers, in ~/.cache/omarchy-apple-dev/Developer. $DEVELOPER_DIR wins when it has a
@@ -407,7 +412,7 @@ pub fn xcode_select_main(argv: Vec<OsString>) -> Result<i32> {
                 .or_else(|| env("DARWIN_SDK_BUNDLE"))
                 .map(PathBuf::from)
                 .unwrap_or_else(|| crate::dev::xdg("XDG_CONFIG_HOME", ".config").join("swiftpm/swift-sdks/darwin.artifactbundle"));
-            let d = crate::dev::xdg("XDG_CACHE_HOME", ".cache").join("omarchy-apple-dev/Developer");
+            let d = developer_dir();
             std::fs::create_dir_all(d.join("usr/bin"))?;
             for (src, dst) in [(b.join("Developer/Platforms"), d.join("Platforms")), (b.join("Developer/Toolchains"), d.join("Toolchains"))] {
                 let _ = std::fs::remove_file(&dst);

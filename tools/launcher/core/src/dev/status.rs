@@ -8,8 +8,8 @@ use std::process::{Command, Stdio};
 
 #[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Piece {
-    /// swift, xtool, packages, sdk, sysroot, device, cocoapods, rust, swiftbuild, carthage, xcodegen, tuist, lldb,
-    /// xcresulttool
+    /// swift, xtool, packages, sdk, tools, sysroot, device, cocoapods, rust, swiftbuild, carthage, xcodegen, tuist,
+    /// lldb, xcresulttool
     pub id: &'static str,
     pub title: &'static str,
     /// ok, missing, stale (installed, but not the pinned version), warn (optional / partly there)
@@ -164,6 +164,12 @@ pub fn status() -> Status {
             _ => xip_fix,
         },
     ));
+
+    // tool files an older install wrote (links into omarchy-apple-dev's checkout, another x86sim's path)
+    let stale = super::tools::stale();
+    if let Some(first) = stale.first() {
+        v.push(piece("tools", "Tool files", "stale", format!("{} from an older install ({}{})", stale.len(), first.display(), if stale.len() > 1 { ", ..." } else { "" }), "x86sim dev setup repair"));
+    }
 
     // device installs and publishing (optional for x86Sim)
     let venv = home().join("pymobile3-venv/bin/python").exists();
