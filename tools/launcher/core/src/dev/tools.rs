@@ -35,7 +35,15 @@ pub struct Tool {
 }
 
 /// Every tool. Add one line per tool; its module owns the rest.
-pub const TOOLS: &[Tool] = &[Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run }];
+pub const TOOLS: &[Tool] = &[
+    Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run },
+    // cargo's linker and cc-rs's compiler for the two iOS targets (build/rust.rs)
+    Tool { name: "aarch64-apple-ios-sim-cc", places: &[Place::Shims("rust")], run: super::build::rust::cc_sim },
+    Tool { name: "aarch64-apple-ios-cc", places: &[Place::Shims("rust")], run: super::build::rust::cc_device },
+    // the Mac tools the .NET iOS workload's tasks run (build/dotnet.rs)
+    Tool { name: "codesign", places: &[Place::Shims("dotnet")], run: super::build::dotnet::codesign },
+    Tool { name: "derq", places: &[Place::Shims("dotnet")], run: super::build::dotnet::derq },
+];
 
 pub fn find(name: &str) -> Option<&'static Tool> {
     TOOLS.iter().find(|t| t.name == name)

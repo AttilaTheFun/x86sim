@@ -25,14 +25,14 @@ and MCP `dev_status` show its progress, `x86sim dev job --follow` its log).
 
 ## What a project can be
 
-`x86sim dev build` / `run` hand the directory to the fork's `tools/build-project`, which detects the project's kind
-(`tools/buildproject/detect.py`; the first rule that matches wins) and runs every step that kind needs. x86Sim holds
-the build lock, keeps the log, and then installs and launches the `.app`.
+`x86sim dev build` / `run` detect the project's kind (the first rule that matches wins: the table's order, core
+`dev/project.rs`) and run every step that kind needs, under the build lock, with a log; then they install and launch
+the `.app`.
 
 | Project | Detected by | How it builds | Setup beyond `x86sim dev setup` | Checked by |
 |---|---|---|---|---|
-| Swift package app (Swift, SwiftUI, Objective-C, C, C++) | `Package.swift` + `xtool.yml` | `ship.sh --simulator` (Swift and xtool) | none | `x86sim dev setup verify` |
-| Kotlin Multiplatform | an xtool app whose `xtool.env` names `KMP_GRADLE_ROOT` | `kmp/build-app.sh`: Gradle, Kotlin/Native's link for `ios_simulator_arm64`, then the app | Gradle | `tests/dev/kmp_e2e.py` (a Compose Multiplatform counter) |
+| Swift package app (Swift, SwiftUI, Objective-C, C, C++) | `Package.swift` + `xtool.yml` | `xtool dev build`, then the app laid out as Xcode lays it out (Interface Builder files, privacy manifest and `ROOT_RESOURCES` at the bundle root, the app icon by `actool`, resources copied to the root) | none | `x86sim dev setup verify` |
+| Kotlin Multiplatform | an xtool app whose `xtool.env` names `KMP_GRADLE_ROOT` | Gradle, Kotlin/Native's link for `ios_simulator_arm64` (Gradle skips it off a Mac), then the xtool app | Gradle | `tests/dev/kmp_e2e.py` (a Compose Multiplatform counter) |
 | Xcode project or workspace | an `.xcodeproj` / `.xcworkspace` | Apple's open-source Swift Build through the fork's `linux-bin/xcodebuild` (scheme `$XCODE_SCHEME`, else the project's name) | `x86sim dev setup swiftbuild` (about 220 MB) | `tests/dev/xcode_e2e.py` (Objective-C, mixed workspace, widgets and watch apps, Swift packages) |
 | Carthage | a `Cartfile` next to the Xcode project | `carthage bootstrap`, then the Xcode build | `x86sim dev setup carthage` (Carthage built from source) | `tests/dev/deps_e2e.py` |
 | XcodeGen | `project.yml` | `xcodegen generate`, then the Xcode build | `x86sim dev setup xcodegen` | `tests/dev/deps_e2e.py` |
@@ -44,8 +44,8 @@ the build lock, keeps the log, and then installs and launches the `.app`.
 | NativeScript | `package.json` with `@nativescript/ios` | the fork's `shells/nativescript/ns` prepares `platforms/ios` with a Linux-built metadata generator, then the Xcode build | swiftbuild; node / npm | `tests/dev/shells_e2e.py` |
 | Godot 4 | `project.godot` | `shells/godot/export.sh` exports for iOS; always a device build (the template's simulator library is x86_64 only), converted for the simulator at install | swiftbuild; Godot and its iOS export template | `tests/dev/shells_e2e.py` |
 | Unity | `ProjectSettings/ProjectVersion.txt` + `Assets/` | `shells/unity/build.sh` exports (IL2CPP), then the Xcode build for the arm64 simulator | swiftbuild; the Unity editor for Linux with iOS Build Support and a license (`UNITY_EDITOR` / `UNITY_HOME`) | `tests/dev/shells_e2e.py --only unity` |
-| Rust | `Cargo.toml` (or `src-tauri/Cargo.toml`) with a `[package]` name | cargo for `aarch64-apple-ios-sim` with the Darwin SDK and `ld64.lld`, then the `.app` (`rust/build.py`) | `x86sim dev setup rust` (rustup targets) | `tests/dev/rust_e2e.py`: UIKit through objc2, Tauri 2, Dioxus mobile, Bevy |
-| .NET for iOS, MAUI | a `.csproj` whose target frameworks include `net*-ios` | `dotnet/build.sh`: the iOS workload on Linux, NativeAOT | `x86sim dev setup dotnet` | `tests/dev/dotnet_e2e.py` (a UIKit counter in C#) |
+| Rust | `Cargo.toml` (or `src-tauri/Cargo.toml`) with a `[package]` name | cargo for `aarch64-apple-ios-sim` with the Darwin SDK and `ld64.lld`, then the `.app`; settings in `[package.metadata.ios]` | `x86sim dev setup rust` (rustup targets) | `tests/dev/rust_e2e.py`: UIKit through objc2, Tauri 2, Dioxus mobile, Bevy |
+| .NET for iOS, MAUI | a `.csproj` whose target frameworks include `net*-ios` | the iOS workload on Linux, NativeAOT | `x86sim dev setup dotnet` (the first build runs it) | `tests/dev/dotnet_e2e.py` (a UIKit counter in C#) |
 | Flutter | `pubspec.yaml` | device builds only: `x86sim dev device` / `ship` (`flutter/build.sh`, `flutter/ship.sh`); `x86sim dev build` refuses and says so. A device build installs on x86Sim like any other (`x86sim install App.ipa`). Plugins that ship only a podspec build with CocoaPods | cocoapods for such plugins | |
 | Bazel `rules_apple` | `MODULE.bazel` / `WORKSPACE` naming rules_apple | does not build on Linux yet; `x86sim dev build` names the reason (the fork's `bazel/README.md`) | | `tests/dev/deps_e2e.py` (the refusal) |
 
