@@ -18,6 +18,7 @@ pub enum Scope {
 /// sim_upgrade (the machine's devices and runtimes), feature_set / features_preset / sim_gpu / sim_translator /
 /// sim_limits / sim_fidelity / sim_logverbose / sim_pair* (a device's setup for everyone), sim_install_app_data and
 /// sim_diagnose / sim_capture (files of this machine), host_check.
+#[rustfmt::skip]
 const DEVICE_TOOLS: &[&str] = &[
     "phones_list", "sim_status", "sim_devices", "features_list", "feature_get", "aot_status", "pool_status", "phone_take", "phone_release",
     "sim_start", "sim_stop", "sim_restart", "snapshot", "screenshot", "tap", "long_press", "type", "fill", "set_value", "drag", "key", "scroll",
@@ -27,8 +28,7 @@ const DEVICE_TOOLS: &[&str] = &[
     "sim_privacy", "sim_push", "sim_addmedia", "sim_appinfo", "sim_getenv", "sim_ui", "sim_status_bar", "sim_pasteboard", "sim_locale",
     "sim_timezone", "sim_keychain_reset", "sim_screenshot", "sim_record_video", "sim_processes", "sim_documents", "net_capture", "net_log",
     "net_request", "net_mock", "web_targets", "web_eval", "web_console", "web_dom", "web_network", "xctest_run", "profile_start", "profile_stop",
-    "file_upload_url",
-    "sim_env", "screen_compare",
+    "file_upload_url", "sim_env", "screen_compare",
 ];
 
 /// Arguments that are paths on this machine, per tool
@@ -122,9 +122,10 @@ impl Scope {
                     return true;
                 }
                 // a device's own folder (its logs, crash reports, app containers)
-                crate::instance::list().iter().filter(|i| phone.as_ref().is_none_or(|p| *p == i.id || partner(p).as_deref() == Some(i.id.as_str()))).any(|i| {
-                    i.dir.canonicalize().is_ok_and(|d| c.starts_with(d))
-                })
+                crate::instance::list()
+                    .iter()
+                    .filter(|i| phone.as_ref().is_none_or(|p| *p == i.id || partner(p).as_deref() == Some(i.id.as_str())))
+                    .any(|i| i.dir.canonicalize().is_ok_and(|d| c.starts_with(d)))
             }
         }
     }
@@ -134,15 +135,7 @@ impl Scope {
 fn partner(id: &str) -> Option<String> {
     let all = crate::instance::list();
     let udid = all.iter().find(|i| i.id == id)?.udid.clone();
-    let other = crate::pairs::list().into_iter().find_map(|p| {
-        if p.phone == udid {
-            Some(p.watch)
-        } else if p.watch == udid {
-            Some(p.phone)
-        } else {
-            None
-        }
-    })?;
+    let other = crate::pairs::list().into_iter().find_map(|p| p.peer_of(&udid).map(String::from))?;
     all.into_iter().find(|i| i.udid == other).map(|i| i.id)
 }
 

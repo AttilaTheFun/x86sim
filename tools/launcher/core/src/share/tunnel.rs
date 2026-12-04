@@ -8,7 +8,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Tailscale,
@@ -112,10 +112,13 @@ pub fn ts_owner_login() -> Option<String> {
             return v.clone();
         }
     }
-    let v = which("tailscale").and_then(|ts| Command::new(ts).args(["status", "--json"]).stderr(Stdio::null()).output().ok()).and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok()).and_then(|v| {
-        let id = v["Self"]["UserID"].as_u64()?;
-        v["User"][id.to_string()]["LoginName"].as_str().map(String::from)
-    });
+    let v = which("tailscale")
+        .and_then(|ts| Command::new(ts).args(["status", "--json"]).stderr(Stdio::null()).output().ok())
+        .and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok())
+        .and_then(|v| {
+            let id = v["Self"]["UserID"].as_u64()?;
+            v["User"][id.to_string()]["LoginName"].as_str().map(String::from)
+        });
     *c = Some((Instant::now(), v.clone()));
     v
 }
@@ -143,7 +146,7 @@ fn ts_free_port(ts: &std::path::Path) -> u16 {
 impl Tunnel {
     pub fn start(kind: Kind, local_port: u16, ts_port: Option<u16>, named: Option<CfNamed>) -> Tunnel {
         let reach = if kind == Kind::Tailscale { "tailnet" } else { "public" };
-        let info = Arc::new(Mutex::new(TunnelInfo { kind: kind.clone(), state: "starting".into(), url: None, error: None, reach: reach.into(), pid: None, adopted: false }));
+        let info = Arc::new(Mutex::new(TunnelInfo { kind, state: "starting".into(), url: None, error: None, reach: reach.into(), pid: None, adopted: false }));
         let mut t = Tunnel { info: info.clone(), child: None, ts_port: None };
         let fail = |e: String| {
             let mut i = info.lock().unwrap();
@@ -176,7 +179,8 @@ impl Tunnel {
                 match child {
                     Ok(mut c) => {
                         let text = Arc::new(Mutex::new(String::new()));
-                        for pipe in [c.stdout.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>), c.stderr.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>)].into_iter().flatten() {
+                        for pipe in [c.stdout.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>), c.stderr.take().map(|p| Box::new(p) as Box<dyn std::io::Read + Send>)].into_iter().flatten()
+                        {
                             let text = text.clone();
                             std::thread::spawn(move || {
                                 for l in BufReader::new(pipe).lines().map_while(Result::ok) {
@@ -295,7 +299,7 @@ impl Tunnel {
             let _ = c.wait();
         }
         if let Some(port) = self.ts_port.take() {
-            let kind = self.info.lock().unwrap().kind.clone();
+            let kind = self.info.lock().unwrap().kind;
             ts_off(kind == Kind::Funnel, port);
         }
     }
@@ -360,10 +364,6 @@ impl Tunnel {
         if self.info.lock().unwrap().adopted {
             self.ts_port = None;
         }
-    }
-
-    pub fn ts_port(&self) -> Option<u16> {
-        self.ts_port
     }
 }
 

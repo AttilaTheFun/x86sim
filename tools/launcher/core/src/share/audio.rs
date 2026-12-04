@@ -52,7 +52,6 @@ pub struct Audio {
     /// the tap's write side (the microphone)
     tap_w: Mutex<Option<UnixStream>>,
     mic_owner: Mutex<Option<u64>>,
-    pub connected: AtomicBool,
 }
 
 fn hub() -> &'static Mutex<HashMap<String, Arc<Audio>>> {
@@ -68,14 +67,7 @@ pub fn join(inst: &Instance, tx: SyncSender<Out>, codec: Codec) -> (Arc<Audio>, 
     let a = h
         .entry(inst.id.clone())
         .or_insert_with(|| {
-            let a = Arc::new(Audio {
-                phone: inst.id.clone(),
-                tap: inst.state_dir.join("simaudio-tap.sock"),
-                subs: Mutex::new(vec![]),
-                tap_w: Mutex::new(None),
-                mic_owner: Mutex::new(None),
-                connected: AtomicBool::new(false),
-            });
+            let a = Arc::new(Audio { phone: inst.id.clone(), tap: inst.state_dir.join("simaudio-tap.sock"), subs: Mutex::new(vec![]), tap_w: Mutex::new(None), mic_owner: Mutex::new(None) });
             let a2 = a.clone();
             std::thread::Builder::new().name(format!("audio-{}", inst.id)).spawn(move || a2.run()).ok();
             a
@@ -225,7 +217,7 @@ impl Audio {
     /// 16-bit mono 48 kHz frames from viewer `id`'s microphone (the last viewer to send one owns the microphone)
     pub fn mic(&self, id: u64, s16: &[u8]) {
         *self.mic_owner.lock().unwrap() = Some(id);
-        let f: Vec<u8> = s16.chunks_exact(2).flat_map(|c| (i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).to_le_bytes()).collect();
+        let f: Vec<u8> = s16.as_chunks::<2>().0.iter().flat_map(|c| (i16::from_le_bytes(*c) as f32 / 32768.0).to_le_bytes()).collect();
         self.tap_write(&tap_msg(OP_MIC, &f));
     }
 
@@ -281,15 +273,11 @@ impl Audio {
     fn session(&self, s: UnixStream) {
         let _ = s.set_write_timeout(Some(Duration::from_millis(200)));
         *self.tap_w.lock().unwrap() = s.try_clone().ok();
-        self.connected.store(true, Ordering::Relaxed);
         let streams: Arc<Mutex<HashMap<u32, Stream>>> = Default::default();
         let alive = Arc::new(AtomicBool::new(true));
         let reader = {
             let (streams, alive) = (streams.clone(), alive.clone());
-            let mut r = match s.try_clone() {
-                Ok(r) => r,
-                Err(_) => return,
-            };
+            let Ok(mut r) = s.try_clone() else { return };
             std::thread::spawn(move || {
                 while let Ok((op, sid, p)) = read_msg(&mut r) {
                     let mut st = streams.lock().unwrap();
@@ -398,7 +386,6 @@ impl Audio {
         let _ = s.shutdown(std::net::Shutdown::Both);
         let _ = reader.join();
         *self.tap_w.lock().unwrap() = None;
-        self.connected.store(false, Ordering::Relaxed);
     }
 
     fn idle(&self) -> bool {

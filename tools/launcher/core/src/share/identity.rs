@@ -34,10 +34,13 @@ impl CfAccess {
     }
 }
 
-/// The team's signing keys (kid, n, e), fetched at most once an hour
-static KEYS: Mutex<Option<(Instant, String, Vec<(String, BigUint, BigUint)>)>> = Mutex::new(None);
+/// A signing key: (kid, n, e)
+type Key = (String, BigUint, BigUint);
 
-fn keys(domain: &str) -> Vec<(String, BigUint, BigUint)> {
+/// The team's signing keys, fetched at most once an hour
+static KEYS: Mutex<Option<(Instant, String, Vec<Key>)>> = Mutex::new(None);
+
+fn keys(domain: &str) -> Vec<Key> {
     let mut k = KEYS.lock().unwrap();
     if let Some((t, d, v)) = k.as_ref() {
         if d == domain && t.elapsed() < Duration::from_secs(3600) {
@@ -59,7 +62,7 @@ fn b64(s: &str) -> Option<Vec<u8>> {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(s.trim_end_matches('=')).ok()
 }
 
-fn parse_jwks(v: &Value) -> Vec<(String, BigUint, BigUint)> {
+fn parse_jwks(v: &Value) -> Vec<Key> {
     v["keys"]
         .as_array()
         .into_iter()
@@ -88,7 +91,7 @@ fn rs256_ok(msg: &[u8], sig: &[u8], n: &BigUint, e: &BigUint) -> bool {
 }
 
 /// The JWT's claims when its signature, audience, issuer and time check out
-pub fn verify(jwt: &str, cfg: &CfAccess, keys: &[(String, BigUint, BigUint)], now: u64) -> Option<Value> {
+pub fn verify(jwt: &str, cfg: &CfAccess, keys: &[Key], now: u64) -> Option<Value> {
     let mut parts = jwt.split('.');
     let (h, p, sg) = (parts.next()?, parts.next()?, parts.next()?);
     if parts.next().is_some() {

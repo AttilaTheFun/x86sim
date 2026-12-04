@@ -233,8 +233,9 @@ impl Sessions {
         self.map.lock().unwrap().len()
     }
 
-    fn remove(&self, id: &str) -> Option<Arc<Session>> {
-        self.map.lock().unwrap().remove(id)
+    /// The session `id` if it is this grant's token's and alive (another token's is as good as none)
+    fn mine(&self, id: &str, g: &Grant) -> Option<Arc<Session>> {
+        self.map.lock().unwrap().get(id).filter(|x| x.grant.token == g.token && !x.dead.load(Ordering::SeqCst)).cloned()
     }
 
     /// The sessions now (the hub's Share, GET /api/mcp/sessions): never their ids or tokens
@@ -252,20 +253,17 @@ impl Sessions {
     }
 
     /// Ends the sessions of a token (a link revoked from the hub ends them at once)
-    pub fn end_token(&self, token_prefix: &str) -> usize {
+    pub fn end_token(&self, token_prefix: &str) {
         let gone: Vec<Arc<Session>> = {
             let mut m = self.map.lock().unwrap();
             let ids: Vec<String> = m.iter().filter(|(_, x)| x.grant.token.as_deref().is_some_and(|t| t.starts_with(token_prefix))).map(|(k, _)| k.clone()).collect();
             ids.iter().filter_map(|k| m.remove(k)).collect()
         };
-        let n = gone.len();
         for x in gone {
             std::thread::spawn(move || x.end());
         }
-        n
     }
 }
-
 
 /// May this grant use /mcp: the owner, or an agent link
 pub fn allowed(g: &Grant) -> bool {
@@ -324,11 +322,7 @@ fn status_line(code: u16) -> &'static str {
 
 pub(super) fn reply(s: &mut TcpStream, code: u16, extra: &[(&str, String)], body: Option<&Value>) {
     let b = body.map(|v| v.to_string()).unwrap_or_default();
-    let mut h = format!(
-        "HTTP/1.1 {}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n",
-        status_line(code),
-        b.len()
-    );
+    let mut h = format!("HTTP/1.1 {}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n", status_line(code), b.len());
     if body.is_some() {
         h.push_str("Content-Type: application/json\r\n");
     }
@@ -392,15 +386,13 @@ pub fn handle(srv: &Arc<Server>, mut s: TcpStream, mut req: Req) {
         std::thread::spawn(move || reap(&srv));
     }
     let sid = req.headers.get("mcp-session-id").cloned();
-    // a session of this token (another token's is as good as none)
-    let mine = |sid: &str| sessions.map.lock().unwrap().get(sid).filter(|x| x.grant.token == g.token && !x.dead.load(Ordering::SeqCst)).cloned();
     match req.method.as_str() {
         "DELETE" => {
             let Some(sid) = sid else { return reply(&mut s, 400, &[], Some(&json!({"error": "Mcp-Session-Id missing"}))) };
-            if mine(&sid).is_none() {
+            if sessions.mine(&sid, &g).is_none() {
                 return reply(&mut s, 404, &[], Some(&json!({"error": "no such session"})));
             }
-            if let Some(x) = sessions.remove(&sid) {
+            if let Some(x) = sessions.map.lock().unwrap().remove(&sid) {
                 audit::event(&x, "session ended (DELETE)");
                 x.end();
             }
@@ -411,7 +403,7 @@ pub fn handle(srv: &Arc<Server>, mut s: TcpStream, mut req: Req) {
             let (Some(sid), Some(last)) = (sid, req.headers.get("last-event-id").cloned()) else {
                 return reply(&mut s, 405, &[("Allow", "POST, DELETE".into())], None);
             };
-            let Some(x) = mine(&sid) else { return reply(&mut s, 404, &[], Some(&rpc_error(Value::Null, -32001, "no such session (ended or expired): initialize again"))) };
+            let Some(x) = sessions.mine(&sid, &g) else { return reply(&mut s, 404, &[], Some(&rpc_error(Value::Null, -32001, "no such session (ended or expired): initialize again"))) };
             let (stream_id, n) = last.rsplit_once('.').map(|(a, b)| (a.to_string(), b.parse::<usize>().unwrap_or(0))).unwrap_or((last.clone(), 0));
             let Some(st) = x.streams.lock().unwrap().get(&stream_id).cloned() else {
                 return reply(&mut s, 404, &[], Some(&json!({"error": "that stream is gone"})));
@@ -494,13 +486,10 @@ fn post(srv: &Arc<Server>, mut s: TcpStream, req: &Req, g: Grant, sid: Option<St
         }
         (None, false) => return reply(&mut s, 400, &[], Some(&rpc_error(Value::Null, -32600, "Mcp-Session-Id missing: initialize first"))),
         (Some(_), true) => return reply(&mut s, 400, &[], Some(&rpc_error(Value::Null, -32600, "initialize starts a new session: send it without Mcp-Session-Id"))),
-        (Some(id), false) => {
-            let found = sessions.map.lock().unwrap().get(&id).cloned();
-            match found.filter(|x| x.grant.token == g.token && !x.dead.load(Ordering::SeqCst)) {
-                Some(x) => (x, None),
-                None => return reply(&mut s, 404, &[], Some(&rpc_error(Value::Null, -32001, "no such session (ended or expired): initialize again"))),
-            }
-        }
+        (Some(id), false) => match sessions.mine(&id, &g) {
+            Some(x) => (x, None),
+            None => return reply(&mut s, 404, &[], Some(&rpc_error(Value::Null, -32001, "no such session (ended or expired): initialize again"))),
+        },
     };
     *sess.last.lock().unwrap() = Instant::now();
     *sess.base.lock().unwrap() = base.clone();

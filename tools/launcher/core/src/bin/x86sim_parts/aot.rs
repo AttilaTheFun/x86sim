@@ -16,6 +16,7 @@
 //!   x86sim aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
 //!   x86sim aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
 //!   x86sim aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
+use super::args::{flag as has, opt_drop as take};
 use anyhow::{bail, Context, Result};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -42,16 +43,6 @@ pub fn main(args: Vec<String>) -> ExitCode {
     }
 }
 
-fn take(args: &mut Vec<String>, flag: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == flag)?;
-    args.remove(i);
-    (i < args.len()).then(|| args.remove(i))
-}
-
-fn has(args: &mut Vec<String>, flag: &str) -> bool {
-    args.iter().position(|a| a == flag).map(|i| args.remove(i)).is_some()
-}
-
 fn fmt_s(s: f64) -> String {
     if s >= 60.0 {
         format!("{}m{:02}s", (s / 60.0) as u64, s as u64 % 60)
@@ -65,7 +56,13 @@ fn run(mut args: Vec<String>) -> Result<()> {
     // --device: a path, a folder (device-a64-qa) or a phone's name ("QA")
     // an existing path is made absolute: it ends up inside Darling under /Volumes/SystemRoot, where a relative
     // "var/device-a64" became "/Volumes/SystemRootvar/device-a64" and launchd_sim aborted on the missing plist
-    let dev = take(&mut args, "--device").map(|d| if std::path::Path::new(&d).exists() { std::fs::canonicalize(&d).unwrap_or_else(|_| PathBuf::from(&d)) } else { instance::find(&d).map(|i| i.dir).unwrap_or_else(|| PathBuf::from(&d)) });
+    let dev = take(&mut args, "--device").map(|d| {
+        if std::path::Path::new(&d).exists() {
+            std::fs::canonicalize(&d).unwrap_or_else(|_| PathBuf::from(&d))
+        } else {
+            instance::find(&d).map(|i| i.dir).unwrap_or_else(|| PathBuf::from(&d))
+        }
+    });
     let rt = dev.as_deref().map(sim::device_runtime);
     let jc = take(&mut args, "--jc").map(PathBuf::from).or_else(|| rt.as_deref().map(sim::jc_for)).unwrap_or_else(aot::Paths::default_jc);
     let p = aot::Paths::new(&jc);
@@ -100,7 +97,11 @@ fn run(mut args: Vec<String>) -> Result<()> {
                 if st.image_current {
                     "current"
                 } else if st.translator_mismatch.is_some() {
-                    if st.image_present { "present, not usable by the installed translator" } else { "missing" }
+                    if st.image_present {
+                        "present, not usable by the installed translator"
+                    } else {
+                        "missing"
+                    }
                 } else if st.image_present {
                     "present, not current"
                 } else {
@@ -366,7 +367,8 @@ fn run(mut args: Vec<String>) -> Result<()> {
                         x86sim_core::json::print(&instance::Phones { phones: all, limits: x86sim_core::limits::status_now().ok(), ..Default::default() })?;
                     } else {
                         for s in all {
-                            let live = if s.state == "off" { String::new() } else { format!("  {:.0} MB  {:.0}% CPU  {} procs{}", s.memory_mb, s.cpu_pct, s.processes, if s.home { "  home" } else { "" }) };
+                            let live =
+                                if s.state == "off" { String::new() } else { format!("  {:.0} MB  {:.0}% CPU  {} procs{}", s.memory_mb, s.cpu_pct, s.processes, if s.home { "  home" } else { "" }) };
                             // running, but SpringBoard does not answer (core liveness.rs): say so, and why
                             let (state, why) = if s.hung { ("hung".to_string(), format!("  (SpringBoard does not answer: {}; restart it)", s.hung_reason)) } else { (s.state.clone(), String::new()) };
                             println!("{:20} {:18} {:10} {:9}{}{}{}", s.name, s.model, s.os, state, if s.installed { "" } else { "  (iOS not installed)" }, live, why);

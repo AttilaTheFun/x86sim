@@ -1,4 +1,5 @@
 //! x86sim net: the CLI of the network capture (x86sim_core::net; the MCP tools net_* in mcp_parts/net.rs).
+use crate::x86sim_parts::args::{flag, opt as take};
 use anyhow::{bail, Result};
 use serde_json::{json, Value};
 use std::time::Duration;
@@ -14,26 +15,6 @@ pub const USAGE: &str = "  net capture APP on|off [--relaunch] [--limit BYTES] |
   net mock add URL [--method M] [--status N] [--header K:V]... [--body TEXT|--body-file F] [--latency MS]
                    [--fail offline|timeout|dns|refused|reset]
   net mock list | remove ID | clear    answer requests without a server (apps with capture on)";
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    if i + 1 >= args.len() {
-        return None;
-    }
-    let v = args.remove(i + 1);
-    args.remove(i);
-    Some(v)
-}
-
-fn flag(args: &mut Vec<String>, name: &str) -> bool {
-    match args.iter().position(|a| a == name) {
-        Some(i) => {
-            args.remove(i);
-            true
-        }
-        None => false,
-    }
-}
 
 pub fn run(inst: &Instance, mut args: Vec<String>) -> Result<()> {
     let sub = if args.is_empty() { "log".to_string() } else { args.remove(0) };

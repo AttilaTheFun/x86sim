@@ -1,4 +1,5 @@
 //! x86sim documents: the Files app's On My iPhone (core documents.rs), as the MCP tool sim_documents.
+use crate::x86sim_parts::args::flag_all;
 use anyhow::{bail, Result};
 use x86sim_core::{documents, instance};
 
@@ -9,8 +10,7 @@ pub const USAGE: &str = "  documents [list] [--folder F] [--json]
   documents remove PATH                delete a file or folder from it";
 
 pub fn run(inst: &instance::Instance, mut args: Vec<String>) -> Result<()> {
-    let json = args.iter().any(|a| a == "--json");
-    args.retain(|a| a != "--json");
+    let json = flag_all(&mut args, "--json");
     let folder = match args.iter().position(|a| a == "--folder") {
         Some(i) if i + 1 < args.len() => {
             let f = args.remove(i + 1);

@@ -1,4 +1,5 @@
 //! x86sim gpu: the GPU a device renders on (core gpu.rs; BootSettings::gpu, applied at the device's next start).
+use crate::x86sim_parts::args::flag_all;
 use anyhow::{bail, Result};
 use x86sim_core::{gpu, instance};
 
@@ -9,8 +10,7 @@ pub const USAGE: &str = "  gpu [list] [--json]                  the host's GPUs 
 
 /// `args`: what follows `gpu`; `phone`: the device (a list works without one)
 pub fn run(phone: Option<instance::Instance>, mut args: Vec<String>) -> Result<()> {
-    let json = args.iter().any(|a| a == "--json");
-    args.retain(|a| a != "--json");
+    let json = flag_all(&mut args, "--json");
     let l = gpu::list()?;
     match args.first().map(String::as_str) {
         None | Some("list" | "ls") => {
@@ -42,7 +42,13 @@ pub fn run(phone: Option<instance::Instance>, mut args: Vec<String>) -> Result<(
             let before = instance::load_settings(&inst.dir).gpu;
             let v = gpu::set(&inst.dir, &args[1..].join(" "))?;
             let running = instance::summaries_unprobed(0).into_iter().find(|s| s.id == inst.id).is_some_and(|s| s.state != "off");
-            let tail = if v == before { "" } else if running { " (restart to apply)" } else { " (at its next start)" };
+            let tail = if v == before {
+                ""
+            } else if running {
+                " (restart to apply)"
+            } else {
+                " (at its next start)"
+            };
             println!("{}: GPU {}{tail}", inst.name, gpu::setting_label(&v, &l));
             Ok(())
         }

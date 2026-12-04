@@ -1,5 +1,6 @@
 //! x86sim account: the Apple Account sign-in for Xcode downloads and signing. No MCP tool:
 //! agents never get the user's credentials. The logic is x86sim_core::account, shared with the launcher's Settings.
+use super::args::{flag as take_flag, opt as take_opt};
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -31,26 +32,6 @@ const USAGE: &str = "usage: x86sim account <command> [args]
                        compare its device types with x86Sim's (--update-devicetypes writes cli/lib). The .xip is kept
                        unless --delete-xip. --list: the Xcode releases this account can download.
   verify-xip FILE      check a .xip's signature (Apple's certificate chain) and checksums";
-
-fn take_opt(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    if i + 1 >= args.len() {
-        return None;
-    }
-    let v = args.remove(i + 1);
-    args.remove(i);
-    Some(v)
-}
-
-fn take_flag(args: &mut Vec<String>, name: &str) -> bool {
-    match args.iter().position(|a| a == name) {
-        Some(i) => {
-            args.remove(i);
-            true
-        }
-        None => false,
-    }
-}
 
 /// Reads a line from the terminal (or stdin when there is none), without echo when `secret`
 fn read_line(prompt: &str, secret: bool) -> anyhow::Result<String> {
@@ -179,7 +160,13 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             let _ = take_flag(&mut args, "--signing");
             let signing_only = take_flag(&mut args, "--signing-only");
             // renewal: keep the password in the keyring (--renew), or forget a kept one (--no-renew)
-            let remember = if take_flag(&mut args, "--renew") { Some(true) } else if take_flag(&mut args, "--no-renew") { Some(false) } else { None };
+            let remember = if take_flag(&mut args, "--renew") {
+                Some(true)
+            } else if take_flag(&mut args, "--no-renew") {
+                Some(false)
+            } else {
+                None
+            };
             let pwfile = take_opt(&mut args, "--password-file");
             let id = match args.first().filter(|a| !a.starts_with('-')) {
                 Some(a) => a.clone(),

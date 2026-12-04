@@ -256,7 +256,8 @@ fn launch(dev: &Dev, mut l: sc::Launch, console: bool, pty: bool, secs: Option<f
         let pid = announce(&l, sc::launch(dev, &l)?);
         // SAFETY: the app holds its own slave now
         unsafe { libc::close(s) };
-        return Ok(follow(pid, secs, || relay_pty(m)));
+        follow(pid, secs, || relay_pty(m));
+        return Ok(());
     }
     let mut files = vec![];
     if console {
