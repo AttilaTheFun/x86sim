@@ -713,18 +713,10 @@ fn auto_shortcuts(m: &Module, provider: &Value) -> Result<Vec<Value>> {
 }
 
 fn actions_data(m: &Module, xcode: &str, uts: &[(String, String)]) -> Result<Value> {
-    let unsupported = [
-        "AppIntents.TransientAppEntity",
-        "AppIntents.AppIntentsPackage",
-        "AppIntents.AppUnionValue",
-        "AppIntents._AssistantIntentsProvider",
-        "AppIntents.AssistantSchemaIntent",
-        "AppIntents.AssistantSchemaEntity",
-        "AppIntents.AssistantSchemaEnum",
-        "AppIntents.IndexedEntity",
-    ];
+    let unsupported = "TransientAppEntity AppIntentsPackage AppUnionValue _AssistantIntentsProvider AssistantSchemaIntent AssistantSchemaEntity \
+        AssistantSchemaEnum IndexedEntity";
     for e in &m.entries {
-        if let Some(p) = unsupported.iter().find(|p| Module::conforms(e, p)) {
+        if let Some(p) = unsupported.split_whitespace().map(|p| format!("AppIntents.{p}")).find(|p| Module::conforms(e, p)) {
             bail!("{}: {p} is not supported", st(e, "typeName"));
         }
     }
@@ -889,24 +881,9 @@ fn yaml_scalar(s: &str) -> String {
     if s.chars().any(|c| !printable(c) || matches!(c, '\n' | '\u{85}' | '\u{2028}' | '\u{2029}')) {
         let mut out = String::from("\"");
         for c in s.chars() {
-            let esc = match c {
-                '\0' => Some('0'),
-                '\x07' => Some('a'),
-                '\x08' => Some('b'),
-                '\t' => Some('t'),
-                '\n' => Some('n'),
-                '\x0b' => Some('v'),
-                '\x0c' => Some('f'),
-                '\r' => Some('r'),
-                '\x1b' => Some('e'),
-                '"' => Some('"'),
-                '\\' => Some('\\'),
-                '\u{85}' => Some('N'),
-                '\u{a0}' => Some('_'),
-                '\u{2028}' => Some('L'),
-                '\u{2029}' => Some('P'),
-                _ => None,
-            };
+            // libyaml's escapes: (character, letter)
+            let esc = "\00\u{7}a\u{8}b\tt\nn\u{b}v\u{c}f\rr\u{1b}e\"\"\\\\\u{85}N\u{a0}_\u{2028}L\u{2029}P".chars().collect::<Vec<_>>();
+            let esc = esc.chunks(2).find(|p| p[0] == c).map(|p| p[1]);
             match esc {
                 Some(e) => out += &format!("\\{e}"),
                 None if printable(c) => out.push(c),

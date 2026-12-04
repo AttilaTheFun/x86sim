@@ -258,18 +258,9 @@ fn make_dsyms(d: &Path, app: &Path, out: &Path) -> Vec<PathBuf> {
     v
 }
 
+/// The default CFBundleVersion: UTC yyyymmddHHMM, always increasing
 fn utc_stamp() -> String {
-    let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
-    let (days, rem) = (s.div_euclid(86400), s.rem_euclid(86400));
-    // the civil date of a day count (Howard Hinnant's algorithm)
-    let z = days + 719468;
-    let era = z.div_euclid(146097);
-    let doe = z - era * 146097;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
-    format!("{:04}{m:02}{d:02}{:02}{:02}", yoe + era * 400 + (m <= 2) as i64, rem / 3600, rem % 3600 / 60)
+    Command::new("date").args(["-u", "+%Y%m%d%H%M"]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
 }
 
 fn ship(d: &Path, a: &Args) -> Result<i32> {

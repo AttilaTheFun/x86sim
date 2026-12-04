@@ -8,28 +8,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const REQUIRED: [&str; 20] = [
-    "CFBundleIdentifier",
-    "CFBundleExecutable",
-    "CFBundleName",
-    "CFBundleShortVersionString",
-    "CFBundleVersion",
-    "CFBundlePackageType",
-    "CFBundleSupportedPlatforms",
-    "CFBundleInfoDictionaryVersion",
-    "MinimumOSVersion",
-    "UIDeviceFamily",
-    "UIRequiredDeviceCapabilities",
-    "CFBundleIcons",
-    "DTCompiler",
-    "DTPlatformBuild",
-    "DTPlatformName",
-    "DTPlatformVersion",
-    "DTSDKBuild",
-    "DTSDKName",
-    "DTXcode",
-    "DTXcodeBuild",
-];
+const REQUIRED: &str = "CFBundleIdentifier CFBundleExecutable CFBundleName CFBundleShortVersionString CFBundleVersion CFBundlePackageType \
+    CFBundleSupportedPlatforms CFBundleInfoDictionaryVersion MinimumOSVersion UIDeviceFamily UIRequiredDeviceCapabilities CFBundleIcons DTCompiler \
+    DTPlatformBuild DTPlatformName DTPlatformVersion DTSDKBuild DTSDKName DTXcode DTXcodeBuild";
 
 /// Protocol descriptors a binary imports when it declares an AppIntent, AppEntity, AppEnum or EntityQuery
 const APP_INTENTS_SYMBOLS: [&[u8]; 4] = [b"_$s10AppIntents0A6IntentMp", b"_$s10AppIntents0A6EntityMp", b"_$s10AppIntents0A4EnumMp", b"_$s10AppIntents11EntityQueryMp"];
@@ -254,7 +235,7 @@ fn check_app(c: &mut Checks, app: &Path, rc: &Path) -> Result<()> {
     }
 
     let info = dict(&app.join("Info.plist"))?;
-    let missing: Vec<&str> = REQUIRED.iter().copied().filter(|k| !info.contains_key(*k)).collect();
+    let missing: Vec<&str> = REQUIRED.split_whitespace().filter(|k| !info.contains_key(*k)).collect();
     c.check(missing.is_empty(), format!("Info.plist has the required keys{}", if missing.is_empty() { String::new() } else { format!(": missing {}", missing.join(", ")) }));
     let mut unresolved = vec![];
     let mut plists: Vec<PathBuf> = super::files(app).into_iter().filter(|p| p.file_name().is_some_and(|n| n == "Info.plist")).collect();

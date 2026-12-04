@@ -197,21 +197,8 @@ pub fn dylib_name(d: &[u8], off: usize, size: usize) -> &[u8] {
     &b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())]
 }
 
-const FRAMEWORK_INFO_KEYS: [&str; 13] = [
-    "CFBundleShortVersionString",
-    "CFBundleVersion",
-    "CFBundleSupportedPlatforms",
-    "MinimumOSVersion",
-    "UIDeviceFamily",
-    "DTCompiler",
-    "DTPlatformBuild",
-    "DTPlatformName",
-    "DTPlatformVersion",
-    "DTSDKBuild",
-    "DTSDKName",
-    "DTXcode",
-    "DTXcodeBuild",
-];
+const FRAMEWORK_INFO_KEYS: &str = "CFBundleShortVersionString CFBundleVersion CFBundleSupportedPlatforms MinimumOSVersion UIDeviceFamily DTCompiler \
+    DTPlatformBuild DTPlatformName DTPlatformVersion DTSDKBuild DTSDKName DTXcode DTXcodeBuild";
 
 /// `frameworks` (after stamp): each Frameworks/lib<Name>.dylib (a SwiftPM .dynamic product) wrapped as
 /// <Name>.framework, as Xcode does, and the load commands naming it rewritten; a static framework (ar archives
@@ -234,7 +221,7 @@ pub fn frameworks(app: &Path) -> Result<Vec<String>> {
         std::fs::create_dir(&fw)?;
         std::fs::rename(&dylib, fw.join(&name))?;
         renames.push((format!("@rpath/{file}").into_bytes(), format!("@rpath/{name}.framework/{name}").into_bytes()));
-        let mut d: plist::Dictionary = FRAMEWORK_INFO_KEYS.iter().filter_map(|k| Some((k.to_string(), info.get(k)?.clone()))).collect();
+        let mut d: plist::Dictionary = FRAMEWORK_INFO_KEYS.split_whitespace().filter_map(|k| Some((k.to_string(), info.get(k)?.clone()))).collect();
         let id = info.get("CFBundleIdentifier").and_then(Value::as_string).unwrap_or_default();
         let safe: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '-' }).collect();
         for (k, v) in [
