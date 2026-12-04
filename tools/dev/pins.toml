@@ -104,3 +104,13 @@ version = "27.0"
 commit = "136b031cf581985c0663847915fd404d6fec2d5f"
 url = "https://raw.githubusercontent.com/DeveloperDiskImages/DeveloperDiskImages/{commit}/PersonalizedImages/iOS_DDI"
 files = { "Restore/BuildManifest.plist" = "05beb4f7a054ea1d53f49b04aaf0a210814e4cfa7d2ba9790b03b01c48ea8a6e", "Restore/022-20190-411.dmg" = "c7cbaf4f8a94d4b4c1fe9aad21b7c74a1848cfd0139c3030a4082b8b0f6af9b3", "Restore/Firmware/022-20190-411.dmg.trustcache" = "04dd84b0affafedf86c7ada177a5c2289a1ad197caf7cfded9ccf1dc0a310eb0" }
+
+# Godot's Linux editor and iOS export template (Godot's release files, checked against the release's SHA512-SUMS);
+# GODOT_VERSION overrides it
+[godot]
+version = "4.7.2"
+
+# NativeScript/ios main 2026-11-25 (runtime 9.1): its metadata generator, built on Linux for NativeScript apps
+[nativescript]
+repo = "https://github.com/NativeScript/ios.git"
+commit = "1947334ef7400d05eba37982ac21c50cda5e1688"

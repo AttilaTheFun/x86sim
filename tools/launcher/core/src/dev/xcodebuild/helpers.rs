@@ -40,12 +40,8 @@ pub fn ld_dir() -> Result<PathBuf> {
 }
 
 /// What CocoaPods' scripts ask of a Mac (plutil, ditto, ...), second on Swift Build's PATH
-pub fn cocoapods_shims() -> PathBuf {
-    // R7-e: the fork's cocoapods/shims until they are `x86sim tool`s in Place::Shims("cocoapods")
-    match tools::TOOLS.iter().any(|t| t.places.iter().any(|p| matches!(p, Place::Shims("cocoapods")))) {
-        true => tools::dirs(Place::Shims("cocoapods"))[0].clone(),
-        false => crate::dev::fork_dir().join("cocoapods/shims"),
-    }
+pub fn cocoapods_shims() -> Result<PathBuf> {
+    tools::ready(Place::Shims("cocoapods"))
 }
 
 /// the Apple tool lines' dir (codesign, appintentsmetadataprocessor, appintentsnltrainingprocessor)

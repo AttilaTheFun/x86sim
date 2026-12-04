@@ -50,10 +50,6 @@ pub fn path_dirs() -> Vec<PathBuf> {
         }
         v.push(tools::dirs(tools::Place::Shims(dir)).remove(0));
     }
-    // R7-c: the fork's flutter/shims for xcrun until x86sim's xcrun is in Place::Shims("flutter") (then delete this)
-    if tools::shim_path("flutter", "xcrun").is_none() {
-        v.push(super::fork_dir().join("flutter/shims"));
-    }
     v
 }
 

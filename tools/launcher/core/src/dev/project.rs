@@ -113,11 +113,11 @@ fn newest(v: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {
     v.into_iter().max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
 }
 
-fn package_json(d: &Path) -> Option<serde_json::Value> {
+pub(crate) fn package_json(d: &Path) -> Option<serde_json::Value> {
     serde_json::from_str(&read(&d.join("package.json"))?).ok()
 }
 
-fn has_dep(pj: &serde_json::Value, name: &str) -> bool {
+pub(crate) fn has_dep(pj: &serde_json::Value, name: &str) -> bool {
     ["dependencies", "devDependencies"].iter().any(|k| pj[k].as_object().is_some_and(|o| o.contains_key(name)))
 }
 

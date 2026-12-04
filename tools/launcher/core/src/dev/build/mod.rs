@@ -1,14 +1,19 @@
 //! Building a project for a simulator, by kind (project.rs detects it): xtool apps (xtool.rs; a Kotlin Multiplatform
-//! app's shared framework first: kmp.rs), Rust (rust.rs) and .NET for iOS (dotnet.rs) in-process. The Xcode-built kinds
-//! (Xcode projects, their generators, the shells and engines, React Native / Expo) still run the fork's build-project
-//! until their port lands (`fork`).
+//! app's shared framework first: kmp.rs), Rust (rust.rs), .NET for iOS (dotnet.rs), Xcode projects (xcode.rs; Carthage,
+//! XcodeGen and Tuist first: gen.rs, tuist.rs), the shells and engines that write one (shells.rs), React Native / Expo
+//! (pods.rs).
 pub mod dotnet;
+pub mod gen;
 pub mod kmp;
+pub mod pods;
 pub mod rust;
+pub mod shells;
+pub mod tuist;
+pub mod xcode;
 pub mod xtool;
 
 use super::project::{Kind, Project};
-use super::{fork_dir, stream};
+use super::stream;
 use anyhow::{bail, Context, Result};
 use std::path::PathBuf;
 use std::process::Command;
@@ -20,6 +25,19 @@ pub fn step(c: Command, what: &str, say: Say) -> Result<()> {
     let rc = stream(c, say)?;
     anyhow::ensure!(rc == 0, "{what} failed (exit {rc})");
     Ok(())
+}
+
+/// "== WHAT", then the step
+pub fn titled(c: Command, what: &str, say: Say) -> Result<()> {
+    say(&format!("== {what}"));
+    step(c, what, say)
+}
+
+/// `x86sim tool NAME` (the dev environment), as a child: its console is part of the build's
+pub fn tool(name: &str) -> Command {
+    let mut c = super::command(crate::aot::bin());
+    c.args(["tool", name]);
+    c
 }
 
 /// DIRS first on the command's PATH (dev::env()'s PATH after them)
@@ -44,7 +62,17 @@ pub fn build(p: &Project, platform: &str, device: bool, release: bool, say: Say)
     match p.kind {
         Kind::Flutter => bail!("{}: Flutter apps build for real iPhones only (x86sim dev device / ship); simulator builds need an xtool project", d.display()),
         Kind::Swiftpm => bail!("{}: a SwiftPM package without xtool.yml (add one: `version: 1` and `bundleID: com.you.App`)", d.display()),
-        k if k.is_xcode() || k.is_shell() || k.is_js() || k == Kind::Bazel => return fork(p, platform, device, release, say),
+        Kind::Bazel => bail!("{}: {}", d.display(), gen::bazel_blocker()),
+        k if k.is_js() => {
+            anyhow::ensure!(platform == "ios", "React Native and Expo apps build for iPhone and iPad devices here (not {platform})");
+            return pods::build(d, k, device, release, say);
+        }
+        k if k.is_shell() => return shells::build(d, k, platform, device, release, say),
+        k if k.is_xcode() => {
+            // Cartfile: the dependencies first (carthage bootstrap); project.yml / Project.swift: the project
+            gen::prepare(d, k, platform, say)?;
+            return xcode::build(d, platform, device, release, say);
+        }
         Kind::Dotnet | Kind::Rust if platform != "ios" => {
             bail!("{}: {} apps build for iOS phones only; this phone runs {platform}", d.display(), if p.kind == Kind::Rust { "Rust" } else { ".NET for iOS" })
         }
@@ -59,30 +87,6 @@ pub fn build(p: &Project, platform: &str, device: bool, release: bool, say: Say)
         _ if kmp::gradle_root(d).is_some() => kmp::build(d, &t, release, say),
         _ => xtool::build(d, &t, release, say),
     }
-}
-
-/// The fork's build-project for the kinds R7-f ports (Xcode projects and generators, shells, React Native / Expo):
-/// its output passed through, the .app of its last `app: ` line, else its `error: ` line
-fn fork(p: &Project, platform: &str, device: bool, release: bool, say: Say) -> Result<PathBuf> {
-    let mut c = super::command("python3");
-    c.arg("-I").arg(fork_dir().join("tools/build-project")).arg(&p.dir).args(["--kind", p.kind.as_str(), "--platform", platform]);
-    c.arg(if device { "--device" } else { "--simulator" }).env("OAD_SETUP_HINT", "x86sim dev setup {}").current_dir(&p.dir);
-    if release {
-        c.arg("--release");
-    }
-    let (mut app, mut err) = (None, None);
-    let rc = stream(c, &mut |l: &str| {
-        if let Some(a) = l.strip_prefix("app: ") {
-            app = Some(PathBuf::from(a.trim()));
-        } else if let Some(e) = l.strip_prefix("error: ") {
-            err = Some(e.trim().to_string());
-        }
-        say(l);
-    })?;
-    if rc != 0 {
-        bail!("{}", err.unwrap_or_else(|| format!("build failed (exit {rc})")));
-    }
-    app.context("the build named no .app")
 }
 
 /// dev_home()/shims/NAME with the wrappers of TOOLS and the xcrun of that dir (xcrun@dotnet for "dotnet", ...),

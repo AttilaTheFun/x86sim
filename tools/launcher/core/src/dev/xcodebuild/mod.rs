@@ -304,14 +304,7 @@ fn command_line_settings(a: &Args) -> Vec<(String, String)> {
 
 /// XCODEBUILD_ENGINE=xcbuild, and a Swift package directory: the CocoaPods workspace builder (xcbuild)
 fn xcbuild_engine(argv: &[String]) -> Result<i32> {
-    // R7-e: xcbuild.py until it is ported (dev/xcbuild); then its run() in this process
-    let xcbuild = crate::dev::fork_dir().join("tools/xcbuild.py");
-    if !xcbuild.exists() {
-        return die("Swift package directories and XCODEBUILD_ENGINE=xcbuild need the CocoaPods builder (x86sim dev setup cocoapods)", 64);
-    }
-    use std::os::unix::process::CommandExt;
-    let e = std::process::Command::new("python3").arg(&xcbuild).args(argv).exec();
-    anyhow::bail!("python3: {e}")
+    crate::dev::xcbuild::run(argv.iter().map(OsString::from).collect())
 }
 
 fn repetition_note(a: &Args) -> Option<String> {

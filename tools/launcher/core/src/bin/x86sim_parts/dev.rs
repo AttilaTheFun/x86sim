@@ -393,15 +393,15 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             let p = dev::project(&dir)?;
             anyhow::ensure!(p.kind.is_js(), "{}: not a React Native / Expo app", p.dir.display());
             if stop {
-                println!("{}", if dev::metro::stop_metro(&p.dir)? { "stopped" } else { "no Metro started by x86sim dev for this app" });
+                println!("{}", if dev::build::pods::stop_metro(&p.dir)? { "stopped" } else { "no Metro started by x86sim dev for this app" });
             } else {
-                dev::metro::start_metro(&p.dir, p.kind.as_str(), &mut |l| println!("{l}"))?;
+                dev::build::pods::start_metro(&p.dir, p.kind.as_str(), &mut |l| println!("{l}"))?;
                 println!("Metro: http://localhost:8081");
             }
             ExitCode::SUCCESS
         }
         "reload" => {
-            dev::metro::reload()?;
+            dev::build::pods::reload()?;
             println!("reloaded");
             ExitCode::SUCCESS
         }

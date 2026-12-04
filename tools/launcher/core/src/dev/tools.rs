@@ -53,7 +53,7 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "clang", places: &[Place::Shims("flutter/clang-darwin.d")], run: super::shims::clang },
     Tool { name: "dsymutil", places: &[Place::Shims("flutter")], run: super::shims::dsymutil },
     Tool { name: "ld", places: &[Place::Shims("flutter")], run: super::shims::ld },
-    Tool { name: "lipo", places: &[Place::Shims("flutter")], run: super::shims::lipo },
+    Tool { name: "lipo", places: &[Place::Shims("flutter"), Place::Shims("carthage")], run: super::shims::lipo },
     Tool { name: "otool", places: &[Place::Shims("flutter")], run: super::shims::otool },
     // the no-Xcode mode: its build commands (wrappers under the sysroot's home, nosdk::write_wrappers) and its shims
     Tool { name: "nosdk", places: &[], run: super::nosdk::run },
@@ -84,6 +84,12 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "codesign@lines", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::codesign_lines },
     Tool { name: "appintentsmetadataprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::metadata_lines },
     Tool { name: "appintentsnltrainingprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::nltraining_lines },
+    // the Xcode-project kinds' tools (build/): Carthage and Tuist as the build runs them, NativeScript's CLI for iOS,
+    // Unity's libtool (its wrapper written into the exported project)
+    Tool { name: "carthage", places: &[], run: super::build::gen::carthage_main },
+    Tool { name: "tuist", places: &[], run: super::build::tuist::main },
+    Tool { name: "ns", places: &[Place::Shims("nativescript")], run: super::build::shells::ns_main },
+    Tool { name: "libtool", places: &[], run: super::build::shells::libtool },
     Tool { name: "ibtool", places: &[Place::SdkPlatforms], run: super::ib::run },
     Tool { name: "momc", places: &[Place::SdkPlatforms], run: super::momc::run },
     Tool { name: "xcstringstool", places: &[Place::SdkPlatforms], run: super::xcstrings::run },
@@ -115,6 +121,15 @@ pub fn shim_path(dir: &str, name: &str) -> Option<PathBuf> {
     let d = dev_home().join("shims").join(&sub);
     write_wrapper(&d, t.name).ok()?;
     Some(d.join(file))
+}
+
+/// The first dir of a place with every wrapper that goes there written: what a caller puts on PATH
+pub fn ready(p: Place) -> Result<PathBuf> {
+    let d = dirs(p).into_iter().next().context("no such dir")?;
+    for t in TOOLS.iter().filter(|t| t.places.iter().any(|q| format!("{q:?}") == format!("{p:?}"))) {
+        write_wrapper(&d, t.name)?;
+    }
+    Ok(d)
 }
 
 /// `x86sim tool NAME ARGS` (from main, before anything else)

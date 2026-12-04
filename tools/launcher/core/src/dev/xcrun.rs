@@ -57,9 +57,7 @@ struct Host;
 
 impl Look for Host {
     fn shim(&self, name: &str) -> Option<PathBuf> {
-        // R7-e: the fork's flutter/shims until its shims are `x86sim tool`s in Place::Shims("flutter")
-        let (dir, file) = name.rsplit_once('/').map_or(("flutter".to_string(), name), |(d, f)| (format!("flutter/{d}"), f));
-        tools::shim_path(&dir, file).or_else(|| command_v(&super::fork_dir().join("flutter/shims").join(name).to_string_lossy()))
+        tools::shim_path("flutter", name)
     }
     fn which(&self, name: &str) -> Option<PathBuf> {
         command_v(name)
@@ -196,7 +194,7 @@ fn general(args: &[String], l: &dyn Look) -> Do {
         Some(r) => r,
         None => "iphoneos".into(),
     };
-    let clang = || l.shim("clang-darwin.d/clang").unwrap_or_else(|| super::fork_dir().join("flutter/shims/clang-darwin.d/clang"));
+    let clang = || l.shim("clang-darwin.d/clang").unwrap_or_else(|| "clang".into());
     let mut rest = vec![];
     let mut it = args.iter();
     while let Some(a) = it.next() {

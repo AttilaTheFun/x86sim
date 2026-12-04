@@ -6,7 +6,7 @@
 //!     .NET), one background job at a time (setup/job.rs) so the hub and MCP see the same progress; never sudo;
 //!   - tools (tools.rs): `x86sim tool NAME`, the programs other programs run by name, and their wrappers;
 //!   - projects, build() and run() (here): detect a project, build it for a phone's platform under the build lock,
-//!     install and launch (the key loop); Metro for React Native (metro.rs);
+//!     install and launch (the key loop); Metro for React Native (build/pods.rs);
 //!   - convert (convert/): an Xcode project as an xtool package; intentbuilder.rs: `x86sim tool intentbuilderc`;
 //!   - real iPhones (device/: USB, the tailnet, LLDB, the console, crash reports);
 //!   - App Store builds (ship/: signing, provisioning, App Store Connect, offline validation, .xcarchive);
@@ -16,11 +16,9 @@
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
-//!   - project.rs: what kind of project a directory is; build/: building it (xtool, KMP, Rust, .NET in-process);
+//!   - project.rs: what kind of project a directory is; build/: building it (every kind);
 //!   - the SDK tools Swift Build runs: ib/ (ibtool), momc.rs, xcstrings.rs (with py.rs, pyplist.rs, xmltree.rs);
 //!   - pbxproj.rs, xcbuild/ (the CocoaPods workspace builder), shims.rs (the PATH shims), xcodebuild/, xcrun.rs.
-//!
-//! Modules to come (round 7): build/{xcode,gen,tuist,pods,shells}.rs.
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
@@ -35,7 +33,6 @@ pub mod convert;
 pub mod device;
 pub mod ib;
 pub mod intentbuilder;
-pub mod metro;
 pub mod momc;
 pub mod nosdk;
 pub mod pbxproj;
@@ -476,7 +473,7 @@ pub fn run(dir: &Path, inst: &Instance, o: &RunOpts, say: &mut dyn FnMut(&str)) 
     let bundle_id = crate::apps::bundle_id(&app).unwrap_or(p.bundle_id.clone());
     // a Debug React Native / Expo build loads its JavaScript from Metro
     if p.kind.is_js() && !o.release {
-        metro::start_metro(&p.dir, p.kind.as_str(), say)?;
+        build::pods::start_metro(&p.dir, p.kind.as_str(), say)?;
     }
     let (state, _) = phone_state(inst);
     if state == "off" {
@@ -756,7 +753,7 @@ pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> 
             json!({"exit": rc, "ok": rc == 0, "output_tail": last_lines(&out, 60)})
         }
         "dev_reload" => {
-            metro::reload()?;
+            build::pods::reload()?;
             json!({"reloaded": true})
         }
         "dev_convert" => {
