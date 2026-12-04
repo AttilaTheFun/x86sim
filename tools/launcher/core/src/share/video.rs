@@ -107,24 +107,40 @@ pub fn scale(f: &Frame, px: &[u8], rot: u32, ow: u32, oh: u32) -> Rgb {
     };
     let n = (kx * ky) as u32;
     let mut out = vec![0u8; ow_ * oh_ * 3];
-    for yo in 0..oh_ {
-        let rows = &row[yo * ky..yo * ky + ky];
-        let line = &mut out[yo * ow_ * 3..(yo + 1) * ow_ * 3];
-        for xo in 0..ow_ {
-            let cols = &col[xo * kx..xo * kx + kx];
-            let (mut b, mut g, mut r) = (0u32, 0u32, 0u32);
-            for &ro in rows {
-                for &co in cols {
-                    let o = ro + co;
-                    b += px[o] as u32;
-                    g += px[o + 1] as u32;
-                    r += px[o + 2] as u32;
+    let sample = |rows: &[usize], cols: &[usize], dst: &mut [u8]| {
+        let (mut b, mut g, mut r) = (0u32, 0u32, 0u32);
+        for &ro in rows {
+            for &co in cols {
+                let o = ro + co;
+                b += px[o] as u32;
+                g += px[o + 1] as u32;
+                r += px[o + 2] as u32;
+            }
+        }
+        dst[0] = ((r + n / 2) / n) as u8;
+        dst[1] = ((g + n / 2) / n) as u8;
+        dst[2] = ((b + n / 2) / n) as u8;
+    };
+    if rot % 180 == 90 {
+        // Adjacent output rows sample adjacent framebuffer columns on a turned panel.
+        // Tiling keeps writes local while visiting the source in framebuffer row order.
+        const TILE_ROWS: usize = 16;
+        for first_y in (0..oh_).step_by(TILE_ROWS) {
+            let last_y = (first_y + TILE_ROWS).min(oh_);
+            for (xo, source_rows) in col.chunks_exact(kx).enumerate() {
+                for yo in first_y..last_y {
+                    let source_cols = &row[yo * ky..(yo + 1) * ky];
+                    let d = (yo * ow_ + xo) * 3;
+                    sample(source_rows, source_cols, &mut out[d..d + 3]);
                 }
             }
-            let d = &mut line[xo * 3..xo * 3 + 3];
-            d[0] = ((r + n / 2) / n) as u8;
-            d[1] = ((g + n / 2) / n) as u8;
-            d[2] = ((b + n / 2) / n) as u8;
+        }
+    } else {
+        for (yo, rows) in row.chunks_exact(ky).enumerate() {
+            let line = &mut out[yo * ow_ * 3..(yo + 1) * ow_ * 3];
+            for (cols, dst) in col.chunks_exact(kx).zip(line.chunks_exact_mut(3)) {
+                sample(rows, cols, dst);
+            }
         }
     }
     Rgb { w: ow, h: oh, px: out }
@@ -310,7 +326,7 @@ impl Streamer {
         let mut ring = Ring::new(&tgt.ring);
         let mut enc: Option<(openh264::encoder::Encoder, (u32, u32))> = None;
         let mut sent_seq = 0u64;
-        let mut last_enc = Instant::now() - Duration::from_secs(1);
+        let mut next_enc = Instant::now();
         let mut last_check = Instant::now();
         let mut idle_since: Option<Instant> = None;
         let mut refines = 0u32;
@@ -362,9 +378,8 @@ impl Streamer {
                     continue;
                 }
             } else {
-                let gap = last_enc.elapsed();
-                if gap < min_gap {
-                    std::thread::sleep(min_gap - gap);
+                if let Some(wait) = next_enc.checked_duration_since(Instant::now()) {
+                    std::thread::sleep(wait);
                 }
                 refines = 0;
                 idle_since = Some(Instant::now());
@@ -379,7 +394,9 @@ impl Streamer {
                 std::thread::sleep(Duration::from_millis(5));
                 continue;
             };
-            last_enc = Instant::now();
+            // Carry the deadline across normal wake-up jitter and scaling time. After a
+            // stall, cap the catch-up so consecutive encodes cannot begin back-to-back.
+            next_enc = (next_enc + min_gap).max(started + min_gap / 2);
             let t_us = if t_ns > 0 { t_ns / 1000 } else { t0.elapsed().as_micros() as u64 };
             let (pkt, key) = match codec {
                 Codec::Jpeg => {
@@ -482,6 +499,31 @@ mod tests {
         assert_eq!(r.px, vec![0, 0, 255, 255, 0, 0]);
         let r = scale(&f, &px, 180, 2, 1);
         assert_eq!(r.px, vec![0, 0, 255, 255, 0, 0]);
+    }
+
+    #[test]
+    fn scale_turned_panels_across_tiles_with_padding() {
+        let (w, h, stride) = (40u32, 12u32, 172u32);
+        let f = Frame { w, h, stride, seq: 1, t_ns: 0, bgra: vec![] };
+        let mut px = vec![0u8; (stride * h) as usize];
+        for y in 0..h {
+            for x in 0..w {
+                let offset = (y * stride + x * 4) as usize;
+                px[offset..offset + 3].copy_from_slice(&[x as u8, y as u8, (x + y) as u8]);
+            }
+        }
+        let plain = scale(&f, &px, 0, 20, 6);
+        for rot in [90, 270] {
+            let turned = scale(&f, &px, rot, 6, 20);
+            for y in 0..20 {
+                for x in 0..6 {
+                    let (source_x, source_y) = if rot == 90 { (19 - y, x) } else { (y, 5 - x) };
+                    let source = (source_y * 20 + source_x) * 3;
+                    let dest = (y * 6 + x) * 3;
+                    assert_eq!(&turned.px[dest..dest + 3], &plain.px[source..source + 3]);
+                }
+            }
+        }
     }
 
     #[test]
