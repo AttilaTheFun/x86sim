@@ -78,8 +78,31 @@ Notes per toolchain:
 
 ## Real devices and publishing
 
-- **Run on a device**: `device-run.sh` (`x86sim dev device`) pairs an iPhone, builds, signs, installs and launches the
-  app over USB or the tailnet, attaches LLDB, streams its console and symbolicates crash reports.
+- **Run on a device**: `x86sim dev device` (core `dev/device/`) builds, signs, installs and launches the app on an
+  iPhone over USB or the tailnet, attaches LLDB, streams its console and symbolicates crash reports. It drives
+  pymobiledevice3 (its venv), xtool, ipsw and lldb, which `x86sim dev setup` installs. Sign in once with `x86sim dev auth`.
+
+  ```sh
+  x86sim dev device                       # USB: build, app icon, sign, install, launch
+  x86sim dev device --lldb                # ... then LLDB on it (no root; Swift p / po); --attach: the app already there
+  x86sim dev device --lldb --sudo         # through a kernel tunnel and `debugserver lldb` instead
+  x86sim dev device --rsd HOST PORT App.ipa --console 20 --symbolicate   # a signed build through an RSD address
+  x86sim dev device tailnet-pair          # once, phone on USB, iOS 27: a pairing record that works from any host
+  x86sim dev device --over-tailnet 100.x.y.z App.ipa --console          # no cable, no Mac (sudo for the TUN device)
+  x86sim dev device tailnet 100.x.y.z --hold 600                        # just the tunnel: prints RSD HOST PORT
+  x86sim dev device symbolicate crash.ips --binary App.app/App          # an .ips report against local Mach-O files
+  ```
+
+  `--console [SECONDS]` streams the app's output, then prints `running after N s: yes/no` and `fatal text seen:
+  yes/no` and stops the app (exit 1 when the launch never started, e.g. a locked phone). `--symbolicate [DIR]` pulls
+  the phone's crash reports (default `./crash-<UTC time>`) and prints each with the app's and its frameworks' frames
+  resolved. LLDB: `LLDB_CMDS` (commands after the attach, one per line), `LLDB_LOAD_LEVEL=complete` (full system
+  symbols, minutes over the tunnel), `LLDB_PYTHONHOME` (a CPython of the version lldb links), `LLDB_PLAIN=1` (the
+  toolchain's lldb: no Swift expressions), `DDI_DIR` (another Developer Disk Image). The first `--lldb` per iOS build
+  copies the phone's Swift runtime out of its shared cache (a few GB) into `~/.cache/omarchy-apple-dev/DeviceSupport`.
+  Over the tailnet the phone needs Wi-Fi on (any network) and the Tailscale app connected; the pairing record
+  (`~/.local/share/pymobiledevice3/remote_<udid>.plist`) holds a private key: copy it like an SSH key. `--network`
+  (mDNS, same LAN) is blocked by iOS 26 for Linux hosts.
 - **Publish**: `ship.sh` (`x86sim dev ship`) builds a release `.ipa`, creates certificates and profiles, signs it and
   uploads it to App Store Connect and TestFlight (`--upload`). `ship-mac.sh` (`x86sim dev ship-mac`) does the same for
   macOS apps, with Developer ID signing and optional notarization.
