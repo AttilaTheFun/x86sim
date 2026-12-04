@@ -212,8 +212,11 @@ pub(crate) fn listdir(p: &str) -> Vec<String> {
 }
 
 /// os.walk: (dir, subdirs, files) top down in the directory's own order, symlinked dirs listed but not entered;
+/// Called with each directory, its subdirectories and its files
+pub(crate) type Visit<'a> = dyn FnMut(&str, &[String], &[String]) + 'a;
+
 /// `enter` prunes the subdirs to walk into
-pub(crate) fn walk(root: &str, enter: &mut dyn FnMut(&str, &str) -> bool, f: &mut dyn FnMut(&str, &[String], &[String])) {
+pub(crate) fn walk(root: &str, enter: &mut dyn FnMut(&str, &str) -> bool, f: &mut Visit) {
     let (mut dirs, mut files) = (vec![], vec![]);
     for e in std::fs::read_dir(root).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().into_owned();

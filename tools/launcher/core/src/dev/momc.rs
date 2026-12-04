@@ -12,6 +12,13 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
+/// An index element: (property, ascending)
+type IndexPart = (Option<String>, bool);
+/// An archive node: (class, fields)
+type Node = (&'static str, Vec<(&'static str, B)>);
+/// A predicate parser step: the node and the next token
+type Parse = fn(&[Tok], usize) -> R<(B, usize)>;
+
 const FULL_NAME: &str = "Joshua Warren"; // Apple's generated header carries the account's full name
 const USAGE: &str = "usage: momc --sdkroot=<path> [--appletvos-deployment-target] [--driverkit-deployment-target] [--iphoneos-deployment-target] [--macosx-deployment-target] [--watchos-deployment-target] [--xros-deployment-target] [--action <compile|generate>] [--module <module>] [--swift-version <swift_version>][--print-diagnostic-categories] [--no-warnings] [--no-inverse-relationship-warnings] [--no-max-property-count-warnings] [--no-delete-rule-warnings] [--dump-models] [--dry-run] source destination";
 
@@ -138,7 +145,7 @@ struct Entity {
     user_info: Vec<(Option<String>, Option<String>)>,
     attrs: Vec<Attr>,
     rels: Vec<Rel>,
-    indexes: Vec<(Option<String>, Vec<(Option<String>, bool)>)>,
+    indexes: Vec<(Option<String>, Vec<IndexPart>)>,
     unique: Vec<Vec<Option<String>>>,
 }
 
@@ -346,7 +353,7 @@ fn opt(v: &Option<String>) -> B {
 struct Writer {
     objects: Vec<Option<V>>,
     shared: HashMap<String, (u64, usize)>,
-    nodes: HashMap<String, (&'static str, Vec<(&'static str, B)>)>,
+    nodes: HashMap<String, Node>,
     order: Vec<String>,
     ident: usize,
 }
@@ -712,7 +719,7 @@ fn compound(kind: i64, parts: Vec<B>) -> B {
     B::Node("compoundpred", vec![("NSCompoundPredicateType", B::Int(kind)), ("NSSubpredicates", B::Arr(parts, false))])
 }
 
-fn parse_join(toks: &[Tok], i: usize, word: &str, kind: i64, next: fn(&[Tok], usize) -> R<(B, usize)>) -> R<(B, usize)> {
+fn parse_join(toks: &[Tok], i: usize, word: &str, kind: i64, next: Parse) -> R<(B, usize)> {
     let (node, mut i) = next(toks, i)?;
     let mut parts = vec![node];
     while toks.get(i) == Some(&Tok::Word(word.into())) {
@@ -822,7 +829,7 @@ fn entity_hash(m: &Model, e: &Entity, depth: usize) -> R<[u8; 32]> {
     subs.sort();
     for sub in subs {
         let child = m.entities.iter().rev().find(|x| x.name.as_ref() == sub).unwrap();
-        parts.push(format!("subentity:{}:{}", s(sub.map(String::as_str)), hex(&entity_hash(m, child, depth + 1)?)));
+        parts.push(format!("subentity:{}:{}", s(sub.map(String::as_str)), crate::hex(&entity_hash(m, child, depth + 1)?)));
     }
     let or = |v: &Option<String>| v.clone().filter(|x| !x.is_empty()).unwrap_or_default();
     for a in &e.attrs {
@@ -860,14 +867,10 @@ fn entity_hash(m: &Model, e: &Entity, depth: usize) -> R<[u8; 32]> {
     Ok(Sha256::digest(parts.join("\n").as_bytes()).into())
 }
 
-fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
-}
-
 fn checksum(m: &Model) -> R<String> {
     let mut lines = vec![];
     for e in &m.entities {
-        lines.push(format!("{}:{}", s(e.name.as_deref()), hex(&entity_hash(m, e, 0)?)));
+        lines.push(format!("{}:{}", s(e.name.as_deref()), crate::hex(&entity_hash(m, e, 0)?)));
     }
     let payload = format!("{}\n{}\n{}", m.name, m.identifier, lines.join("\n"));
     Ok(base64::engine::general_purpose::STANDARD.encode(Sha256::digest(payload.as_bytes())))

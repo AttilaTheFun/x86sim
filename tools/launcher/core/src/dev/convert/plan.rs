@@ -7,6 +7,9 @@ use anyhow::Result;
 use plist::Dictionary;
 use std::collections::BTreeSet;
 
+/// A build phase file: (reference id, project-relative path)
+type Pair = (String, String);
+
 /// Resources SwiftPM runs a tool on (`.process`: actool, momc, xcstringstool); the rest are copied
 const PROCESSABLE: &[&str] = &[".xcassets", ".xcstrings", ".strings", ".stringsdict", ".lproj", ".xcdatamodeld", ".scnassets", ".appiconset", ".imageset", ".colorset"];
 /// Interface Builder files: the ones ibtool compiles ship as resources, the rest are excluded
@@ -245,7 +248,7 @@ impl Generator {
 
     /// The Sources phase: Swift members (their common folder is linked as the source anchor, the rest of it
     /// excluded), ObjC (warned), and localized resources Xcode lists there. Returns the resource files and the anchor.
-    fn plan_phase_sources(&self, target: &Dictionary, dir: &str, p: &mut Plan) -> Result<(Vec<(String, String)>, Option<String>)> {
+    fn plan_phase_sources(&self, target: &Dictionary, dir: &str, p: &mut Plan) -> Result<(Vec<Pair>, Option<String>)> {
         let src = self.phase_files(target, "PBXSourcesBuildPhase");
         let mut res = self.phase_files(target, "PBXResourcesBuildPhase");
         let (mut objc, mut anc_out) = (vec![], None);

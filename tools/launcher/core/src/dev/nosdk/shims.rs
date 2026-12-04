@@ -137,8 +137,11 @@ fn be64(d: &[u8], o: usize) -> Result<u64> {
     Ok(u64::from_be_bytes(d.get(o..o + 8).context("short Mach-O file")?.try_into()?))
 }
 
+/// (cputype, offset, size)
+type Slice = (u32, usize, usize);
+
 /// A file's slices: (cputype, offset, size); None when it is no Mach-O; whether it is fat
-fn slices(d: &[u8]) -> Result<Option<(bool, Vec<(u32, usize, usize)>)>> {
+fn slices(d: &[u8]) -> Result<Option<(bool, Vec<Slice>)>> {
     let magic = be(d, 0)?;
     if magic == FAT || magic == FAT64 {
         let mut v = vec![];

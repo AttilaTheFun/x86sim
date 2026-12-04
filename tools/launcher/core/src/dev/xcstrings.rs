@@ -10,6 +10,9 @@ use regex_lite::{Captures, Regex};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+/// A format argument: (label, variable, Swift type, specifier)
+type Arg = (Option<String>, String, &'static str, String);
+
 /// A JSON value with its object keys in document order (Python's json)
 #[derive(serde::Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
@@ -626,7 +629,7 @@ fn swift_literal(s: &str) -> String {
 
 /// (label, variable, Swift type, specifier) in argument-number order: a substitution claims its argNum position, labelled
 /// with its camelCased name and typed by its formatSpecifier; the rest come from the key's and the source value's specifiers
-fn arguments(key: &str, locs: &J, source: &str) -> R<Vec<(Option<String>, String, &'static str, String)>> {
+fn arguments(key: &str, locs: &J, source: &str) -> R<Vec<Arg>> {
     let empty = J::Obj(Map::new());
     let lmap = locs.obj()?;
     let mut order = vec![source.to_string()];

@@ -11,6 +11,9 @@ use crate::dev::py::{repr_dict, repr_list, repr_opt, repr_str};
 use crate::dev::xmltree::El;
 use std::collections::HashMap;
 
+/// An outlet: (label, source, destination, row position)
+type Conn = (Option<String>, usize, usize, Option<(usize, usize)>);
+
 /// A Python None among the string keys of a prototype's id map (its root may have no id)
 const NONE_KEY: &str = "\0None";
 
@@ -1470,6 +1473,7 @@ fn split_children<'e>(split: &'e El, where_: &str) -> R<Vec<Option<&'e str>>> {
 
 // ---------------------------------------------------------------- navigation controllers
 
+#[allow(clippy::too_many_arguments)]
 fn nav_bar(b: &mut B, bar: usize, items: usize, hugging: usize, item: usize, nav_sw: usize, rect: &El, insets: bool, where_: &str) -> R<()> {
     // Apple ignores the XML width/height: zero width, 54 pt tall, at the frame's y
     let y = pf(Some(attr(rect, "y", where_)?))?;
@@ -2010,7 +2014,7 @@ fn scene_table_view_nib(ctx: &Ctx, vc: &El, view: &El, where_: &str, res: &Res, 
     }
     let objarr = b.array("NSArray", &decode);
     // outlets: staticDataSource first, the rest by label (sections forward, rows reversed), the view outlet last
-    let mut conns: Vec<(Option<String>, usize, usize, Option<(usize, usize)>)> = vec![];
+    let mut conns: Vec<Conn> = vec![];
     if let Some(ds) = d.ds {
         conns.push((Some("staticDataSource".into()), fo, ds, None));
     }
