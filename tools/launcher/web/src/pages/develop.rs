@@ -1,6 +1,6 @@
-//! Develop: the toolchain that builds apps on Linux (core dev.rs: Swift, xtool, the iOS SDK from Xcode's .xip, Swift
-//! Build, CocoaPods, device tools) with Install / Update / Repair / Verify, Download Xcode (Apple Account), and the setup
-//! job's progress and log.
+//! Develop: the toolchain that builds apps on Linux (core dev/: Swift, xtool, the iOS SDK from Xcode's .xip or the
+//! no-Xcode sysroot, Swift Build, CocoaPods, device tools) with Install / Update / Repair / Verify, Download Xcode (Apple
+//! Account), and the setup job's progress and log.
 use crate::api;
 use crate::go;
 use crate::poll::use_poll;
@@ -35,7 +35,7 @@ fn terse(d: &str) -> String {
 }
 
 fn icon_of(id: &str) -> &'static str {
-    match id { "packages" => "terminal", "swift" => "code", "xtool" | "swiftbuild" => "hammer", "sdk" => "apple", "cocoapods" | "fork" => "package", _ => "smartphone" }
+    match id { "packages" => "terminal", "swift" => "code", "xtool" | "swiftbuild" => "hammer", "sdk" | "sysroot" => "apple", "cocoapods" => "package", "tools" => "wrench", _ => "smartphone" }
 }
 
 #[component]
@@ -52,9 +52,6 @@ pub fn Develop() -> Element {
     }); };
     let Some(v) = data.get() else { return rsx! { Page { PageHeader { title: "Develop" } Busy { text: "Checking the toolchain…" } } } };
     let pieces = v["pieces"].as_array().cloned().unwrap_or_default();
-    if pieces.iter().any(|p| p["id"] == "fork" && p["state"] != "ok") {
-        return rsx! { Page { PageHeader { title: "Develop" } Section { Tip { text: v["fork"].as_str().unwrap_or("").to_string(), Empty { text: "omarchy-apple-dev is missing", action: rsx! { button { class: "btn outline sm", r#type: "button", onclick: move |_| data.reload(), Icon { name: "refresh-cw" } "Check again" } } } } } } };
-    }
     let job = v["job"].clone();
     let busy = job["running"] == true;
     let signed_in = v["signed_in"] == true;
@@ -74,25 +71,28 @@ pub fn Develop() -> Element {
                         }
                         label { class: "flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "keep the .xip" }
                         Tip { text: "Build a new app end to end", button { class: "btn outline sm", r#type: "button", disabled: busy || v["ready_sim"] != true, onclick: move |_| start("verify".into(), json!({})), Icon { name: "circle-check" } "Verify" } }
-                        Tip { text: "Re-register the SDK and its tools (after a Swift update)", button { class: "btn outline sm", r#type: "button", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
+                        Tip { text: "Re-register the SDK, rewrite the tool files (after a Swift or x86Sim update)", button { class: "btn outline sm", r#type: "button", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
                     }
                 },
-                for p in pieces.into_iter().filter(|p| p["id"] != "fork") {
+                for p in pieces.into_iter() {
                     {
                         let id = p["id"].as_str().unwrap_or("").to_string();
                         let state = p["state"].as_str().unwrap_or("").to_string();
                         let detail = p["detail"].as_str().unwrap_or("").to_string();
                         let fix = p["fix"].as_str().unwrap_or("").to_string();
+                        let name = p["title"].as_str().unwrap_or("").to_string();
                         let line = terse(&detail);
                         let (word, tone) = match state.as_str() { "ok" => ("Ready", "success"), "warn" => ("Optional", "warning"), "stale" => ("Update", "warning"), _ => ("Needed", "error") };
                         let action: Element = if busy { rsx! {} } else {
                             let (i2, s2) = (id.clone(), state.clone());
                             match (id.as_str(), state.as_str()) {
-                                ("swift", "missing" | "stale") => rsx! { Tip { text: format!("Swift {swift} from swift.org · 1.1 GB"), button { class: "btn sm", onclick: move |_| start("swift".into(), json!({})), Icon { name: "download" } "Install" } } },
-                                ("xtool", s) if s != "ok" => rsx! { Tip { text: "xtool, rcodesign, ipsw, pymobiledevice3 · about 7 min", button { class: "btn sm", onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } if s2 == "missing" { "Install" } else { "Update" } } } },
-                                ("cocoapods", s) if s != "ok" => rsx! { Tip { text: "Ruby and CocoaPods · 70 MB", button { class: "btn sm", onclick: move |_| start("cocoapods".into(), json!({})), Icon { name: "download" } if s2 == "stale" { "Update" } else { "Install" } } } },
-                                ("swiftbuild", s) if s != "ok" => rsx! { Tip { text: "Swift Build for Xcode projects · 220 MB", button { class: "btn sm", onclick: move |_| start("swiftbuild".into(), json!({})), Icon { name: "download" } "Install" } } },
-                                (i, s) if s != "ok" && tools.iter().any(|t| t == i) => rsx! { button { class: "btn sm", onclick: move |_| start(i2.clone(), json!({})), Icon { name: "download" } "Install" } },
+                                ("swift", "missing" | "stale") => rsx! { Tip { text: format!("Swift {swift} from swift.org · 1.1 GB"), button { class: "btn sm", "aria-label": "Install {name}", onclick: move |_| start("swift".into(), json!({})), Icon { name: "download" } "Install" } } },
+                                ("xtool", s) if s != "ok" => rsx! { Tip { text: "xtool, rcodesign, ipsw, pymobiledevice3 · about 7 min", button { class: "btn sm", "aria-label": if s2 == "missing" { format!("Install {name}") } else { format!("Update {name}") }, onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } if s2 == "missing" { "Install" } else { "Update" } } } },
+                                ("sysroot", s) if s != "ok" => rsx! { Tip { text: "From an iPhone or Apple's iOS update · about 7 GB while it builds", button { class: "btn sm", "aria-label": "Install {name}", onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } "Install" } } },
+                                ("cocoapods", s) if s != "ok" => rsx! { Tip { text: "Ruby and CocoaPods · 70 MB", button { class: "btn sm", "aria-label": if s2 == "stale" { format!("Update {name}") } else { format!("Install {name}") }, onclick: move |_| start("cocoapods".into(), json!({})), Icon { name: "download" } if s2 == "stale" { "Update" } else { "Install" } } } },
+                                ("tools", _) => rsx! { Tip { text: "Rewritten for this x86Sim · nothing downloaded", button { class: "btn sm", "aria-label": "Update {name}", onclick: move |_| start("repair".into(), json!({})), Icon { name: "refresh-cw" } "Update" } } },
+                                ("swiftbuild", s) if s != "ok" => rsx! { Tip { text: "Swift Build for Xcode projects · 220 MB", button { class: "btn sm", "aria-label": "Install {name}", onclick: move |_| start("swiftbuild".into(), json!({})), Icon { name: "download" } "Install" } } },
+                                (i, s) if s != "ok" && tools.iter().any(|t| t == i) => rsx! { button { class: "btn sm", "aria-label": "Install {name}", onclick: move |_| start(i2.clone(), json!({})), Icon { name: "download" } "Install" } },
                                 ("device", s) if s != "ok" && fix.contains("account login") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "Sign in" } } },
                                 ("packages", "missing") => { let f = fix.clone(); rsx! { Tip { text: fix.clone(), button { class: "btn outline sm", onclick: move |_| copy(f.clone()), Icon { name: "copy" } "Copy command" } } } }
                                 _ => rsx! {},

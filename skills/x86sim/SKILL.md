@@ -257,7 +257,7 @@ Third-party apps only; background-session transfers are not seen. Filters: words
 `method:POST`, `error`, `mock`, `kind:conn`, `-word` to exclude. `since` an id from the last `net_log` gives only
 newer requests.
 
-## 7. Build, run, repeat (omarchy-apple-dev)
+## 7. Build, run, repeat (x86sim dev)
 
 ```sh
 x86sim dev status                             # Swift, xtool, iOS SDK: what is ready, what to run next
@@ -271,7 +271,8 @@ x86sim dev reload                             # React Native / Expo: reload the 
 CocoaPods, Carthage, XcodeGen, Tuist, React Native / Expo, Kotlin Multiplatform, .NET for iOS, Rust (Tauri, Dioxus,
 Bevy), Capacitor / Ionic, Cordova, NativeScript, Godot, Unity. A missing piece is named with its setup command
 (`x86sim dev setup swiftbuild|cocoapods|carthage|xcodegen|tuist`). docs/BUILDING-APPS.md has the table. Signing in to
-an Apple Account (`x86sim account`) is the user's to do: there is no MCP tool for it.
+an Apple Account (`x86sim account`) is the user's to do: there is no MCP tool for it. After an x86Sim update, a
+**Tool files** line in `dev status` means `x86sim dev setup repair` (MCP `dev_setup step=repair`; downloads nothing).
 
 ### Unit and UI tests (XCTest, XCUITest)
 

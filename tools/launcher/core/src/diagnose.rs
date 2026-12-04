@@ -100,7 +100,7 @@ impl Sink<'_> {
 }
 
 /// Every regular file under `d` (relative path, path), sorted
-fn files_under(d: &Path) -> Vec<(String, PathBuf)> {
+pub(crate) fn files_under(d: &Path) -> Vec<(String, PathBuf)> {
     fn walk(base: &Path, d: &Path, out: &mut Vec<(String, PathBuf)>) {
         let mut es: Vec<_> = std::fs::read_dir(d).into_iter().flatten().flatten().collect();
         es.sort_by_key(|e| e.file_name());
@@ -358,10 +358,8 @@ fn gather_into(sink: &mut Sink, pick: &[Instance], scan: &Scan, note: &mut dyn F
     sink.put("host_version.log", host_version().as_bytes());
     let git = String::from_utf8_lossy(&capture(Command::new("git").arg("-C").arg(&root).args(["describe", "--always", "--tags"]), deadline)).trim().to_string();
     sink.put("simulator_version.log", format!("Bundle 'x86Sim':\n\tpath: {}\n\tversion:{git}\n\n", root.display()).as_bytes());
-    let xcodebuild = root.join("external/omarchy-apple-dev/linux-bin/xcodebuild");
-    if xcodebuild.is_file() {
-        sink.put("xcode_version.log", &[capture(Command::new(&xcodebuild).arg("-version"), deadline), b"\n".to_vec(), capture(Command::new(&xcodebuild).arg("-showsdks"), deadline)].concat());
-    }
+    // `xcodebuild -version` and `-showsdks` of the dev toolchain's (nothing without a Darwin SDK)
+    sink.put("xcode_version.log", crate::dev::xcodebuild::archive::version_and_sdks().as_bytes());
     sink.put("simctl_list.log", crate::devices::list_text().as_bytes());
     sink.put("simctl_runtime_match_list.log", runtime_match_list().as_bytes());
     sink.put("simctl_runtime_list.log", crate::devices::runtimes_text().as_bytes());

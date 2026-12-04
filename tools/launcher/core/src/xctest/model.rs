@@ -70,6 +70,9 @@ pub struct Summary {
     /// (a run that could not start)
     #[serde(deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub start_title: Option<Option<String>>,
+    /// the stand-in's scheme's first test bundle: the title of a run's bundle the engine refused (not in results.json)
+    #[serde(skip)]
+    pub first_testable: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

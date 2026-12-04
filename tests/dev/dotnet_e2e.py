@@ -2,14 +2,14 @@
 """x86Sim dev check: a .NET for iOS app built only on Linux runs on an x86Sim phone.
 
 tests/dev/dotnet/HelloCounter (UIKit in C#: a label and a button) is copied to WORK and built by dev_run through MCP:
-x86sim dev sees its net10.0-ios .csproj and builds it with omarchy-apple-dev's dotnet/build.sh (the iOS workload's
-MSBuild tasks against the Darwin SDK, NativeAOT for iossimulator-arm64, clang + ld64.lld). Then, on the phone:
+x86sim dev sees its net10.0-ios .csproj and builds it (the iOS workload's MSBuild tasks against the Darwin SDK, NativeAOT
+for iossimulator-arm64, clang + ld64.lld). Then, on the phone:
   ui     the app's UI is in the snapshot ("Count: 0", the "Add one" button)
   nre    the app's null dereferences became NullReferenceExceptions it caught ("NRE caught": NativeAOT's SIGSEGV
          handler moves the pc to a throw helper)
   tap    tapping "Add one" makes it "Count: 1"
 
-Needs dotnet/setup.sh run once (OAD_DOTNET, as for build.sh).
+The first build sets .NET for iOS up (x86sim dev setup dotnet).
 Usage: tests/dev/dotnet_e2e.py [--phone at2-kmp] [--model "iPhone 17"] [--work DIR] [--mcp PATH] [--app PATH.app]
        [--keep]
 Run it under `systemd-run --user --scope -p MemoryMax=5G` (MSBuild and ILCompiler). Exit status: failed checks.

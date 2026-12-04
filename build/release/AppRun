@@ -3,8 +3,7 @@
 # the launcher (systemd-run units, or detached processes without systemd), so the payload is copied once per version into the data dir and everything runs
 # from there:
 #   $XDG_DATA_HOME/x86sim (default ~/.local/share/x86sim): X86SIM_ROOT, laid out like the repo checkout:
-#     cli host linux tools tests external -> app/<version>/...   (relative links: they resolve inside Darling's view too;
-#                                                         external: omarchy-apple-dev, for `x86sim dev`)
+#     cli host linux tools tests -> app/<version>/...   (relative links: they resolve inside Darling's view too)
 #     darling-prefix -> /opt/x86sim/darling             (installed by the setup wizard's privileged step)
 #     runtimes/  var/  x86sim.env                        (user data, kept across versions)
 #   $XDG_CACHE_HOME/x86sim (default ~/.cache/x86sim): X86SIM_SCRATCH (AOT images, logs, per-boot Darling prefixes)
@@ -49,7 +48,7 @@ if [ ! -f "$APP/.complete" ] || [ -n "${X86SIM_REFRESH_PAYLOAD:-}" ]; then
 	# keep this version and the one before (by modification time)
 	ls -1dt "$DATA"/app/*/ 2>/dev/null | tail -n +3 | while read -r d; do rm -rf "$d"; done
 fi
-for d in cli host linux tools tests external; do
+for d in cli host linux tools tests; do
 	[ -e "$APP/$d" ] || continue
 	if [ -L "$DATA/$d" ] || [ ! -e "$DATA/$d" ]; then ln -sfn "app/$VER/$d" "$DATA/$d"; fi
 done

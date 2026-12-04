@@ -104,7 +104,7 @@ pub fn runtimes_text() -> String {
 }
 
 /// (dir name, model name or id, screen, platform name, version, device name) of each var/device-a64* with a sim.env
-fn list() -> Vec<[String; 6]> {
+pub fn list() -> Vec<[String; 6]> {
     let names: std::collections::HashMap<String, String> = models().unwrap_or_default().into_iter().map(|m| (m.model, m.name)).collect();
     let var = repo_root().join("var");
     let mut dirs: Vec<String> = std::fs::read_dir(&var).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|d| d.starts_with("device-a64") && var.join(d).join("sim.env").exists()).collect();

@@ -67,11 +67,11 @@
           "type": "string"
         },
         "id": {
-          "description": "fork, packages, swift, xtool, sdk, device",
+          "description": "swift, xtool, packages, sdk, tools, sysroot, device, cocoapods, rust, swiftbuild, carthage, xcodegen, tuist,\nlldb, xcresulttool",
           "type": "string"
         },
         "state": {
-          "description": "ok, missing, stale (installed, but not what the fork pins), warn (optional / partly there)",
+          "description": "ok, missing, stale (installed, but not the pinned version), warn (optional / partly there)",
           "type": "string"
         },
         "title": {
@@ -91,14 +91,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "`x86sim dev status --json`, MCP dev_status: the app toolchain's state",
   "properties": {
-    "fork": {
-      "description": "the omarchy-apple-dev checkout",
-      "type": "string"
-    },
-    "fork_version": {
-      "description": "the fork's version (CHANGELOG's newest entry) and commit",
-      "type": "string"
-    },
     "job": {
       "anyOf": [
         {
@@ -110,7 +102,7 @@
       ]
     },
     "mode": {
-      "description": "install-toolchain.sh's mode (~/.config/omarchy-apple-dev/mode): full, no-xcode, or \"\" before the first run",
+      "description": "the install mode (`x86sim dev setup --mode`): full (the SDK from Xcode.xip), no-xcode (a sysroot from an\niPhone or Apple's public iOS update), or \"\" before the first setup",
       "type": "string"
     },
     "pieces": {
@@ -118,6 +110,13 @@
         "$ref": "#/$defs/Piece"
       },
       "type": "array"
+    },
+    "pins": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "the external tools setup installs: name -> pinned version (or commit)",
+      "type": "object"
     },
     "platforms": {
       "description": "SDK platforms (iPhoneSimulator, AppleTVSimulator, ...)",
@@ -135,21 +134,20 @@
       "type": "boolean"
     },
     "schema": {
-      "const": 1,
+      "const": 2,
       "description": "the layout version of this JSON",
       "type": "integer"
     }
   },
   "required": [
     "schema",
-    "fork",
-    "fork_version",
     "mode",
     "pieces",
     "platforms",
     "ready_sim",
     "ready_device",
-    "job"
+    "job",
+    "pins"
   ],
   "title": "Status",
   "type": "object"

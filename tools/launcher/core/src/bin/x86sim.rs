@@ -41,6 +41,10 @@ const SIMTOUCH: &[&str] = &["pinch", "pan2", "home", "lock", "crown", "openurl",
 const AX: &[&str] = &["snapshot", "snap", "find", "long-press", "scroll", "scroll-to", "wait-for", "press", "fill", "drag", "set-value", "expect", "app-state", "ps", "type", "keyboard", "gpu", "translator", "capture", "compare", "documents", "docs", "net", "record"];
 
 fn main() -> ExitCode {
+    // `x86sim tool NAME`: programs other programs run by name (xcrun runs thousands of times a build): before anything
+    if std::env::args_os().nth(1).is_some_and(|a| a == "tool") {
+        return x86sim_core::dev::tools::main(std::env::args_os().skip(2).collect());
+    }
     // the tools that were programs of their own: their arguments, signals and environment as then
     let tool = std::env::args().nth(1).filter(|t| ["ctl", "aot", "mcp"].contains(&t.as_str()));
     if let Some(t) = tool {

@@ -34,11 +34,9 @@ runtime from Apple, pre-translates it and creates the first device.
 AppRun                         entry (build/release/AppRun)
 usr/share/x86sim/
   VERSION, DARLING_ID          version; content hash of the Darling tree (a new AppImage reinstalls Darling only if it changed)
-  payload/                     `git ls-files` of cli host linux tools/debug tests (and docs/RELEASE.md,
+  payload/                     `git ls-files` of cli host linux tools/debug tools/dev tests (and docs/RELEASE.md,
                                README.md, LICENSE) + build outputs at their repo paths (linux/mtlvk/target/release/mtlvk,
-                               tools/launcher/target/release/x86sim, the one program) +
-                               external/omarchy-apple-dev's install-toolchain.sh, ship.sh, ship-mac.sh, device-run.sh,
-                               tools/, sdk-free/, flutter/, kmp/, patches/, compat/ (no receipts, docs, tests or demos)
+                               tools/launcher/target/release/x86sim, the one program)
   darling/                     Darling installed with prefix /opt/x86sim/darling (DESTDIR), + libarm64jit.so,
                                a64hugecopy, arm64host
   bin/ipsw (MIT), bin/7zz + 7z (7-Zip, LGPL-2.1 + unRAR), bin/rcodesign (MPL-2.0: re-signs converted .ipa / device
@@ -68,11 +66,10 @@ refuses to pack if it finds a dyld shared cache, a `.simruntime`, an SDK, GeoSer
 CoreSimulator Profiles tree.
 
 Up to v0.7.2 the AppImage lacked the `x86sim-account` binary (`x86sim account` on the command line; the launcher's
-Settings > Apple Account has the same sign-in built in) and omarchy-apple-dev's `swiftbuild/`, `linux-bin/`,
-`cocoapods/`, `carthage/`, `xcodegen/`, `tuist/`, `rust/`, `dotnet/`, `shells/` and `fastlane/` directories, which
-`x86sim dev` needs for Xcode projects, CocoaPods (React Native, Expo), Rust, .NET and the app shells
-([BUILDING-APPS.md](BUILDING-APPS.md)). `appimage.sh` packs them from the release after v0.7.2 on; on an older AppImage,
-`X86SIM_OAD=<dir>` points `x86sim dev` at a full checkout of the fork.
+Settings > Apple Account has the same sign-in built in) and the dev toolchain's parts for Xcode projects, CocoaPods
+(React Native, Expo), Rust, .NET and the app shells ([BUILDING-APPS.md](BUILDING-APPS.md)). The dev toolchain is now
+the `x86sim` program itself plus `tools/dev/` (its Swift, Ruby, JS and C# files, patches and pins). An install set up by
+a release that ran it from omarchy-apple-dev's scripts is brought over by `x86sim dev setup repair`.
 
 **Fetched or built on the user's machine, never shipped:** the iOS runtime (straight from Apple's CDN with the same
 request Xcode makes; each user downloads their own copy), the Metal binary extracted from it (by the boot, core boot/prep.rs),

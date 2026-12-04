@@ -151,16 +151,24 @@ def fixture_tar(fx, dest):
 
 
 def stand_in_rev():
-    """the stand-in's build-relevant files, by content (uncommitted edits included): products are rebuilt when it
-    changes"""
+    """the stand-in's build-relevant sources (core dev/xcodebuild/, dev/xcrun.rs), by content (uncommitted edits
+    included): products are rebuilt when they change"""
     h = hashlib.sha256()
-    oad = os.path.join(ROOT, "external/omarchy-apple-dev")
-    for p in [os.path.join(oad, "linux-bin/xcodebuild")] + sorted(glob.glob(os.path.join(oad, "swiftbuild", "*.py"))):
+    src = os.path.join(ROOT, "tools/launcher/core/src/dev")
+    for p in sorted(glob.glob(os.path.join(src, "xcodebuild", "*"))) + [os.path.join(src, "xcrun.rs")]:
         try:
             h.update(open(p, "rb").read())
         except OSError:
             pass
     return h.hexdigest()[:10]
+
+
+def stand_in_bin():
+    """a dir with the stand-in's wrappers (xcodebuild, xcrun, ...) for ROOT's x86sim, as setup writes them"""
+    d = os.path.join(SCR, "bin")
+    subprocess.run([os.path.join(ROOT, "tools/launcher/target/release/x86sim"), "tool", "--wrappers", d], check=True,
+                   env=dict(os.environ, X86SIM_ROOT=ROOT))
+    return d
 
 
 def destination(plat, lane="", side="apple"):
@@ -790,7 +798,7 @@ def run_linux(args, plat, scens):
     pf = os.path.join(base, "plan-%s.json" % plat)
     json.dump(plan, open(pf, "w"))
     env = dict(os.environ, X86SIM_ROOT=ROOT,
-               PATH=os.path.join(ROOT, "external/omarchy-apple-dev/linux-bin") + os.pathsep + os.environ["PATH"])
+               PATH=stand_in_bin() + os.pathsep + os.environ["PATH"])
     if args.builds_only:   # (the fixtures' shared builds, no phone: a host that cannot take a build and a phone at once)
         subprocess.run([sys.executable, os.path.join(HERE, "runner.py"), pf], env=dict(env, XCTPARITY_BUILDS_ONLY="1"))
         return None

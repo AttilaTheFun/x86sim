@@ -2,14 +2,13 @@
 """x86Sim dev check: apps that use other iOS build setups, built only on Linux, run on an x86Sim phone.
 
 Each setup has one real open-source sample, cloned at a pinned commit into WORK and run by dev_run through MCP, which
-sees the setup and runs its steps before Swift Build builds the Xcode project (x86sim dev / the dev toolchain's
-tools/build-project):
+sees the setup and runs its steps before Swift Build builds the Xcode project (x86sim dev build):
   carthage   demolaf/movies-uikit (MIT): a Cartfile with Alamofire, SDWebImage, realm-swift (built from their Xcode
              projects by `carthage bootstrap --use-xcframeworks`), RxSwift and rive-ios (their prebuilt xcframeworks)
   xcodegen   HelioMesquita/Swiftmazing (MIT): project.yml with two local Swift packages and a remote one; XcodeGen
              (built on Linux) generates the Xcode project
   bazel      bazelbuild/rules_apple 5.4.0's examples: not buildable on Linux yet; dev_build must name the reason
-             (ui / tap are replaced by one check, "blocked": the error points at the dev toolchain's bazel/README.md)
+             (ui / tap are replaced by one check, "blocked": the error points at tools/dev/bazel/README.md)
   tuist      kiliankoe/MensaDresden (MIT): a Tuist Project.swift (iOS app embedding a watchOS app, seven remote Swift
              packages, an Icon Composer icon), evaluated with Tuist's ProjectDescription built for Linux
 Then, on the phone:
@@ -72,11 +71,11 @@ SAMPLES = {
         "tap": "Settings",
         "after": "Ingredients & Allergens",
     },
-    # not buildable on Linux yet (external/omarchy-apple-dev/bazel/README.md): dev_build must say so
+    # not buildable on Linux yet (tools/dev/bazel/README.md): dev_build must say so
     "bazel": {
         "repo": "https://github.com/bazelbuild/rules_apple",
         "commit": "45c497b7261659a51574aae7e6c2338a18ba190a",
-        "blocked": "bazel/README.md",
+        "blocked": "tools/dev/bazel/README.md",
     },
 }
 

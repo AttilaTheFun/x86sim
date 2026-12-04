@@ -215,7 +215,7 @@ fn unknown_args(name: &str, args: &Value) -> Option<String> {
     let check = |name: &str, args: &Value, at: &str| -> Option<String> {
         let t = tools.as_array()?.iter().find(|t| t["name"] == name)?;
         let props = t["inputSchema"]["properties"].as_object()?;
-        let bad: Vec<&String> = args.as_object()?.keys().filter(|k| !props.contains_key(*k) && !matches!(k.as_str(), "phone" | "device") && !(at != "" && k.as_str() == "tool")).collect();
+        let bad: Vec<&String> = args.as_object()?.keys().filter(|k| !props.contains_key(*k) && !matches!(k.as_str(), "phone" | "device") && !(!at.is_empty() && k.as_str() == "tool")).collect();
         if bad.is_empty() {
             // a required argument left out (or null) is an error before the tool runs: without it the tool would act
             // on an empty default. An empty string is a value ("type text='' submit=true" presses Return only).
@@ -345,7 +345,7 @@ fn note_use(name: &str, a: &Value) {
 const NEEDS_RUNNING: &[&str] = &["app_launch", "app_list", "app_state", "app_terminate", "app_install", "app_uninstall", "open_url"];
 
 fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
-    // ---- Develop (omarchy-apple-dev): dev_* tools, x86sim_core::dev ----
+    // ---- Develop: dev_* tools, x86sim_core::dev ----
     if name.starts_with("dev_") {
         return x86sim_core::dev::mcp_call(name, a).map(Answer::Json);
     }

@@ -1,0 +1,471 @@
+//! The programs around the stand-in that others run by name or path: sweetpad's swbuild wrapper (swbuild-events) and
+//! provisioning adjuster (xcode-provisioning), the ld Swift Build's clang finds on PATH, Apple's tool lines around
+//! sweetpad's stand-ins (codesign, appintentsmetadataprocessor, appintentsnltrainingprocessor), xcode-select and
+//! fastlane. Their wrappers are `x86sim tool` files in shim dirs ([`crate::dev::tools`]); the stand-in writes the ones
+//! it hands to sweetpad itself, so a build works right after an update.
+//!
+//! The environment between the stand-in and these children is their private protocol:
+//! X86SIM_SWBUILD_{REAL,EVENTS,CONTINUE_AFTER_ERRORS,TOOL_LINES,XCODE_PROVISIONING}, X86SIM_PROVISIONING_{REAL,LOG,AS_IS}.
+use crate::dev::tools::{self, Place};
+use anyhow::{Context, Result};
+use plist::Value;
+use std::ffi::OsString;
+use std::io::{BufRead, Read, Write};
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use crate::dev::tools::strings;
+use crate::dev::var as env;
+
+fn shim(dir: &'static str, name: &str) -> Result<PathBuf> {
+    let d = &tools::dirs(Place::Shims(dir))[0];
+    tools::write_wrapper(d, name)?;
+    Ok(d.join(tools::file_name(name)))
+}
+
+/// sweetpad's SWEETPAD_SWBUILD
+pub fn swbuild_events() -> Result<PathBuf> {
+    shim("swiftbuild", "swbuild-events")
+}
+
+/// the dir with the stand-in's ld, first on Swift Build's PATH
+pub fn ld_dir() -> Result<PathBuf> {
+    Ok(shim("swiftbuild-bin", "ld@swiftbuild")?.parent().unwrap().to_path_buf())
+}
+
+/// What CocoaPods' scripts ask of a Mac (plutil, ditto, ...), second on Swift Build's PATH
+pub fn cocoapods_shims() -> Result<PathBuf> {
+    tools::ready(Place::Shims("cocoapods"))
+}
+
+/// the Apple tool lines' dir (codesign, appintentsmetadataprocessor, appintentsnltrainingprocessor)
+fn tool_lines_dir() -> Result<PathBuf> {
+    for n in ["codesign@lines", "appintentsmetadataprocessor", "appintentsnltrainingprocessor"] {
+        shim("apple-tool-lines", n)?;
+    }
+    Ok(tools::dirs(Place::Shims("apple-tool-lines"))[0].clone())
+}
+
+// ------------------------------------------------------------------------------------------------ swbuild-events
+
+/// x86Sim's own variables that change from run to run and that Swift Build and its tools do not read: Swift Build
+/// keys its build description by its environment too, so they would make every build a new description
+const PER_RUN: [&str; 4] = ["X86SIM_SWBUILD_EVENTS", "X86SIM_SWBUILD_REAL", "X86SIM_XCODEBUILD_NOTES", "XCODEBUILD_SWBUILD_EVENTS"];
+
+/// `x86sim tool swbuild-events` (sweetpad's SWEETPAD_SWBUILD): Swift Build's swbuild, its length-prefixed JSON message
+/// stream passed through unchanged, each message also written with the time it arrived ("_t") as one JSON line to
+/// $X86SIM_SWBUILD_EVENTS. X86SIM_SWBUILD_CONTINUE_AFTER_ERRORS=1: the build request's continueBuildingAfterErrors set
+pub fn swbuild_events_main(argv: Vec<OsString>) -> Result<i32> {
+    let args = strings(argv);
+    if args.first().is_some_and(|a| a == "--record") {
+        return super::package::record(&args[1..]);
+    }
+    let real = env("X86SIM_SWBUILD_REAL").map(PathBuf::from).unwrap_or_else(|| crate::dev::data_dir("swiftbuild/current/libexec/sweetpad/swbuild"));
+    if env("X86SIM_SWBUILD_CONTINUE_AFTER_ERRORS").as_deref() == Some("1") {
+        if let Some(req) = args.iter().position(|a| a == "--buildRequestFile").and_then(|i| args.get(i + 1)) {
+            if let Some(mut r) = std::fs::read(req).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) {
+                if r["continueBuildingAfterErrors"] == false {
+                    r["continueBuildingAfterErrors"] = true.into();
+                    let _ = std::fs::write(req, r.to_string());
+                }
+            }
+        }
+    }
+    let mut cmd = Command::new(&real);
+    cmd.args(&args);
+    // Apple's tools' own lines around sweetpad's stand-ins: first on swbuild's PATH
+    if env("X86SIM_SWBUILD_TOOL_LINES").unwrap_or("1".into()) == "1" {
+        if let Ok(d) = tool_lines_dir() {
+            cmd.env("PATH", std::env::join_paths(std::iter::once(d).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())))?);
+        }
+    }
+    // Xcode's provisioning answers (xcode-provisioning between swbuild and sweetpad's tool)
+    if let (Some(sp), true) = (env("SWEETPAD_PROVISIONING"), env("X86SIM_SWBUILD_XCODE_PROVISIONING").unwrap_or("1".into()) == "1") {
+        let prov = shim("swiftbuild", "xcode-provisioning")?;
+        if Path::new(&sp) != prov {
+            cmd.env("X86SIM_PROVISIONING_REAL", sp).env("SWEETPAD_PROVISIONING", &prov);
+        }
+    }
+    let out = env("X86SIM_SWBUILD_EVENTS");
+    for k in PER_RUN {
+        cmd.env_remove(k);
+    }
+    let Some(out) = out else {
+        let e = cmd.exec();
+        anyhow::bail!("{}: {e}", real.display());
+    };
+    let mut child = cmd.stdout(Stdio::piped()).spawn().with_context(|| real.display().to_string())?;
+    let mut log = std::fs::OpenOptions::new().create(true).append(true).open(&out)?;
+    let mut sink = std::io::stdout().lock();
+    let mut r = std::io::BufReader::new(child.stdout.take().unwrap());
+    let (mut line, mut expect) = (vec![], false); // (the line after a length line is an event)
+    while r.read_until(b'\n', &mut line)? > 0 {
+        sink.write_all(&line)?;
+        sink.flush()?;
+        let s = line.trim_ascii();
+        if expect && s.starts_with(b"{") {
+            if let Ok(serde_json::Value::Object(mut ev)) = serde_json::from_slice(s) {
+                ev.insert("_t".into(), crate::services::now().into());
+                writeln!(log, "{}", serde_json::Value::Object(ev))?;
+            }
+        }
+        expect = !s.is_empty() && s.iter().all(u8::is_ascii_digit);
+        line.clear();
+    }
+    let st = child.wait()?;
+    use std::os::unix::process::ExitStatusExt;
+    Ok(st.code().unwrap_or_else(|| 128 + st.signal().unwrap_or(0)))
+}
+
+// ------------------------------------------------------------------------------------------------ xcode-provisioning
+
+/// sweetpad's answer as Xcode 27.2's provisioning gives it for an ad hoc ("-") simulator build: a test bundle with no
+/// entitlements of its own gets no simulated entitlements (no "Write Entitlements-Simulated.plist" / "Process product
+/// packaging" / "Generate DER entitlements" tasks); a UI-test runner's are its project's with $(AppIdentifierPrefix)
+/// resolved, without the product type's get-task-allow
+fn xcode_answer(inp: &plist::Dictionary, mut ans: plist::Dictionary) -> plist::Dictionary {
+    let Some(sim) = ans.get("simulatedEntitlements").and_then(Value::as_dictionary).cloned() else { return ans };
+    if inp.get("signingCertificateIdentifier").and_then(Value::as_string) != Some("-") {
+        return ans;
+    }
+    let get = |d: &plist::Dictionary, k: &str| d.get(k).and_then(Value::as_string).unwrap_or("").to_string();
+    let (prefix, team) = (get(&ans, "appIdentifierPrefix"), get(&ans, "teamIdentifierPrefix"));
+    fn resolve(v: &Value, p: &str, t: &str) -> Value {
+        match v {
+            Value::String(s) => Value::String(s.replace("$(AppIdentifierPrefix)", p).replace("$(TeamIdentifierPrefix)", t)),
+            Value::Array(a) => Value::Array(a.iter().map(|x| resolve(x, p, t)).collect()),
+            Value::Dictionary(d) => Value::Dictionary(d.iter().map(|(k, x)| (k.clone(), resolve(x, p, t))).collect()),
+            v => v.clone(),
+        }
+    }
+    let set = |v: Option<&Value>| match v {
+        None => false,
+        Some(Value::Boolean(b)) => *b,
+        Some(Value::Dictionary(d)) => !d.is_empty(),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::String(s)) => !s.is_empty(),
+        Some(_) => true,
+    };
+    match get(inp, "productTypeIdentifier").as_str() {
+        "com.apple.product-type.bundle.unit-test" if !set(inp.get("supportsEntitlements")) && !set(inp.get("productTypeEntitlements")) && !set(inp.get("projectEntitlements")) => {
+            ans.insert("simulatedEntitlements".into(), Value::Dictionary(Default::default()));
+        }
+        "com.apple.product-type.bundle.ui-testing" => {
+            let ent: plist::Dictionary = sim.into_iter().filter(|(k, _)| k != "com.apple.security.get-task-allow").collect();
+            ans.insert("simulatedEntitlements".into(), resolve(&Value::Dictionary(ent), &prefix, &team));
+        }
+        _ => {}
+    }
+    ans
+}
+
+/// `x86sim tool xcode-provisioning` (sweetpad's SWEETPAD_PROVISIONING while the stand-in builds): sweetpad's
+/// provisioning tool ($X86SIM_PROVISIONING_REAL) answers, this adjusts it to Xcode's. $X86SIM_PROVISIONING_LOG: each
+/// call's arguments, input and both answers as one JSON line
+pub fn provisioning_main(argv: Vec<OsString>) -> Result<i32> {
+    let args = strings(argv);
+    let Some(real) = env("X86SIM_PROVISIONING_REAL") else {
+        eprintln!("xcode-provisioning: no X86SIM_PROVISIONING_REAL");
+        return Ok(127);
+    };
+    let mut data = vec![];
+    if unsafe { libc::isatty(0) } == 0 {
+        std::io::stdin().read_to_end(&mut data)?;
+    }
+    let mut child = Command::new(&real).args(&args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().with_context(|| real.clone())?;
+    let mut si = child.stdin.take().unwrap();
+    let feed = data.clone();
+    let writer = std::thread::spawn(move || si.write_all(&feed));
+    let r = child.wait_with_output()?;
+    let _ = writer.join();
+    let rc = r.status.code().unwrap_or(1);
+    let mut out = r.stdout.clone();
+    if rc == 0 && env("X86SIM_PROVISIONING_AS_IS").as_deref() != Some("1") {
+        if let (Ok(inp), Ok(ans)) = (plist::from_bytes::<plist::Dictionary>(&data), plist::from_bytes::<plist::Dictionary>(&r.stdout)) {
+            out = super::xctestrun::plist_xml(&Value::Dictionary(xcode_answer(&inp, ans)));
+        }
+    }
+    if let Some(log) = env("X86SIM_PROVISIONING_LOG") {
+        let t = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+        let line = serde_json::json!({"argv": args, "stdin": t(&data), "sweetpad": t(&r.stdout), "stdout": t(&out), "stderr": t(&r.stderr), "rc": rc});
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(log)?;
+        writeln!(f, "{line}")?;
+    }
+    std::io::stdout().write_all(&out)?;
+    std::io::stderr().write_all(&r.stderr)?;
+    Ok(rc)
+}
+
+// ------------------------------------------------------------------------------------------------ ld
+
+/// `x86sim tool ld@swiftbuild`: ld for clang links that name no linker (-fuse-ld): a Darwin link goes to the SDK
+/// bundle's ld64.lld, anything else to the system ld. Swift Build makes the stub binary of an embedded static
+/// framework that way (clang -dynamiclib with no -mlinker-version), so clang passes the old -<os>_version_min flags,
+/// which ld64.lld does not take: they become -platform_version
+pub fn ld_main(argv: Vec<OsString>) -> Result<i32> {
+    let args = strings(argv);
+    const PLATFORM: [(&str, &str); 9] = [
+        ("-ios_simulator_version_min", "ios-simulator"),
+        ("-iphoneos_version_min", "ios"),
+        ("-macosx_version_min", "macos"),
+        ("-tvos_simulator_version_min", "tvos-simulator"),
+        ("-tvos_version_min", "tvos"),
+        ("-watchos_simulator_version_min", "watchos-simulator"),
+        ("-watchos_version_min", "watchos"),
+        ("-xros_simulator_version_min", "xros-simulator"),
+        ("-xros_version_min", "xros"),
+    ];
+    let darwin = |a: &str| matches!(a, "-arch" | "-platform_version" | "-dylib" | "-syslibroot" | "-dynamic") || PLATFORM.iter().any(|p| p.0 == a);
+    if !args.iter().any(|a| darwin(a)) {
+        let e = Command::new("/usr/bin/ld").arg0("ld").args(&args).exec();
+        anyhow::bail!("/usr/bin/ld: {e}");
+    }
+    let mut out = vec![];
+    let mut have_pv = args.iter().any(|a| a == "-platform_version");
+    let mut i = 0;
+    while i < args.len() {
+        let a = &args[i];
+        if let (Some((_, plat)), true) = (PLATFORM.iter().find(|p| p.0 == a), i + 1 < args.len()) {
+            if !have_pv {
+                let mut ver = args[i + 1].clone();
+                // a version the stub got from a static archive (no LC_BUILD_VERSION): keep it loadable
+                if ver.split('.').next().and_then(|m| m.parse::<u64>().ok()).unwrap_or(0) > 50 {
+                    ver = "15.0".into();
+                }
+                out.extend(["-platform_version".to_string(), plat.to_string(), ver.clone(), ver]);
+                have_pv = true;
+            }
+            i += 2;
+            continue;
+        }
+        if a == "-sdk_version" && i + 1 < args.len() {
+            i += 2;
+            continue;
+        }
+        out.push(a.clone());
+        i += 1;
+    }
+    let bundle = env("DARWIN_SDK_BUNDLE").or_else(|| env("SWEETPAD_DARWIN_SDK")).map(PathBuf::from).unwrap_or_else(|| crate::dev::home().join(".config/swiftpm/swift-sdks/darwin.artifactbundle"));
+    let lld = bundle.join("toolset/bin/ld64.lld");
+    let e = Command::new(&lld).arg0("ld64.lld").args(&out).exec();
+    anyhow::bail!("{}: {e}", lld.display())
+}
+
+// ------------------------------------------------------------------------------------------------ Apple's tool lines
+
+const LINKER_SIGNED: u32 = 0x20000;
+
+/// The next program of this name on PATH after the tool lines' own dir
+fn real_tool(name: &str, here: &Path) -> Option<PathBuf> {
+    let here = std::fs::canonicalize(here).ok();
+    let me = here.as_ref().map(|h| h.join(name));
+    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .filter(|d| !d.as_os_str().is_empty() && std::fs::canonicalize(d).ok() != here)
+        .map(|d| d.join(name))
+        .find(|p| crate::dev::xcrun::command_v(&p.to_string_lossy()).is_some() && std::fs::canonicalize(p).ok() != me)
+}
+
+fn log_line(tool: &str, msg: &str) {
+    let now = crate::services::now();
+    // SAFETY: plain syscall
+    let tid = unsafe { libc::syscall(libc::SYS_gettid) };
+    eprintln!("{} {tool}[{}:{tid}] {msg}", crate::xctest::local_ms(now), std::process::id());
+}
+
+/// The Mach-O a code path names: the file, or a bundle's main executable
+fn executable(path: &Path) -> Option<PathBuf> {
+    if !path.is_dir() {
+        return path.is_file().then(|| path.to_path_buf());
+    }
+    for info in [path.join("Info.plist"), path.join("Contents/Info.plist")] {
+        let Some(exe) = plist::from_file::<_, plist::Dictionary>(&info).ok().and_then(|d| d.get("CFBundleExecutable")?.as_string().map(String::from)) else { continue };
+        if let Some(p) = [path.join(&exe), path.join("Contents/MacOS").join(&exe)].into_iter().find(|p| p.is_file()) {
+            return Some(p);
+        }
+    }
+    None
+}
+
+/// The CodeDirectory flags of a Mach-O's signature (its first slice), None when it has none
+fn signature_flags(path: &Path) -> Option<u32> {
+    let d = std::fs::read(path).ok()?;
+    let be = |o: usize| d.get(o..o + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap()));
+    let le = |o: usize| d.get(o..o + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
+    let off = if matches!(d.get(..4), Some(b"\xca\xfe\xba\xbe" | b"\xca\xfe\xba\xbf")) { be(16)? as usize } else { 0 };
+    if d.get(off..off + 4)? != b"\xcf\xfa\xed\xfe" {
+        return None;
+    }
+    let mut p = off + 32;
+    for _ in 0..le(off + 16)? {
+        let (cmd, size) = (le(p)?, le(p + 4)?);
+        if cmd == 0x1d {
+            let sig = off + le(p + 8)? as usize;
+            if be(sig)? != 0xfade0cc0 {
+                return None;
+            }
+            for i in 0..be(sig + 8)? as usize {
+                let boff = be(sig + 12 + 8 * i + 4)? as usize;
+                if be(sig + boff)? == 0xfade0c02 {
+                    return be(sig + boff + 12);
+                }
+            }
+            return None;
+        }
+        p += size as usize;
+    }
+    None
+}
+
+/// `x86sim tool codesign@lines` / appintentsmetadataprocessor / appintentsnltrainingprocessor: the lines Apple's build
+/// tools print around sweetpad's stand-ins (the next program of that name on PATH), so a task's output in Xcode's
+/// build log is what Xcode 27.2 shows: codesign's "<path>: replacing existing signature" for code signed by other than
+/// the linker; the App Intents processors' os_log lines (metadata extraction skipped without AppIntents.framework, no
+/// App Shortcuts found)
+pub fn tool_lines_main(tool: &str, argv: Vec<OsString>) -> Result<i32> {
+    let args = strings(argv);
+    let here = tools::dirs(Place::Shims("apple-tool-lines"))[0].clone();
+    let Some(exe) = real_tool(tool, &here) else {
+        eprintln!("{tool}: no {tool} on PATH after {}", here.display());
+        return Ok(127);
+    };
+    let opt = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1));
+    let mut before = vec![];
+    match tool {
+        "codesign" if args.iter().any(|a| a == "--sign" || a == "-s") => {
+            for a in args.iter().filter(|a| !a.starts_with('-') && Path::new(a).exists()) {
+                if executable(Path::new(a)).and_then(|m| signature_flags(&m)).is_some_and(|f| f & LINKER_SIGNED == 0) {
+                    before.push(format!("{a}: replacing existing signature"));
+                }
+            }
+        }
+        "appintentsmetadataprocessor" => {
+            log_line(tool, "Starting App Intents metadata extraction");
+            let links = opt("--binary-file").and_then(|b| std::fs::read(b).ok()).is_some_and(|b| b.windows(32).any(|w| w == b"/AppIntents.framework/AppIntents"));
+            if !links {
+                log_line(tool, "warning: Metadata extraction skipped, no AppIntents.framework dependency found");
+            }
+        }
+        "appintentsnltrainingprocessor" => {
+            log_line(tool, "Parsing options for appintentsnltrainingprocessor");
+            log_line(tool, "Starting AppIntents SSU YAML Generation");
+            fn any_file(d: &Path) -> bool {
+                std::fs::read_dir(d).into_iter().flatten().flatten().any(|e| {
+                    let p = e.path();
+                    if p.is_dir() {
+                        any_file(&p)
+                    } else {
+                        std::fs::read(&p).is_ok_and(|b| b.windows(11).any(|w| w == b"AppShortcut"))
+                    }
+                })
+            }
+            if !opt("--extracted-metadata-path").is_some_and(|m| any_file(Path::new(m))) {
+                log_line(tool, "No AppShortcuts found - Skipping.");
+            }
+        }
+        _ => {}
+    }
+    let rc = Command::new(&exe).args(&args).status()?.code().unwrap_or(1);
+    if rc == 0 {
+        before.iter().for_each(|l| eprintln!("{l}"));
+    }
+    Ok(rc)
+}
+
+pub fn codesign_lines(a: Vec<OsString>) -> Result<i32> {
+    tool_lines_main("codesign", a)
+}
+
+pub fn metadata_lines(a: Vec<OsString>) -> Result<i32> {
+    tool_lines_main("appintentsmetadataprocessor", a)
+}
+
+pub fn nltraining_lines(a: Vec<OsString>) -> Result<i32> {
+    tool_lines_main("appintentsnltrainingprocessor", a)
+}
+
+// ------------------------------------------------------------------------------------------------ xcode-select
+
+/// The Developer dir `xcode-select -p` answers (made on its first call)
+pub fn developer_dir() -> PathBuf {
+    crate::dev::xdg("XDG_CACHE_HOME", ".cache").join("omarchy-apple-dev/Developer")
+}
+
+/// `x86sim tool xcode-select`: for build scripts that ask where Xcode is (-p) and then use $DEVELOPER_DIR/usr/bin/
+/// xcodebuild or $DEVELOPER_DIR/Platforms/...: a Developer dir of the Darwin SDK bundle's Platforms and Toolchains and
+/// the xcodebuild / xcode-select wrappers, in ~/.cache/omarchy-apple-dev/Developer. $DEVELOPER_DIR wins when it has a
+/// usr/bin/xcodebuild, as on a Mac
+pub fn xcode_select_main(argv: Vec<OsString>) -> Result<i32> {
+    let args = strings(argv);
+    match args.first().map(String::as_str).unwrap_or("") {
+        "-p" | "--print-path" | "-print-path" => {
+            if let Some(d) = env("DEVELOPER_DIR").filter(|d| crate::dev::xcrun::command_v(&format!("{d}/usr/bin/xcodebuild")).is_some()) {
+                println!("{d}");
+                return Ok(0);
+            }
+            let b = env("SWEETPAD_DARWIN_SDK")
+                .or_else(|| env("DARWIN_SDK_BUNDLE"))
+                .map(PathBuf::from)
+                .unwrap_or_else(|| crate::dev::xdg("XDG_CONFIG_HOME", ".config").join("swiftpm/swift-sdks/darwin.artifactbundle"));
+            let d = developer_dir();
+            std::fs::create_dir_all(d.join("usr/bin"))?;
+            for (src, dst) in [(b.join("Developer/Platforms"), d.join("Platforms")), (b.join("Developer/Toolchains"), d.join("Toolchains"))] {
+                let _ = std::fs::remove_file(&dst);
+                std::os::unix::fs::symlink(src, dst)?;
+            }
+            for t in ["xcodebuild", "xcode-select"] {
+                tools::write_wrapper(&d.join("usr/bin"), t)?;
+            }
+            println!("{}", d.display());
+        }
+        "-v" | "--version" | "-version" => println!("xcode-select version 2409 (Linux)"),
+        "-h" | "--help" | "" => println!("usage: xcode-select -p | --version (Linux: Xcode is the darwin SDK bundle)"),
+        x => {
+            eprintln!("xcode-select: {x} is not supported on Linux (Xcode is the darwin SDK bundle)");
+            return Ok(1);
+        }
+    }
+    Ok(0)
+}
+
+// ------------------------------------------------------------------------------------------------ fastlane
+
+/// `x86sim tool fastlane`: the fastlane next on PATH (gem install fastlane), with tools/dev/fastlane/linux.rb loaded so
+/// it takes the stand-in as its Xcode. With Bundler: RUBYOPT="-r<x86Sim>/tools/dev/fastlane/linux.rb" bundle exec
+/// fastlane ... (and x86Sim's dev bin dir first on PATH)
+pub fn fastlane_main(argv: Vec<OsString>) -> Result<i32> {
+    let rb = crate::dev::assets().join("fastlane/linux.rb");
+    let opt = format!("-r{}{}", rb.display(), env("RUBYOPT").map(|o| format!(" {o}")).unwrap_or_default());
+    let bin = tools::dirs(Place::Bin)[0].clone();
+    for t in ["xcodebuild", "xcrun", "xcode-select", "fastlane"] {
+        tools::write_wrapper(&bin, t)?;
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    // (the real one: not a wrapper of this tool, in x86Sim's bin dir or a test's own)
+    let wrapper = |p: &Path| std::fs::read_to_string(p).is_ok_and(|s| s.starts_with("#!/bin/sh\nexec ") && s.trim_end().ends_with(" tool fastlane \"$@\""));
+    let fl = std::env::split_paths(&path).map(|d| d.join("fastlane")).find(|p| crate::dev::xcrun::command_v(&p.to_string_lossy()).is_some() && !wrapper(p));
+    let Some(fl) = fl else {
+        eprintln!("fastlane: not installed (gem install fastlane)");
+        return Ok(127);
+    };
+    let new_path = std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(&path)))?;
+    let e = Command::new(&fl).args(&argv).env("RUBYOPT", opt).env("PATH", new_path).env("FASTLANE_SKIP_UPDATE_CHECK", env("FASTLANE_SKIP_UPDATE_CHECK").unwrap_or("1".into())).exec();
+    anyhow::bail!("{}: {e}", fl.display())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn provisioning_like_xcode() {
+        let d = |kv: &[(&str, Value)]| kv.iter().map(|(k, v)| (k.to_string(), v.clone())).collect::<plist::Dictionary>();
+        let sim = Value::Dictionary(d(&[("application-identifier", "$(AppIdentifierPrefix)com.x".into()), ("com.apple.security.get-task-allow", true.into())]));
+        let ans = d(&[("simulatedEntitlements", sim), ("appIdentifierPrefix", "T.".into())]);
+        let ui = xcode_answer(&d(&[("signingCertificateIdentifier", "-".into()), ("productTypeIdentifier", "com.apple.product-type.bundle.ui-testing".into())]), ans.clone());
+        assert_eq!(ui["simulatedEntitlements"], Value::Dictionary(d(&[("application-identifier", "T.com.x".into())])));
+        let unit = xcode_answer(&d(&[("signingCertificateIdentifier", "-".into()), ("productTypeIdentifier", "com.apple.product-type.bundle.unit-test".into())]), ans.clone());
+        assert_eq!(unit["simulatedEntitlements"], Value::Dictionary(Default::default()));
+        let signed = xcode_answer(&d(&[("signingCertificateIdentifier", "ABC".into())]), ans.clone());
+        assert_eq!(signed, ans);
+    }
+}

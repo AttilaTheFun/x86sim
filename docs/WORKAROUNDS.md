@@ -86,7 +86,7 @@ required parts.
   it makes) and whether its tool names and arguments should be mirrored. x86Sim's own MCP server (x86sim mcp, 103
   tools, [AGENT-TOOLS.md](AGENT-TOOLS.md)) is independent of it.
 - App toolchains that do not build on Linux yet: Bazel `rules_apple` workspaces and Unreal Engine iOS projects
-  (`x86sim dev build` names the reason; external/omarchy-apple-dev has the notes).
+  (`x86sim dev build` names the reason; [BUILDING-APPS.md](BUILDING-APPS.md) and `tools/dev/bazel/README.md` have the notes).
 - Audio: host/simaudio (in-process HAL stand-in, in every process: silent devices by default) +
   x86sim ctl simaudio (PipeWire), heard on the host with `X86SIM_AUDIO=1` and in `x86sim serve`'s page. On a Mac the
   simulator's CoreAudio is a HAL client of the host's coreaudiod (`com.apple.audio.audiohald`, a private MIG protocol

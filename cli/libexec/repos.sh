@@ -11,7 +11,7 @@
 #                                    "Sync fork" (merge-upstream) on their default branch.
 #                                    A top-level submodule may name another branch (.gitmodules branch = main) and
 #                                    sync = merge: upstream is then merged into that branch (a fork whose history
-#                                    already has merges, e.g. external/omarchy-apple-dev) and pushed without force.
+#                                    already has merges, e.g. external/metal2vulkan) and pushed without force.
 # Untracked files are never added; they are listed so they can be added (or ignored) by hand.
 set -u
 X=${X86SIM_ROOT:-$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)}

@@ -10,8 +10,10 @@ PHONE=${1:?usage: run.sh PHONE [iOS|tvOS|watchOS|visionOS]}
 PLAT=${2:-iOS}
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-${X86SIM_SCRATCH:-$HOME/scratch/x86sim}/apps/OpenURL}
-export PATH="$X86SIM_ROOT/external/omarchy-apple-dev/linux-bin:$PATH"
 mkdir -p "$OUT"
+# the xcodebuild stand-in of this checkout's x86sim (x86sim tool xcodebuild) first on PATH
+"$X86SIM_ROOT/tools/launcher/target/release/x86sim" tool --wrappers "$OUT/bin" || exit 1
+export PATH="$OUT/bin:$PATH"
 cd "$HERE"
 xcodebuild build-for-testing -project OpenURL.xcodeproj -scheme OpenURL \
 	-destination "platform=$PLAT Simulator,name=$PHONE" -derivedDataPath "$OUT/dd" > "$OUT/build.log" 2>&1 ||

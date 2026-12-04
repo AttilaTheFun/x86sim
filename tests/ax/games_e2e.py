@@ -21,8 +21,8 @@ simax_unity.m; docs/protocols/SIMAX.md "Engines"), driven through x86sim mcp ove
            --flutter-tapped "Taps: 1" --flutter-field "Your name" --flutter-typed "Typed: x86sim"
   unity    a Unity IL2CPP game (--unity-app PATH --unity-bundle ID, the same -tap / -field / -wait options): elements
            from the IL2CPP reader (or the game's own accessibility), taps, typing through the component; --unity-submit
-           presses Return after typing (Unity's keyboard bar covers the game until Done). The real game: the dev
-           toolchain's shells/samples/unity-hello, exported and built on Linux (shells/unity/build.sh):
+           presses Return after typing (Unity's keyboard bar covers the game until Done). The real game:
+           tests/dev/samples/shells/unity-hello, exported and built on Linux (x86sim dev build):
            --unity-bundle com.x86sim.dev.unityhello --unity-wait "Score: 0" --unity-tap Play --unity-tapped "Score: 1"
            --unity-field "Your name" --unity-typed "Name: x86sim" --unity-submit
 

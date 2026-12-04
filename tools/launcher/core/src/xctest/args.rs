@@ -9,7 +9,33 @@ use super::targets::{self, Spec};
 use crate::exit::fail;
 use anyhow::Result;
 use clap::Parser;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+
+/// What `x86sim tool xcodebuild` (the stand-in, in this process) tells the engine besides its arguments: the
+/// project and scheme it ran, the build's place in the bundle, its own progress-notes file. The engine's own children
+/// (other destinations, parallel workers, shards) get it on their command line as --xcodebuild-context JSON.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Xcodebuild {
+    pub project: Option<String>,
+    pub scheme: Option<String>,
+    pub plan: Option<String>,
+    /// the source root (the directory xcodebuild ran in)
+    pub source: Option<String>,
+    /// a Swift package built by Swift Build: the bundle's project
+    pub package: Option<String>,
+    /// how xcodebuild's messages name the container ("project" / "workspace")
+    pub container: Option<String>,
+    /// the scheme's first test bundle: the title of a run's bundle the engine refuses
+    pub first_testable: Option<String>,
+    /// build-for-testing test-without-building: the build is its own action in the bundle
+    pub separate_build: bool,
+    /// the test targets a run whose build failed would have run (each gets Xcode's cancelled scheduling.log)
+    pub testables: Vec<String>,
+    /// $X86SIM_XCODEBUILD_NOTES: the stand-in's own lines go there (a harness comparing stderr with Xcode's)
+    pub notes: Option<String>,
+}
 
 /// Run XCTest / XCUITest / Swift Testing bundles on a device, as `xcodebuild test-without-building` does in Apple's
 /// simulator; `x86sim test fetch-platform [ios|tvos|watchos|xros] [--platform DIR]` copies XCTest's platform files
@@ -62,8 +88,9 @@ pub struct Args {
     /// with --result-bundle: its result stream (xcodebuild -resultStreamPath)
     #[arg(long)]
     pub result_stream: Option<String>,
-    /// end as xcodebuild ACTION does (test / test-without-building): its closing lines and statuses
-    #[arg(long, value_parser = ["test", "test-without-building"])]
+    /// end as xcodebuild ACTION does (test / test-without-building): its closing lines and statuses (internal: the
+    /// xcodebuild stand-in's)
+    #[arg(long, hide = true, value_parser = ["test", "test-without-building"])]
     pub xcodebuild: Option<String>,
     /// the same tests on another device too, at once (repeatable: several -destination)
     #[arg(long)]
@@ -129,10 +156,13 @@ pub struct Args {
     #[arg(long)]
     pub built: bool,
     /// the build's log and issues (the stand-in's build-log.json); a failed build runs nothing
-    #[arg(long)]
+    #[arg(long, hide = true)]
     pub build_log: Option<String>,
+    /// the stand-in's [`Xcodebuild`] as JSON (internal: the engine's children)
+    #[arg(long, hide = true)]
+    pub xcodebuild_context: Option<String>,
     /// a run Xcode refuses before it starts: its message (the bundle's action failed to start)
-    #[arg(long)]
+    #[arg(long, hide = true)]
     pub start_error: Option<String>,
     #[arg(long)]
     pub start_title: Option<String>,
@@ -181,6 +211,8 @@ pub struct Args {
     /// build-for-testing test-without-building: the build failed, what was built runs
     #[arg(skip)]
     pub build_failed: bool,
+    #[arg(skip)]
+    pub xcb: Xcodebuild,
 }
 
 fn default_timeout() -> f64 {
@@ -212,6 +244,9 @@ impl Args {
             }
         }
         a.argv = argv.to_vec();
+        if let Some(j) = &a.xcodebuild_context {
+            a.xcb = serde_json::from_str(j).map_err(|e| fail(2, format!("x86sim test: --xcodebuild-context: {e}")))?;
+        }
         a.result_stream = a.result_stream.map(|r| std::path::absolute(&r).map(|p| p.display().to_string()).unwrap_or(r));
         Ok(a)
     }
@@ -235,7 +270,7 @@ impl Args {
 
     /// the scheme xcodebuild was given (the stand-in's), the UI test's app environment's XCODE_SCHEME_NAME
     pub fn scheme_env(&self) -> String {
-        std::env::var("X86SIM_XCODEBUILD_SCHEME").unwrap_or_default()
+        self.xcb.scheme.clone().unwrap_or_default()
     }
 }
 
@@ -272,7 +307,8 @@ fn failed_start(a: &Args) -> Result<i32> {
     let t0 = super::now();
     let out = a.out.clone().map(PathBuf::from).unwrap_or_else(|| super::scratch(&format!("start-{}", super::strftime(t0, "%Y%m%d-%H%M%S", false))));
     std::fs::create_dir_all(&out)?;
-    let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+    let x = &a.xcb;
+    let set = |v: &Option<String>| v.clone().filter(|v| !v.is_empty());
     let s = Summary {
         platform: "ios".into(),
         started: super::strftime(t0, "%Y-%m-%dT%H:%M:%S", false),
@@ -283,10 +319,10 @@ fn failed_start(a: &Args) -> Result<i32> {
         error: a.start_error.clone(),
         start_title: Some(a.start_title.clone()),
         xctestrun: Some(a.xctestrun.as_ref().map(|x| std::path::absolute(x).unwrap_or(x.into()).display().to_string())),
-        project: env("X86SIM_XCODEBUILD_PROJECT"),
-        scheme: env("X86SIM_XCODEBUILD_SCHEME"),
-        test_plan: env("X86SIM_XCODEBUILD_PLAN"),
-        source_root: env("X86SIM_XCODEBUILD_SOURCE"),
+        project: set(&x.project),
+        scheme: set(&x.scheme),
+        test_plan: set(&x.plan),
+        source_root: set(&x.source),
         ..Default::default()
     };
     write_json(&out.join("results.json").display().to_string(), &s)?;
@@ -321,7 +357,7 @@ fn build_failed(a: &Args, blog: &serde_json::Value, quiet: bool) -> Result<i32> 
         error: Some("the build failed".into()),
         source_root: std::env::current_dir().ok().map(|d| d.display().to_string()),
         // (the stand-in: the test targets the run would have run; each gets Xcode's cancelled scheduling.log)
-        cancelled_targets: Some(std::env::var("X86SIM_XCODEBUILD_TESTABLES").unwrap_or_default().split(',').filter(|t| !t.is_empty()).map(String::from).collect()),
+        cancelled_targets: Some(a.xcb.testables.iter().filter(|t| !t.is_empty()).cloned().collect()),
         project: blog["project"].as_str().map(String::from),
         scheme: blog["scheme"].as_str().map(String::from),
         container: blog["container"].as_str().map(String::from),
@@ -420,7 +456,7 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
             Err(_) => return Err(fail(1, "x86sim test: swift build --build-tests failed")),
         }
     } else {
-        let (r, t) = targets::explicit_targets(a.app.as_deref(), &a.test_bundle, a.ui_test_runner.as_deref()).map_err(|e| fail(crate::exit::code(&e).max(2), format!("{e:#}")))?;
+        let (r, t) = targets::explicit_targets(a.app.as_deref(), &a.test_bundle, a.ui_test_runner.as_deref(), &a.xcb).map_err(|e| fail(crate::exit::code(&e).max(2), format!("{e:#}")))?;
         Prep::Targets(r, t)
     };
     let (root, ts) = match prep {
@@ -431,6 +467,7 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
         con.out("Testing started");
     }
     let mut s = run.run(&root, ts)?;
+    s.first_testable = a.xcb.first_testable.clone();
     if s.start_error.is_some() {
         // xcodebuild's error line names the .xctestrun's project and scheme
         let info = a.xctestrun.as_deref().map(|x| super::writer::xctestrun_info(Some(x), Some(&root))).unwrap_or_default();
@@ -444,15 +481,15 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
         s.build_log = Some(b["log"].clone());
         s.build_issues = Some(serde_json::from_value(b["issues"].clone()).unwrap_or_default());
     }
-    if s.build.is_some() && std::env::var("X86SIM_XCODEBUILD_BUILD_ACTION").as_deref() == Ok("separate") {
+    if s.build.is_some() && a.xcb.separate_build {
         s.build_action = Some("separate".into()); // (the build is its own action in the bundle)
     }
     s.collect_diagnostics = Some(a.collect_test_diagnostics.clone());
     if let Some(p) = &a.spm_project {
         s.container.get_or_insert("workspace".into()); // (Xcode tests a package as a workspace)
         s.project.get_or_insert(p.clone());
-        if let Ok(sc) = std::env::var("X86SIM_XCODEBUILD_SCHEME").map(|v| v.trim().to_string()).and_then(|v| if v.is_empty() { Err(std::env::VarError::NotPresent) } else { Ok(v) }) {
-            s.scheme.get_or_insert(sc);
+        if let Some(sc) = a.xcb.scheme.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+            s.scheme.get_or_insert(sc.to_string());
         }
     }
     if a.record_baselines {
@@ -497,6 +534,7 @@ fn concurrent_destinations(a: &Args, devs: Vec<PathBuf>, names: &[String], con: 
     let _ = std::fs::remove_dir_all(&work);
     let missing: Vec<String> = res.iter().zip(names).filter(|(x, _)| x.is_none()).map(|(_, n)| n.clone()).collect();
     let mut sums: Vec<Summary> = res.into_iter().flatten().collect();
+    sums.iter_mut().for_each(|s| s.first_testable = a.xcb.first_testable.clone());
     if !missing.is_empty() {
         eprintln!("x86sim test: no results from {}", missing.join(", "));
     }
@@ -544,7 +582,7 @@ fn run(argv: &[String], dev0: &Path, con: &Console) -> Result<(Vec<Summary>, i32
     }
     if a.spm_project.is_none() {
         // (the stand-in's package built by Swift Build, its bundles run: the package names the bundle's project)
-        a.spm_project = std::env::var("X86SIM_XCODEBUILD_PACKAGE").ok().filter(|v| !v.is_empty());
+        a.spm_project = a.xcb.package.clone().filter(|v| !v.is_empty());
     }
     if a.start_error.is_some() {
         return Ok((vec![], failed_start(&a)?));
@@ -553,7 +591,7 @@ fn run(argv: &[String], dev0: &Path, con: &Console) -> Result<(Vec<Summary>, i32
     if let Some(bl) = &a.build_log {
         let v: serde_json::Value = std::fs::read(bl).map_err(anyhow::Error::from).and_then(|b| Ok(serde_json::from_slice(&b)?)).map_err(|e| fail(2, format!("x86sim test: --build-log {bl}: {e}")))?;
         if v["status"] == "failed" {
-            if std::env::var("X86SIM_XCODEBUILD_BUILD_ACTION").as_deref() != Ok("separate") {
+            if !a.xcb.separate_build {
                 return Ok((vec![], build_failed(&a, &v, a.quiet)?));
             }
             a.build_failed = true; // (build-for-testing test-without-building: what was built runs)
@@ -648,8 +686,17 @@ pub fn main(argv: Vec<String>) -> Result<i32> {
     if argv.first().map(String::as_str) == Some("fetch-platform") {
         return targets::fetch_platform(&argv[1..]);
     }
-    let con = Console { json: argv.iter().zip(argv.iter().skip(1)).any(|(a, b)| a == "--json" && b == "-") || argv.iter().any(|x| x == "--json=-"), ..Default::default() };
+    let ctx: Xcodebuild = argv.iter().position(|a| a == "--xcodebuild-context").and_then(|i| serde_json::from_str(argv.get(i + 1)?).ok()).unwrap_or_default();
+    let con = Console { json: argv.iter().zip(argv.iter().skip(1)).any(|(a, b)| a == "--json" && b == "-") || argv.iter().any(|x| x == "--json=-"), container: ctx.container, ..Default::default() };
     Ok(run(&argv, &configured_device(), &con)?.1)
+}
+
+/// The engine for the xcodebuild stand-in in this process: `ctx` rides on the command line for its children
+pub fn main_with(mut argv: Vec<String>, ctx: &Xcodebuild) -> Result<i32> {
+    if *ctx != Xcodebuild::default() {
+        argv.extend(["--xcodebuild-context".into(), serde_json::to_string(ctx)?]);
+    }
+    main(argv)
 }
 
 /// The MCP server's xctest_run: the run on a device in this process (nothing printed), its JSON answer (the summary,

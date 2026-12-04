@@ -261,15 +261,17 @@ Tests (as xcodebuild test-without-building; `x86sim test --help`)
                        copy Xcode's XCTest frameworks for that simulator into sdks/, from the Darwin SDK that
                        `x86sim dev setup sdk --xip Xcode.xip` builds on Linux (or DIR)
 
-Develop apps (omarchy-apple-dev, external/omarchy-apple-dev; `x86sim dev help` for all)
+Develop apps (`x86sim dev help` for all)
   dev status | setup [all|swift|toolchain|sdk --xip X|repair|verify] [--bg] | job [--follow]
                        the app toolchain (Swift, xtool, the iOS SDK from Xcode.xip): state, install (no root)
   dev new NAME | build [DIR] | run [DIR] [--phone P] [--start] | test [DIR] [--phone P]
                        a new SwiftUI app; build it for the simulator; build + install + launch on a device in one step
   dev test --xctest [DIR] [--phone P]
                        the package's XCTest / Swift Testing tests, built here and run on the device (x86sim test --spm)
-  dev device | ship | ship-mac | convert | auth
-                       real iPhones (device-run.sh), App Store / TestFlight (ship.sh), Xcode project conversion
+  dev device | ship | ship-mac | flutter | convert | auth
+                       real iPhones (USB, tailnet, LLDB, console, crash reports), App Store / TestFlight (signing,
+                       offline validation, upload, .xcarchive), macOS apps (Developer ID, notarization),
+                       Flutter apps for iPhones, Xcode project conversion
   devapp convert|inspect INPUT [--work DIR] [--json]
                        a device build (.ipa, .xcarchive, device .app, an archive or URL of one) as a simulator .app
 Apple Account (`x86sim account help`; the hub's Settings › Apple Account)
