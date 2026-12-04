@@ -46,7 +46,7 @@ the `.app`.
 | Unity | `ProjectSettings/ProjectVersion.txt` + `Assets/` | `shells/unity/build.sh` exports (IL2CPP), then the Xcode build for the arm64 simulator | swiftbuild; the Unity editor for Linux with iOS Build Support and a license (`UNITY_EDITOR` / `UNITY_HOME`) | `tests/dev/shells_e2e.py --only unity` |
 | Rust | `Cargo.toml` (or `src-tauri/Cargo.toml`) with a `[package]` name | cargo for `aarch64-apple-ios-sim` with the Darwin SDK and `ld64.lld`, then the `.app`; settings in `[package.metadata.ios]` | `x86sim dev setup rust` (rustup targets) | `tests/dev/rust_e2e.py`: UIKit through objc2, Tauri 2, Dioxus mobile, Bevy |
 | .NET for iOS, MAUI | a `.csproj` whose target frameworks include `net*-ios` | the iOS workload on Linux, NativeAOT | `x86sim dev setup dotnet` (the first build runs it) | `tests/dev/dotnet_e2e.py` (a UIKit counter in C#) |
-| Flutter | `pubspec.yaml` | device builds only: `x86sim dev device` / `ship` (`flutter/build.sh`, `flutter/ship.sh`); `x86sim dev build` refuses and says so. A device build installs on x86Sim like any other (`x86sim install App.ipa`). Plugins that ship only a podspec build with CocoaPods | cocoapods for such plugins | |
+| Flutter | `pubspec.yaml` | device builds only: `x86sim dev flutter build` (`x86sim dev device` builds and installs, `x86sim dev ship` signs for the App Store); `x86sim dev build` refuses and says so. A device build installs on x86Sim like any other (`x86sim install App.ipa`). Plugins that ship only a podspec build with CocoaPods | `x86sim dev setup flutter` (Flutter's iOS gen_snapshot for Linux); llvm and rsync packages; cocoapods for podspec-only plugins | tests/dev/fixtures/flutter, `tests/apps/flutter_demo/build.sh` |
 | Bazel `rules_apple` | `MODULE.bazel` / `WORKSPACE` naming rules_apple | does not build on Linux yet; `x86sim dev build` names the reason (the fork's `bazel/README.md`) | | `tests/dev/deps_e2e.py` (the refusal) |
 
 An Xcode project next to a `Package.swift` builds as the project. A `Package.swift` without `xtool.yml` is not an app
@@ -76,6 +76,29 @@ Notes per toolchain:
   their own localhost (port 8081); `x86sim dev run` starts it and edits arrive by Fast Refresh. `x86sim dev reload`
   reloads the JavaScript (`r` in Metro), `x86sim dev metro DIR --stop` ends Metro. `x86sim dev device` makes a
   Release device build and installs it with `xtool install`.
+- **Flutter.** Flutter ships its iOS AOT compiler (`gen_snapshot`) for macOS only: `x86sim dev setup flutter` builds
+  the same compiler from the Dart SDK at the revision the `flutter` on PATH pins (`FLUTTER` overrides it; 7 GB of
+  Dart SDK and its build tools from googlesource.com in `~/.cache/omarchy-apple-dev/flutter`, about 12 minutes) and
+  puts it in Flutter's engine cache, the macOS one kept beside it as `gen_snapshot_arm64.macos` (a Flutter upgrade
+  restores the macOS one; the build then asks for the step again). `x86sim dev flutter build [--install] [DIR]
+  [KEY=VALUE ...]` makes a release arm64 build: `flutter assemble` with x86Sim's shims for Xcode's tools first on
+  PATH, the Runner and its plugins as one Swift package built by Swift Build (plugins with only a podspec through
+  CocoaPods and `x86sim tool xcbuild`), the app extensions the Runner embeds as a second package
+  (`PlugIns/<name>.appex`), the icons (`actool`), the storyboards the Runner target lists (`ibtool`) and the
+  Info.plist with the configuration's settings. It writes `DIR/build/ios-linux/Runner.ipa` (unsigned: `--install`
+  signs and installs it with xtool, as `x86sim dev device` does) and a dSYM per image in `build/ios-linux/dSYMs`.
+  `KEY=VALUE` arguments are `--dart-define`s. Env: `BUNDLE_ID`, `BUILD_NAME`, `BUILD_NUMBER`, `MIN_IOS` (defaults:
+  the Runner target's settings in the configuration and `pubspec.yaml`), `FLAVOR` and `TARGET` (`flutter build ios
+  --flavor` and `-t`: the scheme and its Release configuration with Flutter's own matching), `SPLIT_DEBUG_INFO` and
+  `DART_OBFUSCATION` (`--split-debug-info` / `--obfuscate`), `STRIP_FRAMEWORKS="A B"` (frameworks left out; one still
+  loaded is refused), `WEAK_FRAMEWORKS` (weak-linked, imports included; default `SwiftUICore`, which Swift
+  autolinking adds for SwiftUI importers and iOS before 18 lacks; empty: none) and `WEAK_IMPORTS` (only the Runner's
+  imports made weak). `x86sim dev flutter ship [--upload] [DIR]` (also `x86sim dev ship` in a Flutter app) signs a
+  copy of the build for the App Store as `x86sim dev ship` does (the TEST identity without `ASC_KEY_ID`; each
+  extension with its own profile; the configuration's `CODE_SIGN_ENTITLEMENTS` unless `ASC_ENTITLEMENTS_PATH` is set),
+  validates `build/ios-linux/Runner-store.ipa` offline and uploads it with `--upload`. Release mode only: no debug
+  build, no hot reload. A storyboard beyond Flutter's template may use something the Linux `ibtool` does not compile
+  yet; extensions that need packages of their own do not build yet.
 - **Linux versions of Xcode's tools.** `actool`, `ibtool`, `momc` and `xcstringstool` are included in the fork.
 - **In the AppImage.** The AppImage carries the fork's scripts for every project kind above. Releases up to v0.7.2
   carried only the core ones (`ship.sh`, `device-run.sh`, `tools/`, `flutter/`, `kmp/`), see

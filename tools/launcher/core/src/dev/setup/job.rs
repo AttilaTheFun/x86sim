@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 /// The steps `x86sim dev setup` (and --bg, MCP dev_setup, the hub) runs
-pub const STEPS: &[&str] = &["all", "swift", "toolchain", "sdk", "repair", "verify", "lldb", "cocoapods", "swiftbuild", "carthage", "xcodegen", "tuist", "rust", "dotnet", "xcode"];
+pub const STEPS: &[&str] = &["all", "swift", "toolchain", "sdk", "repair", "verify", "lldb", "cocoapods", "swiftbuild", "carthage", "xcodegen", "tuist", "rust", "dotnet", "flutter", "xcode"];
 
 #[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
 pub struct Job {
@@ -42,6 +42,7 @@ fn job_steps(kind: &str) -> &'static [&'static str] {
         "cocoapods" => &["== cocoapods", "== Ruby", "== CocoaPods"],
         "swiftbuild" => &["== swiftbuild", "== download sweetpad"],
         "rust" => &["rust: rustup target add"],
+        "flutter" => &["== 1. Flutter's iOS engine", "== 2. Dart SDK source", "== 3. gen_snapshot", "== 4. Put it"],
         "dotnet" => &["[dotnet] .NET SDK", "[dotnet] mono toolchain", "[dotnet] dotnet workload install", "[dotnet] startup hook", "[dotnet] Xcode.app"],
         k if super::gen::is_tool(k) => super::gen::job_steps(k),
         "repair" => &["venv ok", "Installed actool", "Building OpenAppleMacrosServer"],

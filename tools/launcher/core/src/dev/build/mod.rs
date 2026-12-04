@@ -1,8 +1,9 @@
 //! Building a project for a simulator, by kind (project.rs detects it): xtool apps (xtool.rs; a Kotlin Multiplatform
-//! app's shared framework first: kmp.rs), Rust (rust.rs), .NET for iOS (dotnet.rs), Xcode projects (xcode.rs; Carthage,
-//! XcodeGen and Tuist first: gen.rs, tuist.rs), the shells and engines that write one (shells.rs), React Native / Expo
-//! (pods.rs).
+//! app's shared framework first: kmp.rs), Rust (rust.rs), .NET for iOS (dotnet.rs), Flutter's device builds (flutter.rs),
+//! Xcode projects (xcode.rs; Carthage, XcodeGen and Tuist first: gen.rs, tuist.rs), the shells and engines that write
+//! one (shells.rs), React Native / Expo (pods.rs).
 pub mod dotnet;
+pub mod flutter;
 pub mod gen;
 pub mod kmp;
 pub mod pods;
@@ -65,7 +66,8 @@ pub fn triple(platform: &str) -> String {
 pub fn build(p: &Project, platform: &str, device: bool, release: bool, say: Say) -> Result<PathBuf> {
     let d = &p.dir;
     match p.kind {
-        Kind::Flutter => bail!("{}: Flutter apps build for real iPhones only (x86sim dev device / ship); simulator builds need an xtool project", d.display()),
+        Kind::Flutter if device => return flutter::build(d, &[], false, say),
+        Kind::Flutter => bail!("{}: Flutter apps build for real iPhones only (x86sim dev flutter build, device, ship); simulator builds need an xtool project", d.display()),
         Kind::Swiftpm => bail!("{}: a SwiftPM package without xtool.yml (add one: `version: 1` and `bundleID: com.you.App`)", d.display()),
         Kind::Bazel => bail!("{}: {}", d.display(), gen::bazel_blocker()),
         k if k.is_js() => {

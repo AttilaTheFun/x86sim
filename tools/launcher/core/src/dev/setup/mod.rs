@@ -9,6 +9,7 @@ use std::process::{Command, Stdio};
 pub mod curses;
 pub mod device;
 pub mod dotnet;
+pub mod flutter;
 pub mod gen;
 pub mod job;
 pub mod nosdk;

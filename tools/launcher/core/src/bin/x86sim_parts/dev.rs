@@ -22,7 +22,8 @@ Toolchain (Swift, xtool, the iOS SDK; nothing needs root)
                        Build for Xcode projects and xcodebuild, about 220 MB), carthage (Carthage built here from
                        source, for apps with a Cartfile), xcodegen (XcodeGen, for a project.yml), tuist (Tuist's
                        ProjectDescription for Linux, for a Tuist Project.swift; needs xcodegen), rust (the iOS targets
-                       for rustup), dotnet (.NET for iOS: its own SDK, the iOS workload, about 1.5 GB).
+                       for rustup), dotnet (.NET for iOS: its own SDK, the iOS workload, about 1.5 GB), flutter
+                       (Flutter's iOS gen_snapshot built for Linux from the Dart SDK, about 7 GB: Flutter apps).
                        The mode (full or no-xcode) is remembered for later runs.
                        --bg runs it in the background (the launcher's Develop page and MCP dev_status show it)
   job [--follow|--cancel]
@@ -51,7 +52,8 @@ Real devices and publishing (run in DIR)
   device [DIR] [--lldb|--attach [--sudo]] [--network] [-u UDID]
                        build, icon, sign, install and launch on a USB iPhone (xtool); --lldb / --attach: LLDB on
                        it (Swift p/po; LLDB_CMDS, LLDB_LOAD_LEVEL, LLDB_PYTHONHOME, LLDB_PLAIN); a React Native /
-                       Expo app: a Release device build installed with xtool
+                       Expo app: a Release device build installed with xtool; a Flutter app: x86sim dev flutter build
+                       --install (ARGS: KEY=VALUE dart defines)
   device [DIR] --rsd HOST PORT PKG | --over-tailnet HOST PKG [--console [SECS]] [--symbolicate [DIR]]
                        a signed .app / .ipa through an RSD address or over the tailnet (iOS 27, sudo): install,
                        launch, stream its console, pull its crash reports symbolicated
@@ -61,11 +63,15 @@ Real devices and publishing (run in DIR)
   ship [DIR] [--upload] [--xcarchive [PATH]] | --device [TEAMID] | --simulator
                        an App Store .ipa: built, signed (the local TEST identity unless ASC_KEY_ID is set), validated
                        offline, --upload to TestFlight; --device / --simulator: the app laid out for an install
-                       (flutter/ship.sh for Flutter)
+                       (a Flutter app: x86sim dev flutter ship)
   ship validate IPA | upload IPA | publish IPA|APP NOTES.json | xcarchive APP [-o OUT] | provision-dev --bundle-id ID...
        | sign-dev APP OUT.ipa | fill-team-prefix --team T|--profile P|--from-xtool-auth BUNDLE... | stamp | stamp-sdk
        | frameworks | identity | given-identity | test-identity | appintents
                        one step on its own (x86sim dev ship --help)
+  flutter build [--install] [DIR] [KEY=VALUE ...] | flutter ship [--upload] [DIR]
+                       a Flutter app for a real iPhone: build/ios-linux/Runner.ipa (unsigned) and dSYMs, --install
+                       with xtool; ship: signed for the App Store (as x86sim dev ship), validated, --upload (env:
+                       x86sim dev flutter build --help; x86sim dev setup flutter first)
   ship-mac [DIR] [--notarize] | ship-mac [DIR] provision [ENTITLEMENTS] [--force]
                        the SwiftPM package's macOS .app (extensions, nibs, icon) signed with Developer ID (else ad
                        hoc) and zipped, --notarize: notarized and stapled; provision: its Developer ID profiles
@@ -254,6 +260,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
                 "swiftbuild" => setup::swiftbuild::install(&mut say)?,
                 "rust" => setup::rust::install(&mut say)?,
                 "dotnet" => setup::dotnet::install(&mut say)?,
+                "flutter" => setup::flutter::install(&mut say)?,
                 k if setup::gen::is_tool(k) => setup::gen::install(k, &mut say)?,
                 "verify" => {
                     let app = dev::verify(&mut say)?;
@@ -361,14 +368,13 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "ship" | "ship-mac" => {
             let dir = take_dir(&mut args);
             args.extend(app_args);
-            let c = dev::passthrough(cmd, &dir, &args)?;
-            // ours (not flutter/ship.sh): in this process, on the terminal
-            if c.get_program() == x86sim_core::aot::bin().as_os_str() {
-                let r = if cmd == "ship" { dev::ship::main(&dir, &args) } else { dev::shipmac::main(&dir, &args) };
-                ExitCode::from(x86sim_core::exit::report(r).clamp(0, 255) as u8)
-            } else {
-                exec(c)
-            }
+            // in this process, on the terminal
+            let r = if cmd == "ship" { dev::ship::main(&dir, &args) } else { dev::shipmac::main(&dir, &args) };
+            ExitCode::from(x86sim_core::exit::report(r).clamp(0, 255) as u8)
+        }
+        "flutter" => {
+            args.extend(app_args);
+            ExitCode::from(x86sim_core::exit::report(dev::flutter::main(&args)).clamp(0, 255) as u8)
         }
         "convert" => {
             args.extend(app_args);

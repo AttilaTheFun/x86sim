@@ -43,7 +43,7 @@ builds the cache reader apfs-fuse from a pinned commit (fuse3 headers, cmake, a 
   `.flutter-plugins-dependencies` (registered by their runtime class names), links, and compiles the icons
   (actool) and storyboards (ibtool). Output: `APP/build/ios-sdkfree/<mode>/Runner.app` and `Runner-unsigned.ipa`
   (`BUNDLE_ID` overrides the bundle id). Needs flutter on PATH with Flutter's Linux iOS `gen_snapshot` for release
-  builds, and zip and rsync. Plugins known to build: `sqflite`, `path_provider`, `geolocator`, `image_picker`,
+  builds (`x86sim dev setup flutter`), and zip and rsync. Plugins known to build: `sqflite`, `path_provider`, `geolocator`, `image_picker`,
   `permission_handler` (Objective-C), `shared_preferences_foundation`, `url_launcher_ios` (Swift). For an App Store
   upload the icon catalog must be single-size (one universal 1024 entry): a classic multi-size catalog makes an
   `Assets.car` that App Store processing never finishes.

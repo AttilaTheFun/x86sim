@@ -57,7 +57,8 @@ struct Host;
 
 impl Look for Host {
     fn shim(&self, name: &str) -> Option<PathBuf> {
-        tools::shim_path("flutter", name)
+        let (dir, file) = name.rsplit_once('/').map_or(("flutter".to_string(), name), |(d, f)| (format!("flutter/{d}"), f));
+        tools::shim_path(&dir, file)
     }
     fn which(&self, name: &str) -> Option<PathBuf> {
         command_v(name)
