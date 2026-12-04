@@ -58,7 +58,14 @@ Real devices and publishing (run in DIR)
   device tailnet-pair | tailnet HOST [--hold S] | symbolicate REPORT.ips [--binary MACHO]... | lldb-shadow
                        pair once over USB for the tailnet; a held tunnel (prints RSD HOST PORT); a crash report
                        symbolicated; the Swift-expression lldb
-  ship [DIR] [ARGS]    ship.sh: App Store .ipa, validate, --upload to TestFlight (flutter/ship.sh for Flutter)
+  ship [DIR] [--upload] [--xcarchive [PATH]] | --device [TEAMID] | --simulator
+                       an App Store .ipa: built, signed (the local TEST identity unless ASC_KEY_ID is set), validated
+                       offline, --upload to TestFlight; --device / --simulator: the app laid out for an install
+                       (flutter/ship.sh for Flutter)
+  ship validate IPA | upload IPA | publish IPA|APP NOTES.json | xcarchive APP [-o OUT] | provision-dev --bundle-id ID...
+       | sign-dev APP OUT.ipa | fill-team-prefix --team T|--profile P|--from-xtool-auth BUNDLE... | stamp | stamp-sdk
+       | frameworks | identity | given-identity | test-identity | appintents
+                       one step on its own (x86sim dev ship --help)
   ship-mac [DIR] [ARGS] ship-mac.sh: macOS app, Developer ID / App Store
   convert APP.xcodeproj [ARGS]
                        tools/xcodeproj2xtool.py: an Xcode project as an xtool project
@@ -343,7 +350,13 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         "ship" | "ship-mac" => {
             let dir = take_dir(&mut args);
             args.extend(app_args);
-            exec(dev::passthrough(cmd, &dir, &args)?)
+            let c = dev::passthrough(cmd, &dir, &args)?;
+            // ours (not flutter/ship.sh): in this process, on the terminal
+            if c.get_program() == x86sim_core::aot::bin().as_os_str() {
+                ExitCode::from(x86sim_core::exit::report(dev::ship::main(&dir, &args)).clamp(0, 255) as u8)
+            } else {
+                exec(c)
+            }
         }
         "convert" => {
             args.extend(app_args);

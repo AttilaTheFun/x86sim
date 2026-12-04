@@ -1,5 +1,5 @@
 //! xtool apps for a simulator: `xtool dev build`, then the bundle laid out as Xcode lays out an app (what the fork's
-//! `ship.sh --simulator` did; its App Store and device paths are ship's and device's):
+//! `ship.sh --simulator` did; ship/ goes on from steps 1-3 for the App Store and device builds):
 //!   2. compiled storyboards / nibs, the privacy manifest, an action extension's JavaScript and ROOT_RESOURCES move
 //!      from each target's SwiftPM resource bundle (<Package>_<Target>.bundle) to the target's root;
 //!   3. the app icon (actool, `compile_icon`);
@@ -22,10 +22,33 @@ pub fn build(d: &Path, triple: &str, release: bool, say: Say) -> Result<PathBuf>
     let triple = env_setting(&env, "TRIPLE").unwrap_or(triple.to_string());
     ensure!(triple.ends_with("-simulator"), "a simulator build needs a *-simulator TRIPLE (got {triple})");
     let conf = env_setting(&env, "CONFIGURATION").unwrap_or_else(|| if release { "release" } else { "debug" }.into());
+    build_simulator(d, &triple, &conf, say)
+}
+
+/// Steps 1-4 and 6 for a simulator
+pub fn build_simulator(d: &Path, triple: &str, conf: &str, say: Say) -> Result<PathBuf> {
+    let app = build_bundle(d, Some(triple), conf, say)?;
+    say("== 4. Root-level resources");
+    for t in targets(&app) {
+        root_resources(&t)?;
+    }
+    say("== 6. Placeholder check");
+    check_placeholders(&app)?;
+    say(&format!("no unresolved $(...) placeholders in {}", app.display()));
+    Ok(app)
+}
+
+/// Steps 1-3: `xtool dev build` (TRIPLE: xtool's default when None), Interface Builder and extension files placed,
+/// the app icon; the .app (ship's App Store and device paths go on from here)
+pub fn build_bundle(d: &Path, triple: Option<&str>, conf: &str, say: Say) -> Result<PathBuf> {
+    let env = env_file(d);
     say("== 1. xtool build");
     let xtool = which("xtool").context("xtool is not installed: x86sim dev setup toolchain")?;
     let mut c = command(xtool);
-    c.args(["dev", "build", "--configuration", &conf, "--triple", &triple]).current_dir(d);
+    c.args(["dev", "build", "--configuration", conf]).current_dir(d);
+    if let Some(t) = triple {
+        c.args(["--triple", t]);
+    }
     // the real swift's own directory first, as xtool expects of its toolchain
     if let Some(s) = which("swift").and_then(|s| s.canonicalize().ok()) {
         path_first(&mut c, &[s.parent().unwrap().to_path_buf()]);
@@ -39,13 +62,6 @@ pub fn build(d: &Path, triple: &str, release: bool, say: Say) -> Result<PathBuf>
     }
     say("== 3. App icon catalog");
     compile_icon(d, &app, &env, say)?;
-    say("== 4. Root-level resources");
-    for t in targets(&app) {
-        root_resources(&t)?;
-    }
-    say("== 6. Placeholder check");
-    check_placeholders(&app)?;
-    say(&format!("no unresolved $(...) placeholders in {}", app.display()));
     Ok(app)
 }
 
@@ -182,6 +198,13 @@ fn placeholder_hits(v: &plist::Value, at: &str, out: &mut Vec<String>) {
         plist::Value::Dictionary(d) => d.iter().for_each(|(k, x)| placeholder_hits(x, &if at.is_empty() { k.clone() } else { format!("{at}.{k}") }, out)),
         _ => {}
     }
+}
+
+/// The paths of string values in V still carrying a $(...) placeholder ("" for V itself)
+pub(crate) fn placeholders(v: &plist::Value) -> Vec<String> {
+    let mut hits = vec![];
+    placeholder_hits(v, "", &mut hits);
+    hits
 }
 
 /// Step 6: every Info.plist in the app free of $(...) placeholders

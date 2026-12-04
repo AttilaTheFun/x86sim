@@ -8,7 +8,8 @@
 //!   - projects, build() and run() (here): detect a project, build it for a phone's platform under the build lock,
 //!     install and launch (the key loop); Metro for React Native (metro.rs);
 //!   - real iPhones (device/: USB, the tailnet, LLDB, the console, crash reports);
-//!   - pass-throughs for App Store builds and Xcode project conversion.
+//!   - App Store builds (ship/: signing, provisioning, App Store Connect, offline validation, .xcarchive);
+//!   - pass-throughs for Flutter App Store builds, macOS apps and Xcode project conversion.
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
@@ -32,12 +33,13 @@ pub mod pbxproj;
 pub mod pins;
 pub mod project;
 pub mod setup;
+pub mod ship;
 pub mod status;
 pub mod tools;
 
+pub use project::{Kind, Project};
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
 pub use setup::{install_swift, run_installer, setup_lldb, swift_url, verify};
-pub use project::{Kind, Project};
 pub use status::{status, Piece, Status};
 
 /// The Swift x86Sim installs when there is none: 6.4 matches Xcode 27's SDK
@@ -533,26 +535,23 @@ pub fn smoke_test(dir: &Path, inst: &Instance, o: &RunOpts, secs: u64, shot: Opt
 // ---------------------------------------------------------------------------------------------------------------
 // pass-throughs (the CLI runs them on the terminal; MCP captures them)
 
-/// The command for a verb: device -> `x86sim dev device` (device/), ship -> ship.sh (flutter/ship.sh for a Flutter app),
-/// ship-mac -> ship-mac.sh, convert -> tools/xcodeproj2xtool.py
+/// The command for a verb: device -> `x86sim dev device` (device/), ship -> `x86sim dev ship` (ship/; flutter/ship.sh
+/// for a Flutter app), ship-mac -> ship-mac.sh, convert -> tools/xcodeproj2xtool.py
 pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
     let f = fork_dir();
-    let kind = project(dir).map(|p| p.kind.as_str()).unwrap_or_default();
+    // a Flutter app's App Store build is flutter/ship.sh's; a step on its own (validate, ...) is ours for any app
+    let flutter = verb == "ship" && project(dir).is_ok_and(|p| p.kind == Kind::Flutter) && args.first().is_none_or(|a| a.starts_with('-'));
     let mut c = match verb {
-        // x86sim dev device runs in its own process (device::main): MCP's time limit and output capture
-        "device" => {
+        // x86sim dev device / ship run in their own process (device::main, ship::main): MCP's time limit and output
+        // capture
+        "device" | "ship" if !flutter => {
             let mut c = command(crate::aot::bin());
-            c.args(["dev", "device"]);
-            c
-        }
-        "ship" if kind == "flutter" => {
-            let mut c = command("bash");
-            c.arg(f.join("flutter/ship.sh"));
+            c.args(["dev", verb]);
             c
         }
         "ship" => {
             let mut c = command("bash");
-            c.arg(f.join("ship.sh"));
+            c.arg(f.join("flutter/ship.sh"));
             c
         }
         "ship-mac" => {
@@ -569,7 +568,7 @@ pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
     };
     c.args(args).current_dir(dir);
     // flutter/ship.sh [--upload] <app dir>
-    if verb == "ship" && kind == "flutter" {
+    if flutter {
         c.arg(dir);
     }
     Ok(c)
@@ -625,7 +624,7 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "start": {"type": "boolean"}, "secs": {"type": "integer"}, "screenshot": {"type": "string"}}, "required": ["project"]}}),
         json!({"name": "dev_device", "description": "x86sim dev device in the project: build, sign, install and launch on a real iPhone over USB or the tailnet (needs a paired iPhone and xtool auth). args are x86sim dev device's (e.g. [\"--rsd\", HOST, PORT, \"App.ipa\", \"--console\", \"20\", \"--symbolicate\"], [\"--over-tailnet\", \"100.x.y.z\", \"App.ipa\"], [\"symbolicate\", \"crash.ips\", \"--binary\", \"App\"]); interactive LLDB is not available here (LLDB_CMDS scripts it). Runs up to 30 minutes; returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args}, "required": ["project"]}}),
-        json!({"name": "dev_ship", "description": "omarchy-apple-dev ship.sh in the project (flutter/ship.sh for a Flutter app): an App Store .ipa, signed and validated offline; args [\"--upload\"] uploads to TestFlight (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH in the environment), [\"--device\", TEAMID], [\"--xcarchive\"]. ship_mac=true runs ship-mac.sh. Returns the output's tail.",
+        json!({"name": "dev_ship", "description": "x86sim dev ship in the project (flutter/ship.sh for a Flutter app): an App Store .ipa, signed (the local TEST identity unless ASC_KEY_ID is set) and validated offline; args [\"--upload\"] uploads to TestFlight (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH in the environment), [\"--device\", TEAMID] a device build, [\"--simulator\"], [\"--xcarchive\"] an .xcarchive too; or a step on its own: [\"validate\", IPA], [\"upload\", IPA], [\"publish\", IPA, NOTES_JSON], [\"xcarchive\", APP], [\"provision-dev\", \"--bundle-id\", ID], [\"sign-dev\", APP, OUT_IPA], [\"fill-team-prefix\", \"--team\", TEAMID, APP] (x86sim dev ship --help lists them). ship_mac=true runs ship-mac.sh. Returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args, "ship_mac": {"type": "boolean"}}, "required": ["project"]}}),
         json!({"name": "dev_reload", "description": "Reload the JavaScript of the React Native / Expo apps connected to Metro (what pressing r in Metro does; edits already arrive by Fast Refresh). dev_run starts Metro for a Debug build.",
                "inputSchema": {"type": "object", "properties": {}}}),
