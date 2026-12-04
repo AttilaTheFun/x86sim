@@ -63,6 +63,22 @@ fn golden_xibs() {
     }
 }
 
+/// Apple's ibtool 27.0 on macOS xibs (golden-mac, compiled without --module): the .lproj ones localized
+#[test]
+fn golden_mac_xibs() {
+    let (src, golden) = (fixtures().join("src-mac"), fixtures().join("golden-mac"));
+    let mut n = 0;
+    for dir in [src.clone(), src.join("Base.lproj")] {
+        for e in std::fs::read_dir(&dir).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "xib")) {
+            let name = e.path().file_stem().unwrap().to_string_lossy().into_owned();
+            let out = compile_xib(&Ctx::default(), e.path().to_str().unwrap()).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            assert_eq!(out, std::fs::read(golden.join(format!("{name}.nib"))).unwrap(), "{name}");
+            n += 1;
+        }
+    }
+    assert_eq!(n, 7);
+}
+
 #[test]
 fn golden_storyboards() {
     let (src, golden) = (fixtures().join("src"), fixtures().join("golden"));
