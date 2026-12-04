@@ -43,6 +43,8 @@ pub mod ship;
 pub mod status;
 pub mod tools;
 pub mod xcbuild;
+pub mod xcodebuild;
+pub mod xcrun;
 
 pub use project::{Kind, Project};
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};

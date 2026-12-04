@@ -1,0 +1,518 @@
+//! Swift Build through sweetpad's Linux CLI: its environment, the build settings the command line adds, the ndjson
+//! build stream (Xcode's lines held back for the log, diagnostics kept), the retries the stand-in makes, `settings
+//! show`, `scheme list`.
+use super::args::Args;
+use super::{die, helpers, py_json, say, Ctx};
+use anyhow::{Context, Result};
+use indexmap::IndexMap;
+use regex_lite::Regex;
+use serde_json::{json, Value as J};
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::LazyLock;
+
+/// The Darwin SDK bundle: $SWEETPAD_DARWIN_SDK / $DARWIN_SDK_BUNDLE, else SwiftPM's (x86sim dev setup sdk)
+pub fn sdk_bundle() -> Result<PathBuf> {
+    if let Some(b) = ["SWEETPAD_DARWIN_SDK", "DARWIN_SDK_BUNDLE"].iter().find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty())) {
+        return Ok(b.into());
+    }
+    let b = crate::dev::sdk_bundle();
+    if b.is_dir() {
+        return Ok(b);
+    }
+    die("no Darwin SDK bundle (x86sim dev setup sdk registers it in SwiftPM's swift-sdks)", 65)
+}
+
+pub fn sweetpad() -> Result<PathBuf> {
+    match crate::dev::setup::swiftbuild::sweetpad().or_else(|| crate::dev::which("sweetpad")) {
+        Some(p) => Ok(p),
+        None => die("Swift Build is not installed: x86sim dev setup swiftbuild (or XCODEBUILD_ENGINE=xcbuild)", 65),
+    }
+}
+
+/// sweetpad's environment: the SDK bundle, non-interactive, the stand-in's ld and the CocoaPods shims first on PATH,
+/// TMPDIR off /tmp
+pub fn build_env() -> Result<Vec<(String, String)>> {
+    let b = sdk_bundle()?.display().to_string();
+    let mut env = vec![("SWEETPAD_DARWIN_SDK".to_string(), b.clone()), ("DARWIN_SDK_BUNDLE".into(), b), ("SWEETPAD_NONINTERACTIVE".into(), "1".into())];
+    // ld (clang links that name no linker: Darwin ones to ld64.lld), then what Podfile scripts ask of a Mac
+    let extra = [helpers::ld_dir()?, helpers::cocoapods_shims()];
+    let path = std::env::var("PATH").unwrap_or_default();
+    let rest = std::env::split_paths(&path).filter(|p| !p.as_os_str().is_empty() && !extra.contains(p));
+    env.push(("PATH".into(), std::env::join_paths(extra.iter().cloned().chain(rest))?.to_string_lossy().into_owned()));
+    if std::env::var("TMPDIR").map_or(true, |t| t.is_empty()) {
+        // Swift Build stages files in TMPDIR; /tmp is often RAM
+        let t = crate::dev::xdg("XDG_CACHE_HOME", ".cache").join("omarchy-apple-dev/tmp");
+        std::fs::create_dir_all(&t)?;
+        env.push(("TMPDIR".into(), t.display().to_string()));
+    }
+    Ok(env)
+}
+
+pub fn tmpdir(env: &[(String, String)]) -> PathBuf {
+    env.iter().find(|(k, _)| k == "TMPDIR").map(|(_, v)| v.into()).or_else(|| std::env::var_os("TMPDIR").map(PathBuf::from)).unwrap_or_else(|| "/tmp".into())
+}
+
+const SANITIZERS: [(&str, &str, &str, &str); 3] = [
+    ("-enableAddressSanitizer", "ENABLE_ADDRESS_SANITIZER", "asan", "AddressSanitizer"),
+    ("-enableThreadSanitizer", "ENABLE_THREAD_SANITIZER", "tsan", "ThreadSanitizer"),
+    ("-enableUndefinedBehaviorSanitizer", "ENABLE_UNDEFINED_BEHAVIOR_SANITIZER", "ubsan", "UndefinedBehaviorSanitizer"),
+];
+
+/// A clang for Swift Build's sanitizer builds: the toolchain's, with a resource directory that also has the Darwin
+/// SDK's clang runtimes (Swift Build looks for a sanitizer's library next to the clang it runs, which on Linux has
+/// none). (clang, the runtimes' dir)
+fn sanitizer_clang() -> Result<Option<(PathBuf, PathBuf)>> {
+    let real = Some(PathBuf::from("/usr/lib/swift/usr/bin/clang")).filter(|p| p.is_file()).or_else(|| crate::dev::which("clang"));
+    let darwin = sdk_bundle()?.join("Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/clang/lib/darwin");
+    let Some(real) = real.filter(|_| darwin.is_dir()) else { return Ok(None) };
+    let out = |a: &str| Command::new(&real).arg(a).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    let res = PathBuf::from(out("-print-resource-dir"));
+    static VER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"clang version (\d+(?:\.\d+)*)").unwrap());
+    let ver = VER.captures(&out("--version")).map(|m| m[1].to_string());
+    let root = crate::dev::data_dir("swiftbuild/sanitizer-clang");
+    let resname = res.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let rd = root.join("usr/lib/clang").join(&resname);
+    std::fs::create_dir_all(rd.join("lib"))?;
+    std::fs::create_dir_all(root.join("usr/bin"))?;
+    let link = |src: &Path, dst: &Path| {
+        if dst.symlink_metadata().is_err() {
+            let _ = std::os::unix::fs::symlink(src, dst);
+        }
+    };
+    // the toolchain's own (headers, Linux runtimes) and the SDK's Darwin runtimes
+    for e in std::fs::read_dir(&res).into_iter().flatten().flatten().filter(|e| e.file_name() != "lib") {
+        link(&e.path(), &rd.join(e.file_name()));
+    }
+    for e in std::fs::read_dir(res.join("lib")).into_iter().flatten().flatten() {
+        link(&e.path(), &rd.join("lib").join(e.file_name()));
+    }
+    link(&darwin, &rd.join("lib/darwin"));
+    if let Some(v) = ver.filter(|v| *v != resname) {
+        link(Path::new(&resname), &root.join("usr/lib/clang").join(v)); // (its full version)
+    }
+    use std::os::unix::fs::PermissionsExt;
+    for t in ["clang", "clang++"] {
+        let w = root.join("usr/bin").join(t);
+        std::fs::write(&w, format!("#!/bin/sh\nexec \"{}\" -resource-dir \"{}\" \"$@\"\n", real.with_file_name(t).display(), rd.display()))?;
+        std::fs::set_permissions(&w, std::fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(Some((root.join("usr/bin/clang"), rd.join("lib/darwin"))))
+}
+
+/// Xcode's sanitizer options as build settings. UndefinedBehaviorSanitizer runs as on a Mac (its runtime from the
+/// Darwin SDK, linked and copied into the products); Address- and ThreadSanitizer start but their shadow memory does
+/// not map under x86Sim's translator yet: refused here
+fn sanitizer_settings(a: &Args, out: &[String]) -> Result<Vec<String>> {
+    let mut on: Vec<&(&str, &str, &str, &str)> = SANITIZERS.iter().filter(|s| a.opt(s.0).is_some_and(|v| v.to_uppercase() == "YES")).collect();
+    for s in &SANITIZERS {
+        if out.iter().any(|x| *x == format!("{}=YES", s.1)) && !on.contains(&s) {
+            on.push(s);
+        }
+    }
+    if on.is_empty() {
+        return Ok(vec![]);
+    }
+    let bad: Vec<&str> = on.iter().filter(|s| s.2 != "ubsan").map(|s| s.3).collect();
+    if !bad.is_empty() {
+        return die(&format!("{}: its runtime starts but its shadow memory does not map under x86Sim's translator yet (-enableUndefinedBehaviorSanitizer YES works)", bad.join(" and ")), 65);
+    }
+    let Some((cc, darwin)) = sanitizer_clang()? else {
+        return die("UndefinedBehaviorSanitizer needs the Darwin SDK's clang runtimes (lib/darwin in its toolchain): x86sim dev setup sdk --xip Xcode.xip", 65);
+    };
+    let rt = match a.sdk() {
+        "appletvsimulator" => "tvossim",
+        "watchsimulator" => "watchossim",
+        "xrsimulator" => "xrossim",
+        _ => "iossim",
+    };
+    Ok(vec![
+        "ENABLE_UNDEFINED_BEHAVIOR_SANITIZER=YES".into(),
+        format!("CC={}", cc.display()),
+        format!("OTHER_LDFLAGS=$(inherited) -Wl,{}", darwin.join(format!("libclang_rt.ubsan_{rt}_dynamic.dylib")).display()),
+    ])
+}
+
+/// The build settings and options the command line gives Swift Build
+pub fn passthrough(x: &Ctx) -> Result<Vec<String>> {
+    let a = &x.a;
+    let mut out = a.settings.clone();
+    let key = |s: &str| s.split('=').next().unwrap_or("").split('[').next().unwrap_or("").to_string();
+    // code coverage, as Xcode builds for it: instrumented Swift / C code
+    if x.coverage_on() && !out.iter().any(|s| s.starts_with("CLANG_COVERAGE_MAPPING=")) {
+        out.push("CLANG_COVERAGE_MAPPING=YES".into());
+    }
+    let san = sanitizer_settings(a, &out)?;
+    out.extend(san);
+    // x86Sim phones are arm64: a generic simulator build would also make an x86_64 slice nobody runs
+    if a.sdk().ends_with("simulator") && !out.iter().any(|s| s.starts_with("ARCHS=") || s.starts_with("ARCHS[")) {
+        out.push("ARCHS=arm64".into());
+    }
+    // SwiftUI's macros from the SDK bundle's OpenAppleMacrosServer (@State on a backticked property), ahead of
+    // sweetpad's: the first plugin named wins
+    let oam = sdk_bundle()?.join("OpenAppleMacrosServer");
+    if crate::dev::xcrun::command_v(&oam.to_string_lossy()).is_some() && !out.iter().any(|s| s.starts_with("OTHER_SWIFT_FLAGS=")) {
+        out.push(format!("OTHER_SWIFT_FLAGS=-load-plugin-executable {}#SwiftUIMacros $(inherited)", oam.display()));
+    }
+    // Xcode's previews engine (XOJIT): a Debug app's code in <Name>.debug.dylib loaded by a stub executable, as Xcode
+    // 27 builds it (sweetpad asks for the older dynamic-replacement previews); off for optimized builds and archives
+    if !out.iter().any(|s| matches!(key(s).as_str(), "ENABLE_PREVIEWS" | "ENABLE_XOJIT_PREVIEWS")) {
+        out.extend(["ENABLE_XOJIT_PREVIEWS=YES".into(), "ENABLE_PREVIEWS=NO".into()]);
+    }
+    match (a.opt("-xcconfig"), std::env::var("XCODE_XCCONFIG_FILE").ok().filter(|v| !v.is_empty())) {
+        (Some(c), _) => out.extend(["-xcconfig".into(), c.into()]),
+        // (as xcodebuild reads it: Carthage users set it)
+        (None, Some(c)) => out.extend(["-xcconfig".into(), c]),
+        _ => {}
+    }
+    if let Some(d) = a.opt("-derivedDataPath") {
+        out.extend(["-derivedDataPath".into(), d.into()]);
+    }
+    if let (Some(p), true) = (a.opt("-testPlan"), a.has_action(&["test", "build-for-testing"])) {
+        // Swift Build writes that plan's .xctestrun (not the scheme's default plan's)
+        out.extend(["-testPlan".into(), p.into()]);
+    }
+    Ok(out)
+}
+
+/// One sweetpad build's results
+#[derive(Default)]
+pub struct Run {
+    pub ok: bool,
+    pub data: J,
+    pub diags: String,
+}
+
+/// `sweetpad -o ndjson CMD`: Swift Build's lines shown as they come (or held for the log), diagnostics kept
+pub fn run(x: &mut Ctx, cmd: &[&str], extra: &[String], stream: bool) -> Result<Run> {
+    let a = x.a.clone();
+    let mut full: Vec<String> = vec!["-o".into(), "ndjson".into()];
+    full.extend(cmd.iter().map(|c| c.to_string()));
+    if let Some((k, p)) = a.container()? {
+        full.extend([k.opt().into(), p]);
+    }
+    for (o, f) in [("-scheme", "--scheme"), ("-configuration", "--configuration")] {
+        if let Some(v) = a.opt(o) {
+            full.extend([f.into(), v.into()]);
+        }
+    }
+    if cmd[0] != "settings" || !a.destinations.is_empty() || a.opt("-sdk").is_some() {
+        full.extend(["--destination".into(), a.destination().into()]);
+    }
+    full.extend(["--non-interactive".into(), "--".into()]);
+    full.extend(passthrough(x)?);
+    full.extend(extra.iter().cloned());
+    let sp = sweetpad()?;
+    if a.flag("-verbose") {
+        say(&format!("run: {} {}", sp.display(), full.iter().map(|f| super::args::invocation_arg(f)).collect::<Vec<_>>().join(" ")));
+    }
+    let mut env = build_env()?;
+    // Swift Build's build events (x86sim tool swbuild-events between sweetpad and swbuild): Xcode's build log and
+    // console (XCODEBUILD_SWBUILD_EVENTS: kept there, for a look)
+    let keep = std::env::var("XCODEBUILD_SWBUILD_EVENTS").ok().filter(|v| !v.is_empty());
+    let events = keep.clone().map(PathBuf::from).unwrap_or_else(|| tmpdir(&env).join(format!("xcodebuild-{}-swbuild-events.jsonl", std::process::id())));
+    let _ = std::fs::remove_file(&events);
+    let wrapper = helpers::swbuild_events()?;
+    if let Some(real) = std::env::var("SWEETPAD_SWBUILD").ok().filter(|v| !v.is_empty() && Path::new(v) != wrapper) {
+        env.push(("X86SIM_SWBUILD_REAL".into(), real));
+    }
+    env.push(("SWEETPAD_SWBUILD".into(), wrapper.display().to_string()));
+    env.push(("X86SIM_SWBUILD_EVENTS".into(), events.display().to_string()));
+    // Xcode 27.2 builds with continueBuildingAfterErrors off, as sweetpad does: the first failed task cancels what has
+    // not started yet. Xcode's "Continue building after errors" (-IDEBuildingContinueBuildingAfterErrors=YES) turns it on
+    if a.continue_after_errors() {
+        env.push(("X86SIM_SWBUILD_CONTINUE_AFTER_ERRORS".into(), "1".into()));
+    }
+    if keep.is_none() {
+        x.temp_events.push(events.clone());
+    }
+    let (r, w) = std::io::pipe()?;
+    let mut child = Command::new(&sp).args(&full).envs(env).stdout(w.try_clone()?).stderr(w).spawn().with_context(|| sp.display().to_string())?;
+    x.last = super::LastBuild { started: Some(super::now()), events: Some(events), ..Default::default() };
+    let (mut result, mut diags): (Option<J>, Vec<String>) = (None, vec![]);
+    let mut glue = false;
+    // Xcode's layout of the build description step: a blank line after "CreateBuildDescription", and the first task
+    // straight after "Build description path:"
+    let mut show = |x: &mut Ctx, line: &str| {
+        if glue && line.is_empty() {
+            glue = false;
+            return;
+        }
+        glue = line.starts_with("Build description path: ");
+        let lines: &[&str] = if line == "CreateBuildDescription" { &[line, ""] } else { &[line] };
+        for l in lines {
+            match &mut x.held {
+                Some(h) => h.push(l.to_string()),
+                None => super::out(l),
+            }
+        }
+    };
+    let quiet = a.quiet();
+    for line in BufReader::new(r).split(b'\n') {
+        let line = String::from_utf8_lossy(&line?).into_owned();
+        let Ok(ev) = serde_json::from_str::<J>(&line).map_err(|_| ()).and_then(|v| if v.is_object() { Ok(v) } else { Err(()) }) else {
+            if stream {
+                show(x, &line);
+            }
+            continue;
+        };
+        match ev["event"].as_str().unwrap_or("") {
+            "output" if stream && !quiet => {
+                let t = ["line", "text", "data"].iter().find_map(|k| ev[*k].as_str().filter(|s| !s.is_empty())).unwrap_or("");
+                show(x, t);
+            }
+            "scheme_action_output" if stream => show(x, &format!("{}: {}", ev["title"].as_str().unwrap_or("scheme action"), ev["message"].as_str().unwrap_or(""))),
+            "task" if stream && !quiet => show(x, format!("{} {}", ev["kind"].as_str().unwrap_or("task"), ev["name"].as_str().unwrap_or("")).trim_end()),
+            "diagnostic" => {
+                let mut d = ev.clone();
+                d["time"] = json!(super::now()); // (when: the issue's Timestamp)
+                x.last.diagnostics.push(d);
+                let mut msg = format!("{}: {}", ev["severity"].as_str().unwrap_or("note"), ev["message"].as_str().unwrap_or(""));
+                match &ev["location"] {
+                    J::Object(l) if l.get("path").and_then(J::as_str).is_some_and(|p| !p.is_empty()) => {
+                        let n = |k: &str| l.get(k).map(|v| if v.is_null() { "None".to_string() } else { v.to_string() }).unwrap_or("0".into());
+                        msg = format!("{}:{}:{}: {msg}", l["path"].as_str().unwrap(), n("line"), n("column"));
+                    }
+                    J::String(l) if !l.is_empty() => msg = format!("{l}: {msg}"), // (sweetpad: "path:line:column")
+                    _ => {}
+                }
+                diags.push(msg.clone());
+                if stream {
+                    show(x, &msg);
+                }
+            }
+            "result" => result = Some(ev),
+            _ => {}
+        }
+    }
+    let status = child.wait()?;
+    x.last.ended = Some(super::now());
+    let res = result.unwrap_or(J::Null);
+    let ok = res["ok"].as_bool().unwrap_or(false) && status.success();
+    if !res.is_null() && !ok {
+        let err = &res["error"];
+        for d in err["diagnostics"].as_array().into_iter().flatten() {
+            let m = format!("{}: {}", d["severity"].as_str().unwrap_or("error"), d["message"].as_str().unwrap_or(""));
+            if !diags.contains(&m) {
+                diags.push(m);
+            }
+        }
+        if let Some(m) = err["message"].as_str().filter(|m| !m.is_empty()) {
+            diags.push(format!("error: {m}"));
+        }
+    }
+    let data = res.get("data").filter(|d| d.is_object()).cloned().unwrap_or(json!({}));
+    Ok(Run { ok, data, diags: diags.join("\n") })
+}
+
+/// KEY=MIN for a deployment-target error, when no target of the project sets KEY above MIN
+fn deployment_retry(x: &Ctx, diags: &str) -> Option<Vec<String>> {
+    static ERR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"deployment target '([A-Z_]+)' is set to ([\d.]+), but the range of supported deployment target versions is ([\d.]+) to").unwrap());
+    let fixes: std::collections::BTreeMap<String, String> = ERR.captures_iter(diags).map(|m| (m[1].to_string(), m[3].to_string())).collect();
+    if fixes.is_empty() {
+        return None;
+    }
+    let ver = |s: &str| s.split('.').filter(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit())).map(|x| x.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
+    for f in x.a.project_files() {
+        let Ok(b) = std::fs::read(&f) else { continue };
+        let text = String::from_utf8_lossy(&b);
+        for (k, mn) in &fixes {
+            let re = Regex::new(&format!(r#"{}\s*=\s*"?([\d.]+)"#, regex_lite::escape(k))).unwrap();
+            for v in re.captures_iter(&text) {
+                if ver(&v[1]) > ver(mn) {
+                    say(&format!("a target sets {k} = {}, others are below the SDK's {mn}: raise those in the project", &v[1]));
+                    return None;
+                }
+            }
+        }
+    }
+    Some(fixes.iter().map(|(k, v)| format!("{k}={v}")).collect())
+}
+
+/// A build with the stand-in's retries: deployment targets the SDK no longer supports (not for test actions, as
+/// Xcode; XCODEBUILD_STRICT), App Intents metadata the Linux processor refuses, package Clang modules' module maps
+/// for transitive importers. (ok, sweetpad's result data)
+pub fn build_with_retries(x: &mut Ctx, cmd: &[&str], before: Option<&dyn Fn()>) -> Result<(bool, J)> {
+    let mut extra: Vec<String> = vec![];
+    for _ in 0..3 {
+        if let Some(b) = before {
+            b();
+        }
+        let r = run(x, cmd, &extra, true)?;
+        x.last_diags = r.diags.clone();
+        if r.ok {
+            return Ok((true, r.data));
+        }
+        let mut more = vec![];
+        // (a test action is Apple's: tests are a project's check, and Xcode fails the build there)
+        let tests = x.a.has_action(&["test", "build-for-testing", "test-without-building"]);
+        let strict = std::env::var("XCODEBUILD_STRICT").unwrap_or_else(|_| if tests { "1" } else { "0" }.into());
+        let dt = if strict != "1" { deployment_retry(x, &r.diags) } else { None };
+        if let Some(dt) = dt.filter(|d| !d.iter().all(|s| extra.contains(s))) {
+            say(&format!("raising deployment targets the SDK no longer supports (Xcode stops here; XCODEBUILD_STRICT=1 does too): {}", dt.join(" ")));
+            more.extend(dt);
+        }
+        if r.diags.contains("appintentsmetadataprocessor") && !extra.iter().any(|e| e == "LM_SKIP_METADATA_EXTRACTION=YES") {
+            say("the Linux App Intents processor refused this project's App Intents (above); building without their metadata (LM_SKIP_METADATA_EXTRACTION=YES): the app runs, its App Shortcuts are not registered");
+            more.push("LM_SKIP_METADATA_EXTRACTION=YES".into());
+        }
+        // a Clang module a Swift package builds, needed by importers of the package's Swift modules further down the
+        // graph: Xcode finds its generated module map there, Swift Build only for direct dependents
+        static MISSING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"missing required module '([A-Za-z0-9_]+)'").unwrap());
+        let mods: std::collections::BTreeSet<String> = MISSING.captures_iter(&r.diags).map(|m| m[1].to_string()).collect();
+        let have = extra.iter().find(|e| e.starts_with("OTHER_SWIFT_FLAGS=")).cloned().unwrap_or_default();
+        let maps: Vec<String> = mods.iter().map(|m| format!("-Xcc -fmodule-map-file=$(OBJROOT)/GeneratedModuleMaps-$(PLATFORM_NAME)/{m}.modulemap")).filter(|m| !have.contains(m.as_str())).collect();
+        if !maps.is_empty() {
+            say(&format!("passing the module maps of package Clang modules to their transitive importers: {}", mods.iter().cloned().collect::<Vec<_>>().join(", ")));
+            extra.retain(|e| *e != have);
+            more.push(format!("{} {}", if have.is_empty() { "OTHER_SWIFT_FLAGS=$(inherited)" } else { &have }, maps.join(" ")));
+        }
+        if more.is_empty() {
+            return Ok((false, r.data));
+        }
+        extra.extend(more);
+    }
+    Ok((false, json!({})))
+}
+
+/// `sweetpad settings show` (JSON): the targets' resolved settings, or sweetpad's output when it gave none
+fn settings_show(x: &Ctx, target: Option<&str>) -> Result<std::result::Result<Vec<J>, String>> {
+    let a = &x.a;
+    let mut full: Vec<String> = vec!["-o".into(), "json".into(), "settings".into(), "show".into()];
+    if let Some((k, p)) = a.container()? {
+        full.extend([k.opt().into(), p]);
+    }
+    if let Some(t) = target {
+        full.extend(["--target".into(), t.into()]);
+    }
+    for (o, f) in [("-scheme", "--scheme"), ("-configuration", "--configuration")] {
+        if let Some(v) = a.opt(o) {
+            full.extend([f.into(), v.into()]);
+        }
+    }
+    full.extend(["--destination".into(), a.destination().into(), "--".into()]);
+    full.extend(passthrough(x)?);
+    let o = Command::new(sweetpad()?).args(&full).envs(build_env()?).stdin(Stdio::null()).output()?;
+    let text = String::from_utf8_lossy(&o.stdout).into_owned();
+    match serde_json::from_str::<J>(&text).ok().and_then(|j| j["data"]["targets"].as_array().cloned()) {
+        Some(t) => Ok(Ok(t)),
+        None => Ok(Err(text + &String::from_utf8_lossy(&o.stderr))),
+    }
+}
+
+fn target_name(t: &J) -> String {
+    ["target", "name"].iter().find_map(|k| t[*k].as_str().filter(|s| !s.is_empty())).or(t["settings"]["TARGET_NAME"].as_str()).unwrap_or("").to_string()
+}
+
+/// Resolved build settings: {target name: settings} for the scheme, or for one target
+pub fn settings(x: &Ctx, target: Option<&str>) -> IndexMap<String, IndexMap<String, J>> {
+    let Ok(Ok(ts)) = settings_show(x, target) else { return IndexMap::new() };
+    ts.iter().map(|t| (target_name(t), serde_json::from_value(t["settings"].clone()).unwrap_or_default())).collect()
+}
+
+/// -showBuildSettings [-json]
+pub fn show_build_settings(x: &Ctx) -> Result<i32> {
+    let a = &x.a;
+    let targets = match settings_show(x, None)? {
+        Ok(t) => t,
+        Err(text) => {
+            if text.contains("no target matched scheme") && a.flag("-skipUnavailableActions") {
+                return Ok(0); // a scheme that builds nothing (test-only): xcodebuild prints no settings for it
+            }
+            eprint!("{text}");
+            return Ok(65);
+        }
+    };
+    let action = a.actions.first().map(String::as_str).unwrap_or("build");
+    let mut out = vec![];
+    for t in &targets {
+        let mut st: IndexMap<String, J> = serde_json::from_value(t["settings"].clone()).unwrap_or_default();
+        // a generic build has no run destination: report the arm64 slice the build makes
+        if matches!(st.get("ARCHS").and_then(J::as_str), Some("x86_64" | "")) {
+            for k in ["ARCHS", "CURRENT_ARCH", "NATIVE_ARCH"] {
+                st.insert(k.into(), "arm64".into());
+            }
+        }
+        st.insert("ACTION".into(), action.into());
+        // the SDK's default (SDKSettings DefaultProperties): sweetpad's settings dump leaves it empty
+        if st.get("PLATFORM_NAME").and_then(J::as_str).is_some_and(|p| p.ends_with("simulator"))
+            && st.get("LLVM_TARGET_TRIPLE_SUFFIX").is_none_or(|v| v.as_str().is_some_and(str::is_empty) || v.is_null())
+        {
+            st.insert("LLVM_TARGET_TRIPLE_SUFFIX".into(), "-simulator".into());
+        }
+        out.push((target_name(t), st));
+    }
+    if a.flag("-json") {
+        #[derive(serde::Serialize)]
+        struct Row<'a> {
+            action: &'a str,
+            target: &'a str,
+            #[serde(rename = "buildSettings")]
+            build_settings: &'a IndexMap<String, J>,
+        }
+        let rows: Vec<Row> = out.iter().map(|(t, st)| Row { action, target: t, build_settings: st }).collect();
+        super::out(&py_json(&rows, 2));
+    } else {
+        for (t, st) in &out {
+            super::out(&format!("Build settings for action {action} and target {t}:"));
+            let mut keys: Vec<&String> = st.keys().collect();
+            keys.sort();
+            for k in keys {
+                super::out(&format!("    {k} = {}", super::py_str(&st[k])));
+            }
+            super::out("");
+        }
+    }
+    Ok(0)
+}
+
+/// -list [-json]: the schemes (sweetpad scheme list), and a project's targets and configurations (its pbxproj)
+pub fn list_project(x: &Ctx) -> Result<i32> {
+    let a = &x.a;
+    let Some((kind, path)) = a.container()? else { return die("the directory does not contain an Xcode project or workspace", 66) };
+    let o = Command::new(sweetpad()?).args(["-o", "json", "scheme", "list", kind.opt(), &path]).envs(build_env()?).stdin(Stdio::null()).output()?;
+    let text = String::from_utf8_lossy(&o.stdout);
+    let schemes: Vec<String> = match serde_json::from_str::<J>(&text) {
+        Ok(j) => j["data"]["schemes"].as_array().into_iter().flatten().map(|s| s.get("name").and_then(J::as_str).map(String::from).unwrap_or_else(|| super::py_str(s))).collect(),
+        Err(_) => text.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect(),
+    };
+    let name = super::args::stem(&path);
+    let (mut targets, mut configs) = (vec![], vec![]);
+    if kind == super::args::Kind::Project {
+        let p = crate::dev::pbxproj::read(&Path::new(&path).join("project.pbxproj"))?;
+        let root = p.root().ok_or_else(|| anyhow::anyhow!("{path}: no rootObject"))?;
+        let ids: Vec<&str> = root.get("targets").and_then(plist::Value::as_array).into_iter().flatten().filter_map(plist::Value::as_string).collect();
+        targets = ids.iter().map(|id| p.object(id).and_then(|t| crate::dev::pbxproj::str(t, "name")).unwrap_or(id).to_string()).collect();
+        configs = p
+            .get(root, "buildConfigurationList")
+            .map(|l| p.refs(l, "buildConfigurations").iter().map(|(_, c)| crate::dev::pbxproj::str(c, "name").unwrap_or("").to_string()).collect())
+            .unwrap_or_default();
+    }
+    if a.flag("-json") {
+        let mut body = serde_json::Map::new();
+        body.insert("name".into(), name.clone().into());
+        body.insert("schemes".into(), json!(schemes));
+        if kind == super::args::Kind::Project {
+            body.insert("targets".into(), json!(targets));
+            body.insert("configurations".into(), json!(configs));
+        }
+        // (keys in xcodebuild's order: name, schemes, targets, configurations)
+        let ordered: IndexMap<&str, J> = ["name", "schemes", "targets", "configurations"].into_iter().filter_map(|k| Some((k, body.get(k)?.clone()))).collect();
+        let top: IndexMap<&str, IndexMap<&str, J>> = [(kind.word(), ordered)].into_iter().collect();
+        super::out(&py_json(&top, 2));
+        return Ok(0);
+    }
+    if kind == super::args::Kind::Project {
+        super::out(&format!("Information about project \"{name}\":\n    Targets:"));
+        targets.iter().for_each(|t| super::out(&format!("        {t}")));
+        super::out("\n    Build Configurations:");
+        configs.iter().for_each(|c| super::out(&format!("        {c}")));
+        super::out(&format!("\n    If no build configuration is specified and -scheme is not passed then \"{}\" is used.\n", configs.last().map_or("Release", String::as_str)));
+        super::out("    Schemes:");
+    } else {
+        super::out(&format!("Information about workspace \"{name}\":\n    Schemes:"));
+    }
+    schemes.iter().for_each(|s| super::out(&format!("        {s}")));
+    Ok(0)
+}

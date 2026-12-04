@@ -14,8 +14,8 @@ end to end through x86sim mcp on a phone. One app per project shape, each from i
 For each: dev_run builds it (Swift Build), installs and launches it; the snapshot shows the app's own elements; one
 tap changes the screen (objc / mixed predate scenes: iOS 27's UIKit stops them after launch, as on Apple's simulator,
 so the check is that exit). multi / spm also check the bundle holds the extensions and the watch app. --fastlane DIR
-runs the lane in DIR/fastlane/Fastfile (gym archive + scan tests on the phone) with the dev toolchain's linux-bin first
-on PATH, and checks both ran.
+runs the lane in DIR/fastlane/Fastfile (gym archive + scan tests on the phone) with the dev toolchain's xcodebuild stand-in first
+on PATH (`x86sim tool --wrappers`), and checks both ran.
 
 Usage: tests/dev/xcode_e2e.py --phone NAME [--objc DIR] [--mixed DIR] [--multi DIR] [--spm DIR] [--fastlane DIR]
                               [--mcp PATH] [--log FILE]
@@ -98,8 +98,12 @@ class Run:
         self.check(f"{shape}: a tap on {target!r} changes the screen", ok, after_snap[:300])
 
     def fastlane(self, d, phone):
-        fork = os.path.join(ROOT, "external/omarchy-apple-dev")
-        env = dict(os.environ, PATH=os.path.join(fork, "linux-bin") + os.pathsep + os.environ.get("PATH", ""),
+        # the stand-in's wrappers (xcodebuild, xcrun, xcode-select, fastlane) of this checkout's x86sim
+        import tempfile
+        bin_dir = tempfile.mkdtemp(prefix="x86sim-bin-")
+        subprocess.run([os.path.join(ROOT, "tools/launcher/target/release/x86sim"), "tool", "--wrappers", bin_dir], check=True,
+                       env=dict(os.environ, X86SIM_ROOT=ROOT))
+        env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""), X86SIM_ROOT=ROOT,
                    XCODEBUILD_PHONE=phone, FASTLANE_OPT_OUT_USAGE="1", FASTLANE_HIDE_CHANGELOG="1",
                    LANG=os.environ.get("LANG", "C.UTF-8"))
         t0 = time.monotonic()

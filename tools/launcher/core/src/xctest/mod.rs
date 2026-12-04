@@ -28,7 +28,7 @@ pub mod xcrt;
 
 use std::path::{Path, PathBuf};
 
-pub use args::{main, run_json, Args};
+pub use args::{main, run_json, Args, Xcodebuild};
 
 /// Linux's / as processes in a device see it
 pub const DV: &str = crate::rundir::DARLING_VIEW;

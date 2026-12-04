@@ -28,7 +28,7 @@ module Open3
 end
 
 # After a successful `pod install` / `pod update`: what Xcode does with the workspace that Swift Build (the engine
-# behind linux-bin/xcodebuild) needs spelled out in the project. Each fix is idempotent.
+# behind x86Sim's xcodebuild) needs spelled out in the project. Each fix is idempotent.
 module OADCocoaPodsLinux
   def self.after_install(dir)
     require 'xcodeproj'

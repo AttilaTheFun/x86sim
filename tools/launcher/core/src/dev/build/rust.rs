@@ -83,7 +83,7 @@ const CC: [&str; 2] = ["aarch64-apple-ios-sim-cc", "aarch64-apple-ios-cc"];
 
 /// The shim dir with the cc wrappers and xcrun
 pub fn shims() -> Result<PathBuf> {
-    shim_dir("rust", &CC, &super::super::fork_dir().join("flutter/shims/xcrun"))
+    shim_dir("rust", &CC)
 }
 
 /// What cargo and the build scripts it runs need for both targets (linker, CC / CXX / AR / CFLAGS for cc-rs and

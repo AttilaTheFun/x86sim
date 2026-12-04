@@ -142,15 +142,15 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   logs:", "Failing tests:" as Xcode names them, `** TEST [EXECUTE ]SUCCEEDED / FAILED **`, which CI log parsers read,
   each on Xcode's stream: a failing run's "Failing tests:" and verdict on stderr after xcodebuild's
   `IDETestOperationsObserverDebug` lines, a passing run's verdict on stdout, as `xcodebuild ... | xcpretty` sees them;
-  a parallel run's workers' lines after "Testing started", as Xcode prints them; `x86sim test
-  --xcodebuild ACTION` does the same; a build, in `build`, `build-for-testing` and `test`, prints Xcode's log of it,
+  a parallel run's workers' lines after "Testing started", as Xcode prints them; the stand-in runs
+  `x86sim test`'s engine in its own process for that; a build, in `build`, `build-for-testing` and `test`, prints Xcode's log of it,
   task by task, with the compiler's diagnostics as Swift prints them, and a failed test build ends with Xcode's
   "Testing failed:" and "The following build commands failed:") and puts `x86sim test`'s own output next to the bundle
   (`<bundle>.x86sim/`). Its `test` also puts the build in it, as Xcode does: the build log (`xcresulttool get log
   --type build`: one section per Swift Build task that ran, with Xcode's titles, commands and times, read from the
   build's `XCBuildData`), its errors and warnings (`get build-results`, with the issue types of the compilers'
   serialized diagnostics: Swift's diagnostic groups, clang's categories), and when the build fails, a bundle with the
-  errors and "Testing cancelled because the build failed." (`x86sim test --build-log`).
+  errors and "Testing cancelled because the build failed.".
 - **`build-for-testing` writes Xcode's `.xctestrun` files**: `<Scheme>_<sdk><version>-<arch>.xctestrun` (format 1)
   for a scheme without test plans, one `<Scheme>_<Plan>_...` (format 2) per test plan of the scheme (with `-testPlan`,
   that plan's), with Xcode's keys (every product, the bundle identifiers and process names for crash reports, Xcode's
@@ -170,7 +170,7 @@ x86sim test qa --xctestrun F.xctestrun --result-bundle R.xcresult   # also an Xc
   - a Swift package: `x86sim dev test --xctest` / `x86sim test --spm`, which build its tests (`swift build
     --build-tests` for the device's simulator) with the `x86sim dev` toolchain and run them;
   - an Xcode project or workspace: the dev toolchain's `xcodebuild` stand-in on Apple's Swift Build
-    (`external/omarchy-apple-dev/linux-bin/xcodebuild`, after `x86sim dev setup swiftbuild`). `xcodebuild
+    (`xcodebuild` in x86Sim's dev bin dir, `x86sim tool xcodebuild`, after `x86sim dev setup swiftbuild`). `xcodebuild
     build-for-testing` writes the products and the `.xctestrun`, and `xcodebuild test` goes on to run them on an
     x86Sim device through `x86sim test` (the destination's `name=`, or `$XCODEBUILD_PHONE`, names the device). Unit
     test targets (XCTest and Swift Testing) and UI-test targets build, for iOS, tvOS, watchOS and visionOS: Swift
@@ -296,7 +296,7 @@ What still differs from Xcode 27.2 on a Mac, measured with the fixtures above (n
   from `libsimshim` and `libsimswt`). The build action is "not requested" in `test-without-building`; after the
   `xcodebuild` stand-in's `test` it is the build's. Its build log and the build's console are made the way Xcode
   makes them, from Swift Build's own build events (sweetpad runs Swift Build's `swbuild`, which reports every task,
-  its output, diagnostics and metrics; `swiftbuild/swbuild-events` keeps them): the same tasks with their titles,
+  its output, diagnostics and metrics; `x86sim tool swbuild-events` keeps them): the same tasks with their titles,
   targets, command lines, output (the compiler's whole output, the failed frontend command with it), notes,
   diagnostics, locations, TaskMetrics attachments and results, nested as Xcode nests them, and the failed commands in
   the order they failed. What differs is what Swift Build on Linux does differently, not how it is reported:

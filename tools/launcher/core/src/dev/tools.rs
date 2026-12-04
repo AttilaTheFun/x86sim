@@ -6,6 +6,7 @@
 //! A tool is one line in [`TOOLS`]. The dispatch runs before x86sim's config and logging (`main`): xcrun runs
 //! thousands of times in one build, so a tool sets up only what it needs itself. A name "FILE@VARIANT" is a tool whose
 //! wrapper is named FILE: the same program name doing what one caller's PATH dir did (xcrun@carthage, codesign@lines).
+use super::xcodebuild as xb;
 use super::{dev_home, sdk_bundle};
 use anyhow::{Context, Result};
 use std::ffi::OsString;
@@ -71,10 +72,28 @@ pub const TOOLS: &[Tool] = &[
     // the Mac tools the .NET iOS workload's tasks run (build/dotnet.rs)
     Tool { name: "codesign", places: &[Place::Shims("dotnet")], run: super::build::dotnet::codesign },
     Tool { name: "derq", places: &[Place::Shims("dotnet")], run: super::build::dotnet::derq },
+    Tool { name: "xcodebuild", places: &[Place::Bin, Place::SdkDeveloper], run: xb::run },
+    Tool { name: "xcode-select", places: &[Place::Bin, Place::SdkDeveloper], run: xb::helpers::xcode_select_main },
+    Tool { name: "fastlane", places: &[Place::Bin], run: xb::helpers::fastlane_main },
+    Tool { name: "xcrun", places: &[Place::Bin, Place::Shims("flutter"), Place::Shims("rust")], run: super::xcrun::run },
+    Tool { name: "xcrun@carthage", places: &[Place::Shims("carthage")], run: super::xcrun::run_carthage },
+    Tool { name: "xcrun@dotnet", places: &[Place::Shims("dotnet")], run: super::xcrun::run_dotnet },
+    Tool { name: "swbuild-events", places: &[Place::Shims("swiftbuild")], run: xb::helpers::swbuild_events_main },
+    Tool { name: "xcode-provisioning", places: &[Place::Shims("swiftbuild")], run: xb::helpers::provisioning_main },
+    Tool { name: "ld@swiftbuild", places: &[Place::Shims("swiftbuild-bin")], run: xb::helpers::ld_main },
+    Tool { name: "codesign@lines", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::codesign_lines },
+    Tool { name: "appintentsmetadataprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::metadata_lines },
+    Tool { name: "appintentsnltrainingprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::nltraining_lines },
 ];
 
 pub fn find(name: &str) -> Option<&'static Tool> {
     TOOLS.iter().find(|t| t.name == name)
+}
+
+/// A tool's wrapper in `dir`, written when missing or stale: its path
+pub fn shim_path_in(dir: &Path, name: &str) -> Result<PathBuf> {
+    write_wrapper(dir, name)?;
+    Ok(dir.join(file_name(name)))
 }
 
 /// The file name a tool's wrapper has (its name before any "@")
@@ -104,6 +123,16 @@ pub fn main(mut args: Vec<OsString>) -> ExitCode {
         return ExitCode::from(2);
     }
     let name = args.remove(0);
+    // `x86sim tool --wrappers DIR`: the bin dir's wrappers (xcodebuild, xcrun, ...) for this x86sim written into DIR (a
+    // test's own PATH dir)
+    if name == "--wrappers" {
+        let Some(dir) = args.first().map(PathBuf::from) else {
+            eprintln!("usage: x86sim tool --wrappers DIR");
+            return ExitCode::from(2);
+        };
+        let r = TOOLS.iter().filter(|t| t.places.iter().any(|p| matches!(p, Place::Bin))).try_for_each(|t| write_wrapper(&dir, t.name).map(drop));
+        return ExitCode::from(crate::exit::report(r.map(|_| 0)) as u8);
+    }
     let Some(t) = name.to_str().and_then(find) else {
         eprintln!("x86sim tool: no tool {}", name.to_string_lossy());
         return ExitCode::from(2);

@@ -1130,7 +1130,7 @@ impl<'a> Writer<'a> {
             .start_title
             .clone()
             .flatten()
-            .or_else(|| std::env::var("X86SIM_XCODEBUILD_FIRST_TESTABLE").ok().filter(|x| !x.is_empty()))
+            .or_else(|| self.s.first_testable.clone().filter(|x| !x.is_empty()))
             .or_else(|| first_test_bundle(self.s.xctestrun.clone().flatten().as_deref()))
             .unwrap_or_else(|| self.scheme.clone());
         let issue = o! { "IssueSummary", issueType = vs("Uncategorized"), message = vs(&err) };

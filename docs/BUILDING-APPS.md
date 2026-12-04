@@ -33,7 +33,7 @@ the `.app`.
 |---|---|---|---|---|
 | Swift package app (Swift, SwiftUI, Objective-C, C, C++) | `Package.swift` + `xtool.yml` | `xtool dev build`, then the app laid out as Xcode lays it out (Interface Builder files, privacy manifest and `ROOT_RESOURCES` at the bundle root, the app icon by `actool`, resources copied to the root) | none | `x86sim dev setup verify` |
 | Kotlin Multiplatform | an xtool app whose `xtool.env` names `KMP_GRADLE_ROOT` | Gradle, Kotlin/Native's link for `ios_simulator_arm64` (Gradle skips it off a Mac), then the xtool app | Gradle | `tests/dev/kmp_e2e.py` (a Compose Multiplatform counter) |
-| Xcode project or workspace | an `.xcodeproj` / `.xcworkspace` | Apple's open-source Swift Build through the fork's `linux-bin/xcodebuild` (scheme `$XCODE_SCHEME`, else the project's name) | `x86sim dev setup swiftbuild` (about 220 MB) | `tests/dev/xcode_e2e.py` (Objective-C, mixed workspace, widgets and watch apps, Swift packages) |
+| Xcode project or workspace | an `.xcodeproj` / `.xcworkspace` | Apple's open-source Swift Build through x86Sim's `xcodebuild` (scheme `$XCODE_SCHEME`, else the project's name) | `x86sim dev setup swiftbuild` (about 220 MB) | `tests/dev/xcode_e2e.py` (Objective-C, mixed workspace, widgets and watch apps, Swift packages) |
 | Carthage | a `Cartfile` next to the Xcode project | `carthage bootstrap`, then the Xcode build | `x86sim dev setup carthage` (Carthage built from source) | `tests/dev/deps_e2e.py` |
 | XcodeGen | `project.yml` | `xcodegen generate`, then the Xcode build | `x86sim dev setup xcodegen` | `tests/dev/deps_e2e.py` |
 | Tuist | `Project.swift` importing ProjectDescription | the manifests evaluated with Tuist's ProjectDescription built for Linux, the project written by XcodeGen, then the Xcode build | `x86sim dev setup tuist` (needs xcodegen) | `tests/dev/deps_e2e.py` |
@@ -56,11 +56,12 @@ An Xcode project next to a `Package.swift` builds as the project. A `Package.swi
 Notes per toolchain:
 
 - **Xcode projects.** Swift Build is the build engine Xcode itself uses, with Xcode's build-setting specs: product
-  types, embedding of extensions, watch apps and App Clips, signing, Info.plist processing, Swift packages. The fork's
-  `linux-bin/xcodebuild` is the `xcodebuild` command line on top of it (`build`, `test`, `build-for-testing`,
-  `test-without-building`, `archive`, `-exportArchive`, `-showBuildSettings`, `-list`), with `xcrun`, `xcode-select`
-  and `fastlane` stand-ins beside it, so CI scripts, Makefiles and fastlane lanes run unchanged with `linux-bin` first
-  on `PATH`. `xcodebuild test` runs the tests on an x86Sim device through `x86sim test` (the destination's `name=` or
+  types, embedding of extensions, watch apps and App Clips, signing, Info.plist processing, Swift packages. x86Sim's
+  `xcodebuild` (`x86sim tool xcodebuild`) is the `xcodebuild` command line on top of it (`build`, `test`,
+  `build-for-testing`, `test-without-building`, `archive`, `-exportArchive`, `-create-xcframework`,
+  `-showBuildSettings`, `-list`), with `xcrun`, `xcode-select` and `fastlane` beside it, so CI scripts, Makefiles and
+  fastlane lanes run unchanged with x86Sim's dev bin dir (`~/.local/share/x86sim-dev/bin`, written by `x86sim dev
+  setup`) first on `PATH`; `x86sim tool --wrappers DIR` writes the same into any dir. `xcodebuild test` runs the tests on an x86Sim device through `x86sim test` (the destination's `name=` or
   `$XCODEBUILD_PHONE` names it). Known gaps, from the fork's `swiftbuild/README.md`: UI-test targets (they need
   Xcode's XCTRunner.app), schemes Xcode would generate for a project without shared schemes (no test target), some
   App Intents metadata (the app then builds without its App Shortcuts registered, and says so), script phases that

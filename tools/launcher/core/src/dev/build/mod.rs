@@ -10,7 +10,7 @@ pub mod xtool;
 use super::project::{Kind, Project};
 use super::{fork_dir, stream};
 use anyhow::{bail, Context, Result};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 pub type Say<'a> = &'a mut dyn FnMut(&str);
@@ -85,21 +85,13 @@ fn fork(p: &Project, platform: &str, device: bool, release: bool, say: Say) -> R
     app.context("the build named no .app")
 }
 
-/// dev_home()/shims/NAME with the wrappers of TOOLS and xcrun, which callers find there on PATH. Until xcrun is an
-/// `x86sim tool` (R7-c), its wrapper runs the fork's XCRUN.
-pub fn shim_dir(name: &'static str, tools: &[&str], xcrun: &Path) -> Result<PathBuf> {
+/// dev_home()/shims/NAME with the wrappers of TOOLS and the xcrun of that dir (xcrun@dotnet for "dotnet", ...),
+/// which callers find there on PATH
+pub fn shim_dir(name: &'static str, tools: &[&str]) -> Result<PathBuf> {
     let dir = super::tools::dirs(super::tools::Place::Shims(name)).remove(0);
-    for t in tools.iter().chain(super::tools::find("xcrun").map(|_| &"xcrun")) {
+    for t in tools {
         super::tools::write_wrapper(&dir, t)?;
     }
-    if super::tools::find("xcrun").is_none() {
-        let p = dir.join("xcrun");
-        let text = format!("#!/bin/sh\nexec \"{}\" \"$@\"\n", xcrun.display());
-        if std::fs::read_to_string(&p).ok().as_deref() != Some(&text) {
-            std::fs::write(&p, text)?;
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755))?;
-        }
-    }
+    super::tools::shim_path(name, "xcrun").with_context(|| format!("no xcrun for the {name} shims"))?;
     Ok(dir)
 }

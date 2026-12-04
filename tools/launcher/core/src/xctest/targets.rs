@@ -151,7 +151,7 @@ fn sdict(pairs: Vec<(String, String)>) -> Value {
 }
 
 /// Targets in the .xctestrun's schema from --app / --test-bundle / --ui-test-runner
-pub fn explicit_targets(app: Option<&str>, bundles: &[String], runner: Option<&str>) -> Result<(PathBuf, Vec<Spec>)> {
+pub fn explicit_targets(app: Option<&str>, bundles: &[String], runner: Option<&str>, xcb: &super::Xcodebuild) -> Result<(PathBuf, Vec<Spec>)> {
     let real = |p: &str| crate::devlife::realpath(Path::new(p));
     let s = |v: String| Value::String(v);
     let plugins = |d: &Path| -> Vec<String> {
@@ -200,8 +200,8 @@ pub fn explicit_targets(app: Option<&str>, bundles: &[String], runner: Option<&s
         }
         return Ok((app.parent().map(PathBuf::from).unwrap_or_default(), ts));
     }
-    let pkg = std::env::var("X86SIM_XCODEBUILD_PACKAGE").ok().filter(|v| !v.is_empty());
-    let scheme = std::env::var("X86SIM_XCODEBUILD_SCHEME").ok().filter(|v| !v.is_empty());
+    let pkg = xcb.package.clone().filter(|v| !v.is_empty());
+    let scheme = xcb.scheme.clone().filter(|v| !v.is_empty());
     for b in bundles {
         let b = real(b);
         let mut d = dict_of(&[("TestBundlePath", s(b.display().to_string())), ("ProductModuleName", s(bundle_module(&b)))]);
@@ -585,7 +585,7 @@ pub fn spm_targets(dir: &str, p: &Platform, given: Option<&str>, coverage: bool,
         );
     }
     let bundles: Vec<String> = found.iter().map(|b| ios_layout(b).map(|x| x.display().to_string())).collect::<Result<_>>()?;
-    let (root, ts) = explicit_targets(None, &bundles, None)?;
+    let (root, ts) = explicit_targets(None, &bundles, None, &Default::default())?;
     let targets = ts
         .into_iter()
         .map(|mut t| {

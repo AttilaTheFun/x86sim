@@ -24,7 +24,7 @@ pub fn build(d: &Path, device: bool, release: bool, say: Say) -> Result<PathBuf>
     let proj = csproj(d).with_context(|| format!("no net*-ios .csproj in {}", d.display()))?;
     let config = if release { "Release" } else { "Debug" };
     let rid = if device { "ios-arm64" } else { "iossimulator-arm64" };
-    let shims = shim_dir("dotnet", &["codesign", "derq"], &super::super::fork_dir().join("dotnet/bin/xcrun"))?;
+    let shims = shim_dir("dotnet", &["codesign", "derq"])?;
     let mut c = super::super::command(h.join("sdk/dotnet"));
     c.envs(setup::env()).current_dir(d);
     path_first(&mut c, &[shims, h.join("sdk")]);

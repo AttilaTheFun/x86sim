@@ -89,16 +89,8 @@ pub fn complete_bundle(bundle: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
             }
         }
     }
-    // Developer/usr/bin as in Xcode (xcodebuild, xcode-select): script phases run with it on PATH, and scripts ask
-    // `xcode-select -p` for it. R7-c: these are `x86sim tool` wrappers (tools::Place::SdkDeveloper) once ported.
-    let dev_bin = bundle.join("Developer/usr/bin");
-    std::fs::create_dir_all(&dev_bin)?;
-    for t in ["xcodebuild", "xcode-select"] {
-        if super::super::tools::find(t).is_none() {
-            let _ = std::fs::remove_file(dev_bin.join(t));
-            std::os::unix::fs::symlink(super::super::fork_dir().join("linux-bin").join(t), dev_bin.join(t))?;
-        }
-    }
+    // (Developer/usr/bin as in Xcode: script phases run with it on PATH, and scripts ask `xcode-select -p` for it;
+    // sdk_tools writes its xcodebuild and xcode-select wrappers, tools::Place::SdkDeveloper)
     if !tc.join("usr/lib/swift/clang").exists() {
         let mut v: Vec<_> = std::fs::read_dir(tc.join("usr/lib/clang"))
             .into_iter()
