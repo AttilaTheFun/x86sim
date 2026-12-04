@@ -1,7 +1,7 @@
 //! The device page's side panel: the overview, then folds that remember whether they are open. Server: share/device.rs
 //! (detail, logs, features, GPU, simulate), axapi.rs, netapi.rs, inspect.rs, hub/mod.rs (Advanced, install, clone,
 //! erase), server.rs (pairing, share links).
-use super::{Engine, HoldButton, View};
+use super::{HoldButton, View};
 use crate::api::{self, Phone};
 use crate::fmt;
 use crate::ui::*;
@@ -580,7 +580,7 @@ fn NetBody() -> Element {
     }); };
     let show = move |id: String| { sel.set(Some(id.clone())); spawn(async move { match api::get_json(&format!("{}request?id={}", base(), api::enc(&id))).await { Ok(r) => detail.set(r), Err(e) => toast_err(e) } }); };
     let lines = move || entries.read().iter().map(|e| e["line"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join("\n");
-    let l2 = lines.clone();
+    let l2 = lines;
     let mine: Vec<Value> = apps.read().iter().filter(|a| a["user"] == true).cloned().collect();
     let m = meta();
     let r = detail();
@@ -631,7 +631,7 @@ fn NetBody() -> Element {
                     let mock = e["mock"].as_str().map(|m| format!("[{m}] ")).unwrap_or_default();
                     let dur = e["duration_ms"].as_f64().map(|d| format!("{} ms", d.round())).unwrap_or_default();
                     let i2 = id.clone();
-                    let mut sh = show.clone();
+                    let mut sh = show;
                     rsx! {
                         li { key: "{id}",
                             button { r#type: "button", "aria-pressed": "{on}", "aria-controls": "net-detail",
@@ -1148,6 +1148,3 @@ fn Keys(platform: String) -> Element {
         }
     }
 }
-
-#[allow(dead_code)]
-fn _engine_type(_: Engine) {}

@@ -3,6 +3,7 @@
 //! path's state ("unused": every import so far took the buffer's address; "on"; "off: why"; "unavailable: why"), and
 //! counts of buffers imported by address, imported as a udmabuf, and mirrored (copied), with the first reason a buffer
 //! was mirrored. Also keeps the log short: a refusal reason is logged in full the first time only.
+use crate::gpus::json_str;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -63,22 +64,6 @@ pub fn mirrored(reason: &str) -> bool {
     first
 }
 
-/// A JSON string (quotes, backslashes and control characters escaped)
-fn js(s: &str) -> String {
-    let mut o = String::with_capacity(s.len() + 2);
-    o.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => o.push_str("\\\""),
-            '\\' => o.push_str("\\\\"),
-            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
-            c => o.push(c),
-        }
-    }
-    o.push('"');
-    o
-}
-
 fn write(i: &mut Info, now: bool) {
     let Some(p) = i.path.clone() else { return };
     if !now && i.written.is_some_and(|t| t.elapsed().as_millis() < 1000) {
@@ -87,12 +72,12 @@ fn write(i: &mut Info, now: bool) {
     i.written = Some(Instant::now());
     let j = format!(
         "{{\"gpu\":{},\"udmabuf\":{},\"direct\":{},\"udmabuf_buffers\":{},\"mirrored\":{},\"mirror_reason\":{}}}",
-        js(&i.gpu),
-        js(&i.udmabuf),
+        json_str(&i.gpu),
+        json_str(&i.udmabuf),
         DIRECT.load(Relaxed),
         UDMABUF.load(Relaxed),
         MIRRORED.load(Relaxed),
-        i.mirror_reason.as_deref().map_or("null".into(), js)
+        i.mirror_reason.as_deref().map_or("null".into(), json_str)
     );
     let tmp = p.with_extension("state.tmp");
     if std::fs::write(&tmp, j).is_ok() {

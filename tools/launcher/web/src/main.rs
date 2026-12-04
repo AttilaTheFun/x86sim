@@ -234,18 +234,11 @@ fn Shell() -> Element {
     let mut nav = use_signal(|| false);
     let mut pages_btn = use_signal(|| None::<Rc<MountedData>>);
     let mut close_btn = use_signal(|| None::<Rc<MountedData>>);
-    let focus = |m: Signal<Option<Rc<MountedData>>>| {
-        spawn(async move {
-            if let Some(m) = m.peek().clone() {
-                let _ = m.set_focus(true).await;
-            }
-        });
-    };
     let mut close_nav = move |back: bool| {
         if nav() {
             nav.set(false);
             if back {
-                focus(pages_btn);
+                focus(pages_btn.peek().clone());
             }
         }
     };
@@ -253,7 +246,7 @@ fn Shell() -> Element {
     let drawer = if nav() { "translate-x-0 shadow-lg" } else { "-translate-x-full max-lg:invisible" };
     rsx! {
         a { href: "#content", class: "sr-only z-50 rounded-md bg-white px-3 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 dark:bg-zinc-900",
-            onclick: move |e| { e.prevent_default(); spawn(async move { if let Some(m) = MAIN.peek().clone() { let _ = m.set_focus(true).await; } }); },
+            onclick: move |e| { e.prevent_default(); focus(MAIN.peek().clone()); },
             "Skip to content"
         }
         div { class: "flex h-full",
@@ -354,7 +347,8 @@ fn NavLink(target: Route, label: &'static str, icon: &'static str, onpick: Event
         Route::Pretranslate {} if building() => ("•".to_string(), ", running".to_string()),
         _ => (String::new(), String::new()),
     };
-    let cls = if on { "bg-zinc-200/70 font-medium text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50" } else { "hover:bg-zinc-200/60 hover:text-zinc-950 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-50" };
+    let cls =
+        if on { "bg-zinc-200/70 font-medium text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50" } else { "hover:bg-zinc-200/60 hover:text-zinc-950 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-50" };
     rsx! {
         Link { to: to.clone(), class: "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm {cls}",
             // Link marks its own route; Devices is also the current page on a device's page
@@ -392,7 +386,11 @@ fn SidebarFoot() -> Element {
     let aot_line = if s.aot.building {
         let p = s.aot.progress.clone().unwrap_or_default();
         let (d, t) = (p["chunks_done"].as_f64().unwrap_or(0.0), p["chunks_total"].as_f64().unwrap_or(0.0));
-        if t > 0.0 { format!("Pre-translating · {}%", (d / t * 100.0).round()) } else { "Pre-translating".into() }
+        if t > 0.0 {
+            format!("Pre-translating · {}%", (d / t * 100.0).round())
+        } else {
+            "Pre-translating".into()
+        }
     } else {
         String::new()
     };

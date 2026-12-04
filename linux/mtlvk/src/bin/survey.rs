@@ -9,11 +9,26 @@ use std::collections::BTreeMap;
 
 fn type_size(raw: u32) -> usize {
     match raw {
-        3 => 4, 4 => 8, 5 => 12, 6 => 16,
-        16 => 2, 17 => 4, 18 => 6, 19 => 8,
-        29 | 33 => 4, 30 | 34 => 8, 31 | 35 => 12, 32 | 36 => 16,
-        37 | 41 => 2, 38 | 42 => 4, 39 | 43 => 6, 40 | 44 => 8,
-        45 | 49 | 53 => 1, 46 | 50 | 54 => 2, 47 | 51 | 55 => 3, 48 | 52 | 56 => 4,
+        3 => 4,
+        4 => 8,
+        5 => 12,
+        6 => 16,
+        16 => 2,
+        17 => 4,
+        18 => 6,
+        19 => 8,
+        29 | 33 => 4,
+        30 | 34 => 8,
+        31 | 35 => 12,
+        32 | 36 => 16,
+        37 | 41 => 2,
+        38 | 42 => 4,
+        39 | 43 => 6,
+        40 | 44 => 8,
+        45 | 49 | 53 => 1,
+        46 | 50 | 54 => 2,
+        47 | 51 | 55 => 3,
+        48 | 52 | 56 => 4,
         81 | 85 => 8,
         _ => 4,
     }
@@ -30,11 +45,17 @@ fn main() {
     for path in &args[1..] {
         let bytes = match std::fs::read(path) {
             Ok(b) => b,
-            Err(e) => { println!("{path}: {e}"); continue; }
+            Err(e) => {
+                println!("{path}: {e}");
+                continue;
+            }
         };
         let lib = match Library::parse(&bytes) {
             Ok(l) => l,
-            Err(e) => { println!("{path}: parse: {e}"); continue; }
+            Err(e) => {
+                println!("{path}: parse: {e}");
+                continue;
+            }
         };
         let (mut ok, mut n) = ([0usize; 3], [0usize; 3]);
         for info in lib.functions() {
@@ -57,7 +78,10 @@ fn main() {
             }
             let f = match lib.function(info.name) {
                 Ok(f) => f,
-                Err(e) => { *reasons.entry(format!("lookup: {e}")).or_default() += 1; continue; }
+                Err(e) => {
+                    *reasons.entry(format!("lookup: {e}")).or_default() += 1;
+                    continue;
+                }
             };
             let mut fd = FunctionDescriptor::new(f);
             fd.constants = consts;
@@ -79,7 +103,7 @@ fn main() {
     }
     println!("TOTAL {tot_ok}/{tot} functions compiled");
     let mut v: Vec<_> = reasons.into_iter().collect();
-    v.sort_by(|a, b| b.1.cmp(&a.1));
+    v.sort_by_key(|r| std::cmp::Reverse(r.1));
     for (r, c) in v.iter().take(25) {
         println!("{c:5}  {r}");
     }

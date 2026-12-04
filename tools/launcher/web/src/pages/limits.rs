@@ -42,7 +42,7 @@ fn summary(st: &Value) -> (String, String) {
     let of = if max > 0 { format!(" of {max}") } else { String::new() };
     let text = format!("Host: {n}{of} running · {} free · load {load:.1}", gb(free));
     let mut tip = vec![
-        format!("Devices running {n}{}{}", if max > 0 { format!(" of {max}") } else { String::new() }, if l["count_watches"] == false { " (watches not counted)" } else { "" }),
+        format!("Devices running {n}{of}{}", if l["count_watches"] == false { " (watches not counted)" } else { "" }),
         format!("Free memory {}{}", gb(free), l["min_free_mb"].as_f64().filter(|m| *m > 0.0).map(|m| format!(", boot needs {}", gb(m))).unwrap_or_default()),
         format!("Load {load:.1}{} ({} CPUs)", l["max_load"].as_f64().filter(|m| *m > 0.0).map(|m| format!(", boot needs under {m}")).unwrap_or_default(), u["nproc"].as_u64().unwrap_or(0)),
     ];

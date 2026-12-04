@@ -12,21 +12,12 @@ fn pss() -> String {
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_else(|| "runtime".into());
     println!("start: {}", pss());
-    if mode == "cbtest" {
-        cbtest();
-        return;
-    }
-    if mode == "cbgrow" {
-        cbgrow();
-        return;
-    }
-    if mode == "cbhigh" {
-        cbhigh();
-        return;
-    }
-    if mode == "cbmalloc" {
-        cbmalloc();
-        return;
+    match mode.as_str() {
+        "cbtest" => return cbtest(),
+        "cbgrow" => return cbgrow(),
+        "cbhigh" => return cbhigh(),
+        "cbmalloc" => return cbmalloc(),
+        _ => {}
     }
     if mode == "raw" {
         use ash::vk;
@@ -64,6 +55,33 @@ fn main() {
     }
 }
 
+/// A raw Vulkan device on the first discrete GPU, its first queue and a 1 MB buffer the fills write.
+struct Rig {
+    entry: ash::Entry,
+    inst: ash::Instance,
+    dev: ash::Device,
+    queue: ash::vk::Queue,
+    buf: ash::vk::Buffer,
+    mem: ash::vk::DeviceMemory,
+}
+
+unsafe fn rig() -> Rig {
+    use ash::vk;
+    let entry = ash::Entry::load().unwrap();
+    let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3);
+    let inst = entry.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None).unwrap();
+    let pd = inst.enumerate_physical_devices().unwrap().into_iter().find(|p| inst.get_physical_device_properties(*p).device_type == vk::PhysicalDeviceType::DISCRETE_GPU).unwrap();
+    let prio = [1.0f32];
+    let q = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&prio)];
+    let dev = inst.create_device(pd, &vk::DeviceCreateInfo::default().queue_create_infos(&q), None).unwrap();
+    let queue = dev.get_device_queue(0, 0);
+    let buf = dev.create_buffer(&vk::BufferCreateInfo::default().size(1 << 20).usage(vk::BufferUsageFlags::TRANSFER_DST), None).unwrap();
+    let req = dev.get_buffer_memory_requirements(buf);
+    let mem = dev.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(1), None).unwrap();
+    dev.bind_buffer_memory(buf, mem, 0).unwrap();
+    Rig { entry, inst, dev, queue, buf, mem }
+}
+
 fn nvctl() -> u64 {
     let s = std::fs::read_to_string("/proc/self/smaps").unwrap_or_default();
     let mut on = false;
@@ -86,23 +104,16 @@ fn nvctl() -> u64 {
 fn cbtest() {
     use ash::vk;
     unsafe {
-        let entry = ash::Entry::load().unwrap();
-        let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3);
-        let inst = entry.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None).unwrap();
-        let pd = inst.enumerate_physical_devices().unwrap().into_iter().find(|p| inst.get_physical_device_properties(*p).device_type == vk::PhysicalDeviceType::DISCRETE_GPU).unwrap();
-        let prio = [1.0f32];
-        let q = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&prio)];
-        let dev = inst.create_device(pd, &vk::DeviceCreateInfo::default().queue_create_infos(&q), None).unwrap();
-        let queue = dev.get_device_queue(0, 0);
-        let buf = dev.create_buffer(&vk::BufferCreateInfo::default().size(1 << 20).usage(vk::BufferUsageFlags::TRANSFER_DST), None).unwrap();
-        let req = dev.get_buffer_memory_requirements(buf);
-        let mem = dev.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(1), None).unwrap();
-        dev.bind_buffer_memory(buf, mem, 0).unwrap();
+        // the rig (its loader too) lives to the end
+        let r = rig();
+        let (dev, queue, buf) = (&r.dev, r.queue, r.buf);
         println!("device: nvctl {} MB", nvctl());
         let n: u32 = std::env::var("N").ok().and_then(|v| v.parse().ok()).unwrap_or(20000);
         let mut pools = Vec::new();
         for _ in 0..30 {
-            let pool = dev.create_command_pool(&vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0), None).unwrap();
+            let pool = dev
+                .create_command_pool(&vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0), None)
+                .unwrap();
             let cb = dev.allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(pool).level(vk::CommandBufferLevel::PRIMARY).command_buffer_count(1)).unwrap()[0];
             dev.begin_command_buffer(cb, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT)).unwrap();
             for i in 0..n {
@@ -115,13 +126,22 @@ fn cbtest() {
         }
         dev.device_wait_idle().unwrap();
         println!("recorded: nvctl {} MB", nvctl());
-        for (p, _) in &pools { dev.reset_command_pool(*p, vk::CommandPoolResetFlags::RELEASE_RESOURCES).unwrap(); }
+        for (p, _) in &pools {
+            dev.reset_command_pool(*p, vk::CommandPoolResetFlags::RELEASE_RESOURCES).unwrap();
+        }
         println!("reset release: nvctl {} MB", nvctl());
-        for (p, _) in &pools { dev.trim_command_pool(*p, vk::CommandPoolTrimFlags::empty()); }
+        for (p, _) in &pools {
+            dev.trim_command_pool(*p, vk::CommandPoolTrimFlags::empty());
+        }
         println!("trim: nvctl {} MB", nvctl());
-        for (p, cb) in &pools { dev.free_command_buffers(*p, &[*cb]); dev.trim_command_pool(*p, vk::CommandPoolTrimFlags::empty()); }
+        for (p, cb) in &pools {
+            dev.free_command_buffers(*p, &[*cb]);
+            dev.trim_command_pool(*p, vk::CommandPoolTrimFlags::empty());
+        }
         println!("free cbs + trim: nvctl {} MB", nvctl());
-        for (p, _) in &pools { dev.destroy_command_pool(*p, None); }
+        for (p, _) in &pools {
+            dev.destroy_command_pool(*p, None);
+        }
         println!("destroy: nvctl {} MB", nvctl());
     }
 }
@@ -131,23 +151,16 @@ fn cbtest() {
 fn cbmalloc() {
     use ash::vk;
     unsafe {
-        let entry = ash::Entry::load().unwrap();
-        let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3);
-        let inst = entry.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None).unwrap();
-        let pd = inst.enumerate_physical_devices().unwrap().into_iter().find(|p| inst.get_physical_device_properties(*p).device_type == vk::PhysicalDeviceType::DISCRETE_GPU).unwrap();
-        let prio = [1.0f32];
-        let q = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&prio)];
-        let dev = inst.create_device(pd, &vk::DeviceCreateInfo::default().queue_create_infos(&q), None).unwrap();
-        let queue = dev.get_device_queue(0, 0);
-        let buf = dev.create_buffer(&vk::BufferCreateInfo::default().size(1 << 20).usage(vk::BufferUsageFlags::TRANSFER_DST), None).unwrap();
-        let req = dev.get_buffer_memory_requirements(buf);
-        let mem = dev.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(1), None).unwrap();
-        dev.bind_buffer_memory(buf, mem, 0).unwrap();
+        // the rig (its loader too) lives to the end
+        let r = rig();
+        let (dev, queue, buf) = (&r.dev, r.queue, r.buf);
         println!("device: {} nvctl {}", pss(), nvctl());
         let n: u32 = std::env::var("N").ok().and_then(|v| v.parse().ok()).unwrap_or(130);
         let mut pools = Vec::new();
         for _ in 0..10 {
-            let pool = dev.create_command_pool(&vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0), None).unwrap();
+            let pool = dev
+                .create_command_pool(&vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0), None)
+                .unwrap();
             let cbs = dev.allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(pool).level(vk::CommandBufferLevel::PRIMARY).command_buffer_count(n)).unwrap();
             // x86Sim RAM 8: ONETIME=0 begins them reusable (no ONE_TIME_SUBMIT), as the runtime's replays do
             let flags = if std::env::var("ONETIME").as_deref() == Ok("0") { vk::CommandBufferUsageFlags::empty() } else { vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT };
@@ -163,12 +176,19 @@ fn cbmalloc() {
         }
         dev.device_wait_idle().unwrap();
         println!("{} cbs recorded: {} nvctl {}", n * 10, pss(), nvctl());
-        for (p, _) in &pools { dev.reset_command_pool(*p, vk::CommandPoolResetFlags::RELEASE_RESOURCES).unwrap(); }
+        for (p, _) in &pools {
+            dev.reset_command_pool(*p, vk::CommandPoolResetFlags::RELEASE_RESOURCES).unwrap();
+        }
         println!("reset release: {} nvctl {}", pss(), nvctl());
-        for (p, cbs) in &pools { dev.free_command_buffers(*p, cbs); dev.trim_command_pool(*p, vk::CommandPoolTrimFlags::empty()); }
+        for (p, cbs) in &pools {
+            dev.free_command_buffers(*p, cbs);
+            dev.trim_command_pool(*p, vk::CommandPoolTrimFlags::empty());
+        }
         libc::malloc_trim(0);
         println!("free cbs + trim: {} nvctl {}", pss(), nvctl());
-        for (p, _) in &pools { dev.destroy_command_pool(*p, None); }
+        for (p, _) in &pools {
+            dev.destroy_command_pool(*p, None);
+        }
         libc::malloc_trim(0);
         println!("destroy pools: {} nvctl {}", pss(), nvctl());
     }
@@ -181,18 +201,9 @@ fn cbmalloc() {
 fn cbgrow() {
     use ash::vk;
     unsafe {
-        let entry = ash::Entry::load().unwrap();
-        let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3);
-        let inst = entry.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None).unwrap();
-        let pd = inst.enumerate_physical_devices().unwrap().into_iter().find(|p| inst.get_physical_device_properties(*p).device_type == vk::PhysicalDeviceType::DISCRETE_GPU).unwrap();
-        let prio = [1.0f32];
-        let q = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&prio)];
-        let dev = inst.create_device(pd, &vk::DeviceCreateInfo::default().queue_create_infos(&q), None).unwrap();
-        let queue = dev.get_device_queue(0, 0);
-        let buf = dev.create_buffer(&vk::BufferCreateInfo::default().size(1 << 20).usage(vk::BufferUsageFlags::TRANSFER_DST), None).unwrap();
-        let req = dev.get_buffer_memory_requirements(buf);
-        let mem = dev.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(1), None).unwrap();
-        dev.bind_buffer_memory(buf, mem, 0).unwrap();
+        // the rig (its loader too) lives to the end
+        let r = rig();
+        let (dev, queue, buf) = (&r.dev, r.queue, r.buf);
         let big: u32 = std::env::var("BIG").ok().and_then(|v| v.parse().ok()).unwrap_or(20000);
         let release = std::env::var("RELEASE").as_deref() == Ok("1");
         println!("device: nvctl {}", nvctl());
@@ -205,7 +216,9 @@ fn cbgrow() {
             dev.end_command_buffer(cb).unwrap();
         };
         for _ in 0..40 {
-            let pool = dev.create_command_pool(&vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0), None).unwrap();
+            let pool = dev
+                .create_command_pool(&vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0), None)
+                .unwrap();
             let cb = dev.allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(pool).level(vk::CommandBufferLevel::PRIMARY).command_buffer_count(1)).unwrap()[0];
             record(cb, big);
             dev.queue_submit(queue, &[vk::SubmitInfo::default().command_buffers(&[cb])], vk::Fence::null()).unwrap();
@@ -232,18 +245,7 @@ fn cbhigh() {
     use ash::vk;
     use ash::vk::Handle;
     unsafe {
-        let entry = ash::Entry::load().unwrap();
-        let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3);
-        let inst = entry.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None).unwrap();
-        let pd = inst.enumerate_physical_devices().unwrap().into_iter().find(|p| inst.get_physical_device_properties(*p).device_type == vk::PhysicalDeviceType::DISCRETE_GPU).unwrap();
-        let prio = [1.0f32];
-        let q = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&prio)];
-        let dev = inst.create_device(pd, &vk::DeviceCreateInfo::default().queue_create_infos(&q), None).unwrap();
-        let queue = dev.get_device_queue(0, 0);
-        let buf = dev.create_buffer(&vk::BufferCreateInfo::default().size(1 << 20).usage(vk::BufferUsageFlags::TRANSFER_DST), None).unwrap();
-        let req = dev.get_buffer_memory_requirements(buf);
-        let mem = dev.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(1), None).unwrap();
-        dev.bind_buffer_memory(buf, mem, 0).unwrap();
+        let Rig { entry, inst, dev, queue, buf, mem } = rig();
         let big: u32 = std::env::var("BIG").ok().and_then(|v| v.parse().ok()).unwrap_or(20000);
         let threads: usize = std::env::var("THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(4);
         println!("device: nvctl {}", nvctl());
@@ -264,7 +266,12 @@ fn cbhigh() {
                 let done_rx = done_rx.clone();
                 s.spawn(move || {
                     for _ in 0..40 / threads {
-                        let pool = devr.create_command_pool(&vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0), None).unwrap();
+                        let pool = devr
+                            .create_command_pool(
+                                &vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT | vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER).queue_family_index(0),
+                                None,
+                            )
+                            .unwrap();
                         let cb = devr.allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(pool).level(vk::CommandBufferLevel::PRIMARY).command_buffer_count(1)).unwrap()[0];
                         record(cb, big);
                         pool_tx.send((pool.as_raw(), cb.as_raw())).unwrap();
@@ -297,9 +304,12 @@ fn cbhigh() {
         inst.destroy_instance(None);
         println!("instance destroyed: nvctl {}", nvctl());
         if std::env::var("AGAIN").is_ok() {
+            let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3);
             let inst = entry.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None).unwrap();
             let pd = inst.enumerate_physical_devices().unwrap()[0];
             let pd = inst.enumerate_physical_devices().unwrap().into_iter().find(|p| inst.get_physical_device_properties(*p).device_type == vk::PhysicalDeviceType::DISCRETE_GPU).unwrap_or(pd);
+            let prio = [1.0f32];
+            let q = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&prio)];
             let dev = inst.create_device(pd, &vk::DeviceCreateInfo::default().queue_create_infos(&q), None).unwrap();
             println!("second device: nvctl {}", nvctl());
             dev.destroy_device(None);

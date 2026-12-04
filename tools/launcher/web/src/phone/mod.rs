@@ -223,7 +223,7 @@ fn PowerButtons(p: Phone, pending: bool) -> Element {
         }
         let p = p1.clone();
         spawn(async move {
-            if p.state != "off" && p.state != "failed" && p.state != "" {
+            if p.state != "off" && p.state != "failed" && !p.state.is_empty() {
                 crate::pages::devices::power(p, "stop").await
             } else if !p.installed {
                 crate::pages::versions::fetch_build(p.build.clone(), p.os.clone()).await;
@@ -492,7 +492,7 @@ pub fn PhoneView(id: String) -> Element {
                         paste.set(false);
                         if let (Some(s), Some(e)) = (s, engine.peek().clone()) {
                             e.act1("typeText", s.into());
-                            if let Some(c) = view.canvas.peek().clone() { spawn(async move { let _ = c.set_focus(true).await; }); }
+                            focus(view.canvas.peek().clone());
                         }
                     }
                 }
@@ -633,7 +633,7 @@ fn ToolColumn(vertical: bool, onwidth: Option<EventHandler<f64>>) -> Element {
                             let mut st = send_tab;
                             st.set(true);
                             if let Some(e) = engine.peek().clone() { e.act1("setSendTab", true.into()) }
-                            if let Some(c) = v.canvas.peek().clone() { spawn(async move { let _ = c.set_focus(true).await; }); }
+                            focus(v.canvas.peek().clone());
                         }
                     }
                 }
