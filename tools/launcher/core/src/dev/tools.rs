@@ -45,7 +45,7 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "ditto", places: &[Place::Shims("cocoapods")], run: super::shims::ditto },
     Tool { name: "command", places: &[Place::Shims("cocoapods")], run: super::shims::command },
     Tool { name: "codesign@cocoapods", places: &[Place::Shims("cocoapods")], run: super::shims::codesign },
-    Tool { name: "codesign@flutter", places: &[Place::Shims("flutter")], run: super::shims::codesign_flutter },
+    Tool { name: "codesign@flutter", places: &[Place::Shims("flutter"), Place::Dir(super::nosdk::shims_dir)], run: super::shims::codesign_flutter },
     Tool { name: "xcodebuild@flutter", places: &[Place::Shims("flutter")], run: super::shims::xcodebuild_flutter },
     Tool { name: "strip", places: &[Place::Shims("flutter")], run: super::shims::strip },
     Tool { name: "install_name_tool", places: &[Place::Shims("flutter")], run: super::shims::install_name_tool },
@@ -54,6 +54,17 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "ld", places: &[Place::Shims("flutter")], run: super::shims::ld },
     Tool { name: "lipo", places: &[Place::Shims("flutter")], run: super::shims::lipo },
     Tool { name: "otool", places: &[Place::Shims("flutter")], run: super::shims::otool },
+    // the no-Xcode mode: its build commands (wrappers under the sysroot's home, nosdk::write_wrappers) and its shims
+    Tool { name: "nosdk", places: &[], run: super::nosdk::run },
+    Tool { name: "clang-darwin", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::clang_darwin },
+    Tool { name: "xcrun@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::xcrun },
+    Tool { name: "xcodebuild@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::xcodebuild },
+    Tool { name: "lipo@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::lipo },
+    Tool { name: "otool@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::otool },
+    Tool { name: "install_name_tool@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::install_name_tool },
+    Tool { name: "strip@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::strip },
+    Tool { name: "dsymutil@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::dsymutil },
+    Tool { name: "ld@nosdk", places: &[Place::Dir(super::nosdk::shims_dir)], run: super::nosdk::shims::ld },
 ];
 
 pub fn find(name: &str) -> Option<&'static Tool> {
@@ -134,15 +145,19 @@ pub fn wrapper(name: &str) -> String {
 
 /// Writes one wrapper (only when its text changed); returns whether it did
 pub fn write_wrapper(dir: &Path, name: &str) -> Result<bool> {
+    write_file(dir, file_name(name), &wrapper(name))
+}
+
+/// Writes an executable DIR/FILE with TEXT (only when its text changed); returns whether it did
+pub fn write_file(dir: &Path, file: &str, text: &str) -> Result<bool> {
     use std::os::unix::fs::PermissionsExt;
-    let p = dir.join(file_name(name));
-    let text = wrapper(name);
+    let p = dir.join(file);
     if std::fs::read_to_string(&p).is_ok_and(|s| s == text) {
         return Ok(false);
     }
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
-    let tmp = dir.join(format!(".{}.tmp", file_name(name)));
-    std::fs::write(&tmp, &text)?;
+    let tmp = dir.join(format!(".{file}.tmp"));
+    std::fs::write(&tmp, text)?;
     std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
     // a link or another file there (an older install's) is replaced
     std::fs::rename(&tmp, &p).with_context(|| format!("writing {}", p.display()))?;

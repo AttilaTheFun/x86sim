@@ -51,6 +51,10 @@ Real devices and publishing (run in DIR)
   device [DIR] [ARGS]  device-run.sh: build, install and launch on a USB / tailnet iPhone (--lldb, --console, ...)
   ship [DIR] [ARGS]    ship.sh: App Store .ipa, validate, --upload to TestFlight (flutter/ship.sh for Flutter)
   ship-mac [DIR] [ARGS] ship-mac.sh: macOS app, Developer ID / App Store
+  nosdk CMD [ARGS]     the no-Xcode mode's builds for a real iPhone (setup --mode no-xcode; docs/NO-XCODE.md): cc,
+                       rncc, swiftc, swiftui-build, flutter-build [--debug] APP, ship [--upload] APP, rn-build, rn-js,
+                       chk-undef, dumpgen, fixplist, setmin (`x86sim dev nosdk help`); the same as cc.sh, swiftc.sh,
+                       flutter-build.sh, ... under ~/.local/share/omarchy-apple-dev/sdk-free
   convert APP.xcodeproj [--target T] [--out DIR] [--configuration NAME] [--bundle-id ID]
                        an Xcode project as an xtool package (Package.swift, xtool.yml, Info.plist, Sources/ links;
                        default DIR: <project dir>/omarchy-xtool)
@@ -119,6 +123,10 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
         return if args.is_empty() { ExitCode::from(2) } else { ExitCode::SUCCESS };
     }
     let cmd = args.remove(0);
+    if cmd == "nosdk" {
+        // its own command line (clang's and swiftc's arguments pass through whole)
+        return ExitCode::from(x86sim_core::exit::report(dev::nosdk::run(args.into_iter().map(Into::into).collect())).clamp(0, 255) as u8);
+    }
     match run(&cmd, args) {
         Ok(c) => c,
         Err(e) => {

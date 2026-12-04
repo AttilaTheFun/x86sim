@@ -27,6 +27,7 @@ use std::time::{Duration, Instant};
 pub mod convert;
 pub mod intentbuilder;
 pub mod metro;
+pub mod nosdk;
 pub mod pbxproj;
 pub mod pins;
 pub mod setup;

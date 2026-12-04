@@ -26,7 +26,7 @@ fn exec(prog: impl AsRef<std::ffi::OsStr>, args: &[impl AsRef<std::ffi::OsStr>])
 }
 
 /// One line to $XCRUN_SHIM_LOG, when set
-fn log(line: &str) {
+pub(crate) fn log(line: &str) {
     if let Some(f) = std::env::var_os("XCRUN_SHIM_LOG").filter(|v| !v.is_empty()) {
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(f) {
             let _ = writeln!(f, "{line}");
@@ -493,6 +493,11 @@ fn status(prog: &str, args: &[OsString]) -> Result<i32> {
 /// strip via llvm-strip, then the layout dyld insists on (align()); an image that can't be repaired is left
 /// unstripped: larger, but loadable
 pub fn strip(args: Vec<OsString>) -> Result<i32> {
+    strip_with(args, false)
+}
+
+/// strip; `objcopy`: without llvm-strip on the host, `llvm-objcopy -x` (the Swift toolchain ships it; the no-Xcode mode's)
+pub(crate) fn strip_with(args: Vec<OsString>, objcopy: bool) -> Result<i32> {
     let a = strings(args.clone());
     // the image: the last argument that is no option and not -o's value; the output: -o's value, else the image
     let (mut input, mut output, mut prev) = (None, None, "");
@@ -507,7 +512,7 @@ pub fn strip(args: Vec<OsString>) -> Result<i32> {
     let input = input.context("no file")?;
     let output = output.unwrap_or(input);
     let keep = std::fs::read(input).with_context(|| input.to_string())?;
-    let rc = status("llvm-strip", &args)?;
+    let rc = if objcopy && on_path("llvm-strip").is_none() { status("llvm-objcopy", &["-x".into(), input.into(), output.into()])? } else { status("llvm-strip", &args)? };
     if rc != 0 {
         return Ok(rc);
     }
@@ -536,23 +541,28 @@ pub fn install_name_tool(args: Vec<OsString>) -> Result<i32> {
 /// Native ask it); builds of a workspace, a project or a Swift package go to xcbuild
 pub fn xcodebuild_flutter(args: Vec<OsString>) -> Result<i32> {
     if args.iter().all(|a| a.is_empty()) || args.iter().any(|a| a == "-version") {
-        let mut vs: Vec<PathBuf> = std::fs::read_dir(super::home().join(".cache/xtool"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("darwin-") && n.ends_with(".xtoolsdk.version.plist")))
-            .collect();
-        vs.sort();
-        let v = vs.last().and_then(|p| plist::from_file::<_, plist::Dictionary>(p).ok());
-        let get = |k| v.as_ref().and_then(|d| d.get(k)?.as_string().map(str::to_string));
-        match (get("CFBundleShortVersionString"), get("ProductBuildVersion")) {
-            (Some(x), Some(b)) => println!("Xcode {x}\nBuild version {b}"),
-            _ => println!("Xcode 27.0\nBuild version 27A266a"),
-        }
+        xcode_version();
         return Ok(0);
     }
     super::xcbuild::run(args)
+}
+
+/// "Xcode V\nBuild version B" from the SDK xtool built (Flutter and React Native ask it)
+pub(crate) fn xcode_version() {
+    let mut vs: Vec<PathBuf> = std::fs::read_dir(super::home().join(".cache/xtool"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("darwin-") && n.ends_with(".xtoolsdk.version.plist")))
+        .collect();
+    vs.sort();
+    let v = vs.last().and_then(|p| plist::from_file::<_, plist::Dictionary>(p).ok());
+    let get = |k| v.as_ref().and_then(|d| d.get(k)?.as_string().map(str::to_string));
+    match (get("CFBundleShortVersionString"), get("ProductBuildVersion")) {
+        (Some(x), Some(b)) => println!("Xcode {x}\nBuild version {b}"),
+        _ => println!("Xcode 27.0\nBuild version 27A266a"),
+    }
 }
 
 // ------------------------------------------------------------------------------------------------ __LINKEDIT alignment
