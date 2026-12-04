@@ -148,7 +148,7 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
         rest
     };
     let num = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == '.' || c == '-');
-    let marks = a.iter().any(|x| x.starts_with("--marks") || x == "--target");
+    let capture_options = a.iter().any(|x| x.starts_with("--marks") || x == "--target" || x == "--scale");
     match c {
         "help" | "-h" | "--help" => {
             print!("{HELP}");
@@ -158,7 +158,7 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
         "device" => ctl(ctl::device::main, a),
         "runtime" => ctl(ctl::runtime::main, a),
         "logs" => logs(a),
-        "screenshot" | "shot" if marks => Ok(Done::Exit(ax::main(with("screenshot", a)))),
+        "screenshot" | "shot" if capture_options => Ok(Done::Exit(ax::main(with("screenshot", a)))),
         "screenshot" | "shot" => screenshot(&a),
         "tap" if a.len() >= 2 && num(&a[0]) && num(&a[1]) => ctl(ctl::simtouch::main, with("tap", a)),
         "swipe" if a.len() >= 4 && num(&a[0]) => ctl(ctl::simtouch::main, with("swipe", a)),
