@@ -306,7 +306,7 @@ struct M<'a> {
     cv_content: Option<(f64, f64)>,
 }
 
-impl<'a> M<'a> {
+impl M<'_> {
     fn new(ctx: &Ctx, localize: bool, proto: bool) -> Self {
         M {
             b: B::new(ctx),

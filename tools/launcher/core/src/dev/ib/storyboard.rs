@@ -3,8 +3,8 @@
 //! .storyboardc's Info.plist, each in the object order of Apple's goldens
 use super::nib::Val;
 use super::xib::{
-    self, attr, autoresizing_mask, bounds_center, build_color, build_label, build_slider, check_shape, color_el, constraint_order, constraints_block, frame, get, image_ref, localizable,
-    symbol_config, uda_build, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
+    self, add_frame, attr, autoresizing_mask, bounds_center, build_color, build_label, build_slider, check_shape, color_el, constraint_order, constraints_block, frame, get, image_ref, localizable,
+    set_id, symbol_config, uda_build, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
 };
 use super::{crash, keyorder, pf, refuse, swift_class, Ctx, Fail, Kv, B, P, R};
 use crate::dev::py::{repr_dict, repr_list, repr_opt, repr_str};
@@ -61,12 +61,6 @@ fn id(el: &El) -> Option<&str> {
 
 fn none(s: Option<&str>) -> &str {
     s.unwrap_or("None")
-}
-
-fn set_id(id_map: &mut Ids, el: &El, o: usize) {
-    if let Some(i) = id(el) {
-        id_map.insert(i.into(), o);
-    }
 }
 
 /// Apple stores UI* flags inverted: YES -> false; otherwise nothing
@@ -179,11 +173,9 @@ fn scene_element<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id_m
 /// The view object of a plain-view scene element: frame, subviews, kids, legacy layout guides, background color.
 /// Returns (obj, legacy guide constraints).
 fn view_obj<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id_map: &mut Ids<'a>, st: &mut State<'a>, cls: Option<&str>) -> R<(usize, Vec<usize>)> {
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj(if cls.is_some() { "UIClassSwapper" } else { "UIView" });
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     // the scene's legacy top/bottom layout guides live in its root view
     let legacy: Vec<&El> = if st.legacy_root.is_some_and(|r| std::ptr::eq(r, el)) { st.legacy_guides.clone() } else { vec![] };
     let (mut subs, mut slot) = (None, None);
@@ -331,11 +323,9 @@ fn legacy_layout_guide(b: &mut B, g_el: &El, view: usize, where_: &str) -> R<(us
 
 /// Storyboard imageView: no UIOpaque unless frame-based; tint before DoesNotTranslate; image and symbol config last
 fn scene_image_view(b: &mut B, el: &El, where_: &str, res: &Res, id_map: &mut Ids) -> R<(usize, Vec<Vec<usize>>)> {
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIImageView");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     // a frame-based image view (fixedFrame="YES", MAUI's splash) stores UIOpaque=false and no DoesNotTranslate
     let fixed = el.get("fixedFrame") == Some("YES");
@@ -383,13 +373,7 @@ fn scene_image_view(b: &mut B, el: &El, where_: &str, res: &Res, id_map: &mut Id
         if let Some(cat) = el.get("catalog") {
             refuse!("<imageView image=... catalog={}> not supported in a scene ({where_})", repr_str(cat));
         }
-        let ph = b.new_obj("UIImageNibPlaceholder");
-        b.add_f32(ph, "UIImageWidth", 1.0);
-        b.add_f32(ph, "UIImageHeight", 1.0);
-        b.add_str(ph, "UIResourceName", name);
-        b.add_nil(ph, "UISystemSymbolResourceName");
-        b.add_nil(ph, "UISymbolImageConfiguration");
-        b.add_nil(ph, "UIResourceCatalogName");
+        let ph = b.image_nib(name, false);
         b.add_ref(o, "UIImage", ph);
     }
     if let Some(cfg) = symbol_config(b, el, "preferredSymbolConfiguration", where_)? {
@@ -412,11 +396,9 @@ fn scene_button(b: &mut B, el: &El, where_: &str, id_map: &mut Ids) -> R<(usize,
     }) {
         refuse!("<button> state shape unsupported ({where_})");
     }
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIButton");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     b.add_bool(o, "UIAutoresizeSubviews", false);
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
@@ -489,11 +471,9 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
     }
     let Some(style) = el.find("blurEffect").and_then(|b| b.get("style")) else { refuse!("<visualEffectView> needs <blurEffect style=.../> ({where_})") };
     let Some((m, a, s)) = get(&BLUR_MATERIALS, style) else { refuse!("<blurEffect> style={} unsupported ({where_})", repr_str(style)) };
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIVisualEffectView");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     b.add_bool(o, "UIAutoresizeSubviews", false);
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
@@ -508,11 +488,9 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
     b.add_ref(o, "UIVisualEffectViewEffect", effect);
     b.add_nil(o, "UIVisualEffectViewGroupName");
     let Some(content) = el.find("view[@key='contentView']") else { refuse!("<visualEffectView> has no contentView ({where_})") };
-    let (cb, cc) = bounds_center(content)?;
     let cv = b.new_obj("_UIVisualEffectContentView");
     set_id(id_map, content, cv);
-    b.add_geom(cv, "UIBounds", &cb);
-    b.add_geom(cv, "UICenter", &cc);
+    add_frame(b, cv, content)?;
     b.add_bool(cv, "UIDeepDrawRect", false);
     bool_key(b, cv, content, "multipleTouchEnabled", "UIMultipleTouchEnabled");
     b.add_bool(cv, "UIAutoresizeSubviews", false);
@@ -534,11 +512,9 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
 /// <scrollView>: scroll keys, no delegate slot, its guides as decode-list placeholders only
 fn scroll_view<'a>(b: &mut B, el: &'a El, where_: &str, id_map: &mut Ids, st: &mut State<'a>) -> R<usize> {
     let cls = el.get("customClass").filter(|c| !c.is_empty());
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj(if cls.is_some() { "UIClassSwapper" } else { "UIScrollView" });
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     b.add_bool(o, "UIOpaque", false);
     bool_key(b, o, el, "multipleTouchEnabled", "UIMultipleTouchEnabled");
@@ -610,11 +586,9 @@ fn collection_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id
     if let Some(m) = el.get("dataMode").filter(|m| *m != "prototypes") {
         refuse!("<collectionView> dataMode={} unsupported ({where_})", repr_str(m));
     }
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UICollectionView");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     if let Some(bg) = el.find("color[@key='backgroundColor']") {
         let c = color_el(b, Some(bg), where_, Some(res))?;
         b.add_ref(o, "UIBackgroundColor", c);
@@ -776,11 +750,9 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
     if is_cell {
         let Some(content) = el.find("collectionViewCellContentView[@key='contentView']") else { refuse!("<collectionViewCell> has no contentView ({where_})") };
         check_shape(content, where_, None)?;
-        let (cb, cc) = bounds_center(content)?;
         let cv = b.new_obj("UIView");
         set_id(&mut id_map, content, cv);
-        b.add_geom(cv, "UIBounds", &cb);
-        b.add_geom(cv, "UICenter", &cc);
+        add_frame(&mut b, cv, content)?;
         let cvsubs = b.array("NSMutableArray", &[]);
         b.add_ref(cv, "UISubviews", cvsubs);
         let (ckids, cgroups) = build_kids(&mut b, content, where_, res, &mut id_map, &mut st)?;
@@ -1064,19 +1036,7 @@ fn bar_button_item(b: &mut B, el: &El, where_: &str) -> R<usize> {
         b.add_ref(o, "UITitle", s);
     }
     if let Some(name) = el.get("image") {
-        let img = b.new_obj("UIImageNibPlaceholder");
-        let catalog = el.get("catalog") == Some("system");
-        let side = if catalog { 0.0 } else { 1.0 };
-        b.add_f32(img, "UIImageWidth", side);
-        b.add_f32(img, "UIImageHeight", side);
-        b.add_str(img, "UIResourceName", name);
-        if catalog {
-            b.add_str(img, "UISystemSymbolResourceName", name);
-        } else {
-            b.add_nil(img, "UISystemSymbolResourceName");
-        }
-        b.add_nil(img, "UISymbolImageConfiguration");
-        b.add_nil(img, "UIResourceCatalogName");
+        let img = b.image_nib(name, el.get("catalog") == Some("system"));
         b.add_ref(o, "UIImage", img);
     }
     Ok(o)

@@ -110,6 +110,13 @@ pub fn bounds_center(el: &El) -> R<([f64; 4], [f64; 2])> {
     Ok(([0.0, 0.0, w, h], [x + w / 2.0, y + h / 2.0]))
 }
 
+/// Maps the element's id (when it has one) to its object
+pub fn set_id(id_map: &mut Ids, el: &El, o: usize) {
+    if let Some(i) = el.get("id").filter(|i| !i.is_empty()) {
+        id_map.insert(i.into(), o);
+    }
+}
+
 pub fn add_frame(b: &mut B, o: usize, el: &El) -> R<()> {
     let (bounds, c) = bounds_center(el)?;
     b.add_geom(o, "UIBounds", &bounds);
@@ -494,17 +501,13 @@ pub fn build_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: Option<&'a R
     }
     b.add_bool(o, "UIAutoresizeSubviews", false);
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, if top { 18 } else { 36 })?);
-    if let Some(id) = el.get("id").filter(|i| !i.is_empty()) {
-        id_map.insert(id.into(), o);
-    }
+    set_id(id_map, el, o);
     // a subview stores UIViewDoesNotTranslateAutoresizingMaskIntoConstraints only when it is in the constraint system
     let referenced = constraint_items(el);
     let (mut kids, mut groups, mut events, mut pairs, mut deferred) = (vec![], vec![], vec![], vec![], vec![]);
     for child in subs_el.map(|s| &s.kids[..]).unwrap_or(&[]) {
         let k = build_subview(b, child, where_, res, id_map, &referenced)?;
-        if let Some(id) = child.get("id").filter(|i| !i.is_empty()) {
-            id_map.insert(id.into(), k.obj);
-        }
+        set_id(id_map, child, k.obj);
         kids.push(k.obj);
         groups.extend(k.groups);
         events.extend(k.events);
@@ -720,9 +723,7 @@ fn cell_label(b: &mut B, el: &El, where_: &str, res: Option<&Res>, role: &str) -
 fn content_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: Option<&'a Res>, roles: &[(&str, &str)], id_map: &mut Ids<'a>) -> R<(usize, Vec<usize>, Vec<Vec<usize>>, Vec<Ev>, Pairs<'a>)> {
     check_shape(el, where_, None)?;
     let o = b.new_obj("UITableViewCellContentView");
-    if let Some(id) = el.get("id").filter(|i| !i.is_empty()) {
-        id_map.insert(id.into(), o);
-    }
+    set_id(id_map, el, o);
     add_frame(b, o, el)?;
     let subs = b.array("NSMutableArray", &[]);
     b.add_ref(o, "UISubviews", subs);
@@ -834,9 +835,7 @@ pub fn build_cell<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: Option<&'a R
         roles.push((d, "detail"));
     }
     // creation order: contentView subtree, separator, then the swapper's own strings
-    if let Some(id) = el.get("id").filter(|i| !i.is_empty()) {
-        id_map.insert(id.into(), o);
-    }
+    set_id(id_map, el, o);
     let (cv, kids, tail, kevents, kpairs) = content_view(b, cv_el, where_, res, &roles, id_map)?;
     // Apple synthesizes the separator: a 1 pt view at the cell bottom
     let sep = b.new_obj("_UITableViewCellSeparatorView");
@@ -1533,9 +1532,7 @@ fn build_stack_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: Option<&'a
     }
     let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIStackView");
-    if let Some(id) = el.get("id").filter(|i| !i.is_empty()) {
-        id_map.insert(id.into(), o);
-    }
+    set_id(id_map, el, o);
     let subs = b.array("NSMutableArray", &[]);
     b.add_geom(o, "UIBounds", &bounds);
     b.add_geom(o, "UICenter", &c);
@@ -1597,9 +1594,7 @@ fn build_image_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, res: Opt
     check_shape(el, where_, Some("imageView"))?;
     let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIImageView");
-    if let Some(id) = el.get("id").filter(|i| !i.is_empty()) {
-        id_map.insert(id.into(), o);
-    }
+    set_id(id_map, el, o);
     b.add_geom(o, "UIBounds", &bounds);
     b.add_geom(o, "UICenter", &c);
     b.add_bool(o, "UIDeepDrawRect", false);
@@ -1655,12 +1650,10 @@ pub fn hugging(b: &mut B, o: usize, el: &El, where_: &str) -> R<()> {
     Ok(())
 }
 
-pub fn build_switch<'a>(b: &mut B<'a>, el: &El, where_: &str, id_map: &mut Ids, res: Option<&Res>) -> R<(usize, Vec<Ev>)> {
+pub fn build_switch(b: &mut B<'_>, el: &El, where_: &str, id_map: &mut Ids, res: Option<&Res>) -> R<(usize, Vec<Ev>)> {
     check_shape(el, where_, Some("switch"))?;
     let o = b.new_obj("UISwitch");
-    if let Some(id) = el.get("id").filter(|i| !i.is_empty()) {
-        id_map.insert(id.into(), o);
-    }
+    set_id(id_map, el, o);
     add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     b.add_bool(o, "UIAutoresizeSubviews", false);
@@ -1694,9 +1687,7 @@ pub fn build_slider(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, res: Opt
     let (bounds, c) = bounds_center(el)?;
     let cls = swift_class(&b.ctx, el);
     let o = b.new_obj(if cls.is_some() { "UIClassSwapper" } else { "UISlider" });
-    if let Some(id) = el.get("id").filter(|i| !i.is_empty()) {
-        id_map.insert(id.into(), o);
-    }
+    set_id(id_map, el, o);
     b.add_geom(o, "UIBounds", &bounds);
     b.add_geom(o, "UICenter", &c);
     b.add_bool(o, "UIDeepDrawRect", false);
@@ -1756,27 +1747,13 @@ pub fn symbol_config(b: &mut B, el: &El, key: &str, where_: &str) -> R<Option<us
 /// An <imageReference>: UIImageNibPlaceholder (system symbols are 0 x 0, catalog images 1 x 1)
 pub fn image_ref(b: &mut B, img: &El, where_: &str) -> R<usize> {
     let name = attr(img, "image", where_)?;
-    let o = b.new_obj("UIImageNibPlaceholder");
-    let catalog = img.get("catalog") == Some("system");
-    let side = if catalog { 0.0 } else { 1.0 };
-    b.add_f32(o, "UIImageWidth", side);
-    b.add_f32(o, "UIImageHeight", side);
-    b.add_str(o, "UIResourceName", name);
-    if catalog {
-        b.add_str(o, "UISystemSymbolResourceName", name);
-    } else {
-        b.add_nil(o, "UISystemSymbolResourceName");
+    let o = b.image_nib(name, img.get("catalog") == Some("system"));
+    if let Some(s) = img.get("symbolScale") {
+        let Some(n) = get(&SYMBOL_SCALES, s) else { refuse!("<imageReference> symbolScale={} unsupported ({where_})", repr_str(s)) };
+        let cfg = b.new_obj("UIImageSymbolConfiguration");
+        b.add_i8(cfg, "UISymbolScale", n);
+        b.set(o, "UISymbolImageConfiguration", Val::Ref(cfg));
     }
-    match img.get("symbolScale") {
-        Some(s) => {
-            let Some(n) = get(&SYMBOL_SCALES, s) else { refuse!("<imageReference> symbolScale={} unsupported ({where_})", repr_str(s)) };
-            let cfg = b.new_obj("UIImageSymbolConfiguration");
-            b.add_i8(cfg, "UISymbolScale", n);
-            b.add_ref(o, "UISymbolImageConfiguration", cfg);
-        }
-        None => b.add_nil(o, "UISymbolImageConfiguration"),
-    }
-    b.add_nil(o, "UIResourceCatalogName");
     Ok(o)
 }
 
