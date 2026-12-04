@@ -58,17 +58,13 @@ pub fn multi_line(s: &str, place: &str, parallel: bool) -> Option<String> {
     Some(format!("Test case '{}.{name}' {} on '{place}' ({:.3} seconds)", super::short_class(&m[1]), &m[3], m[4].parse::<f64>().unwrap_or(0.0)))
 }
 
-fn nslog_stamp(t: f64) -> String {
-    super::local_ms(t)
-}
-
 fn tid() -> i64 {
     unsafe { libc::syscall(libc::SYS_gettid) as i64 }
 }
 
 /// xcodebuild's lines (stderr) when it launches the app a UI test asks for (no debugger on a command line run)
 pub fn launch_parameters_lines() {
-    let who = format!("{} xcodebuild[{}:{}] [MT] IDELaunchParametersSnapshot: ", nslog_stamp(super::now()), std::os::unix::process::parent_id(), tid());
+    let who = format!("{} xcodebuild[{}:{}] [MT] IDELaunchParametersSnapshot: ", super::local_ms(super::now()), std::os::unix::process::parent_id(), tid());
     let _ = std::io::stdout().flush();
     eprintln!("{who}debugger version lookup failed for path '<nil>': noURL\n{who}no debugger version");
 }
@@ -78,7 +74,7 @@ fn ide_debug_lines(e: &dyn Fn(&str)) {
     let now = super::now();
     let el = now - *STARTED;
     let who = format!("xcodebuild[{}:{}] [MT] IDETestOperationsObserverDebug: ", std::os::unix::process::parent_id(), tid());
-    let stamp = nslog_stamp(now);
+    let stamp = super::local_ms(now);
     e(&format!("{stamp} {who}{el:.3} elapsed -- Testing started completed."));
     e(&format!("{stamp} {who}0.000 sec, +0.000 sec -- start"));
     e(&format!("{stamp} {who}{el:.3} sec, +{el:.3} sec -- end"));
