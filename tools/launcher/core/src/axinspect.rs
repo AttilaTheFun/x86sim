@@ -34,16 +34,14 @@ fn layer_rank(l: &str) -> u8 {
 /// The element under a point (screen points): the top layer's smallest element there (what the inspector's pointer
 /// picks), web views only when nothing of their page is there
 pub fn element_at(snap: &Snapshot, x: f64, y: f64) -> Option<&El> {
-    snap.elements
-        .iter()
-        .filter(|e| !e.offscreen && !e.covered && contains(&e.frame, x, y))
-        .min_by(|a, b| {
-            let k = |e: &El| (layer_rank(&e.layer), e.role == "webview");
-            k(a).cmp(&k(b)).then((a.frame[2] * a.frame[3]).total_cmp(&(b.frame[2] * b.frame[3])))
-        })
+    snap.elements.iter().filter(|e| !e.offscreen && !e.covered && contains(&e.frame, x, y)).min_by(|a, b| {
+        let k = |e: &El| (layer_rank(&e.layer), e.role == "webview");
+        k(a).cmp(&k(b)).then((a.frame[2] * a.frame[3]).total_cmp(&(b.frame[2] * b.frame[3])))
+    })
 }
 
-fn more<'a>(e: &'a El, k: &str) -> Option<&'a Value> {
+/// One of the inspector's extras (El::more), when set
+pub(crate) fn more<'a>(e: &'a El, k: &str) -> Option<&'a Value> {
     e.more.as_ref().and_then(|m| m.get(k)).filter(|v| !v.is_null())
 }
 
@@ -138,10 +136,17 @@ pub fn properties(e: &El) -> Vec<(String, String)> {
     add("View", cls("view"));
     add("Controller", cls("controller"));
     add("Container", e.container.clone().unwrap_or_default());
-    add("Hierarchy", strs(more(e, "path")).iter().map(|p| match p.split_once(' ') {
-        Some((c, rest)) => format!("{} {rest}", short_class(c)),
-        None => short_class(p),
-    }).collect::<Vec<_>>().join(" › "));
+    add(
+        "Hierarchy",
+        strs(more(e, "path"))
+            .iter()
+            .map(|p| match p.split_once(' ') {
+                Some((c, rest)) => format!("{} {rest}", short_class(c)),
+                None => short_class(p),
+            })
+            .collect::<Vec<_>>()
+            .join(" › "),
+    );
     add("App", format!("{} (pid {})", e.app, e.pid));
     add("Layer", format!("{} · window {}", e.layer, e.window));
     if e.web {

@@ -72,7 +72,16 @@ pub struct TranslatorCheck {
 
 pub fn translator_check() -> TranslatorCheck {
     let (f, mismatch) = (translator_facts(), translator_mismatch());
-    TranslatorCheck { path: translator(), codegen: f.codegen, key_scheme: f.key_scheme, expected_key_scheme: KEY_SCHEME, usable: mismatch.is_none(), mismatch, behind: translator_behind_source(), ..Default::default() }
+    TranslatorCheck {
+        path: translator(),
+        codegen: f.codegen,
+        key_scheme: f.key_scheme,
+        expected_key_scheme: KEY_SCHEME,
+        usable: mismatch.is_none(),
+        mismatch,
+        behind: translator_behind_source(),
+        ..Default::default()
+    }
 }
 
 /// The installed translator's facts, re-read when the file changes (size, mtime, inode).
@@ -232,17 +241,18 @@ impl Default for Fnv64 {
     }
 }
 
+/// FNV-1a (32-bit)
+fn fnv32(b: &[u8]) -> u32 {
+    b.iter().fold(2_166_136_261, |h: u32, &c| (h ^ c as u32).wrapping_mul(16_777_619))
+}
+
 /// libarm64jit's placement_load hash: FNV-1a (32-bit) over every byte of placement.txt; 0 without a usable table.
 pub fn placement_hash(path: &Path) -> u32 {
     let Ok(b) = std::fs::read(path) else { return 0 };
     if crate::discover::read_placement(path).is_empty() {
         return 0;
     }
-    let mut h: u32 = 2_166_136_261;
-    for &c in &b {
-        h = (h ^ c as u32).wrapping_mul(16_777_619);
-    }
-    h
+    fnv32(&b)
 }
 
 pub fn build_id(placement: &Path) -> u64 {
@@ -285,28 +295,28 @@ pub fn host_features() -> u64 {
         let bmi2 = l7b(8);
         // HostFeature's bits 0..=22 in order (host_feature.h)
         let bits = [
-            bit(l1.ecx, 9),       // SSSE3
-            bit(l1.ecx, 19),      // SSE41
-            bit(l1.ecx, 20),      // SSE42
-            avx,                  // AVX
-            avx && l7b(5),        // AVX2
-            avx512.is_some(),     // AVX512F
-            a5b(28),              // AVX512CD
-            a5b(31),              // AVX512VL
-            a5b(30),              // AVX512BW
-            a5b(17),              // AVX512DQ
-            a5c(12),              // AVX512BITALG
-            a5c(1),               // AVX512VBMI
-            bit(l1.ecx, 1),       // PCLMULQDQ
-            bit(l1.ecx, 29),      // F16C
-            fma,                  // FMA
-            bit(l1.ecx, 25),      // AES
-            l7b(29),              // SHA
-            bit(l1.ecx, 23),      // POPCNT
-            l7b(3),               // BMI1
-            bmi2,                 // BMI2
-            ext,                  // LZCNT
-            l7c(8),               // GFNI
+            bit(l1.ecx, 9),   // SSSE3
+            bit(l1.ecx, 19),  // SSE41
+            bit(l1.ecx, 20),  // SSE42
+            avx,              // AVX
+            avx && l7b(5),    // AVX2
+            avx512.is_some(), // AVX512F
+            a5b(28),          // AVX512CD
+            a5b(31),          // AVX512VL
+            a5b(30),          // AVX512BW
+            a5b(17),          // AVX512DQ
+            a5c(12),          // AVX512BITALG
+            a5c(1),           // AVX512VBMI
+            bit(l1.ecx, 1),   // PCLMULQDQ
+            bit(l1.ecx, 29),  // F16C
+            fma,              // FMA
+            bit(l1.ecx, 25),  // AES
+            l7b(29),          // SHA
+            bit(l1.ecx, 23),  // POPCNT
+            l7b(3),           // BMI1
+            bmi2,             // BMI2
+            ext,              // LZCNT
+            l7c(8),           // GFNI
             // FastBMI2: dynarmic takes BMI2 as fast except on AMD before Zen 3 (family base + extended < 0x19)
             bmi2 && (!amd || ((l1.eax >> 8) & 0xf) + ((l1.eax >> 20) & 0xff) >= 0x19),
         ];
@@ -318,11 +328,7 @@ pub fn host_features() -> u64 {
 
 /// FNV-1a (32-bit) over host_features()' 8 bytes, little-endian: jitcache.cpp's host_feature_hash.
 pub fn host_feature_hash() -> u32 {
-    let mut h: u32 = 2_166_136_261;
-    for c in host_features().to_le_bytes() {
-        h = (h ^ c as u32).wrapping_mul(16_777_619);
-    }
-    h
+    fnv32(&host_features().to_le_bytes())
 }
 
 pub fn image_name(cache_uuid: &str, build: u64) -> String {
@@ -395,7 +401,7 @@ mod tests {
         f.extend_from_slice(&data);
         let str_off = f.len() as u64;
         f.extend_from_slice(&strtab);
-        while f.len() % 8 != 0 {
+        while !f.len().is_multiple_of(8) {
             f.push(0);
         }
         let sym_off = f.len() as u64;

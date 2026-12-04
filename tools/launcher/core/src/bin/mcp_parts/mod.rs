@@ -627,7 +627,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             let r1 = a["radius"].as_f64().unwrap_or(60.0);
             let r2 = a["to_radius"].as_f64().unwrap_or(r1 * 2.5);
             let at = a["x"].as_f64().zip(a["y"].as_f64());
-            let o = ax::pinch(&inst, a["target"].as_str(), at, r1, r2, a["rotate"].as_f64().unwrap_or(0.0), a["ms"].as_u64().unwrap_or(500).min(10_000), after)?;
+            let o = ax::pinch(&inst, a["target"].as_str(), at, (r1, r2), a["rotate"].as_f64().unwrap_or(0.0), a["ms"].as_u64().unwrap_or(500).min(10_000), after)?;
             return Ok(ax_answer(o));
         }
         "wait_for" => {

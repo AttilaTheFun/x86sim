@@ -37,6 +37,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 pub const RESETS: [&str; 4] = ["none", "apps", "restart", "erase"];
 pub const DEFAULT_TTL_S: u64 = 1800;
@@ -84,6 +85,15 @@ pub struct Member {
     /// its paired watch's folder (device-a64-pool-1-watch)
     #[serde(default)]
     pub watch: Option<String>,
+}
+
+impl Member {
+    /// Free again, with no lease
+    fn free(&mut self, note: String) {
+        self.state = "free".into();
+        self.lease = None;
+        self.note = note;
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -186,8 +196,13 @@ pub fn template_name(pool: &str) -> String {
     format!("{pool}-template")
 }
 
+/// A device's folder (var/<id>)
+fn var_dir(id: &str) -> PathBuf {
+    repo_root().join("var").join(id)
+}
+
 fn member_dir(name: &str) -> PathBuf {
-    repo_root().join("var").join(format!("device-a64-{name}"))
+    var_dir(&format!("device-a64-{name}"))
 }
 
 /// A pool's template (phone or watch): kept for cloning, never offered for pairing
@@ -233,7 +248,7 @@ pub fn ensure_watch(pool: &str, id: &str, log: &mut dyn FnMut(&str)) -> Result<S
     wait_gone(&tpl.dir, 30)?;
     let wname = watch_name_of(id);
     if !member_dir(&wname).exists() {
-        let t0 = std::time::Instant::now();
+        let t0 = Instant::now();
         clone_phone(&tpl, &wname)?;
         log(&format!("{wname}: cloned from {} in {:.1} s", tpl.name, t0.elapsed().as_secs_f64()));
     }
@@ -268,21 +283,21 @@ pub fn ensure_watch(pool: &str, id: &str, log: &mut dyn FnMut(&str)) -> Result<S
 /// Boots member `id` and its watch (if any) and waits for both home screens. A running phone whose pairing changed
 /// since its boot is restarted for it (crate::pairs::apply).
 fn bring_up(id: &str, watch: Option<&str>) -> Result<()> {
-    let dev = repo_root().join("var").join(id);
+    let dev = var_dir(id);
     if !running(id) {
         crate::sim::start(&dev)?;
     } else {
         let udids: Vec<String> = std::iter::once(id).chain(watch).filter_map(instance::find).map(|i| i.udid).collect();
         let u: Vec<&str> = udids.iter().map(String::as_str).collect();
         if !crate::pairs::apply(&u)?.is_empty() {
-            std::thread::sleep(std::time::Duration::from_secs(5));
+            std::thread::sleep(Duration::from_secs(5));
         }
     }
     wait_home(id, 900)?;
     if let Some(w) = watch {
         // the phone's start started it (pairs: together); one that is still off is started here
         if !running(w) {
-            crate::sim::start(&repo_root().join("var").join(w))?;
+            crate::sim::start(&var_dir(w))?;
         }
         wait_home(w, 900)?;
     }
@@ -323,10 +338,7 @@ pub fn installed_apps(dev: &Path) -> Vec<String> {
             }
         }
     }
-    let mut v: Vec<String> = plists
-        .iter()
-        .filter_map(|p| plist::Value::from_file(p).ok()?.into_dictionary()?.get("CFBundleIdentifier")?.as_string().map(String::from))
-        .collect();
+    let mut v: Vec<String> = plists.iter().filter_map(|p| plist::Value::from_file(p).ok()?.into_dictionary()?.get("CFBundleIdentifier")?.as_string().map(String::from)).collect();
     v.sort();
     v.dedup();
     v
@@ -383,10 +395,7 @@ fn reap(st: &mut State) {
                 if let Some(why) = why {
                     let mode = if l.reset.is_empty() { "apps".to_string() } else { l.reset.clone() };
                     if mode == "none" {
-                        let mm = st.members.get_mut(&id).unwrap();
-                        mm.state = "free".into();
-                        mm.lease = None;
-                        mm.note = format!("{why}; no reset");
+                        st.members.get_mut(&id).unwrap().free(format!("{why}; no reset"));
                     } else if let Err(e) = spawn_reset(st, &id, &mode, &why) {
                         st.members.get_mut(&id).unwrap().note = format!("{why}; reset failed to start: {e:#}");
                     }
@@ -403,6 +412,14 @@ fn reap(st: &mut State) {
     }
 }
 
+/// Keeps the measured cost when there is one now
+fn remeasure(st: &mut State, lv: &BTreeMap<String, instance::Summary>) {
+    let m = measure(st, lv);
+    if m > 0.0 {
+        st.cost_mb = m;
+    }
+}
+
 /// Measured memory of one booted pool phone: its PSS plus its share of the GPU helper (0 if none is up)
 fn measure(st: &State, lv: &BTreeMap<String, instance::Summary>) -> f64 {
     let v: Vec<f64> = st
@@ -416,7 +433,11 @@ fn measure(st: &State, lv: &BTreeMap<String, instance::Summary>) -> f64 {
             one(s) + w
         })
         .collect();
-    if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
+    if v.is_empty() {
+        0.0
+    } else {
+        v.iter().sum::<f64>() / v.len() as f64
+    }
 }
 
 pub fn mem_available_mb() -> f64 {
@@ -529,7 +550,8 @@ pub fn clone_phone(tpl: &Instance, name: &str) -> Result<PathBuf> {
     // --force: the copy has never booted (a fresh dir, or the erased phone after wait_gone), and the script's own
     // "booted" check also matches any shell whose command line mentions the dir
     let still = crate::repath::repath(&dst, &tpl.dir, true, &mut std::io::sink());
-    if let Err(e) = still.as_ref().map_err(|e| format!("{e:#}")).and_then(|b| if b.is_empty() { Ok(()) } else { Err(format!("{} file(s) still have the template's paths: {}", b.len(), b.join(", "))) }) {
+    if let Err(e) = still.as_ref().map_err(|e| format!("{e:#}")).and_then(|b| if b.is_empty() { Ok(()) } else { Err(format!("{} file(s) still have the template's paths: {}", b.len(), b.join(", "))) })
+    {
         let _ = std::fs::remove_dir_all(&dst);
         bail!("repath {name}: {e}");
     }
@@ -547,7 +569,7 @@ pub fn clone_phone(tpl: &Instance, name: &str) -> Result<PathBuf> {
 
 /// Waits until the phone is running and at its home screen (restarting a stalled first boot once)
 pub fn wait_home(id: &str, secs: u64) -> Result<()> {
-    let t0 = std::time::Instant::now();
+    let t0 = Instant::now();
     let mut restarted = false;
     let mut mon = instance::Monitor::default();
     loop {
@@ -570,12 +592,23 @@ pub fn wait_home(id: &str, secs: u64) -> Result<()> {
             }
         }
         anyhow::ensure!(t0.elapsed().as_secs() < secs, "{id}: no home screen after {secs} s");
-        std::thread::sleep(std::time::Duration::from_secs(3));
+        std::thread::sleep(Duration::from_secs(3));
     }
 }
 
 fn running(id: &str) -> bool {
     live().get(id).is_some_and(|s| s.state != "off")
+}
+
+/// Waits up to `secs` for a device to be off; whether it is
+fn wait_stopped(id: &str, secs: u64) -> bool {
+    for _ in 0..secs {
+        if !running(id) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    !running(id)
 }
 
 /// Waits until a stopped phone has no process left (up to `secs`)
@@ -584,7 +617,7 @@ fn wait_gone(dev: &Path, secs: u64) -> Result<()> {
         if crate::devlife::data_procs(dev) == 0 {
             return Ok(());
         }
-        std::thread::sleep(std::time::Duration::from_secs(1));
+        std::thread::sleep(Duration::from_secs(1));
     }
     bail!("{}: {} process(es) still run after its stop", dev.display(), crate::devlife::data_procs(dev))
 }
@@ -601,12 +634,7 @@ pub fn prepare_template(tpl: &Instance, log: &mut dyn FnMut(&str)) -> Result<()>
     crate::sim::stop(&tpl.dir)?;
     r?;
     // its stop must be complete before it is copied
-    for _ in 0..60 {
-        if !running(&tpl.id) {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_secs(1));
-    }
+    wait_stopped(&tpl.id, 60);
     wait_gone(&tpl.dir, 90)
 }
 
@@ -631,7 +659,11 @@ fn template_from_saved(pool: &str, from: &str, log: &mut dyn FnMut(&str)) -> Res
     let have = instance::find(&format!("device-a64-{tname}")).is_some();
     let was = with_state(pool, |st| Ok(st.from.clone()))?;
     if have {
-        anyhow::ensure!(was == from, "pool {pool}'s template was made from {} (down --delete to make it from {from})", if was.is_empty() { "a new device".to_string() } else { format!("saved {was}") });
+        anyhow::ensure!(
+            was == from,
+            "pool {pool}'s template was made from {} (down --delete to make it from {from})",
+            if was.is_empty() { "a new device".to_string() } else { format!("saved {was}") }
+        );
         return Ok(());
     }
     log(&format!("making {tname} from saved {from}"));
@@ -694,7 +726,7 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
         let name = format!("{pool}-{i}");
         let id = format!("device-a64-{name}");
         if !member_dir(&name).exists() {
-            let t0 = std::time::Instant::now();
+            let t0 = Instant::now();
             clone_phone(&tpl, &name)?;
             log(&format!("{name}: cloned from {} in {:.1} s ({})", tpl.name, t0.elapsed().as_secs_f64(), if reflink { "reflink" } else { "full copy: this file system has no reflinks" }));
         }
@@ -725,11 +757,14 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
             continue;
         }
         let cost = with_state(pool, |st| {
-            let m = measure(st, &lv);
-            if m > 0.0 {
-                st.cost_mb = m;
-            }
-            Ok(if st.cost_mb > 0.0 { st.cost_mb } else if !st.watch_model.is_empty() { DEFAULT_COST_MB + DEFAULT_WATCH_MB } else { DEFAULT_COST_MB })
+            remeasure(st, &lv);
+            Ok(if st.cost_mb > 0.0 {
+                st.cost_mb
+            } else if !st.watch_model.is_empty() {
+                DEFAULT_COST_MB + DEFAULT_WATCH_MB
+            } else {
+                DEFAULT_COST_MB
+            })
         })?;
         // the host limits (crate::limits: devices running, free memory, load) always; --force does not pass them
         if let Err(e) = crate::limits::check(Some(&member_dir(&format!("{pool}-{i}")))) {
@@ -758,16 +793,16 @@ pub fn up(pool: &str, n: usize, o: &UpOpts, log: &mut dyn FnMut(&str)) -> Result
         if ksm_set_pages(k.idle_pages) {
             log(&format!("KSM: {} pages a scan now that the devices are up (was {})", k.idle_pages, k.pages_to_scan));
         } else {
-            log(&format!("KSM scans {} pages every {} ms; with the devices up, `x86sim pool ksm idle` slows it to {} (less CPU, merging goes on; needs root)", k.pages_to_scan, k.sleep_millisecs, k.idle_pages));
+            log(&format!(
+                "KSM scans {} pages every {} ms; with the devices up, `x86sim pool ksm idle` slows it to {} (less CPU, merging goes on; needs root)",
+                k.pages_to_scan, k.sleep_millisecs, k.idle_pages
+            ));
         }
     }
     // measure now that they are up
     let lv = live();
     with_state(pool, |st| {
-        let m = measure(st, &lv);
-        if m > 0.0 {
-            st.cost_mb = m;
-        }
+        remeasure(st, &lv);
         Ok(())
     })?;
     Ok(up)
@@ -825,7 +860,7 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
     let reset = if o.reset.is_empty() { "apps".to_string() } else { o.reset.clone() };
     anyhow::ensure!(RESETS.contains(&reset.as_str()), "reset: one of {}", RESETS.join(", "));
     let ttl = if o.ttl_s == 0 { DEFAULT_TTL_S } else { o.ttl_s };
-    let t0 = std::time::Instant::now();
+    let t0 = Instant::now();
     loop {
         let lv = live();
         // a phone whose watch is (re)made here: (member, watch folder known)
@@ -863,7 +898,7 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
                 expires: now() + ttl,
                 reset: reset.clone(),
                 apps_at_take: installed_apps(&dev),
-                watch_apps_at_take: w.as_ref().map(|w| installed_apps(&repo_root().join("var").join(w))).unwrap_or_default(),
+                watch_apps_at_take: w.as_ref().map(|w| installed_apps(&var_dir(w))).unwrap_or_default(),
             };
             anyhow::ensure!(o.holder_pid.is_none() || l.holder_start.is_some(), "holder pid {} is not running", o.holder_pid.unwrap_or(0));
             let m = st.members.get_mut(&id).unwrap();
@@ -914,9 +949,7 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
                 Err(e) => {
                     with_state(pool, |st| {
                         if let Some(m) = st.members.get_mut(&id) {
-                            m.state = "free".into();
-                            m.lease = None;
-                            m.note = format!("adding its paired watch failed: {e:#}");
+                            m.free(format!("adding its paired watch failed: {e:#}"));
                         }
                         Ok(())
                     })?;
@@ -938,7 +971,7 @@ pub fn take(pool: &str, o: &TakeOpts) -> Result<Taken> {
                 if s.members.is_empty() { format!(": x86sim pool up N --pool {pool}") } else { String::new() }
             );
         }
-        std::thread::sleep(std::time::Duration::from_secs(2));
+        std::thread::sleep(Duration::from_secs(2));
     }
 }
 
@@ -961,10 +994,7 @@ pub fn release(pool: &str, phone: &str, reset: Option<&str>) -> Result<String> {
         let mode = reset.map(String::from).or_else(|| m.lease.as_ref().map(|l| l.reset.clone())).filter(|s| !s.is_empty()).unwrap_or_else(|| "apps".into());
         anyhow::ensure!(RESETS.contains(&mode.as_str()), "reset: one of {}", RESETS.join(", "));
         if mode == "none" {
-            let m = st.members.get_mut(&id).unwrap();
-            m.state = "free".into();
-            m.lease = None;
-            m.note = "released (no reset)".into();
+            st.members.get_mut(&id).unwrap().free("released (no reset)".into());
         } else {
             spawn_reset(st, &id, &mode, "released")?;
         }
@@ -1030,7 +1060,7 @@ pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String], w
             if let Some(w) = &watch {
                 crate::sim::restart(&w.dir)?;
             }
-            std::thread::sleep(std::time::Duration::from_secs(5));
+            std::thread::sleep(Duration::from_secs(5));
             bring_up(id, watch.as_ref().map(|w| w.id.as_str()))?;
             say("restarted");
         }
@@ -1046,13 +1076,7 @@ pub fn reset_worker(pool: &str, id: &str, mode: &str, apps_at_take: &[String], w
                 if running(&d.id) {
                     crate::sim::stop(&d.dir)?;
                 }
-                for _ in 0..60 {
-                    if !running(&d.id) {
-                        break;
-                    }
-                    std::thread::sleep(std::time::Duration::from_secs(1));
-                }
-                anyhow::ensure!(!running(&d.id), "{} did not stop", d.id);
+                anyhow::ensure!(wait_stopped(&d.id, 60), "{} did not stop", d.id);
                 wait_gone(&d.dir, 90)?;
             }
             // the same folders again: the same UDIDs (crate::mksimdevice), so the pair still names them
@@ -1134,10 +1158,7 @@ pub fn status(pool: &str) -> Result<PoolStatus> {
     let st = with_state(pool, |st| {
         reap(st);
         recycle_hung(st, &lv);
-        let m = measure(st, &lv);
-        if m > 0.0 {
-            st.cost_mb = m;
-        }
+        remeasure(st, &lv);
         Ok(st.clone())
     })?;
     let t = now() as i64;
@@ -1205,12 +1226,7 @@ pub struct Up {
 
 /// Pools with a state file (var/pool/*.json)
 pub fn pools() -> Vec<String> {
-    let mut v: Vec<String> = std::fs::read_dir(dir())
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".json").map(String::from))
-        .collect();
+    let mut v: Vec<String> = std::fs::read_dir(dir()).into_iter().flatten().flatten().filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".json").map(String::from)).collect();
     v.sort();
     v
 }
@@ -1233,11 +1249,11 @@ pub fn down(pool: &str, delete: bool, force: bool, log: &mut dyn FnMut(&str)) ->
         }
         if running(id) {
             log(&format!("stopping {id}"));
-            crate::sim::stop(&repo_root().join("var").join(id))?;
+            crate::sim::stop(&var_dir(id))?;
         }
         if let Some(w) = st.members[id].watch.as_ref().filter(|w| running(w)) {
             log(&format!("stopping {w}"));
-            crate::sim::stop(&repo_root().join("var").join(w))?;
+            crate::sim::stop(&var_dir(w))?;
         }
     }
     if delete {
@@ -1260,7 +1276,7 @@ pub fn down(pool: &str, delete: bool, force: bool, log: &mut dyn FnMut(&str)) ->
                     ok = true;
                     break;
                 }
-                std::thread::sleep(std::time::Duration::from_secs(1));
+                std::thread::sleep(Duration::from_secs(1));
             }
             anyhow::ensure!(ok, "{id} did not stop");
             // as `x86sim device delete`: also the prefix's overlay work folder, which holds a root-owned dir
@@ -1335,7 +1351,7 @@ mod tests {
             tx.send(l.metadata().unwrap().ino()).unwrap();
             l
         });
-        std::thread::sleep(std::time::Duration::from_millis(200));
+        std::thread::sleep(Duration::from_millis(200));
         // removed while held (down --delete); a third process opens the new file
         std::fs::remove_file(&p).unwrap();
         drop(a);

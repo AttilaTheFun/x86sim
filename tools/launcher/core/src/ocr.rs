@@ -28,10 +28,7 @@ pub struct Phrase {
 
 /// Where the models live: $XDG_CACHE_HOME/x86sim/ocr, else ~/.cache/x86sim/ocr
 pub fn models_dir() -> PathBuf {
-    let base = std::env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"));
+    let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"));
     base.join("x86sim/ocr")
 }
 
@@ -63,17 +60,10 @@ pub fn ensure_models() -> Result<Vec<PathBuf>> {
                 None => url.to_string(),
             };
             let part = p.with_extension("onnx.part");
-            let st = std::process::Command::new("curl")
-                .args(["-sSfL", "--retry", "2", "--connect-timeout", "10", "-o"])
-                .arg(&part)
-                .arg(&url)
-                .status();
+            let st = std::process::Command::new("curl").args(["-sSfL", "--retry", "2", "--connect-timeout", "10", "-o"]).arg(&part).arg(&url).status();
             if !matches!(st, Ok(s) if s.success()) {
                 let _ = std::fs::remove_file(&part);
-                bail!(
-                    "OCR: could not download its model {name} from {url} (offline?). Fetch it once by hand into {} (SHA-256 {sum}), or set X86SIM_OCR_MODELS_URL to a mirror",
-                    dir.display()
-                );
+                bail!("OCR: could not download its model {name} from {url} (offline?). Fetch it once by hand into {} (SHA-256 {sum}), or set X86SIM_OCR_MODELS_URL to a mirror", dir.display());
             }
             let got = sha256_file(&part)?;
             if got != sum {
@@ -131,11 +121,6 @@ fn crop(rgb: &[u8], w: usize, x0: usize, y0: usize, cw: usize, ch: usize) -> Vec
         out.extend_from_slice(&rgb[(y * w + x0) * 3..(y * w + x0 + cw) * 3]);
     }
     out
-}
-
-/// The detector's input width in pixels: a picture no wider is read in one column of tiles (no word cut sideways)
-pub fn tile_width() -> usize {
-    engine().map(|e| e.tile.1).unwrap_or(600)
 }
 
 /// Word boxes of the whole picture. The detector scales its input to a fixed size, which would shrink a phone's
@@ -311,11 +296,7 @@ pub struct OcrInfo {
 
 impl OcrInfo {
     pub fn line(&self) -> String {
-        let what = if self.screen {
-            "the whole screen".to_string()
-        } else {
-            format!("views with no elements ({})", self.views.join(", "))
-        };
+        let what = if self.screen { "the whole screen".to_string() } else { format!("views with no elements ({})", self.views.join(", ")) };
         let t = format!("{} ms{}", self.ms, if self.cached { ", cached" } else { "" });
         match &self.error {
             Some(e) => format!("ocr: could not read {what}: {e}\n"),
@@ -358,10 +339,11 @@ pub fn near(label: &str, want: &str) -> bool {
         return !b.is_empty() && a == b;
     }
     let max = (b.len() / 6).max(1);
-    if a.len().abs_diff(b.len()) > max {
-        return false;
-    }
-    // Levenshtein
+    a.len().abs_diff(b.len()) <= max && levenshtein(&a, &b) <= max
+}
+
+/// The edit distance between two texts (insertions, deletions, substitutions)
+pub(crate) fn levenshtein(a: &[char], b: &[char]) -> usize {
     let mut prev: Vec<usize> = (0..=b.len()).collect();
     for (i, ca) in a.iter().enumerate() {
         let mut cur = vec![i + 1; b.len() + 1];
@@ -370,7 +352,7 @@ pub fn near(label: &str, want: &str) -> bool {
         }
         prev = cur;
     }
-    prev[b.len()] <= max
+    prev[b.len()]
 }
 
 fn area(f: &[f64; 4]) -> f64 {
@@ -388,7 +370,7 @@ fn center(f: &[f64; 4]) -> (f64, f64) {
 /// Pixels per point the text is read at (X86SIM_OCR_PPP, default 1). Measured on phone screens (tests/ax/pixels_e2e.py):
 /// one pixel a point reads menus, buttons and 11 pt status text best and fastest; 1.5 to 3 read icon shapes as letters
 /// and take 2 to 6 times as long.
-fn ppp(_width: f64) -> f64 {
+fn ppp() -> f64 {
     std::env::var("X86SIM_OCR_PPP").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| *v >= 0.5 && *v <= 4.0).unwrap_or(1.0)
 }
 
@@ -504,20 +486,18 @@ fn said_near(p: &Phrase, els: &[crate::ax::El]) -> bool {
 /// image). Errors (no models, offline) are reported in `snap.ocr`, never fail the snapshot.
 pub fn augment(inst: &crate::instance::Instance, snap: &mut crate::ax::Snapshot, mut regions: Vec<Region>, whole: bool) {
     // canvases: views to read, not elements
-    let mut i = 0;
-    while i < snap.elements.len() {
-        let e = &mut snap.elements[i];
-        if e.role == "canvas" {
-            if e.label.is_some() {
-                e.role = "image".into();
-            } else {
-                let e = snap.elements.remove(i);
-                regions.push(Region { frame: e.frame, layer: e.layer, kind: "canvas".into(), class: "canvas".into(), app: e.app, pid: e.pid, window: e.window, rot: e.rot });
-                continue;
-            }
+    snap.elements.retain_mut(|e| {
+        if e.role != "canvas" {
+            return true;
         }
-        i += 1;
-    }
+        if e.label.is_some() {
+            e.role = "image".into();
+            return true;
+        }
+        let take = std::mem::take;
+        regions.push(Region { frame: e.frame, layer: take(&mut e.layer), kind: "canvas".into(), class: "canvas".into(), app: take(&mut e.app), pid: e.pid, window: take(&mut e.window), rot: e.rot });
+        false
+    });
     if !enabled(inst) || snap.screen.0 <= 0.0 {
         return;
     }
@@ -544,7 +524,8 @@ pub fn augment(inst: &crate::instance::Instance, snap: &mut crate::ax::Snapshot,
     if targets.is_empty() && !whole {
         return;
     }
-    let mut info = OcrInfo { screen: whole, views: targets.iter().map(|t| format!("{} {:.0},{:.0} {:.0}x{:.0}", t.class, t.frame[0], t.frame[1], t.frame[2], t.frame[3])).collect(), ..Default::default() };
+    let mut info =
+        OcrInfo { screen: whole, views: targets.iter().map(|t| format!("{} {:.0},{:.0} {:.0}x{:.0}", t.class, t.frame[0], t.frame[1], t.frame[2], t.frame[3])).collect(), ..Default::default() };
     let r = (|| -> Result<Vec<crate::ax::El>> {
         // the full-resolution picture, upright as the snapshot's points
         let (rgb, w, h, seq) = crate::ax::upright_frame(inst, snap.rot, 1)?;
@@ -556,7 +537,7 @@ pub fn augment(inst: &crate::instance::Instance, snap: &mut crate::ax::Snapshot,
         // reads a part (screen points) and answers its phrases in screen points
         let mut part = |f: &[f64; 4]| -> Result<Vec<Phrase>> {
             let px = [(f[0] * fx) as usize, (f[1] * fy) as usize, (f[2] * fx).round() as usize, (f[3] * fy).round() as usize];
-            let k = (ppp(f[2]) / fx).min(1.0);
+            let k = (ppp() / fx).min(1.0);
             let key = format!("{},{},{},{}@{k:.3}", px[0], px[1], px[2], px[3]);
             let (ph, hit, ms) = cached(inst, &frame, &key, || {
                 let (sub, sw, sh) = resample(&rgb, w, h, px, k);
@@ -565,10 +546,7 @@ pub fn augment(inst: &crate::instance::Instance, snap: &mut crate::ax::Snapshot,
             all_hit &= hit;
             read_ms += ms;
             let (sx, sy) = (px[2] as f64 / (px[2] as f64 * k).round().max(1.0) / fx, px[3] as f64 / (px[3] as f64 * k).round().max(1.0) / fy);
-            Ok(ph
-                .into_iter()
-                .map(|p| Phrase { text: p.text, rect: [f[0] + p.rect[0] * sx, f[1] + p.rect[1] * sy, p.rect[2] * sx, p.rect[3] * sy] })
-                .collect())
+            Ok(ph.into_iter().map(|p| Phrase { text: p.text, rect: [f[0] + p.rect[0] * sx, f[1] + p.rect[1] * sy, p.rect[2] * sx, p.rect[3] * sy] }).collect())
         };
         let mut out = Vec::new();
         // the status bar's text and icons are its elements already (an icon read as text is noise)
@@ -605,15 +583,15 @@ pub fn augment(inst: &crate::instance::Instance, snap: &mut crate::ax::Snapshot,
                 }
                 // already an element's text: inside a labelled element that is not a big container, or the label of
                 // one near it
-                let said = said_near(&p, &snap.elements)
-                    || snap.elements.iter().any(|e| inside(&e.frame, c) && !norm(e.label.as_deref().unwrap_or("")).is_empty() && area(&e.frame) < area(&scr) / 4.0);
+                let said =
+                    said_near(&p, &snap.elements) || snap.elements.iter().any(|e| inside(&e.frame, c) && !norm(e.label.as_deref().unwrap_or("")).is_empty() && area(&e.frame) < area(&scr) / 4.0);
                 if said {
                     continue;
                 }
                 // whose it is: the smallest element around it, else the front app
                 let owner = snap.elements.iter().filter(|e| !e.ocr && inside(&e.frame, c)).min_by(|a, b| area(&a.frame).total_cmp(&area(&b.frame)));
                 match owner {
-                    Some(o) => out.push(el(&p, &o.app.clone(), o.pid, &o.layer.clone(), &o.window.clone(), o.rot)),
+                    Some(o) => out.push(el(&p, &o.app, o.pid, &o.layer, &o.window, o.rot)),
                     None => {
                         let front = snap.front.first().cloned().unwrap_or_default();
                         let any = snap.elements.iter().find(|e| e.app == front);

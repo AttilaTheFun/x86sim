@@ -15,9 +15,9 @@ use crate::aot::{repo_root, scratch};
 use crate::appstate;
 use crate::ax::{self, SnapOpts};
 use crate::instance::{self, Instance};
+use crate::json::Schema;
 use crate::ring::Ring;
 use anyhow::{anyhow, bail, Context, Result};
-use crate::json::Schema;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -183,8 +183,8 @@ pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_
             None => st,
         });
     }
-    let _ = std::fs::remove_file(sock_path(inst));   // a dead keeper's socket: nobody answers it
-    // x86sim mcp / x86sim serve start it too: the keeper is x86sim's, beside them
+    let _ = std::fs::remove_file(sock_path(inst)); // a dead keeper's socket: nobody answers it
+                                                   // x86sim mcp / x86sim serve start it too: the keeper is x86sim's, beside them
     let ax_bin = crate::aot::bin();
     let log = std::fs::File::create(log_path(inst))?;
     let mut cmd = Command::new(&ax_bin);
@@ -202,7 +202,7 @@ pub fn ring_start(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_
     }
     let child = cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(log).spawn().with_context(|| format!("starting {}", ax_bin.display()))?;
     let pid = child.id();
-    std::mem::forget(child);   // (it outlives this process; init reaps it)
+    std::mem::forget(child); // (it outlives this process; init reaps it)
     let t0 = Instant::now();
     while t0.elapsed() < Duration::from_secs(5) {
         std::thread::sleep(Duration::from_millis(50));
@@ -228,7 +228,7 @@ pub fn ring_dump(inst: &Instance, path: &Path, secs: Option<f64>) -> Result<Dump
     ring_dump_until(inst, path, secs, None)
 }
 
-/// The same, the video ending at `until` (unix seconds; default now)
+/// ring_dump, the video ending at `until` (unix seconds; default now)
 pub fn ring_dump_until(inst: &Instance, path: &Path, secs: Option<f64>, until: Option<f64>) -> Result<Dump> {
     let path = std::path::absolute(path)?;
     Ok(serde_json::from_value(ask(inst, &json!({"op": "dump", "path": path, "secs": secs, "until": until}), Duration::from_secs(60))?)?)
@@ -242,6 +242,18 @@ struct Kept {
     jpeg: Arc<Vec<u8>>,
 }
 
+/// What the keeper's loop and its connections share
+struct Keep {
+    frames: Mutex<VecDeque<Kept>>,
+    /// the processes it runs for (none: until stopped or max_life); it ends when every one of them has exited
+    owners: Mutex<Vec<u32>>,
+    stop: AtomicBool,
+    inst: Instance,
+    secs: f64,
+    fps: f64,
+    started: f64,
+}
+
 /// The keeper (x86sim capture ring serve): runs until stopped, its owner exits or max_life passes
 pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life: f64) -> Result<()> {
     let secs = secs.clamp(1.0, 120.0);
@@ -252,23 +264,19 @@ pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life:
     }
     let _ = std::fs::remove_file(&sock);
     let listener = UnixListener::bind(&sock).with_context(|| format!("binding {}", sock.display()))?;
-    let frames: Arc<Mutex<VecDeque<Kept>>> = Arc::new(Mutex::new(VecDeque::new()));
-    // the processes it runs for (none: until stopped or max_life); it ends when every one of them has exited
-    let owners: Arc<Mutex<Vec<u32>>> = Arc::new(Mutex::new(owner.into_iter().collect()));
-    let stop = Arc::new(AtomicBool::new(false));
-    let started = now();
+    let k = Arc::new(Keep { frames: Mutex::new(VecDeque::new()), owners: Mutex::new(owner.into_iter().collect()), stop: AtomicBool::new(false), inst: inst.clone(), secs, fps, started: now() });
     // scaled to about points (a 3x phone's frame at a third of its pixels is 30 MB a minute in JPEG; half is readable)
     let div = if inst.scale >= 2.0 { 2 } else { 1 };
     {
-        let (frames, stop, inst, sock, owners) = (frames.clone(), stop.clone(), inst.clone(), sock.clone(), owners.clone());
+        let (k, sock) = (k.clone(), sock.clone());
         std::thread::spawn(move || {
             for c in listener.incoming() {
                 let Ok(c) = c else { continue };
-                let (fr, st, ins, ow) = (frames.clone(), stop.clone(), inst.clone(), owners.clone());
+                let k2 = k.clone();
                 std::thread::spawn(move || {
-                    let _ = answer(c, &fr, &st, &ins, &ow, secs, fps, started);
+                    let _ = answer(c, &k2);
                 });
-                if stop.load(Ordering::Relaxed) {
+                if k.stop.load(Ordering::Relaxed) {
                     break;
                 }
             }
@@ -280,13 +288,13 @@ pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life:
     let mut last_kept = 0.0f64;
     let gap = 1.0 / fps;
     let t_end = Instant::now() + Duration::from_secs_f64(max_life.max(10.0));
-    while !stop.load(Ordering::Relaxed) {
+    while !k.stop.load(Ordering::Relaxed) {
         if Instant::now() > t_end {
             eprintln!("frame keeper: max life reached");
             break;
         }
         {
-            let mut ow = owners.lock().unwrap();
+            let mut ow = k.owners.lock().unwrap();
             let had = !ow.is_empty();
             ow.retain(|&o| !(unsafe { libc::kill(o as i32, 0) } != 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)));
             if had && ow.is_empty() {
@@ -297,7 +305,7 @@ pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life:
         let s = ring.wait(seq, Duration::from_millis(500));
         if s == seq || s == 0 {
             if s == 0 {
-                std::thread::sleep(Duration::from_millis(250));   // no ring (the device is off or booting)
+                std::thread::sleep(Duration::from_millis(250)); // no ring (the device is off or booting)
             }
             continue;
         }
@@ -314,25 +322,25 @@ pub fn serve(inst: &Instance, secs: f64, fps: f64, owner: Option<u32>, max_life:
         if e.encode(&rgb, w as u16, h as u16, jpeg_encoder::ColorType::Rgb).is_err() {
             continue;
         }
-        let mut q = frames.lock().unwrap();
+        let mut q = k.frames.lock().unwrap();
         q.push_back(Kept { t: last_kept, w: w as u32, h: h as u32, jpeg: Arc::new(jpeg) });
         // older than secs: dropped, but the newest frame from before the window stays (it is the screen at its start)
         while q.len() > 1 && q[1].t < last_kept - secs {
             q.pop_front();
         }
     }
-    stop.store(true, Ordering::Relaxed);
+    k.stop.store(true, Ordering::Relaxed);
     let _ = std::fs::remove_file(&sock);
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst: &Instance, owners: &Mutex<Vec<u32>>, secs: f64, fps: f64, started: f64) -> Result<()> {
+fn answer(mut c: UnixStream, k: &Keep) -> Result<()> {
+    let (secs, fps) = (k.secs, k.fps);
     c.set_read_timeout(Some(Duration::from_secs(5)))?;
     let mut line = String::new();
     BufReader::new(c.try_clone()?).read_line(&mut line)?;
     let req: Value = serde_json::from_str(line.trim()).unwrap_or(Value::Null);
-    let snap: Vec<Kept> = frames.lock().unwrap().iter().cloned().collect();
+    let snap: Vec<Kept> = k.frames.lock().unwrap().iter().cloned().collect();
     let span = match (snap.first(), snap.last()) {
         (Some(a), Some(b)) => b.t - a.t,
         _ => 0.0,
@@ -345,24 +353,24 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
         frames: snap.len(),
         span_ms: (span * 1000.0) as u64,
         kept_kb: bytes / 1024,
-        since: started,
-        owners: owners.lock().unwrap().clone(),
+        since: k.started,
+        owners: k.owners.lock().unwrap().clone(),
     })?;
     let ans = match req["op"].as_str() {
         Some("status") => base,
         Some("adopt") => {
             if let Some(p) = req["pid"].as_u64() {
-                let mut ow = owners.lock().unwrap();
+                let mut ow = k.owners.lock().unwrap();
                 if !ow.is_empty() && !ow.contains(&(p as u32)) {
-                    ow.push(p as u32);   // (a keeper with no owner runs until stopped: it stays so)
+                    ow.push(p as u32); // (a keeper with no owner runs until stopped: it stays so)
                 }
             }
             base
         }
         Some("stop") => {
-            stop.store(true, Ordering::Relaxed);
+            k.stop.store(true, Ordering::Relaxed);
             // (the accept loop ends at its next connection: this one)
-            let _ = UnixStream::connect(sock_path(inst));
+            let _ = UnixStream::connect(sock_path(&k.inst));
             json!({"stopping": true})
         }
         Some("dump") => {
@@ -374,7 +382,6 @@ fn answer(c: UnixStream, frames: &Mutex<VecDeque<Kept>>, stop: &AtomicBool, inst
         }
         _ => json!({"error": format!("unknown request {line:?}")}),
     };
-    let mut c = c;
     writeln!(c, "{ans}")?;
     Ok(())
 }
@@ -408,7 +415,8 @@ fn dump(snap: &[Kept], path: &Path, secs: f64, fps: f64, until: Option<f64>) -> 
         std::fs::create_dir_all(d)?;
     }
     let mut ff = Command::new("ffmpeg");
-    ff.args(["-nostdin", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate"]).arg(fps.to_string())
+    ff.args(["-nostdin", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate"])
+        .arg(fps.to_string())
         .args(["-i", "-", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"])
         .arg(path)
         .stdin(Stdio::piped())
@@ -489,53 +497,68 @@ pub fn bundle(inst: &Instance, dir: &Path, o: &BundleOpts) -> Result<Capture> {
         }
     };
     // the screen first: the moment of the failure, before the test (or anything) moves it on
-    put("screenshot", (|| {
-        let (png, w, h) = ax::screenshot(inst, 1)?;
-        std::fs::write(dir.join("screen.png"), png)?;
-        Ok(json!({"file": "screen.png", "width": w, "height": h}))
-    })());
+    put(
+        "screenshot",
+        (|| {
+            let (png, w, h) = ax::screenshot(inst, 1)?;
+            std::fs::write(dir.join("screen.png"), png)?;
+            Ok(json!({"file": "screen.png", "width": w, "height": h}))
+        })(),
+    );
     let snap = ax::snapshot(inst, SnapOpts { timeout_ms: 3000, ..Default::default() });
     let front = snap.as_ref().ok().and_then(|s| s.front.first().cloned()).filter(|b| b != "com.apple.springboard" && !b.is_empty());
-    put("accessibility", snap.as_ref().map_err(|e| anyhow!("{e:#}")).and_then(|s| {
-        std::fs::write(dir.join("ax.txt"), s.text())?;
-        std::fs::write(dir.join("ax.json"), serde_json::to_vec_pretty(s)?)?;
-        Ok(json!({"file": "ax.txt", "json": "ax.json", "elements": s.elements.len(), "front": s.front}))
-    }));
-    put("video", (|| {
-        if !ring_status(inst).running {
-            bail!("no frame keeper ran on this device (x86sim capture ring start, or x86sim test --capture-on-failure)");
-        }
-        // (the seconds up to the bundle's start: the moment it is about, not the snapshot's time after it)
-        let v = ring_dump_until(inst, &dir.join("video.mp4"), o.secs, Some(t_start))?;
-        Ok(if v.path.is_some() { json!({"file": "video.mp4", "duration_ms": v.duration_ms, "frames": v.distinct}) } else { json!({"dir": "video.frames", "frames": v.frames, "note": v.note}) })
-    })());
+    put(
+        "accessibility",
+        snap.as_ref().map_err(|e| anyhow!("{e:#}")).and_then(|s| {
+            std::fs::write(dir.join("ax.txt"), s.text())?;
+            std::fs::write(dir.join("ax.json"), serde_json::to_vec_pretty(s)?)?;
+            Ok(json!({"file": "ax.txt", "json": "ax.json", "elements": s.elements.len(), "front": s.front}))
+        }),
+    );
+    put(
+        "video",
+        (|| {
+            if !ring_status(inst).running {
+                bail!("no frame keeper ran on this device (x86sim capture ring start, or x86sim test --capture-on-failure)");
+            }
+            // (the seconds up to the bundle's start: the moment it is about, not the snapshot's time after it)
+            let v = ring_dump_until(inst, &dir.join("video.mp4"), o.secs, Some(t_start))?;
+            Ok(if v.path.is_some() { json!({"file": "video.mp4", "duration_ms": v.duration_ms, "frames": v.distinct}) } else { json!({"dir": "video.frames", "frames": v.frames, "note": v.note}) })
+        })(),
+    );
     let app = o.app.clone().filter(|a| !a.is_empty()).or(front);
-    put("state", (|| {
-        let sum = instance::summaries_unprobed(0).into_iter().find(|s| s.id == inst.id);
-        let apps = appstate::app_state(inst, app.as_deref()).unwrap_or_default();
-        let v = json!({"device": {"name": inst.name, "model": inst.model, "os": inst.ios, "build": inst.build, "udid": inst.udid,
+    put(
+        "state",
+        (|| {
+            let sum = instance::summaries_unprobed(0).into_iter().find(|s| s.id == inst.id);
+            let apps = appstate::app_state(inst, app.as_deref()).unwrap_or_default();
+            let v = json!({"device": {"name": inst.name, "model": inst.model, "os": inst.ios, "build": inst.build, "udid": inst.udid,
                                    "state": sum.as_ref().map(|s| s.state.clone()), "memory_mb": sum.as_ref().map(|s| s.memory_mb)},
                        "app": app, "apps": apps});
-        std::fs::write(dir.join("state.json"), serde_json::to_vec_pretty(&v)?)?;
-        Ok(json!({"file": "state.json"}))
-    })());
+            std::fs::write(dir.join("state.json"), serde_json::to_vec_pretty(&v)?)?;
+            Ok(json!({"file": "state.json"}))
+        })(),
+    );
     if let Some(bid) = &app {
-        put("app_log", (|| {
-            let c = Command::new(repo_root().join("cli/x86sim"))
-                .arg("logs")
-                .arg(&inst.dir)
-                .args(["--app", bid, "--lines", &o.log_lines.unwrap_or(300).to_string()])
-                .current_dir(repo_root())
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()?;
-            let out = wait_bounded(c, Duration::from_secs(30)).ok_or_else(|| anyhow!("x86sim logs took over 30 s"))?;
-            let mut t = String::from_utf8_lossy(&out.stdout).into_owned();
-            t += &String::from_utf8_lossy(&out.stderr);
-            std::fs::write(dir.join("app.log"), &t)?;
-            Ok(json!({"file": "app.log", "crash": t.contains("== crash")}))
-        })());
+        put(
+            "app_log",
+            (|| {
+                let c = Command::new(repo_root().join("cli/x86sim"))
+                    .arg("logs")
+                    .arg(&inst.dir)
+                    .args(["--app", bid, "--lines", &o.log_lines.unwrap_or(300).to_string()])
+                    .current_dir(repo_root())
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()?;
+                let out = wait_bounded(c, Duration::from_secs(30)).ok_or_else(|| anyhow!("x86sim logs took over 30 s"))?;
+                let mut t = String::from_utf8_lossy(&out.stdout).into_owned();
+                t += &String::from_utf8_lossy(&out.stderr);
+                std::fs::write(dir.join("app.log"), &t)?;
+                Ok(json!({"file": "app.log", "crash": t.contains("== crash")}))
+            })(),
+        );
     }
     for f in &o.attach {
         let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "attached".into());
@@ -571,7 +594,13 @@ pub fn local_time(t: f64) -> String {
 
 fn summary_md(m: &Value) -> String {
     let mut s = format!("# {}\n\n", m["label"].as_str().unwrap_or("Capture"));
-    s += &format!("- Device: {} ({}, {})\n- Time: {}\n", m["phone"].as_str().unwrap_or(""), m["model"].as_str().unwrap_or(""), m["os"].as_str().unwrap_or(""), local_time(m["time"].as_f64().unwrap_or(0.0)));
+    s += &format!(
+        "- Device: {} ({}, {})\n- Time: {}\n",
+        m["phone"].as_str().unwrap_or(""),
+        m["model"].as_str().unwrap_or(""),
+        m["os"].as_str().unwrap_or(""),
+        local_time(m["time"].as_f64().unwrap_or(0.0))
+    );
     if let Some(a) = m["app"].as_str() {
         s += &format!("- App: {a}\n");
     }
@@ -603,8 +632,15 @@ pre{background:#f4f4f5;padding:8px;overflow:auto;max-height:60vh;white-space:pre
 
 fn index_html(m: &Value) -> String {
     let title = html_escape(m["label"].as_str().unwrap_or("Capture"));
-    let mut b = format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>{title}</title><style>{STYLE}</style><body><h1>{title}</h1>");
-    b += &format!("<p>{} · {} · {} · {}</p>", html_escape(m["phone"].as_str().unwrap_or("")), html_escape(m["model"].as_str().unwrap_or("")), html_escape(m["os"].as_str().unwrap_or("")), local_time(m["time"].as_f64().unwrap_or(0.0)));
+    let mut b =
+        format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>{title}</title><style>{STYLE}</style><body><h1>{title}</h1>");
+    b += &format!(
+        "<p>{} · {} · {} · {}</p>",
+        html_escape(m["phone"].as_str().unwrap_or("")),
+        html_escape(m["model"].as_str().unwrap_or("")),
+        html_escape(m["os"].as_str().unwrap_or("")),
+        local_time(m["time"].as_f64().unwrap_or(0.0))
+    );
     if let Some(n) = m["note"].as_str() {
         b += &format!("<h2>Failure</h2><pre>{}</pre>", html_escape(n));
     }
@@ -645,7 +681,10 @@ pub fn index(dir: &Path) -> Result<CaptureIndex> {
     }
     caps.sort_by(|a, b| a.1["time"].as_f64().unwrap_or(0.0).total_cmp(&b.1["time"].as_f64().unwrap_or(0.0)));
     let mut md = format!("# Captures ({})\n\n", caps.len());
-    let mut html = format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Captures</title><style>{STYLE}</style><body><h1>Captures ({})</h1><ul>", caps.len());
+    let mut html = format!(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Captures</title><style>{STYLE}</style><body><h1>Captures ({})</h1><ul>",
+        caps.len()
+    );
     for (d, v) in &caps {
         let label = v["label"].as_str().unwrap_or(d);
         let note = v["note"].as_str().and_then(|n| n.lines().next()).unwrap_or("");

@@ -97,7 +97,13 @@ pub fn bplist_encode(top: &Pl) -> Vec<u8> {
         }
     }
     let n = count(top);
-    let rs: usize = if n < 256 { 1 } else if n < 65536 { 2 } else { 4 };
+    let rs: usize = if n < 256 {
+        1
+    } else if n < 65536 {
+        2
+    } else {
+        4
+    };
     let mut out = b"bplist00".to_vec();
     let mut offsets: Vec<usize> = Vec::with_capacity(n);
     fn len_marker(out: &mut Vec<u8>, kind: u8, len: usize) {
@@ -122,8 +128,11 @@ pub fn bplist_encode(top: &Pl) -> Vec<u8> {
             out.extend(i.to_be_bytes());
         }
     }
-    fn put_ref(out: &mut Vec<u8>, r: usize, rs: usize) {
-        out.extend(&(r as u32).to_be_bytes()[4 - rs..]);
+    // the object refs of an array or dict, `rs` bytes each, into the room left for them at `at`
+    fn put_refs(out: &mut [u8], at: usize, refs: &[usize], rs: usize) {
+        for (i, r) in refs.iter().enumerate() {
+            out[at + i * rs..at + (i + 1) * rs].copy_from_slice(&(*r as u32).to_be_bytes()[4 - rs..]);
+        }
     }
     // writes p as object `idx` and its children after it; returns the next free index
     fn write(p: &Pl, idx: usize, out: &mut Vec<u8>, offsets: &mut Vec<usize>, rs: usize) -> usize {
@@ -176,11 +185,7 @@ pub fn bplist_encode(top: &Pl) -> Vec<u8> {
                     refs.push(next);
                     next = write(v, next, out, offsets, rs);
                 }
-                let mut r = Vec::new();
-                for x in refs {
-                    put_ref(&mut r, x, rs);
-                }
-                out[refs_at..refs_at + r.len()].copy_from_slice(&r);
+                put_refs(out, refs_at, &refs, rs);
                 next
             }
             Pl::Dict(d) => {
@@ -195,11 +200,8 @@ pub fn bplist_encode(top: &Pl) -> Vec<u8> {
                     vr.push(next);
                     next = write(v, next, out, offsets, rs);
                 }
-                let mut r = Vec::new();
-                for x in kr.into_iter().chain(vr) {
-                    put_ref(&mut r, x, rs);
-                }
-                out[refs_at..refs_at + r.len()].copy_from_slice(&r);
+                kr.extend(vr);
+                put_refs(out, refs_at, &kr, rs);
                 next
             }
         }
@@ -598,11 +600,7 @@ pub fn pick(apps: &[WebApp], sel: Option<&str>) -> Result<WebPage> {
         let m = |p: &&&WebPage| {
             let name = p.app_name.to_lowercase();
             // an app without a registered bundle id reports "process-<executable>": its bundle id's last part matches
-            p.url.to_lowercase().contains(&l)
-                || p.title.to_lowercase().contains(&l)
-                || p.bundle.to_lowercase() == l
-                || name == l
-                || (!name.is_empty() && l.rsplit('.').next() == Some(name.as_str()))
+            p.url.to_lowercase().contains(&l) || p.title.to_lowercase().contains(&l) || p.bundle.to_lowercase() == l || name == l || (!name.is_empty() && l.rsplit('.').next() == Some(name.as_str()))
         };
         return all
             .iter()
@@ -693,25 +691,22 @@ impl Session {
                     if a.get("WIRDestinationKey").and_then(Pl::text).is_some_and(|d| d != self.sender) {
                         continue;
                     }
-                    let Some(Pl::Data(d)) = a.get("WIRMessageDataKey").cloned().or_else(|| a.get("WIRMessageDataKey").and_then(Pl::text).map(|s| Pl::Data(s.into_bytes()))) else { continue };
-                    match a.get("WIRMessageDataTypeKey").and_then(Pl::str) {
+                    let Some(Pl::Data(d)) = a.get("WIRMessageDataKey") else { continue };
+                    let d = d.clone();
+                    let d = match a.get("WIRMessageDataTypeKey").and_then(Pl::str) {
                         Some("WIRMessageDataTypeChunk") => {
                             self.chunks.extend(d);
                             continue;
                         }
                         Some("WIRMessageDataTypeFinalChunk") => {
                             self.chunks.extend(d);
-                            let all = std::mem::take(&mut self.chunks);
-                            let m = String::from_utf8_lossy(&all).into_owned();
-                            trace("<", &m);
-                            return Ok(Some(m));
+                            std::mem::take(&mut self.chunks)
                         }
-                        _ => {
-                            let m = String::from_utf8_lossy(&d).into_owned();
-                            trace("<", &m);
-                            return Ok(Some(m));
-                        }
-                    }
+                        _ => d,
+                    };
+                    let m = String::from_utf8_lossy(&d).into_owned();
+                    trace("<", &m);
+                    return Ok(Some(m));
                 }
                 "_rpc_applicationDisconnected:" if a.get("WIRApplicationIdentifierKey").and_then(Pl::text).as_deref() == Some(&self.page.app_id) => {
                     self.closed = true;
@@ -733,11 +728,7 @@ impl Session {
         if !self.closed {
             let _ = self.conn.send(
                 "_rpc_forwardDidClose:",
-                vec![
-                    ("WIRApplicationIdentifierKey", Pl::Str(self.page.app_id.clone())),
-                    ("WIRPageIdentifierKey", Pl::Int(self.page.page)),
-                    ("WIRSenderKey", Pl::Str(self.sender.clone())),
-                ],
+                vec![("WIRApplicationIdentifierKey", Pl::Str(self.page.app_id.clone())), ("WIRPageIdentifierKey", Pl::Int(self.page.page)), ("WIRSenderKey", Pl::Str(self.sender.clone()))],
             );
             self.closed = true;
         }
@@ -880,11 +871,7 @@ impl Page {
 
     /// Runtime.evaluate: the value (by value; a promise is awaited), or Err with the exception's text
     pub fn eval(&mut self, expr: &str, timeout: Duration) -> Result<Value> {
-        let mut r = self.call(
-            "Runtime.evaluate",
-            json!({"expression": expr, "objectGroup": "x86sim", "returnByValue": false, "generatePreview": false, "includeCommandLineAPI": true}),
-            timeout,
-        )?;
+        let mut r = self.call("Runtime.evaluate", json!({"expression": expr, "objectGroup": "x86sim", "returnByValue": false, "generatePreview": false, "includeCommandLineAPI": true}), timeout)?;
         if r["wasThrown"].as_bool() != Some(true) {
             if let Some(id) = r["result"]["objectId"].as_str().map(String::from) {
                 // WebKit's Runtime.evaluate has no awaitPromise: Runtime.awaitPromise; other objects by value
@@ -944,10 +931,7 @@ fn dom_once(inst: &Instance, target: Option<&str>, selector: Option<&str>, max: 
     let (p, mut page) = page_of(inst, target)?;
     let sel = selector.map(str::trim).filter(|s| !s.is_empty());
     let expr = match sel {
-        Some(s) => format!(
-            "(() => {{ const all = document.querySelectorAll({0}); return {{count: all.length, html: all.length ? all[0].outerHTML : null}}; }})()",
-            serde_json::to_string(s)?
-        ),
+        Some(s) => format!("(() => {{ const all = document.querySelectorAll({0}); return {{count: all.length, html: all.length ? all[0].outerHTML : null}}; }})()", serde_json::to_string(s)?),
         None => "({count: 1, html: document.documentElement.outerHTML})".to_string(),
     };
     let v = page.eval(&expr, Duration::from_secs(15))?;
@@ -1017,12 +1001,16 @@ fn console_once(inst: &Instance, target: Option<&str>, follow: Duration, limit: 
 fn network_once(inst: &Instance, target: Option<&str>, follow: Duration, limit: usize, reload: bool) -> Result<Value> {
     let (p, mut page) = page_of(inst, target)?;
     let follow = if reload { follow.max(Duration::from_secs(3)) } else { follow };
-    let past = if reload { json!([]) } else { page.eval(
-        "(() => { const nav = performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource')); \
+    let past = if reload {
+        json!([])
+    } else {
+        page.eval(
+            "(() => { const nav = performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource')); \
          return nav.map(e => ({url: e.name, type: e.initiatorType || e.entryType, status: e.responseStatus || null, \
          start_ms: Math.round(e.startTime), duration_ms: Math.round(e.duration), size: e.transferSize || e.encodedBodySize || null})); })()",
-        Duration::from_secs(10),
-    )? };
+            Duration::from_secs(10),
+        )?
+    };
     let mut live: Vec<Value> = vec![];
     if !follow.is_zero() {
         page.call("Network.enable", json!({}), Duration::from_secs(10))?;
@@ -1125,7 +1113,11 @@ mod tests {
     #[test]
     fn bplist_python_made() {
         // plistlib.dumps({"a": [1, "b", b"\x00"], "c": True}, fmt=FMT_BINARY)
-        let b: &[u8] = &[0x62, 0x70, 0x6c, 0x69, 0x73, 0x74, 0x30, 0x30, 0xd2, 0x01, 0x02, 0x03, 0x07, 0x51, 0x61, 0x51, 0x63, 0xa3, 0x04, 0x05, 0x06, 0x10, 0x01, 0x51, 0x62, 0x41, 0x00, 0x09, 0x08, 0x0d, 0x0f, 0x11, 0x15, 0x17, 0x19, 0x1b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1c];
+        let b: &[u8] = &[
+            0x62, 0x70, 0x6c, 0x69, 0x73, 0x74, 0x30, 0x30, 0xd2, 0x01, 0x02, 0x03, 0x07, 0x51, 0x61, 0x51, 0x63, 0xa3, 0x04, 0x05, 0x06, 0x10, 0x01, 0x51, 0x62, 0x41, 0x00, 0x09, 0x08, 0x0d, 0x0f,
+            0x11, 0x15, 0x17, 0x19, 0x1b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x1c,
+        ];
         let v = bplist_decode(b).unwrap();
         assert_eq!(v.get("c"), Some(&Pl::Bool(true)));
         assert_eq!(v.get("a"), Some(&Pl::Array(vec![Pl::Int(1), Pl::Str("b".into()), Pl::Data(vec![0])])));
