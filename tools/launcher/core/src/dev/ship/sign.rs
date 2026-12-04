@@ -303,7 +303,12 @@ pub fn given(app: &Path, out: &Path) -> Result<()> {
     ensure!(missing.is_empty(), "given-identity needs {}", missing.join(", "));
     let paths: Vec<PathBuf> = names.iter().map(|n| PathBuf::from(std::env::var_os(n).unwrap())).collect();
     // a read error names the variable, never its value (the key text given instead of its path)
-    let read = |i: usize| std::fs::read(&paths[i]).map_err(|e| anyhow::anyhow!("{} must be the path of a readable file ({}); the value is not shown", names[i], e.kind()));
+    let read = |i: usize| {
+        std::fs::read(&paths[i]).map_err(|e| {
+            let why = e.to_string();
+            anyhow::anyhow!("{} must be the path of a readable file ({}); the value is not shown", names[i], why.split(" (os error").next().unwrap_or(&why))
+        })
+    };
     let (key_pem, cert_der, prov) = (read(0)?, read(1)?, read(2)?);
     check_signing_certificate(opts.certificate.as_deref(), &cert_der)?;
     let same = crypto::public_key_of(&String::from_utf8_lossy(&key_pem)).ok() == crypto::cert_info(&cert_der).ok().map(|c| c.spki);

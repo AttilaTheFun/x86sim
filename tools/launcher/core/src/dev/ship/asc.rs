@@ -42,7 +42,7 @@ fn curl(cfg: &str, body: Option<&[u8]>) -> Result<(u16, Vec<u8>)> {
         sign::write_private(&tmp, b)?;
         cfg += &format!("data-binary = \"@{}\"\n", tmp.display());
     }
-    let mut c = Command::new("curl").args(["-sS", "-K", "-", "-w", "\n%{http_code}"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().context("curl")?;
+    let mut c = Command::new("curl").args(["-sS", "--globoff", "-K", "-", "-w", "\n%{http_code}"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().context("curl")?;
     c.stdin.take().unwrap().write_all(cfg.as_bytes())?;
     let o = c.wait_with_output()?;
     let _ = std::fs::remove_file(&tmp);
@@ -169,8 +169,8 @@ impl Api {
         Ok(())
     }
 
-    /// APP_GROUPS: the capability enabled on each bundle id (best effort: a refusal is reported and the entitlement
-    /// later dropped); the ids whose profile must be remade to carry it
+    /// APP_GROUPS: the capability enabled on each bundle id (a refusal stops: signing without the grant would drop
+    /// the entitlement); the ids whose profile must be remade to carry it
     pub fn ensure_app_groups(&self, idents: &[String]) -> Result<BTreeSet<String>> {
         let mut attached = BTreeSet::new();
         if sign::app_groups().is_empty() {
@@ -178,19 +178,13 @@ impl Api {
         }
         for ident in idents {
             let bid = self.bundle_id(ident)?;
-            let r = self.capabilities(&bid).and_then(|have| {
-                if have.contains("APP_GROUPS") {
-                    println!("APP_GROUPS capability already enabled for {ident}");
-                } else {
-                    self.enable(&bid, "APP_GROUPS", None)?;
-                    println!("enabled APP_GROUPS capability for {ident}");
-                }
-                Ok(())
-            });
-            match r {
-                Ok(()) => _ = attached.insert(ident.clone()),
-                Err(e) => println!("warning: cannot enable APP_GROUPS for {ident}: {}", format!("{e:#}").chars().take(200).collect::<String>()),
+            if self.capabilities(&bid)?.contains("APP_GROUPS") {
+                println!("APP_GROUPS capability already enabled for {ident}");
+            } else {
+                self.enable(&bid, "APP_GROUPS", None)?;
+                println!("enabled APP_GROUPS capability for {ident}");
             }
+            attached.insert(ident.clone());
         }
         Ok(attached)
     }
