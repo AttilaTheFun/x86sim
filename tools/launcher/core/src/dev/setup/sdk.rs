@@ -306,21 +306,9 @@ pub fn sdk_tools(bundle: &Path) -> Result<()> {
         if actool.is_file() {
             install(&actool, &bin.join("actool"), 0o755)?;
         }
-        // R7-d: until ibtool, momc and xcstringstool are `x86sim tool`s, the fork's copies (as install-toolchain.sh)
-        let fork = super::super::fork_dir().join("tools");
-        for t in ["ibtool", "momc", "xcstringstool"] {
-            if tools::find(t).is_none() {
-                install(&fork.join(t), &bin.join(t), 0o755)?;
-            }
-        }
-        if tools::find("ibtool").is_none() {
-            let mut py = vec!["nibarchive.py", "keyorder.py", "xcstrings_symbols.py"];
-            if *p == "MacOSX" {
-                py.push("ibmac.py");
-            }
-            for f in py {
-                install(&fork.join(f), &bin.join(f), 0o644)?;
-            }
+        // the Python modules older installs put beside their Python ibtool
+        for f in ["nibarchive.py", "keyorder.py", "xcstrings_symbols.py", "ibmac.py"] {
+            let _ = std::fs::remove_file(bin.join(f));
         }
     }
     tools::write_wrappers()?;
@@ -332,7 +320,7 @@ fn actool_build() -> PathBuf {
     home().join(".cache/omarchy-apple-dev/actool-build")
 }
 
-fn actool_bin() -> PathBuf {
+pub(crate) fn actool_bin() -> PathBuf {
     actool_build().join("release/actool")
 }
 

@@ -270,7 +270,7 @@ Develop apps (`x86sim dev help` for all)
                        the package's XCTest / Swift Testing tests, built here and run on the device (x86sim test --spm)
   dev device | ship | ship-mac | convert | auth
                        real iPhones (USB, tailnet, LLDB, console, crash reports), App Store / TestFlight (signing,
-                       offline validation, upload, .xcarchive),
+                       offline validation, upload, .xcarchive), macOS apps (Developer ID, notarization),
                        Xcode project conversion
   devapp convert|inspect INPUT [--work DIR] [--json]
                        a device build (.ipa, .xcarchive, device .app, an archive or URL of one) as a simulator .app

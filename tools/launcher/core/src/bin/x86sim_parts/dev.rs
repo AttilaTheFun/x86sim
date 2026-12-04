@@ -66,7 +66,9 @@ Real devices and publishing (run in DIR)
        | sign-dev APP OUT.ipa | fill-team-prefix --team T|--profile P|--from-xtool-auth BUNDLE... | stamp | stamp-sdk
        | frameworks | identity | given-identity | test-identity | appintents
                        one step on its own (x86sim dev ship --help)
-  ship-mac [DIR] [ARGS] ship-mac.sh: macOS app, Developer ID / App Store
+  ship-mac [DIR] [--notarize] | ship-mac [DIR] provision [ENTITLEMENTS] [--force]
+                       the SwiftPM package's macOS .app (extensions, nibs, icon) signed with Developer ID (else ad
+                       hoc) and zipped, --notarize: notarized and stapled; provision: its Developer ID profiles
   nosdk CMD [ARGS]     the no-Xcode mode's builds for a real iPhone (setup --mode no-xcode; docs/NO-XCODE.md): cc,
                        rncc, swiftc, swiftui-build, flutter-build [--debug] APP, ship [--upload] APP, rn-build, rn-js,
                        chk-undef, dumpgen, fixplist, setmin (`x86sim dev nosdk help`); the same as cc.sh, swiftc.sh,
@@ -362,7 +364,8 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
             let c = dev::passthrough(cmd, &dir, &args)?;
             // ours (not flutter/ship.sh): in this process, on the terminal
             if c.get_program() == x86sim_core::aot::bin().as_os_str() {
-                ExitCode::from(x86sim_core::exit::report(dev::ship::main(&dir, &args)).clamp(0, 255) as u8)
+                let r = if cmd == "ship" { dev::ship::main(&dir, &args) } else { dev::shipmac::main(&dir, &args) };
+                ExitCode::from(x86sim_core::exit::report(r).clamp(0, 255) as u8)
             } else {
                 exec(c)
             }

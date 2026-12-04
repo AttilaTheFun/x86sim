@@ -5,9 +5,9 @@
 //! when Swift Build is installed, handed to sweetpad's ibtool with a `warning:` line: its nibs load in UIKit but are
 //! not Apple's bytes). The object-graph rules come from the golden corpus: objects in first-reference order, per-class
 //! value order, geometry as 0x07-tagged little-endian doubles, the class table in first-use order with the NSColor /
-//! NSFont superclass entries; the key table is an __NSSetM's order (keyorder.rs). macOS (MacOSX.Cocoa) xibs still go
-//! to the fork's tools/ibmac.py until ship-mac's port.
+//! NSFont superclass entries; the key table is an __NSSetM's order (keyorder.rs). macOS (MacOSX.Cocoa) xibs: mac/.
 mod keyorder;
+mod mac;
 pub mod nib;
 mod storyboard;
 mod xib;
@@ -278,7 +278,7 @@ impl<'a> B<'a> {
         if self.objs.iter().flat_map(|o| &o.values).any(|(_, v)| matches!(v, Val::Ref(r) if *r >= self.objs.len())) {
             return crash("'list' object has no attribute 'idx'");
         }
-        nib::finalize(&self.objs).map_err(Fail::Crash)
+        nib::finalize(&self.objs, b"LNE\0").map_err(Fail::Crash)
     }
 }
 
@@ -348,30 +348,13 @@ fn oserror(e: &std::io::Error, path: &str) -> String {
     format!("[Errno {}] {msg}: {}", e.raw_os_error().unwrap_or(0), repr_str(path))
 }
 
-/// Compiles one xib to nib bytes; MacOSX.Cocoa documents go to the fork's ibmac.py (ship-mac ports it)
+/// Compiles one xib to nib bytes (MacOSX.Cocoa documents: mac/)
 pub fn compile_xib(ctx: &Ctx, path: &str) -> R<Vec<u8>> {
     let doc = read_doc(path)?;
     if doc.get("targetRuntime") == Some("MacOSX.Cocoa") {
-        return ibmac(ctx, path);
+        return mac::compile(ctx, &doc, path);
     }
     xib::compile(ctx, &doc, path)
-}
-
-fn ibmac(ctx: &Ctx, path: &str) -> R<Vec<u8>> {
-    let tools = super::fork_dir().join("tools");
-    let script = "import sys\nsys.path.insert(0, sys.argv[1])\nimport ibmac\nibmac.set_target_module(sys.argv[3] or None)\nsys.stdout.buffer.write(ibmac.compile_xib(sys.argv[2]))\n";
-    let out = std::process::Command::new("python3")
-        .args(["-I", "-c", script])
-        .arg(&tools)
-        .arg(path)
-        .arg(ctx.module.as_deref().unwrap_or(""))
-        .stderr(std::process::Stdio::inherit())
-        .output()
-        .map_err(|e| Fail::Crash(format!("python3: {e}")))?;
-    if !out.status.success() {
-        return crash(format!("{} failed", tools.join("ibmac.py").display()));
-    }
-    Ok(out.stdout)
 }
 
 /// A .storyboard's .storyboardc in `dir` (Xcode's CompileStoryboard); user strings are localizable when the output

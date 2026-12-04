@@ -19,12 +19,12 @@ pub struct Api {
     key: String,
 }
 
-fn rel(kind: &str, id: &str) -> Value {
+pub(crate) fn rel(kind: &str, id: &str) -> Value {
     json!({"data": {"type": kind, "id": id}})
 }
 
 /// A query value as Python's urllib quote() writes it
-fn quote(s: &str) -> String {
+pub(crate) fn quote(s: &str) -> String {
     s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"_.-~/".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
@@ -125,13 +125,19 @@ impl Api {
         Ok((id, k, c))
     }
 
-    /// The bundle id's resource id, registered first if Apple has none
+    /// The bundle id's resource id, registered first (IOS) if Apple has none
     pub fn bundle_id(&self, ident: &str) -> Result<String> {
-        if let Some(b) = self.list(&format!("/v1/bundleIds?filter[identifier]={ident}"))?.iter().find(|b| b["attributes"]["identifier"] == ident) {
+        self.bundle_id_on(ident, "IOS")
+    }
+
+    /// The same for a PLATFORM (MAC_OS: ship-mac's provisioning, which asks for up to 200 matches)
+    pub fn bundle_id_on(&self, ident: &str, platform: &str) -> Result<String> {
+        let (limit, note) = if platform == "IOS" { ("", String::new()) } else { ("&limit=200", format!(" ({platform})")) };
+        if let Some(b) = self.list(&format!("/v1/bundleIds?filter[identifier]={ident}{limit}"))?.iter().find(|b| b["attributes"]["identifier"] == ident) {
             return Ok(b["id"].as_str().unwrap_or_default().into());
         }
-        println!("registering bundle id {ident}");
-        let made = self.post("/v1/bundleIds", json!({"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": ident.replace('.', " "), "platform": "IOS"}}}))?;
+        println!("registering bundle id {ident}{note}");
+        let made = self.post("/v1/bundleIds", json!({"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": ident.replace('.', " "), "platform": platform}}}))?;
         Ok(made["id"].as_str().unwrap_or_default().into())
     }
 
@@ -156,11 +162,11 @@ impl Api {
         profile_content(&made)
     }
 
-    fn capabilities(&self, bid: &str) -> Result<BTreeSet<String>> {
+    pub(crate) fn capabilities(&self, bid: &str) -> Result<BTreeSet<String>> {
         Ok(self.list(&format!("/v1/bundleIds/{bid}/bundleIdCapabilities"))?.iter().filter_map(|c| c["attributes"]["capabilityType"].as_str().map(str::to_string)).collect())
     }
 
-    fn enable(&self, bid: &str, cap: &str, settings: Option<Value>) -> Result<()> {
+    pub(crate) fn enable(&self, bid: &str, cap: &str, settings: Option<Value>) -> Result<()> {
         let mut attrs = json!({"capabilityType": cap});
         if let Some(s) = settings {
             attrs["settings"] = s;

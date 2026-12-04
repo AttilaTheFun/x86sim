@@ -223,8 +223,9 @@ pub struct Obj {
 }
 
 /// Serializes a built graph (object 0 is the root): values flattened in object order, classes in first-use order plus
-/// the superclass entries Apple adds for some of them, keys in __NSSetM order
-pub fn finalize(objects: &[Obj]) -> Result<Vec<u8>, String> {
+/// the superclass entries Apple adds for some of them, keys in __NSSetM order; iOS nibs end in "LNE\0", macOS ones in
+/// nothing
+pub fn finalize(objects: &[Obj], trailer: &[u8]) -> Result<Vec<u8>, String> {
     const SUPER: [(&str, &str); 5] =
         [("UIColor", "NSColor"), ("UIFont", "NSFont"), ("UITableViewCellContentView", "UIView"), ("_UILayoutGuide", "UIView"), ("_UILayoutSupportConstraint", "NSLayoutConstraint")];
     let sup = |c: &str| SUPER.iter().find(|(k, _)| *k == c).map(|(_, s)| *s);
@@ -257,5 +258,5 @@ pub fn finalize(objects: &[Obj]) -> Result<Vec<u8>, String> {
         v.key = order.iter().position(|k| *k == keys[v.key]).unwrap();
     }
     a.keys = order;
-    a.encode(b"LNE\0")
+    a.encode(trailer)
 }

@@ -49,7 +49,7 @@ const FONT_STYLES: [(&str, &str, i64, f64); 5] = [
 
 pub const EVENT_MASKS: [(&str, i64); 2] = [("touchUpInside", 64), ("valueChanged", 4096)];
 const LINE_BREAK_MODES: [(&str, i64); 6] = [("wordWrap", 0), ("characterWrap", 1), ("clip", 2), ("headTruncation", 3), ("tailTruncation", 4), ("middleTruncation", 5)];
-const RESIZE_FLAGS: [(&str, i64); 6] = [("widthSizable", 2), ("heightSizable", 16), ("flexibleMinX", 1), ("flexibleMaxX", 4), ("flexibleMinY", 8), ("flexibleMaxY", 32)];
+pub const RESIZE_FLAGS: [(&str, i64); 6] = [("widthSizable", 2), ("heightSizable", 16), ("flexibleMinX", 1), ("flexibleMaxX", 4), ("flexibleMinY", 8), ("flexibleMaxY", 32)];
 const BUTTON_STATES: [(&str, i64); 2] = [("normal", 0), ("highlighted", 1)];
 pub const CONTENT_MODES: [(&str, i64); 8] = [("scaleToFill", 0), ("center", 4), ("left", 7), ("scaleAspectFit", 1), ("redraw", 3), ("top", 5), ("bottom", 6), ("right", 8)];
 /// NSLayoutAttribute as Apple encodes it (standard order shifted by one)
@@ -1621,7 +1621,7 @@ fn build_button(b: &mut B, el: &El, where_: &str, res: Option<&Res>, in_cons: bo
         }
     }
     let fd = el.find("fontDescription[@key='fontDescription']");
-    let default = El { tag: "fontDescription".into(), attrs: vec![("type".into(), "system".into()), ("pointSize".into(), "18".into())], kids: vec![] };
+    let default = El { tag: "fontDescription".into(), attrs: vec![("type".into(), "system".into()), ("pointSize".into(), "18".into())], ..Default::default() };
     let font = build_font(b, fd.unwrap_or(&default), where_)?;
     b.add_ref(o, "UIFont", font);
     if let Some(inset) = el.find("inset[@key='imageEdgeInsets']") {

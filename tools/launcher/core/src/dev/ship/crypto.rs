@@ -103,6 +103,12 @@ pub struct CertInfo {
     pub spki: Vec<u8>,
 }
 
+/// The subject's organizational unit (a Developer ID certificate's team id)
+pub fn subject_ou(der: &[u8]) -> Option<String> {
+    let c = Certificate::from_der(der).ok()?;
+    c.tbs_certificate.subject.0.iter().flat_map(|rdn| rdn.0.iter()).find(|a| a.oid == rfc4519::OU).map(|a| String::from_utf8_lossy(a.value.value()).into_owned())
+}
+
 pub fn cert_info(der: &[u8]) -> Result<CertInfo> {
     let c = Certificate::from_der(der).context("not an X.509 certificate (DER)")?;
     let t = &c.tbs_certificate;

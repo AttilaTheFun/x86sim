@@ -7,6 +7,8 @@ pub struct El {
     pub tag: String,
     pub attrs: Vec<(String, String)>,
     pub kids: Vec<El>,
+    /// the character data before the first child (`Element.text`)
+    pub text: Option<String>,
 }
 
 impl El {
@@ -226,6 +228,7 @@ fn parse_utf8(text: &[u8]) -> Result<El, String> {
             }
             Event::Text(t) => {
                 let raw: &str = t.as_ref();
+                lead_text(&mut stack, &raw.replace("\r\n", "\n").replace('\r', "\n"));
                 if (stack.is_empty() && raw.bytes().any(|c| !c.is_ascii_whitespace())) || attr_value(raw).is_none() {
                     let off = raw.bytes().position(|c| c == b'&' || !c.is_ascii_whitespace()).unwrap_or(0);
                     let what = if stack.is_empty() {
@@ -241,15 +244,22 @@ fn parse_utf8(text: &[u8]) -> Result<El, String> {
                 }
             }
             Event::GeneralRef(g) if !stack.is_empty() => {
-                if attr_value(&format!("&{};", AsRef::<str>::as_ref(&g))).is_none() {
-                    return Err(format!("undefined entity: {}", at(start)));
-                }
+                let Some(v) = attr_value(&format!("&{};", AsRef::<str>::as_ref(&g))) else { return Err(format!("undefined entity: {}", at(start))) };
+                lead_text(&mut stack, &v);
             }
+            Event::CData(t) => lead_text(&mut stack, AsRef::<str>::as_ref(&t)),
             Event::Eof => break,
             _ => {}
         }
     }
     root.filter(|_| stack.is_empty()).ok_or_else(|| format!("no element found: {}", at(text.len())))
+}
+
+/// Character data joins the open element's text while it has no child yet
+fn lead_text(stack: &mut [El], t: &str) {
+    if let Some(e) = stack.last_mut().filter(|e| e.kids.is_empty()) {
+        e.text.get_or_insert_with(String::new).push_str(t);
+    }
 }
 
 /// An attribute value as expat gives it: literal tabs and line breaks become spaces, references are resolved
@@ -298,6 +308,9 @@ mod tests {
         assert_eq!(d.findall("*").len(), 2);
         assert_eq!(d.findall("./b").len(), 2);
         assert_eq!(d.iter().len(), 4);
+        let t = parse(b"<a>x &amp; y<![CDATA[<z>]]><b/>tail</a>").unwrap();
+        assert_eq!(t.text.as_deref(), Some("x & y<z>"));
+        assert_eq!(t.kids[0].text, None);
         for (s, e) in [
             ("", "no element found: line 1, column 0"),
             ("<a></b>", "mismatched tag: line 1, column 5"),
