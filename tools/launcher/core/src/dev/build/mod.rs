@@ -1,8 +1,9 @@
 //! Building a project for a simulator, by kind (project.rs detects it): xtool apps (xtool.rs; a Kotlin Multiplatform
-//! app's shared framework first: kmp.rs), Rust (rust.rs) and .NET for iOS (dotnet.rs) in-process. The Xcode-built kinds
-//! (Xcode projects, their generators, the shells and engines, React Native / Expo) still run the fork's build-project
-//! until their port lands (`fork`).
+//! app's shared framework first: kmp.rs), Rust (rust.rs) and .NET for iOS (dotnet.rs) in-process; Flutter's device
+//! builds (flutter.rs). The Xcode-built kinds (Xcode projects, their generators, the shells and engines, React Native /
+//! Expo) still run the fork's build-project until their port lands (`fork`).
 pub mod dotnet;
+pub mod flutter;
 pub mod kmp;
 pub mod rust;
 pub mod xtool;
@@ -42,7 +43,8 @@ pub fn triple(platform: &str) -> String {
 pub fn build(p: &Project, platform: &str, device: bool, release: bool, say: Say) -> Result<PathBuf> {
     let d = &p.dir;
     match p.kind {
-        Kind::Flutter => bail!("{}: Flutter apps build for real iPhones only (x86sim dev device / ship); simulator builds need an xtool project", d.display()),
+        Kind::Flutter if device => return flutter::build(d, &[], false, say),
+        Kind::Flutter => bail!("{}: Flutter apps build for real iPhones only (x86sim dev flutter build, device, ship); simulator builds need an xtool project", d.display()),
         Kind::Swiftpm => bail!("{}: a SwiftPM package without xtool.yml (add one: `version: 1` and `bundleID: com.you.App`)", d.display()),
         k if k.is_xcode() || k.is_shell() || k.is_js() || k == Kind::Bazel => return fork(p, platform, device, release, say),
         Kind::Dotnet | Kind::Rust if platform != "ios" => {

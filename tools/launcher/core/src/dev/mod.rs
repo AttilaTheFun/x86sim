@@ -33,6 +33,7 @@ use std::time::{Duration, Instant};
 pub mod build;
 pub mod convert;
 pub mod device;
+pub mod flutter;
 pub mod ib;
 pub mod intentbuilder;
 pub mod metro;
@@ -553,32 +554,12 @@ pub fn smoke_test(dir: &Path, inst: &Instance, o: &RunOpts, secs: u64, shot: Opt
 // ---------------------------------------------------------------------------------------------------------------
 // pass-throughs (the CLI runs them on the terminal; MCP captures them)
 
-/// The command for a verb: device / ship / ship-mac -> `x86sim dev VERB` (device/, ship/ (flutter/ship.sh for a
-/// Flutter app), shipmac/)
+/// The command for a verb: device / ship / ship-mac -> `x86sim dev VERB` (device/, ship/ (flutter/ for a Flutter
+/// app), shipmac/), in their own process: MCP's time limit and output capture
 pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
-    let f = fork_dir();
-    // a Flutter app's App Store build is flutter/ship.sh's; a step on its own (validate, ...) is ours for any app
-    let flutter = verb == "ship" && project(dir).is_ok_and(|p| p.kind == Kind::Flutter) && args.first().is_none_or(|a| a.starts_with('-'));
-    let mut c = match verb {
-        // x86sim dev device / ship / ship-mac run in their own process (device::main, ship::main, shipmac::main):
-        // MCP's time limit and output capture
-        "device" | "ship" | "ship-mac" if !flutter => {
-            let mut c = command(crate::aot::bin());
-            c.args(["dev", verb]);
-            c
-        }
-        "ship" => {
-            let mut c = command("bash");
-            c.arg(f.join("flutter/ship.sh"));
-            c
-        }
-        _ => bail!("unknown verb {verb}"),
-    };
-    c.args(args).current_dir(dir);
-    // flutter/ship.sh [--upload] <app dir>
-    if flutter {
-        c.arg(dir);
-    }
+    anyhow::ensure!(matches!(verb, "device" | "ship" | "ship-mac"), "unknown verb {verb}");
+    let mut c = command(crate::aot::bin());
+    c.args(["dev", verb]).args(args).current_dir(dir);
     Ok(c)
 }
 
@@ -618,8 +599,8 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
     vec![
         json!({"name": "dev_status", "description": "Develop (omarchy-apple-dev): the app toolchain's state: Swift, xtool, the iOS SDK (and its simulator platforms), device tools; ready_sim says whether simulator builds work. Includes the running / last setup job with its step and log tail, and the recent projects.",
                "inputSchema": {"type": "object", "properties": {}}}),
-        json!({"name": "dev_setup", "description": "Start installing a piece of the toolchain in the background (no root needed; poll dev_status for its progress). step: all (Swift if missing, then the installer, then a test build), swift (swift.org's toolchain into the user's data dir), toolchain (xtool built from source ~7 min, rcodesign, ipsw, pymobiledevice3), sdk (needs xip: the path of an Xcode 27 .xip the user downloaded from developer.apple.com), repair (re-register the SDK after a Swift swap), verify (build a new app end to end), lldb (the Swift toolchain's lldb for debug_start: a private libpython, ~75 MB; debug_start also does it on first use), cocoapods (a pinned user-local Ruby and CocoaPods, ~70 MB: pod install for React Native / Expo apps and Flutter plugins with a Podfile), swiftbuild (Apple's open-source Swift Build with sweetpad's Linux front end, ~220 MB: builds Xcode projects and workspaces, and the xcodebuild stand-in), carthage (Carthage built from source: apps with a Cartfile; dev_build / dev_run then bootstrap their dependencies first), xcodegen (XcodeGen built from source: apps with a project.yml; dev_build / dev_run generate the project first), tuist (Tuist's ProjectDescription for Linux: apps with a Tuist Project.swift, generated with XcodeGen; needs xcodegen too).",
-               "inputSchema": {"type": "object", "properties": {"step": {"type": "string", "enum": ["all", "swift", "toolchain", "sdk", "repair", "verify", "lldb", "cocoapods", "swiftbuild", "carthage", "xcodegen", "tuist"]}, "mode": {"type": "string", "enum": ["full", "no-xcode"]}, "xip": {"type": "string"}}, "required": ["step"]}}),
+        json!({"name": "dev_setup", "description": "Start installing a piece of the toolchain in the background (no root needed; poll dev_status for its progress). step: all (Swift if missing, then the installer, then a test build), swift (swift.org's toolchain into the user's data dir), toolchain (xtool built from source ~7 min, rcodesign, ipsw, pymobiledevice3), sdk (needs xip: the path of an Xcode 27 .xip the user downloaded from developer.apple.com), repair (re-register the SDK after a Swift swap), verify (build a new app end to end), lldb (the Swift toolchain's lldb for debug_start: a private libpython, ~75 MB; debug_start also does it on first use), cocoapods (a pinned user-local Ruby and CocoaPods, ~70 MB: pod install for React Native / Expo apps and Flutter plugins with a Podfile), swiftbuild (Apple's open-source Swift Build with sweetpad's Linux front end, ~220 MB: builds Xcode projects and workspaces, and the xcodebuild stand-in), carthage (Carthage built from source: apps with a Cartfile; dev_build / dev_run then bootstrap their dependencies first), xcodegen (XcodeGen built from source: apps with a project.yml; dev_build / dev_run generate the project first), tuist (Tuist's ProjectDescription for Linux: apps with a Tuist Project.swift, generated with XcodeGen; needs xcodegen too), flutter (Flutter's iOS gen_snapshot built for this Linux host from the Dart SDK its DEPS pins, about 7 GB: Flutter apps' device builds).",
+               "inputSchema": {"type": "object", "properties": {"step": {"type": "string", "enum": ["all", "swift", "toolchain", "sdk", "repair", "verify", "lldb", "cocoapods", "swiftbuild", "carthage", "xcodegen", "tuist", "flutter"]}, "mode": {"type": "string", "enum": ["full", "no-xcode"]}, "xip": {"type": "string"}}, "required": ["step"]}}),
         json!({"name": "dev_setup_cancel", "description": "Stop the running setup job.", "inputSchema": {"type": "object", "properties": {}}}),
         json!({"name": "dev_new", "description": "Make a new SwiftUI app project (xtool new) in parent (default: ~/x86sim-apps), set up for every simulator platform. Returns its directory.",
                "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "a Swift identifier, e.g. HelloApp"}, "parent": {"type": "string"}}, "required": ["name"]}}),
@@ -630,9 +611,9 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "start": {"type": "boolean"}, "release": {"type": "boolean"}, "no_build": {"type": "boolean"}, "args": args}, "required": ["project"]}}),
         json!({"name": "dev_test", "description": "Smoke-test an app project on a device: build, install, launch, wait secs (default 10), check it is still running, take a screenshot (PNG path in the answer). passed=false when the app died.",
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "start": {"type": "boolean"}, "secs": {"type": "integer"}, "screenshot": {"type": "string"}}, "required": ["project"]}}),
-        json!({"name": "dev_device", "description": "x86sim dev device in the project: build, sign, install and launch on a real iPhone over USB or the tailnet (needs a paired iPhone and xtool auth). args are x86sim dev device's (e.g. [\"--rsd\", HOST, PORT, \"App.ipa\", \"--console\", \"20\", \"--symbolicate\"], [\"--over-tailnet\", \"100.x.y.z\", \"App.ipa\"], [\"symbolicate\", \"crash.ips\", \"--binary\", \"App\"]); interactive LLDB is not available here (LLDB_CMDS scripts it). Runs up to 30 minutes; returns the output's tail.",
+        json!({"name": "dev_device", "description": "x86sim dev device in the project: build, sign, install and launch on a real iPhone over USB or the tailnet (needs a paired iPhone and xtool auth). args are x86sim dev device's (e.g. [\"--rsd\", HOST, PORT, \"App.ipa\", \"--console\", \"20\", \"--symbolicate\"], [\"--over-tailnet\", \"100.x.y.z\", \"App.ipa\"], [\"symbolicate\", \"crash.ips\", \"--binary\", \"App\"]); interactive LLDB is not available here (LLDB_CMDS scripts it). A Flutter app: its release device build (build/ios-linux/Runner.ipa) installed with xtool; args are KEY=VALUE dart defines. Runs up to 30 minutes; returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args}, "required": ["project"]}}),
-        json!({"name": "dev_ship", "description": "x86sim dev ship in the project (flutter/ship.sh for a Flutter app): an App Store .ipa, signed (the local TEST identity unless ASC_KEY_ID is set) and validated offline; args [\"--upload\"] uploads to TestFlight (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH in the environment), [\"--device\", TEAMID] a device build, [\"--simulator\"], [\"--xcarchive\"] an .xcarchive too; or a step on its own: [\"validate\", IPA], [\"upload\", IPA], [\"publish\", IPA, NOTES_JSON], [\"xcarchive\", APP], [\"provision-dev\", \"--bundle-id\", ID], [\"sign-dev\", APP, OUT_IPA], [\"fill-team-prefix\", \"--team\", TEAMID, APP] (x86sim dev ship --help lists them). ship_mac=true builds the package's macOS .app instead (x86sim dev ship-mac: signed with the Developer ID identity in DEVELOPER_ID_DIR, else ad hoc, zipped; args [\"--notarize\"] notarizes and staples it (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH); [\"provision\"] makes its Developer ID profiles). Returns the output's tail.",
+        json!({"name": "dev_ship", "description": "x86sim dev ship in the project (a Flutter app: its device build from dev_device or x86sim dev flutter build): an App Store .ipa, signed (the local TEST identity unless ASC_KEY_ID is set) and validated offline; args [\"--upload\"] uploads to TestFlight (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH in the environment), [\"--device\", TEAMID] a device build, [\"--simulator\"], [\"--xcarchive\"] an .xcarchive too; or a step on its own: [\"validate\", IPA], [\"upload\", IPA], [\"publish\", IPA, NOTES_JSON], [\"xcarchive\", APP], [\"provision-dev\", \"--bundle-id\", ID], [\"sign-dev\", APP, OUT_IPA], [\"fill-team-prefix\", \"--team\", TEAMID, APP] (x86sim dev ship --help lists them). ship_mac=true builds the package's macOS .app instead (x86sim dev ship-mac: signed with the Developer ID identity in DEVELOPER_ID_DIR, else ad hoc, zipped; args [\"--notarize\"] notarizes and staples it (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH); [\"provision\"] makes its Developer ID profiles). Returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args, "ship_mac": {"type": "boolean"}}, "required": ["project"]}}),
         json!({"name": "dev_reload", "description": "Reload the JavaScript of the React Native / Expo apps connected to Metro (what pressing r in Metro does; edits already arrive by Fast Refresh). dev_run starts Metro for a Debug build.",
                "inputSchema": {"type": "object", "properties": {}}}),

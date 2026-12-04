@@ -434,7 +434,16 @@ pub fn main(dir: &Path, args: &[String]) -> Result<()> {
     std::env::set_current_dir(dir).with_context(|| format!("cd {}", dir.display()))?;
     let xtool = || tool(home().join(".local/bin/xtool"), "xtool");
     let sub = ["symbolicate", "tailnet-pair", "tailnet", "lldb-shadow"];
-    if !args.first().is_some_and(|a| sub.contains(&a.as_str())) && super::project(Path::new(".")).is_ok_and(|p| p.kind.is_js()) {
+    let kind = super::project(Path::new(".")).map(|p| p.kind).ok().filter(|_| !args.first().is_some_and(|a| sub.contains(&a.as_str())));
+    if kind == Some(super::Kind::Flutter) {
+        // KEY=VALUE dart defines; the release device build, signed with the Apple ID and installed by xtool
+        if let Some(a) = args.iter().find(|a| !a.contains('=')) {
+            return Err(crate::exit::fail(2, format!("{a}: a Flutter app takes KEY=VALUE dart defines (x86sim dev flutter build --help)")));
+        }
+        environment();
+        return super::build::flutter::build(Path::new("."), args, true, &mut |l| println!("{l}")).map(drop);
+    }
+    if kind.is_some_and(|k| k.is_js()) {
         environment();
         // a Release device build (its JavaScript bundled), signed with the Apple ID and installed by xtool
         let app = super::device_build(Path::new("."), true, &mut |l| println!("{l}"))?;

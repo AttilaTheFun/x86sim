@@ -34,27 +34,23 @@ pub(crate) fn log(line: &str) {
     }
 }
 
-/// The shim dirs a CocoaPods run and xcbuild's script phases put first on PATH: CocoaPods', then Flutter's (their
-/// wrappers written when missing)
+/// The shim dirs a CocoaPods run and xcbuild's script phases put first on PATH: CocoaPods', then Flutter's
 pub fn path_dirs() -> Vec<PathBuf> {
-    let mut v = vec![];
-    for dir in ["cocoapods", "flutter"] {
-        for t in tools::TOOLS {
-            for p in t.places {
-                if let tools::Place::Shims(d) = *p {
-                    if d == dir || d.strip_prefix(dir).is_some_and(|r| r.starts_with('/')) {
-                        let _ = tools::write_wrapper(&tools::dirs(*p)[0], t.name);
-                    }
+    ["cocoapods", "flutter"].into_iter().map(|d| shim_dir(d).unwrap_or_else(|_| tools::dirs(tools::Place::Shims(d)).remove(0))).collect()
+}
+
+/// A shim dir with its wrappers (and those of the dirs below it) written when missing
+pub fn shim_dir(dir: &'static str) -> Result<PathBuf> {
+    for t in tools::TOOLS {
+        for p in t.places {
+            if let tools::Place::Shims(d) = *p {
+                if d == dir || d.strip_prefix(dir).is_some_and(|r| r.starts_with('/')) {
+                    tools::write_wrapper(&tools::dirs(*p)[0], t.name)?;
                 }
             }
         }
-        v.push(tools::dirs(tools::Place::Shims(dir)).remove(0));
     }
-    // R7-c: the fork's flutter/shims for xcrun until x86sim's xcrun is in Place::Shims("flutter") (then delete this)
-    if tools::shim_path("flutter", "xcrun").is_none() {
-        v.push(super::fork_dir().join("flutter/shims"));
-    }
-    v
+    Ok(tools::dirs(tools::Place::Shims(dir)).remove(0))
 }
 
 /// The Darwin SDK bundle as the shims find it: $DARWIN_SDK_BUNDLE, else SwiftPM's in $XDG_CONFIG_HOME (~/.config),

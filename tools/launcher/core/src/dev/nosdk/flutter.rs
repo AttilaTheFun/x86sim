@@ -4,6 +4,7 @@
 //! ld64.lld; actool, ibtool and the Info.plist make the bundle: <APP>/build/ios-sdkfree/<mode>/Runner.app and
 //! Runner-unsigned.ipa (sign it with `x86sim dev device`'s signing, or `xtool install`).
 use super::{assets_dir, cat, clang_cmd, env_or, fixplist, home, link, os, run_cmd, setmin, shims_dir, swift_tc, write_wrappers};
+use crate::dev::flutter::settings::{info_plist, InfoKeys};
 use crate::exit::Exit;
 use anyhow::{bail, ensure, Context, Result};
 use std::ffi::OsString;
@@ -97,17 +98,10 @@ fn bundle_id(app: &Path) -> String {
     pbx.lines().filter_map(|l| l.trim_start().strip_prefix("PRODUCT_BUNDLE_IDENTIFIER = ")?.split_once(';').map(|(v, _)| v.to_string())).find(|v| !v.contains("RunnerTests")).unwrap_or_default()
 }
 
-/// ibtool: x86Sim's (R7-d) once it is a tool here, else the fork's (integration: drop the fork branch)
 fn ibtool() -> Command {
-    if super::super::tools::find("ibtool").is_some() {
-        let mut c = Command::new(crate::aot::bin());
-        c.args(["tool", "ibtool"]);
-        c
-    } else {
-        let mut c = Command::new("python3");
-        c.arg(super::super::fork_dir().join("tools/ibtool"));
-        c
-    }
+    let mut c = Command::new(crate::aot::bin());
+    c.args(["tool", "ibtool"]);
+    c
 }
 
 fn quiet(c: &mut Command) -> Result<()> {
@@ -132,7 +126,7 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
     let root = std::fs::canonicalize(&flutter)?.parent().and_then(Path::parent).map(Path::to_path_buf).unwrap_or_default();
     if !debug {
         let gs = std::fs::read(root.join("bin/cache/artifacts/engine/ios-release/gen_snapshot_arm64")).unwrap_or_default();
-        ensure!(gs.starts_with(b"\x7fELF"), Exit(1, "Flutter's iOS gen_snapshot is not the Linux build: set Flutter up for iOS builds first (docs/NO-XCODE.md)".into()));
+        ensure!(gs.starts_with(b"\x7fELF"), Exit(1, "Flutter's iOS gen_snapshot is not the Linux build: x86sim dev setup flutter".into()));
     }
     let bid = bundle_id(&app);
     ensure!(!bid.is_empty(), Exit(1, "no bundle id found; set BUNDLE_ID".into()));
@@ -275,12 +269,8 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
     c.args(["--module", "Runner", "--target-device", "iphone", "--target-device", "ipad", "--link"]).arg(bundle.join("Base.lproj")).args(super::glob(&sbc, "", ".storyboardc"));
     quiet(&mut c)?;
     fixplist(&runner.join("Info.plist"), &out.join("Info.src.plist"))?;
-    // the flutter delegate's Info.plist generator (integration: its Rust function)
-    let mut g = Command::new("python3");
-    g.env("IOS_DIR", app.join("ios")).arg(super::super::fork_dir().join("flutter/tools/gen-info-plist.py"));
-    g.arg(out.join("Info.src.plist")).arg(icons.join("icon.plist")).arg(bundle.join("Info.plist")).args([&bid, "1.0.0", "1", MIN]);
-    g.arg(&sr).args(["1,2", if debug { "Debug" } else { "Release" }]);
-    run_cmd(&mut g)?;
+    let keys = InfoKeys { bundle_id: &bid, build_name: "1.0.0", build_number: "1", min_ios: MIN, sdk: &sr, families: "1,2", configuration: if debug { "Debug" } else { "Release" } };
+    info_plist(&app.join("ios"), &out.join("Info.src.plist"), &icons.join("icon.plist"), &bundle.join("Info.plist"), &keys)?;
 
     println!("== 5. bundle and ipa");
     let cp = |args: &[&std::ffi::OsStr]| run_cmd(Command::new("cp").args(args));
