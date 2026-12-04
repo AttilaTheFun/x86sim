@@ -31,12 +31,8 @@ pub fn cf_str_hash(s: &str) -> u64 {
 
 /// The set's iteration order for keys interned in this order (duplicates ignored)
 pub fn key_order(first_use: &[String]) -> Vec<String> {
-    let mut keys: Vec<&String> = vec![];
-    for k in first_use {
-        if !keys.contains(&k) {
-            keys.push(k);
-        }
-    }
+    let mut seen = std::collections::HashSet::new();
+    let keys: Vec<&String> = first_use.iter().filter(|k| seen.insert(*k)).collect();
     let hashes: Vec<u64> = keys.iter().map(|k| cf_str_hash(k)).collect();
     let cap = |size: usize| CAPS[SIZES.iter().position(|&s| s == size).unwrap()];
     let probe = |t: &[Option<usize>], h: u64| {

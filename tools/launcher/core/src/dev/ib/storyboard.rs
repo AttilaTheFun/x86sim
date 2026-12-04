@@ -4,7 +4,7 @@
 use super::nib::Val;
 use super::xib::{
     self, add_frame, attr, autoresizing_mask, bounds_center, build_color, build_label, build_slider, check_shape, color_el, constraint_order, constraints_block, frame, get, image_ref, localizable,
-    set_id, symbol_config, uda_build, view_tail, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
+    own_constraints, set_id, symbol_config, uda_build, view_tail, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
 };
 use super::{crash, keyorder, pf, refuse, swift_class, Ctx, Fail, Kv, B, P, R};
 use crate::dev::py::{repr_dict, repr_list, repr_opt, repr_str};
@@ -352,12 +352,7 @@ fn scene_image_view(b: &mut B, el: &El, where_: &str, res: &Res, id_map: &mut Id
     if !fixed {
         translates(b, o, el);
     }
-    let mut group = vec![];
-    if el.find("constraints").is_some() {
-        let (arr, cons) = constraints_block(b, el, o, id_map, where_, None, None, None)?;
-        b.add_ref(o, "UIViewAutolayoutConstraints", arr);
-        group.push(cons);
-    }
+    let group = own_constraints(b, el, o, id_map, where_)?;
     xib::hugging(b, o, el, where_)?;
     view_tail(b, o);
     if let Some(img) = el.find("imageReference[@key='image']") {
@@ -398,12 +393,7 @@ fn scene_button(b: &mut B, el: &El, where_: &str, id_map: &mut Ids) -> R<(usize,
     b.add_bool(o, "UIAutoresizeSubviews", false);
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
     translates(b, o, el);
-    let mut group = vec![];
-    if el.find("constraints").is_some() {
-        let (arr, cons) = constraints_block(b, el, o, id_map, where_, None, None, None)?;
-        b.add_ref(o, "UIViewAutolayoutConstraints", arr);
-        group.push(cons);
-    }
+    let group = own_constraints(b, el, o, id_map, where_)?;
     view_tail(b, o);
     b.add_bool(o, "UIAdjustsImageWhenHighlighted", false);
     b.add_bool(o, "UIAdjustsImageWhenDisabled", false);

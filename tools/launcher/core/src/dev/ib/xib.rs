@@ -1199,6 +1199,16 @@ pub fn constraint_order<'e>(view: &'e El, cons: Vec<&'e El>, where_: &str) -> R<
     Ok(keyed.into_iter().map(|(_, c)| c).collect())
 }
 
+/// A view's own <constraints> as its UIViewAutolayoutConstraints: its constraint group (none without constraints)
+pub fn own_constraints(b: &mut B, el: &El, o: usize, id_map: &Ids, where_: &str) -> R<Vec<Vec<usize>>> {
+    if el.find("constraints").is_none() {
+        return Ok(vec![]);
+    }
+    let (arr, cons) = constraints_block(b, el, o, id_map, where_, None, None, None)?;
+    b.add_ref(o, "UIViewAutolayoutConstraints", arr);
+    Ok(vec![cons])
+}
+
 /// How a storyboard guide reference is made: the real safe-area guide, made on first use
 pub type Guides = Vec<(Option<String>, usize)>;
 
@@ -1429,12 +1439,7 @@ fn build_button(b: &mut B, el: &El, where_: &str, res: Option<&Res>, in_cons: bo
     b.add_bool(o, "UIAutoresizeSubviews", false);
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
     does_not_translate(b, o, el, in_cons);
-    let mut group = vec![];
-    if el.find("constraints").is_some() {
-        let (arr, cons) = constraints_block(b, el, o, &HashMap::new(), where_, None, None, None)?;
-        b.add_ref(o, "UIViewAutolayoutConstraints", arr);
-        group.push(cons);
-    }
+    let group = own_constraints(b, el, o, &HashMap::new(), where_)?;
     view_tail(b, o);
     let stateful = b.array("NSMutableDictionary", &[]);
     for st in el.findall("state") {
@@ -1547,12 +1552,7 @@ fn build_stack_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: Option<&'a
     for (k, v) in allmap {
         id_map.insert(k, v);
     }
-    let mut group = vec![];
-    if el.find("constraints").is_some() {
-        let (arr, cons) = constraints_block(b, el, o, &HashMap::new(), where_, None, None, None)?;
-        b.add_ref(o, "UIViewAutolayoutConstraints", arr);
-        group.push(cons);
-    }
+    let group = own_constraints(b, el, o, &HashMap::new(), where_)?;
     // arranged kids decode after this stack's constraint group
     if !kids.is_empty() {
         groups.push(kids);

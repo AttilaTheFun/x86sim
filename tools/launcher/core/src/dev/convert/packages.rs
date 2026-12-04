@@ -33,6 +33,16 @@ struct Manifest {
     targets: IndexMap<String, (Vec<String>, Vec<String>)>,
 }
 
+impl Manifest {
+    /// The targets a library product names (every target when it names none literally)
+    fn product_targets(&self, prod: &str) -> Vec<String> {
+        match self.libraries.get(prod) {
+            Some(Some(t)) => t.clone(),
+            _ => self.targets.keys().cloned().collect(),
+        }
+    }
+}
+
 fn manifest(text: &str, strict_libraries: bool) -> Manifest {
     let mut libraries = IndexMap::new();
     if strict_libraries {
@@ -209,10 +219,7 @@ impl Generator {
         if let Some(text) = read(&self.proj(&join(rp, "Package.swift"))) {
             let m = manifest(&text, true);
             provided.extend(m.libraries.keys().cloned());
-            let mut queue: Vec<String> = match m.libraries.get(prod) {
-                Some(Some(t)) => t.clone(),
-                _ => m.targets.keys().cloned().collect(),
-            };
+            let mut queue = m.product_targets(prod);
             let mut seen = BTreeSet::new();
             while let Some(t) = queue.pop() {
                 if !seen.insert(t.clone()) {
@@ -240,10 +247,7 @@ impl Generator {
     fn product_target_closure(&self, rp: &str, prod: &str) -> BTreeSet<String> {
         let Some(text) = read(&self.proj(&join(rp, "Package.swift"))) else { return BTreeSet::new() };
         let m = manifest(&text, false);
-        let mut queue: Vec<String> = match m.libraries.get(prod) {
-            Some(Some(t)) => t.clone(),
-            _ => m.targets.keys().cloned().collect(),
-        };
+        let mut queue = m.product_targets(prod);
         let mut seen = BTreeSet::new();
         while let Some(t) = queue.pop() {
             if seen.insert(t.clone()) {
