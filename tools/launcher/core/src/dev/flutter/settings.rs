@@ -92,7 +92,6 @@ fn find_target<'a>(gen: &'a Generator, name: &str) -> Result<&'a Dictionary> {
 
 /// One target's settings in one configuration
 pub struct Settings {
-    pub configuration: String,
     pub builtin: Layer,
     /// lowest precedence first
     layers: Vec<Layer>,
@@ -129,7 +128,7 @@ impl Settings {
                 });
             }
         }
-        Ok(Settings { configuration: conf, builtin, layers })
+        Ok(Settings { builtin, layers })
     }
 
     /// The setting as the highest level that sets it writes it, $(inherited) filled in; None when nothing sets it

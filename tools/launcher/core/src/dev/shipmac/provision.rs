@@ -167,8 +167,7 @@ pub fn run(d: &Path, o: &Opts) -> Result<()> {
             if let Some(t) = pkg.target_path(product).map(|t| d.join(t)).filter(|t| t.is_dir()) {
                 let mut all = vec![];
                 entitlements_in(&t, &mut all);
-                all.sort();
-                ent = all.into_iter().next();
+                ent = all.into_iter().min();
             }
         }
         let claims = ent.as_ref().map(|e| expanded(d, e)).transpose()?;

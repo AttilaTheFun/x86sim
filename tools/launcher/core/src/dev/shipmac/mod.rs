@@ -72,10 +72,6 @@ impl Package {
     }
 }
 
-fn say(l: &str) {
-    println!("{l}");
-}
-
 /// A key of the package's Info.plist (the generator writes it, build settings expanded)
 fn info_value(d: &Path, k: &str) -> Option<plist::Value> {
     ship::dict(&d.join("Info.plist")).ok()?.get(k).cloned()
@@ -156,7 +152,7 @@ fn team(idir: &Path) -> String {
 }
 
 /// `swift build` for macOS through the SDK bundle's platform folders and toolset (Swift Build finds macOS only there)
-fn swift_build(dir: &Path, args: &[String], show_bin: bool) -> Result<Command> {
+fn swift_build(dir: &Path, args: &[String], show_bin: bool) -> Command {
     let sdk = super::sdk_bundle();
     let mut c = super::command("swift");
     let path = format!("{}:{}", sdk.join("toolset/bin").display(), super::env().into_iter().find(|(k, _)| k == "PATH").map(|v| v.1).unwrap_or_default());
@@ -164,7 +160,7 @@ fn swift_build(dir: &Path, args: &[String], show_bin: bool) -> Result<Command> {
     if show_bin {
         c.arg("--show-bin-path");
     }
-    Ok(c)
+    c
 }
 
 fn bin_path(mut c: Command) -> Result<PathBuf> {
@@ -176,10 +172,6 @@ fn bin_path(mut c: Command) -> Result<PathBuf> {
 /// An extension or app Info.plist written as plistlib does (XML, keys sorted)
 fn write_info(p: &Path, d: plist::Dictionary) -> Result<()> {
     std::fs::write(p, ship::xml(plist::Value::Dictionary(d))?).with_context(|| p.display().to_string())
-}
-
-fn strings(items: &[&str]) -> plist::Value {
-    plist::Value::Array(items.iter().map(|s| plist::Value::String(s.to_string())).collect())
 }
 
 /// rcodesign sign with the Developer ID identity (--for-notarization: hardened runtime, secure timestamp) or ad hoc;
@@ -203,7 +195,7 @@ fn sign(d: &Path, bundle: &Path, idir: &Path, ident: &str, ents: Option<&Path>, 
         let o = c.stderr(Stdio::piped()).stdout(Stdio::piped()).output().context("rcodesign")?;
         let all = [o.stdout, o.stderr].concat();
         if let Some(l) = String::from_utf8_lossy(&all).lines().last() {
-            say(l);
+            println!("{l}");
         }
         o.status.success()
     } else {
@@ -305,12 +297,12 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
     let triple = format!("arm64-apple-macosx{min}");
     let base = |extra: &[&str]| -> Vec<String> { ["-c", "release", "--build-system", "swiftbuild", "--toolset", &toolset].iter().chain(extra).map(|s| s.to_string()).collect() };
 
-    say(&format!("== 1. Release build ({triple}) =="));
+    println!("== 1. Release build ({triple}) ==");
     let flags = base(&["--product", &product, "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks", "--triple", &triple]);
-    ensure!(swift_build(d, &flags, false)?.status()?.success(), "swift build failed");
-    let bin = bin_path(swift_build(d, &flags, true)?)?;
+    ensure!(swift_build(d, &flags, false).status()?.success(), "swift build failed");
+    let bin = bin_path(swift_build(d, &flags, true))?;
 
-    say("== 2. App bundle ==");
+    println!("== 2. App bundle ==");
     let build_dir = d.join("build");
     let app = build_dir.join(format!("{product}.app"));
     let contents = app.join("Contents");
@@ -336,7 +328,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
         cp(&["-R".as_ref(), res.join(".").as_os_str(), contents.join("Resources").as_os_str()])?;
     }
 
-    say("== 3. Nibs ==");
+    println!("== 3. Nibs ==");
     let lproj = regex_lite::Regex::new(r"[A-Za-z_-]*\.lproj$").unwrap();
     let mut failed = vec![];
     for xib in find_all(&target, "xib") {
@@ -359,18 +351,18 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
             .status()
             .is_ok_and(|s| s.success());
         if ok {
-            say(&format!("compiled {rel_s}"));
+            println!("compiled {rel_s}");
         } else {
             let _ = std::fs::remove_file(&out);
-            say(&format!("warning: ibtool cannot compile {rel_s}; leaving it out"));
+            println!("warning: ibtool cannot compile {rel_s}; leaving it out");
             failed.push(rel_s);
         }
     }
     if !failed.is_empty() {
-        say(&format!("nibs not compiled:\n  {}", failed.join("\n  ")));
+        println!("nibs not compiled:\n  {}", failed.join("\n  "));
     }
 
-    say("== 4. App icon ==");
+    println!("== 4. App icon ==");
     // `swift build` passes no --app-icon: the app target's catalogs compile again, as Xcode's asset step runs actool
     // (AppIcon.icns + icon renditions in Assets.car + CFBundleIconFile / CFBundleIconName)
     let actool = match env("ACTOOL") {
@@ -388,7 +380,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
     let icon_dir = super::setup::pods::tempdir(&std::env::temp_dir(), &format!("x86sim-shipmac.{}", sign::uuid4()))?;
     let icon = env("APPICON").unwrap_or_else(|| "AppIcon".into());
     if catalogs.is_empty() {
-        say(&format!("no asset catalogs under {target_path}"));
+        println!("no asset catalogs under {target_path}");
     } else {
         let ok = Command::new(&actool)
             .current_dir(d)
@@ -409,14 +401,14 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
                 std::fs::copy(&icns, contents.join("Resources").join(icns.file_name().unwrap()))?;
             }
             std::fs::copy(icon_dir.0.join("partial.plist"), build_dir.join("icon-partial.plist"))?;
-            let made: Vec<String> = super::project::entries(&icon_dir.0).iter().map(|p| name_of(p) + " ").collect();
-            say(&format!("app icon: {}", made.concat()));
+            let made: String = super::project::entries(&icon_dir.0).iter().map(|p| name_of(p) + " ").collect();
+            println!("app icon: {made}");
         } else {
-            say(&format!("warning: actool could not compile the {icon} icon set; bundle keeps the build's Assets.car"));
+            println!("warning: actool could not compile the {icon} icon set; bundle keeps the build's Assets.car");
         }
     }
 
-    say("== 5. Info.plist ==");
+    println!("== 5. Info.plist ==");
     let mut info = match ship::dict(&d.join("Info.plist")) {
         Ok(mut i) => {
             i.remove("OrganizationIdentifier");
@@ -431,7 +423,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
             ("CFBundlePackageType", pkg_type.into()),
             ("CFBundleShortVersionString", version.as_str().into()),
             ("CFBundleVersion", build.as_str().into()),
-            ("CFBundleSupportedPlatforms", strings(&["MacOSX"])),
+            ("CFBundleSupportedPlatforms", plist::Value::Array(vec!["MacOSX".into()])),
             ("LSMinimumSystemVersion", min.as_str().into()),
         ]
     };
@@ -449,7 +441,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
     }
     write_info(&contents.join("Info.plist"), info)?;
 
-    say("== 6. Extensions ==");
+    println!("== 6. Extensions ==");
     let exts = extensions(d);
     std::fs::write(build_dir.join("extensions.tsv"), exts.iter().map(|r| r.join("\t") + "\n").collect::<String>())?;
     let team = team(&idir);
@@ -460,7 +452,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
     });
     for [ext, ext_bundle, ext_info] in rows.filter(|r| !r[0].is_empty()) {
         let (ext, ext_bundle, ext_info) = (&ext, &ext_bundle, &ext_info);
-        say(&format!("-- extension {ext} ({ext_bundle})"));
+        println!("-- extension {ext} ({ext_bundle})");
         let ext_path = d.join(pkg.target_path(ext).with_context(|| format!("no target {ext}"))?);
         let ext_dir = build_dir.join("ext").join(ext);
         let src = ext_dir.join(format!("Sources/{ext}-Extension"));
@@ -468,12 +460,12 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
         std::fs::write(src.join("stub.c"), "")?;
         std::fs::write(ext_dir.join("Package.swift"), extension_package(ext, &min))?;
         let flags = base(&["--triple", &triple]);
-        let o = swift_build(&ext_dir, &flags, false)?.output().context("swift build")?;
+        let o = swift_build(&ext_dir, &flags, false).output().context("swift build")?;
         if let Some(l) = String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).lines().last() {
-            say(l);
+            println!("{l}");
         }
         ensure!(o.status.success(), "swift build of {ext} failed");
-        let ext_bin = bin_path(swift_build(&ext_dir, &flags, true)?)?;
+        let ext_bin = bin_path(swift_build(&ext_dir, &flags, true))?;
         let appex = contents.join(format!("PlugIns/{ext}.appex/Contents"));
         std::fs::create_dir_all(appex.join("MacOS"))?;
         std::fs::create_dir_all(appex.join("Resources"))?;
@@ -499,7 +491,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
                 let vals = [("PRODUCT_NAME", ext.clone()), ("EXECUTABLE_NAME", ext.clone()), ("PRODUCT_MODULE_NAME", module(ext)), ("APP_GROUP_ID", group), ("TeamIdentifierPrefix", prefix(&team))];
                 let out = build_dir.join(format!("{ext}-entitlements.plist"));
                 std::fs::write(&out, expand(&std::fs::read_to_string(e)?, &vals))?;
-                say(&format!("signing {ext} with entitlements from {}", e.strip_prefix(d).unwrap_or(e).display()));
+                println!("signing {ext} with entitlements from {}", e.strip_prefix(d).unwrap_or(e).display());
                 Some(out)
             }
             None => None,
@@ -511,7 +503,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
         sign(d, appex.parent().unwrap(), &idir, ext, ent_out.as_deref(), true)?;
     }
 
-    say("== 7. Sign ==");
+    println!("== 7. Sign ==");
     // Developer ID restricted entitlements run only with the profile embedded before the bundle is sealed
     // (`provision` writes build/provision/)
     let prov = build_dir.join("provision/app.provisionprofile");
@@ -533,10 +525,10 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
             // macOS kills the process at launch, and a profile for another team cannot ship: sign without them
             match found {
                 Some(e) if !contents.join("embedded.provisionprofile").is_file() && std::fs::read_to_string(&e).unwrap_or_default().contains("com.apple.developer.") => {
-                    say(&format!(
+                    println!(
                         "warning: {} has restricted entitlements but the bundle has no embedded.provisionprofile; signing without entitlements (set ENTITLEMENTS to override)",
                         e.strip_prefix(d).unwrap_or(&e).display()
-                    ));
+                    );
                     skipped = true;
                     None
                 }
@@ -560,12 +552,12 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
             let out = build_dir.join(format!("{product}.entitlements"));
             let src = if e.is_absolute() { e.clone() } else { d.join(e) };
             std::fs::write(&out, expand(&std::fs::read_to_string(&src).with_context(|| src.display().to_string())?, &vals))?;
-            say(&format!("signing with entitlements from {}", e.strip_prefix(d).unwrap_or(e).display()));
+            println!("signing with entitlements from {}", e.strip_prefix(d).unwrap_or(e).display());
             Some(out)
         }
         None => {
             if !skipped {
-                say(&format!("no entitlements file under {target_path}; signing without"));
+                println!("no entitlements file under {target_path}; signing without");
             }
             None
         }
@@ -574,17 +566,17 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
         if notarize {
             return Err(crate::exit::fail(1, format!("--notarize needs a Developer ID identity in {} (key.pem, cert.pem)", idir.display())));
         }
-        say(&format!("no Developer ID identity in {}: signing ad hoc (runs on your own Macs only)", idir.display()));
+        println!("no Developer ID identity in {}: signing ad hoc (runs on your own Macs only)", idir.display());
     }
     sign(d, &app, &idir, &product, ent_out.as_deref(), false)?;
 
     if notarize {
-        say("== 8. Notarize ==");
+        println!("== 8. Notarize ==");
         notarize_app(&app)?;
     }
     let zip = build_dir.join(format!("{product}.zip"));
     ship::zip_tree(&build_dir, &format!("{product}.app"), &zip)?;
-    say(&format!("wrote build/{product}.app and build/{product}.zip"));
+    println!("wrote build/{product}.app and build/{product}.zip");
     Ok(0)
 }
 

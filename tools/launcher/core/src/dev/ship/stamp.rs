@@ -33,10 +33,8 @@ pub fn sdk_version() -> Result<(u32, serde_json::Value)> {
 
 /// Xcode's version and build: the version.plist setup keeps beside the SDK cache, else XCODE_VERSION / XCODE_BUILD
 pub fn xcode_version() -> Result<(String, String)> {
-    let mut found: Vec<_> = super::glob_dir(&crate::dev::home().join(".cache/xtool"), "darwin-", ".xtoolsdk.version.plist");
-    found.sort();
-    if let Some(p) = found.last() {
-        let d = dict(p)?;
+    if let Some(p) = super::glob_dir(&crate::dev::home().join(".cache/xtool"), "darwin-", ".xtoolsdk.version.plist").pop() {
+        let d = dict(&p)?;
         let s = |k: &str| d.get(k).and_then(Value::as_string).map(str::to_string).with_context(|| format!("{} has no {k}", p.display()));
         return Ok((s("CFBundleShortVersionString")?, s("ProductBuildVersion")?));
     }

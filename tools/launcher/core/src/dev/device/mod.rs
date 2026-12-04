@@ -131,9 +131,7 @@ pub(super) fn cache() -> PathBuf {
 
 /// DIR's entries, sorted
 pub(super) fn ls(dir: impl AsRef<Path>) -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
-    v.sort();
-    v
+    super::project::entries(dir.as_ref())
 }
 
 pub(super) fn name(p: &Path) -> String {
