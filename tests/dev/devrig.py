@@ -47,7 +47,6 @@ def scratch(prefix):
 def private_env(home, path=None, **extra):
     """A clean environment whose HOME / XDG_* all live in HOME. Exits when one of them resolves to the real home or
     into the real XDG dirs or protected installs."""
-    os.makedirs(home, exist_ok=True)
     env = {"HOME": home, "XDG_CONFIG_HOME": f"{home}/.config", "XDG_DATA_HOME": f"{home}/.local/share", "XDG_CACHE_HOME": f"{home}/.cache",
            "X86SIM_SCRATCH": f"{home}/scr", "X86SIM_DEV_HOME": f"{home}/devhome", "PATH": path or f"{home}/.local/bin:/usr/local/bin:/usr/bin:/bin",
            "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TERM": "dumb"}
@@ -56,6 +55,7 @@ def private_env(home, path=None, **extra):
             env[k] = os.environ[k]
     env.update(extra)
     refuse(env)
+    os.makedirs(home, exist_ok=True)
     return env
 
 
