@@ -3,29 +3,14 @@
 use std::io::{Read, Write};
 
 const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
-pub const MAX_MESSAGE: usize = 1 << 20;
+const MAX_MESSAGE: usize = 1 << 20;
 
 pub fn accept_key(client_key: &str) -> String {
     let mut h = sha1_smol::Sha1::new();
     h.update(client_key.trim().as_bytes());
     h.update(GUID.as_bytes());
-    base64(&h.digest().bytes())
-}
-
-pub fn base64(b: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::with_capacity(b.len().div_ceil(3) * 4);
-    for c in b.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
-        for i in 0..4 {
-            if i <= c.len() {
-                s.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                s.push('=');
-            }
-        }
-    }
-    s
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(h.digest().bytes())
 }
 
 pub enum Msg {
@@ -51,11 +36,10 @@ pub fn read(s: &mut impl Read) -> std::io::Result<Msg> {
         }
         let fin = h[0] & 0x80 != 0;
         let op = h[0] & 0x0f;
-        let masked = h[1] & 0x80 != 0;
         let bad = |m: &str| Err(std::io::Error::new(std::io::ErrorKind::InvalidData, m.to_string()));
         // a client's frames are masked (RFC 6455 5.1); only the defined opcodes; a continuation only after a first
         // fragment, a new data frame only when none is open
-        if !masked {
+        if h[1] & 0x80 == 0 {
             return bad("unmasked client frame");
         }
         if !matches!(op, 0 | 1 | 2 | 8 | 9 | 0xa) {
@@ -75,18 +59,14 @@ pub fn read(s: &mut impl Read) -> std::io::Result<Msg> {
             len = u64::from_be_bytes(b);
         }
         if len as usize > MAX_MESSAGE || data.len() + len as usize > MAX_MESSAGE {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "message too large"));
+            return bad("message too large");
         }
         let mut mask = [0u8; 4];
-        if masked {
-            read_full(s, &mut mask)?;
-        }
+        read_full(s, &mut mask)?;
         let mut p = vec![0u8; len as usize];
         read_full(s, &mut p)?;
-        if masked {
-            for (i, b) in p.iter_mut().enumerate() {
-                *b ^= mask[i & 3];
-            }
+        for (i, b) in p.iter_mut().enumerate() {
+            *b ^= mask[i & 3];
         }
         match op {
             0x8 => return Ok(Msg::Close),
@@ -151,8 +131,6 @@ mod tests {
     fn rfc_accept_key() {
         // RFC 6455 section 1.3's example
         assert_eq!(accept_key("dGhlIHNhbXBsZSBub25jZQ=="), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
-        assert_eq!(base64(b"ab"), "YWI=");
-        assert_eq!(base64(b"a"), "YQ==");
     }
 
     #[test]

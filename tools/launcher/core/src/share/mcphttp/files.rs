@@ -1,5 +1,7 @@
 //! Files across the HTTP bridge: download links for what a tool wrote here, upload URLs for what a tool reads.
 use super::*;
+use crate::share::server::{pct_decode_path, pct_encode, Deadline};
+use crate::share::{now_s, random_token};
 
 pub(super) const UPLOAD_TOOL: &str = "file_upload_url";
 
@@ -17,7 +19,7 @@ pub(super) fn default_paths(m: &Value) -> Value {
         return m.clone();
     }
     let phone: String = a["phone"].as_str().unwrap_or("device").chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
-    let path = crate::aot::scratch().join("mcp-out").join(format!("{phone}-{}-{}.{ext}", super::super::now_s(), &super::super::random_token()[..6]));
+    let path = crate::aot::scratch().join("mcp-out").join(format!("{phone}-{}-{}.{ext}", now_s(), &random_token()[..6]));
     if let Some(d) = path.parent() {
         let _ = std::fs::create_dir_all(d);
     }
@@ -48,10 +50,10 @@ pub(super) fn upload_url(sess: &Session, base: &str, a: &Value) -> Value {
     if name.is_empty() || name.starts_with('.') || name.contains('\0') || name.contains('\\') {
         return json!({"content": [{"type": "text", "text": "name: the file's name with its extension (no folders)"}], "isError": true});
     }
-    let path = crate::aot::scratch().join("mcp-upload").join(&super::super::random_token()[..12]).join(&name);
-    let cap = super::super::random_token();
+    let path = crate::aot::scratch().join("mcp-upload").join(&random_token()[..12]).join(&name);
+    let cap = random_token();
     sess.files.lock().unwrap().insert(cap.clone(), FileEntry { path: path.clone(), expires: Instant::now() + FILE_TTL, upload: true });
-    let url = format!("{base}/mcp/upload/{cap}/{}", super::super::server::pct_encode(&name));
+    let url = format!("{base}/mcp/upload/{cap}/{}", pct_encode(&name));
     let v = json!({"url": url, "path": path, "curl": format!("curl -fsS -T '{}' '{url}'", name), "expires_s": FILE_TTL.as_secs()});
     json!({"content": [{"type": "text", "text": format!("Upload with:\n  curl -fsS -T <your file> '{url}'\nThen use this path on the x86Sim machine:\n  {}", path.display())}], "structuredContent": v})
 }
@@ -61,7 +63,7 @@ fn paths_in(result: &Value) -> Vec<String> {
     fn walk(v: &Value, out: &mut Vec<String>) {
         match v {
             Value::String(s) if s.starts_with('/') && !s.contains('\n') => out.push(s.clone()),
-            Value::String(s) if s.starts_with("file:///") => out.push(super::super::server::pct_decode_path(&s[7..])),
+            Value::String(s) if s.starts_with("file:///") => out.push(pct_decode_path(&s[7..])),
             Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
             Value::Object(o) => o.values().for_each(|x| walk(x, out)),
             _ => {}
@@ -121,9 +123,9 @@ pub(super) fn offer_files(sess: &Session, base: &str, result: &mut Value) {
         if dir {
             name.push_str(".tar.gz");
         }
-        let cap = super::super::random_token();
+        let cap = random_token();
         sess.files.lock().unwrap().insert(cap.clone(), FileEntry { path: path.clone(), expires: Instant::now() + FILE_TTL, upload: false });
-        let url = format!("{base}/mcp/files/{cap}/{}", super::super::server::pct_encode(&name));
+        let url = format!("{base}/mcp/files/{cap}/{}", pct_encode(&name));
         links.push(json!({"path": p, "url": url, "size": if dir { Value::Null } else { json!(size) }, "folder": dir}));
     }
     if links.is_empty() {
@@ -203,12 +205,17 @@ pub(super) fn files(srv: &Arc<Server>, mut s: TcpStream, req: Req) {
             }
             // a bundle folder: tar's gzip stream as it comes (no length: the connection's end ends it)
             let tgz = format!("{name}.tar.gz");
-            let h = format!("HTTP/1.1 200 OK\r\nContent-Type: application/gzip\r\nContent-Disposition: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n", disp(&tgz));
+            let h = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/gzip\r\nContent-Disposition: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n",
+                disp(&tgz)
+            );
             if s.write_all(h.as_bytes()).is_err() || head {
                 return;
             }
             let parent = path.parent().unwrap_or(std::path::Path::new("/"));
-            let Ok(mut tar) = Command::new("tar").arg("-C").arg(parent).arg("-czf").arg("-").arg("--").arg(&name).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return };
+            let Ok(mut tar) = Command::new("tar").arg("-C").arg(parent).arg("-czf").arg("-").arg("--").arg(&name).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+                return;
+            };
             let ok = tar.stdout.take().map(|mut o| std::io::copy(&mut o, &mut s).is_ok()).unwrap_or(false);
             if !ok {
                 // the client went away: our own tar child, by its pid
@@ -234,7 +241,7 @@ pub(super) fn files(srv: &Arc<Server>, mut s: TcpStream, req: Req) {
                 let end = Instant::now() + Duration::from_secs(30 * 60);
                 let mut buf = vec![0u8; 1 << 20];
                 while left > 0 {
-                    let n = std::io::Read::read(&mut super::super::server::Deadline { s: &s, end }, &mut buf[..left.min(1 << 20)])?;
+                    let n = std::io::Read::read(&mut Deadline { s: &s, end }, &mut buf[..left.min(1 << 20)])?;
                     if n == 0 {
                         return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "the upload ended early"));
                     }
@@ -258,6 +265,19 @@ pub(super) fn files(srv: &Arc<Server>, mut s: TcpStream, req: Req) {
     }
 }
 
+/// Uploads and outputs older than `age` removed (the reaper, hourly)
+pub(super) fn clean_old(age: Duration) {
+    for d in [crate::aot::scratch().join("mcp-upload"), crate::aot::scratch().join("mcp-out")] {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|el| el > age);
+            if old {
+                let p = e.path();
+                let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,18 +294,5 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         assert_eq!(offerable(&d), Some((true, 0)));
         let _ = std::fs::remove_dir(&d);
-    }
-}
-
-/// Uploads and outputs older than `age` removed (the reaper, hourly)
-pub(super) fn clean_old(age: Duration) {
-    for d in [crate::aot::scratch().join("mcp-upload"), crate::aot::scratch().join("mcp-out")] {
-        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
-            let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|el| el > age);
-            if old {
-                let p = e.path();
-                let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
-            }
-        }
     }
 }

@@ -11,7 +11,7 @@
 //!   Main.js is served with `wss://` behind an HTTPS tunnel instead of its hardcoded `ws://`.
 //! - `GET /inspect-ws/<phone>/<app id>/<page id>`: that WebSocket, bridged to an RWI session on the page
 //!   (crate::rwi::Session): every text message both ways as is.
-use super::server::{local_trusted, Grant, Req, Server};
+use super::server::{error, json_resp, local_trusted, respond, socket_origin_ok, token_cookie, Grant, Req};
 use super::{ws, Role};
 use crate::instance::{self, Instance};
 use crate::rwi;
@@ -28,48 +28,22 @@ pub fn wants(path: &str) -> bool {
     matches!(first, "inspect" | "inspector" | "inspect-ws") || path.starts_with("/api/web/")
 }
 
-fn respond(s: &mut TcpStream, code: u16, ctype: &str, extra: &[(&str, String)], body: &[u8]) {
-    let reason = match code {
-        200 => "OK",
-        302 => "Found",
-        400 => "Bad Request",
-        403 => "Forbidden",
-        404 => "Not Found",
-        409 => "Conflict",
-        _ => "Error",
-    };
-    let mut h = format!(
-        "HTTP/1.1 {code} {reason}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n",
-        body.len()
-    );
-    for (k, v) in extra {
-        h.push_str(&format!("{k}: {v}\r\n"));
-    }
-    h.push_str("\r\n");
-    let _ = s.write_all(h.as_bytes());
-    let _ = s.write_all(body);
-}
-
-fn json_resp(s: &mut TcpStream, code: u16, v: &Value) {
-    respond(s, code, "application/json", &[], v.to_string().as_bytes());
-}
-
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#39;")
 }
 
 /// Serves one of our requests (`wants` said yes); the grant has been checked by the caller
-pub fn handle(_srv: &Arc<Server>, mut s: TcpStream, req: Req, g: Grant) {
+pub fn handle(mut s: TcpStream, req: Req, g: Grant) {
     if g.role != Role::Control {
-        return json_resp(&mut s, 403, &json!({"error": "Web Inspector needs a control link (it runs code in the device's pages)"}));
+        return error(&mut s, 403, "Web Inspector needs a control link (it runs code in the device's pages)");
     }
     let seg: Vec<&str> = req.path.trim_matches('/').split('/').collect();
     let visible = |id: &str| g.phone.as_deref().is_none_or(|p| p == id);
     let phone = |id: &str| -> Option<Instance> { instance::find(id).filter(|i| visible(&i.id)) };
     match (req.method.as_str(), seg.as_slice()) {
-        ("GET", ["inspector", rest @ ..]) if !rest.is_empty() => serve_ui(&mut s, &rest.join("/"), &req),
+        ("GET", ["inspector", rest @ ..]) if !rest.is_empty() => serve_ui(&mut s, &rest.join("/")),
         ("GET", ["api", "web", id]) => {
-            let Some(inst) = phone(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = phone(id) else { return error(&mut s, 404, "no such device") };
             let host = req.headers.get("x-forwarded-host").or(req.headers.get("host")).cloned().unwrap_or_default();
             match rwi::targets(&inst, Duration::from_secs(3)) {
                 Ok(apps) => {
@@ -84,15 +58,14 @@ pub fn handle(_srv: &Arc<Server>, mut s: TcpStream, req: Req, g: Grant) {
                     let ui = ui_dir().map(|_| Value::Null).unwrap_or_else(|e| json!(format!("{e:#}")));
                     json_resp(&mut s, 200, &json!({"phone": inst.id, "apps": v, "ui_error": ui}))
                 }
-                Err(e) => json_resp(&mut s, 409, &json!({"error": format!("{e:#}")})),
+                Err(e) => error(&mut s, 409, format!("{e:#}")),
             }
         }
         ("GET", ["inspect", id]) => {
             let Some(inst) = phone(id) else { return respond(&mut s, 404, "text/plain", &[], b"no such device") };
             let mut extra = vec![("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'".to_string())];
             if let (Some(t), Some(_)) = (req.query.get("t"), g.token.as_ref()) {
-                let secure = req.headers.contains_key("x-forwarded-proto") || req.headers.contains_key("cf-ray") || req.headers.contains_key("tailscale-user-login");
-                extra.push(("Set-Cookie", format!("x86sim_t={t}; Path=/; HttpOnly; SameSite=Strict{}", if secure { "; Secure" } else { "" })));
+                extra.push(token_cookie(&req, t));
             }
             let host = req.headers.get("x-forwarded-host").or(req.headers.get("host")).cloned().unwrap_or_default();
             // ?page=<app id>/<page id> (x86sim inspect --url): straight to the inspector, with the cookie set
@@ -103,20 +76,16 @@ pub fn handle(_srv: &Arc<Server>, mut s: TcpStream, req: Req, g: Grant) {
             respond(&mut s, 200, "text/html; charset=utf-8", &extra, list_page(&inst, &host).as_bytes())
         }
         ("GET", ["inspect-ws", id, app, page]) => {
-            let Some(inst) = phone(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = phone(id) else { return error(&mut s, 404, "no such device") };
             // from our own origin only (as the viewer's socket): a page elsewhere must not drive the inspector
-            let host = req.headers.get("host").cloned().unwrap_or_default();
-            if let Some(o) = req.headers.get("origin") {
-                let oh = o.split("://").nth(1).unwrap_or("");
-                let fwd = req.headers.get("x-forwarded-host").cloned().unwrap_or_default();
-                if !oh.eq_ignore_ascii_case(&host) && !oh.eq_ignore_ascii_case(&fwd) {
-                    return json_resp(&mut s, 403, &json!({"error": "cross-origin socket"}));
-                }
-            } else if g.token.is_none() && !local_trusted(&req) {
-                return json_resp(&mut s, 403, &json!({"error": "no origin"}));
+            if !socket_origin_ok(&req) {
+                return error(&mut s, 403, "cross-origin socket");
             }
-            let Some(key) = req.headers.get("sec-websocket-key") else { return json_resp(&mut s, 400, &json!({"error": "not a websocket"})) };
-            let Ok(page_id) = page.parse::<i64>() else { return json_resp(&mut s, 400, &json!({"error": "bad page id"})) };
+            if !req.headers.contains_key("origin") && g.token.is_none() && !local_trusted(&req) {
+                return error(&mut s, 403, "no origin");
+            }
+            let Some(key) = req.headers.get("sec-websocket-key") else { return error(&mut s, 400, "not a websocket") };
+            let Ok(page_id) = page.parse::<i64>() else { return error(&mut s, 400, "bad page id") };
             let wp = rwi::WebPage {
                 id: format!("{app}/{page_id}"),
                 app_id: app.to_string(),
@@ -129,7 +98,7 @@ pub fn handle(_srv: &Arc<Server>, mut s: TcpStream, req: Req, g: Grant) {
             };
             let session = match rwi::Session::open(&inst, &wp) {
                 Ok(x) => x,
-                Err(e) => return json_resp(&mut s, 409, &json!({"error": format!("{e:#}")})),
+                Err(e) => return error(&mut s, 409, format!("{e:#}")),
             };
             let resp = format!("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n", ws::accept_key(key));
             if s.write_all(resp.as_bytes()).is_err() {
@@ -137,7 +106,7 @@ pub fn handle(_srv: &Arc<Server>, mut s: TcpStream, req: Req, g: Grant) {
             }
             bridge(s, session);
         }
-        _ => json_resp(&mut s, 404, &json!({"error": "not found"})),
+        _ => error(&mut s, 404, "not found"),
     }
 }
 
@@ -487,7 +456,7 @@ pub fn patch_main_js(js: &str) -> String {
         )
 }
 
-fn serve_ui(s: &mut TcpStream, rel: &str, _req: &Req) {
+fn serve_ui(s: &mut TcpStream, rel: &str) {
     if rel.split('/').any(|c| c == ".." || c.is_empty() || c.starts_with('.')) {
         return respond(s, 400, "text/plain", &[], b"bad path");
     }

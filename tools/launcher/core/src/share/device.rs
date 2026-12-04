@@ -204,7 +204,20 @@ impl Devices {
     /// One change: `{"appearance": "light"}`, `{"content_size": "large"}`, `{"increase_contrast": true}`,
     /// `{"fidelity": "fast"}` or `{"hw_keyboard": false}`
     pub fn set_simulate(&self, inst: &Instance, b: &Value) -> Answer {
-        const SIZES: [&str; 12] = ["extra-small", "small", "medium", "large", "extra-large", "extra-extra-large", "extra-extra-extra-large", "accessibility-medium", "accessibility-large", "accessibility-extra-large", "accessibility-extra-extra-large", "accessibility-extra-extra-extra-large"];
+        const SIZES: [&str; 12] = [
+            "extra-small",
+            "small",
+            "medium",
+            "large",
+            "extra-large",
+            "extra-extra-large",
+            "extra-extra-extra-large",
+            "accessibility-medium",
+            "accessibility-large",
+            "accessibility-extra-large",
+            "accessibility-extra-extra-large",
+            "accessibility-extra-extra-extra-large",
+        ];
         let phase = self.status(&inst.id).map(|s| s.phase).unwrap_or(Phase::Off);
         if matches!(phase, Phase::Starting | Phase::Stopping) {
             return Err(bad(409, "wait until the device has started or stopped"));
@@ -236,9 +249,8 @@ impl Devices {
     }
 }
 
-/// cli/x86sim <cmd> <device> <args…> (as the launcher's Simulate section runs it)
-/// `x86sim ui` / `fidelity` on the device (core devctl.rs)
-fn cli(inst: &Instance, args: &[&str]) -> Result<String, String> {
+/// `x86sim <cmd> <device> <args…>` in-process (core devctl.rs): its output, trimmed
+pub(super) fn cli(inst: &Instance, args: &[&str]) -> Result<String, String> {
     let rest: Vec<String> = args[1..].iter().map(|s| s.to_string()).collect();
     crate::devctl::run_captured(&inst.dir, args[0], &rest, &|| false).map(|t| t.trim().to_string()).map_err(|e| e.to_string())
 }
