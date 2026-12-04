@@ -345,7 +345,7 @@ fn note_use(name: &str, a: &Value) {
 const NEEDS_RUNNING: &[&str] = &["app_launch", "app_list", "app_state", "app_terminate", "app_install", "app_uninstall", "open_url"];
 
 fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
-    // ---- Develop (omarchy-apple-dev): dev_* tools, x86sim_core::dev ----
+    // ---- Develop: dev_* tools, x86sim_core::dev ----
     if name.starts_with("dev_") {
         return x86sim_core::dev::mcp_call(name, a).map(Answer::Json);
     }

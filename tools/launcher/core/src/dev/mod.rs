@@ -1,5 +1,5 @@
-//! Develop: build apps on Linux and run them on the phones. The dev toolchain was omarchy-apple-dev (our fork of
-//! joshuaswarren/omarchy-apple-dev, credited in NOTICE); it is being ported here, module by module:
+//! Develop: build apps on Linux and run them on the phones. The dev toolchain derives from omarchy-apple-dev
+//! (credited in NOTICE; tools/dev/UPSTREAM.toml records the upstream commit it matches):
 //!   - status (status.rs): every piece of the toolchain, as `x86sim dev status`, MCP dev_status and the hub show it;
 //!   - setup (setup/): what `x86sim dev setup` installs (Swift, xtool, the Darwin SDK from Xcode.xip or the no-Xcode
 //!     sysroot, rcodesign, ipsw, pymobiledevice3, Swift Build, CocoaPods, Carthage, XcodeGen, Tuist, Rust targets,
@@ -12,7 +12,7 @@
 //!   - App Store builds (ship/: signing, provisioning, App Store Connect, offline validation, .xcarchive);
 //!   - the no-Xcode mode's builds for a real iPhone (nosdk/);
 //!   - macOS apps (shipmac/: the .app, Developer ID signing and provisioning, notarization);
-//!   - a pass-through for Flutter App Store builds.
+//!   - Flutter's device and App Store builds (flutter/, build/flutter.rs).
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
@@ -67,12 +67,6 @@ pub(crate) fn home() -> PathBuf {
 
 pub(crate) fn xdg(var: &str, dflt: &str) -> PathBuf {
     std::env::var_os(var).filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home().join(dflt))
-}
-
-/// The omarchy-apple-dev checkout the parts not ported yet run from (X86SIM_OAD, else external/omarchy-apple-dev).
-/// Goes with the submodule at the end of the port.
-pub fn fork_dir() -> PathBuf {
-    std::env::var_os("X86SIM_OAD").map(PathBuf::from).unwrap_or_else(|| repo_root().join("external/omarchy-apple-dev"))
 }
 
 /// The dev toolchain's own files (tools/dev: Swift packages, Ruby / JS preloads, patches, templates, pins.toml)
@@ -594,10 +588,10 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
         json!({"type": "string", "description": "the project directory: an xtool project (Package.swift + xtool.yml), or a React Native / Expo app (package.json; pods, build and Metro are handled)"});
     let args = json!({"type": "array", "items": {"type": "string"}});
     vec![
-        json!({"name": "dev_status", "description": "Develop (omarchy-apple-dev): the app toolchain's state: Swift, xtool, the iOS SDK (and its simulator platforms), device tools; ready_sim says whether simulator builds work. Includes the running / last setup job with its step and log tail, and the recent projects.",
+        json!({"name": "dev_status", "description": "Develop: the app toolchain's state: Swift, xtool, the iOS SDK (and its simulator platforms), device tools; ready_sim says whether simulator builds work. Includes the running / last setup job with its step and log tail, and the recent projects.",
                "inputSchema": {"type": "object", "properties": {}}}),
-        json!({"name": "dev_setup", "description": "Start installing a piece of the toolchain in the background (no root needed; poll dev_status for its progress). step: all (Swift if missing, then the installer, then a test build), swift (swift.org's toolchain into the user's data dir), toolchain (xtool built from source ~7 min, rcodesign, ipsw, pymobiledevice3), sdk (needs xip: the path of an Xcode 27 .xip the user downloaded from developer.apple.com), repair (re-register the SDK after a Swift swap), verify (build a new app end to end), lldb (the Swift toolchain's lldb for debug_start: a private libpython, ~75 MB; debug_start also does it on first use), cocoapods (a pinned user-local Ruby and CocoaPods, ~70 MB: pod install for React Native / Expo apps and Flutter plugins with a Podfile), swiftbuild (Apple's open-source Swift Build with sweetpad's Linux front end, ~220 MB: builds Xcode projects and workspaces, and the xcodebuild stand-in), carthage (Carthage built from source: apps with a Cartfile; dev_build / dev_run then bootstrap their dependencies first), xcodegen (XcodeGen built from source: apps with a project.yml; dev_build / dev_run generate the project first), tuist (Tuist's ProjectDescription for Linux: apps with a Tuist Project.swift, generated with XcodeGen; needs xcodegen too), flutter (Flutter's iOS gen_snapshot built for this Linux host from the Dart SDK its DEPS pins, about 7 GB: Flutter apps' device builds).",
-               "inputSchema": {"type": "object", "properties": {"step": {"type": "string", "enum": ["all", "swift", "toolchain", "sdk", "repair", "verify", "lldb", "cocoapods", "swiftbuild", "carthage", "xcodegen", "tuist", "flutter"]}, "mode": {"type": "string", "enum": ["full", "no-xcode"]}, "xip": {"type": "string"}}, "required": ["step"]}}),
+        json!({"name": "dev_setup", "description": "Start installing a piece of the toolchain in the background (no root needed; poll dev_status for its progress). step: all (Swift if missing, then the installer, then a test build), swift (swift.org's toolchain into the user's data dir), toolchain (xtool built from source ~7 min, rcodesign, ipsw, pymobiledevice3), sdk (needs xip: the path of an Xcode 27 .xip the user downloaded from developer.apple.com), repair (after an x86Sim update or a Swift swap: rewrites the tool files other programs run and re-registers the SDK; downloads nothing), verify (build a new app end to end), lldb (the Swift toolchain's lldb for debug_start: a private libpython, ~75 MB; debug_start also does it on first use), cocoapods (a pinned user-local Ruby and CocoaPods, ~70 MB: pod install for React Native / Expo apps and Flutter plugins with a Podfile), swiftbuild (Apple's open-source Swift Build with sweetpad's Linux front end, ~220 MB: builds Xcode projects and workspaces, and the xcodebuild stand-in), carthage (Carthage built from source: apps with a Cartfile; dev_build / dev_run then bootstrap their dependencies first), xcodegen (XcodeGen built from source: apps with a project.yml; dev_build / dev_run generate the project first), tuist (Tuist's ProjectDescription for Linux: apps with a Tuist Project.swift, generated with XcodeGen; needs xcodegen too), rust (rustup's iOS targets: Rust apps), dotnet (.NET for iOS: its own SDK and the iOS workload, ~1.5 GB), flutter (Flutter's iOS gen_snapshot built for this Linux host from the Dart SDK its DEPS pins, about 7 GB: Flutter apps' device builds).",
+               "inputSchema": {"type": "object", "properties": {"step": {"type": "string", "enum": setup::job::STEPS.iter().filter(|s| **s != "xcode").collect::<Vec<_>>()}, "mode": {"type": "string", "enum": ["full", "no-xcode"]}, "xip": {"type": "string"}}, "required": ["step"]}}),
         json!({"name": "dev_setup_cancel", "description": "Stop the running setup job.", "inputSchema": {"type": "object", "properties": {}}}),
         json!({"name": "dev_new", "description": "Make a new SwiftUI app project (xtool new) in parent (default: ~/x86sim-apps), set up for every simulator platform. Returns its directory.",
                "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "a Swift identifier, e.g. HelloApp"}, "parent": {"type": "string"}}, "required": ["name"]}}),

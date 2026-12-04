@@ -57,16 +57,8 @@ fn ibtool_compiles(path: &str) -> bool {
     }
     let t = tmp.to_string_lossy().into_owned();
     let args: Vec<String> = if path.to_lowercase().ends_with(".xib") { vec!["--compile".into(), join(&t, "probe.nib"), path.into()] } else { vec![path.into(), "--compilation-directory".into(), t] };
-    // ibtool is an x86sim tool from R7-d on; the fork's until that lands here
-    let mut c = if crate::dev::tools::find("ibtool").is_some() {
-        let mut c = std::process::Command::new(crate::aot::bin());
-        c.args(["tool", "ibtool"]);
-        c
-    } else {
-        let mut c = std::process::Command::new("python3");
-        c.arg("-I").arg(crate::dev::fork_dir().join("tools/ibtool"));
-        c
-    };
+    let mut c = std::process::Command::new(crate::aot::bin());
+    c.args(["tool", "ibtool"]);
     let ok = c.args(&args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().is_ok_and(|mut ch| {
         let t0 = std::time::Instant::now();
         loop {

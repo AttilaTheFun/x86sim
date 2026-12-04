@@ -431,10 +431,10 @@ const BARE_FLAGS: [&str; 6] = ["--errors", "--warnings", "--notices", "--auto-ac
 /// What sweetpad's ibtool makes of a refused compile, when Swift Build is installed (not in strict mode)
 fn fallback(argv: &[String], err: &str) -> Option<i32> {
     use std::os::unix::process::{CommandExt, ExitStatusExt};
-    if std::env::var("OAD_IBTOOL_STRICT").as_deref() == Ok("1") {
+    if std::env::var("X86SIM_IBTOOL_STRICT").as_deref() == Ok("1") {
         return None;
     }
-    // Swift Build runs build tasks with its own environment (no OAD_SWIFTBUILD_DIR): setup leaves a `sweetpad` link
+    // Swift Build runs build tasks with its own environment (no swiftbuild dir of its own): setup leaves a `sweetpad` link
     // next to the SDK's ibtool wrappers
     let mut cands: Vec<PathBuf> = super::tools::dirs(super::tools::Place::SdkPlatforms).into_iter().map(|d| d.join("sweetpad")).collect();
     cands.push(super::setup::swiftbuild::swiftbuild_dir().join("current/sweetpad"));
