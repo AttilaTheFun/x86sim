@@ -185,7 +185,7 @@ pub fn status() -> Status {
             (true, false) => "pymobiledevice3 ready; not signed in to an Apple ID (only for installs on a real iPhone)".to_string(),
             (false, _) => "pymobiledevice3 not installed (only for real iPhones; the toolchain step installs it)".to_string(),
         },
-        if auth { "" } else { "x86sim account login --signing (or Settings > Apple Account in the launcher)" },
+        if auth { "" } else { "x86sim account login --signing-only (or Settings > Apple Account in the launcher)" },
     ));
 
     // the no-Xcode sysroot

@@ -653,7 +653,7 @@ fn login_inner(apple_id: &str, password: &str, xtool: bool, interactive: bool, a
     let trust_tokens: Vec<&str> = if old_trust.is_empty() { vec![] } else { vec![old_trust.as_str()] };
     let http = Http::new(&old)?;
     ask.say("Contacting Apple…");
-    let key = widget_key(&http)?;
+    let key = widget_key()?;
     let none = (String::new(), String::new());
     let hc = http.req("GET", &format!("{IDMSA}/signin?widgetKey={key}"), &[("Accept", "text/html")], None)?;
     let hashcash = match (hc.header("X-Apple-HC-Bits").and_then(|b| b.parse::<u32>().ok()), hc.header("X-Apple-HC-Challenge")) {
@@ -747,21 +747,18 @@ pub fn login_signing(apple_id: &str, password: &mut String, ask: &mut dyn Ask) -
     r
 }
 
-/// The sign-in widget key of developer.apple.com's own sign-in page (the page /account redirects to carries it)
-fn widget_key(http: &Http) -> Result<String> {
-    let page = http.req_follow("https://developer.apple.com/account")?;
+/// The sign-in widget key of developer.apple.com's own sign-in page (the page /account redirects to carries it). Fetched
+/// without the old session's cookies: with a session that still works, /account is the account page, which has no key
+/// (App Store Connect's olympus app/config, the old source of the key, answers 404 now)
+fn widget_key() -> Result<String> {
+    let page = Http::new("")?.req_follow("https://developer.apple.com/account")?;
     let text = String::from_utf8_lossy(&page.body);
     let key = text.find("widgetKey").map(|i| &text[i + 9..]).and_then(|r| {
         let r = r.trim_start_matches(|c: char| c == '"' || c == '\\' || c == ':' || c == '=' || c == ' ' || c == '\'');
         let k: String = r.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
         (k.len() >= 32).then_some(k)
     });
-    if let Some(k) = key {
-        return Ok(k);
-    }
-    // App Store Connect's sign-in configuration (older Xcode download tools read the key there)
-    let cfg = http.req("GET", &format!("{OLYMPUS}/app/config?hostname=itunesconnect.apple.com"), &[("Accept", "application/json")], None)?;
-    cfg.json().get("authServiceKey").and_then(|v| v.as_str()).map(String::from).with_context(|| format!("couldn't find Apple's sign-in key (developer.apple.com/account HTTP {}, App Store Connect HTTP {})", page.status, cfg.status))
+    key.with_context(|| format!("couldn't find Apple's sign-in key (developer.apple.com/account HTTP {})", page.status))
 }
 
 /// `step`: which of Apple's sign-in requests answered (init: the SRP start, complete: the proof)
@@ -1012,7 +1009,7 @@ pub fn status(live: bool) -> Result<Status> {
     let xs = xtool_status();
     st.signing = match &xs {
         Some((id, team, exp)) => format!("ok: xtool signed in as {id}, team {team}, token until {exp}"),
-        None => "xtool not signed in (x86sim account login --signing)".into(),
+        None => "xtool not signed in (x86sim account login --signing-only)".into(),
     };
     let Some(m) = load_meta() else {
         st.keyring = keyring_available();
