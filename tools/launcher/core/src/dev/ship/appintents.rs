@@ -882,7 +882,7 @@ fn yaml_scalar(s: &str) -> String {
         let mut out = String::from("\"");
         for c in s.chars() {
             // libyaml's escapes: (character, letter)
-            let esc = "\00\u{7}a\u{8}b\tt\nn\u{b}v\u{c}f\rr\u{1b}e\"\"\\\\\u{85}N\u{a0}_\u{2028}L\u{2029}P".chars().collect::<Vec<_>>();
+            let esc = "\x000\u{7}a\u{8}b\tt\nn\u{b}v\u{c}f\rr\u{1b}e\"\"\\\\\u{85}N\u{a0}_\u{2028}L\u{2029}P".chars().collect::<Vec<_>>();
             let esc = esc.chunks(2).find(|p| p[0] == c).map(|p| p[1]);
             match esc {
                 Some(e) => out += &format!("\\{e}"),

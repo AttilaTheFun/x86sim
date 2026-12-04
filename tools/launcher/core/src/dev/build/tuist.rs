@@ -76,7 +76,7 @@ fn build_dir(path: &str) -> Result<String> {
 fn swiftc(args: &[String], cwd: &str, say: Say) -> Result<()> {
     let o = crate::dev::command("swiftc").arg("-suppress-warnings").args(args).current_dir(cwd).stdin(Stdio::null()).output().context("swiftc")?;
     if !o.status.success() {
-        String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).lines().for_each(|l| say(l));
+        String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).lines().for_each(&mut *say);
         bail!("the manifest did not compile (above)");
     }
     Ok(())
@@ -132,7 +132,7 @@ fn dump(path: &str, kind: &str, say: Say) -> Result<Option<J>> {
     match body {
         Some(b) if o.status.success() => Ok(Some(serde_json::from_str(b)?)),
         _ => {
-            format!("{text}{}", String::from_utf8_lossy(&o.stderr)).lines().for_each(|l| say(l));
+            format!("{text}{}", String::from_utf8_lossy(&o.stderr)).lines().for_each(&mut *say);
             bail!("{manifest} did not run")
         }
     }
@@ -435,7 +435,7 @@ fn package_products(packages: &IndexMap<String, J>, out: &str, say: Say) -> Resu
         std::fs::write(join(&d, "Package.swift"), manifest)?;
         let o = crate::dev::command("swift").args(["package", "resolve"]).current_dir(&d).stdin(Stdio::null()).output()?;
         if !o.status.success() {
-            String::from_utf8_lossy(&o.stderr).lines().for_each(|l| say(l));
+            String::from_utf8_lossy(&o.stderr).lines().for_each(&mut *say);
             bail!("could not resolve the project's Swift packages");
         }
         let state: J = serde_json::from_slice(&std::fs::read(join(&d, ".build/workspace-state.json"))?)?;

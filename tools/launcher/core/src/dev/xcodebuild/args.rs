@@ -158,7 +158,7 @@ impl Args {
     /// -IDEBuildingContinueBuildingAfterErrors=YES (a user default on the command line, as xcodebuild takes any): the
     /// build goes on past a failed task. Off by default, as in Xcode
     pub fn continue_after_errors(&self) -> bool {
-        let v = self.flags.iter().filter_map(|f| f.strip_prefix("-IDEBuildingContinueBuildingAfterErrors=")).last();
+        let v = self.flags.iter().filter_map(|f| f.strip_prefix("-IDEBuildingContinueBuildingAfterErrors=")).next_back();
         matches!(v.unwrap_or("").trim().to_lowercase().as_str(), "yes" | "true" | "1")
     }
 

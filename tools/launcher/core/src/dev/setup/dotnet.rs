@@ -6,6 +6,7 @@
 //!   4. the startup hook (tools/dev/dotnet): the workload's tasks P/Invoke /usr/lib/libc.dylib and libSystem.dylib by
 //!      path, mapped to macshim.c (glibc plus the few macOS functions it lacks);
 //!   5. an Xcode.app stand-in the tasks validate: plists and links to the Darwin SDK.
+//!
 //! DOTNET_CHANNEL and IOS_MANIFEST_VERSION override the pinned channel and the matching workload.
 use super::super::{assets, data_dir, pins, sdk_bundle, stream, which};
 use super::pods::sh;
@@ -45,7 +46,7 @@ pub fn widen(manifest: &str, host: &str) -> String {
 
 /// The newest stable workload manifest for iOS VERSION among NuGet's versions (27.2.10001 for 27.2)
 pub fn pick_manifest<'a>(versions: &'a [String], ios: &str) -> Option<&'a String> {
-    versions.iter().filter(|v| !v.contains('-') && v.rsplit_once('.').is_some_and(|(a, _)| a == ios)).last()
+    versions.iter().rfind(|v| !v.contains('-') && v.rsplit_once('.').is_some_and(|(a, _)| a == ios))
 }
 
 /// Xcode's DTXcode for a version: its digits, padded to four (27.2 -> 2720)
@@ -93,7 +94,7 @@ pub fn install(say: Say) -> Result<i32> {
     let manifests = h.join("sdk/sdk-manifests");
     let mut bands: Vec<String> =
         std::fs::read_dir(&manifests)?.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with(|c: char| c.is_ascii_digit())).collect();
-    bands.sort_by(|a, b| crate::devices::vkey(a).cmp(&crate::devices::vkey(b)));
+    bands.sort_by_key(|a| crate::devices::vkey(a));
     let band = bands.last().with_context(|| format!("no workload manifests in {}", manifests.display()))?.clone();
     let band_dir = manifests.join(&band);
     for e in std::fs::read_dir(&band_dir)?.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("microsoft.net.workload.mono.toolchain.")) {

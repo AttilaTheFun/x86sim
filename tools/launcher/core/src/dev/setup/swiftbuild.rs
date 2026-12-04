@@ -99,7 +99,7 @@ pub fn complete_bundle(bundle: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .filter(|n| n.starts_with(|c: char| c.is_ascii_digit()))
             .collect();
-        v.sort_by(|a, b| crate::devices::vkey(a).cmp(&crate::devices::vkey(b)));
+        v.sort_by_key(|a| crate::devices::vkey(a));
         if let Some(c) = v.first() {
             std::os::unix::fs::symlink(format!("../clang/{c}"), tc.join("usr/lib/swift/clang"))?;
         }

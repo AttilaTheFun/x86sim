@@ -13,12 +13,14 @@
 //!   - the no-Xcode mode's builds for a real iPhone (nosdk/);
 //!   - macOS apps (shipmac/: the .app, Developer ID signing and provisioning, notarization);
 //!   - Flutter's device and App Store builds (flutter/, build/flutter.rs).
+//!
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
 //!   - project.rs: what kind of project a directory is; build/: building it (every kind);
 //!   - the SDK tools Swift Build runs: ib/ (ibtool), momc.rs, xcstrings.rs (with py.rs, pyplist.rs, xmltree.rs);
 //!   - pbxproj.rs, xcbuild/ (the CocoaPods workspace builder), shims.rs (the PATH shims), xcodebuild/, xcrun.rs.
+#![allow(clippy::type_complexity, clippy::too_many_arguments)]
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};

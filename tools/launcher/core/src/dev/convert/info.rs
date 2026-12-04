@@ -68,7 +68,7 @@ impl Generator {
         if !xcode_module.is_empty() && xcode_module != *spm {
             rename_classes(&mut plist, &format!("{xcode_module}."), spm);
         }
-        let mut owned: Vec<String> = ["CFBundleExecutable", "CFBundleIdentifier"].into_iter().filter(|k| plist.remove(*k).is_some()).map(String::from).collect();
+        let mut owned: Vec<String> = ["CFBundleExecutable", "CFBundleIdentifier"].into_iter().filter(|k| plist.remove(k).is_some()).map(String::from).collect();
         if !owned.is_empty() || !dropped.is_empty() {
             owned.extend(dropped);
             owned.sort();

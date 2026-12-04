@@ -1167,11 +1167,14 @@ pub fn constraint_order<'e>(view: &'e El, cons: Vec<&'e El>, where_: &str) -> R<
         let (fa, sa) = (c.get("firstAttribute"), c.get("secondAttribute"));
         let guide_item = guides.contains(&first) && second.is_some() && !guides.contains(&second) && second != owner;
         let (attr, other): (Option<&str>, Option<&str>);
-        let gkey: [f64; 3];
-        if guide_item {
+        let gkey: [f64; 3] = if guide_item {
             // guide-firstItem constraints precede the origin-view group; ties use the item-side attribute
             (attr, other) = (sa, second);
-            gkey = if org(second) == Some((0.0, 0.0)) { [1.0, 0.0, 0.0] } else { [0.0, 0.0, 0.0] };
+            if org(second) == Some((0.0, 0.0)) {
+                [1.0, 0.0, 0.0]
+            } else {
+                [0.0, 0.0, 0.0]
+            }
         } else {
             let item;
             (item, attr, other) = if second.is_none() {
@@ -1182,7 +1185,7 @@ pub fn constraint_order<'e>(view: &'e El, cons: Vec<&'e El>, where_: &str) -> R<
             } else {
                 (first, fa, second)
             };
-            gkey = if guides.contains(&item) {
+            if guides.contains(&item) {
                 [1.0, 0.0, 0.0]
             } else if let Some((x, y)) = org(item) {
                 [1.0, x.hypot(y), x]
@@ -1190,8 +1193,8 @@ pub fn constraint_order<'e>(view: &'e El, cons: Vec<&'e El>, where_: &str) -> R<
                 [1.0, 0.0, 0.0]
             } else {
                 refuse!("constraint {}: no frame for item {}; Apple's order unknown ({where_})", c.get("id").unwrap_or("None"), repr_opt(item))
-            };
-        }
+            }
+        };
         let oattr = if guide_item {
             sa
         } else if second.is_none() {

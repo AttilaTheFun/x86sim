@@ -172,7 +172,7 @@ fn seals(c: &mut Checks, g: &Signed) -> Result<()> {
         },
     );
     c.check(ent.get("get-task-allow").and_then(Value::as_boolean) == Some(false), format!("{}signed get-task-allow is false", g.label));
-    let extra: Vec<&String> = ent.keys().filter(|k| !granted.contains_key(*k)).collect();
+    let extra: Vec<&String> = ent.keys().filter(|k| !granted.contains_key(k)).collect();
     let extra_s = format!("{{{}}}", extra.iter().map(|k| format!("'{k}'")).collect::<Vec<_>>().join(", "));
     c.check(
         extra.is_empty(),
@@ -235,7 +235,7 @@ fn check_app(c: &mut Checks, app: &Path, rc: &Path) -> Result<()> {
     }
 
     let info = dict(&app.join("Info.plist"))?;
-    let missing: Vec<&str> = REQUIRED.split_whitespace().filter(|k| !info.contains_key(*k)).collect();
+    let missing: Vec<&str> = REQUIRED.split_whitespace().filter(|k| !info.contains_key(k)).collect();
     c.check(missing.is_empty(), format!("Info.plist has the required keys{}", if missing.is_empty() { String::new() } else { format!(": missing {}", missing.join(", ")) }));
     let mut unresolved = vec![];
     let mut plists: Vec<PathBuf> = super::files(app).into_iter().filter(|p| p.file_name().is_some_and(|n| n == "Info.plist")).collect();

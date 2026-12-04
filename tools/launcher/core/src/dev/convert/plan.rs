@@ -408,7 +408,7 @@ impl Generator {
     /// The excluded storyboard the Info.plist names, if any
     fn excluded_storyboard(&self, excluded: &[String], infoplist: Option<&str>) -> Option<String> {
         let d = plist::Value::from_file(self.proj(infoplist?)).ok()?.into_dictionary()?;
-        let names: Vec<&str> = STORYBOARD_KEYS.iter().filter_map(|k| d.get(*k)?.as_string()).filter(|s| !s.is_empty()).map(|s| splitext(s).0).collect();
+        let names: Vec<&str> = STORYBOARD_KEYS.iter().filter_map(|k| d.get(k)?.as_string()).filter(|s| !s.is_empty()).map(|s| splitext(s).0).collect();
         excluded.iter().map(|p| basename(p)).find(|b| names.contains(&splitext(b).0)).map(String::from)
     }
 

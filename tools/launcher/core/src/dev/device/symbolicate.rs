@@ -156,10 +156,9 @@ pub fn print(report: &Path, binaries: &[PathBuf]) -> Result<()> {
             eprintln!("warning: {}: no arm64 Mach-O slice with LC_UUID, ignored", path.display());
         }
         for (uuid, syms) in found {
-            if bins.contains_key(&uuid) {
-                eprintln!("warning: {}: LC_UUID {uuid} already covered by an earlier --binary, keeping that one", path.display());
-            } else {
-                bins.insert(uuid, syms);
+            match bins.entry(uuid) {
+                std::collections::hash_map::Entry::Occupied(e) => eprintln!("warning: {}: LC_UUID {} already covered by an earlier --binary, keeping that one", path.display(), e.key()),
+                std::collections::hash_map::Entry::Vacant(e) => drop(e.insert(syms)),
             }
         }
     }

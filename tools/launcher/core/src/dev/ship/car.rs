@@ -3,6 +3,7 @@
 //!   - BITMAPKEYS: each asset's 52-byte descriptor must equal, per KEYFORMAT attribute, the OR of `1 << token` over
 //!     the asset's renditions (the scale mask in header slot 6), else "invalid bitmapindex";
 //!   - image blocks: the TVL 1007 stride must be the byte width of the rows in the MLEC/KCBC chunks, else "early EOF".
+//!
 //! An empty list of problems does not prove Apple accepts the car.
 use anyhow::{bail, ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
@@ -120,7 +121,7 @@ fn bitmap_keys(bom: &Bom, problems: &mut Vec<String>) -> Result<()> {
     let (mut masks, mut has_other) = (BTreeMap::<u16, Vec<u32>>::new(), BTreeSet::new());
     for (kb, vb) in bom.leaves("RENDITIONS")? {
         let key = bom.block(kb)?;
-        let tokens: Vec<u16> = key.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        let tokens: Vec<u16> = key.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
         let ident = *tokens.get(ident_at).context("short rendition key")?;
         let row = masks.entry(ident).or_insert_with(|| vec![0; n]);
         for (i, &t) in tokens.iter().take(n).enumerate() {
@@ -143,7 +144,7 @@ fn bitmap_keys(bom: &Bom, problems: &mut Vec<String>) -> Result<()> {
     for (ident, vb) in bom.leaves("BITMAPKEYS")? {
         let ident = ident as u16;
         seen.insert(ident);
-        let words: Vec<u32> = bom.block(vb)?.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+        let words: Vec<u32> = bom.block(vb)?.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect();
         let Some(row) = masks.get(&ident) else {
             bad += 1;
             if bad <= MAX_PER_KIND {

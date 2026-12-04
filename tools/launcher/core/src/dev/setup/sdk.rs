@@ -80,7 +80,7 @@ pub fn repair_plan(cache: &Path, expected: &str, xip: Option<&Path>, app: Option
         .filter(|e| e.file_name().to_string_lossy().starts_with("darwin-") && e.file_name().to_string_lossy().ends_with(".xtoolsdk"))
         .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
         .collect();
-    cached.sort_by(|a, b| b.0.cmp(&a.0));
+    cached.sort_by_key(|c| std::cmp::Reverse(c.0));
     if let Some((_, c)) = cached.iter().find(|(_, c)| current(c, expected)) {
         return (None, Plan::Register(c.clone()));
     }

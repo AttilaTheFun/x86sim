@@ -226,7 +226,7 @@ fn general(args: &[String], l: &dyn Look) -> Do {
             // arguments (`xcrun --sdk macosx clang -dynamiclib ...` in CocoaPods hooks), the SDK's own
             let mut a = vec![];
             if !rest.iter().any(|x| matches!(x.as_str(), "-target" | "--target") || x.starts_with("--target=") || x.starts_with("-target=")) {
-                let arch = rest.windows(2).filter(|w| w[0] == "-arch").map(|w| w[1].as_str()).last().unwrap_or("arm64");
+                let arch = rest.windows(2).filter(|w| w[0] == "-arch").map(|w| w[1].as_str()).next_back().unwrap_or("arm64");
                 a.extend(["-target".to_string(), format!("{arch}-apple-{}", platform_of(&sdk).map_or("macos", |p| p.1))]);
             }
             if !rest.iter().any(|x| x == "-isysroot") {

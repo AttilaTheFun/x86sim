@@ -54,7 +54,9 @@ pub fn key_order(first_use: &[String]) -> Vec<String> {
     for i in 0..keys.len() {
         let count = i + 1;
         let pos = probe(&table, hashes[i]);
-        if count > cap(table.len()) || pos.is_none() {
+        if let (Some(p), true) = (pos, count <= cap(table.len())) {
+            table[p] = Some(i);
+        } else {
             let items: Vec<usize> = match pos {
                 Some(pos) => table.iter().enumerate().flat_map(|(j, s)| (j == pos).then_some(i).into_iter().chain(*s)).collect(),
                 None => table.iter().flatten().copied().chain([i]).collect(),
@@ -65,8 +67,6 @@ pub fn key_order(first_use: &[String]) -> Vec<String> {
                 let p = probe(&table, hashes[idx]).unwrap();
                 table[p] = Some(idx);
             }
-        } else {
-            table[pos.unwrap()] = Some(i);
         }
     }
     table.into_iter().flatten().map(|i| keys[i].clone()).collect()

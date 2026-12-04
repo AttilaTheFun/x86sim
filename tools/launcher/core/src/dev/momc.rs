@@ -856,7 +856,7 @@ fn entity_hash(m: &Model, e: &Entity, depth: usize) -> R<[u8; 32]> {
         ));
     }
     for t in &e.unique {
-        let Some(t) = t.iter().map(|x| x.clone()).collect::<Option<Vec<_>>>() else { return crash("sequence item: expected str instance, NoneType found") };
+        let Some(t) = t.iter().cloned().collect::<Option<Vec<_>>>() else { return crash("sequence item: expected str instance, NoneType found") };
         parts.push(format!("unique:{}", t.join(",")));
     }
     Ok(Sha256::digest(parts.join("\n").as_bytes()).into())

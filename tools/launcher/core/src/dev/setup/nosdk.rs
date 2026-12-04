@@ -6,6 +6,7 @@
 //!   - swift/res: the Swift standard library modules built from the compiler's own source release, and the overlay
 //!     modules (ObjectiveC, Darwin, Dispatch, CoreGraphics, Foundation) from the last open ones (swift-5.3) over a
 //!     Darwin include tree from apple-oss-distributions.
+//!
 //! Test hooks: SDKFREE_TBD_DIR (ready .tbd files: no cache), SDKFREE_DSC_DIR (an unpacked shared cache: no download),
 //! SDKFREE_ACTOOL (no actool build), SDKFREE_TMP (the download's scratch dir).
 use super::super::status::Piece;

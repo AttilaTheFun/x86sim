@@ -93,7 +93,7 @@ fn prepare(d: &Path, kind: Kind, say: Say) -> Result<()> {
 /// Runs C with its output to `say` (git, the compiler): an error with WHAT when it fails
 fn run(mut c: Command, what: &str, say: Say) -> Result<()> {
     let o = c.stdin(Stdio::null()).output().with_context(|| what.to_string())?;
-    String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).lines().for_each(|l| say(l));
+    String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).lines().for_each(say);
     anyhow::ensure!(o.status.success(), "{what} failed ({})", o.status);
     Ok(())
 }
@@ -473,7 +473,7 @@ fn metadata_generator(say: Say) -> Result<PathBuf> {
         }
     });
     if let Some((f, err)) = failed.into_inner().unwrap().into_iter().next() {
-        err.lines().for_each(|l| say(l));
+        err.lines().for_each(&mut *say);
         bail!("nativescript: compiling {} failed", f.display());
     }
     let mut objs: Vec<PathBuf> = crate::dev::project::entries(&obj);
