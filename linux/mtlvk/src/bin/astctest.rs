@@ -5,9 +5,7 @@
 use metal2vulkan::library::Library;
 use metal2vulkan::metal::{PixelFormat, TextureType, TextureUsage};
 use metal2vulkan::pipeline::{ComputePipelineDescriptor, FunctionDescriptor, StageSource};
-use metal2vulkan_runtime::{
-    Buffer, Device, DeviceOptions, DispatchType, IndexClass, Instance, MemoryClass, Region, StorageMode, TextureDescriptor,
-};
+use metal2vulkan_runtime::{Buffer, Device, DeviceOptions, DispatchType, IndexClass, Instance, MemoryClass, Region, StorageMode, TextureDescriptor};
 
 /// The first device above the runtime's floor.
 fn device() -> Device {
@@ -50,24 +48,28 @@ fn select_partition(seed: u32, mut x: u32, mut y: u32, mut z: u32, count: u32, s
     let seed = seed + (count - 1) * 1024;
     let rnum = hash52(seed);
     let mut s = [0u32; 12];
-    for i in 0..8 {
-        s[i] = (rnum >> (4 * i)) & 0xF;
+    for (i, v) in s.iter_mut().take(8).enumerate() {
+        *v = (rnum >> (4 * i)) & 0xF;
     }
     s[8] = (rnum >> 18) & 0xF;
     s[9] = (rnum >> 22) & 0xF;
     s[10] = (rnum >> 26) & 0xF;
-    s[11] = ((rnum >> 30) | (rnum << 2)) & 0xF;
+    s[11] = rnum.rotate_left(2) & 0xF;
     for v in s.iter_mut() {
         *v *= *v;
     }
-    let (sh1, sh2) = if seed & 1 != 0 {
-        (if seed & 2 != 0 { 4 } else { 5 }, if count == 3 { 6 } else { 5 })
-    } else {
-        (if count == 3 { 6 } else { 5 }, if seed & 2 != 0 { 4 } else { 5 })
-    };
+    let (sh1, sh2) = if seed & 1 != 0 { (if seed & 2 != 0 { 4 } else { 5 }, if count == 3 { 6 } else { 5 }) } else { (if count == 3 { 6 } else { 5 }, if seed & 2 != 0 { 4 } else { 5 }) };
     let sh3 = if seed & 0x10 != 0 { sh1 } else { sh2 };
     for (i, v) in s.iter_mut().enumerate() {
-        *v >>= if i < 8 { if i % 2 == 0 { sh1 } else { sh2 } } else { sh3 };
+        *v >>= if i < 8 {
+            if i % 2 == 0 {
+                sh1
+            } else {
+                sh2
+            }
+        } else {
+            sh3
+        };
     }
     let a = (s[0] * x + s[1] * y + s[10] * z + (rnum >> 14)) & 0x3F;
     let b = (s[2] * x + s[3] * y + s[11] * z + (rnum >> 10)) & 0x3F;

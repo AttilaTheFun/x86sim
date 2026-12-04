@@ -24,16 +24,17 @@ pub fn smaps_summary() -> String {
         if first.contains('-') && !first.ends_with(':') {
             let mut it = l.split_whitespace();
             let range = it.next().unwrap_or("");
-            let _perm = it.next();
-            let _off = it.next();
-            let _dev = it.next();
-            let _ino = it.next();
-            let name: String = it.collect::<Vec<_>>().join(" ");
+            // after perms, offset, dev and inode
+            let name = it.skip(4).collect::<Vec<_>>().join(" ");
             let (a, b) = range.split_once('-').unwrap_or(("0", "0"));
             let (a, b) = (u64::from_str_radix(a, 16).unwrap_or(0), u64::from_str_radix(b, 16).unwrap_or(0));
             let len = b - a;
             cur = if name.starts_with("/dev/nvidiactl") {
-                if len >= 4 << 20 { "nvctl-big" } else { "nvctl-small" }
+                if len >= 4 << 20 {
+                    "nvctl-big"
+                } else {
+                    "nvctl-small"
+                }
             } else if name.starts_with("/dev/nvidia") {
                 "nvidia0"
             } else if name == "[heap]" {
@@ -41,7 +42,11 @@ pub fn smaps_summary() -> String {
             } else if name.starts_with("/memfd:") {
                 "memfd"
             } else if name.is_empty() {
-                if a & ((64 << 20) - 1) == 0 && len <= 64 << 20 && len >= 60 << 20 { "arenas" } else { "anon" }
+                if a & ((64 << 20) - 1) == 0 && (60 << 20..=64 << 20).contains(&len) {
+                    "arenas"
+                } else {
+                    "anon"
+                }
             } else if name.starts_with('/') {
                 "lib"
             } else {
@@ -92,8 +97,7 @@ pub fn budget_summary(device: &metal2vulkan_runtime::Device) -> String {
 /// The runtime's own gauges (metal2vulkan-runtime `Gauges`), in place of the old runtime's spare counts and pipeline
 /// census: its memory by class, textures, kernels and render contents alive.
 pub fn gauges_summary(device: &metal2vulkan_runtime::Device) -> String {
-    let g = device.counters().gauges();
-    format!("rt: {g:?}")
+    format!("rt: {:?}", device.counters().gauges())
 }
 
 /// Starts the MTLVK_MEMSTATS thread.
@@ -156,12 +160,7 @@ fn cpu_ticks() -> u64 {
     f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0)
 }
 fn rss_file_kb() -> u64 {
-    std::fs::read_to_string("/proc/self/status")
-        .unwrap_or_default()
-        .lines()
-        .find_map(|l| l.strip_prefix("RssFile:"))
-        .and_then(|v| v.trim().trim_end_matches("kB").trim().parse().ok())
-        .unwrap_or(0)
+    std::fs::read_to_string("/proc/self/status").unwrap_or_default().lines().find_map(|l| l.strip_prefix("RssFile:")).and_then(|v| v.trim().trim_end_matches("kB").trim().parse().ok()).unwrap_or(0)
 }
 impl FileTrim {
     pub fn new(grow_kb: u64) -> Self {
@@ -206,13 +205,8 @@ fn trim_file_pages() {
         if let Some((a, b)) = first.split_once('-').filter(|(a, _)| a.chars().all(|c| c.is_ascii_hexdigit())) {
             let perms = it.next().unwrap_or("");
             let path = it.nth(3).unwrap_or("");
-            let ok = perms.len() == 4
-                && !perms.contains('w')
-                && perms.ends_with('p')
-                && path.starts_with('/')
-                && !path.starts_with("/dev/")
-                && !path.starts_with("/memfd:")
-                && !l.ends_with("(deleted)");
+            let ok =
+                perms.len() == 4 && !perms.contains('w') && perms.ends_with('p') && path.starts_with('/') && !path.starts_with("/dev/") && !path.starts_with("/memfd:") && !l.ends_with("(deleted)");
             cur = match (ok, usize::from_str_radix(a, 16), usize::from_str_radix(b, 16)) {
                 (true, Ok(a), Ok(b)) => Some((a, b)),
                 _ => None,

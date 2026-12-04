@@ -100,13 +100,7 @@ pub fn committed(conn: usize, cb: u64, summary: Summary) -> u64 {
 pub fn done(token: u64, ok: bool) {
     let Some(f) = FLIGHT.lock().unwrap_or_else(|e| e.into_inner()).remove(&token) else { return };
     if f.reported || !ok {
-        eprintln!(
-            "mtlvk hang: conn{} cb {:#x} {} after {:.1} s",
-            f.conn,
-            f.cb,
-            if ok { "completed" } else { "FAILED" },
-            f.at.elapsed().as_secs_f64()
-        );
+        eprintln!("mtlvk hang: conn{} cb {:#x} {} after {:.1} s", f.conn, f.cb, if ok { "completed" } else { "FAILED" }, f.at.elapsed().as_secs_f64());
     }
 }
 
@@ -131,10 +125,7 @@ pub fn start(device: Device) {
                     // The runtime ends every command buffer the loss reaches DeviceLost. Recreating the device is not
                     // done: every guest Metal object of every phone on this mtlvk lives on it, and metalhostd does
                     // not reconnect, so those phones keep their last frame until they are restarted.
-                    eprintln!(
-                        "mtlvk hang: DEVICE LOST at {} ({:?}): every phone on this mtlvk keeps its last frame until it is restarted",
-                        loss.call, loss.result
-                    );
+                    eprintln!("mtlvk hang: DEVICE LOST at {} ({:?}): every phone on this mtlvk keeps its last frame until it is restarted", loss.call, loss.result);
                     match &loss.fault {
                         Some(f) => {
                             eprintln!("mtlvk hang: driver fault report: {:?}", f.description);
@@ -169,13 +160,7 @@ pub fn start(device: Device) {
                 let f = flight.get_mut(t).unwrap();
                 f.reported = true;
                 if i < 6 {
-                    eprintln!(
-                        "mtlvk hang:   conn{} cb {:#x}, committed {:.1} s ago: {}",
-                        f.conn,
-                        f.cb,
-                        f.at.elapsed().as_secs_f64(),
-                        f.summary.line()
-                    );
+                    eprintln!("mtlvk hang:   conn{} cb {:#x}, committed {:.1} s ago: {}", f.conn, f.cb, f.at.elapsed().as_secs_f64(), f.summary.line());
                 }
             }
             if late.len() > 6 {

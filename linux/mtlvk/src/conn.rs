@@ -1,27 +1,24 @@
 //! One metalhostd connection: object table and the VKMTL request handlers.
 use crate::proto::*;
+use metal2vulkan::bind::SamplerDescriptor;
 use metal2vulkan::library::{FunctionConstantValue, FunctionConstantValues, FunctionStage, Library};
+use metal2vulkan::metal::state::{DepthStencilDescriptor, StencilDescriptor};
 use metal2vulkan::metal::{
-    AttributeFormat, BlendFactor, BlendOperation, ColorWriteMask, CompareFunction, CullMode, DataType, DepthClipMode, IndexType,
-    PixelFormat, PrimitiveTopologyClass, PrimitiveType, SamplerAddressMode, SamplerBorderColor, SamplerMinMagFilter,
-    SamplerMipFilter, StencilOperation, StepFunction, TextureType, TextureUsage, TriangleFillMode, VertexFormat, VertexStepFunction,
+    AttributeFormat, BlendFactor, BlendOperation, ColorWriteMask, CompareFunction, CullMode, DataType, DepthClipMode, IndexType, PixelFormat, PrimitiveTopologyClass, PrimitiveType,
+    SamplerAddressMode, SamplerBorderColor, SamplerMinMagFilter, SamplerMipFilter, StencilOperation, StepFunction, TextureType, TextureUsage, TriangleFillMode, VertexFormat, VertexStepFunction,
     Winding,
 };
-use metal2vulkan::metal::state::{DepthStencilDescriptor, StencilDescriptor};
 use metal2vulkan::pipeline::{
-    ColorAttachmentDescriptor, FunctionDescriptor, RenderPipelineDescriptor, StageInputAttributeDescriptor,
-    StageInputDescriptor, StageInputLayoutDescriptor, VertexAttributeDescriptor, VertexBufferLayoutDescriptor,
-    VertexDescriptor,
+    ColorAttachmentDescriptor, FunctionDescriptor, RenderPipelineDescriptor, StageInputAttributeDescriptor, StageInputDescriptor, StageInputLayoutDescriptor, VertexAttributeDescriptor,
+    VertexBufferLayoutDescriptor, VertexDescriptor,
 };
-use metal2vulkan::bind::SamplerDescriptor;
 use metal2vulkan::pipeline::{ComputePipelineDescriptor, StageSource};
 use metal2vulkan_runtime::{
-    BlitCommandEncoder, Buffer, BufferLayout, ClearColor, CommandBuffer, CommandBufferStatus, CommandQueue,
-    ComputeCommandEncoder, ComputePipelineState, DepthStencilState, Device, DispatchType, HostBytes, IndexBuffer,
-    IndexClass, LoadAction, MemoryClass, NumberedSampler, Region, RenderCommandEncoder, RenderPassDescriptor,
-    RenderPipelineState, Resource, ResourceUsage, SamplerState, ScissorRect, SharedEvent, StorageMode, StoreAction,
-    Texture, TextureDescriptor, TexturePlace, Viewport,
+    BlitCommandEncoder, Buffer, BufferLayout, ClearColor, CommandBuffer, CommandBufferStatus, CommandQueue, ComputeCommandEncoder, ComputePipelineState, DepthStencilState, Device, DispatchType,
+    HostBytes, IndexBuffer, IndexClass, LoadAction, MemoryClass, NumberedSampler, Region, RenderCommandEncoder, RenderPassDescriptor, RenderPipelineState, Resource, ResourceUsage, SamplerState,
+    ScissorRect, SharedEvent, StorageMode, StoreAction, Texture, TextureDescriptor, TexturePlace, Viewport,
 };
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
@@ -30,7 +27,6 @@ use std::ptr::NonNull;
 use std::sync::{Arc, Mutex};
 
 type Res<T> = Result<T, String>;
-
 
 /// x86Sim: VKMTL_CPS_NEW's trailing stage input descriptor (MTLComputePipelineDescriptor.stageInputDescriptor):
 /// {u32 has, u32 indexType, u32 indexBufferIndex, u32 nlayouts, u32 nattrs, u32 pad, nlayouts x vkmtl_vlayout,
@@ -102,13 +98,18 @@ struct Indices {
     constexprs: HashMap<[u64; 2], u32>,
 }
 
-static INDICES: std::sync::LazyLock<Mutex<Indices>> = std::sync::LazyLock::new(|| {
-    Mutex::new(Indices {
-        texture: IndexPool::new(IndexClass::Texture),
-        sampler: IndexPool::new(IndexClass::Sampler),
-        constexprs: HashMap::new(),
-    })
-});
+static INDICES: std::sync::LazyLock<Mutex<Indices>> =
+    std::sync::LazyLock::new(|| Mutex::new(Indices { texture: IndexPool::new(IndexClass::Texture), sampler: IndexPool::new(IndexClass::Sampler), constexprs: HashMap::new() }));
+
+impl Indices {
+    fn pool(&mut self, class: IndexClass) -> &mut IndexPool {
+        if class == IndexClass::Texture {
+            &mut self.texture
+        } else {
+            &mut self.sampler
+        }
+    }
+}
 
 fn indices() -> std::sync::MutexGuard<'static, Indices> {
     INDICES.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -125,15 +126,11 @@ pub fn grant_indices(device: &Device) -> Res<()> {
 }
 
 fn take_index(class: IndexClass) -> Res<u32> {
-    let mut i = indices();
-    let pool = if class == IndexClass::Texture { &mut i.texture } else { &mut i.sampler };
-    pool.take().ok_or_else(|| format!("no free {class:?} index"))
+    indices().pool(class).take().ok_or_else(|| format!("no free {class:?} index"))
 }
 
 fn release_index(class: IndexClass, index: u32) {
-    let mut i = indices();
-    let pool = if class == IndexClass::Texture { &mut i.texture } else { &mut i.sampler };
-    pool.released.push_back((index, std::time::Instant::now()));
+    indices().pool(class).released.push_back((index, std::time::Instant::now()));
 }
 
 /// A pipeline's numbered samplers: a constexpr sampler takes the index its state words took first; a texture read's
@@ -252,20 +249,72 @@ unsafe impl Send for Mapping {}
 unsafe impl Sync for Mapping {}
 thread_local! {
     // x86Sim debug: the color attachment ids of the render pass last decoded (MTLVK_DUMP_IDS)
-    static LAST_PASS_IDS: std::cell::RefCell<Vec<u64>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-// x86Sim debug: MTLVK_DUMP_AFTER=<seconds since mtlvk started> before the pass dump starts
-thread_local! {
+    static LAST_PASS_IDS: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     // x86Sim debug: MTLVK_DUMP_SAMPLED_BY=<fragment function>: the textures its draws sample are dumped with the pass
-    static PIPE_NAMES: std::cell::RefCell<std::collections::HashMap<u64, String>> = std::cell::RefCell::new(std::collections::HashMap::new());
-    static SAMPLED_MATCH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static SKIP_PASS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static CUR_PSO: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
-    static SKIP_PASS_RESOLVES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static BOUND: std::cell::RefCell<std::collections::HashMap<(u32, u32), (u64, u64)>> = std::cell::RefCell::new(std::collections::HashMap::new());
-    static SAMPLED: std::cell::RefCell<Vec<(Texture, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static PIPE_NAMES: RefCell<HashMap<u64, String>> = RefCell::new(HashMap::new());
+    static SAMPLED_MATCH: Cell<bool> = const { Cell::new(false) };
+    static SKIP_PASS: Cell<bool> = const { Cell::new(false) };
+    static CUR_PSO: RefCell<String> = const { RefCell::new(String::new()) };
+    static SKIP_PASS_RESOLVES: Cell<bool> = const { Cell::new(false) };
+    static BOUND: RefCell<HashMap<(u32, u32), (u64, u64)>> = RefCell::new(HashMap::new());
+    static SAMPLED: RefCell<Vec<(Texture, u64)>> = const { RefCell::new(Vec::new()) };
 }
 static DUMP_T0: std::sync::LazyLock<std::time::Instant> = std::sync::LazyLock::new(std::time::Instant::now);
+
+/// x86Sim debug knobs, read once (several are looked at for every command).
+struct Knobs {
+    /// MTLVK_LOG_PASSES: every pass, binding and draw on stderr
+    log_passes: bool,
+    /// MTLVK_DUMP_PASSES=<dir>
+    dump_dir: Option<String>,
+    /// MTLVK_DUMP_IDS=<hex ids,...>: only passes rendering into one of these textures
+    dump_ids: Option<Vec<u64>>,
+    /// MTLVK_DUMP_RESOLVES: only passes with a resolve texture
+    dump_resolves: bool,
+    /// MTLVK_DUMP_PASSES without MTLVK_DUMP_IDS or MTLVK_DUMP_RESOLVES: compute encoders are dumped too
+    dump_compute: bool,
+    /// MTLVK_DUMP_AFTER=<seconds since mtlvk started> before the pass dump starts
+    dump_after: Option<f64>,
+    /// MTLVK_DUMP_MAX: command buffers with render passes dumped (default 60)
+    dump_max: u32,
+    dump_sampled_by: Option<String>,
+    /// MTLVK_DUMP_REPLACE=<dir>: every replaceRegion's bytes
+    dump_replace: Option<std::ffi::OsString>,
+    skip_resolve_draws: bool,
+    skip_frag: Option<String>,
+    skip_pso: Option<String>,
+    draw_stats: bool,
+    occlusion_hack: bool,
+}
+
+static KNOBS: std::sync::LazyLock<Knobs> = std::sync::LazyLock::new(|| {
+    let var = |k: &str| std::env::var(k).ok();
+    let set = |k: &str| std::env::var_os(k).is_some();
+    let dump_dir = var("MTLVK_DUMP_PASSES");
+    Knobs {
+        log_passes: set("MTLVK_LOG_PASSES"),
+        dump_compute: dump_dir.is_some() && !set("MTLVK_DUMP_IDS") && !set("MTLVK_DUMP_RESOLVES"),
+        dump_dir,
+        dump_ids: var("MTLVK_DUMP_IDS").map(|l| l.split(',').filter_map(|x| u64::from_str_radix(x.trim().trim_start_matches("0x"), 16).ok()).collect()),
+        dump_resolves: set("MTLVK_DUMP_RESOLVES"),
+        dump_after: var("MTLVK_DUMP_AFTER").and_then(|v| v.parse().ok()),
+        dump_max: var("MTLVK_DUMP_MAX").and_then(|v| v.parse().ok()).unwrap_or(60),
+        dump_sampled_by: var("MTLVK_DUMP_SAMPLED_BY"),
+        dump_replace: std::env::var_os("MTLVK_DUMP_REPLACE"),
+        skip_resolve_draws: set("MTLVK_SKIP_RESOLVE_DRAWS"),
+        skip_frag: var("MTLVK_SKIP_FRAG"),
+        skip_pso: var("MTLVK_SKIP_PSO"),
+        draw_stats: set("MTLVK_DRAW_STATS"),
+        occlusion_hack: set("MTLVK_OCCLUSION_HACK"),
+    }
+});
+
+impl Knobs {
+    /// MTLVK_DUMP_AFTER has passed (or is unset)
+    fn dump_started(&self) -> bool {
+        self.dump_after.is_none_or(|after| DUMP_T0.elapsed().as_secs_f64() >= after)
+    }
+}
 
 impl Drop for Mapping {
     fn drop(&mut self) {
@@ -292,7 +341,7 @@ impl Mirror {
             unsafe { std::ptr::copy_nonoverlapping(self.ptr as *const u8, c.as_ptr(), self.len) };
         }
     }
-    fn from_gpu(&self) {
+    fn to_host(&self) {
         if let Some(c) = self.buffer.contents() {
             // SAFETY: as above.
             unsafe { std::ptr::copy_nonoverlapping(c.as_ptr(), self.ptr as *mut u8, self.len) };
@@ -325,9 +374,10 @@ enum Obj {
 /// The encoder a command buffer's commands are going into.
 enum Enc {
     None,
-    Blit(BlitCommandEncoder),
-    Compute(ComputeCommandEncoder),
-    Render(RenderCommandEncoder),
+    // boxed: each encoder is 1-3.5 KB, moved at every encoder change
+    Blit(Box<BlitCommandEncoder>),
+    Compute(Box<ComputeCommandEncoder>),
+    Render(Box<RenderCommandEncoder>),
 }
 
 impl Enc {
@@ -358,7 +408,7 @@ pub struct State {
     device: Device,
     objs: HashMap<u64, Obj>,
     /// The current encoder's pipeline is an Obj::RpsFailed / PsoFailed: its draws / dispatches are skipped
-    skip_draws: std::cell::Cell<bool>,
+    skip_draws: Cell<bool>,
     mirrors: HashMap<u64, Mirror>,
     helper: CommandQueue,
     out: Sink,
@@ -383,7 +433,7 @@ pub struct State {
     /// surface (it was kept for good: 8 full-screen surfaces, ~100 MB of VRAM, after Settings and Maps).
     proxy_keys: HashMap<u64, VramKey>,
     buf_keys: HashMap<u64, (u64, u64, u64)>,
-    written: std::cell::RefCell<std::collections::BTreeSet<u64>>,
+    written: RefCell<std::collections::BTreeSet<u64>>,
     stats_seen: u32,
     /// x86Sim RAM 2: what each buffer/texture id is and roughly how many bytes of its own memory it holds
     /// ([`Kind`]), for the `mtlvk stats:` line.
@@ -423,7 +473,11 @@ enum Kind {
 
 fn tex_bytes(d: &TextureDescriptor) -> u64 {
     let base = d.width as u64 * d.height as u64 * d.depth as u64 * d.array_length as u64 * d.sample_count as u64 * 4;
-    if d.mipmap_level_count > 1 { base * 4 / 3 } else { base }
+    if d.mipmap_level_count > 1 {
+        base * 4 / 3
+    } else {
+        base
+    }
 }
 
 impl Drop for State {
@@ -473,8 +527,24 @@ impl State {
         eprintln!("mtlvk stats: kinds [{}] shared_vram {} MB", kinds.join(", "), shared_vram >> 20);
         eprintln!(
             "mtlvk stats: buf {} ({} MB) tex {} queue {} event {} lib {} func {} pso {} sampler {} rps {} dss {} | lib_bytes {} ({} MB) func_src {} mirrors {} ({} MB) proxies {} shared_vram {}",
-            n[0], buf_bytes >> 20, n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], self.lib_bytes.len(), lib >> 20,
-            self.func_src.len(), self.mirrors.len(), mirror >> 20, self.proxies.len(), self.shared_vram.len()
+            n[0],
+            buf_bytes >> 20,
+            n[1],
+            n[2],
+            n[3],
+            n[4],
+            n[5],
+            n[6],
+            n[7],
+            n[8],
+            n[9],
+            self.lib_bytes.len(),
+            lib >> 20,
+            self.func_src.len(),
+            self.mirrors.len(),
+            mirror >> 20,
+            self.proxies.len(),
+            self.shared_vram.len()
         );
         // the runtime's cumulative counts (pipelines made and the waits for them, translations, GPU time, ...): two
         // dumps' difference is what happened between them (SIGUSR1 before and after a lag)
@@ -488,9 +558,7 @@ static DUMPED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(
 /// x86Sim: smallest render target (in pixels) drawn in VRAM (MTLVK_VRAM_MIN_PIXELS, default 1,000,000: the screen
 /// and the compositor's full-size passes). Smaller surfaces stay in their host pages: iconservicesagent's icons
 /// (CPU-written surfaces it later draws into) came out gray when proxied, as the proxy missed the CPU's writes.
-static VRAM_MIN_PIXELS: std::sync::LazyLock<u64> = std::sync::LazyLock::new(|| {
-    std::env::var("MTLVK_VRAM_MIN_PIXELS").ok().and_then(|v| v.parse().ok()).unwrap_or(1_000_000)
-});
+static VRAM_MIN_PIXELS: std::sync::LazyLock<u64> = std::sync::LazyLock::new(|| std::env::var("MTLVK_VRAM_MIN_PIXELS").ok().and_then(|v| v.parse().ok()).unwrap_or(1_000_000));
 
 /// x86Sim: MTLVK_TIMING=1: per command buffer, the time to encode it (CB_COMMIT received -> committed), from commit
 /// to the completed handler, and the GPU's own time; a summary (avg/p50/p95/max in ms) every 300 command buffers.
@@ -519,9 +587,31 @@ impl State {
         if vram_targets {
             eprintln!("mtlvk: render targets over IOSurfaces are drawn in VRAM (MTLVK_VRAM_TARGETS)");
         }
-        Ok(State { device, objs: HashMap::new(), skip_draws: std::cell::Cell::new(false), mirrors: HashMap::new(), helper, out, log: std::env::var_os("MTLVK_LOG").is_some(), lib_bytes: HashMap::new(), func_src: HashMap::new(),
-            vram_targets, proxies: HashMap::new(), idx: HashMap::new(), proxy_views: HashMap::new(), shared_vram: HashMap::new(), proxy_keys: HashMap::new(), buf_keys: HashMap::new(),
-            written: Default::default(), stats_seen: 0, kinds: HashMap::new(), conn: 0, peer: String::new(), commits: 0, pso_names: HashMap::new() })
+        Ok(State {
+            device,
+            objs: HashMap::new(),
+            skip_draws: Cell::new(false),
+            mirrors: HashMap::new(),
+            helper,
+            out,
+            log: std::env::var_os("MTLVK_LOG").is_some(),
+            lib_bytes: HashMap::new(),
+            func_src: HashMap::new(),
+            vram_targets,
+            proxies: HashMap::new(),
+            idx: HashMap::new(),
+            proxy_views: HashMap::new(),
+            shared_vram: HashMap::new(),
+            proxy_keys: HashMap::new(),
+            buf_keys: HashMap::new(),
+            written: Default::default(),
+            stats_seen: 0,
+            kinds: HashMap::new(),
+            conn: 0,
+            peer: String::new(),
+            commits: 0,
+            pso_names: HashMap::new(),
+        })
     }
 
     /// x86Sim: note that a command writes texture `id` (a proxied one is copied back at the end of the command
@@ -602,12 +692,7 @@ impl State {
             HELLO => {
                 let (dev_name, registry) = device_identity(&self.device);
                 let name = format!("{dev_name} (Vulkan, x86Sim)");
-                w.u64(registry)
-                    .u64(4 << 30)
-                    .u64(metal2vulkan_runtime::MAX_BUFFER_LENGTH)
-                    .u32(self.device.has_unified_memory() as u32)
-                    .u32(name.len() as u32)
-                    .bytes(name.as_bytes());
+                w.u64(registry).u64(4 << 30).u64(metal2vulkan_runtime::MAX_BUFFER_LENGTH).u32(self.device.has_unified_memory() as u32).u32(name.len() as u32).bytes(name.as_bytes());
                 Some(w.0)
             }
             BUF_NEW => {
@@ -760,11 +845,7 @@ impl State {
                 match Library::parse(data) {
                     Ok(l) => {
                         // Metal's functionNames omits a Core Image library's extern functions
-                        let funcs: Vec<(u32, String)> = l
-                            .functions()
-                            .filter(|f| !matches!(f.stage, FunctionStage::Extern))
-                            .map(|f| (function_type(f.stage), f.name.to_string()))
-                            .collect();
+                        let funcs: Vec<(u32, String)> = l.functions().filter(|f| !matches!(f.stage, FunctionStage::Extern)).map(|f| (function_type(f.stage), f.name.to_string())).collect();
                         let names: Vec<&str> = funcs.iter().map(|f| f.1.as_str()).collect();
                         w.i32(0).u32(funcs.len() as u32);
                         for (ty, n) in &funcs {
@@ -1098,8 +1179,10 @@ impl State {
         let desc = Self::texdesc(r)?;
         let t = self.indexed(id, desc.pixel_format, desc.usage, |s, i| s.device.new_texture(&desc, i).map_err(err("new_texture")))?;
         if self.log {
-            eprintln!("mtlvk: texture {id:#x}: {:?} {}x{}x{} mips {} usage {:?} sample count {}", desc.pixel_format, desc.width,
-                desc.height, desc.depth, desc.mipmap_level_count, desc.usage, desc.sample_count);
+            eprintln!(
+                "mtlvk: texture {id:#x}: {:?} {}x{}x{} mips {} usage {:?} sample count {}",
+                desc.pixel_format, desc.width, desc.height, desc.depth, desc.mipmap_level_count, desc.usage, desc.sample_count
+            );
         }
         let k = if desc.storage_mode == StorageMode::Private { Kind::TexPrivate } else { Kind::TexShared };
         self.kinds.insert(id, (k, tex_bytes(&desc)));
@@ -1119,17 +1202,29 @@ impl State {
         // image of its own and back (over a host-memory import, always: over_copies_host_memory).
         let _ = planar;
         if self.log {
-            eprintln!("mtlvk: texture {id:#x} over buffer {buf:#x} (+{offset}, row {bpr}{}): {:?} {}x{} usage {:?}",
-                if iosurface != 0 { ", IOSurface" } else { "" }, desc.pixel_format, desc.width, desc.height, desc.usage);
+            eprintln!(
+                "mtlvk: texture {id:#x} over buffer {buf:#x} (+{offset}, row {bpr}{}): {:?} {}x{} usage {:?}",
+                if iosurface != 0 { ", IOSurface" } else { "" },
+                desc.pixel_format,
+                desc.width,
+                desc.height,
+                desc.usage
+            );
         }
         // x86Sim: a large IOSurface render target is drawn in a device-local texture and its texels copied to the
         // surface's buffer once, at the end of each command buffer that wrote it. The runtime's own copy form of a
         // texture over a host import copies the whole surface in before every submission that uses it as well.
-        if self.vram_targets && iosurface != 0 && planar == 0 && desc.usage.contains(TextureUsage::RENDER_TARGET)
-            && desc.texture_type == TextureType::Type2D && desc.mipmap_level_count == 1 && desc.sample_count == 1
-            && desc.array_length == 1 && desc.width as u64 * desc.height as u64 >= *VRAM_MIN_PIXELS
+        if self.vram_targets
+            && iosurface != 0
+            && planar == 0
+            && desc.usage.contains(TextureUsage::RENDER_TARGET)
+            && desc.texture_type == TextureType::Type2D
+            && desc.mipmap_level_count == 1
+            && desc.sample_count == 1
+            && desc.array_length == 1
+            && desc.width as u64 * desc.height as u64 >= *VRAM_MIN_PIXELS
         {
-            let key = self.buf_keys.get(&buf).map(|k| (k.0, k.1, k.2 + offset, bpr, desc.width as u64, desc.height as u64, desc.pixel_format.as_raw() as u32));
+            let key = self.buf_keys.get(&buf).map(|k| (k.0, k.1, k.2 + offset, bpr, desc.width as u64, desc.height as u64, desc.pixel_format.as_raw()));
             let shared = key.and_then(|k| self.shared_vram.get(&k).cloned());
             let vram = match shared {
                 Some(v) => {
@@ -1137,7 +1232,7 @@ impl State {
                     Ok(v)
                 }
                 None => {
-                    let mut d2 = desc.clone();
+                    let mut d2 = desc;
                     d2.storage_mode = StorageMode::Private;
                     let (w, h) = (desc.width, desc.height);
                     self.indexed(id, desc.pixel_format, desc.usage, |s, i| {
@@ -1282,7 +1377,7 @@ impl State {
             a.write_mask = ColorWriteMask::try_from(v[8]).map_err(err("write mask"))?;
             // TEST (Platforms 2): RealityKit's fsOcclusion writes no color (only a sample mask): Apple GPUs keep the
             // attachment, Vulkan leaves it undefined (NVIDIA: opaque black over visionOS's whole UI layer)
-            if (ff == 0 || self.func_src.get(&ff).is_some_and(|(_, n)| n == "fsOcclusion" || n == "fragmentShaderClearAll")) && std::env::var_os("MTLVK_OCCLUSION_HACK").is_some() {
+            if (ff == 0 || self.func_src.get(&ff).is_some_and(|(_, n)| n == "fsOcclusion" || n == "fragmentShaderClearAll")) && KNOBS.occlusion_hack {
                 a.write_mask = ColorWriteMask::try_from(0u32).map_err(err("write mask"))?;
             }
             formats.push(format!("{i}:{pf:?}{}", if a.blending_enabled { "+blend" } else { "" }));
@@ -1328,11 +1423,16 @@ impl State {
                 return Err(format!("new_render_pipeline_state: {e}"));
             }
         };
-        if self.log || std::env::var_os("MTLVK_LOG_PASSES").is_some() {
+        if self.log || KNOBS.log_passes {
             let name = |f: u64| self.func_src.get(&f).map(|(_, n)| n.clone()).unwrap_or_default();
             PIPE_NAMES.with(|m| m.borrow_mut().insert(id, name(ff)));
-            eprintln!("mtlvk: render pipeline {id:#x} {}/{}: colors [{}] depth {df} stencil {sf} samples {samples} ({:.1} ms)",
-                name(vf), name(ff), formats.join(" "), t0.elapsed().as_secs_f64() * 1e3);
+            eprintln!(
+                "mtlvk: render pipeline {id:#x} {}/{}: colors [{}] depth {df} stencil {sf} samples {samples} ({:.1} ms)",
+                name(vf),
+                name(ff),
+                formats.join(" "),
+                t0.elapsed().as_secs_f64() * 1e3
+            );
         }
         self.objs.insert(id, Obj::Rps(p));
         Ok(())
@@ -1387,10 +1487,8 @@ impl State {
         let data = r.bytes(len as usize);
         self.mark(id);
         let t = self.tex(id)?.clone();
-        // x86Sim: diagnostics, MTLVK_DUMP_REPLACE=<dir> saves every replaceRegion's bytes
-        if let Some(dir) = std::env::var_os("MTLVK_DUMP_REPLACE") {
-            let n = format!("{}/{id:x}-f{}-{}x{}-bpr{bpr}-l{level}.raw", dir.to_string_lossy(), t.descriptor().pixel_format.as_raw(),
-                region.size[0], region.size[1]);
+        if let Some(dir) = &KNOBS.dump_replace {
+            let n = format!("{}/{id:x}-f{}-{}x{}-bpr{bpr}-l{level}.raw", dir.to_string_lossy(), t.descriptor().pixel_format.as_raw(), region.size[0], region.size[1]);
             let _ = std::fs::write(n, data);
         }
         match t.replace_region(region, level, slice, HostBytes::from(data), bpr, bpi) {
@@ -1427,9 +1525,7 @@ impl State {
                 let bpi = if bpi == 0 { bpr * region.size[1] as u64 } else { bpi };
                 let staging = own_buffer(&self.device, len)?;
                 let layout = BufferLayout { offset: 0, bytes_per_row: bpr, bytes_per_image: bpi };
-                self.helper_blit(|enc| {
-                    enc.copy_from_texture_to_buffer(&t, place(slice as u64, level as u64, region.origin), region.size, &staging, layout)
-                })?;
+                self.helper_blit(|enc| enc.copy_from_texture_to_buffer(&t, place(slice as u64, level as u64, region.origin), region.size, &staging, layout))?;
                 let c = staging.contents().ok_or("staging has no contents")?;
                 // SAFETY: len bytes of the staging buffer.
                 out.copy_from_slice(unsafe { std::slice::from_raw_parts(c.as_ptr(), len as usize) });
@@ -1451,7 +1547,7 @@ impl State {
         // x86Sim: diagnostics, MTLVK_DUMP_PASSES=<dir>: every render pass's colour attachments are copied out
         // after the pass (in this command buffer) and written to <dir> when it completes (MTLVK_DUMP_MAX command
         // buffers with render passes, default 60)
-        let dump_dir = std::env::var("MTLVK_DUMP_PASSES").ok();
+        let dump_dir = KNOBS.dump_dir.as_deref();
         let mut dump_targets: Vec<(Texture, u64)> = Vec::new();
         let mut dumps: Vec<(String, Buffer)> = Vec::new();
         let mut npass = 0u32;
@@ -1471,7 +1567,7 @@ impl State {
                 C_COPY_BB | C_COPY_BT | C_COPY_TB | C_COPY_TT | C_FILL | C_MIPMAPS => {
                     if !matches!(enc, Enc::Blit(_)) {
                         enc.end()?;
-                        enc = Enc::Blit(cb.blit_command_encoder().map_err(err("blit encoder"))?);
+                        enc = Enc::Blit(Box::new(cb.blit_command_encoder().map_err(err("blit encoder"))?));
                     }
                     let Enc::Blit(enc) = &mut enc else { unreachable!() };
                     self.blit_command(enc, kind, &mut c)?;
@@ -1484,19 +1580,19 @@ impl State {
                     // x86Sim: Apple's simulator fetches a [[stage_in]] kernel's elements on an encoder that never
                     // set a stage-in region (origin 0, nothing clamped); the runtime wants one set
                     ce.set_stage_in_region(Region { origin: [0; 3], size: [0; 3] });
-                    enc = Enc::Compute(ce);
+                    enc = Enc::Compute(Box::new(ce));
                 }
                 C_CS_END => {
                     enc.end()?;
                     // x86Sim: MTLVK_DUMP_PASSES also dumps the textures a compute encoder bound (every level)
-                    if dump_dir.is_some() && std::env::var_os("MTLVK_DUMP_IDS").is_none() && std::env::var_os("MTLVK_DUMP_RESOLVES").is_none() && !dump_targets.is_empty() && DUMPED.load(std::sync::atomic::Ordering::Relaxed) < 400 {
-                        let ts: Vec<Texture> = dump_targets.drain(..).map(|(t, _)| t).collect();
-                        for t in ts {
+                    if let Some(dir) = dump_dir.filter(|_| KNOBS.dump_compute && !dump_targets.is_empty() && DUMPED.load(std::sync::atomic::Ordering::Relaxed) < 400) {
+                        let ts = std::mem::take(&mut dump_targets);
+                        for (t, _) in ts {
                             for l in 0..t.descriptor().mipmap_level_count as u64 {
                                 dump_targets.push((t.clone(), l));
                             }
                         }
-                        self.dump_now(&cb, &mut dump_targets, &mut dumps, dump_dir.as_deref().unwrap(), id, npass, "cs")?;
+                        self.dump_now(&cb, &mut dump_targets, &mut dumps, dir, id, npass, "cs")?;
                         npass += 1;
                     }
                     dump_targets.clear();
@@ -1505,7 +1601,7 @@ impl State {
                 // after the last, so this range takes it (C_CS_STAGE_IN_REGION was left out of a list here
                 // once, and every command buffer that set a stage-in region failed as "unknown command 23").
                 C_CS_PIPELINE..=C_CS_LAST => {
-                    if dump_dir.is_some() && std::env::var_os("MTLVK_DUMP_IDS").is_none() && std::env::var_os("MTLVK_DUMP_RESOLVES").is_none() {
+                    if KNOBS.dump_compute {
                         self.dump_compute_command(id, kind, body, &mut dump_targets);
                     }
                     let Enc::Compute(ce) = &mut enc else {
@@ -1516,37 +1612,33 @@ impl State {
                 C_RENDER_PASS => {
                     enc.end()?;
                     let pass = self.pass(&mut c)?;
-                    // x86Sim debug: MTLVK_DUMP_IDS=<hex ids,...>: only passes rendering into one of these textures
-                    let wanted = std::env::var("MTLVK_DUMP_IDS").ok().map(|l| {
-                        let ids: Vec<u64> = l.split(',').filter_map(|x| u64::from_str_radix(x.trim().trim_start_matches("0x"), 16).ok()).collect();
-                        LAST_PASS_IDS.with(|v| v.borrow().iter().any(|t| ids.contains(t)))
-                    }).unwrap_or(true) && (std::env::var_os("MTLVK_DUMP_RESOLVES").is_none()
-                        || pass.color_attachments.iter().any(|a| a.resolve_texture.is_some())) && std::env::var("MTLVK_DUMP_AFTER").ok().and_then(|v| v.parse::<f64>().ok())
-                        .is_none_or(|after| DUMP_T0.elapsed().as_secs_f64() >= after);
+                    let resolves = pass.color_attachments.iter().any(|a| a.resolve_texture.is_some());
+                    let wanted =
+                        KNOBS.dump_ids.as_ref().is_none_or(|ids| LAST_PASS_IDS.with(|v| v.borrow().iter().any(|t| ids.contains(t)))) && (!KNOBS.dump_resolves || resolves) && KNOBS.dump_started();
                     if dump_dir.is_some() && wanted {
-                        dump_targets = pass.color_attachments.iter().filter_map(|a| match &a.resolve_texture {
-                            Some(r) => Some((r.clone(), a.resolve_level as u64)),
-                            None => a.texture.clone().map(|t| (t, a.level as u64)),
-                        }).collect();
+                        dump_targets = pass
+                            .color_attachments
+                            .iter()
+                            .filter_map(|a| match &a.resolve_texture {
+                                Some(r) => Some((r.clone(), a.resolve_level as u64)),
+                                None => a.texture.clone().map(|t| (t, a.level as u64)),
+                            })
+                            .collect();
                     }
                     self.skip_draws.set(false);
-                    let resolves = pass.color_attachments.iter().any(|a| a.resolve_texture.is_some());
                     SKIP_PASS_RESOLVES.with(|c| c.set(resolves));
-                    SKIP_PASS.with(|c| c.set(std::env::var_os("MTLVK_SKIP_RESOLVE_DRAWS").is_some() && resolves));
-                    enc = Enc::Render(cb.render_command_encoder(&pass).map_err(err("render encoder"))?);
+                    SKIP_PASS.with(|c| c.set(KNOBS.skip_resolve_draws && resolves));
+                    enc = Enc::Render(Box::new(cb.render_command_encoder(&pass).map_err(err("render encoder"))?));
                 }
                 C_RE_END => {
                     enc.end()?;
                     SAMPLED_MATCH.with(|c| c.set(false));
                     let sampled: Vec<(Texture, u64)> = SAMPLED.with(|v| v.borrow_mut().drain(..).collect());
-                    if !sampled.is_empty() && dump_dir.is_some() && std::env::var("MTLVK_DUMP_AFTER").ok().and_then(|v| v.parse::<f64>().ok())
-                        .is_none_or(|after| DUMP_T0.elapsed().as_secs_f64() >= after) {
+                    if !sampled.is_empty() && dump_dir.is_some() && KNOBS.dump_started() {
                         dump_targets.extend(sampled);
                     }
-                    if let Some(dir) = &dump_dir {
-                        let n = DUMPED.load(std::sync::atomic::Ordering::Relaxed);
-                        let max: u32 = std::env::var("MTLVK_DUMP_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(60);
-                        if n < max && !dump_targets.is_empty() {
+                    if let Some(dir) = dump_dir {
+                        if DUMPED.load(std::sync::atomic::Ordering::Relaxed) < KNOBS.dump_max && !dump_targets.is_empty() {
                             self.dump_now(&cb, &mut dump_targets, &mut dumps, dir, id, npass, "p")?;
                         }
                         npass += 1;
@@ -1573,9 +1665,9 @@ impl State {
             }
         }
         enc.end()?;
-        let written: Vec<u64> = std::mem::take(&mut *self.written.borrow_mut()).into_iter().collect();
-        let written_len = written.len();
+        let written = std::mem::take(&mut *self.written.borrow_mut());
         if !written.is_empty() {
+            sum.proxy_copies = written.len();
             let mut be = cb.blit_command_encoder().map_err(err("blit encoder"))?;
             let mut r = Ok(());
             for id in written {
@@ -1587,7 +1679,6 @@ impl State {
             }
             be.end_encoding();
             r?;
-            sum.proxy_copies = written_len;
         }
         let mirrors: Vec<Mirror> = self.mirrors.values().cloned().collect();
         for m in &mirrors {
@@ -1618,15 +1709,11 @@ impl State {
                 }
             }
             for m in &mirrors {
-                m.from_gpu();
+                m.to_host();
             }
             let ok = matches!(cb.status(), CommandBufferStatus::Completed);
             let mut w = Wr::default();
-            w.u64(id)
-                .u32(if ok { 4 } else { 5 })
-                .u32(if ok { 0 } else { 1 })
-                .f64(cb.gpu_start_time() as f64 / 1e9)
-                .f64(cb.gpu_end_time() as f64 / 1e9);
+            w.u64(id).u32(if ok { 4 } else { 5 }).u32(if ok { 0 } else { 1 }).f64(cb.gpu_start_time() as f64 / 1e9).f64(cb.gpu_end_time() as f64 / 1e9);
             out(EV_CB_DONE, 0, w.0);
         })
         .map_err(err("completed handler"))?;
@@ -1711,7 +1798,7 @@ impl State {
                         let n = (buf.length() - off).min(64) as usize;
                         // SAFETY: within the buffer.
                         let bytes = unsafe { std::slice::from_raw_parts(p.as_ptr().add(off as usize), n) };
-                        let words: Vec<u32> = bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())).collect();
+                        let words: Vec<u32> = bytes.as_chunks::<4>().0.iter().map(|w| u32::from_le_bytes(*w)).collect();
                         head = format!("len {} {words:?}", buf.length());
                     }
                 }
@@ -1719,11 +1806,15 @@ impl State {
             }
             C_CS_BYTES => {
                 let (index, len) = (c.u32(), c.u32());
-                let words: Vec<u32> = c.bytes(len as usize).chunks(4).map(|w| {
-                    let mut a = [0u8; 4];
-                    a[..w.len()].copy_from_slice(w);
-                    u32::from_le_bytes(a)
-                }).collect();
+                let words: Vec<u32> = c
+                    .bytes(len as usize)
+                    .chunks(4)
+                    .map(|w| {
+                        let mut a = [0u8; 4];
+                        a[..w.len()].copy_from_slice(w);
+                        u32::from_le_bytes(a)
+                    })
+                    .collect();
                 eprintln!("mtlvk: cb {id:#x} compute bytes [{index}]: {words:?}");
             }
             C_CS_TEXTURE => {
@@ -1741,9 +1832,18 @@ impl State {
         let n = DUMPED.load(std::sync::atomic::Ordering::Relaxed);
         let mut be = cb.blit_command_encoder().map_err(err("blit encoder"))?;
         for (i, (t, level)) in targets.drain(..).enumerate() {
-            let td = t.descriptor().clone();
-            let bpp = match td.pixel_format.as_raw() { 10 | 13 => 1, 30 | 25 => 2, 65 | 70 | 71 | 80 | 81 | 90 | 92 | 93 | 94 | 53 | 54 | 55 => 4, 105 | 115 => 8, 125 => 16, _ => 0 };
-            if bpp == 0 || td.sample_count > 1 { continue; }
+            let td = *t.descriptor();
+            let bpp = match td.pixel_format.as_raw() {
+                10 | 13 => 1,
+                30 | 25 => 2,
+                65 | 70 | 71 | 80 | 81 | 90 | 92 | 93 | 94 | 53 | 54 | 55 => 4,
+                105 | 115 => 8,
+                125 => 16,
+                _ => 0,
+            };
+            if bpp == 0 || td.sample_count > 1 {
+                continue;
+            }
             let (w, h) = ((td.width as u64 >> level).max(1), (td.height as u64 >> level).max(1));
             let bpr = (w * bpp).div_ceil(256) * 256;
             let st = own_buffer(&self.device, bpr * h)?;
@@ -1769,12 +1869,13 @@ impl State {
                 let size = origin3(c.u64(), c.u64(), c.u64());
                 let d = c.u64();
                 let (slice, level) = (c.u32() as u64, c.u32() as u64);
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() { eprintln!("mtlvk: blit buffer {s:#x} -> texture {d:#x} slice {slice} level {level}"); }
+                if KNOBS.log_passes {
+                    eprintln!("mtlvk: blit buffer {s:#x} -> texture {d:#x} slice {slice} level {level}");
+                }
                 let origin = origin3(c.u64(), c.u64(), c.u64());
                 self.mark(d);
                 let layout = BufferLayout { offset: so, bytes_per_row: bpr, bytes_per_image: bpi };
-                enc.copy_from_buffer(self.buf(s)?, layout, size, self.tex(d)?, place(slice, level, origin))
-                    .map_err(err("copy buffer to texture"))?;
+                enc.copy_from_buffer(self.buf(s)?, layout, size, self.tex(d)?, place(slice, level, origin)).map_err(err("copy buffer to texture"))?;
             }
             C_COPY_TB => {
                 let s = c.u64();
@@ -1783,8 +1884,7 @@ impl State {
                 let size = origin3(c.u64(), c.u64(), c.u64());
                 let (d, dof, bpr, bpi) = (c.u64(), c.u64(), c.u64(), c.u64());
                 let layout = BufferLayout { offset: dof, bytes_per_row: bpr, bytes_per_image: bpi };
-                enc.copy_from_texture_to_buffer(self.tex(s)?, place(slice, level, origin), size, self.buf(d)?, layout)
-                    .map_err(err("copy texture to buffer"))?;
+                enc.copy_from_texture_to_buffer(self.tex(s)?, place(slice, level, origin), size, self.buf(d)?, layout).map_err(err("copy texture to buffer"))?;
             }
             C_COPY_TT => {
                 let s = c.u64();
@@ -1792,7 +1892,9 @@ impl State {
                 let so = origin3(c.u64(), c.u64(), c.u64());
                 let size = origin3(c.u64(), c.u64(), c.u64());
                 let d = c.u64();
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() { eprintln!("mtlvk: blit texture -> texture {d:#x}"); }
+                if KNOBS.log_passes {
+                    eprintln!("mtlvk: blit texture -> texture {d:#x}");
+                }
                 let (ds, dl) = (c.u32() as u64, c.u32() as u64);
                 let dor = origin3(c.u64(), c.u64(), c.u64());
                 self.mark(d);
@@ -1804,7 +1906,9 @@ impl State {
             }
             _ => {
                 let t = c.u64();
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() { eprintln!("mtlvk: blit kind {kind} texture {t:#x}"); }
+                if KNOBS.log_passes {
+                    eprintln!("mtlvk: blit kind {kind} texture {t:#x}");
+                }
                 enc.generate_mipmaps(self.tex(t)?).map_err(err("mipmaps"))?;
             }
         }
@@ -1842,7 +1946,9 @@ impl State {
             }
             C_CS_TEXTURE => {
                 let (t, index) = (c.u64(), c.u32());
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() { eprintln!("mtlvk: compute texture {t:#x} index {index}"); }
+                if KNOBS.log_passes {
+                    eprintln!("mtlvk: compute texture {t:#x} index {index}");
+                }
                 self.mark(t);
                 let t = if t == 0 { None } else { Some(self.tex(t)?) };
                 enc.set_texture(t, index).map_err(e)?;
@@ -1864,11 +1970,8 @@ impl State {
                 let (k, _) = (c.u32(), c.u32());
                 let grid = origin3(c.u64(), c.u64(), c.u64());
                 let group = origin3(c.u64(), c.u64(), c.u64());
-                if self.skip_draws.get() {
-                } else if k == 0 {
-                    enc.dispatch_threads(grid, group).map_err(e)?;
-                } else {
-                    enc.dispatch_threadgroups(grid, group).map_err(e)?;
+                if !self.skip_draws.get() {
+                    if k == 0 { enc.dispatch_threads(grid, group) } else { enc.dispatch_threadgroups(grid, group) }.map_err(e)?;
                 }
             }
             C_CS_DISPATCH_INDIRECT => {
@@ -1900,7 +2003,7 @@ impl State {
     /// dropped everything encoded after it: visionOS's Home View icons, rendered later in the same
     /// buffer as a stencil-export draw, went black for good. Logged the first 8 times per message.
     fn drawn(&self, r: Result<(), metal2vulkan_runtime::Error>) {
-        if std::env::var_os("MTLVK_DRAW_STATS").is_some() {
+        if KNOBS.draw_stats {
             static TALLY: std::sync::Mutex<Option<(u64, std::collections::HashMap<String, u64>)>> = std::sync::Mutex::new(None);
             let mut g = TALLY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let (n, map) = g.get_or_insert_with(Default::default);
@@ -1934,22 +2037,21 @@ impl State {
             C_RE_PIPELINE => {
                 let id = c.u64();
                 let failed = matches!(self.objs.get(&id), Some(Obj::RpsFailed));
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() {
+                if KNOBS.log_passes {
                     eprintln!("mtlvk:   pipeline {id:#x}{}", if failed { " (failed: draws skipped)" } else { "" });
                 }
-                if let Ok(want) = std::env::var("MTLVK_DUMP_SAMPLED_BY") {
-                    let m = PIPE_NAMES.with(|p| p.borrow().get(&id).is_some_and(|n| *n == want));
+                if let Some(want) = &KNOBS.dump_sampled_by {
+                    let m = PIPE_NAMES.with(|p| p.borrow().get(&id).is_some_and(|n| n == want));
                     SAMPLED_MATCH.with(|c| c.set(m));
                 }
-                let skip_named = SKIP_PASS_RESOLVES.with(|c| c.get()) && std::env::var("MTLVK_SKIP_FRAG").ok().is_some_and(|l| {
-                    PIPE_NAMES.with(|p| p.borrow().get(&id).is_some_and(|n| l.split(',').any(|x| x == n)))
-                });
+                let skip_named =
+                    SKIP_PASS_RESOLVES.with(|c| c.get()) && KNOBS.skip_frag.as_ref().is_some_and(|l| PIPE_NAMES.with(|p| p.borrow().get(&id).is_some_and(|n| l.split(',').any(|x| x == n))));
                 // x86Sim perf: MTLVK_SKIP_PSO=a,b skips the draws of pipelines whose name ("vertex/fragment")
                 // holds any of them (what a pipeline costs the GPU, by leaving it out); MTLVK_DRAW_STATS=1
                 // counts draws by pipeline name
                 let name = self.pso_names.get(&id).map(String::as_str).unwrap_or("?");
-                let skip_pso = std::env::var("MTLVK_SKIP_PSO").ok().is_some_and(|l| l.split(',').any(|x| !x.is_empty() && name.contains(x)));
-                if std::env::var_os("MTLVK_DRAW_STATS").is_some() {
+                let skip_pso = KNOBS.skip_pso.as_ref().is_some_and(|l| l.split(',').any(|x| !x.is_empty() && name.contains(x)));
+                if KNOBS.draw_stats {
                     CUR_PSO.with(|c| *c.borrow_mut() = name.to_string());
                 }
                 self.skip_draws.set(failed || SKIP_PASS.with(|c| c.get()) || skip_named || skip_pso);
@@ -1959,8 +2061,10 @@ impl State {
             }
             C_RE_BUFFER => {
                 let (b, off, stage, index) = (c.u64(), c.u64(), c.u32(), c.u32());
-                BOUND.with(|m| { m.borrow_mut().insert((stage, index), (b, off)); });
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() {
+                BOUND.with(|m| {
+                    m.borrow_mut().insert((stage, index), (b, off));
+                });
+                if KNOBS.log_passes {
                     eprintln!("mtlvk:   buffer {b:#x} +{off} stage {stage} index {index}");
                 }
                 let b = if b == 0 { None } else { Some(self.buf(b)?) };
@@ -1977,8 +2081,12 @@ impl State {
             }
             C_RE_BUFFER_OFFSET => {
                 let (off, stage, index) = (c.u64(), c.u32(), c.u32());
-                BOUND.with(|m| { if let Some(e) = m.borrow_mut().get_mut(&(stage, index)) { e.1 = off; } });
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() {
+                BOUND.with(|m| {
+                    if let Some(e) = m.borrow_mut().get_mut(&(stage, index)) {
+                        e.1 = off;
+                    }
+                });
+                if KNOBS.log_passes {
                     eprintln!("mtlvk:   buffer offset +{off} stage {stage} index {index}");
                 }
                 if stage == 0 { enc.set_vertex_buffer_offset(off, index) } else { enc.set_fragment_buffer_offset(off, index) }.map_err(e)?;
@@ -1993,8 +2101,12 @@ impl State {
             }
             C_RE_TEXTURE => {
                 let (t, stage, index) = (c.u64(), c.u32(), c.u32());
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() {
-                    let dims = if t == 0 { String::new() } else { self.tex(t).map(|x| format!(" {}x{} f{}", x.descriptor().width, x.descriptor().height, x.descriptor().pixel_format.as_raw())).unwrap_or_default() };
+                if KNOBS.log_passes {
+                    let dims = if t == 0 {
+                        String::new()
+                    } else {
+                        self.tex(t).map(|x| format!(" {}x{} f{}", x.descriptor().width, x.descriptor().height, x.descriptor().pixel_format.as_raw())).unwrap_or_default()
+                    };
                     eprintln!("mtlvk:   texture {t:#x} stage {stage} index {index}{dims}");
                 }
                 let t = if t == 0 { None } else { Some(self.tex(t)?) };
@@ -2009,8 +2121,7 @@ impl State {
                 let (s, stage, index, has_lod, lmin, lmax) = (c.u64(), c.u32(), c.u32(), c.u32(), c.f32(), c.f32());
                 let s = if s == 0 { None } else { Some(self.sampler(s)?) };
                 if has_lod != 0 {
-                    if stage == 0 { enc.set_vertex_sampler_state_with_lod_clamps(s, lmin, lmax, index) } else { enc.set_fragment_sampler_state_with_lod_clamps(s, lmin, lmax, index) }
-                        .map_err(e)?;
+                    if stage == 0 { enc.set_vertex_sampler_state_with_lod_clamps(s, lmin, lmax, index) } else { enc.set_fragment_sampler_state_with_lod_clamps(s, lmin, lmax, index) }.map_err(e)?;
                 } else if stage == 0 {
                     enc.set_vertex_sampler_state(s, index).map_err(e)?;
                 } else {
@@ -2060,7 +2171,7 @@ impl State {
             }
             C_RE_DRAW => {
                 let (p, start, count, inst, base) = (c.u32(), c.u32(), c.u32(), c.u32(), c.u32());
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() {
+                if KNOBS.log_passes {
                     eprintln!("mtlvk:   draw {count} vertices x{inst}{}", if self.skip_draws.get() { " skipped" } else { "" });
                 }
                 if SAMPLED_MATCH.with(|c| c.get()) {
@@ -2082,7 +2193,7 @@ impl State {
             }
             C_RE_DRAW_INDEXED => {
                 let (p, count, it, inst) = (c.u32(), c.u32(), c.u32(), c.u32());
-                if std::env::var_os("MTLVK_LOG_PASSES").is_some() {
+                if KNOBS.log_passes {
                     eprintln!("mtlvk:   draw indexed {count} x{inst}{}", if self.skip_draws.get() { " skipped" } else { "" });
                 }
                 let (ib, off, base_vertex, base_inst) = (c.u64(), c.u64(), c.i32(), c.u32());
@@ -2123,8 +2234,7 @@ impl State {
     fn pass(&self, c: &mut Rd) -> Res<RenderPassDescriptor> {
         LAST_PASS_IDS.with(|v| v.borrow_mut().clear());
         let mut pass = RenderPassDescriptor::default();
-        let mut resolves: Vec<(Option<Texture>, u32, u32)> = Vec::new();
-        let mut att = |c: &mut Rd| -> Res<(Option<Texture>, u32, u32, u32, u32, u32, [f64; 4])> {
+        let att = |c: &mut Rd| -> Res<Att> {
             let t = c.u64();
             let (level, slice, plane, load, store, _pad) = (c.u32(), c.u32(), c.u32(), c.u32(), c.u32(), c.u32());
             let clear = [c.f64(), c.f64(), c.f64(), c.f64()];
@@ -2132,57 +2242,51 @@ impl State {
             if t != 0 {
                 LAST_PASS_IDS.with(|v| v.borrow_mut().push(t));
             }
-            if t != 0 && std::env::var_os("MTLVK_LOG_PASSES").is_some() {
+            if t != 0 && KNOBS.log_passes {
                 eprintln!("mtlvk: pass attachment {t:#x} level {level} slice {slice} load {load} store {store} clear {clear:?} resolve {rt:#x}");
             }
             self.mark(t);
             self.mark(rt);
             let tex = if t == 0 { None } else { Some(self.tex(t)?.clone()) };
-            resolves.push((if rt == 0 { None } else { Some(self.tex(rt)?.clone()) }, rl, rs));
-            Ok((tex, level, slice, plane, load, store, clear))
+            let resolve = (if rt == 0 { None } else { Some(self.tex(rt)?.clone()) }, rl, rs);
+            Ok(Att { tex, level, slice, plane, load, store, clear, resolve })
         };
-        let mut colors = Vec::new();
-        for _ in 0..MAX_COLOR {
-            colors.push(att(c)?);
-        }
-        let depth = att(c)?;
-        let stencil = att(c)?;
-        for (i, (tex, level, slice, plane, load, store, clear)) in colors.into_iter().enumerate() {
-            if tex.is_none() || i >= pass.color_attachments.len() {
+        let colors = (0..MAX_COLOR).map(|_| att(c)).collect::<Res<Vec<_>>>()?;
+        let (depth, stencil) = (att(c)?, att(c)?);
+        for (i, at) in colors.into_iter().enumerate() {
+            if at.tex.is_none() || i >= pass.color_attachments.len() {
                 continue;
             }
             let a = &mut pass.color_attachments[i];
-            a.texture = tex;
-            a.level = level;
-            a.slice = slice;
+            a.texture = at.tex;
+            a.level = at.level;
+            a.slice = at.slice;
             // a 3D texture's depth plane, rendered through a 2D view of that plane (read of no other type)
-            a.depth_plane = plane;
-            a.load_action = load_action(load)?;
-            a.store_action = store_action(store)?;
-            a.clear_color = ClearColor::new(clear[0], clear[1], clear[2], clear[3]);
-            (a.resolve_texture, a.resolve_level, a.resolve_slice) = resolves[i].clone();
+            a.depth_plane = at.plane;
+            a.load_action = load_action(at.load)?;
+            a.store_action = store_action(at.store)?;
+            a.clear_color = ClearColor::new(at.clear[0], at.clear[1], at.clear[2], at.clear[3]);
+            (a.resolve_texture, a.resolve_level, a.resolve_slice) = at.resolve;
         }
-        let (tex, level, slice, _plane, load, store, clear) = depth;
-        if tex.is_some() {
+        if depth.tex.is_some() {
             let a = &mut pass.depth_attachment;
-            a.texture = tex;
-            a.level = level;
-            a.slice = slice;
-            a.load_action = load_action(load)?;
-            a.store_action = store_action(store)?;
-            a.clear_depth = clear[0];
-            (a.resolve_texture, a.resolve_level, a.resolve_slice) = resolves[MAX_COLOR].clone();
+            a.texture = depth.tex;
+            a.level = depth.level;
+            a.slice = depth.slice;
+            a.load_action = load_action(depth.load)?;
+            a.store_action = store_action(depth.store)?;
+            a.clear_depth = depth.clear[0];
+            (a.resolve_texture, a.resolve_level, a.resolve_slice) = depth.resolve;
         }
-        let (tex, level, slice, _plane, load, store, clear) = stencil;
-        if tex.is_some() {
+        if stencil.tex.is_some() {
             let a = &mut pass.stencil_attachment;
-            a.texture = tex;
-            a.level = level;
-            a.slice = slice;
-            a.load_action = load_action(load)?;
-            a.store_action = store_action(store)?;
-            a.clear_stencil = clear[1] as u32;
-            (a.resolve_texture, a.resolve_level, a.resolve_slice) = resolves[MAX_COLOR + 1].clone();
+            a.texture = stencil.tex;
+            a.level = stencil.level;
+            a.slice = stencil.slice;
+            a.load_action = load_action(stencil.load)?;
+            a.store_action = store_action(stencil.store)?;
+            a.clear_stencil = stencil.clear[1] as u32;
+            (a.resolve_texture, a.resolve_level, a.resolve_slice) = stencil.resolve;
         }
         let (w, h, layers, samples) = (c.u64(), c.u64(), c.u64(), c.u64());
         pass.render_target_width = w as u32;
@@ -2191,6 +2295,18 @@ impl State {
         pass.default_raster_sample_count = samples as u32;
         Ok(pass)
     }
+}
+
+/// One attachment record of C_RENDER_PASS, its actions still raw (only an attachment with a texture reads them).
+struct Att {
+    tex: Option<Texture>,
+    level: u32,
+    slice: u32,
+    plane: u32,
+    load: u32,
+    store: u32,
+    clear: [f64; 4],
+    resolve: (Option<Texture>, u32, u32),
 }
 
 /// Reads one message header, picking up SCM_RIGHTS fds that came with it.
@@ -2252,7 +2368,10 @@ fn peer_of(fd: std::os::fd::RawFd) -> String {
     if r != 0 || cred.pid <= 0 {
         return "?".into();
     }
-    let prog = std::fs::read(format!("/proc/{}/cmdline", cred.pid)).ok().and_then(|c| c.split(|b| *b == 0).next().map(|a| String::from_utf8_lossy(a).rsplit('/').next().unwrap_or("").to_string())).unwrap_or_default();
+    let prog = std::fs::read(format!("/proc/{}/cmdline", cred.pid))
+        .ok()
+        .and_then(|c| c.split(|b| *b == 0).next().map(|a| String::from_utf8_lossy(a).rsplit('/').next().unwrap_or("").to_string()))
+        .unwrap_or_default();
     format!("pid {} {prog}", cred.pid)
 }
 
@@ -2311,9 +2430,12 @@ pub fn serve(n: usize, device: Device, stream: UnixStream) {
 pub fn selftest(device: &Device) -> Res<()> {
     let (tx, rx) = std::sync::mpsc::channel::<(u32, Vec<u8>)>();
     let tx = Mutex::new(tx);
-    let mut s = State::new(device.clone(), Arc::new(move |op, _, p| {
-        let _ = tx.lock().unwrap().send((op, p));
-    }))?;
+    let mut s = State::new(
+        device.clone(),
+        Arc::new(move |op, _, p| {
+            let _ = tx.lock().unwrap().send((op, p));
+        }),
+    )?;
     s.log = true;
     let h = s.handle(HELLO, &[], None).unwrap();
     let mut r = Rd::new(&h);
@@ -2430,16 +2552,7 @@ pub fn selftest(device: &Device) -> Res<()> {
         let bytes = (BPR * H) as usize;
         let memfd = unsafe { libc::memfd_create(c"stride".as_ptr(), 0) };
         unsafe { libc::ftruncate(memfd, bytes as i64) };
-        let base = unsafe {
-            libc::mmap(
-                std::ptr::null_mut(),
-                bytes,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_SHARED,
-                memfd,
-                0,
-            )
-        } as *mut u8;
+        let base = unsafe { libc::mmap(std::ptr::null_mut(), bytes, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, memfd, 0) } as *mut u8;
         let surf = unsafe { std::slice::from_raw_parts_mut(base, bytes) };
         surf.fill(0xCD);
         let mut w = Wr::default();
@@ -2451,24 +2564,7 @@ pub fn selftest(device: &Device) -> Res<()> {
         // TEX_NEW_BUF: id, buffer, texdesc, offset, bytesPerRow, iosurface=1, planar=0
         // BGRA8Unorm=80, Type2D=2, Shared=0, usage RenderTarget|ShaderRead = 0x4|0x1
         let mut w = Wr::default();
-        w.u64(0x102)
-            .u64(0x101)
-            .u32(2)
-            .u32(80)
-            .u64(W)
-            .u64(H)
-            .u64(1)
-            .u32(1)
-            .u32(1)
-            .u64(1)
-            .u64(0)
-            .u64(0x4 | 0x1)
-            .u32(0x03020100)
-            .u32(1)
-            .u64(0)
-            .u64(BPR)
-            .u32(1)
-            .u32(0);
+        w.u64(0x102).u64(0x101).u32(2).u32(80).u64(W).u64(H).u64(1).u32(1).u32(1).u64(1).u64(0).u64(0x4 | 0x1).u32(0x03020100).u32(1).u64(0).u64(BPR).u32(1).u32(0);
         let rep = s.handle(TEX_NEW_BUF, &w.0, None).unwrap();
         if rep[0] != 0 {
             return Err(format!("stride TEX_NEW_BUF failed: {:?}", &rep[..4.min(rep.len())]));
@@ -2482,30 +2578,11 @@ pub fn selftest(device: &Device) -> Res<()> {
         // Clear the (proxied) texture to opaque red in BGRA = (0, 0, 255, 255)
         let mut pass = Wr::default();
         for i in 0..MAX_COLOR {
-            pass.u64(if i == 0 { 0x102 } else { 0 })
-                .u32(0)
-                .u32(0)
-                .u32(0)
-                .u32(2)
-                .u32(1)
-                .u32(0);
+            pass.u64(if i == 0 { 0x102 } else { 0 }).u32(0).u32(0).u32(0).u32(2).u32(1).u32(0);
             pass.f64(1.0).f64(0.0).f64(0.0).f64(1.0).u64(0).u32(0).u32(0);
         }
         for _ in 0..2 {
-            pass.u64(0)
-                .u32(0)
-                .u32(0)
-                .u32(0)
-                .u32(0)
-                .u32(0)
-                .u32(0)
-                .f64(0.0)
-                .f64(0.0)
-                .f64(0.0)
-                .f64(0.0)
-                .u64(0)
-                .u32(0)
-                .u32(0);
+            pass.u64(0).u32(0).u32(0).u32(0).u32(0).u32(0).u32(0).f64(0.0).f64(0.0).f64(0.0).f64(0.0).u64(0).u32(0).u32(0);
         }
         pass.u64(W).u64(H).u64(0).u64(1);
         let mut cmds = Wr::default();
@@ -2541,13 +2618,9 @@ pub fn selftest(device: &Device) -> Res<()> {
                 }
             }
         }
-        println!(
-            "stride 1206x{H} bpr {BPR}: {bad_px} wrong texels, {bad_pad} pad bytes overwritten (want 0, 0)"
-        );
+        println!("stride 1206x{H} bpr {BPR}: {bad_px} wrong texels, {bad_pad} pad bytes overwritten (want 0, 0)");
         if bad_px != 0 || bad_pad != 0 {
-            return Err(format!(
-                "stride mismatch: {bad_px} wrong texels, {bad_pad} pad bytes clobbered (tight write into padded IOSurface)"
-            ));
+            return Err(format!("stride mismatch: {bad_px} wrong texels, {bad_pad} pad bytes clobbered (tight write into padded IOSurface)"));
         }
         unsafe {
             libc::munmap(base.cast(), bytes);
@@ -2563,9 +2636,12 @@ pub fn selftest(device: &Device) -> Res<()> {
 pub fn selftest_compute(device: &Device, metallib: &[u8]) -> Res<()> {
     let (tx, rx) = std::sync::mpsc::channel::<(u32, Vec<u8>)>();
     let tx = Mutex::new(tx);
-    let mut s = State::new(device.clone(), Arc::new(move |op, _, p| {
-        let _ = tx.lock().unwrap().send((op, p));
-    }))?;
+    let mut s = State::new(
+        device.clone(),
+        Arc::new(move |op, _, p| {
+            let _ = tx.lock().unwrap().send((op, p));
+        }),
+    )?;
     s.log = true;
     let mut w = Wr::default();
     w.u64(100).u64(metallib.len() as u64).bytes(metallib);
@@ -2589,7 +2665,11 @@ pub fn selftest_compute(device: &Device, metallib: &[u8]) -> Res<()> {
         let mut r = Rd::new(&rep);
         let (st, tew, max) = (r.u32(), r.u32(), r.u32());
         println!("pipeline {name}: status {st} threadExecutionWidth {tew} maxTotalThreadsPerThreadgroup {max}");
-        if st != 0 { Err(format!("CPS_NEW {name}")) } else { Ok(()) }
+        if st != 0 {
+            Err(format!("CPS_NEW {name}"))
+        } else {
+            Ok(())
+        }
     };
     func(&mut s, 200, "vadd", &[])?;
     // MTLDataTypeFloat = 3, Bool = 53, Int = 29
@@ -2694,7 +2774,6 @@ pub fn selftest_compute(device: &Device, metallib: &[u8]) -> Res<()> {
     }
     Ok(())
 }
-
 
 #[cfg(test)]
 mod tests {
