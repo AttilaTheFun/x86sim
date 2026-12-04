@@ -28,9 +28,10 @@ const RESTRICTED: [&str; 3] = ["com.apple.developer.aps-environment", "com.apple
 fn yml_entries(text: &str) -> Vec<[String; 3]> {
     let item = regex_lite::Regex::new(r"^\s*-\s*product:\s*(.+?)\s*$").unwrap();
     let field = regex_lite::Regex::new(r"^\s*(bundleID|infoPath|product):\s*(.+?)\s*$").unwrap();
+    let exts = regex_lite::Regex::new(r"^\s*extensions:").unwrap();
     let (mut rows, mut in_ext): (Vec<[String; 3]>, bool) = (vec![], false);
     for line in text.lines() {
-        if regex_lite::Regex::new(r"^\s*extensions:").unwrap().is_match(line) {
+        if exts.is_match(line) {
             in_ext = true;
             continue;
         }
@@ -166,8 +167,7 @@ pub fn run(d: &Path, o: &Opts) -> Result<()> {
             if let Some(t) = pkg.target_path(product).map(|t| d.join(t)).filter(|t| t.is_dir()) {
                 let mut all = vec![];
                 entitlements_in(&t, &mut all);
-                all.sort();
-                ent = all.into_iter().next();
+                ent = all.into_iter().min();
             }
         }
         let claims = ent.as_ref().map(|e| expanded(d, e)).transpose()?;

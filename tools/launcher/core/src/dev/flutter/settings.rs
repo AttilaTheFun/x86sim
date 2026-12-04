@@ -29,7 +29,8 @@ fn read_xcconfig(path: &Path, out: &mut Layer, chain: &[PathBuf]) {
         return;
     }
     let chain = [chain, std::slice::from_ref(&path)].concat();
-    let (inc, assign) = (re(r#"^#include\??\s+"([^"]+)""#), re(r"^(\w+)\s*=\s*(.*)"));
+    static RES: std::sync::OnceLock<(regex_lite::Regex, regex_lite::Regex)> = std::sync::OnceLock::new();
+    let (inc, assign) = RES.get_or_init(|| (re(r#"^#include\??\s+"([^"]+)""#), re(r"^(\w+)\s*=\s*(.*)")));
     for line in String::from_utf8_lossy(&std::fs::read(&path).unwrap_or_default()).lines() {
         let line = line.split("//").next().unwrap_or("").trim();
         if let Some(m) = inc.captures(line) {
@@ -91,7 +92,6 @@ fn find_target<'a>(gen: &'a Generator, name: &str) -> Result<&'a Dictionary> {
 
 /// One target's settings in one configuration
 pub struct Settings {
-    pub configuration: String,
     pub builtin: Layer,
     /// lowest precedence first
     layers: Vec<Layer>,
@@ -128,7 +128,7 @@ impl Settings {
                 });
             }
         }
-        Ok(Settings { configuration: conf, builtin, layers })
+        Ok(Settings { builtin, layers })
     }
 
     /// The setting as the highest level that sets it writes it, $(inherited) filled in; None when nothing sets it

@@ -872,7 +872,7 @@ fn flatten(y: &Y, path: &str, out: &mut Vec<String>) {
 fn model_hash(y: &Y) -> String {
     let mut lines = vec![];
     flatten(y, "", &mut lines);
-    <md5::Md5 as md5::Digest>::digest(lines.join("\n").as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    format!("{:x}", <md5::Md5 as md5::Digest>::digest(lines.join("\n").as_bytes()))
 }
 
 /// A string as Yams (libyaml) writes it: plain, single-quoted, or double-quoted with escapes
@@ -894,7 +894,10 @@ fn yaml_scalar(s: &str) -> String {
         }
         return out + "\"";
     }
-    let resolvers = [
+    // libyaml's implicit resolvers: a plain scalar any of them matches would read back as another type
+    static RESOLVERS: std::sync::OnceLock<Vec<regex_lite::Regex>> = std::sync::OnceLock::new();
+    let resolvers = RESOLVERS.get_or_init(|| {
+        [
         r"^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$",
         r"^(?:[-+]?0b[0-1_]+|[-+]?0o?[0-7_]+|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x[0-9a-fA-F_]+|[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
         r"^(?:[-+]?(?:[0-9][0-9_]*)(?:\.[0-9_]*)?(?:[eE][-+]?[0-9]+)?|\.[0-9_]+(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$",
@@ -902,10 +905,12 @@ fn yaml_scalar(s: &str) -> String {
         r"^(?:~|null|Null|NULL|)$",
         r"^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]|[0-9][0-9][0-9][0-9]-[0-9][0-9]?-[0-9][0-9]?(?:[Tt]|[ \t]+)[0-9][0-9]?:[0-9][0-9]:[0-9][0-9](?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
         r"^(?:=)$",
-    ];
+        ]
+        .map(|r| regex_lite::Regex::new(r).unwrap())
+        .into()
+    });
     let c: Vec<char> = s.chars().collect();
-    let mut plain =
-        !s.is_empty() && !resolvers.iter().any(|r| regex_lite::Regex::new(r).unwrap().is_match(s)) && !(s.starts_with("---") || s.starts_with("...") || c[0] == ' ' || c[c.len() - 1] == ' ');
+    let mut plain = !s.is_empty() && !resolvers.iter().any(|r| r.is_match(s)) && !(s.starts_with("---") || s.starts_with("...") || c[0] == ' ' || c[c.len() - 1] == ' ');
     for i in 0..if plain { c.len() } else { 0 } {
         let ws_after = i + 1 == c.len() || matches!(c[i + 1], ' ' | '\t');
         if (i == 0 && ("#,[]{}&*!|>'\"%@`".contains(c[i]) || ("?:-".contains(c[i]) && ws_after))) || (i > 0 && ((c[i] == ':' && ws_after) || (c[i] == '#' && matches!(c[i - 1], ' ' | '\t')))) {

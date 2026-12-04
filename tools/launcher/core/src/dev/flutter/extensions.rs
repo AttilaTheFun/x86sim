@@ -102,9 +102,9 @@ fn info_plist(settings: &Settings, region: &str, name: &str, bundle_id: &str, mi
         info = expand_value(Value::from_file(&path)?, &mut |v| expand_plist(v, settings, name, &defaults))?.into_dictionary().unwrap_or_default();
     }
     let generate = settings.value("GENERATE_INFOPLIST_FILE").eq_ignore_ascii_case("YES");
+    // a static plist: Xcode still stamps these from the build, whatever the plist says or omits
+    let stamped = ["CFBundleExecutable", "CFBundleIdentifier", "CFBundleName", "CFBundleShortVersionString", "CFBundleVersion", "CFBundleSupportedPlatforms", "MinimumOSVersion"];
     for (k, v) in generated {
-        // a static plist: Xcode still stamps these from the build, whatever the plist says or omits
-        let stamped = ["CFBundleExecutable", "CFBundleIdentifier", "CFBundleName", "CFBundleShortVersionString", "CFBundleVersion", "CFBundleSupportedPlatforms", "MinimumOSVersion"];
         if generate || (stamped.contains(&k) && !info.contains_key(k)) {
             info.insert(k.into(), v);
         }

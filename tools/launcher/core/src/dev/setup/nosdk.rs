@@ -14,10 +14,10 @@ use super::super::{assets, data_dir, home as user_home, pins, stream, which};
 use super::pods::{sh, tempdir};
 use super::sdk::{fetch_commit, install};
 use super::{download, Say};
+use crate::dev::var as env;
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use crate::dev::var as env;
 
 /// $SDKFREE_HOME, else $XDG_DATA_HOME/omarchy-apple-dev/sdk-free
 pub fn home() -> PathBuf {
@@ -317,7 +317,8 @@ fn apfs_fuse(say: Say) -> Result<PathBuf> {
 fn compiler() -> Result<(PathBuf, PathBuf, String)> {
     let swiftc = which("swiftc").context("swiftc is not on PATH: x86sim dev setup swift")?;
     let tc = std::fs::canonicalize(&swiftc)?.parent().and_then(Path::parent).context("swiftc's toolchain")?.to_path_buf();
-    let v = String::from_utf8_lossy(&Command::new(&swiftc).arg("--version").output()?.stderr).to_string() + &String::from_utf8_lossy(&Command::new(&swiftc).arg("--version").output()?.stdout);
+    let o = Command::new(&swiftc).arg("--version").output()?;
+    let v = String::from_utf8_lossy(&o.stderr).into_owned() + &String::from_utf8_lossy(&o.stdout);
     let mut tag =
         v.split(['(', ')']).find(|w| w.starts_with("swift-") && w.ends_with("-RELEASE")).with_context(|| format!("cannot read the release tag from: {}", v.lines().next().unwrap_or("")))?.to_string();
     // swiftc says swift-6.4-RELEASE where the repository's tag is swift-6.4.0-RELEASE
@@ -538,13 +539,13 @@ pub fn build_stdlib(say: Say) -> Result<()> {
     if !built("Swift") {
         let files = core_files(&src, &out.join("gen"))?;
         let mut a = w2(&["-module-name", "Swift", "-parse-stdlib", "-O"]);
-        a.extend(inline.clone());
-        a.extend(av.clone());
-        a.extend(defs.clone());
+        a.extend_from_slice(&inline);
+        a.extend_from_slice(&av);
+        a.extend_from_slice(&defs);
         a.extend(w2(&["-DSWIFT_STDLIB_HAS_COMMANDLINE", "-DswiftCore_EXPORTS", "-Xfrontend", "-enable-experimental-concise-pound-file"]));
         a.extend(features(&src, &["public/core/CMakeLists.txt", "cmake/modules/SwiftSource.cmake"])?);
         a.extend(w2(&["-Xfrontend", "-enable-ossa-modules", "-Xllvm", "-sil-inline-generics", "-Xllvm", "-sil-partial-specialization", "-enforce-exclusivity=checked"]));
-        a.extend(common.clone());
+        a.extend_from_slice(&common);
         a.extend(emit("Swift"));
         a.extend(files.iter().map(s));
         swiftc(&swc, &a, &out.join("log/core.log"), say)?;
@@ -553,9 +554,9 @@ pub fn build_stdlib(say: Say) -> Result<()> {
     say("== 4. SwiftOnoneSupport");
     if !built("SwiftOnoneSupport") {
         let mut a = w2(&["-module-name", "SwiftOnoneSupport", "-parse-stdlib", "-O", "-Xfrontend", "-disable-access-control"]);
-        a.extend(av.clone());
-        a.extend(defs.clone());
-        a.extend(common.clone());
+        a.extend_from_slice(&av);
+        a.extend_from_slice(&defs);
+        a.extend_from_slice(&common);
         a.extend(emit("SwiftOnoneSupport"));
         a.push(s(src.join("stdlib/public/SwiftOnoneSupport/SwiftOnoneSupport.swift")));
         swiftc(&swc, &a, &out.join("log/onone.log"), say)?;
@@ -566,14 +567,14 @@ pub fn build_stdlib(say: Say) -> Result<()> {
     if !built("_Concurrency") {
         let files = conc_files(&src, &out.join("gen"))?;
         let mut a = w2(&["-module-name", "_Concurrency", "-parse-stdlib", "-O"]);
-        a.extend(inline.clone());
-        a.extend(av.clone());
-        a.extend(defs.clone());
+        a.extend_from_slice(&inline);
+        a.extend_from_slice(&av);
+        a.extend_from_slice(&defs);
         a.extend(w2(&["-DSWIFT_CONCURRENCY_USES_DISPATCH", "-Xfrontend", "-enable-ossa-modules", "-enforce-exclusivity=checked"]));
         a.extend(features(&src, &["public/Concurrency/CMakeLists.txt", "cmake/modules/SwiftSource.cmake"])?);
         a.push("-strict-memory-safety".into());
-        a.extend(common.clone());
-        a.extend(internal.clone());
+        a.extend_from_slice(&common);
+        a.extend_from_slice(&internal);
         a.extend(emit("_Concurrency"));
         a.extend(files.iter().map(s));
         swiftc(&swc, &a, &out.join("log/conc.log"), say)?;
@@ -589,11 +590,11 @@ pub fn build_stdlib(say: Say) -> Result<()> {
         files.retain(|f| f.extension().is_some_and(|e| e == "swift"));
         files.sort();
         let mut a = w2(&["-module-name", m]);
-        a.extend(av.clone());
+        a.extend_from_slice(&av);
         a.extend(w("-O -Xfrontend -enable-lexical-lifetimes=false -enable-experimental-feature Extern -enable-experimental-feature \
                          SuppressedAssociatedTypes -enable-experimental-feature AllowUnsafeAttribute -strict-memory-safety"));
-        a.extend(internal.clone());
-        a.extend(common.clone());
+        a.extend_from_slice(&internal);
+        a.extend_from_slice(&common);
         a.extend(emit(m));
         a.extend(files.iter().map(s));
         swiftc(&swc, &a, &out.join(format!("log/{log}.log")), say)?;
@@ -745,7 +746,7 @@ pub fn overlays(say: Say) -> Result<()> {
         let b = ovl.join(format!("{m}.build"));
         std::fs::create_dir_all(&b)?;
         let mut a = w2(&["-module-name", m, "-O"]);
-        a.extend(common.clone());
+        a.extend_from_slice(&common);
         a.extend(["-emit-module".into(), "-emit-module-path".into(), s(b.join(format!("{m}.swiftmodule")))]);
         a.extend(files.iter().map(s));
         swiftc(&swc, &a, &out.join(format!("log/ovl-{m}.log")), say)?;
@@ -957,9 +958,9 @@ pub fn foundation_sources(src: &Path, out: &Path) -> Result<Vec<PathBuf>> {
         }
     }
     let url = text.get_mut("URL").unwrap();
+    let funcs: Vec<regex_lite::Regex> = URL_FUNCS.split_whitespace().map(|name| regex_lite::Regex::new(&format!(r"\n    public (?:mutating |static )?func {name}\b")).unwrap()).collect();
     for _ in 0..3 {
-        for name in URL_FUNCS.split_whitespace() {
-            let re = regex_lite::Regex::new(&format!(r"\n    public (?:mutating |static )?func {name}\b")).unwrap();
+        for re in &funcs {
             while let Some(m) = re.find(url) {
                 let Some(r) = remove_block(&url[m.start() + 1..], "public") else { break };
                 *url = format!("{}{r}", &url[..m.start() + 1]);

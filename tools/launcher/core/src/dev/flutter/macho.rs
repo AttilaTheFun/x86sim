@@ -258,7 +258,7 @@ fn hard_users(app: &Path, name: &str, removing: &[PathBuf]) -> Result<Vec<PathBu
                 "@executable_path" => exe_dirs.clone(),
                 _ => continue,
             };
-            if HARD_LOADS.contains(&cmd) && roots.iter().any(|r| realpath(&r.join(rel)).starts_with(&target) && realpath(&r.join(rel)) != target) {
+            if HARD_LOADS.contains(&cmd) && roots.iter().map(|r| realpath(&r.join(rel))).any(|p| p.starts_with(&target) && p != target) {
                 users.push(path.strip_prefix(app)?.to_path_buf());
                 break;
             }

@@ -11,7 +11,7 @@ pub mod shims;
 pub mod ship;
 
 use super::shims::toolchain;
-use super::{assets, shims::on_path, tools};
+use super::{assets, shims::on_path, ship::glob_dir as glob, tools};
 use crate::exit::Exit;
 use anyhow::{bail, ensure, Context, Result};
 use clap::Parser;
@@ -19,10 +19,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-/// $SDKFREE_HOME, else ~/.local/share/omarchy-apple-dev/sdk-free
-pub fn home() -> PathBuf {
-    super::setup::nosdk::home()
-}
+pub use super::setup::nosdk::home;
 
 /// The sysroot clang and the shims build against ($NOSDK_SYSROOT, else the home's iPhoneOS.sdk)
 fn sysroot() -> PathBuf {
@@ -236,11 +233,6 @@ fn w(s: &str) -> Vec<OsString> {
 /// The text of every file (stubs searched for symbols)
 fn texts(files: impl Iterator<Item = PathBuf>) -> Vec<String> {
     files.filter_map(|p| std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned())).collect()
-}
-
-/// DIR's entries named PREFIX*SUFFIX, sorted
-fn glob(d: &Path, prefix: &str, suffix: &str) -> Vec<PathBuf> {
-    crate::dev::ship::glob_dir(d, prefix, suffix)
 }
 
 /// The Swift toolchain's root (swiftc on PATH, links resolved) and the deployment target
