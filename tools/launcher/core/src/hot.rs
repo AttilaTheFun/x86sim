@@ -41,19 +41,18 @@ pub const fn exes(r: u32) -> u32 {
 
 const PC_MASK: u64 = (1 << 56) - 1;
 
+/// The files `<uuid>*<ext>` of `dirs`, in directory order
+fn files<'a>(dirs: &'a [PathBuf], uuid: &'a str, ext: &'a str) -> impl Iterator<Item = std::fs::DirEntry> + 'a {
+    dirs.iter().filter_map(|d| std::fs::read_dir(d).ok()).flatten().flatten().filter(move |e| {
+        let n = e.file_name();
+        let n = n.to_string_lossy();
+        n.starts_with(uuid) && n.ends_with(ext)
+    })
+}
+
 fn training_files(dirs: &[PathBuf], uuid: &str, until: Option<u64>) -> Vec<PathBuf> {
     use std::os::unix::fs::MetadataExt;
-    let mut v = Vec::new();
-    for d in dirs {
-        let Ok(rd) = std::fs::read_dir(d) else { continue };
-        for e in rd.flatten() {
-            let n = e.file_name().to_string_lossy().into_owned();
-            let new = until.is_some_and(|u| e.metadata().map(|m| m.mtime() as u64 > u).unwrap_or(false));
-            if n.starts_with(uuid) && n.ends_with(".bin") && !new {
-                v.push(e.path());
-            }
-        }
-    }
+    let mut v: Vec<PathBuf> = files(dirs, uuid, ".bin").filter(|e| !until.is_some_and(|u| e.metadata().is_ok_and(|m| m.mtime() as u64 > u))).map(|e| e.path()).collect();
     v.sort();
     v
 }
@@ -94,20 +93,14 @@ fn signature(files: &[PathBuf]) -> u64 {
 fn live_descs(dirs: &[PathBuf], uuid: &str) -> Vec<u64> {
     let mut v = Vec::new();
     let mut kept = 0usize;
-    for d in dirs {
-        let Ok(rd) = std::fs::read_dir(d) else { continue };
-        for e in rd.flatten() {
-            let n = e.file_name().to_string_lossy().into_owned();
-            if n.starts_with(uuid) && n.ends_with(".live") {
-                v.extend(read_descs(&e.path()).unwrap_or_default());
-                // RAM 14: every placement key leaves its own .live per program (716 files, 1.1 GB on an iPhone
-                // runtime): fold duplicates as they come instead of holding every file's descriptors at once
-                if v.len() > (1 << 22) && v.len() > 2 * kept {
-                    v.sort_unstable();
-                    v.dedup();
-                    kept = v.len();
-                }
-            }
+    for e in files(dirs, uuid, ".live") {
+        v.extend(read_descs(&e.path()).unwrap_or_default());
+        // RAM 14: every placement key leaves its own .live per program (716 files, 1.1 GB on an iPhone
+        // runtime): fold duplicates as they come instead of holding every file's descriptors at once
+        if v.len() > (1 << 22) && v.len() > 2 * kept {
+            v.sort_unstable();
+            v.dedup();
+            kept = v.len();
         }
     }
     v.sort_unstable();
@@ -120,21 +113,14 @@ fn live_descs(dirs: &[PathBuf], uuid: &str) -> Vec<u64> {
 /// u64 n, n x {u64 pc, u32 hits, u32 0}), summed by guest PC over every file.
 fn sample_counts(dirs: &[PathBuf], uuid: &str) -> HashMap<u64, u64> {
     let mut m: HashMap<u64, u64> = HashMap::new();
-    for d in dirs {
-        let Ok(rd) = std::fs::read_dir(d) else { continue };
-        for e in rd.flatten() {
-            let n = e.file_name().to_string_lossy().into_owned();
-            if !(n.starts_with(uuid) && n.ends_with(".cnt")) {
-                continue;
-            }
-            let Ok(b) = std::fs::read(e.path()) else { continue };
-            if b.len() < 16 || &b[..8] != b"A64CNT1\0" {
-                continue;
-            }
-            for r in b[16..].as_chunks::<16>().0 {
-                let pc = u64::from_le_bytes(r[..8].try_into().unwrap());
-                *m.entry(pc).or_default() += u32::from_le_bytes(r[8..12].try_into().unwrap()) as u64;
-            }
+    for e in files(dirs, uuid, ".cnt") {
+        let Ok(b) = std::fs::read(e.path()) else { continue };
+        if b.len() < 16 || &b[..8] != b"A64CNT1\0" {
+            continue;
+        }
+        for r in b[16..].as_chunks::<16>().0 {
+            let pc = u64::from_le_bytes(r[..8].try_into().unwrap());
+            *m.entry(pc).or_default() += u32::from_le_bytes(r[8..12].try_into().unwrap()) as u64;
         }
     }
     m
@@ -163,10 +149,7 @@ pub fn resident(aot: &Path) -> std::collections::HashSet<String> {
 
 /// Descriptor -> number of executables that ran it, over .bin / .live files (each executable counted once; a resident
 /// one RESIDENT_WEIGHT times).
-fn merge_counts(files: &[PathBuf]) -> HashMap<u64, u32> {
-    merge_counts_weighted(files, &Default::default())
-}
-fn merge_counts_weighted(files: &[PathBuf], resident: &std::collections::HashSet<String>) -> HashMap<u64, u32> {
+fn merge_counts(files: &[PathBuf], resident: &std::collections::HashSet<String>) -> HashMap<u64, u32> {
     // one program's profiles at a time (its files read, its blocks deduplicated and counted, then dropped): holding
     // every program's descriptors at once before counting took ~1 GB more at the boot-time `status` check
     let mut per_exe: HashMap<String, Vec<&PathBuf>> = HashMap::new();
@@ -231,7 +214,13 @@ pub fn write_shipped(dirs: &[PathBuf], uuid: &str, out: &Path, merge: &[PathBuf]
         let (mut newest, mut newest_bin): (HashMap<String, PathBuf>, HashMap<String, PathBuf>) = Default::default();
         for e in rd.flatten() {
             let n = e.file_name().to_string_lossy().into_owned();
-            let m = if n.ends_with(".live") { &mut newest } else if n.ends_with(".bin") { &mut newest_bin } else { continue };
+            let m = if n.ends_with(".live") {
+                &mut newest
+            } else if n.ends_with(".bin") {
+                &mut newest_bin
+            } else {
+                continue;
+            };
             if n.starts_with(uuid) {
                 let (f, exe) = (e.path(), exe_of(&n).unwrap_or("?").to_string());
                 if m.get(&exe).is_none_or(|g| mtime(&f) > mtime(g)) {
@@ -244,7 +233,7 @@ pub fn write_shipped(dirs: &[PathBuf], uuid: &str, out: &Path, merge: &[PathBuf]
         }
         files.extend(newest.into_values());
     }
-    let mut m = merge_counts(&files);
+    let mut m = merge_counts(&files, &Default::default());
     for f in merge {
         let old = read_shipped(f, uuid);
         anyhow::ensure!(!old.is_empty(), "{}: no training for dyld cache {uuid}", f.display());
@@ -301,19 +290,10 @@ pub fn read_shipped(p: &Path, uuid: &str) -> Vec<(u64, u32)> {
 /// `shipped`: the release's training file (see read_shipped), counted like the local profiles.
 pub fn load(dirs: &[PathBuf], uuid: &str, cache_file: &Path, until: Option<u64>, shipped: Option<&Path>) -> Result<Hot> {
     let bins = training_files(dirs, uuid, until);
-    let mut lives: Vec<PathBuf> = Vec::new();
-    for d in dirs {
-        let Ok(rd) = std::fs::read_dir(d) else { continue };
-        for e in rd.flatten() {
-            let n = e.file_name().to_string_lossy().into_owned();
-            if n.starts_with(uuid) && n.ends_with(".live") {
-                lives.push(e.path());
-            }
-        }
-    }
+    let mut lives: Vec<PathBuf> = files(dirs, uuid, ".live").map(|e| e.path()).collect();
     lives.sort();
     let mut all = bins.clone();
-    all.extend(lives.iter().cloned());
+    all.extend(lives);
     // "R2J1": the rank format (a hot.bin of the old per-file counts is never reused)
     let mut sig_files = all.clone();
     sig_files.extend(shipped.map(Path::to_path_buf));
@@ -347,7 +327,7 @@ pub fn load(dirs: &[PathBuf], uuid: &str, cache_file: &Path, until: Option<u64>,
         Some(b) => b,
         None => {
             // descriptors per executable (its .bin files and its .live), then one count per executable
-            let mut m = merge_counts_weighted(&all, &res);
+            let mut m = merge_counts(&all, &res);
             if let Some(sp) = shipped {
                 for (d, c) in read_shipped(sp, uuid) {
                     *m.entry(d).or_default() += c;

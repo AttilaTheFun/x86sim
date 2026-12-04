@@ -23,10 +23,10 @@
 //!   at addresses no placed system file has any more (old app slots, which a new app may now occupy);
 //! - files of other dyld caches (a replaced runtime), stale temp files, and (thorough mode) whole cache dirs of
 //!   runtimes that are gone, unused by any phone and untouched for 30 days.
-use crate::aot::{self, BuildOpts, Config, Lock, Paths, Progress};
+use crate::aot::{self, BuildOpts, Config, Lock, Paths, Progress, STUB_BASE};
 use crate::discover;
 use crate::key;
-use crate::placement::Job;
+use crate::placement::{Job, LO as WINDOW_LO};
 use anyhow::{bail, Context, Result};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -36,8 +36,6 @@ use std::time::{Duration, SystemTime};
 const GRACE: Duration = Duration::from_secs(15 * 60);
 const TMP_AGE: Duration = Duration::from_secs(3600);
 const STALE_DIR_AGE: Duration = Duration::from_secs(30 * 86400);
-const WINDOW_LO: u64 = 0x2_AC00_0000;
-const STUB_BASE: u64 = 0x2_FFF0_0000;
 const PC_MASK: u64 = (1 << 56) - 1;
 pub const ARCHIVE: &str = "archive";
 
@@ -56,20 +54,6 @@ fn progress_printer() -> impl FnMut(&Progress) {
 fn image_for(cfg: &Config, placement: &Path) -> Result<String> {
     let uuid = crate::dyldcache::Cache::open(&cfg.runtime_root).context("opening the dyld cache")?.uuid_hex();
     Ok(key::image_name(&uuid, key::build_id(placement)))
-}
-
-/// The table every phone reads; the shipped one when the cache dir has none yet (as the boot and aot::plan do).
-fn ensure_table(p: &Paths) -> Result<()> {
-    if p.placement().exists() {
-        return Ok(());
-    }
-    let build = p.jc.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("jc-")).unwrap_or("");
-    let shipped = aot::repo_root().join(format!("cli/libexec/arm64/placement-{build}.txt"));
-    if !build.is_empty() && shipped.exists() {
-        std::fs::create_dir_all(&p.jc)?;
-        std::fs::copy(&shipped, p.placement())?;
-    }
-    Ok(())
 }
 
 /// Install: place `apps` (an installed .app dir each, or a single Mach-O) and build their chunks, committed together.
@@ -97,7 +81,7 @@ pub fn app_prune(p: &Paths, cfg: &Config, data: Option<&Path>, workers: usize) -
 
 fn transact(p: &Paths, cfg: &Config, job: Job, only: Vec<String>, workers: usize) -> Result<String> {
     let _lock = Lock::acquire(&aot::jc_lock_path(p), "the AOT cache")?;
-    ensure_table(p)?;
+    p.ensure_table()?;
     let stage = p.aot.join("stage");
     let _ = std::fs::remove_dir_all(&stage);
     std::fs::create_dir_all(&stage)?;
@@ -133,11 +117,7 @@ fn transact(p: &Paths, cfg: &Config, job: Job, only: Vec<String>, workers: usize
     // the apps whose rows changed (installed again, replaced, pruned): their old builds' files go now
     let old_rows: HashSet<String> = discover::read_placement(&p.placement()).into_iter().map(|x| format!("{:x} {}", x.addr, x.key)).collect();
     let new_rows: HashSet<String> = discover::read_placement(&staged).into_iter().map(|x| format!("{:x} {}", x.addr, x.key)).collect();
-    let changed: HashSet<String> = old_rows
-        .symmetric_difference(&new_rows)
-        .filter(|r| r.contains(" Containers/"))
-        .filter_map(|r| r.rsplit('/').next().map(String::from))
-        .collect();
+    let changed: HashSet<String> = old_rows.symmetric_difference(&new_rows).filter(|r| r.contains(" Containers/")).filter_map(|r| r.rsplit('/').next().map(String::from)).collect();
     // commit: from here on every process that starts finds the new table and the image named for it
     std::fs::rename(&staged, p.placement()).context("committing the placement table")?;
     aot::drop_other_images(p, &name);
@@ -391,9 +371,19 @@ pub fn collect_with(p: &Paths, cfg: &Config, thorough: bool, now: &HashSet<Strin
         fold.entry((exe, ext.to_string())).or_default().push(e.path());
     }
     if !fold.is_empty() {
+        // the placed system files' slots by start, each with the furthest end up to it: a pc is in one of them when the
+        // furthest end of those starting at or below it lies above it
+        let mut sys: Vec<(u64, u64)> = placements.iter().filter(|pl| !pl.key.starts_with("Containers/")).map(|pl| (pl.addr, pl.addr + pl.slot)).collect();
+        sys.sort_unstable();
+        let mut end = 0;
+        for r in &mut sys {
+            end = end.max(r.1);
+            r.1 = end;
+        }
         let keep = |d: u64| {
             let pc = d & PC_MASK;
-            pc < WINDOW_LO || pc >= STUB_BASE || placements.iter().any(|pl| !pl.key.starts_with("Containers/") && pc >= pl.addr && pc < pl.addr + pl.slot)
+            let i = sys.partition_point(|r| r.0 <= pc);
+            !(WINDOW_LO..STUB_BASE).contains(&pc) || (i > 0 && pc < sys[i - 1].1)
         };
         for ((exe, ext), files) in &fold {
             let arch = p.jc.join(format!("{uuid}-{ARCHIVE}.{exe}.{ext}"));
@@ -456,19 +446,18 @@ fn write_archive(path: &Path, uuid: &str, descs: &[u64], mtime: Option<SystemTim
 fn stale_dirs(p: &Paths, c: &mut Collected) {
     let Some(parent) = p.jc.parent() else { return };
     let root = aot::repo_root();
-    let runtimes: Vec<String> =
-        std::fs::read_dir(root.join("runtimes")).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-    let envs: String = std::fs::read_dir(root.join("var"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| std::fs::read_to_string(e.path().join("sim.env")).ok())
-        .collect::<Vec<_>>()
-        .join("\n");
+    let runtimes: Vec<String> = std::fs::read_dir(root.join("runtimes")).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    let envs: String = std::fs::read_dir(root.join("var")).into_iter().flatten().flatten().filter_map(|e| std::fs::read_to_string(e.path().join("sim.env")).ok()).collect::<Vec<_>>().join("\n");
     let Ok(rd) = std::fs::read_dir(parent) else { return };
     for e in rd.flatten() {
         let n = e.file_name().to_string_lossy().into_owned();
-        let build = if n == "jitcache" { "24A434".to_string() } else if let Some(b) = n.strip_prefix("jc-") { b.to_string() } else { continue };
+        let build = if n == "jitcache" {
+            "24A434".to_string()
+        } else if let Some(b) = n.strip_prefix("jc-") {
+            b.to_string()
+        } else {
+            continue;
+        };
         // a runtime build ("24B8117"); experiment dirs (jc-plat-<env>) are not runtimes' caches
         if build.is_empty() || !build.bytes().all(|b| b.is_ascii_alphanumeric()) {
             continue;
@@ -480,13 +469,7 @@ fn stale_dirs(p: &Paths, c: &mut Collected) {
         if runtimes.iter().any(|r| r.split('-').any(|f| f == build)) || envs.contains(&d.to_string_lossy().into_owned()) {
             continue;
         }
-        let newest = [d.clone(), d.join("aot")]
-            .iter()
-            .filter_map(|x| std::fs::read_dir(x).ok())
-            .flatten()
-            .flatten()
-            .filter_map(|e| e.metadata().ok()?.modified().ok())
-            .max();
+        let newest = [d.clone(), d.join("aot")].iter().filter_map(|x| std::fs::read_dir(x).ok()).flatten().flatten().filter_map(|e| e.metadata().ok()?.modified().ok()).max();
         if newest.and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age > STALE_DIR_AGE) {
             let before = c.freed;
             rm(&d, c);

@@ -97,9 +97,8 @@ impl Header {
             }
             match cmd {
                 LC_SEGMENT_64 => {
-                    let name = cstr(&b[off + 8..off + 24]);
                     h.segments.push(Segment {
-                        name: name.clone(),
+                        name: cstr(&b[off + 8..off + 24]),
                         vmaddr: u64le(b, off + 24),
                         vmsize: u64le(b, off + 32),
                         fileoff: u64le(b, off + 40),

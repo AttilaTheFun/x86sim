@@ -13,10 +13,42 @@ use std::path::{Path, PathBuf};
 
 /// Knobs that never change translated code (keep in step with host.cpp kRuntimeOnly)
 pub const RUNTIME_ONLY: &[&str] = &[
-    "CODECACHE_MB", "CODECACHE_OVERFLOW_MB", "INTERP", "STATS", "GBT", "PROFILE", "PERFMAP", "THP", "AOT_HUGE", "AOT", "JITCACHE",
-    "JITCACHE_AUTOSAVE", "AOT_AUTOSAVE", "TRACE", "DEBUG", "MEMLOG", "RSS", "FAULTLOG", "MADVLOG", "UNMAPLOG", "CHECKLOG", "ICLOG",
-    "MSG_STATS", "SVC_TIME", "THUNK_HIST", "GUEST_CORE", "SLIM_PARK", "VMANAME", "FILETRIM", "FILETRIM_LOG", "GHEAP_SCAVENGE",
-    "GHEAP_RELEASE", "ABORT_MSG", "ABORT_STRINGS", "ABORT_TSD", "COUNT",
+    "CODECACHE_MB",
+    "CODECACHE_OVERFLOW_MB",
+    "INTERP",
+    "STATS",
+    "GBT",
+    "PROFILE",
+    "PERFMAP",
+    "THP",
+    "AOT_HUGE",
+    "AOT",
+    "JITCACHE",
+    "JITCACHE_AUTOSAVE",
+    "AOT_AUTOSAVE",
+    "TRACE",
+    "DEBUG",
+    "MEMLOG",
+    "RSS",
+    "FAULTLOG",
+    "MADVLOG",
+    "UNMAPLOG",
+    "CHECKLOG",
+    "ICLOG",
+    "MSG_STATS",
+    "SVC_TIME",
+    "THUNK_HIST",
+    "GUEST_CORE",
+    "SLIM_PARK",
+    "VMANAME",
+    "FILETRIM",
+    "FILETRIM_LOG",
+    "GHEAP_SCAVENGE",
+    "GHEAP_RELEASE",
+    "ABORT_MSG",
+    "ABORT_STRINGS",
+    "ABORT_TSD",
+    "COUNT",
 ];
 /// Set by the boot or the translator itself: never from the file
 const RESERVED: &[&str] = &["EXE", "LOG", "DEVICE_CONF", "PENV_FILE"];
@@ -103,7 +135,7 @@ pub fn load(dir: &Path) -> Vec<Setting> {
 
 fn render(v: &[Setting]) -> String {
     let mut progs: Vec<&str> = v.iter().map(|s| s.program.as_str()).collect();
-    progs.sort_by_key(|p| (*p != "*", p.to_string()));
+    progs.sort_by_key(|p| (*p != "*", *p));
     progs.dedup();
     let mut out = String::from("# x86Sim translator settings of this device (x86sim translator / MCP sim_translator); read by every process at its start\n");
     for p in progs {
@@ -172,10 +204,7 @@ pub fn describe(v: &[Setting]) -> String {
     if v.is_empty() {
         return "no translator settings (defaults)".into();
     }
-    v.iter()
-        .map(|s| format!("{} {}={}{}", s.program, s.key, s.value, if s.code_shaping { "  (changes translated code: no shared pre-translated image)" } else { "" }))
-        .collect::<Vec<_>>()
-        .join("\n")
+    v.iter().map(|s| format!("{} {}={}{}", s.program, s.key, s.value, if s.code_shaping { "  (changes translated code: no shared pre-translated image)" } else { "" })).collect::<Vec<_>>().join("\n")
 }
 
 #[cfg(test)]
