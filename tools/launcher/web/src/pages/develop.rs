@@ -35,7 +35,7 @@ fn terse(d: &str) -> String {
 }
 
 fn icon_of(id: &str) -> &'static str {
-    match id { "packages" => "terminal", "swift" => "code", "xtool" | "swiftbuild" => "hammer", "sdk" | "sysroot" => "apple", "cocoapods" => "package", _ => "smartphone" }
+    match id { "packages" => "terminal", "swift" => "code", "xtool" | "swiftbuild" => "hammer", "sdk" | "sysroot" => "apple", "cocoapods" => "package", "tools" => "wrench", _ => "smartphone" }
 }
 
 #[component]
@@ -71,7 +71,7 @@ pub fn Develop() -> Element {
                         }
                         label { class: "flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400", input { class: "check", r#type: "checkbox", checked: keep(), onchange: move |e| keep.set(e.checked()) } "keep the .xip" }
                         Tip { text: "Build a new app end to end", button { class: "btn outline sm", r#type: "button", disabled: busy || v["ready_sim"] != true, onclick: move |_| start("verify".into(), json!({})), Icon { name: "circle-check" } "Verify" } }
-                        Tip { text: "Re-register the SDK and its tools (after a Swift update)", button { class: "btn outline sm", r#type: "button", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
+                        Tip { text: "Re-register the SDK, rewrite the tool files (after a Swift or x86Sim update)", button { class: "btn outline sm", r#type: "button", disabled: busy, onclick: move |_| start("repair".into(), json!({})), Icon { name: "wrench" } "Repair" } }
                     }
                 },
                 for p in pieces.into_iter() {
@@ -90,6 +90,7 @@ pub fn Develop() -> Element {
                                 ("xtool", s) if s != "ok" => rsx! { Tip { text: "xtool, rcodesign, ipsw, pymobiledevice3 · about 7 min", button { class: "btn sm", "aria-label": if s2 == "missing" { format!("Install {name}") } else { format!("Update {name}") }, onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } if s2 == "missing" { "Install" } else { "Update" } } } },
                                 ("sysroot", s) if s != "ok" => rsx! { Tip { text: "From an iPhone or Apple's iOS update · about 7 GB while it builds", button { class: "btn sm", "aria-label": "Install {name}", onclick: move |_| start("toolchain".into(), json!({})), Icon { name: "download" } "Install" } } },
                                 ("cocoapods", s) if s != "ok" => rsx! { Tip { text: "Ruby and CocoaPods · 70 MB", button { class: "btn sm", "aria-label": if s2 == "stale" { format!("Update {name}") } else { format!("Install {name}") }, onclick: move |_| start("cocoapods".into(), json!({})), Icon { name: "download" } if s2 == "stale" { "Update" } else { "Install" } } } },
+                                ("tools", _) => rsx! { Tip { text: "Rewritten for this x86Sim · nothing downloaded", button { class: "btn sm", "aria-label": "Update {name}", onclick: move |_| start("repair".into(), json!({})), Icon { name: "refresh-cw" } "Update" } } },
                                 ("swiftbuild", s) if s != "ok" => rsx! { Tip { text: "Swift Build for Xcode projects · 220 MB", button { class: "btn sm", "aria-label": "Install {name}", onclick: move |_| start("swiftbuild".into(), json!({})), Icon { name: "download" } "Install" } } },
                                 (i, s) if s != "ok" && tools.iter().any(|t| t == i) => rsx! { button { class: "btn sm", "aria-label": "Install {name}", onclick: move |_| start(i2.clone(), json!({})), Icon { name: "download" } "Install" } },
                                 ("device", s) if s != "ok" && fix.contains("account login") => rsx! { Tip { text: "Settings › Apple Account", button { class: "btn outline sm", onclick: move |_| go(crate::Route::Settings {}), Icon { name: "log-in" } "Sign in" } } },
