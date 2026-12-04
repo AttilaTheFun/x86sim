@@ -3,7 +3,7 @@
 //! `pod` tool runs it with what Podfiles and podspec hooks expect of a Mac answered on Linux (linux.rb and
 //! node-linux.js preloaded, the shims first on PATH); ~/.local/bin/pod links to its wrapper.
 use super::super::status::Piece;
-use super::super::{assets, command, data_dir, fork_dir, home, pins, stream, tools};
+use super::super::{assets, command, data_dir, home, pins, stream, tools};
 use super::download;
 use anyhow::{Context, Result};
 use std::ffi::OsString;
@@ -150,8 +150,8 @@ pub fn run(args: Vec<OsString>) -> Result<i32> {
     // the Swift toolchain's clang (the shims call it) and the shims first
     let swift = super::super::which("swift").unwrap_or_else(|| "/usr/bin/swift".into());
     let tc = std::fs::canonicalize(&swift).unwrap_or(swift).parent().map(Path::to_path_buf).unwrap_or_default();
-    // R7-e: the fork's shim dirs until `x86sim tool` has the shims (then tools::dirs(Place::Shims(..)))
-    let mut path = vec![fork_dir().join("cocoapods/shims"), fork_dir().join("flutter/shims"), h.join("gems/bin"), h.join("ruby/bin"), tc];
+    let mut path = super::super::shims::path_dirs();
+    path.extend([h.join("gems/bin"), h.join("ruby/bin"), tc]);
     path.extend(std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default());
     let mut c = Command::new(h.join("ruby/bin/ruby"));
     c.arg(h.join("gems/bin/pod")).args(args);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""x86Sim: React Native and Expo apps built on Linux (x86sim dev + omarchy-apple-dev's CocoaPods support), checked
-end to end through x86sim mcp on a phone:
+"""x86Sim: React Native and Expo apps built on Linux (x86sim dev: CocoaPods, x86sim's CocoaPods workspace builder
+`x86sim tool xcbuild` and its PATH shims), checked end to end through x86sim mcp on a phone:
 
   expo   a fresh create-expo-app project: dev_run (npm install if needed, expo prebuild, pod install, the CocoaPods
          workspace built on Linux, install, launch, Metro) shows "Welcome to Expo"; a tap on the Explore tab shows
@@ -9,7 +9,8 @@ end to end through x86sim mcp on a phone:
          shows it; a tap on the button counts; an edit of the label reaches the app by Fast Refresh with the count
          kept; dev_reload reloads the JavaScript (the count starts over)
 
-Each app is built once and run once. The apps are not made here (npm downloads ~600 MB each):
+After its run, each app's workspace is read again by `x86sim tool xcbuild -showBuildSettings` (the app target's
+product). Each app is built once and run once. The apps are not made here (npm downloads ~600 MB each):
   npx create-expo-app@latest expoapp --yes
   npx @react-native-community/cli@latest init BareRN --install-pods false
 Needs CocoaPods (x86sim dev setup cocoapods), ninja and rsync. Edited files are restored at the end, Metro stopped.
@@ -47,8 +48,8 @@ export default function App() {
 
 
 class Run:
-    def __init__(self, m):
-        self.m, self.fails = m, []
+    def __init__(self, m, x86sim):
+        self.m, self.x86sim, self.fails = m, x86sim, []
 
     def check(self, name, ok, detail=""):
         print("%s %s %s" % ("PASS" if ok else "FAIL", name, detail[:300]), flush=True)
@@ -65,6 +66,17 @@ class Run:
         text, st, err, _ = self.m.call("dev_run", project=project, start=True)
         return self.check(f"{name}: dev_run built, installed and launched it", not err, "%.0f s: %s" % (time.monotonic() - t0, text[-300:]))
 
+    def settings(self, name, project):
+        """the app target's settings, as xcbuild reads the workspace pod install made"""
+        ios = os.path.join(project, "ios")
+        ws = next((f for f in sorted(os.listdir(ios)) if f.endswith(".xcworkspace")), None)
+        if not self.check(f"{name}: pod install made a workspace", ws is not None):
+            return
+        scheme = ws[: -len(".xcworkspace")]
+        r = subprocess.run([self.x86sim, "tool", "xcbuild", "-workspace", ws, "-scheme", scheme, "-showBuildSettings"], cwd=ios, capture_output=True, text=True, timeout=120)
+        want = f"    FULL_PRODUCT_NAME = {scheme}.app"
+        self.check(f"{name}: x86sim tool xcbuild reads the workspace", r.returncode == 0 and want in r.stdout.splitlines(), (r.stderr or r.stdout)[-300:])
+
     def edit(self, path, old, new):
         s = open(path).read()
         open(path, "w").write(s.replace(old, new, 1))
@@ -75,6 +87,7 @@ class Run:
         try:
             if not self.run_app("expo", d):
                 return
+            self.settings("expo", d)
             ok, text = self.wait("Welcome to", 180)
             self.check("expo: the snapshot shows the welcome screen", ok, text[-200:])
             self.m.call("tap", target="Explore")
@@ -94,6 +107,7 @@ class Run:
             open(f, "w").write(COUNTER)
             if not self.run_app("bare", d):
                 return
+            self.settings("bare", d)
             ok, text = self.wait("Count: 0", 180)
             self.check("bare: the snapshot shows the app", ok, text[-200:])
             self.m.call("tap", target="Add one")
@@ -121,7 +135,7 @@ def main():
     x86sim = os.path.join(os.path.dirname(a.mcp), "x86sim")
     log = open(a.log, "a")
     m = Mcp(a.mcp, a.phone, log)
-    r = Run(m)
+    r = Run(m, x86sim)
     try:
         for kind, d in (("expo", a.expo), ("bare", a.bare)):
             if not d:

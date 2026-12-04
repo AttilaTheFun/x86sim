@@ -1,6 +1,6 @@
 # Loaded into every `pod` run on Linux (the `pod` wrapper puts it in RUBYOPT). It answers the few things Podfiles
 # and podspec helpers expect of a Mac; the SDK queries themselves (xcrun, xcodebuild -version) are answered by the
-# shims in ../flutter/shims, which the wrapper puts first on PATH.
+# PATH shims (x86sim tool xcrun, xcodebuild, plutil, ...), which the `pod` tool puts first on PATH.
 require 'open3'
 
 module OADCocoaPodsLinux
@@ -62,7 +62,7 @@ module OADCocoaPodsLinux
       end
       project.save if changed
     end
-    # CocoaPods' embed and strip scripts call /usr/bin/codesign; on Linux codesign is on PATH (cocoapods/shims)
+    # CocoaPods' embed and strip scripts call /usr/bin/codesign; on Linux codesign is on PATH (x86Sim's shims)
     Dir.glob(File.join(dir, 'Pods', 'Target Support Files', '**', '*.sh')).each do |script|
       text = File.read(script)
       next unless text.include?('/usr/bin/codesign')
