@@ -45,7 +45,9 @@ pub fn build(p: &Project, platform: &str, device: bool, release: bool, say: Say)
         Kind::Flutter => bail!("{}: Flutter apps build for real iPhones only (x86sim dev device / ship); simulator builds need an xtool project", d.display()),
         Kind::Swiftpm => bail!("{}: a SwiftPM package without xtool.yml (add one: `version: 1` and `bundleID: com.you.App`)", d.display()),
         k if k.is_xcode() || k.is_shell() || k.is_js() || k == Kind::Bazel => return fork(p, platform, device, release, say),
-        Kind::Dotnet | Kind::Rust if platform != "ios" => bail!("{}: {} apps build for iOS phones only; this phone runs {platform}", d.display(), if p.kind == Kind::Rust { "Rust" } else { ".NET for iOS" }),
+        Kind::Dotnet | Kind::Rust if platform != "ios" => {
+            bail!("{}: {} apps build for iOS phones only; this phone runs {platform}", d.display(), if p.kind == Kind::Rust { "Rust" } else { ".NET for iOS" })
+        }
         Kind::Xtool if device => bail!("{}: device builds of xtool apps: x86sim dev device / ship", d.display()),
         _ => {}
     }

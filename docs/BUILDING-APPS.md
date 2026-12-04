@@ -17,7 +17,7 @@ x86sim dev build HelloApp             # a simulator build; the .app's path is th
 x86sim dev run HelloApp --phone QA    # build for that device's platform, install and launch: the edit-run loop
 x86sim dev test HelloApp              # the same, then check it still runs and take a screenshot
 x86sim dev test --xctest MyPackage    # a Swift package's XCTest / Swift Testing tests, built here, run on the device
-x86sim dev device | ship | ship-mac | convert | auth   # real iPhones, App Store / TestFlight, Xcode projects
+x86sim dev device | ship | ship-mac | convert | auth   # real iPhones, App Store / TestFlight, macOS apps, Xcode projects
 ```
 
 `x86sim dev help` lists every command. `--bg` runs a setup step in the background (one at a time; the Develop page
@@ -118,8 +118,19 @@ Notes per toolchain:
   appintents ...` (`publish` attaches the uploaded build to its App Store version and fills What's New from a
   release_notes.json; `provision-dev` + `sign-dev` sign a development `.ipa` for a phone without xtool). App
   Shortcuts training needs Xcode's SiriSSUKitModel resources, which `x86sim dev setup sdk` keeps beside the SDK cache
-  (or `SSU_RESOURCES`). `ship-mac.sh` (`x86sim dev ship-mac`) does the same for macOS apps, with Developer ID signing
-  and optional notarization.
+  (or `SSU_RESOURCES`).
+- **macOS apps**: `x86sim dev ship-mac [DIR]` builds a SwiftPM package's macOS `.app` (`build/<PRODUCT>.app` and
+  `.zip`) as Xcode lays it out: local dylibs and frameworks in Contents/Frameworks, the app target's resources also flat
+  in Contents/Resources, its xibs compiled to nibs (ibtool's macOS compiler; one it cannot compile is left out with a
+  warning), the app icon from its asset catalogs, Info.plist from the package root, each xtool.yml extension as
+  PlugIns/<name>.appex. It signs inside-out with the Developer ID identity in `DEVELOPER_ID_DIR` (`key.pem` +
+  `cert.pem`, default `~/.config/omarchy-apple-dev/developer-id`; only the Account Holder can make that certificate,
+  in the developer portal), else ad hoc; `--notarize` notarizes and staples it (`ASC_KEY_ID`, `ASC_ISSUER_ID`,
+  `ASC_KEY_PATH`, or `ASC_API_KEY_FILE`). Restricted entitlements (`com.apple.developer.*`) need an embedded profile:
+  `x86sim dev ship-mac provision [ENTITLEMENTS] [--force]` enables the capabilities the entitlements claim and writes
+  a Developer ID profile per bundle into `build/provision/` (certificate id from `DEVELOPER_ID_CERT_ID` or
+  `$DEVELOPER_ID_DIR/certificate-id`). `PRODUCT`, `BUNDLE_ID`, `VERSION`, `BUILD_NUMBER`, `MACOS_MIN`,
+  `ENTITLEMENTS`, `APPICON` and `ACTOOL` override the defaults.
 - A device build made here also runs on x86Sim: `x86sim install` converts an `.ipa`, an `.xcarchive` or a device
   `.app` for the simulator ([USAGE.md](USAGE.md#device-builds)).
 

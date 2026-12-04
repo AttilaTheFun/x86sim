@@ -320,7 +320,7 @@ fn actool_build() -> PathBuf {
     home().join(".cache/omarchy-apple-dev/actool-build")
 }
 
-fn actool_bin() -> PathBuf {
+pub(crate) fn actool_bin() -> PathBuf {
     actool_build().join("release/actool")
 }
 

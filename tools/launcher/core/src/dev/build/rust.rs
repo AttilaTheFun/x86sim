@@ -175,7 +175,8 @@ fn packages(crate_dir: &Path, target: &str, min: &str) -> Result<BTreeMap<String
 }
 
 fn scene_manifest(delegate: &str) -> plist::Value {
-    let conf: plist::Dictionary = [("UISceneConfigurationName", "Default Configuration"), ("UISceneDelegateClassName", delegate)].into_iter().map(|(k, v)| (k.to_string(), plist::Value::from(v))).collect();
+    let conf: plist::Dictionary =
+        [("UISceneConfigurationName", "Default Configuration"), ("UISceneDelegateClassName", delegate)].into_iter().map(|(k, v)| (k.to_string(), plist::Value::from(v))).collect();
     let roles: plist::Dictionary = [("UIWindowSceneSessionRoleApplication".to_string(), plist::Value::Array(vec![conf.into()]))].into_iter().collect();
     plist::Value::Dictionary([("UIApplicationSupportsMultipleScenes".to_string(), plist::Value::from(false)), ("UISceneConfigurations".to_string(), plist::Value::from(roles))].into_iter().collect())
 }
@@ -291,7 +292,14 @@ fn tauri_swift(a: &App, deps: &BTreeMap<String, Vec<(String, PathBuf)>>, sdk: &P
     // <bundle>/Developer/Platforms/<P>.platform/Developer/SDKs/<P>.sdk -> <bundle>/Developer/Toolchains/...
     let dev = sdk.ancestors().nth(5).context("SDKROOT is not in an SDK bundle")?;
     let tc = dev.join("Toolchains/XcodeDefault.xctoolchain/usr/lib/swift").join(plat);
-    Ok(vec![format!("-Wl,-force_load,{}", lib.display()), format!("-L{}", tc.display()), format!("-L{}", sdk.join("usr/lib/swift").display()), "-Wl,-rpath,/usr/lib/swift".into(), "-framework".into(), "WebKit".into()])
+    Ok(vec![
+        format!("-Wl,-force_load,{}", lib.display()),
+        format!("-L{}", tc.display()),
+        format!("-L{}", sdk.join("usr/lib/swift").display()),
+        "-Wl,-rpath,/usr/lib/swift".into(),
+        "-framework".into(),
+        "WebKit".into(),
+    ])
 }
 
 fn info_plist(a: &App, exe: &str, sim: bool, sdk: &Path) -> Result<plist::Dictionary> {

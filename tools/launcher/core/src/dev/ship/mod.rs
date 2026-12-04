@@ -133,12 +133,12 @@ pub(crate) fn remove_tree(d: &Path) -> Result<()> {
     std::fs::remove_dir_all(d).with_context(|| d.display().to_string())
 }
 
-/// STAGE/Payload packed as the .ipa IPA (zip -ry: links kept as links, modes kept)
-pub(crate) fn zip_payload(stage: &Path, ipa: &Path) -> Result<()> {
+/// STAGE/TOP packed as OUT (zip -ry: links kept as links, modes kept): an .ipa's Payload, ship-mac's .app
+pub(crate) fn zip_tree(stage: &Path, top: &str, ipa: &Path) -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let _ = std::fs::remove_file(ipa);
     let mut z = zip::ZipWriter::new(std::fs::File::create(ipa).with_context(|| ipa.display().to_string())?);
-    let mut stack = vec![stage.join("Payload")];
+    let mut stack = vec![stage.join(top)];
     let mut all = vec![];
     while let Some(d) = stack.pop() {
         all.push(d.clone());
@@ -330,7 +330,7 @@ fn ship(d: &Path, a: &Args) -> Result<i32> {
     let stage = super::setup::pods::tempdir(&std::env::temp_dir(), &format!("x86sim-ship.{}", sign::uuid4()))?;
     std::fs::create_dir(stage.0.join("Payload"))?;
     copy_tree(&app, &stage.0.join("Payload").join(app.file_name().unwrap()))?;
-    zip_payload(&stage.0, &ipa)?;
+    zip_tree(&stage.0, "Payload", &ipa)?;
     say(&format!("wrote {}", ipa.display()));
     if let Some(x) = &a.xcarchive {
         let output = if x.is_empty() { std::path::absolute(d.join(format!("xtool/{name}.xcarchive")))? } else { std::path::absolute(x)? };

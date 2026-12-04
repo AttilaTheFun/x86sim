@@ -42,7 +42,8 @@ const BUTTON_BEHAVIOR: [Behavior; 8] = [
     (CHECK, "radio", "regularSquare", Some("left"), false, 1211650304, 2),
 ];
 /// <popUpButtonCell type>: NSCellFlags, NSButtonFlags, NSButtonFlags2, NSBezelStyle, NSAuxButtonType
-const POPUP_CELL: [(&str, (i64, i64, i64, i64, i64)); 2] = [("push", (-2076180416, 109068288, 129, 1, 0)), ("recessed", (67108928, -1233108992, 173, 13, 1))];
+type Popup = (i64, i64, i64, i64, i64);
+const POPUP_CELL: [(&str, Popup); 2] = [("push", (-2076180416, 109068288, 129, 1, 0)), ("recessed", (67108928, -1233108992, 173, 13, 1))];
 const MENU_SYSTEM_NAME: [(&str, &str); 5] = [("main", "_NSMainMenu"), ("apple", "_NSAppleMenu"), ("services", "_NSServicesMenu"), ("window", "_NSWindowsMenu"), ("help", "_NSHelpMenu")];
 /// keyEquivalentModifierMask bits over NSCommandKeyMask
 const MENU_MOD_BITS: [(&str, i64); 3] = [("option", 524288), ("shift", 131072), ("control", 262144)];
@@ -126,7 +127,8 @@ fn order<'e>(view: &El, cons: Vec<&'e El>) -> R<Vec<&'e El>> {
     }
     walk(view, owner, &mut par);
     let guides: Vec<Option<&str>> = view.findall("viewLayoutGuide").iter().map(|g| g.get("id")).collect();
-    let (mut index, mut origin): (Vec<(Option<&str>, f64)>, Vec<Option<&str>>) = (vec![], vec![]);
+    let mut index: Vec<(Option<&str>, f64)> = vec![];
+    let mut origin: Vec<Option<&str>> = vec![];
     for (i, sv) in view.find("subviews").map_or(&[][..], |s| &s.kids).iter().enumerate() {
         index.retain(|x| x.0 != sv.get("id"));
         index.push((sv.get("id"), i as f64));

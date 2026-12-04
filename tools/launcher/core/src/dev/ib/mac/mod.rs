@@ -111,6 +111,9 @@ enum Pr<'a> {
     Table(&'a El),
 }
 
+/// A grid's rows, columns and gridCell id -> cell
+type Grid = (Vec<Id>, Vec<Id>, HashMap<String, Id>);
+
 /// Layout guides by id (made on first reference) and the kinds a view declares
 type Guides = HashMap<String, Id>;
 
@@ -295,7 +298,7 @@ struct M<'a> {
     /// view id -> its constraint ids in Apple's order
     cons_order: HashMap<String, Vec<Option<&'a str>>>,
     /// gridView id -> (rows, columns, gridCell id -> cell)
-    grids: HashMap<String, (Vec<Id>, Vec<Id>, HashMap<String, Id>)>,
+    grids: HashMap<String, Grid>,
     images: HashMap<&'a str, &'a El>,
     named: HashMap<&'a str, Option<&'a El>>,
     /// the window content view's canvas frame and its window's contentRect size, while the content builds

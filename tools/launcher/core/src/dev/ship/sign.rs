@@ -575,7 +575,7 @@ pub fn sign_dev(app: &Path, ipa: &Path, dev: &Path) -> Result<()> {
         run(c)?;
         std::fs::remove_file(&ent)?;
     }
-    super::zip_payload(&stage, &ipa)?;
+    super::zip_tree(&stage, "Payload", &ipa)?;
     println!("wrote {} (signed copy left in {})", ipa.display(), stage.display());
     Ok(())
 }
