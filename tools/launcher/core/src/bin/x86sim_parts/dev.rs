@@ -51,8 +51,9 @@ Real devices and publishing (run in DIR)
   device [DIR] [ARGS]  device-run.sh: build, install and launch on a USB / tailnet iPhone (--lldb, --console, ...)
   ship [DIR] [ARGS]    ship.sh: App Store .ipa, validate, --upload to TestFlight (flutter/ship.sh for Flutter)
   ship-mac [DIR] [ARGS] ship-mac.sh: macOS app, Developer ID / App Store
-  convert APP.xcodeproj [ARGS]
-                       tools/xcodeproj2xtool.py: an Xcode project as an xtool project
+  convert APP.xcodeproj [--target T] [--out DIR] [--configuration NAME] [--bundle-id ID]
+                       an Xcode project as an xtool package (Package.swift, xtool.yml, Info.plist, Sources/ links;
+                       default DIR: <project dir>/omarchy-xtool)
   xtool ARGS           xtool itself, with the toolchain's PATH
   pod [DIR] ARGS       CocoaPods (x86sim dev setup cocoapods) in DIR, e.g. x86sim dev pod ios install
   metro [DIR] [--stop] Metro for a React Native / Expo app (run starts it for Debug builds; it serves edits by
@@ -333,7 +334,7 @@ fn run(cmd: &str, mut args: Vec<String>) -> anyhow::Result<ExitCode> {
         }
         "convert" => {
             args.extend(app_args);
-            exec(dev::passthrough("convert", Path::new("."), &args)?)
+            ExitCode::from(dev::convert::cli(&args).clamp(0, 255) as u8)
         }
         "auth" | "xtool" => {
             let mut c = dev::command(dev::which("xtool").unwrap_or_else(|| PathBuf::from("xtool")));

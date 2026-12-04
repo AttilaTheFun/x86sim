@@ -55,7 +55,7 @@ pub(super) fn write_if_changed(p: &str, data: &[u8]) -> Result<()> {
 
 /// JSON as Python's json.dumps writes it (keys sorted, ASCII only; `indent`: one item a line): step files and the
 /// script phases' ids keep the bytes they had
-pub(super) fn py_json(v: &serde_json::Value, indent: Option<usize>, depth: usize, out: &mut String) {
+pub(crate) fn py_json(v: &serde_json::Value, indent: Option<usize>, depth: usize, out: &mut String) {
     use serde_json::Value as J;
     let nl = |out: &mut String, d: usize| {
         if let Some(n) = indent {

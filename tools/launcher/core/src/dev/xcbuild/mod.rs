@@ -19,6 +19,7 @@
 //! and the xcodebuild stand-in read it. Default: Debug, iphonesimulator, DIR = build/xcbuild next to the workspace.
 mod flags;
 mod gen;
+pub(crate) use gen::py_json;
 pub mod path;
 mod project;
 mod settings;

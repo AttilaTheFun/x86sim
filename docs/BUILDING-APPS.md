@@ -65,8 +65,12 @@ Notes per toolchain:
   Xcode's XCTRunner.app), schemes Xcode would generate for a project without shared schemes (no test target), some
   App Intents metadata (the app then builds without its App Shortcuts registered, and says so), script phases that
   use BSD-only flags at absolute paths, and Interface Builder files the Linux `ibtool` refuses.
-  `x86sim dev convert APP.xcodeproj` (`tools/xcodeproj2xtool.py`) turns a project into an xtool package for editing;
-  it is not needed to build one.
+  `x86sim dev convert APP.xcodeproj [--target T] [--configuration NAME] [--bundle-id ID] [--out DIR]` turns a
+  project into an xtool package for editing (in `<project dir>/omarchy-xtool`: Package.swift, xtool.yml, xtool.env,
+  the Info.plists with their settings resolved, links to the sources; the app extensions it embeds become targets of
+  their own; SiriKit intent definitions get their Swift from `x86sim tool intentbuilderc`); it is not needed to build
+  one. What it cannot carry over (CocoaPods, ObjC sources, run-script phases, unmapped settings, Interface Builder
+  files `ibtool` refuses) is one `warning:` line each.
 - **React Native and Expo.** Debug builds load their JavaScript from Metro on the host, which the devices reach as
   their own localhost (port 8081); `x86sim dev run` starts it and edits arrive by Fast Refresh. `x86sim dev reload`
   reloads the JavaScript (`r` in Metro), `x86sim dev metro DIR --stop` ends Metro. `x86sim dev device` makes a

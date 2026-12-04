@@ -7,7 +7,8 @@
 //!   - tools (tools.rs): `x86sim tool NAME`, the programs other programs run by name, and their wrappers;
 //!   - projects, build() and run() (here): detect a project, build it for a phone's platform under the build lock,
 //!     install and launch (the key loop); Metro for React Native (metro.rs);
-//!   - pass-throughs for device runs, App Store builds and Xcode project conversion.
+//!   - convert (convert/): an Xcode project as an xtool package; intentbuilder.rs: `x86sim tool intentbuilderc`;
+//!   - pass-throughs for device runs and App Store builds.
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
@@ -23,6 +24,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+pub mod convert;
+pub mod intentbuilder;
 pub mod metro;
 pub mod pbxproj;
 pub mod pins;
@@ -595,7 +598,7 @@ pub fn smoke_test(dir: &Path, inst: &Instance, o: &RunOpts, secs: u64, shot: Opt
 // pass-throughs (the CLI runs them on the terminal; MCP captures them)
 
 /// The fork's script for a verb: device -> device-run.sh, ship -> ship.sh (flutter/ship.sh for a Flutter app),
-/// ship-mac -> ship-mac.sh, convert -> tools/xcodeproj2xtool.py
+/// ship-mac -> ship-mac.sh
 pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
     let f = fork_dir();
     let kind = project(dir).map(|p| p.kind).unwrap_or_default();
@@ -625,11 +628,6 @@ pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
         "ship-mac" => {
             let mut c = command("bash");
             c.arg(f.join("ship-mac.sh"));
-            c
-        }
-        "convert" => {
-            let mut c = command("python3");
-            c.arg("-I").arg(f.join("tools/xcodeproj2xtool.py"));
             c
         }
         _ => bail!("unknown verb {verb}"),
@@ -696,7 +694,7 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args, "ship_mac": {"type": "boolean"}}, "required": ["project"]}}),
         json!({"name": "dev_reload", "description": "Reload the JavaScript of the React Native / Expo apps connected to Metro (what pressing r in Metro does; edits already arrive by Fast Refresh). dev_run starts Metro for a Debug build.",
                "inputSchema": {"type": "object", "properties": {}}}),
-        json!({"name": "dev_convert", "description": "Convert an Xcode project to an xtool project (omarchy-apple-dev tools/xcodeproj2xtool.py). args: its options (--out DIR, --target NAME, ...).",
+        json!({"name": "dev_convert", "description": "Convert an Xcode project to an xtool package (Package.swift, xtool.yml, Info.plist, Sources/ links) in <project dir>/omarchy-xtool. args: x86sim dev convert's options (--out DIR, --target NAME, --configuration NAME, --bundle-id ID).",
                "inputSchema": {"type": "object", "properties": {"xcodeproj": {"type": "string"}, "args": args}, "required": ["xcodeproj"]}}),
     ]
 }
@@ -822,7 +820,14 @@ pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> 
         "dev_convert" => {
             let mut args = vec![s("xcodeproj")];
             args.extend(strs("args"));
-            let (rc, out) = captured(passthrough("convert", Path::new("."), &args)?, 600)?;
+            let (lines, r) = convert::main(&args);
+            let mut out: Vec<String> = lines.into_iter().map(|l| match l {
+                convert::Line::Out(s) | convert::Line::Err(s) => s,
+            }).collect();
+            let rc = r.as_ref().map_or_else(crate::exit::code, |_| 0);
+            if let Err(e) = r {
+                out.push(format!("{e:#}"));
+            }
             json!({"exit": rc, "ok": rc == 0, "output_tail": last_lines(&out, 60)})
         }
         _ => bail!("unknown tool {name}"),
