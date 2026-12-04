@@ -81,10 +81,6 @@ pub fn captures(inst: &Instance) -> Vec<Capture> {
     v
 }
 
-pub fn capture_on(inst: &Instance, app: &str) -> bool {
-    cap_dir(inst).join(app).exists()
-}
-
 /// `x86sim net capture APP on|off --json`, MCP net_capture: capture turned on (with a body limit) or off for an app.
 /// On: the hook is loaded at the app's next launch, so `relaunch` restarts it now (its first requests are then in the
 /// log). Off: at once (requests go to the system's loader again; the loaded hook stays inert).
@@ -256,11 +252,7 @@ pub fn fmt_size(n: u64) -> String {
 
 /// <bundle>-<pid>.jsonl / <bundle>-<pid>.conn.jsonl -> (bundle, pid, connections?)
 fn parse_name(name: &str) -> Option<(String, u32, bool)> {
-    let (stem, conn) = if let Some(s) = name.strip_suffix(".conn.jsonl") {
-        (s, true)
-    } else {
-        (name.strip_suffix(".jsonl")?, false)
-    };
+    let (stem, conn) = if let Some(s) = name.strip_suffix(".conn.jsonl") { (s, true) } else { (name.strip_suffix(".jsonl")?, false) };
     let (app, pid) = stem.rsplit_once('-')?;
     Some((app.to_string(), pid.parse().ok()?, conn))
 }
@@ -344,7 +336,12 @@ pub fn entries(inst: &Instance) -> Vec<Entry> {
                     started.remove(&n);
                     let error = r["error"].as_object().map(|e| {
                         let t = e.get("text").and_then(|t| t.as_str()).unwrap_or("");
-                        format!("{} {}{}", e.get("domain").and_then(|d| d.as_str()).unwrap_or(""), e.get("code").map(|c| c.to_string()).unwrap_or_default(), if t.is_empty() { String::new() } else { format!(": {t}") })
+                        format!(
+                            "{} {}{}",
+                            e.get("domain").and_then(|d| d.as_str()).unwrap_or(""),
+                            e.get("code").map(|c| c.to_string()).unwrap_or_default(),
+                            if t.is_empty() { String::new() } else { format!(": {t}") }
+                        )
                     });
                     out.push(Entry {
                         id: format!("{pid}.{n}"),
@@ -440,7 +437,11 @@ impl Query {
             };
             let hit = if let Some(st) = w.strip_prefix("status:") {
                 let code = e.status.map(|c| c.to_string()).unwrap_or_else(|| if e.pending { "pending".into() } else { "err".into() });
-                if let Some(p) = st.strip_suffix("xx") { code.starts_with(p) } else { code == st }
+                if let Some(p) = st.strip_suffix("xx") {
+                    code.starts_with(p)
+                } else {
+                    code == st
+                }
             } else if let Some(m) = w.strip_prefix("method:") {
                 e.method.to_lowercase() == m
             } else if let Some(k) = w.strip_prefix("kind:") {
@@ -623,7 +624,22 @@ mod tests {
     use super::*;
 
     fn e(id: &str, method: &str, status: Option<u64>, url: &str) -> Entry {
-        Entry { id: id.into(), kind: "request", app: "com.a".into(), pid: 1, ts: 1.0, method: method.into(), url: url.into(), status, duration_ms: Some(12.4), size: Some(2048), error: None, mock: None, pending: false, raw: json!({}) }
+        Entry {
+            id: id.into(),
+            kind: "request",
+            app: "com.a".into(),
+            pid: 1,
+            ts: 1.0,
+            method: method.into(),
+            url: url.into(),
+            status,
+            duration_ms: Some(12.4),
+            size: Some(2048),
+            error: None,
+            mock: None,
+            pending: false,
+            raw: json!({}),
+        }
     }
 
     #[test]

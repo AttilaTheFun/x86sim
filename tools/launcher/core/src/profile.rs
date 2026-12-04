@@ -16,15 +16,15 @@ use crate::dyldcache::Cache;
 use crate::instance::Instance;
 use crate::macho::{function_entries, u32le, u64le, AddrSpace, FileImage, Header};
 use anyhow::{anyhow, bail, Context, Result};
-
-/// host.cpp on_usr1 kToolSigValue: a SIGUSR1 queued with this value is the translator's, whatever the guest handles
-pub const TOOL_SIGVAL: usize = 0x7836_7331;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
+
+/// host.cpp on_usr1 kToolSigValue: a SIGUSR1 queued with this value is the translator's, whatever the guest handles
+pub const TOOL_SIGVAL: usize = 0x7836_7331;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
@@ -94,8 +94,8 @@ pub fn resolve(inst: &Instance, app: &str) -> Result<Target> {
     let gpid: i32 = if let Ok(p) = app.parse() {
         p
     } else {
-        let out = Command::new(repo_root().join("cli/x86sim")).arg("--phone").arg(&inst.dir).args(["pidof", app])
-            .current_dir(repo_root()).stdin(Stdio::null()).output().context("running x86sim pidof")?;
+        let out =
+            Command::new(repo_root().join("cli/x86sim")).arg("--phone").arg(&inst.dir).args(["pidof", app]).current_dir(repo_root()).stdin(Stdio::null()).output().context("running x86sim pidof")?;
         let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
         s.parse().map_err(|_| anyhow!("{app} is not running on {} (x86sim launch {app})", inst.name))?
     };
@@ -103,14 +103,14 @@ pub fn resolve(inst: &Instance, app: &str) -> Result<Target> {
     Ok(Target { udid, gpid, hpid, label: app.to_string() })
 }
 
-/// Where the phone's processes read run-time requests: the launcher's run dir, which mksimdevice also gives them as
-/// X86SIM_A64_DEBUG_DIR (issue #55: an AppImage phone's uid 0 had looked in /run/user/0).
-fn run_dir() -> PathBuf {
-    crate::rundir::run_dir().to_path_buf()
+/// The process's request file. Where the phone's processes read run-time requests: the launcher's run dir, which
+/// mksimdevice also gives them as X86SIM_A64_DEBUG_DIR (issue #55: an AppImage phone's uid 0 had looked in /run/user/0).
+fn request_path(t: &Target) -> PathBuf {
+    crate::rundir::run_dir().join(format!("x86sim-prof-req-{}-{}", t.udid, t.gpid))
 }
 
 fn request(t: &Target, body: &str) -> Result<()> {
-    let p = run_dir().join(format!("x86sim-prof-req-{}-{}", t.udid, t.gpid));
+    let p = request_path(t);
     std::fs::write(&p, body).with_context(|| format!("writing {}", p.display()))?;
     // SAFETY: sigqueue(2) of a pid we just looked up
     // sigqueue with the translator's tool value: taken even when the guest has a SIGUSR1 handler (host.cpp on_usr1)
@@ -148,7 +148,7 @@ pub fn start(t: &Target, period_us: u32, max_s: u32) -> Result<Session> {
         }
         std::thread::sleep(Duration::from_millis(50));
     }
-    let _ = std::fs::remove_file(run_dir().join(format!("x86sim-prof-req-{}-{}", t.udid, t.gpid)));
+    let _ = std::fs::remove_file(request_path(t));
     bail!("process {} did not start the profiler (a translator without x86sim profile)", t.gpid)
 }
 
@@ -340,6 +340,10 @@ pub struct Symbolizer {
     imgs: Vec<Img>,
 }
 
+fn text_size(h: &Header) -> u64 {
+    h.segments.iter().find(|s| s.name == "__TEXT").map(|s| s.vmsize).unwrap_or(0)
+}
+
 impl Symbolizer {
     /// The images of a raw profile, read from the phone's runtime (dyld cache) and the files of the others.
     pub fn new(raw: &Raw, runtime_root: Option<&Path>, hit: &dyn Fn(u64, u64) -> bool) -> Symbolizer {
@@ -356,8 +360,7 @@ impl Symbolizer {
                 let im = &c.images[i];
                 let Some(h) = c.header(im) else { continue };
                 let slide = mh.wrapping_sub(im.addr);
-                let text = h.segments.iter().find(|s| s.name == "__TEXT").map(|s| s.vmsize).unwrap_or(0);
-                let (lo, hi) = (*mh, mh + text);
+                let (lo, hi) = (*mh, mh + text_size(&h));
                 let syms = if hit(lo, hi) { symbols(&h, c, slide) } else { Vec::new() };
                 imgs.push(Img { lo, hi, name, syms });
             } else {
@@ -369,8 +372,7 @@ impl Symbolizer {
             let Some(fi) = FileImage::parse(&bytes) else { continue };
             let h = &fi.header;
             let slide = mh.wrapping_sub(h.text_vmaddr());
-            let text = h.segments.iter().find(|s| s.name == "__TEXT").map(|s| s.vmsize).unwrap_or(0);
-            let (lo, hi) = (mh, mh + text);
+            let (lo, hi) = (mh, mh + text_size(h));
             let syms = if hit(lo, hi) { symbols(h, &fi, slide) } else { Vec::new() };
             imgs.push(Img { lo, hi, name, syms });
         }
@@ -436,9 +438,7 @@ fn demangle_all(names: &mut [String]) {
     if let Some(p) = which(&["c++filt", "llvm-cxxfilt"]) {
         filt(&p, &[], &cxx, names);
     }
-    let sd = std::fs::read_dir(repo_root().join("sdks")).ok().and_then(|d| {
-        d.flatten().map(|e| e.path().join("usr/bin/swift-demangle")).find(|p| p.exists())
-    }).or_else(|| which(&["swift-demangle"]));
+    let sd = std::fs::read_dir(repo_root().join("sdks")).ok().and_then(|d| d.flatten().map(|e| e.path().join("usr/bin/swift-demangle")).find(|p| p.exists())).or_else(|| which(&["swift-demangle"]));
     if let Some(p) = sd {
         filt(&p, &["--simplified"], &swift, names);
     }
@@ -446,15 +446,7 @@ fn demangle_all(names: &mut [String]) {
 
 fn which(progs: &[&str]) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    for p in progs {
-        for d in std::env::split_paths(&path) {
-            let f = d.join(p);
-            if f.is_file() {
-                return Some(f);
-            }
-        }
-    }
-    None
+    progs.iter().find_map(|p| std::env::split_paths(&path).map(|d| d.join(p)).find(|f| f.is_file()))
 }
 
 // ---- the symbolicated profile ----------------------------------------------------------------------------------
@@ -602,7 +594,7 @@ pub fn symbolicate(raw: &Raw, runtime_root: Option<&Path>) -> Profile {
         f.name = n;
     }
     let mut threads: Vec<Thread> = threads.into_values().collect();
-    threads.sort_by(|a, b| b.samples.len().cmp(&a.samples.len()));
+    threads.sort_by_key(|t| std::cmp::Reverse(t.samples.len()));
     let exe = darwin_to_linux(&raw.exe);
     Profile {
         process: exe.rsplit('/').next().unwrap_or(&exe).to_string(),
@@ -623,12 +615,16 @@ pub fn symbolicate(raw: &Raw, runtime_root: Option<&Path>) -> Profile {
 
 pub fn speedscope(p: &Profile) -> Value {
     let frames: Vec<Value> = p.frames.iter().map(|f| json!({"name": f.name, "file": f.image})).collect();
-    let profiles: Vec<Value> = p.threads.iter().map(|t| {
-        let samples: Vec<&Vec<usize>> = t.samples.iter().map(|&(_, s)| &p.stacks[s]).collect();
-        let weights: Vec<u64> = t.samples.iter().map(|_| p.period_ns).collect();
-        json!({"type": "sampled", "name": format!("{} ({})", t.name, t.tid), "unit": "nanoseconds", "startValue": 0,
+    let profiles: Vec<Value> = p
+        .threads
+        .iter()
+        .map(|t| {
+            let samples: Vec<&Vec<usize>> = t.samples.iter().map(|&(_, s)| &p.stacks[s]).collect();
+            let weights: Vec<u64> = t.samples.iter().map(|_| p.period_ns).collect();
+            json!({"type": "sampled", "name": format!("{} ({})", t.name, t.tid), "unit": "nanoseconds", "startValue": 0,
                "endValue": p.period_ns * t.samples.len() as u64, "samples": samples, "weights": weights})
-    }).collect();
+        })
+        .collect();
     json!({"$schema": "https://www.speedscope.app/file-format-schema.json", "exporter": "x86sim profile",
            "name": format!("{} (pid {})", p.process, p.pid), "activeProfileIndex": 0,
            "shared": {"frames": frames}, "profiles": profiles})
@@ -647,46 +643,50 @@ pub fn gecko(p: &Profile) -> Value {
         Kind::Native => 2,
         Kind::Translator => 3,
     };
-    let threads: Vec<Value> = p.threads.iter().map(|t| {
-        let mut strings: Vec<String> = Vec::new();
-        let mut str_ix: HashMap<String, usize> = HashMap::new();
-        let mut frame_rows: Vec<Value> = Vec::new();
-        let mut frame_ix: HashMap<usize, usize> = HashMap::new();
-        let mut stack_rows: Vec<Value> = Vec::new();
-        let mut stack_ix: HashMap<(Option<usize>, usize), usize> = HashMap::new();
-        let mut samples: Vec<Value> = Vec::new();
-        for &(time, s) in &t.samples {
-            let mut prefix: Option<usize> = None;
-            for &f in &p.stacks[s] {
-                let fi = *frame_ix.entry(f).or_insert_with(|| {
-                    let fr = &p.frames[f];
-                    let label = if fr.image.is_empty() || fr.image == "-" { fr.name.clone() } else { format!("{} ({})", fr.name, fr.image) };
-                    let si = *str_ix.entry(label.clone()).or_insert_with(|| {
-                        strings.push(label);
-                        strings.len() - 1
+    let threads: Vec<Value> = p
+        .threads
+        .iter()
+        .map(|t| {
+            let mut strings: Vec<String> = Vec::new();
+            let mut str_ix: HashMap<String, usize> = HashMap::new();
+            let mut frame_rows: Vec<Value> = Vec::new();
+            let mut frame_ix: HashMap<usize, usize> = HashMap::new();
+            let mut stack_rows: Vec<Value> = Vec::new();
+            let mut stack_ix: HashMap<(Option<usize>, usize), usize> = HashMap::new();
+            let mut samples: Vec<Value> = Vec::new();
+            for &(time, s) in &t.samples {
+                let mut prefix: Option<usize> = None;
+                for &f in &p.stacks[s] {
+                    let fi = *frame_ix.entry(f).or_insert_with(|| {
+                        let fr = &p.frames[f];
+                        let label = if fr.image.is_empty() || fr.image == "-" { fr.name.clone() } else { format!("{} ({})", fr.name, fr.image) };
+                        let si = *str_ix.entry(label.clone()).or_insert_with(|| {
+                            strings.push(label);
+                            strings.len() - 1
+                        });
+                        frame_rows.push(json!([si, false, 0, null, null, null, cat(fr.kind), 0]));
+                        frame_rows.len() - 1
                     });
-                    frame_rows.push(json!([si, false, 0, null, null, null, cat(fr.kind), 0]));
-                    frame_rows.len() - 1
-                });
-                let key = (prefix, fi);
-                let k = *stack_ix.entry(key).or_insert_with(|| {
-                    stack_rows.push(json!([prefix, fi]));
-                    stack_rows.len() - 1
-                });
-                prefix = Some(k);
+                    let key = (prefix, fi);
+                    let k = *stack_ix.entry(key).or_insert_with(|| {
+                        stack_rows.push(json!([prefix, fi]));
+                        stack_rows.len() - 1
+                    });
+                    prefix = Some(k);
+                }
+                samples.push(json!([prefix, time as f64 / 1e6, 0]));
             }
-            samples.push(json!([prefix, time as f64 / 1e6, 0]));
-        }
-        json!({
-            "name": t.name, "processType": "default", "processName": p.process, "pid": p.pid, "tid": t.tid,
-            "registerTime": 0, "unregisterTime": null,
-            "samples": {"schema": {"stack": 0, "time": 1, "eventDelay": 2}, "data": samples},
-            "markers": {"schema": {"name": 0, "startTime": 1, "endTime": 2, "phase": 3, "category": 4, "data": 5}, "data": []},
-            "stackTable": {"schema": {"prefix": 0, "frame": 1}, "data": stack_rows},
-            "frameTable": {"schema": {"location": 0, "relevantForJS": 1, "innerWindowID": 2, "implementation": 3, "line": 4, "column": 5, "category": 6, "subcategory": 7}, "data": frame_rows},
-            "stringTable": strings,
+            json!({
+                "name": t.name, "processType": "default", "processName": p.process, "pid": p.pid, "tid": t.tid,
+                "registerTime": 0, "unregisterTime": null,
+                "samples": {"schema": {"stack": 0, "time": 1, "eventDelay": 2}, "data": samples},
+                "markers": {"schema": {"name": 0, "startTime": 1, "endTime": 2, "phase": 3, "category": 4, "data": 5}, "data": []},
+                "stackTable": {"schema": {"prefix": 0, "frame": 1}, "data": stack_rows},
+                "frameTable": {"schema": {"location": 0, "relevantForJS": 1, "innerWindowID": 2, "implementation": 3, "line": 4, "column": 5, "category": 6, "subcategory": 7}, "data": frame_rows},
+                "stringTable": strings,
+            })
         })
-    }).collect();
+        .collect();
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0);
     json!({
         "meta": {"version": 24, "startTime": now - p.duration_ns as f64 / 1e6, "shutdownTime": null, "interval": p.period_ns as f64 / 1e6,
@@ -728,10 +728,17 @@ pub fn text(p: &Profile, top: usize) -> String {
     let ms = |n: u64| n as f64 * p.period_ns as f64 / 1e6;
     let pct = |a: u64, n: u64| if n == 0 { 0.0 } else { 100.0 * a as f64 / n as f64 };
     let (n, v) = tally(p, all.iter().copied());
-    o += &format!("x86sim profile: {} (pid {}), {:.1} s, {} samples of {:.1} ms CPU each ({:.0} ms CPU){}{}\n",
-        p.process, p.pid, p.duration_ns as f64 / 1e9, n, p.period_ns as f64 / 1e6, ms(n),
+    o += &format!(
+        "x86sim profile: {} (pid {}), {:.1} s, {} samples of {:.1} ms CPU each ({:.0} ms CPU){}{}\n",
+        p.process,
+        p.pid,
+        p.duration_ns as f64 / 1e9,
+        n,
+        p.period_ns as f64 / 1e6,
+        ms(n),
         if p.mode == "perf" { "" } else { ", polled (no CPU-time sampling: perf_event_open refused)" },
-        if p.complete { "" } else { ", INCOMPLETE (the process exited)" });
+        if p.complete { "" } else { ", INCOMPLETE (the process exited)" }
+    );
     if p.lost > 0 {
         o += &format!("  ({} samples lost)\n", p.lost);
     }
@@ -742,9 +749,12 @@ pub fn text(p: &Profile, top: usize) -> String {
             *by_kind.entry(p.frames[leaf].kind).or_default() += 1;
         }
     }
-    o += &format!("  guest code {:.1}%, native library functions {:.1}%, translator {:.1}%\n",
-        pct(by_kind.get(&Kind::Guest).copied().unwrap_or(0), n), pct(by_kind.get(&Kind::Native).copied().unwrap_or(0), n),
-        pct(by_kind.get(&Kind::Translator).copied().unwrap_or(0), n));
+    o += &format!(
+        "  guest code {:.1}%, native library functions {:.1}%, translator {:.1}%\n",
+        pct(by_kind.get(&Kind::Guest).copied().unwrap_or(0), n),
+        pct(by_kind.get(&Kind::Native).copied().unwrap_or(0), n),
+        pct(by_kind.get(&Kind::Translator).copied().unwrap_or(0), n)
+    );
     let row = |o: &mut String, f: usize, s: u64, t: u64, n: u64| {
         let fr = &p.frames[f];
         let mut name = fr.name.clone();
@@ -799,8 +809,7 @@ pub fn report(raw_path: &Path, runtime_root: Option<&Path>, format: Format, out:
 pub fn take(inst: &Instance, app: Option<&str>, secs: f64, format: Format) -> Result<(String, Vec<u8>)> {
     let app = match app.filter(|a| !a.is_empty()) {
         Some(a) => a.to_string(),
-        None => crate::ax::snapshot(inst, crate::ax::SnapOpts::default())?.front.first().cloned().filter(|f| !f.is_empty())
-            .ok_or_else(|| anyhow!("no app in front"))?,
+        None => crate::ax::snapshot(inst, crate::ax::SnapOpts::default())?.front.first().cloned().filter(|f| !f.is_empty()).ok_or_else(|| anyhow!("no app in front"))?,
     };
     let t = resolve(inst, &app)?;
     let s = start(&t, 1000, secs.ceil() as u32 + 60)?;
