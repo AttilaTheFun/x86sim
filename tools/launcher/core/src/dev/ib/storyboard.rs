@@ -4,7 +4,7 @@
 use super::nib::Val;
 use super::xib::{
     self, add_frame, attr, autoresizing_mask, bounds_center, build_color, build_label, build_slider, check_shape, color_el, constraint_order, constraints_block, frame, get, image_ref, localizable,
-    set_id, symbol_config, uda_build, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
+    set_id, symbol_config, uda_build, view_tail, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
 };
 use super::{crash, keyorder, pf, refuse, swift_class, Ctx, Fail, Kv, B, P, R};
 use crate::dev::py::{repr_dict, repr_list, repr_opt, repr_str};
@@ -74,11 +74,6 @@ fn translates(b: &mut B, o: usize, el: &El) {
     if let Some(tr) = el.get("translatesAutoresizingMaskIntoConstraints") {
         b.add_bool(o, "UIViewDoesNotTranslateAutoresizingMaskIntoConstraints", tr != "NO");
     }
-}
-
-fn tail(b: &mut B, o: usize) {
-    b.add_i8(o, "UIViewSemanticContentAttribute", 0);
-    b.add_nil(o, "UIViewLargeContentStoredProperties");
 }
 
 fn content_mode_or_crash(cm: &str) -> R<i64> {
@@ -262,7 +257,7 @@ fn view_tails<'a>(b: &mut B<'a>, el: &'a El, o: usize, id_map: &mut Ids<'a>, whe
     if el.has("insetsLayoutMarginsFromSafeArea") {
         b.add_i8(o, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
     }
-    tail(b, o);
+    view_tail(b, o);
     if cls.is_some() {
         b.add_str(o, "UIClassName", &swift_class(&b.ctx, el).unwrap());
         b.add_str(o, "UIOriginalClassName", "UIView");
@@ -308,7 +303,7 @@ fn legacy_layout_guide(b: &mut B, g_el: &El, view: usize, where_: &str) -> R<(us
     b.add_bool(g, "UIAutoresizeSubviews", false);
     b.add_bool(g, "UIViewDoesNotTranslateAutoresizingMaskIntoConstraints", false);
     b.add_ref(g, "UIViewAutolayoutConstraints", own);
-    tail(b, g);
+    view_tail(b, g);
     b.add_ref(g, "_UILayoutGuideIdentifier", ident);
     b.add_ref(g, "_UILayoutGuideConstraintsToRemove", remove);
     b.fill(own, &[support]);
@@ -364,7 +359,7 @@ fn scene_image_view(b: &mut B, el: &El, where_: &str, res: &Res, id_map: &mut Id
         group.push(cons);
     }
     xib::hugging(b, o, el, where_)?;
-    tail(b, o);
+    view_tail(b, o);
     if let Some(img) = el.find("imageReference[@key='image']") {
         let i = image_ref(b, img, where_)?;
         b.add_ref(o, "UIImage", i);
@@ -409,7 +404,7 @@ fn scene_button(b: &mut B, el: &El, where_: &str, id_map: &mut Ids) -> R<(usize,
         b.add_ref(o, "UIViewAutolayoutConstraints", arr);
         group.push(cons);
     }
-    tail(b, o);
+    view_tail(b, o);
     b.add_bool(o, "UIAdjustsImageWhenHighlighted", false);
     b.add_bool(o, "UIAdjustsImageWhenDisabled", false);
     b.add_i8(o, "UIButtonType", 1);
@@ -480,7 +475,7 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
     b.add_bool(o, "UIShouldNotAdaptToMaterials", false);
     b.add_bool(o, "UIClipsToBounds", el.get("clipsSubviews") != Some("YES"));
     translates(b, o, el);
-    tail(b, o);
+    view_tail(b, o);
     let effect = b.new_obj("UIBlurEffect");
     b.add_i8(effect, "UIBlurEffectMaterialStyle", m);
     b.add_i8(effect, "UIBlurEffectAutomaticStyle", a);
@@ -503,7 +498,7 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
     if content.has("insetsLayoutMarginsFromSafeArea") {
         b.add_i8(cv, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
     }
-    tail(b, cv);
+    view_tail(b, cv);
     b.add_ref(o, "UIVisualEffectViewContentView", cv);
     st.vev.push(cv);
     Ok(o)
@@ -522,7 +517,7 @@ fn scroll_view<'a>(b: &mut B, el: &'a El, where_: &str, id_map: &mut Ids, st: &m
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
     b.add_bool(o, "UIClipsToBounds", el.get("clipsSubviews") != Some("YES"));
     translates(b, o, el);
-    tail(b, o);
+    view_tail(b, o);
     b.add_i8(o, "UIScrollViewIndicatorInsetAdjustmentBehavior", 1);
     b.add_bool(o, "UIBouncesZoom", false);
     b.add_i8(o, "UIScrollViewContentInsetAdjustmentBehavior", 0);
@@ -604,7 +599,7 @@ fn collection_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id
         b.add_ref(o, "UITintColor", c);
     }
     translates(b, o, el);
-    tail(b, o);
+    view_tail(b, o);
     b.add_i8(o, "UIScrollViewIndicatorInsetAdjustmentBehavior", 1);
     b.add_bool(o, "UIBouncesZoom", false);
     b.add_nil(o, "UIDelegate");
@@ -773,7 +768,7 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
         if content.has("insetsLayoutMarginsFromSafeArea") {
             b.add_i8(cv, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
         }
-        tail(&mut b, cv);
+        view_tail(&mut b, cv);
         prototype_view_keys(&mut b, cell, el, where_, res)?;
         // the four system constraints that pin the content view to the cell
         let sysarr = b.array("NSMutableArray", &[]);
@@ -793,7 +788,7 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
             b.add_ref(c, "NSLayoutIdentifier", s);
             b.push(sysarr, c);
         }
-        tail(&mut b, cell);
+        view_tail(&mut b, cell);
         b.add_str(cell, "UIReuseIdentifier", attr(el, "reuseIdentifier", where_)?);
         b.add_nil(cell, "UISystemBackgroundView");
         b.add_nil(cell, "UIContentConfigurationView");
@@ -811,7 +806,7 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
         kids.iter().for_each(|k| b.push(subs, *k));
         prototype_view_keys(&mut b, cell, el, where_, res)?;
         let (own, has_guide) = prototype_constraints(&mut b, el, cell, &id_map, where_, None)?;
-        tail(&mut b, cell);
+        view_tail(&mut b, cell);
         b.add_str(cell, "UIReuseIdentifier", attr(el, "reuseIdentifier", where_)?);
         b.add_str(cell, "UIClassName", &swift_class(&b.ctx, el).unwrap());
         b.add_str(cell, "UIOriginalClassName", "UICollectionReusableView");
@@ -1499,7 +1494,7 @@ fn nav_bar(b: &mut B, bar: usize, items: usize, hugging: usize, item: usize, nav
     if insets {
         b.add_i8(bar, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
     }
-    tail(b, bar);
+    view_tail(b, bar);
     b.add_bool(bar, "UIIsLocked", false);
     b.add_ref(bar, "UIItems", items);
     b.add_ref(bar, "UIDelegate", nav_sw);
@@ -1783,7 +1778,7 @@ fn table_view<'a>(b: &mut B<'a>, tv: &'a El, where_: &str, res: &'a Res, id_map:
     if let Some(cs) = tv.get("clipsSubviews") {
         b.add_bool(o, "UIClipsToBounds", cs != "YES");
     }
-    tail(b, o);
+    view_tail(b, o);
     if tv.find("view[@key='tableFooterView']").is_none() && tv.find("color[@key='backgroundColor']").is_none() {
         let c = build_color(b, "systemGroupedBackgroundColor", where_, Some(res))?;
         b.insert(o, 2, "UIBackgroundColor", Val::Ref(c));

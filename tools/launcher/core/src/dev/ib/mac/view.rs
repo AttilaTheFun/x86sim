@@ -2,7 +2,8 @@
 //! cell included, before its superview's frame), constraints after the subtree.
 use super::*;
 
-const STYLE_MASK: &str = "titled=1,closable=2,miniaturizable=4,resizable=8,utility=16,docModal=64,fullSizeContentView=32768,nonactivatingPanel=128,texturedBackground=256,unifiedTitleAndToolbar=4096,borderless=0";
+const STYLE_MASK: &str =
+    "titled=1,closable=2,miniaturizable=4,resizable=8,utility=16,docModal=64,fullSizeContentView=32768,nonactivatingPanel=128,texturedBackground=256,unifiedTitleAndToolbar=4096,borderless=0";
 const STRUTS: &str = "leftStrut=524288,rightStrut=1048576,topStrut=2097152,bottomStrut=4194304";
 const COLLECTION_BEHAVIOR: &str = "fullScreenPrimary=128,fullScreenAuxiliary=256,canJoinAllSpaces=1,moveToActiveSpace=2";
 const TABBING_MODE: [(&str, i64); 3] = [("automatic", 0), ("preferred", 1), ("disallowed", 2)];
