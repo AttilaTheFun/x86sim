@@ -324,11 +324,37 @@ pub(crate) fn actool_bin() -> PathBuf {
     actool_build().join("release/actool")
 }
 
-/// Builds actool (tools/dev/actool, a Swift package); returns it
+/// A hash of tools/dev/actool's files: the built actool's stamp (actool_build()/stamp)
+fn actool_source() -> String {
+    use sha2::Digest;
+    let mut h = sha2::Sha256::new();
+    for (rel, f) in crate::diagnose::files_under(&assets().join("actool")) {
+        h.update(rel.as_bytes());
+        h.update(std::fs::read(&f).unwrap_or_default());
+    }
+    format!("{:x}", h.finalize())
+}
+
+/// Builds actool (tools/dev/actool, a Swift package) unless the build is of these sources; returns it
 pub fn build_actool(say: Say) -> Result<PathBuf> {
-    let pkg = assets().join("actool");
-    swift_build(&pkg, &["-c", "release", "--product", "actool", "--package-path", &pkg.to_string_lossy(), "--scratch-path", &actool_build().to_string_lossy()], say)?;
+    let (pkg, stamp, src) = (assets().join("actool"), actool_build().join("stamp"), actool_source());
+    if !actool_bin().is_file() || std::fs::read_to_string(&stamp).ok().as_deref() != Some(src.as_str()) {
+        swift_build(&pkg, &["-c", "release", "--product", "actool", "--package-path", &pkg.to_string_lossy(), "--scratch-path", &actool_build().to_string_lossy()], say)?;
+        std::fs::write(&stamp, &src)?;
+    }
     Ok(actool_bin())
+}
+
+/// An install made before actool moved to tools/dev built it from the same pinned sources into the SDK bundle: that
+/// one is kept as this build (repair re-registers the bundle, and rebuilding would fetch its packages again)
+pub fn keep_installed_actool() -> Result<()> {
+    let have = tools::dirs(tools::Place::SdkPlatforms).into_iter().map(|d| d.join("actool")).find(|p| p.is_file());
+    if let (false, Some(a)) = (actool_bin().is_file(), have) {
+        std::fs::create_dir_all(actool_bin().parent().unwrap())?;
+        install(&a, &actool_bin(), 0o755)?;
+        std::fs::write(actool_build().join("stamp"), actool_source())?;
+    }
+    Ok(())
 }
 
 /// Builds actool and installs the SDK tools; patches the SDK and the toolchain for Swift Build on Linux

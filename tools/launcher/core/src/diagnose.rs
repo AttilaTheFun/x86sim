@@ -100,7 +100,7 @@ impl Sink<'_> {
 }
 
 /// Every regular file under `d` (relative path, path), sorted
-fn files_under(d: &Path) -> Vec<(String, PathBuf)> {
+pub(crate) fn files_under(d: &Path) -> Vec<(String, PathBuf)> {
     fn walk(base: &Path, d: &Path, out: &mut Vec<(String, PathBuf)>) {
         let mut es: Vec<_> = std::fs::read_dir(d).into_iter().flatten().flatten().collect();
         es.sort_by_key(|e| e.file_name());

@@ -216,6 +216,7 @@ fn toolchain(mode: Option<&str>, xip: Option<&Path>, repair: bool, say: Say) -> 
         }
         let (p, v) = swift().context("no swift on PATH: x86sim dev setup swift")?;
         say(&format!("Swift {v} ({})", p.display()));
+        sdk::keep_installed_actool()?;
         let (note, plan) = sdk::repair_plan(&sdk::cache_dir(), expected, xip, sdk::source_app().as_deref());
         if let Some(n) = note {
             say(&n);
