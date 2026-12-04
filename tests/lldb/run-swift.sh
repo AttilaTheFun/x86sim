@@ -50,5 +50,5 @@ P pidof com.x86sim.test.swiftdbg > /dev/null && echo "X86TEST lldb-swift runs-af
 S() { timeout 120 "$X" --phone "$PHONE" debug "$@"; }
 { S --start com.x86sim.test.swiftdbg --symbols "$DS"; S --cmd "breakpoint set -n swiftTick"; S --cmd continue --timeout 20
   S --cmd "frame variable n"; S --cmd "finish" --timeout 20; S --cmd "po counter"; S --cmd "breakpoint delete -f"; S --stop; } > "$OUT/swift-session.txt" 2>&1
-check session "$OUT/swift-session.txt" '"swift": true' 'swiftTick' '\(Int\) n = [0-9]+' 'Counter\(ticks, hits: [0-9]+\)' '"state": "detached"'
+check session "$OUT/swift-session.txt" '"swift": *true' 'swiftTick' '\(Int\) n = [0-9]+' 'Counter\(ticks, hits: [0-9]+\)' '"state": *"detached"'
 exit $fail
