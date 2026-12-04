@@ -26,7 +26,7 @@ pub fn tag_of(src: &Path) -> std::io::Result<String> {
         h.update([0]);
         h.update(std::fs::read(src.join(f))?);
     }
-    Ok(h.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect())
+    Ok(crate::hex(&h.finalize()[..8]))
 }
 
 #[derive(Default)]

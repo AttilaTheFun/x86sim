@@ -16,7 +16,7 @@ type Symbols = Vec<(i64, String)>;
 /// LC_UUID (hex) and code symbols of a thin arm64 Mach-O
 fn thin(b: &[u8]) -> Option<(String, Symbols)> {
     let h = Header::parse(b)?;
-    let uuid = h.uuid?.iter().map(|x| format!("{x:02x}")).collect();
+    let uuid = crate::hex(&h.uuid?);
     let text = h.segments.iter().find(|s| s.name == "__TEXT").map_or(0, |s| s.vmaddr as i64);
     let mut syms = vec![];
     for i in 0..h.symtab.map_or(0, |s| s.1 as usize) {

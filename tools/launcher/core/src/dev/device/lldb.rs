@@ -309,7 +309,7 @@ pub fn shadow() -> Result<(PathBuf, PathBuf)> {
     inits.sort();
     let pkg = inits.into_iter().find(|d| lldb_sos(&real.join(d)).iter().any(|so| so.canonicalize().is_ok_and(|p| p == real_lib)));
     let cache = crate::dev::xdg("XDG_CACHE_HOME", ".cache").join("omarchy-apple-dev/lldb-ios");
-    let key: String = sha2::Sha256::digest(real.as_os_str().as_encoded_bytes()).iter().take(6).map(|b| format!("{b:02x}")).collect();
+    let key = crate::hex(&sha2::Sha256::digest(real.as_os_str().as_encoded_bytes())[..6]);
     let shadow = cache.join(key);
     let copy = std::env::var("LLDB_IOS_SHADOW_COPY").ok().filter(|c| !c.is_empty()).unwrap_or("0".into());
     let st = |p: &Path| -> Result<String> {

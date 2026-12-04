@@ -188,7 +188,7 @@ mod tests {
         d.insert("m".into(), plist::Value::Integer((-129).into()));
         d.insert("get-task-allow".into(), true.into());
         d.insert("application-identifier".into(), "T.x".into());
-        let hex: String = entitlements_der(&plist::Value::Dictionary(d)).unwrap().iter().map(|x| format!("{x:02x}")).collect();
+        let hex = crate::hex(&entitlements_der(&plist::Value::Dictionary(d)).unwrap());
         // the fork's derq.py on the same entitlements
         assert_eq!(hex, "704b020101b046301d0c166170706c69636174696f6e2d6964656e7469666965720c03542e7830130c0e6765742d7461736b2d616c6c6f770101ff30070c016d0202ff7f30070c016e02020080");
     }

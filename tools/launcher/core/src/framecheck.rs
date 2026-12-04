@@ -148,11 +148,6 @@ pub fn device_of_ring(ring: &Path) -> Option<PathBuf> {
     crate::instance::list().into_iter().find(|i| real(&i.ring) == want || real(&crate::instance::ring_for(&i.id)) == want).map(|i| i.dir)
 }
 
-/// The home check on a ring (the launcher's sim status), on the platform of the ring's device
-pub fn home(ring_path: &Path) -> bool {
-    Source::new(Some(ring_path.to_path_buf())).check("home", None).0
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

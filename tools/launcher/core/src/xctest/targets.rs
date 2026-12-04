@@ -366,7 +366,7 @@ pub(super) fn sha_files(files: &[PathBuf], extra: &[u8]) -> Option<String> {
     for f in files {
         h.update(std::fs::read(f).ok()?);
     }
-    Some(crate::dyldcache::hex(&h.finalize())[..16].to_string())
+    Some(crate::hex(&h.finalize())[..16].to_string())
 }
 
 /// libsimswt.dylib for this platform and its Testing.framework (inserted into the test process: Swift Testing's events

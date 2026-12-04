@@ -1,6 +1,15 @@
 //! x86Sim launcher core: the chunked AOT image (static discovery, incremental builds driven through libarm64jit's
 //! builder), per-device feature toggles and sim control. Shared by the `x86sim aot` CLI, the `x86sim mcp` server and
-//! the egui launcher.
+//! hub (`x86sim serve`).
+/// Bytes as lowercase hex
+pub fn hex(b: &[u8]) -> String {
+    use std::fmt::Write;
+    b.iter().fold(String::with_capacity(b.len() * 2), |mut s, x| {
+        let _ = write!(s, "{x:02x}");
+        s
+    })
+}
+
 pub mod aar;
 pub mod account;
 pub mod aot;

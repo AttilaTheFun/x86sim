@@ -81,7 +81,7 @@ impl Cache {
     }
 
     pub fn uuid_hex(&self) -> String {
-        hex(&self.uuid)
+        crate::hex(&self.uuid)
     }
 
     pub fn header(&self, img: &CacheImage) -> Option<Header> {
@@ -97,6 +97,3 @@ impl AddrSpace for Cache {
     }
 }
 
-pub fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
-}

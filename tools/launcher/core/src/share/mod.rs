@@ -141,7 +141,7 @@ pub fn random_token() -> String {
     let mut b = [0u8; 16];
     let ok = std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut b)).is_ok();
     assert!(ok, "no /dev/urandom");
-    b.iter().map(|x| format!("{x:02x}")).collect()
+    crate::hex(&b)
 }
 
 pub fn state_path() -> PathBuf {

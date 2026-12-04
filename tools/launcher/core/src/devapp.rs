@@ -580,7 +580,7 @@ pub fn fetch(input: &str) -> Result<PathBuf> {
         return Ok(PathBuf::from(input));
     }
     use sha2::Digest;
-    let key: String = sha2::Sha256::digest(input.as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect();
+    let key = crate::hex(&sha2::Sha256::digest(input.as_bytes())[..8]);
     let name = input.split(['?', '#']).next().unwrap_or("").rsplit('/').next().filter(|n| !n.is_empty() && *n != "." && *n != "..").unwrap_or("download");
     let name: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || "._-+".contains(c) { c } else { '_' }).collect();
     let dir = downloads_dir().join(key);

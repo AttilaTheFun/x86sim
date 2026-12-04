@@ -25,6 +25,7 @@
 //! Signing (xtool) can't take these cookies: Apple's developer services want a GrandSlam token that needs anisette
 //! data. So `login` can also drive xtool's own password sign-in once, with the user's consent, from the same entry of
 //! the password (and a second code if Apple asks for one): one sign-in for the user.
+use crate::hex;
 use anyhow::{anyhow, bail, Context, Result};
 use base64::Engine as _;
 use rsa::BigUint;
@@ -520,9 +521,6 @@ pub fn pem(der: &[u8]) -> String {
     format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", lines.join("\n"))
 }
 
-pub fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
-}
 
 /// Apple's hashcash for the sign-in: "1:bits:date:challenge::counter" whose SHA-1 starts with `bits` zero bits
 fn hashcash(bits: u32, challenge: &str) -> String {

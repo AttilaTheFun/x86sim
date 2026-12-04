@@ -505,7 +505,7 @@ impl Session {
                 answer_error(ERR_NONE);
             }
             CANCEL => {
-                debug!("cancel {}", ctx.iter().map(|b| format!("{b:02x}")).collect::<String>());
+                debug!("cancel {}", crate::hex(&ctx));
                 conn.cancelled.lock().unwrap().insert(ctx);
                 srv.forget(&conn, Some(ctx));
             }
