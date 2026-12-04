@@ -64,10 +64,6 @@ fn line_break(lb: &str) -> R<(i64, i64)> {
     look(&LINE_BREAK, Some(lb)).map_or_else(|| no(format!("lineBreakMode {lb} not probed")), Ok)
 }
 
-fn rect_str(r: &El) -> R<String> {
-    Ok(format!("{{{{{}, {}}}, {{{}, {}}}}}", g(num_or(r.get("x"), 0.0)?)?, g(num_or(r.get("y"), 0.0)?)?, gs(r.get("width"))?, gs(r.get("height"))?))
-}
-
 /// The first <value key=KEY> as "{w, h}" text and its height text
 fn size_value(el: &El, k: &str) -> R<(String, String)> {
     let Some(v) = el.find(&format!("value[@key='{k}']")) else { fail!("<{}> without value {k}", el.tag) };

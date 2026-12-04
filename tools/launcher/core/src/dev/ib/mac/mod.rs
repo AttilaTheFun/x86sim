@@ -196,9 +196,14 @@ fn i32s(v: i64) -> i64 {
     }
 }
 
+/// `{{x, y}, {w, h}}` of a <rect>
+fn rect_str(r: &El) -> R<String> {
+    Ok(format!("{{{{{}, {}}}, {{{}, {}}}}}", g(num_or(r.get("x"), 0.0)?)?, g(num_or(r.get("y"), 0.0)?)?, gs(r.get("width"))?, gs(r.get("height"))?))
+}
+
 fn frame_rect(el: &El, key: &str) -> R<String> {
     let Some(r) = el.find(&format!("rect[@key='{key}']")) else { fail!("<{}> without rect {key}", el.tag) };
-    Ok(format!("{{{{{}, {}}}, {{{}, {}}}}}", g(num_or(r.get("x"), 0.0)?)?, g(num_or(r.get("y"), 0.0)?)?, gs(r.get("width"))?, gs(r.get("height"))?))
+    rect_str(r)
 }
 
 fn size_str(el: &El) -> R<String> {
