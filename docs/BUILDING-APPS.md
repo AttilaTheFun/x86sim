@@ -103,9 +103,23 @@ Notes per toolchain:
   Over the tailnet the phone needs Wi-Fi on (any network) and the Tailscale app connected; the pairing record
   (`~/.local/share/pymobiledevice3/remote_<udid>.plist`) holds a private key: copy it like an SSH key. `--network`
   (mDNS, same LAN) is blocked by iOS 26 for Linux hosts.
-- **Publish**: `ship.sh` (`x86sim dev ship`) builds a release `.ipa`, creates certificates and profiles, signs it and
-  uploads it to App Store Connect and TestFlight (`--upload`). `ship-mac.sh` (`x86sim dev ship-mac`) does the same for
-  macOS apps, with Developer ID signing and optional notarization.
+- **Publish**: `x86sim dev ship` builds an xtool project's release `.ipa` as Xcode lays it out (the build-environment
+  Info.plist keys, SwiftPM's dynamic libraries as frameworks, the App Intents metadata and App Shortcuts training
+  Xcode writes), signs it inside-out with rcodesign and validates it offline against what App Store Connect rejects.
+  Without `ASC_KEY_ID` it signs with a local TEST identity (Apple rejects it: it checks the pipeline); with an App
+  Store Connect API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`) it makes or reuses the Apple Distribution
+  certificate (the key stays on this machine), registers the bundle ids, enables the capabilities the app's
+  entitlements request (`ASC_ENTITLEMENTS_PATH`: push, Sign in with Apple, Associated Domains; `APP_GROUPS`) and makes
+  the App Store profiles; `--upload` sends it to TestFlight; `--xcarchive [PATH]` adds an `.xcarchive` for Xcode's
+  Organizer. `ASC_EXPORT_OPTIONS` takes an Xcode ExportOptions.plist (team, certificate, named profiles);
+  `ASC_SIGNING_KEY` / `ASC_SIGNING_CERT` / `ASC_PROFILE` with `x86sim dev ship given-identity` sign with an identity
+  made elsewhere. `--device [TEAMID]` / `--simulator` lay the app out for an install instead. Each step also runs on
+  its own: `x86sim dev ship validate | upload | publish | xcarchive | provision-dev | sign-dev | fill-team-prefix |
+  appintents ...` (`publish` attaches the uploaded build to its App Store version and fills What's New from a
+  release_notes.json; `provision-dev` + `sign-dev` sign a development `.ipa` for a phone without xtool). App
+  Shortcuts training needs Xcode's SiriSSUKitModel resources, which `x86sim dev setup sdk` keeps beside the SDK cache
+  (or `SSU_RESOURCES`). `ship-mac.sh` (`x86sim dev ship-mac`) does the same for macOS apps, with Developer ID signing
+  and optional notarization.
 - A device build made here also runs on x86Sim: `x86sim install` converts an `.ipa`, an `.xcarchive` or a device
   `.app` for the simulator ([USAGE.md](USAGE.md#device-builds)).
 

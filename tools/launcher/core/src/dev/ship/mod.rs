@@ -230,8 +230,9 @@ fn app_intents(d: &Path, app: &Path, env: &std::collections::HashMap<String, Str
     Ok(())
 }
 
-/// dsymutil on each binary that has DWARF (when the build kept no .dSYM and DSYMS_DIR is unset)
-fn make_dsyms(app: &Path, out: &Path) -> Vec<PathBuf> {
+/// dsymutil on each binary that has DWARF (when the build kept no .dSYM and DSYMS_DIR is unset), run in the project
+/// D (the dSYM records the path it was given)
+fn make_dsyms(d: &Path, app: &Path, out: &Path) -> Vec<PathBuf> {
     let Some(dsymutil) = super::which("dsymutil") else { return vec![] };
     let name = app.file_stem().unwrap().to_string_lossy().into_owned();
     let mut bins = vec![(app.join(&name), format!("{name}.app"))];
@@ -241,15 +242,17 @@ fn make_dsyms(app: &Path, out: &Path) -> Vec<PathBuf> {
     }
     let mut v = vec![];
     for (bin, label) in bins {
-        let d = out.join(format!("{label}.dSYM"));
+        let dsym = out.join(format!("{label}.dSYM"));
         if !bin.is_file() {
             continue;
         }
-        let ok = super::command(&dsymutil).arg(&bin).arg("-o").arg(&d).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
-        if ok && !files(&d.join("Contents/Resources/DWARF")).is_empty() {
-            v.push(d);
+        let mut c = super::command(&dsymutil);
+        c.arg(bin.strip_prefix(d).unwrap_or(&bin)).arg("-o").arg(&dsym).current_dir(d);
+        let ok = c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
+        if ok && !files(&dsym.join("Contents/Resources/DWARF")).is_empty() {
+            v.push(dsym);
         } else {
-            let _ = std::fs::remove_dir_all(&d);
+            let _ = std::fs::remove_dir_all(&dsym);
         }
     }
     v
@@ -346,7 +349,7 @@ fn ship(d: &Path, a: &Args) -> Result<i32> {
                 let kept: Vec<PathBuf> = glob_dir(&d.join("xtool"), "", ".dSYM").into_iter().filter(|p| p.is_dir()).collect();
                 if kept.is_empty() {
                     std::fs::create_dir_all(stage.0.join("dSYMs"))?;
-                    make_dsyms(&app, &stage.0.join("dSYMs"))
+                    make_dsyms(d, &app, &stage.0.join("dSYMs"))
                 } else {
                     kept
                 }

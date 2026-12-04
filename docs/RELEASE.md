@@ -37,7 +37,7 @@ usr/share/x86sim/
   payload/                     `git ls-files` of cli host linux tools/debug tests (and docs/RELEASE.md,
                                README.md, LICENSE) + build outputs at their repo paths (linux/mtlvk/target/release/mtlvk,
                                tools/launcher/target/release/x86sim, the one program) +
-                               external/omarchy-apple-dev's install-toolchain.sh, ship.sh, ship-mac.sh,
+                               external/omarchy-apple-dev's install-toolchain.sh, ship-mac.sh,
                                tools/, sdk-free/, flutter/, kmp/, patches/, compat/ (no receipts, docs, tests or demos)
   darling/                     Darling installed with prefix /opt/x86sim/darling (DESTDIR), + libarm64jit.so,
                                a64hugecopy, arm64host

@@ -34,7 +34,7 @@ Projects (DIR defaults to the current directory)
   new NAME [PARENT]    a new SwiftUI app (xtool new), for every platform x86Sim runs
   projects [--json]    recent projects
   build [DIR] [--phone P | --platform ios|tvos|watchos|xros] [--release]
-                       simulator build (ship.sh --simulator; for a React Native / Expo app: npm install, expo
+                       simulator build (xtool, laid out as Xcode does; for a React Native / Expo app: npm install, expo
                        prebuild, pod install and the CocoaPods workspace, built on Linux; for an .xcodeproj /
                        .xcworkspace: Swift Build, scheme $XCODE_SCHEME or the project's name); the .app's path is the
                        last line
