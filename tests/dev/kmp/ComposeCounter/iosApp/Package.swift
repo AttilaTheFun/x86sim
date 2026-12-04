@@ -3,7 +3,7 @@
 import PackageDescription
 
 // The SwiftUI app around the Compose Multiplatform UI of ../shared. Frameworks/Shared.xcframework is
-// linked on Linux by omarchy-apple-dev's kmp/build-framework.sh (kmp/build-app.sh puts it there).
+// linked on Linux by x86sim dev (its Kotlin Multiplatform build puts it there).
 let package = Package(
     name: "ComposeCounter",
     platforms: [

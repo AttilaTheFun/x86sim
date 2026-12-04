@@ -430,7 +430,7 @@ fn dotnet(args: Vec<String>) -> Result<i32> {
             // the xml1 plist Xcode's prints with --output-format xml1, made from the text answer
             let out = Command::new(&prog).args(&a).stderr(std::process::Stdio::inherit()).output().with_context(|| prog.display().to_string())?;
             use std::io::Write;
-            std::io::stdout().write_all(&tool_xml1(&String::from_utf8_lossy(&out.stdout)))?;
+            std::io::stdout().write_all(&super::build::dotnet::xml1(&String::from_utf8_lossy(&out.stdout))?)?;
             Ok(out.status.code().unwrap_or(1))
         }
         "clang" | "clang++" | "cc" | "c++" => {
@@ -467,10 +467,9 @@ fn dotnet(args: Vec<String>) -> Result<i32> {
         "libtool" => exec("llvm-libtool-darwin", rest),
         "dsymutil" => exec(toolset.join("dsymutil"), rest),
         "ld" => exec(toolset.join("ld64.lld"), rest),
-        // R7-b: dotnet/bin/codesign until it is an `x86sim tool` in Place::Shims("dotnet")
-        "codesign" => exec(tools::shim_path("dotnet", "codesign").unwrap_or_else(|| super::fork_dir().join("dotnet/bin/codesign")), rest),
+        "codesign" => super::build::dotnet::codesign(rest.iter().map(OsString::from).collect()),
         "mdimport" => Ok(0),
-        "derq" => derq(rest),
+        "derq" => super::build::dotnet::derq(rest.iter().map(OsString::from).collect()),
         "simctl" => {
             // `simctl list runtimes -j --json-output=F`: the tasks look for a simulator runtime of the SDK's version
             if rest.first().map(String::as_str) != Some("list") {
@@ -493,117 +492,5 @@ fn dotnet(args: Vec<String>) -> Result<i32> {
             eprintln!("xcrun (linux): no {t}");
             Ok(72)
         }
-    }
-}
-
-/// actool / ibtool's text answer ("/* com.apple.actool.compilation-results */" then one file a line, or
-/// "/* com.apple.ibtool.errors */" ...) as the xml1 plist Xcode's prints with --output-format xml1
-fn tool_xml1(text: &str) -> Vec<u8> {
-    let mut out = plist::Dictionary::new();
-    let mut key: Option<String> = None;
-    for line in text.lines().map(str::trim) {
-        if let Some(k) = line.strip_prefix("/* ").and_then(|l| l.strip_suffix(" */")).filter(|k| k.starts_with("com.apple.") && !k.contains(' ')) {
-            let empty = if k.ends_with("compilation-results") { plist::Value::Dictionary(Default::default()) } else { plist::Value::Array(vec![]) };
-            if !out.contains_key(k) {
-                out.insert(k.into(), empty);
-            }
-            key = Some(k.into());
-            continue;
-        }
-        let (Some(k), false) = (&key, line.is_empty()) else { continue };
-        match out.get_mut(k) {
-            Some(plist::Value::Dictionary(d)) => {
-                if !d.contains_key("output-files") {
-                    d.insert("output-files".into(), plist::Value::Array(vec![]));
-                }
-                if let Some(plist::Value::Array(a)) = d.get_mut("output-files") {
-                    a.push(line.into());
-                }
-            }
-            Some(plist::Value::Array(a)) => a.push(plist::Value::Dictionary([("description".to_string(), plist::Value::from(line))].into_iter().collect())),
-            _ => {}
-        }
-    }
-    super::xcodebuild::plist_xml(&plist::Value::Dictionary(out))
-}
-
-/// derq for Linux: `derq query -f xml -i ENTITLEMENTS.plist -o OUT.der --raw`, the DER form of an entitlements plist
-/// that Apple's derq writes (a simulator app embeds it in its executable's __ents_der section):
-/// [APPLICATION 16] { INTEGER 1, dict }; dict = [CONTEXT 16] { SEQUENCE { UTF8String key, value } ... } by key;
-/// array SEQUENCE; string UTF8String, bool BOOLEAN, integer INTEGER (byte-identical to Apple's derq, Xcode 27.2)
-fn derq(args: &[String]) -> Result<i32> {
-    if args.first().map(String::as_str) != Some("query") {
-        anyhow::bail!("derq (linux): only `derq query -f xml -i IN -o OUT --raw`");
-    }
-    let opt = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1));
-    let (Some(i), Some(o)) = (opt("-i"), opt("-o")) else { anyhow::bail!("derq (linux): -i and -o are needed") };
-    let ents: plist::Value = plist::from_file(i)?;
-    std::fs::write(o, tlv(0x70, &[tlv(0x02, &[1]), der(&ents)?].concat()))?;
-    Ok(0)
-}
-
-fn tlv(tag: u8, body: &[u8]) -> Vec<u8> {
-    let n = body.len();
-    let mut out = vec![tag];
-    if n < 0x80 {
-        out.push(n as u8);
-    } else {
-        let b: Vec<u8> = n.to_be_bytes().into_iter().skip_while(|&x| x == 0).collect();
-        out.push(0x80 | b.len() as u8);
-        out.extend(b);
-    }
-    out.extend(body);
-    out
-}
-
-fn der(v: &plist::Value) -> Result<Vec<u8>> {
-    use plist::Value as V;
-    Ok(match v {
-        V::Boolean(b) => tlv(0x01, &[if *b { 0xff } else { 0 }]),
-        V::Integer(i) => {
-            // two's complement, as short as it goes (Python's (bit_length + 8) // 8 bytes)
-            let x = i.as_signed().unwrap_or(0);
-            let bits = 64 - if x < 0 { (!x).leading_zeros() } else { x.leading_zeros() };
-            let len = ((bits + 8) / 8).max(1) as usize;
-            tlv(0x02, &x.to_be_bytes()[8 - len.min(8)..])
-        }
-        V::String(s) => tlv(0x0C, s.as_bytes()),
-        V::Array(a) => tlv(0x30, &a.iter().map(der).collect::<Result<Vec<_>>>()?.concat()),
-        V::Dictionary(d) => {
-            let mut keys: Vec<&String> = d.keys().collect();
-            keys.sort();
-            let items: Vec<Vec<u8>> = keys.into_iter().map(|k| Ok(tlv(0x30, &[tlv(0x0C, k.as_bytes()), der(&d[k])?].concat()))).collect::<Result<_>>()?;
-            tlv(0xB0, &items.concat())
-        }
-        other => anyhow::bail!("derq (linux): unsupported entitlement value {other:?}"),
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn der_entitlements() {
-        // Apple's derq for application-identifier + keychain-access-groups (Xcode 27.2), and Python's integer sizes
-        let d: plist::Value = plist::Value::Dictionary(
-            [("keychain-access-groups".to_string(), plist::Value::Array(vec!["T.com.x".into()])), ("application-identifier".to_string(), "T.com.x".into())].into_iter().collect(),
-        );
-        let b = tlv(0x70, &[tlv(0x02, &[1]), der(&d).unwrap()].concat());
-        let hex: String = b.iter().map(|x| format!("{x:02x}")).collect();
-        // (the fork's derq.py on the same plist; byte-identical to Apple's derq there)
-        assert_eq!(hex, "704d020101b04830210c166170706c69636174696f6e2d6964656e7469666965720c07542e636f6d2e7830230c166b6579636861696e2d6163636573732d67726f75707330090c07542e636f6d2e78");
-        assert_eq!(der(&plist::Value::Integer(0.into())).unwrap(), [2, 1, 0]);
-        assert_eq!(der(&plist::Value::Integer(128.into())).unwrap(), [2, 2, 0, 128]);
-        assert_eq!(der(&plist::Value::Integer((-1).into())).unwrap(), [2, 1, 0xff]);
-        assert_eq!(der(&plist::Value::Integer((-129).into())).unwrap(), [2, 2, 0xff, 0x7f]);
-        assert_eq!(tlv(4, &[0; 200])[..3], [4, 0x81, 200]);
-    }
-
-    #[test]
-    fn xml1_answers() {
-        let x = String::from_utf8(tool_xml1("/* com.apple.actool.compilation-results */\n/a/Assets.car\n/a/p.plist\n\n/* com.apple.ibtool.errors */\nbad nib\n")).unwrap();
-        assert!(x.contains("<key>com.apple.actool.compilation-results</key>\n\t<dict>\n\t\t<key>output-files</key>\n\t\t<array>\n\t\t\t<string>/a/Assets.car</string>"));
-        assert!(x.contains("<key>com.apple.ibtool.errors</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>description</key>\n\t\t\t<string>bad nib</string>"));
     }
 }

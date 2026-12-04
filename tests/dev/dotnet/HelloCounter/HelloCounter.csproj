@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- x86Sim's .NET for iOS check (tests/dev/dotnet_e2e.py): built on Linux by omarchy-apple-dev's dotnet/build.sh -->
+  <!-- x86Sim's .NET for iOS check (tests/dev/dotnet_e2e.py): built on Linux by x86sim dev -->
   <PropertyGroup>
     <TargetFramework>net10.0-ios</TargetFramework>
     <OutputType>Exe</OutputType>

@@ -40,6 +40,12 @@ pub struct Tool {
 /// Every tool. Add one line per tool; its module owns the rest.
 pub const TOOLS: &[Tool] = &[
     Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run },
+    // cargo's linker and cc-rs's compiler for the two iOS targets (build/rust.rs)
+    Tool { name: "aarch64-apple-ios-sim-cc", places: &[Place::Shims("rust")], run: super::build::rust::cc_sim },
+    Tool { name: "aarch64-apple-ios-cc", places: &[Place::Shims("rust")], run: super::build::rust::cc_device },
+    // the Mac tools the .NET iOS workload's tasks run (build/dotnet.rs)
+    Tool { name: "codesign", places: &[Place::Shims("dotnet")], run: super::build::dotnet::codesign },
+    Tool { name: "derq", places: &[Place::Shims("dotnet")], run: super::build::dotnet::derq },
     Tool { name: "xcodebuild", places: &[Place::Bin, Place::SdkDeveloper], run: xb::run },
     Tool { name: "xcode-select", places: &[Place::Bin, Place::SdkDeveloper], run: xb::helpers::xcode_select_main },
     Tool { name: "fastlane", places: &[Place::Bin], run: xb::helpers::fastlane_main },

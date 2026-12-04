@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""x86Sim: Rust iOS apps built on Linux (the dev toolchain's rust/), run on a phone and driven through x86sim mcp.
+"""x86Sim: Rust iOS apps built on Linux (x86sim dev's Rust build), run on a phone and driven through x86sim mcp.
 
-Each check: dev_run builds the sample with cargo for aarch64-apple-ios-sim (rust/build.py: the Darwin SDK, ld64.lld,
-the .app around the binary), installs and launches it; then the app's UI is read and tapped through MCP.
+Each check: dev_run builds the sample (tests/dev/samples/rust) with cargo for aarch64-apple-ios-sim (the Darwin SDK,
+ld64.lld, the .app around the binary), installs and launches it; then the app's UI is read and tapped through MCP.
 
-  hello    rust/samples/hello-uikit: UIKit from Rust (objc2). The snapshot shows "Hello from Rust"; tapping
+  hello    hello-uikit: UIKit from Rust (objc2). The snapshot shows "Hello from Rust"; tapping
            "Tap me" turns "Taps: 0" into "Taps: 1".
-  tauri    rust/samples/tauri-hello: Tauri 2 (tao + WKWebView, Tauri's Swift half built with Linux Swift). The page's
+  tauri    tauri-hello: Tauri 2 (tao + WKWebView, Tauri's Swift half built with Linux Swift). The page's
            heading is in the snapshot; tapping "Greet" calls the Rust command, whose answer appears on the page.
-  dioxus   rust/samples/dioxus-hello: Dioxus mobile (tao + WKWebView, no dx). "Dioxus on x86Sim" in the snapshot; a
+  dioxus   dioxus-hello: Dioxus mobile (tao + WKWebView, no dx). "Dioxus on x86Sim" in the snapshot; a
            tap on "Count" turns "Count: 0" into "Count: 1".
-  bevy     rust/samples/bevy-hello: Bevy 0.20 (winit 0.30 + wgpu on Metal, the scene adapter). No accessibility: the
+  bevy     bevy-hello: Bevy 0.20 (winit 0.30 + wgpu on Metal, the scene adapter). No accessibility: the
            snapshot reads "Bevy on x86Sim" by OCR; a tap on "Taps: 0" (found by OCR) turns it into "Taps: 1".
 
 Usage: tests/dev/rust_e2e.py --phone NAME [--start] [--mcp PATH] [--only hello,...] [--out DIR]
-  --start boots the phone when it is off and stops it at the end. X86SIM_OAD picks the dev toolchain checkout (default: external/omarchy-apple-dev).
+  --start boots the phone when it is off and stops it at the end.
 Exit status: failed checks.
 """
 import argparse
@@ -28,14 +28,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tests/ax"))
 from mcp_e2e import Mcp  # noqa: E402
 
-OAD = os.environ.get("X86SIM_OAD") or os.path.join(ROOT, "external/omarchy-apple-dev")
+SAMPLES_DIR = os.path.join(ROOT, "tests/dev/samples")
 
 # name: (sample dir, text that shows the UI is up, what to tap, the text the tap brings, use OCR)
 SAMPLES = {
-    "hello": ("rust/samples/hello-uikit", "Hello from Rust", "Tap me", "Taps: 1", False),
-    "tauri": ("rust/samples/tauri-hello", "Tauri on x86Sim", "Greet", "Hello from Rust, x86Sim!", False),
-    "dioxus": ("rust/samples/dioxus-hello", "Dioxus on x86Sim", "Count", "Count: 1", False),
-    "bevy": ("rust/samples/bevy-hello", "Bevy on x86Sim", "Taps: 0", "Taps: 1", True),
+    "hello": ("rust/hello-uikit", "Hello from Rust", "Tap me", "Taps: 1", False),
+    "tauri": ("rust/tauri-hello", "Tauri on x86Sim", "Greet", "Hello from Rust, x86Sim!", False),
+    "dioxus": ("rust/dioxus-hello", "Dioxus on x86Sim", "Count", "Count: 1", False),
+    "bevy": ("rust/bevy-hello", "Bevy on x86Sim", "Taps: 0", "Taps: 1", True),
 }
 
 
@@ -63,7 +63,7 @@ class Run:
 
     def sample(self, name):
         rel, up, tap, after, ocr = SAMPLES[name]
-        proj = os.path.join(OAD, rel)
+        proj = os.path.join(SAMPLES_DIR, rel)
         t0 = time.monotonic()
         text, st, err, dt = self.m.call("dev_run", project=proj)
         if not self.check(f"{name}: built on Linux, installed and launched", not err, "%.0f s: %s" % (dt, text[-600:].replace("\n", " | "))):
