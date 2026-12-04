@@ -2001,8 +2001,9 @@ pub fn type_text(inst: &Instance, text: &str, clear: bool, submit: bool, keys: b
                 let h = h.get_or_insert_with(|| Hid::new(&inst.sock));
                 h.key(true, 0x28);
                 h.key(false, 0x28);
-                // simhid can hold a key for up to ~1 s (the keyboard's attach settle, its guard after a touch's lift)
-                // and says nothing when it went out: text after it, or the screen after, waits for it
+                // the Return goes through backboardd to the app's event queue and the next text through simax to its
+                // main queue: the app handles the key (~0.1 s, ~0.25 s on a busy host) before the next text or the
+                // screen after it, with room for a slow app
                 std::thread::sleep(Duration::from_millis(if i + 1 < steps.len() { 1200 } else { 1000 }));
             }
         }

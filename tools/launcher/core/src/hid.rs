@@ -135,13 +135,9 @@ impl Hid {
         }
         // a device path too long for sun_path is a symlink to a short socket (host/indigohid listen_socket)
         let path = std::fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
-        let mut s = UnixStream::connect(&path)?;
+        let s = UnixStream::connect(&path)?;
         let _ = s.set_write_timeout(Some(Duration::from_millis(500)));
-        // a human types with pauses: keep simhid's on-demand keyboard attached for 5 min after this
-        // client's last key (default 30 s, then the next key pays a re-attach + 1.5 s settle).
-        // X86SIM_VIEWER_KB_IDLE_S overrides; older simhids log it as an unknown command.
-        let idle = std::env::var("X86SIM_VIEWER_KB_IDLE_S").ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or(300);
-        let _ = s.write_all(format!("kbidle {idle}\n").as_bytes());
+        // (Apple's keyboard service stays attached: no keep-alive for it, nothing to settle before the first key)
         self.sock = Some(s);
         Ok(())
     }
@@ -200,19 +196,12 @@ impl Hid {
 
     /// Types US-ASCII text as hardware key presses (keymap::us_stroke, plus backspace for '\b'), Shift held for
     /// shifted characters. Err(c): a character no US key types (nothing is sent then).
-    /// simhid holds the first key command of a session for up to SIMHID_KB_TOUCH_GUARD_MS (1000 ms) after a touch lift
-    /// or SIMHID_KB_FIRST_SETTLE_MS (800 ms) on first attach: more than one key (or a shifted one) starts with a
-    /// harmless Shift release and waits for that settle, so the keystrokes don't queue up and scramble Shift.
     pub fn type_keys(&mut self, text: &str) -> Result<(), char> {
         let strokes: Vec<crate::keymap::Stroke> = text
             .chars()
             .map(|c| if c == '\u{8}' { Some(crate::keymap::Stroke { usage: 0x2a, shift: false }) } else { crate::keymap::us_stroke(c) }.ok_or(c))
             .collect::<Result<_, _>>()?;
         let (hold, gap) = (Duration::from_millis(25), Duration::from_millis(40));
-        if strokes.len() > 1 || strokes.first().is_some_and(|s| s.shift) {
-            self.key(false, 225);
-            std::thread::sleep(Duration::from_millis(1050));
-        }
         for s in strokes {
             if s.shift {
                 self.key(true, 225);
@@ -464,9 +453,9 @@ mod tests {
         std::os::unix::fs::symlink(&short, &link).unwrap();
         Hid::new(&link).send("touch down 0.5 0.5");
         let (c, _) = l.accept().unwrap();
-        let lines: Vec<String> = std::io::BufReader::new(c).lines().take(2).map(|l| l.unwrap()).collect();
-        assert!(lines[0].starts_with("kbidle "));
-        assert_eq!(lines[1], "touch down 0.5 0.5");
+        // the Hid is gone, so its socket is closed: these are all the lines it sent
+        let lines: Vec<String> = std::io::BufReader::new(c).lines().map(|l| l.unwrap()).collect();
+        assert_eq!(lines, ["touch down 0.5 0.5"]);
         std::fs::remove_dir_all(&t).unwrap();
     }
 
@@ -495,7 +484,7 @@ mod tests {
         h.wheel(WheelUnit::Notch, 0.0, -1.0, 0.5, 0.5);
         h.wheel_end();
         let (c, _) = l.accept().unwrap();
-        let lines: Vec<String> = std::io::BufReader::new(c).lines().skip(1).take(3).map(|l| l.unwrap()).collect();
+        let lines: Vec<String> = std::io::BufReader::new(c).lines().take(3).map(|l| l.unwrap()).collect();
         assert_eq!(lines, ["wheel px 10.00 -0.00 0.50000 0.75000 200.0 400.0", "@2 wheel notch 0.000 -1.000 0.50000 0.50000", "wheel end"]);
         std::fs::remove_dir_all(&t).unwrap();
     }

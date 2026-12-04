@@ -325,8 +325,8 @@ screen answers at all, the snapshot fails and names them.
 
 `type` sends the text without its newlines and presses the Return key (HID) for each newline and for `submit`:
 `insertText:` of a newline is a space in a SwiftUI `TextField` and submits no web form, while Return submits a
-single-line field and is a new line in a text view. simhid can hold a key up to about a second (keyboard attach, the
-guard after a touch) and does not say when it went, so the host waits 1-1.2 s after each Return.
+single-line field and is a new line in a text view. The Return reaches the app through backboardd and the text after
+it through simax, and nothing says when the app has handled the key, so the host waits 1-1.2 s after each Return.
 
 After an action, the host waits for the frame ring to go quiet (350 ms, at most 4 s) and for `animating` to clear
 (at most 6 s), then takes the snapshot.

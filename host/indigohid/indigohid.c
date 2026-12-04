@@ -279,7 +279,6 @@ static void pause_ms(int ms) {
 // ---- touches: IndigoHIDMessageForMouseNSEvent, as Simulator's digitizer view sends a mouse's down / drag / up (a
 // second point: Option-drag's pinch). A display's touches in its pixels normalized (0..1, origin top left).
 
-static uint64_t touch_up_ns;   // the last lift (focus guard for keys)
 
 // May a touch go out now (see touch_ok_ns)? A new registration also resets every screen's touch state: the new
 // SimulatorHID knows no touch. Called under cmd_mu.
@@ -314,10 +313,7 @@ static void send_touch(struct screen* s, const char* phase, double x, double y, 
 		send_msg(ind_touch(&s->st, p, NULL, s->target, IND_NS_LUP, 1, 1, 0, now_ns()));
 		s->touching2 = 0;
 	}
-	if (type == IND_NS_LUP) {
-		if (!s->touching) return;
-		touch_up_ns = now_ns();
-	}
+	if (type == IND_NS_LUP && !s->touching) return;
 	s->touching = type != IND_NS_LUP;
 	// the edge a touch began on stays on all its messages (Simulator's TouchEvent.edge is the touch's)
 	if (type == IND_NS_LDOWN) s->edge = edge;
@@ -800,12 +796,8 @@ static void handle_line(char* line, Client* cl) {
 		return;
 	}
 	if ((n = sscanf(line, "key %15s %i %i", a, &usage, &page)) >= 2) {
-		// a key within the focus guard of the last lift waits for the rest of it (a field still taking the focus
-		// reorders keys typed under ~0.7 s after the tap: SIMHID_KB_TOUCH_GUARD_MS, default 1000)
-		static int64_t guard = -1;
-		if (guard < 0) { const char* g = getenv("SIMHID_KB_TOUCH_GUARD_MS"); guard = (int64_t)(g && *g ? atoi(g) : 1000) * 1000000; }
-		const int64_t since = touch_up_ns ? (int64_t)(now_ns() - touch_up_ns) : INT64_MAX;
-		if (guard - since > 0) pause_ms((int)((guard - since) / 1000000));
+		// a key goes out at once, also right after a tap: keys typed while the tapped field takes the focus arrive in
+		// order (Settings' search and a SwiftUI field, typed 0-300 ms after the tap, idle and at 16 busy loops)
 		uint32_t op = !strcmp(a, "down") ? IND_DOWN : IND_UP;
 		// another page's key goes to the keyboard as an arbitrary usage (12 0x1ae: the on-screen keyboard's key)
 		if (n == 3 && page != 7) send_msg(ind_hid(IND_TGT_KEYBOARD, page, usage, op, now_ns()));
