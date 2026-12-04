@@ -43,7 +43,7 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "plutil", places: &[Place::Shims("cocoapods")], run: super::shims::plutil },
     Tool { name: "ditto", places: &[Place::Shims("cocoapods")], run: super::shims::ditto },
     Tool { name: "command", places: &[Place::Shims("cocoapods")], run: super::shims::command },
-    Tool { name: "codesign", places: &[Place::Shims("cocoapods")], run: super::shims::codesign },
+    Tool { name: "codesign@cocoapods", places: &[Place::Shims("cocoapods")], run: super::shims::codesign },
     Tool { name: "codesign@flutter", places: &[Place::Shims("flutter")], run: super::shims::codesign_flutter },
     Tool { name: "xcodebuild@flutter", places: &[Place::Shims("flutter")], run: super::shims::xcodebuild_flutter },
     Tool { name: "strip", places: &[Place::Shims("flutter")], run: super::shims::strip },

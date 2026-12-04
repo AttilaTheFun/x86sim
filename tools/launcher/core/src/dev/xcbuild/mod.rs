@@ -59,6 +59,18 @@ const SDKS: &[(&str, &str, &str, &str, &str)] = &[
     ("xros", "XROS", "xros", "", "XROS_DEPLOYMENT_TARGET"),
 ];
 
+/// -destination platform= -> sdk
+const DESTINATIONS: &[(&str, &str)] = &[
+    ("iOS Simulator", "iphonesimulator"),
+    ("tvOS Simulator", "appletvsimulator"),
+    ("watchOS Simulator", "watchsimulator"),
+    ("visionOS Simulator", "xrsimulator"),
+    ("iOS", "iphoneos"),
+    ("tvOS", "appletvos"),
+    ("watchOS", "watchos"),
+    ("visionOS", "xros"),
+];
+
 fn default_dt(os: &str) -> &'static str {
     match os {
         "watchos" => "8.0",
@@ -104,19 +116,8 @@ fn parse_args(argv: &[String]) -> Result<Args> {
                     "-jobs" => a.jobs = Some(v),
                     "-destination" => {
                         let plat = v.find("platform=").map(|i| v[i + 9..].split(',').next().unwrap_or(""));
-                        let sdk = match plat {
-                            Some("iOS Simulator") => "iphonesimulator",
-                            Some("tvOS Simulator") => "appletvsimulator",
-                            Some("watchOS Simulator") => "watchsimulator",
-                            Some("visionOS Simulator") => "xrsimulator",
-                            Some("iOS") => "iphoneos",
-                            Some("tvOS") => "appletvos",
-                            Some("watchOS") => "watchos",
-                            Some("visionOS") => "xros",
-                            _ => "",
-                        };
-                        if !sdk.is_empty() {
-                            a.sdk = sdk.into();
+                        if let Some(sdk) = plat.and_then(|p| DESTINATIONS.iter().find(|d| d.0 == p)) {
+                            a.sdk = sdk.1.into();
                         }
                     }
                     _ => {} // -arch: arm64 always
@@ -256,138 +257,69 @@ impl Build {
     fn defaults(&self, t: usize) -> Layer {
         let tg = &self.ws.targets[t];
         let p = &self.ws.projects[tg.proj];
-        let (sdk, ver, cfg, arch) = (self.sdk.as_str(), self.sdk_version.as_str(), self.cfg.as_str(), self.arch);
-        let dev = path::join(&self.bundle, "Developer");
-        let mut d: Vec<(&str, String)> = vec![];
-        let mut put = |kv: &[(&'static str, &str)]| d.extend(kv.iter().map(|(k, v)| (*k, v.to_string())));
-        put(&[("ACTION", "build"), ("ARCHS", arch), ("ARCHS_STANDARD", arch), ("CURRENT_ARCH", arch), ("NATIVE_ARCH", arch), ("NATIVE_ARCH_ACTUAL", "x86_64"), ("arch", arch)]);
-        put(&[("VALID_ARCHS", "arm64 arm64e x86_64"), ("ONLY_ACTIVE_ARCH", "YES"), ("CONFIGURATION", cfg), ("PLATFORM_NAME", sdk), ("EFFECTIVE_PLATFORM_NAME", &format!("-{sdk}"))]);
-        put(&[("SDK_NAME", &format!("{sdk}{ver}")), ("SDKROOT", &self.sdkroot), ("SDK_DIR", &self.sdkroot), ("SDK_VERSION", ver), ("SDK_VERSION_MAJOR", ver.split('.').next().unwrap_or(""))]);
-        put(&[("SDK_NAMES", &format!("{sdk}{ver}")), ("PLATFORM_DIR", &self.platform_dir), ("PLATFORM_DEVELOPER_DIR", &path::join(&self.platform_dir, "Developer"))]);
-        let display = match sdk {
-            "iphonesimulator" => "iOS Simulator",
-            "iphoneos" => "iOS",
-            _ => self.platform,
+        let var = |n: &str| -> String {
+            match n {
+                "arch" => self.arch.into(),
+                "cfg" => self.cfg.clone(),
+                "sdk" => self.sdk.clone(),
+                "ver" => self.sdk_version.clone(),
+                "major" => self.sdk_version.split('.').next().unwrap_or("").into(),
+                "sdkroot" => self.sdkroot.clone(),
+                "platdir" => self.platform_dir.clone(),
+                "display" => match self.sdk.as_str() {
+                    "iphonesimulator" => "iOS Simulator",
+                    "iphoneos" => "iOS",
+                    _ => self.platform,
+                }
+                .into(),
+                "os" => self.os.into(),
+                "bundle" => self.bundle.clone(),
+                "toolchain" => self.toolchain.clone(),
+                "envsuffix" => {
+                    if self.env.is_empty() {
+                        String::new()
+                    } else {
+                        format!("-{}", self.env)
+                    }
+                }
+                "dtkey" => self.dt_key.into(),
+                "dt" => default_dt(self.os).into(),
+                "src" => p.src_root.clone(),
+                "proj" => p.name.clone(),
+                "projpath" => p.path.clone(),
+                "target" => tg.name.clone(),
+                "dd" => self.dd.clone(),
+                "user" => std::env::var("USER").unwrap_or_else(|_| "user".into()),
+                "home" => std::env::var("HOME").unwrap_or_else(|_| "/".into()),
+                "pkgtype" => package_type(tg.kind).into(),
+                "signing" => if self.env.is_empty() { "YES" } else { "NO" }.into(),
+                "ext" => if tg.kind == Kind::App { "app" } else { "appex" }.into(),
+                "producttype" => s(self.ws.obj(t), "productType").into(),
+                "suf" => if tg.kind == Kind::Static { ".a" } else { ".dylib" }.into(),
+                "mach" => if tg.kind == Kind::Static { "staticlib" } else { "mh_dylib" }.into(),
+                _ => format!("{{{n}}}"),
+            }
         };
-        put(&[("PLATFORM_DISPLAY_NAME", display), ("PLATFORM_FAMILY_NAME", self.os), ("DEVELOPER_DIR", &dev), ("TOOLCHAIN_DIR", &self.toolchain), ("DT_TOOLCHAIN_DIR", &self.toolchain)]);
-        put(&[
-            ("TOOLCHAINS", "com.apple.dt.toolchain.XcodeDefault"),
-            ("SWIFT_PLATFORM_TARGET_PREFIX", self.os),
-            ("LLVM_TARGET_TRIPLE_SUFFIX", &if self.env.is_empty() { String::new() } else { format!("-{}", self.env) }),
-        ]);
-        put(&[("LLVM_TARGET_TRIPLE_OS_VERSION", &format!("{}$({})", self.os, self.dt_key)), ("DEPLOYMENT_TARGET_SETTING_NAME", self.dt_key), (self.dt_key, default_dt(self.os))]);
-        put(&[("PROJECT_DIR", &p.src_root), ("SRCROOT", &p.src_root), ("SOURCE_ROOT", &p.src_root), ("PROJECT_NAME", &p.name), ("PROJECT", &p.name), ("PROJECT_FILE_PATH", &p.path)]);
-        put(&[
-            ("TARGET_NAME", &tg.name),
-            ("TARGETNAME", &tg.name),
-            ("PRODUCT_NAME", "$(TARGET_NAME)"),
-            ("PRODUCT_MODULE_NAME", "$(PRODUCT_NAME:c99extidentifier)"),
-            ("SWIFT_MODULE_NAME", "$(PRODUCT_MODULE_NAME)"),
-        ]);
-        put(&[("SYMROOT", &path::join(&self.dd, "Build/Products")), ("BUILD_DIR", "$(SYMROOT)"), ("BUILD_ROOT", "$(SYMROOT)"), ("OBJROOT", &path::join(&self.dd, "Build/Intermediates.noindex"))]);
-        put(&[
-            ("PROJECT_TEMP_ROOT", "$(OBJROOT)"),
-            ("PROJECT_TEMP_DIR", "$(OBJROOT)/$(PROJECT_NAME).build"),
-            ("CONFIGURATION_BUILD_DIR", "$(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)"),
-            ("BUILT_PRODUCTS_DIR", "$(CONFIGURATION_BUILD_DIR)"),
-            ("TARGET_BUILD_DIR", "$(CONFIGURATION_BUILD_DIR)"),
-            ("CONFIGURATION_TEMP_DIR", "$(PROJECT_TEMP_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)"),
-            ("TARGET_TEMP_DIR", "$(CONFIGURATION_TEMP_DIR)/$(TARGET_NAME).build"),
-            ("TEMP_DIR", "$(TARGET_TEMP_DIR)"),
-            ("TEMP_FILES_DIR", "$(TARGET_TEMP_DIR)"),
-            ("TEMP_FILE_DIR", "$(TARGET_TEMP_DIR)"),
-            ("DERIVED_FILE_DIR", "$(TARGET_TEMP_DIR)/DerivedSources"),
-            ("DERIVED_FILES_DIR", "$(DERIVED_FILE_DIR)"),
-            ("DERIVED_SOURCES_DIR", "$(DERIVED_FILE_DIR)"),
-            ("OBJECT_FILE_DIR", "$(TARGET_TEMP_DIR)/Objects"),
-            ("OBJECT_FILE_DIR_normal", "$(OBJECT_FILE_DIR)-normal"),
-            ("MODULE_CACHE_DIR", &path::join(&self.dd, "ModuleCache.noindex")),
-            ("SHARED_DERIVED_FILE_DIR", "$(BUILT_PRODUCTS_DIR)/DerivedSources"),
-            ("DWARF_DSYM_FOLDER_PATH", "$(CONFIGURATION_BUILD_DIR)"),
-            ("DWARF_DSYM_FILE_NAME", "$(FULL_PRODUCT_NAME).dSYM"),
-            ("SWIFT_OBJC_INTERFACE_HEADER_NAME", "$(SWIFT_MODULE_NAME)-Swift.h"),
-            ("OTHER_CPLUSPLUSFLAGS", "$(OTHER_CFLAGS)"),
-            ("USE_HEADERMAP", "YES"),
-            ("CLANG_CXX_LIBRARY", "libc++"),
-            ("ENABLE_BITCODE", "NO"),
-            ("TARGETED_DEVICE_FAMILY", "1"),
-            ("CODE_SIGNING_ALLOWED", if self.env.is_empty() { "YES" } else { "NO" }),
-            ("CODE_SIGNING_REQUIRED", "NO"),
-            ("CODE_SIGN_IDENTITY", ""),
-            ("EXPANDED_CODE_SIGN_IDENTITY", ""),
-            ("INSTALL_PATH", ""),
-            ("SKIP_INSTALL", "NO"),
-            ("PODS_PARALLEL_CODE_SIGN", "NO"),
-            ("DEBUG_INFORMATION_FORMAT", "dwarf"),
-            ("GCC_GENERATE_DEBUGGING_SYMBOLS", "YES"),
-            ("XCODE_VERSION_MAJOR", "2700"),
-            ("XCODE_VERSION_ACTUAL", "2700"),
-            ("XCODE_PRODUCT_BUILD_VERSION", "27A0"),
-            ("MAC_OS_X_VERSION_MAJOR", "260000"),
-            ("USER", &std::env::var("USER").unwrap_or_else(|_| "user".into())),
-            ("HOME", &std::env::var("HOME").unwrap_or_else(|_| "/".into())),
-            ("SWIFT_RESPONSE_FILE_PATH_normal_arm64", ""),
-            ("CORRESPONDING_SIMULATOR_SDK_NAME", ""),
-            ("BUILD_STYLE", cfg),
-            ("SCRIPT_OUTPUT_STREAM_FILE", "/dev/stdout"),
-            ("INFOPLIST_OUTPUT_FORMAT", "binary"),
-            ("PLIST_FILE_OUTPUT_FORMAT", "binary"),
-            ("BUNDLE_FORMAT", "shallow"),
-            ("SHALLOW_BUNDLE", "YES"),
-            ("DEVELOPMENT_LANGUAGE", "en"),
-            ("PRODUCT_BUNDLE_PACKAGE_TYPE", package_type(tg.kind)),
-            ("TARGET_DEVICE_OS_VERSION", ""),
-            ("ENABLE_PREVIEWS", "NO"),
-            ("ENABLE_USER_SCRIPT_SANDBOXING", "NO"),
-            ("VALIDATE_PRODUCT", "NO"),
-            ("STRIP_INSTALLED_PRODUCT", "NO"),
-            ("DEPLOYMENT_POSTPROCESSING", "NO"),
-            ("COPY_PHASE_STRIP", "NO"),
-            ("LOCALIZED_RESOURCES_FOLDER_PATH", "$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Base.lproj"),
-            ("JAVA_FOLDER_PATH", ""),
-        ]);
-        // the product's layout
-        let w = "$(WRAPPER_NAME)";
-        match tg.kind {
-            Kind::App | Kind::Appex => {
-                let ext = if tg.kind == Kind::App { "app" } else { "appex" };
-                let pt = s(self.ws.obj(t), "productType");
-                put(&[
-                    ("WRAPPER_EXTENSION", ext),
-                    ("WRAPPER_SUFFIX", &format!(".{ext}")),
-                    ("WRAPPER_NAME", "$(PRODUCT_NAME).$(WRAPPER_EXTENSION)"),
-                    ("FULL_PRODUCT_NAME", w),
-                    ("CONTENTS_FOLDER_PATH", w),
-                ]);
-                put(&[
-                    ("EXECUTABLE_FOLDER_PATH", w),
-                    ("EXECUTABLE_NAME", "$(PRODUCT_NAME)"),
-                    ("EXECUTABLE_PATH", "$(EXECUTABLE_FOLDER_PATH)/$(EXECUTABLE_NAME)"),
-                    ("UNLOCALIZED_RESOURCES_FOLDER_PATH", w),
-                ]);
-                put(&[("FRAMEWORKS_FOLDER_PATH", "$(WRAPPER_NAME)/Frameworks"), ("PLUGINS_FOLDER_PATH", "$(WRAPPER_NAME)/PlugIns"), ("INFOPLIST_PATH", "$(WRAPPER_NAME)/Info.plist")]);
-                put(&[("PKGINFO_PATH", "$(WRAPPER_NAME)/PkgInfo"), ("MACH_O_TYPE", "mh_execute"), ("PRODUCT_TYPE", pt), ("SHARED_FRAMEWORKS_FOLDER_PATH", "$(WRAPPER_NAME)/SharedFrameworks")]);
+        // "{name}" in a table: var(name)
+        let fill = |tpl: &str| -> String {
+            let mut out = String::new();
+            let mut rest = tpl;
+            while let Some((pre, after)) = rest.split_once('{') {
+                let (name, tail) = after.split_once('}').unwrap_or((after, ""));
+                out += pre;
+                out += &var(name);
+                rest = tail;
             }
-            Kind::Framework => {
-                put(&[("WRAPPER_EXTENSION", "framework"), ("WRAPPER_NAME", "$(PRODUCT_NAME).framework"), ("FULL_PRODUCT_NAME", w), ("CONTENTS_FOLDER_PATH", w), ("EXECUTABLE_FOLDER_PATH", w)]);
-                put(&[("EXECUTABLE_NAME", "$(PRODUCT_NAME)"), ("EXECUTABLE_PATH", "$(EXECUTABLE_FOLDER_PATH)/$(EXECUTABLE_NAME)"), ("PUBLIC_HEADERS_FOLDER_PATH", "$(WRAPPER_NAME)/Headers")]);
-                put(&[("PRIVATE_HEADERS_FOLDER_PATH", "$(WRAPPER_NAME)/PrivateHeaders"), ("MODULES_FOLDER_PATH", "$(WRAPPER_NAME)/Modules"), ("UNLOCALIZED_RESOURCES_FOLDER_PATH", w)]);
-                put(&[("INFOPLIST_PATH", "$(WRAPPER_NAME)/Info.plist"), ("MACH_O_TYPE", "mh_dylib"), ("DYLIB_INSTALL_NAME_BASE", "@rpath")]);
-                put(&[("LD_DYLIB_INSTALL_NAME", "$(DYLIB_INSTALL_NAME_BASE:standardizepath)/$(EXECUTABLE_PATH)"), ("DEFINES_MODULE", "NO"), ("FRAMEWORKS_FOLDER_PATH", "$(WRAPPER_NAME)/Frameworks")]);
-            }
-            Kind::Static | Kind::Dylib => {
-                let suf = if tg.kind == Kind::Static { ".a" } else { ".dylib" };
-                put(&[("EXECUTABLE_PREFIX", "lib"), ("EXECUTABLE_SUFFIX", suf), ("EXECUTABLE_NAME", &format!("lib$(PRODUCT_NAME){suf}")), ("FULL_PRODUCT_NAME", "$(EXECUTABLE_NAME)")]);
-                put(&[("EXECUTABLE_PATH", "$(EXECUTABLE_NAME)"), ("PUBLIC_HEADERS_FOLDER_PATH", "/usr/local/include"), ("PRIVATE_HEADERS_FOLDER_PATH", "/usr/local/include")]);
-                put(&[("MACH_O_TYPE", if tg.kind == Kind::Static { "staticlib" } else { "mh_dylib" }), ("LD_DYLIB_INSTALL_NAME", "@rpath/$(EXECUTABLE_PATH)")]);
-            }
-            Kind::Bundle => {
-                put(&[("WRAPPER_EXTENSION", "bundle"), ("WRAPPER_NAME", "$(PRODUCT_NAME).bundle"), ("FULL_PRODUCT_NAME", w), ("CONTENTS_FOLDER_PATH", w), ("UNLOCALIZED_RESOURCES_FOLDER_PATH", w)]);
-                put(&[("EXECUTABLE_FOLDER_PATH", w), ("EXECUTABLE_NAME", "$(PRODUCT_NAME)"), ("INFOPLIST_PATH", "$(WRAPPER_NAME)/Info.plist"), ("MACH_O_TYPE", "mh_bundle")]);
-            }
-            _ => {}
-        }
-        d.into_iter().map(|(k, v)| (k.to_string(), v)).collect()
+            out + rest
+        };
+        let kind = match tg.kind {
+            Kind::App | Kind::Appex => APP,
+            Kind::Framework => FRAMEWORK,
+            Kind::Static | Kind::Dylib => LIBRARY,
+            Kind::Bundle => BUNDLE,
+            _ => "",
+        };
+        [COMMON, kind].iter().flat_map(|t| t.split(';')).filter_map(|kv| kv.split_once('=')).map(|(k, v)| (fill(k), fill(v))).collect()
     }
 
     /// defaults, the project's xcconfig and settings, the target's, the command line
@@ -518,6 +450,51 @@ impl Build {
         d
     }
 }
+
+// Xcode's own settings: KEY=VALUE;... with {name}s filled in by defaults()
+const COMMON: &str = "ACTION=build;ARCHS={arch};ARCHS_STANDARD={arch};CURRENT_ARCH={arch};NATIVE_ARCH={arch};NATIVE_ARCH_ACTUAL=x86_64;arch={arch};\
+    VALID_ARCHS=arm64 arm64e x86_64;ONLY_ACTIVE_ARCH=YES;CONFIGURATION={cfg};PLATFORM_NAME={sdk};EFFECTIVE_PLATFORM_NAME=-{sdk};SDK_NAME={sdk}{ver};\
+    SDKROOT={sdkroot};SDK_DIR={sdkroot};SDK_VERSION={ver};SDK_VERSION_MAJOR={major};SDK_NAMES={sdk}{ver};PLATFORM_DIR={platdir};\
+    PLATFORM_DEVELOPER_DIR={platdir}/Developer;PLATFORM_DISPLAY_NAME={display};PLATFORM_FAMILY_NAME={os};DEVELOPER_DIR={bundle}/Developer;\
+    TOOLCHAIN_DIR={toolchain};DT_TOOLCHAIN_DIR={toolchain};TOOLCHAINS=com.apple.dt.toolchain.XcodeDefault;SWIFT_PLATFORM_TARGET_PREFIX={os};\
+    LLVM_TARGET_TRIPLE_SUFFIX={envsuffix};LLVM_TARGET_TRIPLE_OS_VERSION={os}$({dtkey});DEPLOYMENT_TARGET_SETTING_NAME={dtkey};{dtkey}={dt};\
+    PROJECT_DIR={src};SRCROOT={src};SOURCE_ROOT={src};PROJECT_NAME={proj};PROJECT={proj};PROJECT_FILE_PATH={projpath};TARGET_NAME={target};\
+    TARGETNAME={target};PRODUCT_NAME=$(TARGET_NAME);PRODUCT_MODULE_NAME=$(PRODUCT_NAME:c99extidentifier);SWIFT_MODULE_NAME=$(PRODUCT_MODULE_NAME);\
+    SYMROOT={dd}/Build/Products;BUILD_DIR=$(SYMROOT);BUILD_ROOT=$(SYMROOT);OBJROOT={dd}/Build/Intermediates.noindex;PROJECT_TEMP_ROOT=$(OBJROOT);\
+    PROJECT_TEMP_DIR=$(OBJROOT)/$(PROJECT_NAME).build;CONFIGURATION_BUILD_DIR=$(BUILD_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME);\
+    BUILT_PRODUCTS_DIR=$(CONFIGURATION_BUILD_DIR);TARGET_BUILD_DIR=$(CONFIGURATION_BUILD_DIR);\
+    CONFIGURATION_TEMP_DIR=$(PROJECT_TEMP_DIR)/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME);TARGET_TEMP_DIR=$(CONFIGURATION_TEMP_DIR)/$(TARGET_NAME).build;\
+    TEMP_DIR=$(TARGET_TEMP_DIR);TEMP_FILES_DIR=$(TARGET_TEMP_DIR);TEMP_FILE_DIR=$(TARGET_TEMP_DIR);DERIVED_FILE_DIR=$(TARGET_TEMP_DIR)/DerivedSources;\
+    DERIVED_FILES_DIR=$(DERIVED_FILE_DIR);DERIVED_SOURCES_DIR=$(DERIVED_FILE_DIR);OBJECT_FILE_DIR=$(TARGET_TEMP_DIR)/Objects;\
+    OBJECT_FILE_DIR_normal=$(OBJECT_FILE_DIR)-normal;MODULE_CACHE_DIR={dd}/ModuleCache.noindex;SHARED_DERIVED_FILE_DIR=$(BUILT_PRODUCTS_DIR)/DerivedSources;\
+    DWARF_DSYM_FOLDER_PATH=$(CONFIGURATION_BUILD_DIR);DWARF_DSYM_FILE_NAME=$(FULL_PRODUCT_NAME).dSYM;\
+    SWIFT_OBJC_INTERFACE_HEADER_NAME=$(SWIFT_MODULE_NAME)-Swift.h;OTHER_CPLUSPLUSFLAGS=$(OTHER_CFLAGS);USE_HEADERMAP=YES;CLANG_CXX_LIBRARY=libc++;\
+    ENABLE_BITCODE=NO;TARGETED_DEVICE_FAMILY=1;CODE_SIGNING_ALLOWED={signing};CODE_SIGNING_REQUIRED=NO;CODE_SIGN_IDENTITY=;EXPANDED_CODE_SIGN_IDENTITY=;\
+    INSTALL_PATH=;SKIP_INSTALL=NO;PODS_PARALLEL_CODE_SIGN=NO;DEBUG_INFORMATION_FORMAT=dwarf;GCC_GENERATE_DEBUGGING_SYMBOLS=YES;XCODE_VERSION_MAJOR=2700;\
+    XCODE_VERSION_ACTUAL=2700;XCODE_PRODUCT_BUILD_VERSION=27A0;MAC_OS_X_VERSION_MAJOR=260000;USER={user};HOME={home};\
+    SWIFT_RESPONSE_FILE_PATH_normal_arm64=;CORRESPONDING_SIMULATOR_SDK_NAME=;BUILD_STYLE={cfg};SCRIPT_OUTPUT_STREAM_FILE=/dev/stdout;\
+    INFOPLIST_OUTPUT_FORMAT=binary;PLIST_FILE_OUTPUT_FORMAT=binary;BUNDLE_FORMAT=shallow;SHALLOW_BUNDLE=YES;DEVELOPMENT_LANGUAGE=en;\
+    PRODUCT_BUNDLE_PACKAGE_TYPE={pkgtype};TARGET_DEVICE_OS_VERSION=;ENABLE_PREVIEWS=NO;ENABLE_USER_SCRIPT_SANDBOXING=NO;VALIDATE_PRODUCT=NO;\
+    STRIP_INSTALLED_PRODUCT=NO;DEPLOYMENT_POSTPROCESSING=NO;COPY_PHASE_STRIP=NO;\
+    LOCALIZED_RESOURCES_FOLDER_PATH=$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Base.lproj;JAVA_FOLDER_PATH=";
+// the product's layout, per kind
+const APP: &str = "WRAPPER_EXTENSION={ext};WRAPPER_SUFFIX=.{ext};WRAPPER_NAME=$(PRODUCT_NAME).$(WRAPPER_EXTENSION);FULL_PRODUCT_NAME=$(WRAPPER_NAME);\
+    CONTENTS_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_NAME=$(PRODUCT_NAME);\
+    EXECUTABLE_PATH=$(EXECUTABLE_FOLDER_PATH)/$(EXECUTABLE_NAME);UNLOCALIZED_RESOURCES_FOLDER_PATH=$(WRAPPER_NAME);\
+    FRAMEWORKS_FOLDER_PATH=$(WRAPPER_NAME)/Frameworks;PLUGINS_FOLDER_PATH=$(WRAPPER_NAME)/PlugIns;INFOPLIST_PATH=$(WRAPPER_NAME)/Info.plist;\
+    PKGINFO_PATH=$(WRAPPER_NAME)/PkgInfo;MACH_O_TYPE=mh_execute;PRODUCT_TYPE={producttype};SHARED_FRAMEWORKS_FOLDER_PATH=$(WRAPPER_NAME)/SharedFrameworks";
+const FRAMEWORK: &str = "WRAPPER_EXTENSION=framework;WRAPPER_NAME=$(PRODUCT_NAME).framework;FULL_PRODUCT_NAME=$(WRAPPER_NAME);\
+    CONTENTS_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_NAME=$(PRODUCT_NAME);\
+    EXECUTABLE_PATH=$(EXECUTABLE_FOLDER_PATH)/$(EXECUTABLE_NAME);PUBLIC_HEADERS_FOLDER_PATH=$(WRAPPER_NAME)/Headers;\
+    PRIVATE_HEADERS_FOLDER_PATH=$(WRAPPER_NAME)/PrivateHeaders;MODULES_FOLDER_PATH=$(WRAPPER_NAME)/Modules;UNLOCALIZED_RESOURCES_FOLDER_PATH=$(WRAPPER_NAME);\
+    INFOPLIST_PATH=$(WRAPPER_NAME)/Info.plist;MACH_O_TYPE=mh_dylib;DYLIB_INSTALL_NAME_BASE=@rpath;\
+    LD_DYLIB_INSTALL_NAME=$(DYLIB_INSTALL_NAME_BASE:standardizepath)/$(EXECUTABLE_PATH);DEFINES_MODULE=NO;FRAMEWORKS_FOLDER_PATH=$(WRAPPER_NAME)/Frameworks";
+const LIBRARY: &str = "EXECUTABLE_PREFIX=lib;EXECUTABLE_SUFFIX={suf};EXECUTABLE_NAME=lib$(PRODUCT_NAME){suf};FULL_PRODUCT_NAME=$(EXECUTABLE_NAME);\
+    EXECUTABLE_PATH=$(EXECUTABLE_NAME);PUBLIC_HEADERS_FOLDER_PATH=/usr/local/include;PRIVATE_HEADERS_FOLDER_PATH=/usr/local/include;MACH_O_TYPE={mach};\
+    LD_DYLIB_INSTALL_NAME=@rpath/$(EXECUTABLE_PATH)";
+const BUNDLE: &str = "WRAPPER_EXTENSION=bundle;WRAPPER_NAME=$(PRODUCT_NAME).bundle;FULL_PRODUCT_NAME=$(WRAPPER_NAME);CONTENTS_FOLDER_PATH=$(WRAPPER_NAME);\
+    UNLOCALIZED_RESOURCES_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_NAME=$(PRODUCT_NAME);\
+    INFOPLIST_PATH=$(WRAPPER_NAME)/Info.plist;MACH_O_TYPE=mh_bundle";
 
 fn pbxproj_str<'a>(o: &'a plist::Dictionary, k: &str) -> Option<&'a str> {
     crate::dev::pbxproj::str(o, k)
