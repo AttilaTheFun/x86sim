@@ -22,8 +22,8 @@ const PBS: &[(&str, &str, &str, &str)] = &[
     ("3.13", "20261026", "3.13.18", "df15fe60d3ff55bf9dcf25824b5572756bb8816ff93865a273d3301d7066a8b7"),
     ("3.14", "20261026", "3.14.10", "4d3c16c59ed0802a3d1d34d8bce504b15ceeaff39d62dadecc6a9fa803412aed"),
 ];
-/// 3: lldb-dap in the view (the MCP debug session)
-const STAMP_VERSION: u32 = 3;
+/// 3: lldb-dap in the view (the MCP debug session); 4: usr/lib*/python* in the view (ubi9 toolchains)
+const STAMP_VERSION: u32 = 4;
 
 /// A set-up Swift lldb (<base>/stamp.json)
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -245,9 +245,16 @@ fn make_shadow(usr: &Path, lib: &Path, res: &Path, say: &mut dyn FnMut(&str)) ->
             symlink(e.path(), l.join(&n))?;
         }
     }
-    // lldb's Python package (its _lldb links ../lib/liblldb.so): lldb imports it at startup
-    if usr.join("local").is_dir() {
-        ensure!(Command::new("cp").arg("-a").arg(usr.join("local")).arg(tmp.join("usr/local")).status()?.success(), "copying {}/local failed", usr.display());
+    // lldb's Python package, which lldb imports at startup from a place fixed at build time relative to liblldb
+    // (usr/local/lib64/python3.x on the Ubuntu builds, usr/lib64/python3.9 on ubi9): copies, since its _lldb is a
+    // relative link to ../lib/liblldb.so, which must be the view's copy
+    let mut py = vec![PathBuf::from("local")];
+    for d in ["lib", "lib64"] {
+        py.extend(std::fs::read_dir(usr.join(d)).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("python") && e.path().is_dir()).map(|e| Path::new(d).join(e.file_name())));
+    }
+    for p in py.iter().filter(|p| usr.join(p).is_dir()) {
+        std::fs::create_dir_all(tmp.join("usr").join(p).parent().unwrap_or(Path::new("")))?;
+        ensure!(Command::new("cp").arg("-a").arg(usr.join(p)).arg(tmp.join("usr").join(p)).status()?.success(), "copying {} failed", usr.join(p).display());
     }
     let _ = std::fs::remove_dir_all(&root);
     std::fs::rename(&tmp, &root)?;
