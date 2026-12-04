@@ -7,6 +7,7 @@
 //!     dsymutil, ld, lipo, otool, codesign (nothing: xtool signs the finished app), xcodebuild (-version from the
 //!     SDK; builds go to xcbuild).
 use super::tools;
+use crate::macho::{le32, le64, Fat, LoadCommand, LoadCommands, MH_MAGIC_64};
 use anyhow::{bail, Context, Result};
 use std::ffi::OsString;
 use std::io::Write;
@@ -537,21 +538,10 @@ pub(crate) fn xcode_version() {
 
 // ------------------------------------------------------------------------------------------------ __LINKEDIT alignment
 
-const MH_MAGIC_64: u32 = 0xFEEDFACF;
-const FAT_MAGIC: u32 = 0xCAFEBABE;
-const FAT_MAGIC_64: u32 = 0xCAFEBABF;
 const LC_SEGMENT_64: u32 = 0x19;
 const LC_SYMTAB: u32 = 0x2;
 const LC_CODE_SIGNATURE: u32 = 0x1D;
 const PAGE: u64 = 0x4000;
-
-fn le32(b: &[u8], o: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(b.get(o..o + 4)?.try_into().ok()?))
-}
-
-fn le64(b: &[u8], o: usize) -> Option<u64> {
-    Some(u64::from_le_bytes(b.get(o..o + 8)?.try_into().ok()?))
-}
 
 /// llvm-strip and llvm-install-name-tool put the string pool right after the indirect symbol table (4-byte entries):
 /// with an odd count it starts on a 4-byte boundary, and dyld refuses images built against a recent SDK ("mis-aligned
@@ -561,16 +551,18 @@ fn align_thin(img: &[u8]) -> Option<Option<Vec<u8>>> {
     if le32(img, 0)? != MH_MAGIC_64 {
         return None;
     }
-    let (mut off, mut symtab, mut linkedit, mut signed) = (32, None, None, false);
-    for _ in 0..le32(img, 16)? {
-        let (cmd, size) = (le32(img, off)?, le32(img, off + 4)? as usize);
+    let (mut symtab, mut linkedit, mut signed) = (None, None, false);
+    let mut cmds = LoadCommands::new(img)?;
+    for LoadCommand { off, cmd, .. } in cmds.by_ref() {
         match cmd {
             LC_SYMTAB => symtab = Some(off),
             LC_SEGMENT_64 if img.get(off + 8..off + 24)?.split(|&c| c == 0).next() == Some(b"__LINKEDIT") => linkedit = Some(off),
             LC_CODE_SIGNATURE => signed = true,
             _ => {}
         }
-        off += size;
+    }
+    if cmds.left != 0 {
+        return None;
     }
     let (Some(st), Some(le)) = (symtab, linkedit) else { return Some(None) };
     let (stroff, strsize) = (le32(img, st + 16)? as usize, le32(img, st + 20)?);
@@ -592,9 +584,7 @@ fn align_thin(img: &[u8]) -> Option<Option<Vec<u8>>> {
 /// align_thin over a thin or fat file, in place; false when an image can't be fixed (the file is left alone)
 pub fn align(path: &Path) -> Result<bool> {
     let data = std::fs::read(path).with_context(|| path.display().to_string())?;
-    let be32 = |o: usize| data.get(o..o + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap()));
-    let magic = be32(0).unwrap_or(0);
-    if magic != FAT_MAGIC && magic != FAT_MAGIC_64 {
+    let Some(fat) = Fat::parse(&data) else {
         return Ok(match align_thin(&data) {
             None => false,
             Some(None) => true,
@@ -603,24 +593,14 @@ pub fn align(path: &Path) -> Result<bool> {
                 true
             }
         });
-    }
-    // fat: (cputype, subtype, offset, size, align[, reserved]) per slice, big-endian; 64-bit offsets and sizes in FAT_MAGIC_64
-    let wide = magic == FAT_MAGIC_64;
-    let esize = if wide { 32 } else { 20 };
-    let count = be32(4).unwrap_or(0) as usize;
-    let field = |o: usize| -> Option<u64> {
-        if wide {
-            data.get(o..o + 8).map(|b| u64::from_be_bytes(b.try_into().unwrap()))
-        } else {
-            be32(o).map(u64::from)
-        }
     };
-    let mut out = data.get(..8 + count * esize).context("short fat header")?.to_vec();
+    let (wide, esize) = (fat.wide, fat.entry);
+    let mut out = data.get(..8 + fat.count.unwrap_or(0) * esize).context("short fat header")?.to_vec();
     let mut changed = false;
-    for i in 0..count {
+    // the header is all there: every entry reads
+    for (i, a) in fat.archs().enumerate() {
         let e = 8 + i * esize;
-        let (offset, size) = (field(e + 8).context("fat")? as usize, field(e + if wide { 16 } else { 12 }).context("fat")? as usize);
-        let al = be32(e + if wide { 24 } else { 16 }).context("fat")?;
+        let (offset, size, al) = (a.offset as usize, a.size as usize, a.align);
         let img = data.get(offset..offset + size).context("fat slice")?;
         let fixed = match align_thin(img) {
             None => return Ok(false),

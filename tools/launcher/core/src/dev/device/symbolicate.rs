@@ -2,7 +2,7 @@
 //! against local Mach-O files. A frame the phone did not name resolves by its image's LC_UUID to the nearest preceding
 //! code symbol of a binary (thin arm64, or any arm64 slice of a fat file), at imageOffset as given (no return-address
 //! adjustment). Swift names go through swift-demangle when it is on PATH, once per name.
-use crate::macho::{u32le, u64le, Header, CPU_TYPE_ARM64};
+use crate::macho::{u32le, u64le, Fat, Header, CPU_TYPE_ARM64};
 use anyhow::{bail, Context, Result};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -39,11 +39,8 @@ fn thin(b: &[u8]) -> Option<(String, Symbols)> {
 
 /// Every arm64 slice (arm64 and arm64e) of a thin or fat Mach-O
 fn slices(b: &[u8]) -> Vec<(String, Symbols)> {
-    let be = |b: &[u8], o: usize| u32::from_be_bytes(b[o..o + 4].try_into().unwrap()) as usize;
-    if b.len() < 8 || b[..4] != [0xca, 0xfe, 0xba, 0xbe] {
-        return thin(b).into_iter().collect();
-    }
-    (0..be(b, 4)).map_while(|i| b.get(8 + 20 * i..28 + 20 * i)).filter(|e| be(e, 0) == CPU_TYPE_ARM64 as usize).filter_map(|e| b.get(be(e, 8)..be(e, 8) + be(e, 12))).filter_map(thin).collect()
+    let Some(fat) = Fat::parse(b).filter(|f| !f.wide) else { return thin(b).into_iter().collect() };
+    fat.archs().filter(|a| a.cputype == CPU_TYPE_ARM64).filter_map(|a| b.get(a.offset as usize..(a.offset + a.size) as usize)).filter_map(thin).collect()
 }
 
 /// A JSON value as Python's str() prints it

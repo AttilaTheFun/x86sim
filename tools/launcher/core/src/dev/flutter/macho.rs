@@ -9,6 +9,7 @@
 //! - strip: Frameworks/<Name>.framework removed (a Mac build's archive strip), refused when another image still
 //!   hard-loads it through @rpath, @loader_path or @executable_path.
 //! - the @rpath names an image loads (the build embeds what Runner and its frameworks load).
+use crate::macho::{le32, le64, Fat, LoadCommands, CPU_TYPE_ARM64, MH_MAGIC, MH_MAGIC_64};
 use anyhow::{bail, ensure, Context, Result};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -22,60 +23,46 @@ const LC_LAZY_LOAD_DYLIB: u32 = 0x20;
 const LC_DYLD_INFO: u32 = 0x22;
 const LC_DYLD_INFO_ONLY: u32 = 0x8000_0022;
 const LC_DYLD_CHAINED_FIXUPS: u32 = 0x8000_0034;
-const CPU_TYPE_ARM64: u32 = 0x0100_000C;
 /// The commands that hold a dylib ordinal (the ones dyld counts as dependent dylibs)
 const ORDINAL_DYLIBS: [u32; 4] = [LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB, LC_LOAD_UPWARD_DYLIB];
 const HARD_LOADS: [u32; 3] = [LC_LOAD_DYLIB, LC_REEXPORT_DYLIB, LC_LOAD_UPWARD_DYLIB];
 
-fn u32_at(d: &[u8], o: usize, be: bool) -> Result<u32> {
-    let b: [u8; 4] = d.get(o..o + 4).context("truncated Mach-O")?.try_into()?;
-    Ok(if be { u32::from_be_bytes(b) } else { u32::from_le_bytes(b) })
+fn u32_at(d: &[u8], o: usize) -> Result<u32> {
+    le32(d, o).context("truncated Mach-O")
 }
 
-fn u64_at(d: &[u8], o: usize, be: bool) -> Result<u64> {
-    let b: [u8; 8] = d.get(o..o + 8).context("truncated Mach-O")?.try_into()?;
-    Ok(if be { u64::from_be_bytes(b) } else { u64::from_le_bytes(b) })
+fn u64_at(d: &[u8], o: usize) -> Result<u64> {
+    le64(d, o).context("truncated Mach-O")
 }
 
 /// (cputype, offset) of each slice: one at 0 for a thin image, the fat (32- or 64-bit) table's otherwise; empty when
 /// the file is no Mach-O
 fn slices(d: &[u8]) -> Result<Vec<(u32, usize)>> {
-    match (u32_at(d, 0, true), u32_at(d, 0, false)) {
-        (Ok(m @ (0xCAFE_BABE | 0xCAFE_BABF)), _) => {
-            let (n, size) = (u32_at(d, 4, true)? as usize, if m == 0xCAFE_BABF { 32 } else { 20 });
-            ensure!(d.len() >= 8 + size * n, "fat header declares {n} arches, file too short for its arch table");
-            (0..n)
-                .map(|i| {
-                    let e = 8 + i * size;
-                    Ok((u32_at(d, e, true)?, if m == 0xCAFE_BABF { u64_at(d, e + 8, true)? as usize } else { u32_at(d, e + 8, true)? as usize }))
-                })
-                .collect()
-        }
-        (_, Ok(0xFEED_FACF | 0xFEED_FACE)) => Ok(vec![(u32_at(d, 4, false)?, 0)]),
+    if let Some(fat) = Fat::parse(d) {
+        let n = fat.count.context("truncated Mach-O")?;
+        ensure!(d.len() >= 8 + fat.entry * n, "fat header declares {n} arches, file too short for its arch table");
+        return Ok(fat.archs().map(|a| (a.cputype, a.offset as usize)).collect());
+    }
+    match le32(d, 0) {
+        Some(MH_MAGIC_64 | MH_MAGIC) => Ok(vec![(u32_at(d, 4)?, 0)]),
         _ => Ok(vec![]),
     }
 }
 
 /// (offset, cmd, size) of each load command of the thin image at BASE (none for a slice that is no Mach-O)
 fn commands(d: &[u8], base: usize) -> Result<Vec<(usize, u32, usize)>> {
-    let header = match u32_at(d, base, false)? {
-        0xFEED_FACF => 32,
-        0xFEED_FACE => 28,
-        _ => return Ok(vec![]),
-    };
-    let mut p = base + header;
-    let mut out = vec![];
-    for _ in 0..u32_at(d, base + 16, false)? {
-        let (cmd, size) = (u32_at(d, p, false)?, u32_at(d, p + 4, false)? as usize);
-        out.push((p, cmd, size));
-        p += size;
+    if !matches!(u32_at(d, base)?, MH_MAGIC_64 | MH_MAGIC) {
+        return Ok(vec![]);
     }
+    let mut cmds = LoadCommands::new(&d[base..]).context("truncated Mach-O")?;
+    let out = cmds.by_ref().map(|c| (base + c.off, c.cmd, c.size)).collect();
+    ensure!(cmds.left == 0, "truncated Mach-O");
     Ok(out)
 }
 
 /// The path a dylib command names
 fn dylib_path(d: &[u8], at: usize) -> Result<String> {
-    let s = at + u32_at(d, at + 8, false)? as usize;
+    let s = at + u32_at(d, at + 8)? as usize;
     let b = d.get(s..).context("truncated Mach-O")?;
     let end = b.iter().position(|&c| c == 0).context("unterminated dylib name")?;
     Ok(String::from_utf8_lossy(&b[..end]).into_owned())
@@ -138,8 +125,8 @@ pub fn weaklink(path: &Path, frameworks: &[String], weak_imports: &[String]) -> 
                 }
                 // no ordinal slot: dyld does not count it, so the imports' numbering cannot be checked
                 LC_LAZY_LOAD_DYLIB => lazy = true,
-                LC_DYLD_CHAINED_FIXUPS => chained = Some((u32_at(&d, at + 8, false)? as usize, u32_at(&d, at + 12, false)? as usize)),
-                LC_DYLD_INFO | LC_DYLD_INFO_ONLY => classic |= [20, 28, 36].iter().map(|o| u32_at(&d, at + o, false)).collect::<Result<Vec<_>>>()?.iter().any(|&n| n != 0),
+                LC_DYLD_CHAINED_FIXUPS => chained = Some((u32_at(&d, at + 8)? as usize, u32_at(&d, at + 12)? as usize)),
+                LC_DYLD_INFO | LC_DYLD_INFO_ONLY => classic |= [20, 28, 36].iter().map(|o| u32_at(&d, at + o)).collect::<Result<Vec<_>>>()?.iter().any(|&n| n != 0),
                 _ => {}
             }
         }
@@ -150,7 +137,7 @@ pub fn weaklink(path: &Path, frameworks: &[String], weak_imports: &[String]) -> 
         };
         let (blob, blob_end) = (base + off, base + off + size);
         ensure!(blob_end <= end, "LC_DYLD_CHAINED_FIXUPS blob lies outside the slice");
-        let h: Vec<u32> = (0..7).map(|k| u32_at(&d, blob + 4 * k, false)).collect::<Result<_>>()?;
+        let h: Vec<u32> = (0..7).map(|k| u32_at(&d, blob + 4 * k)).collect::<Result<_>>()?;
         let (version, imports_offset, count, format) = (h[0], h[2] as usize, h[4] as usize, h[5]);
         ensure!(version == 0, "unsupported chained fixups version {version}");
         // entry size, ordinal mask, weak bit (mach-o/fixup-chains.h: formats 1 and 2 share a uint32 lib_ordinal:8,
@@ -165,7 +152,7 @@ pub fn weaklink(path: &Path, frameworks: &[String], weak_imports: &[String]) -> 
         ensure!(table + count * entry <= blob_end, "chained fixups imports table lies outside the fixups blob");
         for i in 0..count {
             let at = table + i * entry;
-            let word = if format == 3 { u64_at(&d, at, false)? } else { u32_at(&d, at, false)? as u64 };
+            let word = if format == 3 { u64_at(&d, at)? } else { u32_at(&d, at)? as u64 };
             let ordinal = (word & mask) as usize;
             // already weak; or a special ordinal (self, main executable, flat or weak lookup: 0 and above the limit)
             if word & (1 << bit) != 0 || ordinal == 0 || ordinal > limit {

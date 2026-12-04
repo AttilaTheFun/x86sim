@@ -19,16 +19,13 @@
 //!
 //! The input is never changed: an .app is copied (reflink where the file system can) to a work dir, and that copy is
 //! converted. A simulator .app passes through untouched.
+use crate::macho::{Fat, CPU_TYPE_ARM64, MH_MAGIC, MH_MAGIC_64};
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-const MH_MAGIC_64: u32 = 0xfeed_facf;
-const FAT_MAGIC: u32 = 0xcafe_babe;
-const FAT_MAGIC_64: u32 = 0xcafe_babf;
-const CPU_TYPE_ARM64: u32 = 0x0100_000c;
 const LC_SEGMENT_64: u32 = 0x19;
 const LC_CODE_SIGNATURE: u32 = 0x1d;
 const LC_ENCRYPTION_INFO: u32 = 0x21;
@@ -83,9 +80,6 @@ fn rd64(b: &[u8], o: usize) -> Result<u64> {
 }
 fn rd32be(b: &[u8], o: usize) -> Result<u32> {
     Ok(u32::from_be_bytes(bytes_at(b, o)?))
-}
-fn rd64be(b: &[u8], o: usize) -> Result<u64> {
-    Ok(u64::from_be_bytes(bytes_at(b, o)?))
 }
 fn wr32(b: &mut [u8], o: usize, v: u32) -> Result<()> {
     let n = b.len();
@@ -274,28 +268,19 @@ fn retag_thin(b: &mut [u8]) -> Result<bool> {
 }
 
 fn is_macho(head: &[u8]) -> bool {
-    let (Ok(le), Ok(be)) = (rd32(head, 0), rd32be(head, 0)) else { return false };
-    le == MH_MAGIC_64 || le == 0xfeed_face || be == FAT_MAGIC || be == FAT_MAGIC_64
+    Fat::parse(head).is_some() || matches!(crate::macho::le32(head, 0), Some(MH_MAGIC_64 | MH_MAGIC))
 }
 
 /// Reads a Mach-O file: the arm64 image (from a fat file: its arm64 slice), dropped slices, and an error for a file
 /// without one.
 fn arm64_image(bytes: &[u8]) -> Result<(Vec<u8>, Vec<String>, bool)> {
-    let be = rd32be(bytes, 0)?;
-    if be == FAT_MAGIC || be == FAT_MAGIC_64 {
+    rd32be(bytes, 0)?; // shorter than a magic: the read's error
+    if let Some(fat) = Fat::parse(bytes) {
         let n = rd32be(bytes, 4)? as usize;
-        let w = if be == FAT_MAGIC_64 { 32 } else { 20 };
-        let mut slices = vec![];
-        for i in 0..n {
-            let e = 8 + i * w;
-            anyhow::ensure!(e + w <= bytes.len(), "truncated fat header");
-            let (cpu, sub) = (rd32be(bytes, e)?, rd32be(bytes, e + 4)?);
-            let (o, s) = if w == 32 { (rd64be(bytes, e + 8)?, rd64be(bytes, e + 16)?) } else { (rd32be(bytes, e + 8)? as u64, rd32be(bytes, e + 12)? as u64) };
-            slices.push((cpu, sub, o, s));
-        }
-        let pick = slices.iter().find(|s| s.0 == CPU_TYPE_ARM64 && s.1 & 0xff != 2);
-        let names: Vec<String> = slices.iter().map(|s| cpu_name(s.0, s.1)).collect();
-        let Some(&(_, _, o, s)) = pick else { bail!("no arm64 slice (has {})", names.join(", ")) };
+        let slices = (0..n).map(|i| fat.arch(i).context("truncated fat header")).collect::<Result<Vec<_>>>()?;
+        let pick = slices.iter().find(|a| a.cputype == CPU_TYPE_ARM64 && a.cpusubtype & 0xff != 2);
+        let names: Vec<String> = slices.iter().map(|a| cpu_name(a.cputype, a.cpusubtype)).collect();
+        let Some(&crate::macho::FatArch { offset: o, size: s, .. }) = pick else { bail!("no arm64 slice (has {})", names.join(", ")) };
         let slice = usize::try_from(o).ok().zip(usize::try_from(s).ok()).and_then(|(o, s)| bytes.get(o..o.checked_add(s)?)).ok_or_else(|| anyhow::anyhow!("truncated fat slice"))?;
         let dropped = names.into_iter().filter(|n| n != "arm64").collect();
         return Ok((slice.to_vec(), dropped, true));
@@ -828,6 +813,7 @@ fn info_value(app: &Path, key: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::macho::{FAT_MAGIC, FAT_MAGIC_64};
 
     fn macho(cmds: &[Vec<u8>], pad: usize) -> Vec<u8> {
         let size: usize = cmds.iter().map(|c| c.len()).sum();
