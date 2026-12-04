@@ -52,8 +52,7 @@ pub fn codesign(args: Vec<OsString>) -> Result<i32> {
         use std::io::Write;
         let _ = std::fs::OpenOptions::new().append(true).create(true).open(log).and_then(|mut f| writeln!(f, "codesign {}", args.join(" ")));
     }
-    let rc =
-        super::super::which("rcodesign").or_else(|| Some(super::super::home().join(".cargo/bin/rcodesign")).filter(|p| p.is_file())).context("rcodesign not found (x86sim dev setup toolchain)")?;
+    let rc = super::super::which("rcodesign").or_else(|| Some(super::super::home().join(".cargo/bin/rcodesign")).filter(|p| p.is_file())).context("rcodesign not found (x86sim dev setup toolchain)")?;
     let (mut ent, mut path, mut verify, mut sign) = (None, None, false, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -78,8 +77,7 @@ pub fn codesign(args: Vec<OsString>) -> Result<i32> {
         // -v alone is --verify (next to --sign it is --verbose): rcodesign checks the code directory hashes
         anyhow::ensure!(verify, "nothing to do");
         if path.is_dir() {
-            let exe =
-                plist::Value::from_file(path.join("Info.plist")).ok().and_then(|v| Some(v.as_dictionary()?.get("CFBundleExecutable")?.as_string()?.to_string())).context("no CFBundleExecutable")?;
+            let exe = plist::Value::from_file(path.join("Info.plist")).ok().and_then(|v| Some(v.as_dictionary()?.get("CFBundleExecutable")?.as_string()?.to_string())).context("no CFBundleExecutable")?;
             path = path.join(exe);
         }
         let ok = Command::new(&rc).arg("verify").arg(&path).output().is_ok_and(|o| o.status.success())

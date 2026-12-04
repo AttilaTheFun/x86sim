@@ -312,9 +312,7 @@ fn last_app(d: &Path, k: Kind) -> Option<PathBuf> {
         }
         Kind::Expo | Kind::Reactnative => newest_app(&d.join("ios/build/xcbuild/Build/Products"), "-iphonesimulator"),
         // an iOS device build (converted for the simulator at install)
-        Kind::Godot => {
-            entries(&shell_native_dir(d, k).join("build/x86sim/Build/Products")).into_iter().filter(|e| e.to_string_lossy().ends_with("-iphoneos")).flat_map(|e| entries(&e)).find(|a| ext_is(a, "app"))
-        }
+        Kind::Godot => entries(&shell_native_dir(d, k).join("build/x86sim/Build/Products")).into_iter().filter(|e| e.to_string_lossy().ends_with("-iphoneos")).flat_map(|e| entries(&e)).find(|a| ext_is(a, "app")),
         _ if k.is_shell() => xcode_last_app(&shell_native_dir(d, k)),
         _ if k.is_xcode() => xcode_last_app(d),
         _ => entries(&d.join("xtool")).into_iter().find(|a| ext_is(a, "app")),

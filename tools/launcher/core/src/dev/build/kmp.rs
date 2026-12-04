@@ -248,9 +248,7 @@ fn data(sdk: &Path, bundle: &Path) -> Result<PathBuf> {
     let tc = cache().join("toolchain");
     std::fs::create_dir_all(tc.join("usr/bin"))?;
     use std::os::unix::fs::PermissionsExt;
-    for (name, why, tool) in
-        [("ld", "lld in its Mach-O mode (ld64): it picks the mode from the name it is called by", "ld64.lld"), ("libtool", "libtool of Xcode: llvm-libtool-darwin of the SDK toolset", "llvm-lib")]
-    {
+    for (name, why, tool) in [("ld", "lld in its Mach-O mode (ld64): it picks the mode from the name it is called by", "ld64.lld"), ("libtool", "libtool of Xcode: llvm-libtool-darwin of the SDK toolset", "llvm-lib")] {
         let p = tc.join("usr/bin").join(name);
         std::fs::write(&p, format!("#!/bin/sh\n# {why}\nexec {} \"$@\"\n", bundle.join("toolset/bin").join(tool).display()))?;
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755))?;
@@ -364,11 +362,7 @@ pub fn framework(root: &Path, module: Option<&str>, target: &str, out: Option<&P
     String::from_utf8_lossy(&o.stderr).lines().for_each(&mut *say);
     anyhow::ensure!(o.status.success(), "Gradle failed, see above");
     let dump = String::from_utf8_lossy(&o.stdout);
-    anyhow::ensure!(
-        dump.lines().any(|l| l.starts_with("FRAMEWORK\t")),
-        "no framework declared for {gt}{} (kotlin {{ {gt} {{ binaries.framework {{ }} }} }})",
-        module.map(|m| format!(" in {m}")).unwrap_or_default()
-    );
+    anyhow::ensure!(dump.lines().any(|l| l.starts_with("FRAMEWORK\t")), "no framework declared for {gt}{} (kotlin {{ {gt} {{ binaries.framework {{ }} }} }})", module.map(|m| format!(" in {m}")).unwrap_or_default());
     // one block a framework, from its VERSION line to the next one
     let mut blocks: Vec<String> = vec![];
     for l in dump.lines() {
@@ -427,10 +421,7 @@ fn link(block: &str, target: &str, out: Option<&Path>, dynamic: bool, xcframewor
     let _ = std::fs::remove_dir_all(out.join(format!("{name}.framework")));
     let log = out.join("kotlinc.log");
     let mut c = Command::new(dist.join("bin/kotlinc-native"));
-    c.env("KONAN_USE_INTERNAL_SERVER", "1")
-        .args(["-Dos.name=Mac OS X", "-Dos.arch=x86_64"])
-        .arg(format!("-Xoverride-konan-properties={overrides}"))
-        .arg(format!("-Xkonan-data-dir={}", data.display()));
+    c.env("KONAN_USE_INTERNAL_SERVER", "1").args(["-Dos.name=Mac OS X", "-Dos.arch=x86_64"]).arg(format!("-Xoverride-konan-properties={overrides}")).arg(format!("-Xkonan-data-dir={}", data.display()));
     c.args(["-opt", "-Xadd-light-debug=disable", "-produce", "framework", "-target", target, "-module-name", name, "-o"]).arg(out.join(name)).args(&args);
     let f = std::fs::File::create(&log)?;
     let ok = c.stdout(f.try_clone()?).stderr(f).stdin(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
@@ -465,19 +456,15 @@ fn wrap(framework: &Path, target: &str, say: Say) -> Result<()> {
     let r = (|| -> Result<()> {
         std::fs::create_dir_all(xc.join(id))?;
         sh(Command::new("cp").arg("-a").arg(framework).arg(xc.join(id)))?;
-        let mut lib: plist::Dictionary =
-            [("LibraryIdentifier", id.to_string()), ("LibraryPath", format!("{name}.framework")), ("BinaryPath", format!("{name}.framework/{name}")), ("SupportedPlatform", "ios".into())]
-                .into_iter()
-                .map(|(k, v)| (k.to_string(), plist::Value::from(v)))
-                .collect();
+        let mut lib: plist::Dictionary = [("LibraryIdentifier", id.to_string()), ("LibraryPath", format!("{name}.framework")), ("BinaryPath", format!("{name}.framework/{name}")), ("SupportedPlatform", "ios".into())]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), plist::Value::from(v)))
+            .collect();
         lib.insert("SupportedArchitectures".into(), plist::Value::Array(vec!["arm64".into()]));
         if let Some(v) = variant {
             lib.insert("SupportedPlatformVariant".into(), v.into());
         }
-        let d: plist::Dictionary =
-            [("AvailableLibraries".to_string(), plist::Value::Array(vec![lib.into()])), ("CFBundlePackageType".into(), "XFWK".into()), ("XCFrameworkFormatVersion".into(), "1.0".into())]
-                .into_iter()
-                .collect();
+        let d: plist::Dictionary = [("AvailableLibraries".to_string(), plist::Value::Array(vec![lib.into()])), ("CFBundlePackageType".into(), "XFWK".into()), ("XCFrameworkFormatVersion".into(), "1.0".into())].into_iter().collect();
         std::fs::write(xc.join("Info.plist"), super::xtool::xml(d.into())?)?;
         Ok(())
     })();
