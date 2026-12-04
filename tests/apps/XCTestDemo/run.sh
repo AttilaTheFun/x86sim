@@ -21,7 +21,8 @@ if [ "$build" = 1 ] && [ "$linux" = 1 ]; then
 	# a source copy per platform: its objects stay for dsymutil (a thrown error's line), as the products do
 	W=$X86SIM_SCRATCH/apps/XCTestDemo-linux-src$([ "$plat" = ios ] || echo "-$plat"); rm -rf "$W" "$P"; mkdir -p "$W"
 	cp -r "$(dirname "$0")/XCTestDemo.xcodeproj" "$(dirname "$0")"/XCTestDemo* "$W/"
-	(cd "$W" && PATH="$X86SIM_ROOT/external/omarchy-apple-dev/linux-bin:$PATH" xcodebuild -project XCTestDemo.xcodeproj \
+	X86SIM_ROOT=$X86SIM_ROOT "$X86SIM_ROOT/tools/launcher/target/release/x86sim" tool --wrappers "$W/bin" || exit 1
+	(cd "$W" && PATH="$W/bin:$PATH" xcodebuild -project XCTestDemo.xcodeproj \
 		-scheme XCTestDemo -sdk "${sdk[$plat]}" -destination "generic/platform=${dest[$plat]} Simulator" \
 		-derivedDataPath "$W/dd" build-for-testing > "$W/build.log" 2>&1) || { tail -30 "$W/build.log" >&2; exit 1; }
 	mv "$W/dd/Build/Products" "$P"
