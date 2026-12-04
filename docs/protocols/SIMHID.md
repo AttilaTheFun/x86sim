@@ -104,7 +104,8 @@ any client's message.
                                  Kept in <data>/hwkeyboard (connected | disconnected); a disconnect is applied again at
                                  the next boot (and 20 / 40 s later: backboardd attaches the keyboard as its service
                                  arrives). Apple's keyboard service is there from boot, as in Apple's simulator
-  kbidle <seconds> | kbsettle <ms>   accepted and ignored (our old on-demand keyboard's; Apple's stays attached)
+  kbidle <seconds> | kbsettle <ms>   accepted and ignored (our old on-demand keyboard's; Apple's stays attached;
+                                 the host no longer sends them)
   button home|lock|volup|voldown down|up
   button menu|tv|playpause|side|siri|action|wallet|select|back|mute down|up
                                  Apple's usages per platform (Inputs 2 table below)
