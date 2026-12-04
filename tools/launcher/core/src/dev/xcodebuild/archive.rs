@@ -3,6 +3,7 @@ use super::args::{glob, sim_platform};
 use super::{die, out, py_json, say, sweetpad, Ctx};
 use anyhow::{Context, Result};
 use plist::{Dictionary, Value};
+use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -330,7 +331,7 @@ pub fn create_xcframework(argv: &[String]) -> Result<i32> {
         return die(&format!("the path does not point to a valid location: {} already exists", out_path.display()), 64);
     }
     std::fs::create_dir_all(&out_path)?;
-    let mut libs: Vec<Dictionary> = vec![];
+    let mut libs: Vec<serde_json::Value> = vec![];
     for it in &items {
         let src = PathBuf::from(it.path.to_string_lossy().trim_end_matches('/'));
         let rel_bin = if it.library { String::new() } else { framework_binary(&src)? };
@@ -338,25 +339,21 @@ pub fn create_xcframework(argv: &[String]) -> Result<i32> {
         let arch_list = archs(&binary)?;
         let (plat, variant) = platform(&binary, &arch_list[0])?;
         let ident = format!("{plat}-{}{}", arch_list.join("_"), variant.as_ref().map(|v| format!("-{v}")).unwrap_or_default());
-        if libs.iter().any(|l| l.get("LibraryIdentifier").and_then(Value::as_string) == Some(&ident)) {
+        if libs.iter().any(|l| l["LibraryIdentifier"] == ident.as_str()) {
             return die(&format!("both {} and another item represent two equivalent library definitions ({ident})", src.display()), 64);
         }
         let dest = out_path.join(&ident);
         std::fs::create_dir_all(&dest)?;
         let name = src.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         copy_tree(&src, &dest.join(&name), false)?;
-        let mut lib = Dictionary::new();
-        lib.insert("LibraryIdentifier".into(), Value::String(ident.clone()));
-        lib.insert("LibraryPath".into(), Value::String(name.clone()));
-        lib.insert("SupportedArchitectures".into(), Value::Array(arch_list.iter().map(|a| Value::String(a.clone())).collect()));
-        lib.insert("SupportedPlatform".into(), Value::String(plat));
-        lib.insert("BinaryPath".into(), Value::String(if rel_bin.is_empty() { name.clone() } else { format!("{name}/{rel_bin}") }));
+        let bin = if rel_bin.is_empty() { name.clone() } else { format!("{name}/{rel_bin}") };
+        let mut lib = json!({"LibraryIdentifier": ident, "LibraryPath": name, "SupportedArchitectures": arch_list, "SupportedPlatform": plat, "BinaryPath": bin});
         if let Some(v) = variant {
-            lib.insert("SupportedPlatformVariant".into(), Value::String(v));
+            lib["SupportedPlatformVariant"] = v.into();
         }
         if let Some(h) = &it.headers {
             copy_tree(h, &dest.join("Headers"), false)?;
-            lib.insert("HeadersPath".into(), Value::String("Headers".into()));
+            lib["HeadersPath"] = "Headers".into();
         }
         for sym in &it.symbols {
             let s = sym.to_string_lossy();
@@ -369,21 +366,15 @@ pub fn create_xcframework(argv: &[String]) -> Result<i32> {
             };
             std::fs::create_dir_all(dest.join(sub))?;
             copy_tree(sym, &dest.join(sub).join(sym.file_name().unwrap()), false)?;
-            if !lib.contains_key(key) {
-                lib.insert(key.into(), Value::String(sub.into()));
+            if lib.get(key).is_none() {
+                lib[key] = sub.into();
             }
         }
         libs.push(lib);
     }
-    libs.sort_by(|a, b| a.get("LibraryIdentifier").and_then(Value::as_string).cmp(&b.get("LibraryIdentifier").and_then(Value::as_string)));
-    let info: Dictionary = [
-        ("AvailableLibraries".to_string(), Value::Array(libs.into_iter().map(Value::Dictionary).collect())),
-        ("CFBundlePackageType".to_string(), Value::String("XFWK".into())),
-        ("XCFrameworkFormatVersion".to_string(), Value::String("1.0".into())),
-    ]
-    .into_iter()
-    .collect();
-    super::xctestrun::write_plist(&out_path.join("Info.plist"), &Value::Dictionary(info)).context("Info.plist")?;
+    libs.sort_by(|a, b| a["LibraryIdentifier"].as_str().cmp(&b["LibraryIdentifier"].as_str()));
+    let info = json!({"AvailableLibraries": libs, "CFBundlePackageType": "XFWK", "XCFrameworkFormatVersion": "1.0"});
+    super::xctestrun::write_json(&out_path.join("Info.plist"), &info).context("Info.plist")?;
     out(&format!("xcframework successfully written out to: {}", out_path.display()));
     Ok(0)
 }

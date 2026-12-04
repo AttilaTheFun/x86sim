@@ -93,19 +93,12 @@ fn apple_entitlements_text(text: &str) -> String {
 }
 
 fn section(title: &str, start: f64, end: f64, details: Option<String>, domain: &str) -> Map<String, J> {
-    let mut s = Map::new();
-    s.insert("title".into(), title.into());
-    s.insert("startTime".into(), round6(start).into());
-    s.insert("duration".into(), (end - start).max(0.0).into());
-    s.insert("result".into(), "succeeded".into());
-    s.insert("domainType".into(), domain.into());
-    s.insert("messages".into(), json!([]));
-    s.insert("subsections".into(), json!([]));
-    s.insert("attachments".into(), json!([]));
+    let mut s = json!({"title": title, "startTime": round6(start), "duration": (end - start).max(0.0), "result": "succeeded", "domainType": domain, "messages": [],
+                       "subsections": [], "attachments": []});
     if let Some(d) = details {
-        s.insert("commandInvocationDetails".into(), json!({"commandDetails": d, "emittedOutput": "", "exitCode": 0}));
+        s["commandInvocationDetails"] = json!({"commandDetails": d, "emittedOutput": "", "exitCode": 0});
     }
-    s
+    s.as_object().cloned().unwrap_or_default()
 }
 
 /// A note as Swift Build's output stream carries it (Xcode appends it to the task's output): "note: message (in

@@ -173,7 +173,11 @@ impl Ctx {
 /// `x86sim tool xcodebuild ARGS`
 pub fn run(argv: Vec<OsString>) -> Result<i32> {
     let argv: Vec<String> = argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
-    Ok(crate::exit::report(main(argv).map_err(|e| e.context("xcodebuild"))))
+    match main(argv) {
+        // (an exit whose lines were printed already: xcodebuild's refusal of a destination)
+        Err(e) if e.downcast_ref::<crate::exit::Exit>().is_some_and(|x| x.1.is_empty()) => Ok(crate::exit::code(&e)),
+        r => Ok(crate::exit::report(r.map_err(|e| e.context("xcodebuild")))),
+    }
 }
 
 fn main(argv: Vec<String>) -> Result<i32> {
