@@ -68,3 +68,5 @@ core.[0-9]*
 !/host/simswt/arm64-tvos/libsimswt.dylib
 !/host/simswt/arm64-watchos/libsimswt.dylib
 !/host/simswt/arm64-xros/libsimswt.dylib
+# x86sim's xcresulttool shim (issue #184: a release has no toolchain to build it)
+!/host/xcrt/arm64*/libxcrtshim.dylib

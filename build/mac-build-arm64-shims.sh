@@ -3,7 +3,7 @@
 # the guest's frameworks, so they must be guest code): simshim, SimFramebuffer (simfb), the host side of Apple's SimulatorHID (indigohid),
 # metalhostd (+vkmtl), iosurfaced, mtlprobe, openurl, netconfig, fpsim2host, nisimhost, fseventsd, mmhost, pairsimhost. Output under host/<name>/arm64/ (mksimdevice picks
 # them up).
-# Usage: build/mac-build-arm64-shims.sh [simshim simax simnet simaudio simfb indigohid metalhostd iosurfaced mtlprobe openurl netconfig fpsim2host nisimhost fseventsd mmhost pairsimhost simswt ideagent]
+# Usage: build/mac-build-arm64-shims.sh [simshim simax simnet simaudio simfb indigohid metalhostd iosurfaced mtlprobe openurl netconfig fpsim2host nisimhost fseventsd mmhost pairsimhost simswt xcrt ideagent]
 # Platforms 1: X86SIM_PLATFORM=tvos|watchos builds the same for the tvOS / watchOS simulator (dyld_sim takes only
 # Mach-Os of its own platform) into host/<name>/arm64-tvos|arm64-watchos (default ios: host/<name>/arm64).
 set -e
@@ -144,6 +144,16 @@ simswt)
 	"$nm" -u "$W/libsimswt.dylib" | awk '{print $NF}' | grep '^_\$s7Testing' | LC_ALL=C sort -u > "$D/libsimswt.imports"
 	(cd "$X/host/simswt" && cat $(LC_ALL=C ls -p | grep -v /) | sha256sum | cut -c1-16) > "$D/libsimswt.src"
 	mv "$W/libsimswt.dylib" "$D/libsimswt.dylib" ;;
+xcrt)
+	# x86sim's xcresulttool in a simulator (core xctest/xcrt.rs): the shim its patched copy loads and the batch runner,
+	# prebuilt (a release has no toolchain, issue #184); xcrt.src is the hash of the sources they were built from
+	D=$X/host/xcrt/arm64$SUF; F=
+	case ${X86SIM_PLATFORM:-ios} in tvos|watchos) F="-DXCRT_NO_IMPORTANT_USAGE -framework CoreFoundation" ;; esac
+	T27=$(echo "$T" | sed 's/[0-9][0-9.]*-simulator$/27.0-simulator/')
+	(cd "$X/host/xcrt" && cat $(LC_ALL=C ls -p | grep -v /) | sha256sum | cut -c1-16) > "$W/xcrt.src"
+	xcrun -sdk $SIMSDK clang $T27 -O1 -dynamiclib -install_name /usr/lib/libxcrtshim.dylib $F -o "$W/libxcrtshim.dylib" "$X/host/xcrt/xcrtshim.c"
+	xcrun -sdk $SIMSDK clang $T27 -O1 -o "$W/batch" "$X/host/xcrt/batch.c"
+	mkdir -p "$D" && mv "$W/libxcrtshim.dylib" "$W/batch" "$W/xcrt.src" "$D/" ;;
 *) echo "unknown target: $w" >&2; exit 1 ;;
 esac; done
 file "$X"/host/sim*/arm64$SUF/*/* "$X"/host/sim*/arm64$SUF/*/*/* \

@@ -6,9 +6,9 @@
 //! - LC_BUILD_VERSION: macOS -> the device's simulator platform; system framework install names in the simulator's
 //!   flat layout (Foundation.framework/Versions/C/Foundation -> Foundation.framework/Foundation)
 //! - the macOS-only Swift runtime entry point it imports (_stdlib_isOSVersionAtLeastOrVariantVersion) looked up flat,
-//!   from a small shim built here; on tvOS / watchOS also the volume's "available capacity for important usage"
+//!   from a small shim (host/xcrt, prebuilt per platform); on tvOS / watchOS also the volume's "available capacity for important usage"
 //!   (API_UNAVAILABLE there, so dyld refused the tool)
-//! - a batch runner built here: one spawn into the device runs many calls, several at once
+//! - a batch runner (host/xcrt, prebuilt): one spawn into the device runs many calls, several at once
 //! Its output equals the Mac's byte for byte. The tools live in $XDG_DATA_HOME/x86sim/xcrt (stamp.json: the Xcode build
 //! they came from; check says stale when the Darwin SDK's Xcode differs). They run in a booted device: $X86SIM_XCRT_PHONE,
 //! the one `x86sim --phone` names, else the first one running. Xcode's logic-test agents (xctest) come along.
@@ -25,82 +25,6 @@ const FLAT: &str = "_$ss042_stdlib_isOSVersionAtLeastOrVariantVersiondE0yBi1_Bw_
 const NO_IMPORTANT_USAGE: [&str; 2] = ["_$s10Foundation17URLResourceValuesV40volumeAvailableCapacityForImportantUsages5Int64VSgvg", "_NSURLVolumeAvailableCapacityForImportantUsageKey"];
 /// a setup older than this is redone, as a new Xcode's is
 const PATCH: i64 = 2;
-
-const SHIM_C: &str = r#"/* x86Sim xcrt: macOS-only Swift runtime entry points an Xcode tool imports, for running it in a simulator process:
-   _stdlib_isOSVersionAtLeastOrVariantVersion (zippered availability): the OS is new enough */
-#include <stdbool.h>
-bool x_is_at_least_or_variant(long a, long b, long c, long d, long e, long f)
-    __asm__("_$ss042_stdlib_isOSVersionAtLeastOrVariantVersiondE0yBi1_Bw_BwBwBwBwBwtF");
-bool x_is_at_least_or_variant(long a, long b, long c, long d, long e, long f) { return true; }
-#ifdef XCRT_NO_IMPORTANT_USAGE
-/* URLResourceValues.volumeAvailableCapacityForImportantUsage: Int64? (unavailable on tvOS / watchOS): nil, and its key */
-#include <CoreFoundation/CoreFoundation.h>
-struct x_opt_int64 { long long value; long long none; };
-struct x_opt_int64 x_important_usage(void)
-    __asm__("_$s10Foundation17URLResourceValuesV40volumeAvailableCapacityForImportantUsages5Int64VSgvg");
-struct x_opt_int64 x_important_usage(void) { struct x_opt_int64 r = {0, 1}; return r; }
-const CFStringRef x_important_usage_key __asm__("_NSURLVolumeAvailableCapacityForImportantUsageKey") =
-    CFSTR("NSURLVolumeAvailableCapacityForImportantUsageKey");
-#endif
-"#;
-
-const BATCH_C: &str = r#"/* x86Sim xcrt: run a list of commands in the simulator, JOBS at a time: each line of LIST is a command (fields
-   separated by TABs, the first the program); its stdout / stderr / status go to OUT/<n>.out, .err, .rc (n from 0) */
-#include <fcntl.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/wait.h>
-#include <unistd.h>
-extern char **environ;
-/* (spawn.h marks these unavailable on tvOS / watchOS; the simulator runtimes have them) */
-typedef void *posix_spawn_file_actions_t;
-int posix_spawn(pid_t *, const char *, const posix_spawn_file_actions_t *, const void *, char *const[], char *const[]);
-int posix_spawn_file_actions_init(posix_spawn_file_actions_t *);
-int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t *);
-int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *, int, const char *, int, mode_t);
-static pid_t pids[4096];
-static void reap(const char *out, int n_total, int block) {
-    int st; pid_t p = waitpid(-1, &st, block ? 0 : WNOHANG);
-    if (p <= 0) return;
-    for (int i = 0; i < n_total; i++) if (pids[i] == p) {
-        char path[4096]; snprintf(path, sizeof path, "%s/%d.rc", out, i);
-        FILE *r = fopen(path, "w");
-        if (r) { fprintf(r, "%d\n", WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st)); fclose(r); }
-        pids[i] = 0;
-    }
-}
-int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: batch LIST OUTDIR [JOBS]\n"); return 2; }
-    int jobs = argc > 3 ? atoi(argv[3]) : 1, running = 0, n = 0;
-    if (jobs < 1) jobs = 1;
-    FILE *f = fopen(argv[1], "r");
-    if (!f) { perror(argv[1]); return 2; }
-    char *line = NULL; size_t cap = 0; ssize_t len;
-    while ((len = getline(&line, &cap, f)) > 0 && n < 4096) {
-        if (line[len - 1] == '\n') line[--len] = 0;
-        if (!len) continue;
-        while (running >= jobs) { reap(argv[2], n, 1); running = 0; for (int i = 0; i < n; i++) running += pids[i] != 0; }
-        char *copy = strdup(line), *args[256]; int k = 0;
-        for (char *p = copy, *t; k < 255 && (t = strsep(&p, "\t")); ) args[k++] = t;
-        args[k] = NULL;
-        char path[4096];
-        posix_spawn_file_actions_t fa; posix_spawn_file_actions_init(&fa);
-        snprintf(path, sizeof path, "%s/%d.out", argv[2], n);
-        posix_spawn_file_actions_addopen(&fa, 1, path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-        snprintf(path, sizeof path, "%s/%d.err", argv[2], n);
-        posix_spawn_file_actions_addopen(&fa, 2, path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-        pid_t pid;
-        if (posix_spawn(&pid, args[0], &fa, NULL, args, environ) == 0) { pids[n] = pid; running++; }
-        else { snprintf(path, sizeof path, "%s/%d.rc", argv[2], n); FILE *r = fopen(path, "w"); if (r) { fputs("127\n", r); fclose(r); } }
-        posix_spawn_file_actions_destroy(&fa);
-        n++;
-    }
-    for (;;) { int any = 0; for (int i = 0; i < n; i++) any |= pids[i] != 0; if (!any) break; reap(argv[2], n, 1); }
-    printf("%d commands\n", n);
-    return 0;
-}
-"#;
 
 fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| "/".into())
@@ -204,16 +128,43 @@ pub fn retarget(src: &Path, dst: &Path, platform: &str, flat: &[&str]) -> Result
     Ok(())
 }
 
-/// A C file built for a simulator platform with the Linux toolchain (build/linux-env.sh's xcrun clang)
+/// host/xcrt: the shim's and batch's sources and, per platform, the binaries built from them (arm64[-<platform>]/)
+fn src_dir() -> PathBuf {
+    crate::aot::repo_root().join("host/xcrt")
+}
+
+/// The hash of host/xcrt's sources (its files, sorted), as build/mac-build-arm64-shims.sh xcrt writes it to xcrt.src
+fn src_hash() -> Option<String> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(src_dir()).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
+    files.sort();
+    super::targets::sha_files(&files, b"")
+}
+
+/// The shim and batch for a platform into `dir` (libxcrtshim-<p>.dylib, batch-<p>): the prebuilt ones (a release has
+/// no toolchain to build them, issue #184) when built from these sources, else built here (a checkout that changed them)
+fn shim_and_batch(platform: &str, dir: &Path) -> Result<()> {
+    let (shim, batch) = (dir.join(format!("libxcrtshim-{platform}.dylib")), dir.join(format!("batch-{platform}")));
+    let pre = src_dir().join(if platform == "ios" { "arm64".to_string() } else { format!("arm64-{platform}") });
+    if src_hash().is_some_and(|h| std::fs::read_to_string(pre.join("xcrt.src")).is_ok_and(|s| s.trim() == h)) {
+        std::fs::copy(pre.join("libxcrtshim.dylib"), &shim)?;
+        std::fs::copy(pre.join("batch"), &batch)?;
+        return Ok(());
+    }
+    let flags = if matches!(platform, "tvos" | "watchos") { "-DXCRT_NO_IMPORTANT_USAGE -framework CoreFoundation" } else { "" };
+    compile_c("xcrtshim.c", &shim, platform, true, flags)?;
+    compile_c("batch.c", &batch, platform, false, "")
+}
+
+/// A C file of host/xcrt built for a simulator platform with the Linux toolchain (build/linux-env.sh's xcrun clang)
 fn compile_c(src: &str, out: &Path, platform: &str, dylib: bool, flags: &str) -> Result<()> {
     let p = super::platform(platform);
     let triple = format!("arm64-apple-{}27.0-simulator", p.triple.split('-').nth(2).unwrap_or("ios"));
-    let c = PathBuf::from(format!("{}.c", out.display()));
-    std::fs::write(&c, src)?;
     let root = crate::aot::repo_root();
+    let env = root.join("build/linux-env.sh");
+    anyhow::ensure!(env.is_file(), "xcrt: host/xcrt's prebuilt {platform} binaries are not from its sources, and there is no {} to build {src} (a source checkout's)", env.display());
     let q = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "'\\''"));
     let opts = if dylib { format!("-dynamiclib -install_name /usr/lib/libxcrtshim.dylib {flags}") } else { flags.to_string() };
-    let cmd = format!(". {}/build/linux-env.sh >/dev/null 2>&1; xcrun -sdk {} clang -target {triple} -O1 {opts} -o {} {}", q(&root), p.sdk, q(out), q(&c));
+    let cmd = format!(". {} >/dev/null && xcrun -sdk {} clang -target {triple} -O1 {opts} -o {} {}", q(&env), p.sdk, q(out), q(&src_dir().join(src)));
     let o = std::process::Command::new("bash").args(["-c", &cmd]).env("X86SIM_ROOT", &root).output()?;
     if !o.status.success() || !out.exists() {
         let e = String::from_utf8_lossy(&o.stderr);
@@ -254,12 +205,11 @@ pub fn setup(xip: &Path, say_: &mut dyn FnMut(&str)) -> Result<()> {
             flat.extend(NO_IMPORTANT_USAGE);
         }
         retarget(&tmp.join(format!("{TOOL}.orig")), &tmp.join(format!("{TOOL}-{}", p.id)), p.id, &flat)?;
-        compile_c(SHIM_C, &tmp.join(format!("libxcrtshim-{}.dylib", p.id)), p.id, true, if no_usage { "-DXCRT_NO_IMPORTANT_USAGE -framework CoreFoundation" } else { "" })?;
-        compile_c(BATCH_C, &tmp.join(format!("batch-{}", p.id)), p.id, false, "")?;
+        shim_and_batch(p.id, &tmp)?;
     }
     for e in std::fs::read_dir(&tmp)?.flatten() {
         let n = e.file_name().to_string_lossy().into_owned();
-        if n.ends_with(".orig") || n.ends_with(".c") {
+        if n.ends_with(".orig") {
             std::fs::remove_file(e.path())?;
         }
     }
@@ -456,6 +406,18 @@ pub fn main(a: Vec<String>) -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// issue #184: the shim and batch a release uses are prebuilt; a change to host/xcrt's sources needs them rebuilt
+    /// (X86SIM_PLATFORM=<p> build/mac-build-arm64-shims.sh xcrt for each platform)
+    #[test]
+    fn prebuilt_shim_is_current() {
+        let h = src_hash().expect("host/xcrt sources");
+        for p in PLATFORMS {
+            let pre = src_dir().join(if p.id == "ios" { "arm64".to_string() } else { format!("arm64-{}", p.id) });
+            assert_eq!(std::fs::read_to_string(pre.join("xcrt.src")).unwrap_or_default().trim(), h, "{}: rebuild host/xcrt", p.id);
+            assert!(pre.join("libxcrtshim.dylib").is_file() && pre.join("batch").is_file(), "{}", p.id);
+        }
+    }
 
     /// the installed (already patched) tool patched again is unchanged
     #[test]
