@@ -10,7 +10,7 @@
 use super::settings::Settings;
 use crate::dev::ship::{archive, asc, copy_tree, dict, make_writable, sign, stamp, validate, zip_tree};
 use crate::exit::Exit;
-use anyhow::{bail, ensure, Result};
+use anyhow::{ensure, Result};
 use std::path::Path;
 
 fn set(k: &str) -> bool {
@@ -76,9 +76,7 @@ pub fn ship(app: &Path, upload: bool) -> Result<i32> {
     for appex in stamp::bundles(&bundle).into_iter().skip(1) {
         let name = appex.file_stem().unwrap().to_string_lossy().into_owned();
         let ent = sign_dir.join(format!("{name}-entitlements.plist"));
-        if !ent.is_file() {
-            bail!(Exit(1, format!("no {}: identity wrote none for {name}.appex", ent.display())));
-        }
+        ensure!(ent.is_file(), Exit(1, format!("no {}: identity wrote none for {name}.appex", ent.display())));
     }
     // inside out: the frameworks, each extension with its own entitlements, then the app
     sign::sign_app(&bundle, &sign_dir, &team)?;

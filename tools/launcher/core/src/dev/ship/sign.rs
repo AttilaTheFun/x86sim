@@ -91,7 +91,7 @@ pub fn requested_capabilities() -> Result<(Option<String>, bool)> {
     Ok((aps, siwa))
 }
 
-fn siwa_granted(v: Option<&Value>) -> bool {
+pub(crate) fn siwa_granted(v: Option<&Value>) -> bool {
     match v {
         Some(Value::String(s)) => s == "Default",
         Some(Value::Array(a)) => a.iter().any(|x| x.as_string() == Some("Default")),

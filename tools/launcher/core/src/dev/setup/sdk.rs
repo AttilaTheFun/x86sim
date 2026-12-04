@@ -434,8 +434,9 @@ pub fn patch_toolchain(root: &Path) -> Result<Vec<String>> {
         let Ok(old) = std::fs::read_to_string(&p) else { continue };
         let mut lines: Vec<String> = old.split('\n').map(String::from).collect();
         for (setting, v) in *fixes {
+            let (quoted, bare) = (format!("Name = \"{setting}\";"), format!("Name = {setting};"));
             for i in 0..lines.len() {
-                if lines[i].contains(&format!("Name = \"{setting}\";")) || lines[i].contains(&format!("Name = {setting};")) {
+                if lines[i].contains(&quoted) || lines[i].contains(&bare) {
                     if let Some(j) = (i + 1..(i + 12).min(lines.len())).find(|&j| lines[j].contains("DefaultValue =")) {
                         lines[j] = value.replace(&lines[j], format!("\"{v}\";").as_str()).into_owned();
                     }

@@ -259,8 +259,9 @@ fn make_dsyms(d: &Path, app: &Path, out: &Path) -> Vec<PathBuf> {
 }
 
 /// The default CFBundleVersion: UTC yyyymmddHHMM, always increasing
-fn utc_stamp() -> String {
-    Command::new("date").args(["-u", "+%Y%m%d%H%M"]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
+pub(crate) fn utc_stamp() -> String {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    crate::xctest::strftime(now as f64, "%Y%m%d%H%M", true)
 }
 
 fn ship(d: &Path, a: &Args) -> Result<i32> {

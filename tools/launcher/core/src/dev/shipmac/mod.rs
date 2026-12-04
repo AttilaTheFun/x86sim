@@ -14,12 +14,12 @@
 mod provision;
 
 use super::ship::{self, sign};
+use crate::dev::var as env;
 use anyhow::{bail, ensure, Context, Result};
 use clap::Parser;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use crate::dev::var as env;
 
 #[derive(Parser, Debug)]
 #[command(name = "x86sim dev ship-mac", args_conflicts_with_subcommands = true)]
@@ -81,10 +81,14 @@ fn info_value(d: &Path, k: &str) -> Option<plist::Value> {
     ship::dict(&d.join("Info.plist")).ok()?.get(k).cloned()
 }
 
+fn placeholder() -> &'static regex_lite::Regex {
+    static RE: std::sync::OnceLock<regex_lite::Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| regex_lite::Regex::new(r"\$\((\w+)\)").unwrap())
+}
+
 /// $(VAR) placeholders replaced from VALS (unknown ones: empty)
 fn expand(text: &str, vals: &[(&str, String)]) -> String {
-    let re = regex_lite::Regex::new(r"\$\((\w+)\)").unwrap();
-    re.replace_all(text, |c: &regex_lite::Captures| vals.iter().find(|v| v.0 == &c[1]).map(|v| v.1.clone()).unwrap_or_default()).into_owned()
+    placeholder().replace_all(text, |c: &regex_lite::Captures| vals.iter().find(|v| v.0 == &c[1]).map(|v| v.1.clone()).unwrap_or_default()).into_owned()
 }
 
 /// Xcode's PRODUCT_MODULE_NAME characters
@@ -92,8 +96,7 @@ fn module(name: &str) -> String {
     name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' { c } else { '_' }).collect()
 }
 
-/// The first file under ROOT (links followed, directory order, as find -L ... -print -quit) whose name ends with
-/// SUFFIX and passes KEEP
+/// The first file under ROOT (links followed, directory order, as find -L ... -print -quit) that passes KEEP
 fn find_first(root: &Path, keep: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     for e in std::fs::read_dir(root).ok()?.flatten() {
         let p = e.path();
@@ -109,17 +112,22 @@ fn find_first(root: &Path, keep: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     None
 }
 
-/// Every file under ROOT named *.EXT (links followed), sorted
-fn find_all(root: &Path, ext: &str, out: &mut Vec<PathBuf>) {
-    for e in std::fs::read_dir(root).into_iter().flatten().flatten() {
-        let p = e.path();
-        if p.extension().is_some_and(|x| x == ext) {
-            out.push(p.clone());
-        }
-        if p.is_dir() {
-            find_all(&p, ext, out);
+/// Every path under ROOT named *.EXT (links followed), sorted
+fn find_all(root: &Path, ext: &str) -> Vec<PathBuf> {
+    fn walk(d: &Path, ext: &str, out: &mut Vec<PathBuf>) {
+        for p in std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()) {
+            if p.extension().is_some_and(|x| x == ext) {
+                out.push(p.clone());
+            }
+            if p.is_dir() {
+                walk(&p, ext, out);
+            }
         }
     }
+    let mut out = vec![];
+    walk(root, ext, &mut out);
+    out.sort();
+    out
 }
 
 /// P relative to the package directory D (the tools run there, with the paths the original gave them)
@@ -256,22 +264,17 @@ let package = Package(
 /// String values with $(PRODUCT_MODULE_NAME) etc. filled, other placeholders dropped (keys untouched)
 fn fill(v: plist::Value, vals: &[(&str, String)]) -> plist::Value {
     use plist::Value as V;
-    let unknown = regex_lite::Regex::new(r"\$\((\w+)\)").unwrap();
     match v {
         V::String(mut s) => {
             for (k, val) in vals {
                 s = s.replace(&format!("$({k})"), val);
             }
-            V::String(unknown.replace_all(&s, "").into_owned())
+            V::String(placeholder().replace_all(&s, "").into_owned())
         }
         V::Array(a) => V::Array(a.into_iter().map(|x| fill(x, vals)).collect()),
         V::Dictionary(d) => V::Dictionary(d.into_iter().map(|(k, x)| (k, fill(x, vals))).collect()),
         v => v,
     }
-}
-
-fn build_number() -> String {
-    env("BUILD_NUMBER").unwrap_or_else(|| Command::new("date").args(["-u", "+%Y%m%d%H%M"]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default())
 }
 
 /// The macOS .app in D/build (and its .zip)
@@ -297,7 +300,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
     let text = |v: Option<plist::Value>| v.map(|v| v.as_string().map(str::to_string).unwrap_or_else(|| format!("{v:?}")));
     let min = env("MACOS_MIN").or_else(|| text(info_value(d, "LSMinimumSystemVersion"))).unwrap_or_else(|| "14.0".into());
     let version = env("VERSION").or_else(|| text(info_value(d, "CFBundleShortVersionString")).filter(|v| !v.is_empty())).unwrap_or_else(|| "1.0".into());
-    let build = build_number();
+    let build = env("BUILD_NUMBER").unwrap_or_else(ship::utc_stamp);
     let toolset = super::sdk_bundle().join("toolset-swb.json").to_string_lossy().into_owned();
     let triple = format!("arm64-apple-macosx{min}");
     let base = |extra: &[&str]| -> Vec<String> { ["-c", "release", "--build-system", "swiftbuild", "--toolset", &toolset].iter().chain(extra).map(|s| s.to_string()).collect() };
@@ -334,12 +337,9 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
     }
 
     say("== 3. Nibs ==");
-    let mut xibs = vec![];
-    find_all(&target, "xib", &mut xibs);
-    xibs.sort();
     let lproj = regex_lite::Regex::new(r"[A-Za-z_-]*\.lproj$").unwrap();
     let mut failed = vec![];
-    for xib in xibs {
+    for xib in find_all(&target, "xib") {
         let in_target = xib.strip_prefix(&target).unwrap_or(&xib);
         let rel_s = in_target.to_string_lossy().into_owned();
         let parent = in_target.parent().map(|p| p.to_string_lossy().into_owned()).filter(|p| !p.is_empty()).unwrap_or_else(|| ".".into());
@@ -384,9 +384,7 @@ fn ship_mac(d: &Path, notarize: bool) -> Result<i32> {
             }
         }
     };
-    let mut catalogs = vec![];
-    find_all(&target, "xcassets", &mut catalogs);
-    catalogs.sort();
+    let catalogs = find_all(&target, "xcassets");
     let icon_dir = super::setup::pods::tempdir(&std::env::temp_dir(), &format!("x86sim-shipmac.{}", sign::uuid4()))?;
     let icon = env("APPICON").unwrap_or_else(|| "AppIcon".into());
     if catalogs.is_empty() {

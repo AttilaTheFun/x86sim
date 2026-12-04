@@ -6,13 +6,13 @@
 use super::{home, sysroot};
 use crate::dev::shims::{align, log, on_path, strip_with, xcode_version};
 use crate::dev::ship::stamp::{dylib_name, load_commands};
+use crate::dev::tools::strings;
 use crate::exit::Exit;
 use anyhow::{bail, Context, Result};
 use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
-use crate::dev::tools::strings;
 
 fn exec(prog: impl AsRef<std::ffi::OsStr>, args: impl IntoIterator<Item = impl AsRef<std::ffi::OsStr>>) -> Result<i32> {
     let e = Command::new(prog.as_ref()).args(args).exec();

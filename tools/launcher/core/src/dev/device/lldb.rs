@@ -274,8 +274,7 @@ fn userspace(d: &Dev, bid: &str, us: &[String], sym: &Path, cmds: &[String], pyh
         eprintln!("lldb exited with {code}; pid {pid} may be left suspended (relaunch the app)");
     }
     drop(fwd);
-    status(code == 0, code)?;
-    Ok(())
+    status(code == 0, code)
 }
 
 // ---------------------------------------------------------------------------------------------------------------

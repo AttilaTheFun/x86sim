@@ -116,8 +116,7 @@ pub(super) fn rc(s: ExitStatus) -> i32 {
 /// Runs a command; a failure ends the run with its status
 pub(super) fn run(c: &mut Command) -> Result<()> {
     let s = c.status().map_err(|e| crate::exit::fail(127, format!("{}: {e}", c.get_program().to_string_lossy())))?;
-    status(s.success(), rc(s))?;
-    Ok(())
+    status(s.success(), rc(s))
 }
 
 /// A program on PATH
@@ -337,8 +336,7 @@ impl Dev {
         if lrc != 0 && lrc != 124 {
             eprintln!("launch failed: developer dvt launch exited with {lrc}");
         }
-        status(code == 0, code)?;
-        Ok(())
+        status(code == 0, code)
     }
 
     /// --symbolicate: the phone's crash reports pulled into DIR, each printed through symbolicate.rs with the app's

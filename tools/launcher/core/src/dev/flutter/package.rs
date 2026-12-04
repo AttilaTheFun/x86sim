@@ -330,7 +330,8 @@ end
             let n = e.file_name().unwrap().to_string_lossy().into_owned();
             match n.strip_suffix(".framework") {
                 Some(stem) if n != "Flutter.framework" => {
-                    if std::fs::read(e.join(stem)).is_ok_and(|b| b.starts_with(b"\xcf\xfa\xed\xfe")) {
+                    let mut magic = [0u8; 4];
+                    if std::fs::File::open(e.join(stem)).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok() && magic == *b"\xcf\xfa\xed\xfe" {
                         r.embed.push(e);
                     }
                 }

@@ -5,7 +5,7 @@ use anyhow::{Context, Result};
 use plist::Value;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 const REQUIRED: &str = "CFBundleIdentifier CFBundleExecutable CFBundleName CFBundleShortVersionString CFBundleVersion CFBundlePackageType \
@@ -125,7 +125,7 @@ fn seals(c: &mut Checks, g: &Signed) -> Result<()> {
     }
     let slots: std::collections::BTreeMap<String, String> =
         regex_lite::Regex::new(r"(Info|Resources) \(\d\): ([0-9a-f]{64})").unwrap().captures_iter(&cd).map(|m| (m[1].to_string(), m[2].to_string())).collect();
-    let hex = |b: &[u8]| -> String { Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect() };
+    let hex = |b: &[u8]| format!("{:x}", Sha256::digest(b));
     let seal = g.root.join("_CodeSignature/CodeResources");
     c.check(slots.get("Info") == std::fs::read(g.root.join("Info.plist")).ok().map(|b| hex(&b)).as_ref(), format!("{}Info.plist matches its sealed hash", g.label));
     let seal_bytes = std::fs::read(&seal).ok();
@@ -194,12 +194,7 @@ fn seals(c: &mut Checks, g: &Signed) -> Result<()> {
             c.check(g_aps.is_some_and(|a| a == "development" || a == "production") && ent.get(sign::APS).and_then(Value::as_string) == g_aps, "signed aps-environment matches the profile grant");
         }
         if siwa {
-            let granted_siwa = match granted.get(sign::SIWA) {
-                Some(Value::String(s)) => s == "Default",
-                Some(Value::Array(a)) => a.iter().any(|x| x.as_string() == Some("Default")),
-                _ => false,
-            };
-            c.check(ent.get(sign::SIWA) == Some(&Value::Array(vec!["Default".into()])) && granted_siwa, "signed Sign in with Apple matches the app request");
+            c.check(ent.get(sign::SIWA) == Some(&Value::Array(vec!["Default".into()])) && sign::siwa_granted(granted.get(sign::SIWA)), "signed Sign in with Apple matches the app request");
         }
     }
     let (_, pem, _) = rcodesign_out(g.rc, &["extract", "cms-pem"], g.exe)?;
@@ -238,9 +233,7 @@ fn check_app(c: &mut Checks, app: &Path, rc: &Path) -> Result<()> {
     let missing: Vec<&str> = REQUIRED.split_whitespace().filter(|k| !info.contains_key(k)).collect();
     c.check(missing.is_empty(), format!("Info.plist has the required keys{}", if missing.is_empty() { String::new() } else { format!(": missing {}", missing.join(", ")) }));
     let mut unresolved = vec![];
-    let mut plists: Vec<PathBuf> = super::files(app).into_iter().filter(|p| p.file_name().is_some_and(|n| n == "Info.plist")).collect();
-    plists.sort();
-    for p in plists {
+    for p in super::files(app).into_iter().filter(|p| p.file_name().is_some_and(|n| n == "Info.plist")) {
         for w in crate::dev::build::xtool::placeholders(&Value::from_file(&p)?) {
             unresolved.push(format!("{}:{}", p.strip_prefix(app).unwrap().display(), if w.is_empty() { "/" } else { &w }));
         }
@@ -311,9 +304,7 @@ fn check_app(c: &mut Checks, app: &Path, rc: &Path) -> Result<()> {
     let car_p = app.join("Assets.car");
     let sizes = std::fs::read(&car_p).map(|d| car_sizes(&d)).unwrap_or_default();
     c.check(car_p.exists(), format!("Assets.car present ({} rendition sizes)", sizes.len()));
-    let mut cars: Vec<PathBuf> = super::files(app).into_iter().filter(|p| p.extension().is_some_and(|e| e == "car")).collect();
-    cars.sort();
-    for cf in cars {
+    for cf in super::files(app).into_iter().filter(|p| p.extension().is_some_and(|e| e == "car")) {
         let problems = car::check_car(&std::fs::read(&cf)?);
         c.check(
             problems.is_empty(),
@@ -423,8 +414,7 @@ pub fn validate(ipa: &Path) -> Result<i32> {
     let mut c = Checks { results: vec![] };
     let mut z = zip::ZipArchive::new(std::fs::File::open(ipa).with_context(|| ipa.display().to_string())?)?;
     let names: Vec<String> = z.file_names().filter_map(|n| n.ok().map(|n| n.into_owned())).collect();
-    let apps: BTreeSet<&str> = names.iter().filter(|n| n.matches('/').count() >= 2).map(|n| n.split('/').nth(1).unwrap()).filter(|a| a.ends_with(".app")).collect();
-    let apps: Vec<&str> = apps.into_iter().collect();
+    let apps: Vec<&str> = names.iter().filter(|n| n.matches('/').count() >= 2).map(|n| n.split('/').nth(1).unwrap()).filter(|a| a.ends_with(".app")).collect::<BTreeSet<_>>().into_iter().collect();
     c.check(names.iter().all(|n| n.starts_with("Payload/")), "every entry is under Payload/");
     c.check(!names.iter().any(|n| n.contains("__MACOSX") || n.ends_with(".DS_Store")), "no __MACOSX or .DS_Store");
     if !c.check(apps.len() == 1, format!("exactly one app bundle in Payload/: {}", pylist(&apps))) {

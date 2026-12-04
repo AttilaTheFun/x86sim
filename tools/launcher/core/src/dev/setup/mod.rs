@@ -328,16 +328,8 @@ pub fn verify(say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     let app = build(&p, &BuildOpts { platform: "ios".into(), release: false }, say);
     // a check, not a project of the user's: out of the recent list again
     let mut s = load_settings();
-    let root = d_canon(&d_root());
+    let root = d.canonicalize().unwrap_or(d);
     s.recent.retain(|d| !d.starts_with(&root));
     let _ = save_settings(&s);
     app
-}
-
-fn d_root() -> PathBuf {
-    work_dir().join("verify")
-}
-
-fn d_canon(p: &Path) -> PathBuf {
-    p.canonicalize().unwrap_or(p.to_path_buf())
 }

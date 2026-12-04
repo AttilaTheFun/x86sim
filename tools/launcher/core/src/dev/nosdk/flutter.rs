@@ -37,7 +37,10 @@ pub(super) struct Found {
 fn swift_files(dir: &Path) -> Vec<PathBuf> {
     crate::dev::ship::files(dir)
         .into_iter()
-        .filter(|p| p.to_string_lossy().ends_with(".swift") && !p.ends_with("Package.swift") && !["example", "Tests", "test"].iter().any(|x| p.to_string_lossy().contains(x)))
+        .filter(|p| {
+            let s = p.to_string_lossy();
+            s.ends_with(".swift") && !p.ends_with("Package.swift") && !["example", "Tests", "test"].iter().any(|x| s.contains(x))
+        })
         .collect()
 }
 
