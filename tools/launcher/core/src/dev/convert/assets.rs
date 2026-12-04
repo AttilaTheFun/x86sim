@@ -11,7 +11,28 @@ fn sdk_members(kind: &str) -> &'static [&'static str] {
     match kind {
         "Color" => &["accentColor", "black", "blue", "brown", "clear", "cyan", "gray", "green", "indigo", "mint", "orange", "pink", "primary", "purple", "red", "secondary", "teal", "white", "yellow"],
         "UIColor" => &[
-            "black", "blue", "brown", "clear", "cyan", "darkGray", "darkText", "gray", "green", "label", "lightGray", "lightText", "link", "magenta", "orange", "placeholderText", "purple", "red", "separator", "tintColor", "white", "yellow",
+            "black",
+            "blue",
+            "brown",
+            "clear",
+            "cyan",
+            "darkGray",
+            "darkText",
+            "gray",
+            "green",
+            "label",
+            "lightGray",
+            "lightText",
+            "link",
+            "magenta",
+            "orange",
+            "placeholderText",
+            "purple",
+            "red",
+            "separator",
+            "tintColor",
+            "white",
+            "yellow",
         ],
         "NSColor" => &["black", "blue", "brown", "clear", "cyan", "darkGray", "gray", "green", "labelColor", "lightGray", "magenta", "orange", "purple", "red", "white", "yellow"],
         "UIImage" => &["actions", "add", "checkmark", "remove", "strokedCheckmark"],
@@ -21,13 +42,66 @@ fn sdk_members(kind: &str) -> &'static [&'static str] {
 
 /// Swift keywords a member declaration escapes
 const KEYWORDS: &[&str] = &[
-    "associatedtype", "class", "deinit", "enum", "extension", "fileprivate", "func", "import", "init", "inout", "internal", "let", "open", "operator", "private", "precedencegroup", "protocol", "public", "rethrows", "static", "struct",
-    "subscript", "typealias", "var", "break", "case", "catch", "continue", "default", "defer", "do", "else", "fallthrough", "for", "guard", "if", "in", "repeat", "return", "throw", "switch", "where", "while", "Any", "as", "await", "false",
-    "is", "nil", "self", "Self", "super", "throws", "true", "try",
+    "associatedtype",
+    "class",
+    "deinit",
+    "enum",
+    "extension",
+    "fileprivate",
+    "func",
+    "import",
+    "init",
+    "inout",
+    "internal",
+    "let",
+    "open",
+    "operator",
+    "private",
+    "precedencegroup",
+    "protocol",
+    "public",
+    "rethrows",
+    "static",
+    "struct",
+    "subscript",
+    "typealias",
+    "var",
+    "break",
+    "case",
+    "catch",
+    "continue",
+    "default",
+    "defer",
+    "do",
+    "else",
+    "fallthrough",
+    "for",
+    "guard",
+    "if",
+    "in",
+    "repeat",
+    "return",
+    "throw",
+    "switch",
+    "where",
+    "while",
+    "Any",
+    "as",
+    "await",
+    "false",
+    "is",
+    "nil",
+    "self",
+    "Self",
+    "super",
+    "throws",
+    "true",
+    "try",
 ];
 
 /// CJK ideographs Unicode gives a numeric value (Numeric_Type=Numeric): Swift's Character.isNumber sees them
-const CJK_NUMERIC: &str = "㐅㒃㠪㭍一七万三两九二五亖京亿什仟仨伍佰俩倆億兆兩八六十千卄卅卌叁参參叄四壱壹幺廾廿弌弍弎弐拐拾捌柒洞漆玖百皕秭肆萬貮貳贰鈎钩阡陆陌陸零參拾兩零六陸什𠀁𠁤𠃢𠄡𠤪𠦃𠦌𠦜𠫪𠫽𠬙𢎐𢦘𣬛𦉭廾";
+const CJK_NUMERIC: &str =
+    "㐅㒃㠪㭍一七万三两九二五亖京亿什仟仨伍佰俩倆億兆兩八六十千卄卅卌叁参參叄四壱壹幺廾廿弌弍弎弐拐拾捌柒洞漆玖百皕秭肆萬貮貳贰鈎钩阡陆陌陸零參拾兩零六陸什𠀁𠁤𠃢𠄡𠤪𠦃𠦌𠦜𠫪𠫽𠬙𢎐𢦘𣬛𦉭廾";
 
 fn is_mark(c: char) -> bool {
     matches!(cat(c), G::NonspacingMark | G::SpacingMark | G::EnclosingMark)
@@ -176,7 +250,8 @@ impl Generator {
             return Ok(());
         }
         let src = format!("{}/Sources/{name}", self.out_dir);
-        let mut assets: Vec<(String, bool)> = resources.iter().filter(|(k, r)| k == ".process" && r.ends_with(".xcassets")).map(|(_, r)| format!("{src}/{r}")).filter(|c| is_dir(c)).flat_map(|c| catalog_names(&c)).collect();
+        let mut assets: Vec<(String, bool)> =
+            resources.iter().filter(|(k, r)| k == ".process" && r.ends_with(".xcassets")).map(|(_, r)| format!("{src}/{r}")).filter(|c| is_dir(c)).flat_map(|c| catalog_names(&c)).collect();
         assets.sort();
         assets.dedup();
         if assets.is_empty() {

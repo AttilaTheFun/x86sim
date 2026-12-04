@@ -447,9 +447,10 @@ impl Generator {
         let name = |o: &Dictionary| pbxproj::str(o, "name").unwrap_or_default().to_string();
         if let Some(t) = &self.target_name {
             let have: Vec<String> = apps.iter().map(|(_, o)| name(o)).collect();
-            return apps.into_iter().find(|(_, o)| pbxproj::str(o, "name") == Some(t)).ok_or_else(|| {
-                fail(1, format!("error: no application target named {} (have: {})", repr(t), if have.is_empty() { "none".into() } else { have.join(", ") }))
-            });
+            return apps
+                .into_iter()
+                .find(|(_, o)| pbxproj::str(o, "name") == Some(t))
+                .ok_or_else(|| fail(1, format!("error: no application target named {} (have: {})", repr(t), if have.is_empty() { "none".into() } else { have.join(", ") })));
         }
         let mut ios: Vec<_> = apps.iter().copied().filter(|(_, o)| self.platform_of(&self.target_merged(o)) == Platform::Ios).collect();
         if ios.len() == 1 {
@@ -554,7 +555,10 @@ impl Generator {
         let name = pbxproj::str(target, "name").unwrap_or_default();
         let names = self.configuration_names(nz(target, "buildConfigurationList"));
         if !names.contains(&self.configuration) {
-            return Err(fail(1, format!("error: target {} has no configuration {} (have: {})", repr(name), repr(&self.configuration), if names.is_empty() { "none".into() } else { names.join(", ") })));
+            return Err(fail(
+                1,
+                format!("error: target {} has no configuration {} (have: {})", repr(name), repr(&self.configuration), if names.is_empty() { "none".into() } else { names.join(", ") }),
+            ));
         }
         let layers = self.target_merged(target);
         self.platform.set(self.platform_of(&layers));
@@ -810,9 +814,8 @@ impl Generator {
             _ => {
                 let (dt, _, _, min) = self.platform.get().spec();
                 let re = regex_lite::Regex::new(r"^(\d+)(?:\.(\d+))?").unwrap();
-                setting(layers, dt).is_some_and(|d| {
-                    re.captures(&expand(&d, layers)).is_some_and(|m| (m[1].parse::<u32>().unwrap_or(0), m.get(2).map_or(0, |x| x.as_str().parse().unwrap_or(0))) >= min)
-                })
+                setting(layers, dt)
+                    .is_some_and(|d| re.captures(&expand(&d, layers)).is_some_and(|m| (m[1].parse::<u32>().unwrap_or(0), m.get(2).map_or(0, |x| x.as_str().parse().unwrap_or(0))) >= min))
             }
         };
         if bare && mode != ".v6" && !upcoming.iter().any(|u| u == "BareSlashRegexLiterals") {
@@ -848,7 +851,8 @@ impl Generator {
 
     fn target_block(t: &Ext, executable: bool) -> String {
         let deps: Vec<String> = t.products.iter().map(|(n, p)| format!("                .product(name: {}, package: {}),", sw_sy(n), sw_sy(p))).collect();
-        let mut s = format!("        {}(\n            name: {},\n            dependencies: [\n{}\n            ],\n", if executable { ".executableTarget" } else { ".target" }, sw_sy(&t.name), deps.join("\n"));
+        let mut s =
+            format!("        {}(\n            name: {},\n            dependencies: [\n{}\n            ],\n", if executable { ".executableTarget" } else { ".target" }, sw_sy(&t.name), deps.join("\n"));
         if !t.excludes.is_empty() {
             let ex: Vec<String> = t.excludes.iter().map(|e| format!("                {}", sw_sy(e))).collect();
             s += &format!("            exclude: [\n{},\n            ],\n", ex.join(",\n"));

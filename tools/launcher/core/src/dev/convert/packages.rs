@@ -159,18 +159,14 @@ impl Generator {
         let depth = |b: &str| b.matches('/').count() - self.proj_dir.trim_end_matches('/').matches('/').count();
         let lib = Regex::new(r#"\.library\(\s*name:\s*"([^"]+)""#).unwrap();
         let skip = [".git", ".build", "Pods", "DerivedData", "xtool"];
-        walk(
-            &self.proj_dir,
-            &mut |b, d| depth(b) < 2 && super::abspath(&join(b, d)) != out_abs && !skip.contains(&d) && !d.starts_with('.'),
-            &mut |b, _, files| {
-                if files.iter().any(|f| f == "Package.swift") {
-                    let text = read(&join(b, "Package.swift")).unwrap_or_default();
-                    for m in lib.captures_iter(&text) {
-                        found.entry(m[1].to_string()).or_insert_with(|| relpath(b, &self.proj_dir));
-                    }
+        walk(&self.proj_dir, &mut |b, d| depth(b) < 2 && super::abspath(&join(b, d)) != out_abs && !skip.contains(&d) && !d.starts_with('.'), &mut |b, _, files| {
+            if files.iter().any(|f| f == "Package.swift") {
+                let text = read(&join(b, "Package.swift")).unwrap_or_default();
+                for m in lib.captures_iter(&text) {
+                    found.entry(m[1].to_string()).or_insert_with(|| relpath(b, &self.proj_dir));
                 }
-            },
-        );
+            }
+        });
         self.st.borrow_mut().discovered = Some(found.clone());
         found
     }
@@ -323,7 +319,8 @@ impl Generator {
         // 3: emit; a product a declared dynamic product carries already is left out (SwiftPM fails "linked as a
         // static library by X and Y")
         let (mut packages, mut products, mut seen_pkg) = (vec![], vec![], BTreeSet::new());
-        let carried = |name: &str| self.warn(format!("product {} is already carried by {}; omitted from this target's dependencies", repr(name), provider_of.get(name).map_or("None".into(), |p| repr(p))));
+        let carried =
+            |name: &str| self.warn(format!("product {} is already carried by {}; omitted from this target's dependencies", repr(name), provider_of.get(name).map_or("None".into(), |p| repr(p))));
         for e in explicit {
             match e {
                 Explicit::Remote(name, url, req) => {

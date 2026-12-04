@@ -353,7 +353,18 @@ impl Generator {
     /// Resource-phase files: IB files to the probe, Icon Composer icons left to the icon step, the rest as resources
     /// (below the anchor through its link); then the IB probe and the intent definitions' Swift
     #[allow(clippy::too_many_arguments)]
-    fn plan_resources(&self, target: &Dictionary, layers: &[Layer], dir: &str, res: Vec<(String, String)>, anc: Option<&str>, synced_ib: &BTreeSet<String>, infoplist: Option<&str>, ib_all: &mut Vec<String>, p: &mut Plan) -> Result<()> {
+    fn plan_resources(
+        &self,
+        target: &Dictionary,
+        layers: &[Layer],
+        dir: &str,
+        res: Vec<(String, String)>,
+        anc: Option<&str>,
+        synced_ib: &BTreeSet<String>,
+        infoplist: Option<&str>,
+        ib_all: &mut Vec<String>,
+        p: &mut Plan,
+    ) -> Result<()> {
         let mut ib = vec![];
         for (_, f) in res {
             if IB_EXTS.contains(&ext(&f).as_str()) {

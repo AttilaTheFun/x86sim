@@ -6,7 +6,8 @@ use plist::{Dictionary, Value};
 use std::collections::BTreeSet;
 
 /// INFOPLIST_KEY_* settings Xcode types as Boolean: YES / NO become plist booleans (Xcode 27.0)
-const BOOL_KEYS: &[&str] = &["LSRequiresIPhoneOS", "UIRequiresFullScreen", "NSSupportsLiveActivities", "NSSupportsLiveActivitiesFrequentUpdates", "UIFileSharingEnabled", "LSSupportsOpeningDocumentsInPlace"];
+const BOOL_KEYS: &[&str] =
+    &["LSRequiresIPhoneOS", "UIRequiresFullScreen", "NSSupportsLiveActivities", "NSSupportsLiveActivitiesFrequentUpdates", "UIFileSharingEnabled", "LSSupportsOpeningDocumentsInPlace"];
 
 impl Generator {
     /// The Info.plist of a target (app or extension); None for an app with neither a file nor generated keys. Values

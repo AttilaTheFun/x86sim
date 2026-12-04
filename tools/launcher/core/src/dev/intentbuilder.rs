@@ -232,7 +232,11 @@ impl Intent {
             params: params(d, "INIntentParameters"),
             out_params: params(resp, "INIntentResponseParameters"),
             widgets: b(d, "INIntentEligibleForWidgets"),
-            failure_format: codes.into_iter().find(|c| s(c, "INIntentResponseCodeName") == Some("failure")).map(|c| s(c, "INIntentResponseCodeFormatString").unwrap_or_default().into()).unwrap_or_default(),
+            failure_format: codes
+                .into_iter()
+                .find(|c| s(c, "INIntentResponseCodeName") == Some("failure"))
+                .map(|c| s(c, "INIntentResponseCodeFormatString").unwrap_or_default().into())
+                .unwrap_or_default(),
         }
     }
 }
@@ -305,7 +309,9 @@ fn handling_section(it: &Intent) -> String {
     let n = &it.name;
     let i = format!("{n}Intent");
     let doc = format!("    /*!\n     @abstract Handling method - Execute the task represented by the {i} that's passed in\n     @discussion Called to actually execute the intent. The app must return a response for this intent.\n\n     @param  intent The input intent\n     @param  completion The response handling block takes a {i}Response containing the details of the result of having executed the intent\n\n     @see  {i}Response\n     */");
-    let completion = |opt: &str| format!("    @available(*, renamed: \"handle(intent:)\")\n    @objc(handle{n}:completion:)\n    {opt}func handle(intent: {i}, completion: @escaping ({i}Response) -> Swift.Void)\n    \n");
+    let completion = |opt: &str| {
+        format!("    @available(*, renamed: \"handle(intent:)\")\n    @objc(handle{n}:completion:)\n    {opt}func handle(intent: {i}, completion: @escaping ({i}Response) -> Swift.Void)\n    \n")
+    };
     let asynchronous = |opt: &str| format!("    {AVAIL13}\n    @objc(handle{n}:completion:)\n    {opt}func handle(intent: {i}) async -> {i}Response");
     if it.widgets {
         format!("{doc}\n{}{}", completion("optional "), asynchronous("optional "))
