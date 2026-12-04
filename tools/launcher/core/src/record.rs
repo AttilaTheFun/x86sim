@@ -1,7 +1,6 @@
 //! Screen recording you start and stop (MCP `sim_record_video action=start|stop|status`, CLI `x86sim record`):
 //! the recorder is `x86sim ctl simctl io recordVideo` (crate::simctl::record: simfb's frame ring to ffmpeg), run in the
-//! background with
-//! --secs = max_secs; stop sends it SIGTERM (by the pid recorded at start), which it takes as Ctrl-C: ffmpeg finishes
+//! background with --secs = max_secs; stop sends it SIGTERM (by the pid recorded at start), which it takes as Ctrl-C: ffmpeg finishes
 //! the file (moov atom) and the recorder exits. One recording per device; its state is a small JSON file in the scratch
 //! dir (record-<device id>.json).
 use crate::aot::{repo_root, scratch};
@@ -158,7 +157,12 @@ pub fn stop(inst: &Instance) -> Result<Recording> {
     let _ = std::fs::remove_file(state_file(inst));
     let log = std::fs::read_to_string(&r.log).unwrap_or_default();
     // "x86sim: wrote <path> (<n> frames, <s> s)"
-    let secs = log.lines().filter_map(|l| l.strip_prefix("x86sim: wrote ")).filter_map(|l| l.rsplit_once(", ")).filter_map(|(_, t)| t.trim_end_matches(')').trim_end_matches(" s").parse::<f64>().ok()).last();
+    let secs = log
+        .lines()
+        .filter_map(|l| l.strip_prefix("x86sim: wrote "))
+        .filter_map(|l| l.rsplit_once(", "))
+        .filter_map(|(_, t)| t.trim_end_matches(')').trim_end_matches(" s").parse::<f64>().ok())
+        .next_back();
     let v = file_info(inst, &r.path);
     anyhow::ensure!(v.bytes.unwrap_or(0) > 0, "no video written: {}", log.trim());
     Ok(Recording { stopped: true, duration_ms: ms(secs.unwrap_or((now() - r.started).min(r.max_secs))), ..v })

@@ -62,7 +62,12 @@ pub fn run(aot: bool) -> Report {
     // the GPU a phone gets by default (its GPU setting "auto")
     checks.push(match crate::gpu::list() {
         Ok(l) => match l.iter().find(|g| g.auto) {
-            Some(g) => item("GPU for phones", if g.kind == "cpu" { Level::Warn } else { Level::Ok }, format!("{} ({} usable)", g.label(), l.iter().filter(|g| g.usable).count()), if g.kind == "cpu" { "No usable GPU: phones draw on the CPU (lavapipe), slower." } else { "" }),
+            Some(g) => item(
+                "GPU for phones",
+                if g.kind == "cpu" { Level::Warn } else { Level::Ok },
+                format!("{} ({} usable)", g.label(), l.iter().filter(|g| g.usable).count()),
+                if g.kind == "cpu" { "No usable GPU: phones draw on the CPU (lavapipe), slower." } else { "" },
+            ),
             None => item("GPU for phones", Level::Warn, "no usable Vulkan device", "Install your GPU's Vulkan driver; else phones need lavapipe (CPU)."),
         },
         Err(e) => item("GPU for phones", Level::Warn, format!("{e:#}"), "x86sim gpu lists the GPUs the helper sees."),
@@ -75,11 +80,10 @@ pub fn run(aot: bool) -> Report {
         checks.push(item("Runtimes", Level::Fail, "none installed", "Download one: x86sim runtime list, then x86sim runtime fetch BUILD (or the launcher's Versions page)."));
     }
     // each runtime's AOT plan opens its dyld cache: read them side by side
-    let per_rt: Vec<Item> = std::thread::scope(|sc| {
+    std::thread::scope(|sc| {
         let hs: Vec<_> = rts.iter().map(|r| sc.spawn(move || runtime_item(r, aot))).collect();
-        hs.into_iter().filter_map(|h| h.join().ok()).collect()
+        checks.extend(hs.into_iter().filter_map(|h| h.join().ok()));
     });
-    checks.extend(per_rt);
     let phones = crate::instance::summaries(0)
         .into_iter()
         .map(|s| {
@@ -105,7 +109,7 @@ pub fn run(aot: bool) -> Report {
     // the host limits (crate::limits): a Warn while a boot would be refused now (not a Fail: it passes with time)
     let limits = crate::limits::status_now().ok();
     match &limits {
-        Some(l) => checks.push(limits_item(&serde_json::to_value(l).unwrap_or_default())),
+        Some(l) => checks.push(limits_item(l)),
         None => checks.push(item("Limits", Level::Warn, "the limits state could not be read", "x86sim limits status")),
     }
     let ready = !checks.iter().any(|c| c.level == Level::Fail);
@@ -113,24 +117,21 @@ pub fn run(aot: bool) -> Report {
 }
 
 /// "Limits: 2 of 3 devices, 6.1 GB free (needs 5.0), load 12.0 (under 32.0), all devices 9.8 of 24 GB"
-pub fn limits_item(st: &serde_json::Value) -> Item {
-    let (l, u) = (&st["limits"], &st["usage"]);
-    let max = l["max_devices"].as_u64().unwrap_or(0);
-    let mut parts = vec![if max > 0 { format!("{} of {max} devices", u["devices"]) } else { format!("{} devices (no limit)", u["devices"]) }];
-    let free = u["mem_available_mb"].as_f64().unwrap_or(0.0) / 1024.0;
-    let floor = l["min_free_mb"].as_f64().unwrap_or(0.0) / 1024.0;
+fn limits_item(st: &crate::limits::Status) -> Item {
+    let (l, u) = (&st.limits, &st.usage);
+    let mut parts = vec![if l.max_devices > 0 { format!("{} of {} devices", u.devices, l.max_devices) } else { format!("{} devices (no limit)", u.devices) }];
+    let free = u.mem_available_mb as f64 / 1024.0;
+    let floor = l.min_free_mb as f64 / 1024.0;
     parts.push(if floor > 0.0 { format!("{free:.1} GB free (needs {floor:.1})") } else { format!("{free:.1} GB free") });
-    let maxl = l["max_load"].as_f64().unwrap_or(0.0);
-    parts.push(if maxl > 0.0 { format!("load {:.1} (under {maxl:.1})", u["load1"].as_f64().unwrap_or(0.0)) } else { format!("load {:.1}", u["load1"].as_f64().unwrap_or(0.0)) });
-    if let Some(t) = l["total_mem_max"].as_str().filter(|t| !t.is_empty()) {
-        let cur = u["slice"]["memory_current"].as_f64().map(|b| format!("{:.1} GB", b / 1073741824.0)).unwrap_or_else(|| "0".into());
-        parts.push(format!("all devices {cur} of {t}"));
+    parts.push(if l.max_load > 0.0 { format!("load {:.1} (under {:.1})", u.load1, l.max_load) } else { format!("load {:.1}", u.load1) });
+    if !l.total_mem_max.is_empty() {
+        let cur = u.slice.memory_current.map_or_else(|| "0".into(), |b| format!("{:.1} GB", b as f64 / 1073741824.0));
+        parts.push(format!("all devices {cur} of {}", l.total_mem_max));
     }
-    let why: Vec<&str> = st["reasons"].as_array().into_iter().flatten().filter_map(|r| r.as_str()).collect();
-    if why.is_empty() {
+    if st.reasons.is_empty() {
         item("Limits", Level::Ok, parts.join(", "), "")
     } else {
-        item("Limits", Level::Warn, parts.join(", "), format!("A boot now is refused: {}. Settings: ~/.config/x86sim/limits.env or x86sim limits set (docs/LIMITS.md).", why.join("; ")))
+        item("Limits", Level::Warn, parts.join(", "), format!("A boot now is refused: {}. Settings: ~/.config/x86sim/limits.env or x86sim limits set (docs/LIMITS.md).", st.reasons.join("; ")))
     }
 }
 
@@ -151,7 +152,12 @@ fn translator_item(installed: bool, mismatch: Option<String>, behind: Option<Str
 fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
     let name = format!("Runtime {}", r.label());
     if !r.present {
-        return item(name, Level::Warn, if r.partial { "incomplete (an interrupted download)" } else { "not on disk" }, "Fetch it again (x86sim runtime fetch BUILD) or delete it (x86sim runtime delete BUILD).");
+        return item(
+            name,
+            Level::Warn,
+            if r.partial { "incomplete (an interrupted download)" } else { "not on disk" },
+            "Fetch it again (x86sim runtime fetch BUILD) or delete it (x86sim runtime delete BUILD).",
+        );
     }
     if !aot {
         return item(name, Level::Ok, format!("{} installed", r.build), "");
@@ -169,9 +175,19 @@ fn runtime_item(r: &crate::host::Runtime, aot: bool) -> Item {
             } else if st.image_present && st.image_current {
                 item(name, Level::Ok, format!("{}, AOT image current ({} chunks)", r.build, st.total), "")
             } else if st.image_present {
-                item(name, Level::Warn, format!("{}, AOT image out of date ({} of {} chunks current)", r.build, st.up_to_date, st.total), format!("Phones boot, partly translated live. Update it: the launcher's Pre-translate, or x86sim aot --jc {} update", r.jc.display()))
+                item(
+                    name,
+                    Level::Warn,
+                    format!("{}, AOT image out of date ({} of {} chunks current)", r.build, st.up_to_date, st.total),
+                    format!("Phones boot, partly translated live. Update it: the launcher's Pre-translate, or x86sim aot --jc {} update", r.jc.display()),
+                )
             } else {
-                item(name, Level::Warn, format!("{}, no AOT image", r.build), format!("Phones boot but translate everything live (slow first boots). Build it: the launcher's Pre-translate, or x86sim aot --jc {} build", r.jc.display()))
+                item(
+                    name,
+                    Level::Warn,
+                    format!("{}, no AOT image", r.build),
+                    format!("Phones boot but translate everything live (slow first boots). Build it: the launcher's Pre-translate, or x86sim aot --jc {} build", r.jc.display()),
+                )
             }
         }
         Err(e) => item(name, Level::Warn, format!("{}, AOT state unknown: {e:#}", r.build), ""),

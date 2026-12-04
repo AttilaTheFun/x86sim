@@ -56,26 +56,8 @@ pub fn output(cmd: &mut Command) -> Result<Output> {
     }
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0);
     let mut child = cmd.spawn()?;
-    let mut so = child.stdout.take();
-    let mut se = child.stderr.take();
-    let read = |p: &mut Option<std::process::ChildStdout>| {
-        let mut p = p.take();
-        std::thread::spawn(move || {
-            let mut b = vec![];
-            if let Some(p) = p.as_mut() {
-                let _ = std::io::Read::read_to_end(p, &mut b);
-            }
-            b
-        })
-    };
-    let out_t = read(&mut so);
-    let err_t = std::thread::spawn(move || {
-        let mut b = vec![];
-        if let Some(p) = se.as_mut() {
-            let _ = std::io::Read::read_to_end(p, &mut b);
-        }
-        b
-    });
+    let out_t = drain(child.stdout.take());
+    let err_t = drain(child.stderr.take());
     loop {
         if let Some(status) = child.try_wait()? {
             return Ok(Output { status, stdout: out_t.join().unwrap_or_default(), stderr: err_t.join().unwrap_or_default() });
@@ -93,6 +75,17 @@ pub fn output(cmd: &mut Command) -> Result<Output> {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// Reads a pipe to its end on a thread of its own
+pub(crate) fn drain<R: std::io::Read + Send + 'static>(p: Option<R>) -> std::thread::JoinHandle<Vec<u8>> {
+    std::thread::spawn(move || {
+        let mut b = vec![];
+        if let Some(mut p) = p {
+            let _ = p.read_to_end(&mut b);
+        }
+        b
+    })
 }
 
 #[cfg(test)]

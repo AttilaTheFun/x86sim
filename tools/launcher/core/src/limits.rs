@@ -56,7 +56,7 @@ pub fn size_mb(v: &str) -> Option<f64> {
     if matches!(v, "" | "0" | "OFF" | "NONE" | "INFINITY") {
         return Some(0.0);
     }
-    let (num, mul) = match v.char_indices().last()? {
+    let (num, mul) = match v.char_indices().next_back()? {
         (i, 'K') => (&v[..i], 1.0 / 1024.0),
         (i, 'M') => (&v[..i], 1.0),
         (i, 'G') => (&v[..i], 1024.0),
@@ -130,11 +130,11 @@ pub fn state_dir() -> PathBuf {
 /// Start time of pid (clock ticks since boot), None when it is gone (or a zombie)
 pub fn proc_start(pid: i64) -> Option<i64> {
     let s = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    let rest: Vec<&str> = s.rsplit_once(')')?.1.split_whitespace().collect();
-    if matches!(rest.first(), Some(&"Z" | &"X")) {
+    let mut rest = s.rsplit_once(')')?.1.split_whitespace();
+    if matches!(rest.next()?, "Z" | "X") {
         return None;
     }
-    rest.get(19)?.parse().ok()
+    rest.nth(18)?.parse().ok()
 }
 
 /// A device folder (path) whose runtime is a watchOS one
@@ -214,7 +214,9 @@ fn now() -> f64 {
 }
 
 /// The host-wide limits lock (flock, exclusive): held while a gate reads, decides and claims. Let go when dropped.
-struct Lock(#[allow(dead_code)] std::fs::File);
+struct Lock {
+    _f: std::fs::File,
+}
 
 impl Lock {
     fn take(d: &Path) -> Result<Lock> {
@@ -224,7 +226,7 @@ impl Lock {
             let e = std::io::Error::last_os_error();
             anyhow::ensure!(e.kind() == std::io::ErrorKind::Interrupted, "{}/lock: {e}", d.display());
         }
-        Ok(Lock(f))
+        Ok(Lock { _f: f })
     }
 }
 
