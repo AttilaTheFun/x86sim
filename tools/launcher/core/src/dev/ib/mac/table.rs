@@ -562,7 +562,7 @@ impl<'a> M<'a> {
 
     /// A table's rows (made after the connections, when its prototype cells are built): per column (column, table),
     /// (data cell, column), (prototype, column), the prototype's subviews with their cells, formatters, constraints
-    pub(super) fn table_pairs(&mut self, el: &El) -> R<Vec<(Id, Id)>> {
+    pub(super) fn table_pairs(&self, el: &El) -> R<Vec<(Id, Id)>> {
         let mut out = vec![];
         let table = || self.at(el.get("id"));
         for col_el in columns(el) {

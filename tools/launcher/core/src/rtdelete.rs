@@ -6,11 +6,11 @@
 //!     image and chunks, the placement table, the per-process training / .live files, app archives), its files in
 //!     caches other versions share (named `<dyld cache uuid>-…`: the default `jitcache` dir, the training dirs an AOT
 //!     config lists, other jc-* dirs), and its download log.
+//!
 //! Shared data is kept: a cache dir another installed version maps to (jc_for) is never removed whole, and files keyed
 //! by a dyld cache uuid another installed version has are kept. A running phone's version is never deleted; phones
 //! that are off but use the version are listed (they show "Files missing" and offer the download again).
-//! Used by `x86sim runtime delete`, the MCP tool runtime_delete and the launcher's
-//! Versions page.
+//! Used by `x86sim runtime delete`, the MCP tool runtime_delete and the launcher's Versions page.
 use crate::aot::{repo_root, scratch, Paths};
 use crate::host::{dir_size, Runtime};
 use anyhow::{bail, Context, Result};
@@ -93,7 +93,7 @@ impl Plan {
 }
 
 fn names(d: &[&Device]) -> String {
-    d.iter().map(|d| d.name.clone()).collect::<Vec<_>>().join(", ")
+    d.iter().map(|d| d.name.as_str()).collect::<Vec<_>>().join(", ")
 }
 
 /// The installed version a CLI / MCP argument names: a build ("24K150"), a runtimes/ dir name, or "<platform>
@@ -109,7 +109,18 @@ pub fn find(key: &str) -> Result<Runtime> {
     if hits.is_empty() && !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric()) && scratch().join(format!("jc-{k}")).is_dir() {
         let dir = format!("ios-0-{k}-arm64");
         let root = repo_root().join("runtimes").join(&dir).join("RuntimeRoot");
-        return Ok(Runtime { jc: crate::sim::jc_for(&root), platform: "ios".into(), version: String::new(), build: k.into(), root, present: false, partial: false, restricted_to: vec![], unsupported: vec![], dir });
+        return Ok(Runtime {
+            jc: crate::sim::jc_for(&root),
+            platform: "ios".into(),
+            version: String::new(),
+            build: k.into(),
+            root,
+            present: false,
+            partial: false,
+            restricted_to: vec![],
+            unsupported: vec![],
+            dir,
+        });
     }
     match hits.len() {
         1 => Ok(hits[0].clone()),
@@ -143,22 +154,20 @@ fn uuid_prefix(name: &str) -> Option<&str> {
 fn shared_dirs(own_jc: &Path) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = vec![];
     for e in std::fs::read_dir(scratch()).into_iter().flatten().flatten() {
-        let n = e.file_name().to_string_lossy().into_owned();
+        let n = e.file_name();
+        let n = n.to_string_lossy();
         if (n == "jitcache" || n.starts_with("jc-")) && e.path().is_dir() {
             v.push(e.path());
         }
     }
     v.push(Paths::default_jc());
-    let jcs = v.clone();
-    for jc in &jcs {
-        if let Ok(b) = std::fs::read(Paths::new(jc).config()) {
-            if let Ok(c) = serde_json::from_slice::<serde_json::Value>(&b) {
-                for t in c["training"].as_array().into_iter().flatten().filter_map(|t| t.as_str()) {
-                    v.push(PathBuf::from(t));
-                }
-            }
+    let mut training = vec![];
+    for jc in &v {
+        if let Some(c) = std::fs::read(Paths::new(jc).config()).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) {
+            training.extend(c["training"].as_array().into_iter().flatten().filter_map(|t| t.as_str()).map(PathBuf::from));
         }
     }
+    v.extend(training);
     v.push(PathBuf::from("/tmp/x86sim-a64-img"));
     v.sort();
     v.dedup();
@@ -213,10 +222,9 @@ pub fn plan(r: &Runtime) -> Plan {
     }
     // the shared jitcache's own AOT image when it was built for this runtime
     if !jc_private && jc.is_dir() {
-        let cfg = Paths::new(&jc).load_config();
-        if cfg.runtime_root == r.root && Paths::new(&jc).aot.is_dir() {
-            let a = Paths::new(&jc).aot;
-            caches.push(Item { bytes: dir_size(&a), path: a, what: "its AOT image in the shared cache dir".into() });
+        let pj = Paths::new(&jc);
+        if pj.load_config().runtime_root == r.root && pj.aot.is_dir() {
+            caches.push(Item { bytes: dir_size(&pj.aot), path: pj.aot, what: "its AOT image in the shared cache dir".into() });
         }
     }
     let log = crate::host::fetch_log(&r.build);
@@ -264,7 +272,9 @@ pub fn plan(r: &Runtime) -> Plan {
 /// Only runtimes/<dir> and paths under the scratch dir (or /tmp/x86sim-a64-img) are ever removed
 fn removable(dir: &str, path: &Path) -> bool {
     let rtroot = repo_root().join("runtimes");
-    path.parent() == Some(rtroot.as_path()) && path.file_name().is_some_and(|n| n.to_string_lossy() == dir) || path.starts_with(scratch()) && path != scratch() || path.starts_with("/tmp/x86sim-a64-img/")
+    path.parent() == Some(rtroot.as_path()) && path.file_name().is_some_and(|n| n.to_string_lossy() == dir)
+        || path.starts_with(scratch()) && path != scratch()
+        || path.starts_with("/tmp/x86sim-a64-img/")
 }
 
 /// Removes what the plan lists (`all`: the caches too). Returns the bytes freed. Paths are checked again, all of them
@@ -283,10 +293,7 @@ pub fn delete(p: &Plan, all: bool) -> Result<u64> {
     }
     for it in items {
         let path = &it.path;
-        let md = match path.symlink_metadata() {
-            Ok(m) => m,
-            Err(_) => continue,
-        };
+        let Ok(md) = path.symlink_metadata() else { continue };
         let r = if md.is_dir() { std::fs::remove_dir_all(path) } else { std::fs::remove_file(path) };
         r.with_context(|| format!("removing {}", path.display()))?;
         freed += it.bytes;
@@ -334,10 +341,7 @@ pub fn describe(p: &Plan) -> String {
         s += &format!("  kept: {k}\n");
     }
     if !p.devices.is_empty() {
-        s += &format!(
-            "  devices on it: {} (they can't start until it is downloaded again)\n",
-            p.devices.iter().map(|d| format!("{} [{}]", d.name, d.state)).collect::<Vec<_>>().join(", ")
-        );
+        s += &format!("  devices on it: {} (they can't start until it is downloaded again)\n", p.devices.iter().map(|d| format!("{} [{}]", d.name, d.state)).collect::<Vec<_>>().join(", "));
     }
     if let Some(b) = p.blocker() {
         s += &format!("  blocked: {b}\n");

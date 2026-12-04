@@ -5,7 +5,7 @@
 use super::model::*;
 use super::report::{self, Console};
 use super::runner::Runner;
-use super::targets::{self, Spec};
+use super::targets;
 use crate::exit::fail;
 use anyhow::Result;
 use clap::Parser;
@@ -293,13 +293,24 @@ pub fn strip_args(argv: &[String], with_value: &[&str], drop: &[&str]) -> Vec<St
     out
 }
 
-fn write_json(path: &str, v: &impl serde::Serialize) -> Result<()> {
+fn write_json(path: impl AsRef<Path>, v: &impl serde::Serialize) -> Result<()> {
     std::fs::write(path, serde_json::to_string_pretty(v)? + "\n")?;
     Ok(())
 }
 
-fn configured_device() -> PathBuf {
-    crate::devlife::configured_device()
+/// The result bundle of one run or of several devices' (--result-bundle): its absolute path, or None (why on stderr)
+fn write_bundle(sums: &[Summary], rb: &str, products: Option<&Path>) -> Option<String> {
+    let r = match sums {
+        [s] => super::bundle::write(s, Path::new(rb), products),
+        _ => super::bundle::write_many(sums, Path::new(rb), products),
+    };
+    match r {
+        Ok(_) => Some(std::path::absolute(rb).unwrap_or(rb.into()).display().to_string()),
+        Err(e) => {
+            eprintln!("x86sim test: result bundle not written: {e:#}");
+            None
+        }
+    }
 }
 
 /// x86sim test --start-error MESSAGE: nothing runs; the result bundle is Xcode's for a run it refused
@@ -325,11 +336,9 @@ fn failed_start(a: &Args) -> Result<i32> {
         source_root: set(&x.source),
         ..Default::default()
     };
-    write_json(&out.join("results.json").display().to_string(), &s)?;
+    write_json(out.join("results.json"), &s)?;
     if let Some(rb) = &a.result_bundle {
-        if let Err(e) = super::bundle::write(&s, Path::new(rb), None) {
-            eprintln!("x86sim test: result bundle not written: {e:#}");
-        }
+        write_bundle(std::slice::from_ref(&s), rb, None);
     }
     Ok(1)
 }
@@ -363,16 +372,14 @@ fn build_failed(a: &Args, blog: &serde_json::Value, quiet: bool) -> Result<i32> 
         container: blog["container"].as_str().map(String::from),
         ..Default::default()
     };
-    write_json(&out.join("results.json").display().to_string(), &s)?;
+    write_json(out.join("results.json"), &s)?;
     match a.json.as_deref() {
         Some("-") => println!("{}", serde_json::to_string_pretty(&s)?),
         Some(j) => write_json(j, &s)?,
         None => {}
     }
     if let Some(rb) = &a.result_bundle {
-        if let Err(e) = super::bundle::write(&s, Path::new(rb), None) {
-            eprintln!("x86sim test: result bundle not written: {e:#}");
-        }
+        write_bundle(std::slice::from_ref(&s), rb, None);
     }
     for i in s.issues().iter().filter(|i| i.severity() == "error" && !quiet) {
         let place = i.str("file").map(|f| format!("{f}:{}: ", i.int("line").map_or("None".into(), |l| l.to_string()))).unwrap_or_default();
@@ -415,18 +422,12 @@ fn record_run_baselines(a: &Args, run: &Runner, s: &mut Summary) {
     }
 }
 
-enum Prep {
-    Targets(PathBuf, Vec<Spec>),
-    Exit(i32),
-}
-
 /// The run on one device: its summary (written as results.json and junit.xml) and its products root
 fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &Console) -> Result<std::result::Result<(Summary, Option<PathBuf>), i32>> {
     let mut a = a.clone();
     let mut run = Runner::new(&a, dev, con)?;
-    let prep = if let Some(x) = &a.xctestrun {
-        let (r, t) = targets::load_xctestrun(Path::new(x), a.products.as_deref().map(Path::new)).map_err(|e| fail(2, format!("x86sim test: {e:#}")))?;
-        Prep::Targets(r, t)
+    let (root, ts) = if let Some(x) = &a.xctestrun {
+        targets::load_xctestrun(Path::new(x), a.products.as_deref().map(Path::new)).map_err(|e| fail(2, format!("x86sim test: {e:#}")))?
     } else if let Some(spm) = &a.spm {
         // (SwiftPM's output: xcodebuild test prints its build on stdout, x86sim test on stderr)
         let mut shown: Box<dyn std::io::Write> = if a.xcodebuild.as_deref() == Some("test") && !con.json { Box::new(std::io::stdout()) } else { Box::new(std::io::stderr()) };
@@ -435,10 +436,9 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
                 a.spm_project = Some(b.project.clone());
                 run.a.spm_project = Some(b.project);
                 if a.build_only {
-                    Prep::Exit(0) // (xcodebuild build-for-testing of a package: built, nothing runs)
-                } else {
-                    Prep::Targets(b.root, b.targets)
+                    return Ok(Err(0)); // (xcodebuild build-for-testing of a package: built, nothing runs)
                 }
+                (b.root, b.targets)
             }
             Err(f) if a.xcodebuild.is_some() => {
                 // Xcode's end of a test whose build failed: its errors, testing cancelled (bundle on stdout, verdict on stderr)
@@ -451,17 +451,12 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
                 );
                 let msgs: String = if f.issues.is_empty() { "\tthe build failed\n".into() } else { f.issues.iter().map(|i| format!("\t{}\n", i.message())).collect() };
                 eprintln!("Testing failed:\n{msgs}\tTesting cancelled because the build failed.\n\n** TEST FAILED **");
-                Prep::Exit(1)
+                return Ok(Err(1));
             }
             Err(_) => return Err(fail(1, "x86sim test: swift build --build-tests failed")),
         }
     } else {
-        let (r, t) = targets::explicit_targets(a.app.as_deref(), &a.test_bundle, a.ui_test_runner.as_deref(), &a.xcb).map_err(|e| fail(crate::exit::code(&e).max(2), format!("{e:#}")))?;
-        Prep::Targets(r, t)
-    };
-    let (root, ts) = match prep {
-        Prep::Targets(r, t) => (r, t),
-        Prep::Exit(c) => return Ok(Err(c)),
+        targets::explicit_targets(a.app.as_deref(), &a.test_bundle, a.ui_test_runner.as_deref(), &a.xcb).map_err(|e| fail(crate::exit::code(&e).max(2), format!("{e:#}")))?
     };
     if a.multi && a.xcodebuild.is_some() && !a.quiet && !a.worker_child {
         con.out("Testing started");
@@ -495,7 +490,7 @@ fn run_on_device(a: &Args, blog: Option<&serde_json::Value>, dev: &Path, con: &C
     if a.record_baselines {
         record_run_baselines(&a, &run, &mut s);
     }
-    write_json(&run.out.join("results.json").display().to_string(), &s)?;
+    write_json(run.out.join("results.json"), &s)?;
     let x = report::junit(&s);
     std::fs::write(run.out.join("junit.xml"), &x)?;
     if let (Some(j), false) = (&a.junit, a.multi) {
@@ -543,17 +538,12 @@ fn concurrent_destinations(a: &Args, devs: Vec<PathBuf>, names: &[String], con: 
     }
     if let Some(rb) = &a.result_bundle {
         let products = a.xctestrun.as_deref().and_then(|x| targets::load_xctestrun(Path::new(x), a.products.as_deref().map(Path::new)).ok()).map(|x| x.0);
-        let r = match sums.iter().find(|x| x.start_error.is_some()) {
-            Some(f) => super::bundle::write(f, Path::new(rb), products.as_deref()), // (one action, no destination)
-            None if sums.len() > 1 => super::bundle::write_many(&sums, Path::new(rb), products.as_deref()),
-            None => super::bundle::write(&sums[0], Path::new(rb), products.as_deref()),
-        };
-        match r {
-            Ok(_) => sums.iter_mut().for_each(|x| x.result_bundle = Some(std::path::absolute(rb).unwrap_or(rb.into()).display().to_string())),
-            Err(e) => eprintln!("x86sim test: result bundle not written: {e:#}"),
+        let failed = sums.iter().find(|x| x.start_error.is_some()); // (one action, no destination)
+        if let Some(p) = write_bundle(failed.map_or(&sums[..], std::slice::from_ref), rb, products.as_deref()) {
+            sums.iter_mut().for_each(|x| x.result_bundle = Some(p.clone()));
         }
     }
-    let all = super::model::Destinations { destinations: sums.clone(), ..Default::default() };
+    let all = Destinations { destinations: sums.clone(), ..Default::default() };
     match a.json.as_deref() {
         Some("-") => println!("{}", serde_json::to_string_pretty(&all)?),
         Some(j) => write_json(j, &all)?,
@@ -564,14 +554,17 @@ fn concurrent_destinations(a: &Args, devs: Vec<PathBuf>, names: &[String], con: 
         return Ok(70);
     }
     let ok = sums.iter().all(|x| x.result == "passed") && missing.is_empty();
-    let mut merged = Summary { targets: sums.iter().flat_map(|x| x.targets.clone()).collect(), multi: true, result: if ok { "passed" } else { "failed" }.into(), ..sums[0].clone() };
     if a.xcodebuild.is_some() {
-        report::report(&merged, con, a.xcodebuild.as_deref());
+        report::report(&merged(&sums, ok), con, a.xcodebuild.as_deref());
     } else {
-        merged.multi = false;
         sums.iter().for_each(|x| report::report(x, con, None));
     }
     Ok(if ok { 0 } else { 1 })
+}
+
+/// Several destinations' runs as one, for xcodebuild's closing lines
+fn merged(sums: &[Summary], ok: bool) -> Summary {
+    Summary { targets: sums.iter().flat_map(|x| x.targets.clone()).collect(), multi: true, result: if ok { "passed" } else { "failed" }.into(), ..sums[0].clone() }
 }
 
 /// The run: summaries per device and the exit status
@@ -626,45 +619,28 @@ fn run(argv: &[String], dev0: &Path, con: &Console) -> Result<(Vec<Summary>, i32
         sums[0].result_stream = a.result_stream.clone(); // (xcodebuild -resultStreamPath: written with the bundle)
     }
     if let Some(rb) = &a.result_bundle {
-        let r = if sums.len() > 1 { super::bundle::write_many(&sums, Path::new(rb), results[0].1.as_deref()) } else { super::bundle::write(&sums[0], Path::new(rb), results[0].1.as_deref()) };
-        match r {
-            Ok(_) => sums.iter_mut().for_each(|x| x.result_bundle = Some(std::path::absolute(rb).unwrap_or(rb.into()).display().to_string())),
-            Err(e) => eprintln!("x86sim test: result bundle not written: {e:#}"),
+        if let Some(p) = write_bundle(&sums, rb, results[0].1.as_deref()) {
+            sums.iter_mut().for_each(|x| x.result_bundle = Some(p.clone()));
         }
     }
+    // the summary, or one per device
+    let answer = || match &sums[..] {
+        [s] => serde_json::to_string_pretty(s),
+        _ => serde_json::to_string_pretty(&Destinations { destinations: sums.clone(), ..Default::default() }),
+    };
     match a.json.as_deref() {
-        Some("-") if !con.silent => {
-            if sums.len() == 1 {
-                println!("{}", serde_json::to_string_pretty(&sums[0])?);
-            } else {
-                println!("{}", serde_json::to_string_pretty(&super::model::Destinations { destinations: sums.clone(), ..Default::default() })?);
-            }
-        }
-        Some(j) if j != "-" => {
-            if sums.len() == 1 {
-                write_json(j, &sums[0])?
-            } else {
-                write_json(j, &super::model::Destinations { destinations: sums.clone(), ..Default::default() })?
-            }
-        }
+        Some("-") if !con.silent => println!("{}", answer()?),
+        Some(j) if j != "-" => std::fs::write(j, answer()? + "\n")?,
         _ => {}
     }
     if a.multi_child || a.worker_child {
         // one of several destinations / a parallel worker on a clone: the parent reports
     } else if sums.len() == 1 {
         report::report(&sums[0], con, a.xcodebuild.as_deref());
+    } else if a.xcodebuild.is_some() {
+        report::report(&merged(&sums, sums.iter().all(|x| x.result == "passed")), con, a.xcodebuild.as_deref());
     } else {
-        let merged = Summary {
-            targets: sums.iter().flat_map(|x| x.targets.clone()).collect(),
-            multi: true,
-            result: if sums.iter().all(|x| x.result == "passed") { "passed" } else { "failed" }.into(),
-            ..sums[0].clone()
-        };
-        if a.xcodebuild.is_some() {
-            report::report(&merged, con, a.xcodebuild.as_deref());
-        } else {
-            sums.iter().for_each(|x| report::report(x, con, None));
-        }
+        sums.iter().for_each(|x| report::report(x, con, None));
     }
     let code = if sums.iter().any(|x| x.start_error.is_some()) {
         70 // xcodebuild's exit status for it
@@ -688,7 +664,7 @@ pub fn main(argv: Vec<String>) -> Result<i32> {
     }
     let ctx: Xcodebuild = argv.iter().position(|a| a == "--xcodebuild-context").and_then(|i| serde_json::from_str(argv.get(i + 1)?).ok()).unwrap_or_default();
     let con = Console { json: argv.iter().zip(argv.iter().skip(1)).any(|(a, b)| a == "--json" && b == "-") || argv.iter().any(|x| x == "--json=-"), container: ctx.container, ..Default::default() };
-    Ok(run(&argv, &configured_device(), &con)?.1)
+    Ok(run(&argv, &crate::devlife::configured_device(), &con)?.1)
 }
 
 /// The engine for the xcodebuild stand-in in this process: `ctx` rides on the command line for its children

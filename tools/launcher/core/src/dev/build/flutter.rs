@@ -12,12 +12,12 @@ use super::Say;
 use crate::dev::flutter::{extensions, macho, package, settings};
 use crate::dev::project::entries;
 use crate::dev::ship::{glob_dir, remove_tree, write_binary, zip_tree};
+use crate::dev::var as env;
 use crate::exit::Exit;
 use anyhow::{bail, ensure, Context, Result};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use crate::dev::var as env;
 
 fn fail(msg: impl Into<String>) -> anyhow::Error {
     Exit(1, msg.into()).into()
@@ -127,7 +127,7 @@ pub fn build(dir: &Path, defines: &[String], install: bool, say: Say) -> Result<
             &std::fs::read(&set).map_err(|_| fail(format!("no app icon set {appicon} in ios/Runner/Assets.xcassets (the {configuration} configuration's ASSETCATALOG_COMPILER_APPICON_NAME)")))?,
         )
         .unwrap_or_default();
-        let images = c["images"].as_array().cloned().unwrap_or_default();
+        let images = c["images"].as_array().map_or(&[][..], Vec::as_slice);
         // App Store processing has hung, with no error, on a set listing every size (Flutter's template does)
         if images.is_empty() || !images.iter().all(|i| i["idiom"] == "universal" && i.get("scale").is_none() && i["size"] == "1024x1024") {
             say(&format!("warning: app icon set {appicon} lists several sizes; App Store processing has hung on such a set with no error. One 1024x1024 universal image avoids it."));

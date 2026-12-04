@@ -13,6 +13,7 @@
 //! in one workspace, Tuist's server features, resource synthesizers.
 use super::{lookup, Say};
 use crate::dev::xcbuild::path::{abspath, basename, dirname, join, normpath, relpath};
+use crate::dev::xcodebuild::xctestrun::truthy;
 use crate::exit::Exit;
 use anyhow::{bail, Context, Result};
 use indexmap::IndexMap;
@@ -151,11 +152,6 @@ fn case(v: &J) -> (&str, &J) {
     }
 }
 
-/// Python's truth of a JSON value (missing = null)
-fn truthy(v: &J) -> bool {
-    !(matches!(v, J::Null | J::Bool(false)) || v.as_f64() == Some(0.0) || v == "" || v.as_array().is_some_and(Vec::is_empty) || v.as_object().is_some_and(Map::is_empty))
-}
-
 /// A payload's "_0" when it has one
 fn p0(v: &J) -> &J {
     v.get("_0").unwrap_or(v)
@@ -230,8 +226,13 @@ fn requirement(req: &J) -> Result<J> {
 }
 
 fn merged(a: J, b: J) -> J {
-    let mut m = a.as_object().cloned().unwrap_or_default();
-    m.extend(b.as_object().cloned().unwrap_or_default());
+    let mut m = match a {
+        J::Object(m) => m,
+        _ => Map::new(),
+    };
+    if let J::Object(b) = b {
+        m.extend(b);
+    }
     J::Object(m)
 }
 
@@ -241,8 +242,8 @@ fn magic(s: &str) -> bool {
     s.contains(['*', '?', '['])
 }
 
-/// fnmatch on one name: * ? [seq] [!seq] (as a regex)
-fn fnmatch(name: &str, pat: &str) -> bool {
+/// fnmatch's pattern: * ? [seq] [!seq] (as a regex; None when it makes none)
+fn fnmatch(pat: &str) -> Option<regex_lite::Regex> {
     let (mut re, mut rest) = (String::from("^"), pat);
     while let Some(c) = rest.chars().next() {
         rest = &rest[c.len_utf8()..];
@@ -262,7 +263,7 @@ fn fnmatch(name: &str, pat: &str) -> bool {
             c => re += &regex_lite::escape(&c.to_string()),
         }
     }
-    regex_lite::Regex::new(&(re + "$")).is_ok_and(|r| r.is_match(name))
+    regex_lite::Regex::new(&(re + "$")).ok()
 }
 
 fn lexists(p: &str) -> bool {
@@ -297,7 +298,8 @@ fn glob_at(pat: &str, dironly: bool) -> Vec<String> {
             rlistdir(&d, dironly, "", &mut v);
             v
         } else if magic(base) {
-            listdir(&d, dironly).into_iter().filter(|n| (base.starts_with('.') || !n.starts_with('.')) && fnmatch(n, base)).collect()
+            let re = fnmatch(base);
+            listdir(&d, dironly).into_iter().filter(|n| (base.starts_with('.') || !n.starts_with('.')) && re.as_ref().is_some_and(|r| r.is_match(n))).collect()
         } else if here(&d) {
             vec![base.into()]
         } else {
@@ -357,9 +359,11 @@ fn default_info(t: &J, project: &J) -> Option<Map<String, J>> {
     if matches!(product.as_str(), "staticLibrary" | "dynamicLibrary") {
         return None;
     }
-    let mut c = json!({"CFBundleDevelopmentRegion": "$(DEVELOPMENT_LANGUAGE)", "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)", "CFBundleInfoDictionaryVersion": "6.0",
-                       "CFBundleName": "$(PRODUCT_NAME)", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1"});
-    let c = c.as_object_mut().unwrap();
+    let J::Object(mut c) = json!({"CFBundleDevelopmentRegion": "$(DEVELOPMENT_LANGUAGE)", "CFBundleIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER)", "CFBundleInfoDictionaryVersion": "6.0",
+                       "CFBundleName": "$(PRODUCT_NAME)", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1"})
+    else {
+        unreachable!()
+    };
     if let Some(t) = lookup(PACKAGE_TYPES, &product) {
         c.insert("CFBundlePackageType".into(), t.into());
     }
@@ -370,7 +374,11 @@ fn default_info(t: &J, project: &J) -> Option<Map<String, J>> {
         c.insert("CFBundleExecutable".into(), "$(EXECUTABLE_NAME)".into());
     }
     let orient = |v: &[&str]| J::from(v.iter().map(|o| format!("UIInterfaceOrientation{o}")).collect::<Vec<_>>());
-    let mut add = |j: J| c.extend(j.as_object().cloned().unwrap_or_default());
+    let mut add = |j: J| {
+        if let J::Object(m) = j {
+            c.extend(m)
+        }
+    };
     if product == "app" && has("iOS") {
         add(json!({"LSRequiresIPhoneOS": true, "UIRequiredDeviceCapabilities": ["armv7"], "UISupportedInterfaceOrientations": orient(&["Portrait", "LandscapeLeft", "LandscapeRight"]),
                    "UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": false, "UISceneConfigurations": {}}}));
@@ -396,7 +404,7 @@ fn default_info(t: &J, project: &J) -> Option<Map<String, J>> {
         add(json!({"CFBundleDisplayName": t["name"], "WKExtensionDelegateClassName": "$(PRODUCT_MODULE_NAME).ExtensionDelegate",
                    "NSExtension": {"NSExtensionAttributes": attrs, "NSExtensionPointIdentifier": "com.apple.watchkit"}}));
     }
-    Some(c.clone())
+    Some(c)
 }
 
 /// `swift package dump-package` of the package in DIR
@@ -622,7 +630,9 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<Spec> {
             "dictionary" => x["entitlements"] = json!({"path": format!("Derived/Entitlements/{name}.entitlements"), "properties": plist_dict(&ep["_0"])}),
             _ => {}
         }
-        base.extend(settings_dict(&t["settings"]["base"]).as_object().cloned().unwrap_or_default());
+        if let J::Object(m) = settings_dict(&t["settings"]["base"]) {
+            base.extend(m);
+        }
         for c in arr(&t["settings"]["configurations"]) {
             if truthy(&c["settings"]) {
                 x["settings"]["configs"][cname(c)] = settings_dict(&c["settings"]);
@@ -714,7 +724,10 @@ fn spec(project: &J, path: &str, root: &str, say: Say) -> Result<Spec> {
                 }
             }
             let key = if sc["order"] == "pre" { "preBuildScripts" } else { "postBuildScripts" };
-            x[key] = J::Array([x[key].as_array().cloned().unwrap_or_default(), vec![e]].concat());
+            match x[key].as_array_mut() {
+                Some(a) => a.push(e),
+                None => x[key] = json!([e]),
+            }
         }
         targets.insert(name, x);
     }
@@ -800,7 +813,7 @@ pub fn generate(path: &Path, say: Say) -> Result<()> {
 
 /// `x86sim tool tuist ARGS`
 pub fn main(argv: Vec<OsString>) -> Result<i32> {
-    let a: Vec<String> = argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let a = crate::dev::tools::strings(argv);
     let Some(cmd) = a.first().filter(|c| !matches!(c.as_str(), "-h" | "--help" | "help")) else {
         println!("{USAGE}");
         return Ok(0);
@@ -852,7 +865,8 @@ mod tests {
         assert_eq!(camel("app"), "app");
         assert_eq!(lookup(PRODUCTS, &camel("static_framework")), Some("framework.static"));
         assert_eq!(lookup(PRODUCTS, "framework"), Some("framework"));
-        assert!(fnmatch("A.xcassets", "[A-Z].xc*") && !fnmatch("a.xcassets", "[!a-z]*") && fnmatch("]x", "[]]x") && fnmatch("[x", "[x"));
+        let fnm = |name: &str, pat: &str| fnmatch(pat).is_some_and(|r| r.is_match(name));
+        assert!(fnm("A.xcassets", "[A-Z].xc*") && !fnm("a.xcassets", "[!a-z]*") && fnm("]x", "[]]x") && fnm("[x", "[x"));
         assert!(opaque("Res/A.xcassets") && !opaque("Res/Axcassets"));
         assert_eq!(relpath("/a/b/c", "/a/d"), "../b/c");
         assert_eq!(version_str(&json!({"major": 1, "minor": 2, "patch": 3, "prereleaseIdentifiers": ["beta"]})), "1.2.3-beta");

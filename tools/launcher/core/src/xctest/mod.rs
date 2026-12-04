@@ -179,12 +179,13 @@ pub fn local_ms(t: f64) -> String {
 
 /// Python's urllib.parse.quote(s, safe) with the unreserved characters always safe
 pub fn quote(s: &str, safe: &str) -> String {
+    use std::fmt::Write;
     let mut out = String::new();
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || b"_.-~".contains(&b) || safe.as_bytes().contains(&b) {
             out.push(b as char);
         } else {
-            out += &format!("%{b:02X}");
+            let _ = write!(out, "%{b:02X}");
         }
     }
     out
@@ -248,7 +249,7 @@ pub fn output_with_input(cmd: &mut std::process::Command, input: &[u8], limit: s
     let mut c = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().ok()?;
     let (mut sin, data) = (c.stdin.take()?, input.to_vec());
     std::thread::spawn(move || sin.write_all(&data));
-    let read = |r: Option<Box<dyn Read + Send>>| {
+    fn read<R: Read + Send + 'static>(r: Option<R>) -> std::thread::JoinHandle<Vec<u8>> {
         std::thread::spawn(move || {
             let mut b = vec![];
             if let Some(mut r) = r {
@@ -256,9 +257,8 @@ pub fn output_with_input(cmd: &mut std::process::Command, input: &[u8], limit: s
             }
             b
         })
-    };
-    let o = read(c.stdout.take().map(|x| Box::new(x) as Box<dyn Read + Send>));
-    let e = read(c.stderr.take().map(|x| Box::new(x) as Box<dyn Read + Send>));
+    }
+    let (o, e) = (read(c.stdout.take()), read(c.stderr.take()));
     let t0 = std::time::Instant::now();
     loop {
         if let Ok(Some(status)) = c.try_wait() {
@@ -271,14 +271,6 @@ pub fn output_with_input(cmd: &mut std::process::Command, input: &[u8], limit: s
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-}
-
-/// A new file name in `dir` (created empty): <dir>/.<tag>-<pid>-<random>
-pub fn tempfile_in(dir: &Path, tag: &str) -> std::io::Result<PathBuf> {
-    std::fs::create_dir_all(dir)?;
-    let p = dir.join(format!(".{tag}-{}-{}", std::process::id(), crate::simctl::rand_hex(8)));
-    std::fs::File::create(&p)?;
-    Ok(p)
 }
 
 /// Python's json.dumps of a string with ensure_ascii (non-ASCII as \uXXXX, surrogate pairs above the BMP)
@@ -345,6 +337,11 @@ pub fn short_class(c: &str) -> &str {
     c.rsplit('.').next().unwrap_or(c)
 }
 
+/// shutil.move: a rename, or a copy and delete across file systems (the work dir is on /tmp)
+pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::rename(from, to).or_else(|_| std::fs::copy(from, to).and_then(|_| std::fs::remove_file(from)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -375,9 +372,4 @@ mod tests {
         assert_eq!(safe_name("a b//c"), "a_b_c");
         assert_eq!(safe_name("a_ b"), "a__b");
     }
-}
-
-/// shutil.move: a rename, or a copy and delete across file systems (the work dir is on /tmp)
-pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
-    std::fs::rename(from, to).or_else(|_| std::fs::copy(from, to).and_then(|_| std::fs::remove_file(from)))
 }

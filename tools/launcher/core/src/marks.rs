@@ -133,28 +133,14 @@ pub fn draw(rgb: &mut [u8], w: usize, h: usize, snap: &Snapshot, m: Marks) -> us
         let (tw, th) = (s.chars().count() as i64 * 6 * k - k + 2 * pad, 7 * k + 2 * pad);
         let cands = [(r[0], r[1] - th), (r[0] + line, r[1] + line), (r[0], r[3]), (r[2], r[1]), (r[0] - tw, r[1])];
         let clamp = |(x, y): (i64, i64)| (x.clamp(0, (w as i64 - tw).max(0)), y.clamp(0, (h as i64 - th).max(0)));
-        let overlap = |(x, y): (i64, i64)| -> i64 {
-            placed.iter().map(|p| ((x + tw).min(p[2]) - x.max(p[0])).max(0) * ((y + th).min(p[3]) - y.max(p[1])).max(0)).sum()
-        };
-        let best = cands.iter().map(|&p| clamp(p)).min_by_key(|&p| overlap(p)).unwrap_or((0, 0));
-        let (x, y) = best;
+        let overlap = |(x, y): (i64, i64)| -> i64 { placed.iter().map(|p| ((x + tw).min(p[2]) - x.max(p[0])).max(0) * ((y + th).min(p[3]) - y.max(p[1])).max(0)).sum() };
+        let (x, y) = cands.iter().map(|&p| clamp(p)).min_by_key(|&p| overlap(p)).unwrap_or((0, 0));
         cv.fill(x - 1, y - 1, x + tw + 1, y + th + 1, [20, 20, 20]);
         cv.fill(x, y, x + tw, y + th, c);
         cv.text(x + pad, y + pad, &s, k, [255, 255, 255]);
         placed.push([x, y, x + tw, y + th]);
     }
     els.len()
-}
-
-fn png(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
-    let mut out = Vec::new();
-    {
-        let mut e = png::Encoder::new(&mut out, w as u32, h as u32);
-        e.set_color(png::ColorType::Rgb);
-        e.set_depth(png::BitDepth::Eight);
-        e.write_header()?.write_image_data(rgb)?;
-    }
-    Ok(out)
 }
 
 /// A screenshot with marks, of a fresh snapshot (`ocr`: also the whole screen's text read from pixels). Answers the
@@ -166,7 +152,7 @@ pub fn marked(inst: &Instance, m: Marks, div: u32, ocr: bool) -> Result<(Vec<u8>
     }
     let (mut rgb, w, h, _) = ax::upright_frame(inst, snap.rot, div)?;
     let n = draw(&mut rgb, w, h, &snap, m);
-    Ok((png(&rgb, w, h)?, w as u32, h as u32, n, snap))
+    Ok((ax::png_rgb(&rgb, w, h)?, w as u32, h as u32, n, snap))
 }
 
 /// A screenshot of one element (ref, id:, text: as tap finds it), cropped to its frame and a margin of a quarter of
@@ -193,7 +179,7 @@ pub fn element_shot(inst: &Instance, target: &str, div: u32) -> Result<(Vec<u8>,
     for row in y0..y1 {
         out.extend_from_slice(&rgb[(row * w + x0) * 3..(row * w + x1) * 3]);
     }
-    Ok((png(&out, cw, ch)?, cw as u32, ch as u32, e))
+    Ok((ax::png_rgb(&out, cw, ch)?, cw as u32, ch as u32, e))
 }
 
 #[cfg(test)]

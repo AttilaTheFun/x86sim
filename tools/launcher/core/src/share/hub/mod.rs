@@ -15,6 +15,7 @@
 pub mod account;
 pub mod aot;
 
+use super::now_s;
 use super::server::{Grant, Req, Server};
 use crate::{host, instance, sim};
 use serde_json::{json, Value};
@@ -61,6 +62,10 @@ struct Darling {
     result: Option<Result<(), String>>,
 }
 
+/// Messages for the page's toasts: the last number given, and the newest 50
+type Msgs = Mutex<(u64, VecDeque<(u64, String)>)>;
+
+#[derive(Default)]
 pub struct Hub {
     /// made on first use (a server that only shares devices never plans a pre-translate run)
     aot_cell: std::sync::OnceLock<Mutex<aot::Aot>>,
@@ -74,7 +79,7 @@ pub struct Hub {
     checks: Arc<Mutex<(Option<Vec<crate::setup::Check>>, bool)>>,
     pools_busy: Arc<Mutex<HashSet<String>>>,
     /// messages for the page's toasts, numbered
-    msgs: Arc<Mutex<(u64, VecDeque<(u64, String)>)>>,
+    msgs: Arc<Msgs>,
     /// unix seconds of the last request of a hub page
     seen: AtomicU64,
     first_boot_retried: Mutex<HashSet<String>>,
@@ -83,31 +88,7 @@ pub struct Hub {
     fetch_started: Mutex<HashMap<String, Instant>>,
 }
 
-fn now_s() -> u64 {
-    super::now_s()
-}
-
 impl Hub {
-    pub fn new() -> Hub {
-        Hub {
-            aot_cell: Default::default(),
-            account: Default::default(),
-            upd: Default::default(),
-            upd_done: Default::default(),
-            upd_checked: Default::default(),
-            sizes: Default::default(),
-            catalogue: Default::default(),
-            darling: Default::default(),
-            checks: Default::default(),
-            pools_busy: Default::default(),
-            msgs: Default::default(),
-            seen: AtomicU64::new(0),
-            first_boot_retried: Default::default(),
-            was_running: Default::default(),
-            fetch_started: Default::default(),
-        }
-    }
-
     fn aot(&self) -> std::sync::MutexGuard<'_, aot::Aot> {
         self.aot_cell.get_or_init(|| Mutex::new(aot::Aot::new())).lock().unwrap()
     }
@@ -236,7 +217,7 @@ impl Hub {
     }
 }
 
-fn say(msgs: &Mutex<(u64, VecDeque<(u64, String)>)>, m: String) {
+fn say(msgs: &Msgs, m: String) {
     let mut g = msgs.lock().unwrap();
     g.0 += 1;
     let n = g.0;
@@ -257,6 +238,19 @@ fn account_browser(req: &Req) -> bool {
     local_browser(req) || super::server::tailnet_owner(req)
 }
 
+/// `cur` with the keys it has that `b` names replaced by `b`'s values (other keys in `b` are ignored)
+fn merged<T: serde::Serialize + serde::de::DeserializeOwned>(cur: &T, b: &Value) -> serde_json::Result<T> {
+    let mut v = serde_json::to_value(cur)?;
+    if let (Some(o), Some(cur)) = (b.as_object(), v.as_object_mut()) {
+        for (k, x) in o {
+            if cur.contains_key(k) {
+                cur.insert(k.clone(), x.clone());
+            }
+        }
+    }
+    serde_json::from_value(v)
+}
+
 fn body(req: &Req) -> Value {
     serde_json::from_slice(&req.body).unwrap_or(Value::Null)
 }
@@ -274,9 +268,7 @@ pub fn handle(srv: &Arc<Server>, req: &mut Req, g: &Grant, seg: &[&str]) -> Opti
         (_, ["api", "hub", ..]) if !owner => err(403, "the server's owner only"),
         (_, ["api", "hub", rest @ ..]) => {
             hub.seen.store(now_s(), Ordering::Relaxed);
-            let rest: Vec<String> = rest.iter().map(|s| s.to_string()).collect();
-            let rest: Vec<&str> = rest.iter().map(String::as_str).collect();
-            route(srv, req, &rest)
+            route(srv, req, rest)
         }
         // device administration (the desktop launcher's rename / remove / clone / erase / Advanced): owner only
         ("POST", ["api", "phones", id, act @ ("rename" | "remove" | "clone" | "erase" | "settings" | "install")]) if owner => {
@@ -333,7 +325,13 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
                 .into_iter()
                 .map(|(p, b)| {
                     let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                    let what = if name.starts_with("jc-") || name == "jitcache" { "Translated code" } else if name.starts_with("a64prefix") { "System files" } else { "Device data" };
+                    let what = if name.starts_with("jc-") || name == "jitcache" {
+                        "Translated code"
+                    } else if name.starts_with("a64prefix") {
+                        "System files"
+                    } else {
+                        "Device data"
+                    };
                     json!({"path": p, "name": name, "what": what, "bytes": b})
                 })
                 .collect();
@@ -348,15 +346,7 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
         ("POST", ["settings"]) => {
             let b = body(req);
             let mut h = host::load_hub();
-            let mut v = serde_json::to_value(&h).unwrap_or_default();
-            if let (Some(o), Some(cur)) = (b.as_object(), v.as_object_mut()) {
-                for (k, x) in o {
-                    if cur.contains_key(k) {
-                        cur.insert(k.clone(), x.clone());
-                    }
-                }
-            }
-            match serde_json::from_value::<host::HubSettings>(v) {
+            match merged(&h, &b) {
                 Ok(n) => {
                     let channel_changed = n.channel != h.channel;
                     let auto_on = n.aot_auto && !h.aot_auto;
@@ -491,9 +481,7 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
         ("GET", ["runtimes", "plan"]) => {
             let build = req.query.get("build").cloned().unwrap_or_default();
             match crate::rtdelete::find(&build) {
-                Ok(r) => {
-                    ok(serde_json::to_value(crate::rtdelete::plan(&r)).unwrap_or_default())
-                }
+                Ok(r) => ok(serde_json::to_value(crate::rtdelete::plan(&r)).unwrap_or_default()),
                 Err(e) => err(404, format!("{e:#}")),
             }
         }
@@ -587,28 +575,35 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
         // ---- devices: the add dialog ----
         ("GET", ["models"]) => {
             let rts = host::runtimes();
-            let cat = hub.catalogue.lock().unwrap().0.clone().unwrap_or_default();
-            if hub.catalogue.lock().unwrap().0.is_none() {
+            let cat = hub.catalogue.lock().unwrap().0.clone();
+            if cat.is_none() {
                 refresh_catalogue(hub, false);
             }
+            let cat = cat.unwrap_or_default();
             let fetches = host::fetches();
             let models: Vec<Value> = sim::models()
                 .into_iter()
                 .map(|(name, id)| {
                     let mp = sim::model_platform(&id);
                     let fits = |r: &host::Runtime| r.platform == mp && (r.restricted_to.is_empty() || r.restricted_to.contains(&id)) && !r.unsupported.contains(&id);
-                    let runtimes: Vec<Value> = rts.iter().filter(|r| r.platform == mp).map(|r| {
-                        let only = if r.restricted_to.is_empty() { String::new() } else { format!(" ({}) · {} only", r.build, r.restricted_to.join(", ")) };
-                        json!({"root": r.root, "build": r.build, "label": format!("{}{only}", r.label()), "present": r.present, "fits": fits(r), "preferred": r.restricted_to.contains(&id)})
-                    }).collect();
+                    let runtimes: Vec<Value> = rts
+                        .iter()
+                        .filter(|r| r.platform == mp)
+                        .map(|r| {
+                            let only = if r.restricted_to.is_empty() { String::new() } else { format!(" ({}) · {} only", r.build, r.restricted_to.join(", ")) };
+                            json!({"root": r.root, "build": r.build, "label": format!("{}{only}", r.label()), "present": r.present, "fits": fits(r), "preferred": r.restricted_to.contains(&id)})
+                        })
+                        .collect();
                     let download = if rts.iter().any(|r| r.present && fits(r)) {
                         Value::Null
                     } else {
-                        host::build_for_model(mp, &id, &rts, &cat).map(|(ver, build)| {
-                            let pname = sim::platform_name(mp);
-                            let what = if build == sim::platform_default_build(mp).1 { format!("{pname} {ver}") } else { format!("{pname} {ver} ({build})") };
-                            json!({"build": build, "label": what, "fetch": fetches.iter().find(|f| f.build == build)})
-                        }).unwrap_or(Value::Null)
+                        host::build_for_model(mp, &id, &rts, &cat)
+                            .map(|(ver, build)| {
+                                let pname = sim::platform_name(mp);
+                                let what = if build == sim::platform_default_build(mp).1 { format!("{pname} {ver}") } else { format!("{pname} {ver} ({build})") };
+                                json!({"build": build, "label": what, "fetch": fetches.iter().find(|f| f.build == build)})
+                            })
+                            .unwrap_or(Value::Null)
                     };
                     json!({"name": name, "id": id, "platform": mp, "platform_name": sim::platform_name(mp), "runtimes": runtimes, "download": download})
                 })
@@ -814,9 +809,7 @@ fn route(srv: &Arc<Server>, req: &mut Req, seg: &[&str]) -> Answer {
                 "login" => {
                     // the password: out of the request body, then the body and the parsed copy wiped
                     let mut b: Value = serde_json::from_slice(&req.body).unwrap_or(Value::Null);
-                    for x in req.body.iter_mut() {
-                        *x = 0;
-                    }
+                    req.body.fill(0);
                     let mut pw = match b.get_mut("password").map(Value::take) {
                         Some(Value::String(s)) => s,
                         _ => String::new(),
@@ -878,15 +871,11 @@ fn refresh_checks(hub: &Hub) {
     });
 }
 
-fn fetch_json(f: &host::Fetch) -> Value {
-    serde_json::to_value(f).unwrap_or_default()
-}
-
 /// The Versions page: what is on this computer, what Apple offers, the downloads going on
 fn runtimes_view(hub: &Hub, betas: bool) -> Value {
     let rts = host::runtimes();
     let insts = instance::list();
-    let mut fetches: HashMap<String, Value> = host::fetches().iter().map(|f| (f.build.clone(), fetch_json(f))).collect();
+    let mut fetches: HashMap<String, Value> = host::fetches().iter().map(|f| (f.build.clone(), serde_json::to_value(f).unwrap_or_default())).collect();
     {
         let mut st = hub.fetch_started.lock().unwrap();
         st.retain(|b, t| !fetches.contains_key(b) && t.elapsed() < Duration::from_secs(20));
@@ -1019,30 +1008,18 @@ fn device_post(srv: &Arc<Server>, inst: &instance::Instance, act: &str, req: &mu
             cli(inst, &args).map(|o| json!({"message": format!("Cloned {} as {}", inst.name, if name.is_empty() { o.lines().last().unwrap_or("").to_string() } else { name.to_string() })}))
         }
         "erase" => cli(inst, &["erase"]).map(|_| json!({"message": format!("Erased {}", inst.name)})),
-        "settings" => {
-            let mut s = instance::load_settings(&inst.dir);
-            let mut v = serde_json::to_value(&s).unwrap_or_default();
-            if let (Some(o), Some(cur)) = (b.as_object(), v.as_object_mut()) {
-                for (k, x) in o {
-                    if cur.contains_key(k) {
-                        cur.insert(k.clone(), x.clone());
-                    }
+        "settings" => match merged(&instance::load_settings(&inst.dir), &b) {
+            Ok(s) => {
+                if !["all", "backboardd", "0"].contains(&s.metal.as_str()) || !["std", "full", "slim", "min"].contains(&s.jobs.as_str()) {
+                    return err(400, "bad value");
                 }
-            }
-            match serde_json::from_value::<instance::BootSettings>(v) {
-                Ok(n) => {
-                    if !["all", "backboardd", "0"].contains(&n.metal.as_str()) || !["std", "full", "slim", "min"].contains(&n.jobs.as_str()) {
-                        return err(400, "bad value");
-                    }
-                    if !n.mem_max.is_empty() && !n.mem_max.trim().chars().all(|c| c.is_ascii_alphanumeric() || c == '.') {
-                        return err(400, "memory cap: e.g. 6G");
-                    }
-                    s = n;
-                    instance::save_settings(&inst.dir, &s).map(|_| json!({"settings": s}))
+                if !s.mem_max.is_empty() && !s.mem_max.trim().chars().all(|c| c.is_ascii_alphanumeric() || c == '.') {
+                    return err(400, "memory cap: e.g. 6G");
                 }
-                Err(e) => return err(400, e),
+                instance::save_settings(&inst.dir, &s).map(|_| json!({"settings": s}))
             }
-        }
+            Err(e) => return err(400, e),
+        },
         // install an .app / .ipa / .xcarchive: a path on this machine, or the file the page uploaded (server.rs
         // stream_upload put it in the scratch dir)
         _ => {
@@ -1073,14 +1050,9 @@ fn device_post(srv: &Arc<Server>, inst: &instance::Instance, act: &str, req: &mu
     }
 }
 
-/// cli/x86sim <cmd> <device> <args…>
 /// `x86sim clone` / `erase` on the device (core devctl.rs): its output, or the last line of its error
 fn cli(inst: &instance::Instance, args: &[&str]) -> anyhow::Result<String> {
-    let rest: Vec<String> = args[1..].iter().map(|s| s.to_string()).collect();
-    match crate::devctl::run_captured(&inst.dir, args[0], &rest, &|| false) {
-        Ok(t) => Ok(t.trim().to_string()),
-        Err(e) => anyhow::bail!("{}", e.to_string().trim().lines().last().unwrap_or("failed")),
-    }
+    super::device::cli(inst, args).map_err(|e| anyhow::anyhow!("{}", e.trim().lines().last().unwrap_or("failed")))
 }
 
 /// After a self-update: the new AppImage's server starts once this one has ended (devices keep running; the page

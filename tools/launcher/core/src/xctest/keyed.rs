@@ -77,13 +77,11 @@ impl Archiver {
 
     /// a collection's member: always an object (an NSNumber for a number)
     fn item(&mut self, v: &Ns) -> Value {
-        let inline = match v {
-            Ns::Bool(b) => Value::Boolean(*b),
-            Ns::Int(n) => Value::Integer((*n).into()),
-            Ns::Real(x) => Value::Real(*x),
-            v => return self.field(v),
-        };
-        self.objs.push(inline);
+        let x = self.field(v);
+        if !matches!(v, Ns::Bool(_) | Ns::Int(_) | Ns::Real(_)) {
+            return x;
+        }
+        self.objs.push(x);
         Value::Uid(Uid::new(self.objs.len() as u64 - 1))
     }
 

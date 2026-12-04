@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-/// python-build-standalone x86_64 install_only_stripped builds: (release tag, version, sha256)
+/// python-build-standalone x86_64 install_only_stripped builds: (Python X.Y, release tag, full version, sha256)
 const PBS: &[(&str, &str, &str, &str)] = &[
     ("3.9", "20251014", "3.9.24", "0339804b69bc00d5dde58c6694174c8e97e6f16c8ace90fe9a1b1a15456ac510"),
     ("3.10", "20251014", "3.10.19", "c0b09b744293f2aad85b1ef84544f8a7ba383675b29d1f7efd1e96bb9984399f"),
@@ -182,7 +182,12 @@ fn install_python(ver: &str, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
         let tgz = tmp.join("python.tar.gz");
         say(&format!("== swift lldb: download Python {full} ({url})"));
         // quiet (no progress bar), and a stalled download fails instead of hanging the first `x86sim debug`
-        let ok = Command::new("curl").args(["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--retry", "3", "--connect-timeout", "30", "--speed-limit", "1024", "--speed-time", "60", "-o"]).arg(&tgz).arg(&url).status()?.success();
+        let ok = Command::new("curl")
+            .args(["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--retry", "3", "--connect-timeout", "30", "--speed-limit", "1024", "--speed-time", "60", "-o"])
+            .arg(&tgz)
+            .arg(&url)
+            .status()?
+            .success();
         ensure!(ok, "Python download failed");
         let got = crate::ocr::sha256_file(&tgz)?;
         ensure!(got == sha, "Python download: sha256 {got}, expected {sha}");
@@ -193,7 +198,12 @@ fn install_python(ver: &str, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
         // lldb needs libpython and the standard library, not Tk, IDLE, pip, headers or man pages (~30 MB)
         let lib = src.join("lib");
         let mut drop = vec![src.join("share"), src.join("include")];
-        drop.extend(std::fs::read_dir(&lib)?.flatten().filter(|e| ["tcl", "tk", "itcl", "thread", "libtcl", "libtk", "libitcl"].iter().any(|p| e.file_name().to_string_lossy().starts_with(p))).map(|e| e.path()));
+        drop.extend(
+            std::fs::read_dir(&lib)?
+                .flatten()
+                .filter(|e| ["tcl", "tk", "itcl", "thread", "libtcl", "libtk", "libitcl"].iter().any(|p| e.file_name().to_string_lossy().starts_with(p)))
+                .map(|e| e.path()),
+        );
         drop.extend(["idlelib", "ensurepip", "tkinter", "turtledemo", "lib2to3", "site-packages"].map(|d| lib.join(format!("python{ver}/{d}"))));
         for p in drop {
             let _ = if p.is_dir() && !p.is_symlink() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
@@ -250,7 +260,14 @@ fn make_shadow(usr: &Path, lib: &Path, res: &Path, say: &mut dyn FnMut(&str)) ->
     // relative link to ../lib/liblldb.so, which must be the view's copy
     let mut py = vec![PathBuf::from("local")];
     for d in ["lib", "lib64"] {
-        py.extend(std::fs::read_dir(usr.join(d)).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("python") && e.path().is_dir()).map(|e| Path::new(d).join(e.file_name())));
+        py.extend(
+            std::fs::read_dir(usr.join(d))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| e.file_name().to_string_lossy().starts_with("python") && e.path().is_dir())
+                .map(|e| Path::new(d).join(e.file_name())),
+        );
     }
     for p in py.iter().filter(|p| usr.join(p).is_dir()) {
         std::fs::create_dir_all(tmp.join("usr").join(p).parent().unwrap_or(Path::new("")))?;

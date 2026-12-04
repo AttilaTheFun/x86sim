@@ -92,7 +92,7 @@ impl Project {
         let root = s(&doc.doc, "rootObject").to_string();
         let mut parent = HashMap::new();
         for (k, v) in doc.objects().into_iter().flatten() {
-            for c in v.as_dictionary().map(|d| ids(d, "children").collect::<Vec<_>>()).unwrap_or_default() {
+            for c in v.as_dictionary().into_iter().flat_map(|d| ids(d, "children")) {
                 parent.insert(c.to_string(), k.clone());
             }
         }

@@ -2,6 +2,7 @@
 //! Info.plist Xcode's Organizer and altool read: ApplicationProperties, ArchiveVersion, CreationDate, Name,
 //! SchemeName). Platform-neutral but for the Applications/ layout.
 use super::{crypto, dict};
+use crate::macho::{be32, le32, Fat, MH_MAGIC, MH_MAGIC_64};
 use anyhow::{bail, ensure, Context, Result};
 use plist::Value;
 use std::path::{Path, PathBuf};
@@ -75,22 +76,12 @@ pub fn architectures(exe: &Path) -> Vec<String> {
     if d.len() < 8 {
         return vec![];
     }
-    let (le, bev) = (u32::from_le_bytes(d[..4].try_into().unwrap()), u32::from_be_bytes(d[..4].try_into().unwrap()));
-    let rd = |o: usize, big: bool| d.get(o..o + 4).map(|b| if big { u32::from_be_bytes(b.try_into().unwrap()) } else { u32::from_le_bytes(b.try_into().unwrap()) });
-    let mut slices = vec![];
-    if [0xfeedfacf, 0xfeedface].contains(&le) {
-        slices.push((rd(4, false).unwrap(), rd(8, false).unwrap_or(0)));
-    } else if [0xfeedfacf, 0xfeedface].contains(&bev) {
-        slices.push((rd(4, true).unwrap(), rd(8, true).unwrap_or(0)));
-    } else if bev == 0xcafebabe || bev == 0xcafebabf {
-        let entry = if bev == 0xcafebabf { 32 } else { 20 };
-        for i in 0..rd(4, true).unwrap().min(64) as usize {
-            match (rd(8 + i * entry, true), rd(12 + i * entry, true)) {
-                (Some(ct), Some(st)) if d.len() >= 8 + (i + 1) * entry => slices.push((ct, st)),
-                _ => break,
-            }
-        }
-    }
+    // a thin image of either byte order: (cputype, cpusubtype)
+    let thin = |rd: fn(&[u8], usize) -> Option<u32>| matches!(rd(&d, 0), Some(MH_MAGIC_64 | MH_MAGIC)).then(|| (rd(&d, 4).unwrap(), rd(&d, 8).unwrap_or(0)));
+    let slices: Vec<(u32, u32)> = match thin(le32).or_else(|| thin(be32)) {
+        Some(s) => vec![s],
+        None => Fat::parse(&d).map(|f| f.archs().take(64).map(|a| (a.cputype, a.cpusubtype)).collect()).unwrap_or_default(),
+    };
     let mut out: Vec<String> = vec![];
     for (ct, st) in slices {
         let a = match (ct, st & 0xff) {

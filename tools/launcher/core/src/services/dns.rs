@@ -318,7 +318,7 @@ mod tests {
 
     #[test]
     fn names_to_wire() {
-        let hex = |v: Option<Vec<u8>>| v.map(|v| v.iter().map(|b| format!("{b:02x}")).collect::<String>());
+        let hex = |v: Option<Vec<u8>>| v.map(|v| crate::hex(&v));
         assert_eq!(hex(name_to_wire("ExAmple.com")).as_deref(), Some("074578416d706c6503636f6d00"));
         assert_eq!(hex(name_to_wire("a\\.b.c.")).as_deref(), Some("03612e62016300"));
         assert_eq!(hex(name_to_wire("\\065bc.d")).as_deref(), Some("03416263016400"));

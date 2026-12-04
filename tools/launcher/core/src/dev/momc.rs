@@ -3,13 +3,21 @@
 //! 25249) writes them: the same archive keys, `note:` / `warning:` lines and generated text. The bytes are the ones
 //! the Python original wrote (plistlib's layout, pyplist.rs).
 use super::py::{repr_f64, repr_str};
-use super::xcbuild::path::abspath;
 use super::pyplist::V;
+use super::xcbuild::path::abspath;
 use super::xmltree::El;
 use base64::Engine;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use std::fmt::Write;
 use std::path::{Path, PathBuf};
+
+/// An index element: (property, ascending)
+type IndexPart = (Option<String>, bool);
+/// An archive node: (class, fields)
+type Node = (&'static str, Vec<(&'static str, B)>);
+/// A predicate parser step: the node and the next token
+type Parse = fn(&[Tok], usize) -> R<(B, usize)>;
 
 const FULL_NAME: &str = "Joshua Warren"; // Apple's generated header carries the account's full name
 const USAGE: &str = "usage: momc --sdkroot=<path> [--appletvos-deployment-target] [--driverkit-deployment-target] [--iphoneos-deployment-target] [--macosx-deployment-target] [--watchos-deployment-target] [--xros-deployment-target] [--action <compile|generate>] [--module <module>] [--swift-version <swift_version>][--print-diagnostic-categories] [--no-warnings] [--no-inverse-relationship-warnings] [--no-max-property-count-warnings] [--no-delete-rule-warnings] [--dump-models] [--dry-run] source destination";
@@ -137,7 +145,7 @@ struct Entity {
     user_info: Vec<(Option<String>, Option<String>)>,
     attrs: Vec<Attr>,
     rels: Vec<Rel>,
-    indexes: Vec<(Option<String>, Vec<(Option<String>, bool)>)>,
+    indexes: Vec<(Option<String>, Vec<IndexPart>)>,
     unique: Vec<Vec<Option<String>>>,
 }
 
@@ -152,6 +160,14 @@ struct Model {
 
 fn own(v: Option<&str>) -> Option<String> {
     v.map(String::from)
+}
+
+/// A Python dict assignment: an existing key keeps its position and takes the new value
+fn put<K: PartialEq, T>(d: &mut Vec<(K, T)>, k: K, v: T) {
+    match d.iter_mut().find(|(x, _)| *x == k) {
+        Some(slot) => slot.1 = v,
+        None => d.push((k, v)),
+    }
 }
 
 fn int(v: &str) -> R<i64> {
@@ -216,11 +232,7 @@ fn entity_of(el: &El) -> R<Entity> {
     let name = own(el.get("name"));
     let mut user_info: Vec<(Option<String>, Option<String>)> = vec![];
     for e in el.findall("userInfo/entry") {
-        let k = own(e.get("key"));
-        match user_info.iter_mut().find(|(x, _)| *x == k) {
-            Some(slot) => slot.1 = own(e.get("value")),
-            None => user_info.push((k, own(e.get("value")))),
-        }
+        put(&mut user_info, own(e.get("key")), own(e.get("value")));
     }
     Ok(Entity {
         class_name: own(el.get("representedClassName").filter(|c| !c.is_empty())).or(name.clone()),
@@ -341,7 +353,7 @@ fn opt(v: &Option<String>) -> B {
 struct Writer {
     objects: Vec<Option<V>>,
     shared: HashMap<String, (u64, usize)>,
-    nodes: HashMap<String, (&'static str, Vec<(&'static str, B)>)>,
+    nodes: HashMap<String, Node>,
     order: Vec<String>,
     ident: usize,
 }
@@ -432,10 +444,7 @@ impl Writer {
         let mut out: Vec<(String, V)> = vec![];
         for (k, x) in body {
             let v = self.uid(x)?;
-            match out.iter_mut().find(|(kk, _)| kk == k) {
-                Some(slot) => slot.1 = v,
-                None => out.push((k.to_string(), v)),
-            }
+            put(&mut out, k.to_string(), v);
         }
         Ok(out)
     }
@@ -443,18 +452,18 @@ impl Writer {
     fn dump(mut self, root: &str) -> R<Vec<u8>> {
         self.objects.push(Some(V::Str("$null".into())));
         let order = std::mem::take(&mut self.order);
+        let first = self.objects.len();
         for k in &order {
             self.objects.push(None);
             let u = self.objects.len() as u64 - 1;
             let id = self.fresh();
             self.shared.insert(format!("decl:{k}"), (u, id));
         }
-        for k in &order {
+        for (slot, k) in (first..).zip(&order) {
             let (kind, body) = self.nodes[k].clone();
             let mut f = self.fields(&body)?;
             let c = self.cls(kind);
             f.push(("$class".into(), c));
-            let slot = self.objects.iter().position(Option::is_none).unwrap();
             self.objects[slot] = Some(V::Dict(f));
         }
         let top = self.uid(&B::Ref(root.into()))?;
@@ -580,12 +589,9 @@ fn mom(m: &Model, module: &str) -> R<Vec<u8>> {
         }
     }
     let dict = |items: Vec<(Option<String>, B)>, mutable: bool| {
-        let mut out: Vec<(Option<String>, B)> = vec![];
+        let mut out = vec![];
         for (k, v) in items {
-            match out.iter_mut().find(|(kk, _)| *kk == k) {
-                Some(slot) => slot.1 = v,
-                None => out.push((k, v)),
-            }
+            put(&mut out, k, v);
         }
         B::Dict(out.into_iter().map(|(k, v)| (opt(&k), v)).collect(), mutable)
     };
@@ -713,7 +719,7 @@ fn compound(kind: i64, parts: Vec<B>) -> B {
     B::Node("compoundpred", vec![("NSCompoundPredicateType", B::Int(kind)), ("NSSubpredicates", B::Arr(parts, false))])
 }
 
-fn parse_join(toks: &[Tok], i: usize, word: &str, kind: i64, next: fn(&[Tok], usize) -> R<(B, usize)>) -> R<(B, usize)> {
+fn parse_join(toks: &[Tok], i: usize, word: &str, kind: i64, next: Parse) -> R<(B, usize)> {
     let (node, mut i) = next(toks, i)?;
     let mut parts = vec![node];
     while toks.get(i) == Some(&Tok::Word(word.into())) {
@@ -786,13 +792,12 @@ fn parse_atom(toks: &[Tok], i: usize) -> R<(B, usize)> {
             x => return die(format!("unsupported predicate constant {}", repr_str(x))),
         },
     };
-    let i0 = |v: i64| B::Int(v);
     let (kind, fields): (&'static str, Vec<(&'static str, B)>) = match op.as_str() {
-        "==" => ("eqop", vec![("NSModifier", i0(0)), ("NSNegate", B::Bool(false)), ("NSOptions", i0(0)), ("NSOperatorType", i0(4))]),
-        "!=" => ("eqop", vec![("NSModifier", i0(0)), ("NSNegate", B::Bool(true)), ("NSOptions", i0(0)), ("NSOperatorType", i0(5))]),
+        "==" => ("eqop", vec![("NSModifier", B::Int(0)), ("NSNegate", B::Bool(false)), ("NSOptions", B::Int(0)), ("NSOperatorType", B::Int(4))]),
+        "!=" => ("eqop", vec![("NSModifier", B::Int(0)), ("NSNegate", B::Bool(true)), ("NSOptions", B::Int(0)), ("NSOperatorType", B::Int(5))]),
         o => {
             let n = ["<", "<=", ">", ">="].iter().position(|x| *x == o).unwrap() as i64;
-            ("cmpop", vec![("NSModifier", i0(0)), ("NSVariant", i0(n)), ("NSOptions", i0(0)), ("NSOperatorType", i0(n))])
+            ("cmpop", vec![("NSModifier", B::Int(0)), ("NSVariant", B::Int(n)), ("NSOptions", B::Int(0)), ("NSOperatorType", B::Int(n))])
         }
     };
     Ok((B::Node("comp", vec![("NSLeftExpression", lhs), ("NSRightExpression", rhs), ("NSPredicateOperator", B::Node(kind, fields))]), i + 3))
@@ -824,7 +829,7 @@ fn entity_hash(m: &Model, e: &Entity, depth: usize) -> R<[u8; 32]> {
     subs.sort();
     for sub in subs {
         let child = m.entities.iter().rev().find(|x| x.name.as_ref() == sub).unwrap();
-        parts.push(format!("subentity:{}:{}", s(sub.map(String::as_str)), hex(&entity_hash(m, child, depth + 1)?)));
+        parts.push(format!("subentity:{}:{}", s(sub.map(String::as_str)), crate::hex(&entity_hash(m, child, depth + 1)?)));
     }
     let or = |v: &Option<String>| v.clone().filter(|x| !x.is_empty()).unwrap_or_default();
     for a in &e.attrs {
@@ -862,14 +867,10 @@ fn entity_hash(m: &Model, e: &Entity, depth: usize) -> R<[u8; 32]> {
     Ok(Sha256::digest(parts.join("\n").as_bytes()).into())
 }
 
-fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
-}
-
 fn checksum(m: &Model) -> R<String> {
     let mut lines = vec![];
     for e in &m.entities {
-        lines.push(format!("{}:{}", s(e.name.as_deref()), hex(&entity_hash(m, e, 0)?)));
+        lines.push(format!("{}:{}", s(e.name.as_deref()), crate::hex(&entity_hash(m, e, 0)?)));
     }
     let payload = format!("{}\n{}\n{}", m.name, m.identifier, lines.join("\n"));
     Ok(base64::engine::general_purpose::STANDARD.encode(Sha256::digest(payload.as_bytes())))
@@ -959,19 +960,14 @@ fn compile(o: &Opts) -> R<()> {
     let mut warned: Vec<String> = vec![];
     for m in &models {
         write(&outdir.join(format!("{}.mom", m.name)), &mom(m, &o.module)?)?;
-        let mut h: Vec<(String, V)> = vec![];
+        let mut h = vec![];
         for e in &m.entities {
-            let k = s(e.name.as_deref());
-            let v = V::Data(entity_hash(m, e, 0)?.to_vec());
-            match h.iter_mut().find(|(x, _)| *x == k) {
-                Some(slot) => slot.1 = v,
-                None => h.push((k, v)),
-            }
+            put(&mut h, s(e.name.as_deref()), V::Data(entity_hash(m, e, 0)?.to_vec()));
         }
-        set(&mut hashes, &m.name, V::Dict(h));
+        put(&mut hashes, m.name.clone(), V::Dict(h));
         let sum = checksum(m)?;
         eprintln!("{}: note: Model {} version checksum: {sum}", o.input, m.name);
-        set(&mut sums, &m.name, V::Str(sum));
+        put(&mut sums, m.name.clone(), V::Str(sum));
         // momc emits each distinct warning once per compile
         let vd = m.dir.to_string_lossy().into_owned();
         let mut warn = |prop: String, msg: String| {
@@ -1002,13 +998,6 @@ fn compile(o: &Opts) -> R<()> {
         ("NSManagedObjectModel_CurrentVersionName".into(), V::Str(cur)),
     ]);
     write(&outdir.join("VersionInfo.plist"), &super::pyplist::binary(&info))
-}
-
-fn set(d: &mut Vec<(String, V)>, k: &str, v: V) {
-    match d.iter_mut().find(|(x, _)| x == k) {
-        Some(slot) => slot.1 = v,
-        None => d.push((k.into(), v)),
-    }
 }
 
 // ---------------------------------------------------------------- code generation
@@ -1076,7 +1065,7 @@ fn properties_file(m: &Model, e: &Entity) -> R<String> {
         decls.push(format!("    @NSManaged nonisolated public var {}: {t}", s(r.name.as_deref())));
     }
     if !decls.is_empty() {
-        out += &format!("\n{}\n", decls.join("\n"));
+        let _ = write!(out, "\n{}\n", decls.join("\n"));
     }
     out += if e.rels.iter().any(|r| r.to_many) { "}\n" } else { "\n}\n" };
     for r in e.rels.iter().filter(|r| r.to_many) {
@@ -1084,7 +1073,7 @@ fn properties_file(m: &Model, e: &Entity) -> R<String> {
         let mut ch = name.chars();
         let cap: String = ch.next().map(|c| c.to_uppercase().collect::<String>() + ch.as_str()).unwrap_or_default();
         let dn = short_class(by_name(m, &r.dest)?);
-        out += &format!("// MARK: Generated accessors for {name}\nextension {n} {{\n");
+        let _ = write!(out, "// MARK: Generated accessors for {name}\nextension {n} {{\n");
         let mut lines = vec![];
         if r.ordered {
             lines.extend([
@@ -1113,7 +1102,9 @@ fn properties_file(m: &Model, e: &Entity) -> R<String> {
             format!("@objc(remove{cap}:)"),
             format!("@NSManaged nonisolated public func removeFrom{cap}(_ values: {set})"),
         ]);
-        lines.iter().for_each(|l| out += &format!("    {l}\n"));
+        for l in &lines {
+            let _ = writeln!(out, "    {l}");
+        }
         out += "}\n";
     }
     Ok(header(&format!("{}+CoreDataProperties.swift", s(e.name.as_deref()))) + &out)

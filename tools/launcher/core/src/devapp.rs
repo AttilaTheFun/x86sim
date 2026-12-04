@@ -19,15 +19,13 @@
 //!
 //! The input is never changed: an .app is copied (reflink where the file system can) to a work dir, and that copy is
 //! converted. A simulator .app passes through untouched.
+use crate::macho::{Fat, CPU_TYPE_ARM64, MH_MAGIC, MH_MAGIC_64};
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, Instant};
 
-const MH_MAGIC_64: u32 = 0xfeed_facf;
-const FAT_MAGIC: u32 = 0xcafe_babe;
-const FAT_MAGIC_64: u32 = 0xcafe_babf;
-const CPU_TYPE_ARM64: u32 = 0x0100_000c;
 const LC_SEGMENT_64: u32 = 0x19;
 const LC_CODE_SIGNATURE: u32 = 0x1d;
 const LC_ENCRYPTION_INFO: u32 = 0x21;
@@ -82,9 +80,6 @@ fn rd64(b: &[u8], o: usize) -> Result<u64> {
 }
 fn rd32be(b: &[u8], o: usize) -> Result<u32> {
     Ok(u32::from_be_bytes(bytes_at(b, o)?))
-}
-fn rd64be(b: &[u8], o: usize) -> Result<u64> {
-    Ok(u64::from_be_bytes(bytes_at(b, o)?))
 }
 fn wr32(b: &mut [u8], o: usize, v: u32) -> Result<()> {
     let n = b.len();
@@ -273,28 +268,19 @@ fn retag_thin(b: &mut [u8]) -> Result<bool> {
 }
 
 fn is_macho(head: &[u8]) -> bool {
-    let (Ok(le), Ok(be)) = (rd32(head, 0), rd32be(head, 0)) else { return false };
-    le == MH_MAGIC_64 || le == 0xfeed_face || be == FAT_MAGIC || be == FAT_MAGIC_64
+    Fat::parse(head).is_some() || matches!(crate::macho::le32(head, 0), Some(MH_MAGIC_64 | MH_MAGIC))
 }
 
 /// Reads a Mach-O file: the arm64 image (from a fat file: its arm64 slice), dropped slices, and an error for a file
 /// without one.
 fn arm64_image(bytes: &[u8]) -> Result<(Vec<u8>, Vec<String>, bool)> {
-    let be = rd32be(bytes, 0)?;
-    if be == FAT_MAGIC || be == FAT_MAGIC_64 {
+    rd32be(bytes, 0)?; // shorter than a magic: the read's error
+    if let Some(fat) = Fat::parse(bytes) {
         let n = rd32be(bytes, 4)? as usize;
-        let w = if be == FAT_MAGIC_64 { 32 } else { 20 };
-        let mut slices = vec![];
-        for i in 0..n {
-            let e = 8 + i * w;
-            anyhow::ensure!(e + w <= bytes.len(), "truncated fat header");
-            let (cpu, sub) = (rd32be(bytes, e)?, rd32be(bytes, e + 4)?);
-            let (o, s) = if w == 32 { (rd64be(bytes, e + 8)?, rd64be(bytes, e + 16)?) } else { (rd32be(bytes, e + 8)? as u64, rd32be(bytes, e + 12)? as u64) };
-            slices.push((cpu, sub, o, s));
-        }
-        let pick = slices.iter().find(|s| s.0 == CPU_TYPE_ARM64 && s.1 & 0xff != 2);
-        let names: Vec<String> = slices.iter().map(|s| cpu_name(s.0, s.1)).collect();
-        let Some(&(_, _, o, s)) = pick else { bail!("no arm64 slice (has {})", names.join(", ")) };
+        let slices = (0..n).map(|i| fat.arch(i).context("truncated fat header")).collect::<Result<Vec<_>>>()?;
+        let pick = slices.iter().find(|a| a.cputype == CPU_TYPE_ARM64 && a.cpusubtype & 0xff != 2);
+        let names: Vec<String> = slices.iter().map(|a| cpu_name(a.cputype, a.cpusubtype)).collect();
+        let Some(&crate::macho::FatArch { offset: o, size: s, .. }) = pick else { bail!("no arm64 slice (has {})", names.join(", ")) };
         let slice = usize::try_from(o).ok().zip(usize::try_from(s).ok()).and_then(|(o, s)| bytes.get(o..o.checked_add(s)?)).ok_or_else(|| anyhow::anyhow!("truncated fat slice"))?;
         let dropped = names.into_iter().filter(|n| n != "arm64").collect();
         return Ok((slice.to_vec(), dropped, true));
@@ -366,12 +352,8 @@ pub fn work_dir() -> PathBuf {
 /// The single .app in `dir` (Payload/ of an ipa, Products/Applications/ of an archive). A symlinked .app is refused:
 /// converting "it" would rewrite and re-sign whatever it points at.
 fn only_app(dir: &Path, what: &str) -> Result<PathBuf> {
-    let apps: Vec<PathBuf> = std::fs::read_dir(dir)
-        .with_context(|| format!("{what}: no {}", dir.display()))?
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "app"))
-        .collect();
+    let apps: Vec<PathBuf> =
+        std::fs::read_dir(dir).with_context(|| format!("{what}: no {}", dir.display()))?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "app")).collect();
     match apps.len() {
         1 => {
             let m = apps[0].symlink_metadata()?;
@@ -451,28 +433,8 @@ fn unpack(ipa: &Path, un: &Path, max_bytes: u64, max_files: u64) -> Result<()> {
     let t = String::from_utf8_lossy(&out.stdout);
     let declared: u64 = t.split(',').nth(1).and_then(|x| x.split_whitespace().next()).and_then(|x| x.parse().ok()).unwrap_or(0);
     anyhow::ensure!(declared <= max_bytes, "the archive unpacks to {declared} bytes (more than {max_bytes})");
-    let mut child = Command::new("unzip").args(["-q", "-o"]).arg(ipa).arg("-d").arg(un).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped()).spawn().context("running unzip")?;
-    let mut last = std::time::Instant::now();
-    let status = loop {
-        if let Some(st) = child.try_wait()? {
-            break st;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-        if last.elapsed() >= std::time::Duration::from_secs(1) {
-            last = std::time::Instant::now();
-            let (b, f) = tree_size(un);
-            if b > max_bytes || f > max_files {
-                let _ = child.kill();
-                let _ = child.wait();
-                bail!("the archive unpacks to more than {max_bytes} bytes or {max_files} files: stopped");
-            }
-        }
-    };
-    let mut err = String::new();
-    if let Some(mut e) = child.stderr.take() {
-        let _ = std::io::Read::read_to_string(&mut e, &mut err);
-    }
-    anyhow::ensure!(status.success(), "unzip: {}", err.trim());
+    let child = Command::new("unzip").args(["-q", "-o"]).arg(ipa).arg("-d").arg(un).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped()).spawn().context("running unzip")?;
+    watch(child, "unzip", un, (max_bytes, max_files), Duration::from_millis(100), Duration::from_secs(1))?;
     let (b, f) = tree_size(un);
     anyhow::ensure!(b <= max_bytes && f <= max_files, "the archive unpacks to more than {max_bytes} bytes or {max_files} files");
     check_contained(un)
@@ -515,7 +477,7 @@ fn unpack_tar(tarball: &Path, un: &Path, max_bytes: u64, max_files: u64) -> Resu
     }
     anyhow::ensure!(n <= max_files, "the archive has {n} entries (more than {max_files})");
     anyhow::ensure!(declared <= max_bytes, "the archive unpacks to {declared} bytes (more than {max_bytes})");
-    let mut child = Command::new("tar")
+    let child = Command::new("tar")
         .args(["-xf"])
         .arg(tarball)
         .args(["--no-same-owner", "--no-overwrite-dir", "-C"])
@@ -524,24 +486,35 @@ fn unpack_tar(tarball: &Path, un: &Path, max_bytes: u64, max_files: u64) -> Resu
         .stderr(std::process::Stdio::piped())
         .spawn()
         .context("running tar")?;
+    watch(child, "tar", un, (max_bytes, max_files), Duration::from_millis(250), Duration::ZERO)?;
+    check_contained(un)
+}
+
+/// Waits for an unpacker (`what`) writing into `un`, its tree measured every `every` (polled each `tick`) and the
+/// unpacker stopped once it is past the caps (bytes, files); its stderr when it fails
+fn watch(mut child: std::process::Child, what: &str, un: &Path, (max_bytes, max_files): (u64, u64), tick: Duration, every: Duration) -> Result<()> {
+    let mut last = Instant::now();
     let status = loop {
         if let Some(st) = child.try_wait()? {
             break st;
         }
-        std::thread::sleep(std::time::Duration::from_millis(250));
-        let (b, f) = tree_size(un);
-        if b > max_bytes || f > max_files {
-            let _ = child.kill();
-            let _ = child.wait();
-            bail!("the archive unpacks to more than {max_bytes} bytes or {max_files} files: stopped");
+        std::thread::sleep(tick);
+        if last.elapsed() >= every {
+            last = Instant::now();
+            let (b, f) = tree_size(un);
+            if b > max_bytes || f > max_files {
+                let _ = child.kill();
+                let _ = child.wait();
+                bail!("the archive unpacks to more than {max_bytes} bytes or {max_files} files: stopped");
+            }
         }
     };
     let mut err = String::new();
     if let Some(mut e) = child.stderr.take() {
         let _ = std::io::Read::read_to_string(&mut e, &mut err);
     }
-    anyhow::ensure!(status.success(), "tar: {}", err.trim());
-    check_contained(un)
+    anyhow::ensure!(status.success(), "{what}: {}", err.trim());
+    Ok(())
 }
 
 /// The one .app in an unpacked archive: at its top or a few folders down (`Build/Products/Debug-iphonesimulator/`),
@@ -576,10 +549,7 @@ fn app_in_archive(un: &Path, what: &str) -> Result<PathBuf> {
 
 /// Where `fetch` keeps downloads: $XDG_CACHE_HOME/x86sim/downloads, else ~/.cache/x86sim/downloads (never /tmp: RAM)
 pub fn downloads_dir() -> PathBuf {
-    let base = std::env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"));
+    let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"));
     base.join("x86sim/downloads")
 }
 
@@ -595,7 +565,7 @@ pub fn fetch(input: &str) -> Result<PathBuf> {
         return Ok(PathBuf::from(input));
     }
     use sha2::Digest;
-    let key: String = sha2::Sha256::digest(input.as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect();
+    let key = crate::hex(&sha2::Sha256::digest(input.as_bytes())[..8]);
     let name = input.split(['?', '#']).next().unwrap_or("").rsplit('/').next().filter(|n| !n.is_empty() && *n != "." && *n != "..").unwrap_or("download");
     let name: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || "._-+".contains(c) { c } else { '_' }).collect();
     let dir = downloads_dir().join(key);
@@ -677,7 +647,6 @@ fn prepare_opts(input: &Path, work: &Path, convert: bool) -> Result<Prepared> {
     let files = machos(&src)?;
     let exe = info_value(&src, "CFBundleExecutable").unwrap_or_default();
     anyhow::ensure!(!exe.is_empty() && files.contains(&src.join(&exe)), "{}: its executable {exe:?} (CFBundleExecutable) is missing or not a Mach-O", src.display());
-    anyhow::ensure!(!files.is_empty(), "{}: no executable in the bundle", src.display());
     let mut bins = vec![];
     let mut problems = vec![];
     for f in &files {
@@ -841,21 +810,10 @@ fn info_value(app: &Path, key: &str) -> Option<String> {
     Some(plist::Value::from_file(app.join("Info.plist")).ok()?.into_dictionary()?.get(key).and_then(|v| v.as_string()).unwrap_or_default().to_string())
 }
 
-/// Entitlements in a file's signature (for checks and tests): the XML, or None.
-pub fn entitlements_of(file: &Path) -> Result<Option<String>> {
-    let (img, _, _) = arm64_image(&std::fs::read(file)?)?;
-    Ok(scan_thin(&img)?.entitlements.map(|v| String::from_utf8_lossy(&v).into_owned()))
-}
-
-/// Platform of a file's arm64 image (for checks and tests)
-pub fn platform_of(file: &Path) -> Result<u32> {
-    let (img, _, _) = arm64_image(&std::fs::read(file)?)?;
-    Ok(scan_thin(&img)?.platform)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::macho::{FAT_MAGIC, FAT_MAGIC_64};
 
     fn macho(cmds: &[Vec<u8>], pad: usize) -> Vec<u8> {
         let size: usize = cmds.iter().map(|c| c.len()).sum();

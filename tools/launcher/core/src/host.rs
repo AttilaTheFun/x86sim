@@ -43,7 +43,18 @@ pub fn runtimes() -> Vec<Runtime> {
             let (platform, version, build) = crate::sim::parse_runtime_dir(&dir)?;
             let root = e.path().join("RuntimeRoot");
             let present = crate::dyldcache::Cache::cache_dir(&root).join(crate::dyldcache::CACHE_NAME).exists();
-            Some(Runtime { jc: crate::sim::jc_for(&root), platform: platform.to_string(), version, build, restricted_to: crate::sim::runtime_restricted_to(&root), unsupported: crate::sim::runtime_unsupported(&root), dir, root, present, partial: !present })
+            Some(Runtime {
+                jc: crate::sim::jc_for(&root),
+                platform: platform.to_string(),
+                version,
+                build,
+                restricted_to: crate::sim::runtime_restricted_to(&root),
+                unsupported: crate::sim::runtime_unsupported(&root),
+                dir,
+                root,
+                present,
+                partial: !present,
+            })
         })
         .collect();
     // within a version a runtime limited to some models (the iPhone Duo's 27.2 build) after the general one
@@ -184,7 +195,7 @@ pub fn mtlvk_pids() -> Vec<u32> {
         .flatten()
         .flatten()
         .filter_map(|e| e.file_name().to_string_lossy().parse::<u32>().ok())
-        .filter(|p| std::fs::read_to_string(format!("/proc/{p}/comm")).map(|c| c.trim() == "mtlvk").unwrap_or(false))
+        .filter(|p| std::fs::read_to_string(format!("/proc/{p}/comm")).is_ok_and(|c| c.trim() == "mtlvk"))
         .collect()
 }
 
@@ -281,17 +292,18 @@ pub fn fetches() -> Vec<Fetch> {
         let Some(rest) = stat.rsplit(')').next() else { continue };
         let pgid: u32 = rest.split_whitespace().nth(2).and_then(|x| x.parse().ok()).unwrap_or(0);
         let comm = proc_read(pid, "comm").trim().to_string();
-        groups.entry(pgid).or_default().push(comm.clone());
         // `x86sim runtime fetch BUILD` (fetch), or `x86sim ctl runtime fetch BUILD`
         if comm.starts_with("x86sim") {
-            let args: Vec<String> = proc_read(pid, "cmdline").split('\0').map(String::from).collect();
+            let cl = proc_read(pid, "cmdline");
+            let args: Vec<&str> = cl.split('\0').collect();
             if let Some([_, _, b]) = args.windows(3).find(|w| w[0] == "runtime" && w[1] == "fetch") {
-                found.push((pid, pgid, b.clone()));
+                found.push((pid, pgid, b.to_string()));
             }
         }
+        groups.entry(pgid).or_default().push(comm);
     }
     for (pid, pgid, build) in found {
-        let comms = groups.get(&pgid).cloned().unwrap_or_default();
+        let comms = groups.get(&pgid).map_or(&[][..], Vec::as_slice);
         let has = |c: &str| comms.iter().any(|x| x == c);
         let phase = if has("curl") {
             "downloading"
@@ -306,7 +318,7 @@ pub fn fetches() -> Vec<Fetch> {
         if phase == "downloading" {
             // curl's meter: the last \r-separated record of the log
             let log = std::fs::read(fetch_log(&build)).unwrap_or_default();
-            let tail = String::from_utf8_lossy(&log[log.len().saturating_sub(4096)..]).into_owned();
+            let tail = String::from_utf8_lossy(&log[log.len().saturating_sub(4096)..]);
             // a resumed download's meter counts only the rest
             let resumed: u64 = String::from_utf8_lossy(&log[..log.len().min(16384)])
                 .split("Resuming transfer from byte position ")
@@ -368,10 +380,14 @@ pub fn discard_download(r: &Runtime) -> Result<()> {
 
 // ---- what the Versions page says about a version (moved from the desktop launcher) ----
 
+/// Model ids as their names: "iPhone Duo, Apple TV 4K"
+fn names(ids: &[String]) -> String {
+    ids.iter().map(|m| crate::sim::model_name(m)).collect::<Vec<_>>().join(", ")
+}
+
 /// Which devices an installed runtime is for, from its profile: "iPhone Duo only" (restrictedToDeviceTypes), "Every
 /// device but iPhone Duo" (unsupportedDeviceTypes: those have a build of their own); empty when it takes them all.
 pub fn runtime_scope(r: &Runtime) -> String {
-    let names = |ids: &[String]| ids.iter().map(|m| crate::sim::model_name(m)).collect::<Vec<_>>().join(", ");
     if !r.restricted_to.is_empty() {
         format!("For {} only", names(&r.restricted_to))
     } else if !r.unsupported.is_empty() {
@@ -385,13 +401,12 @@ pub fn runtime_scope(r: &Runtime) -> String {
 /// once downloaded): a build beside a general one (alt_of) is for the devices the general build leaves out, named
 /// when that one is on this computer; the general one says a build for some devices sits beside it.
 pub fn catalogue_scope(c: &Catalogue, all: &[Catalogue], have: &[Runtime]) -> String {
-    let names = |ids: &[String]| ids.iter().map(|m| crate::sim::model_name(m)).collect::<Vec<_>>().join(", ");
     // another release's build is named with its version ("iOS 27.0 24A434"), one of the same release by build alone
     let other = |o: &Catalogue| if o.version == c.version { o.build.clone() } else { format!("{} {} {}", crate::sim::platform_name(&o.platform), o.version, o.build) };
     if !c.alt_of.is_empty() {
         match have.iter().find(|r| r.build == c.alt_of && !r.unsupported.is_empty()) {
             Some(g) => format!("For {} only", names(&g.unsupported)),
-            None => format!("Some devices · beside {}", all.iter().find(|o| o.build == c.alt_of).map(other).unwrap_or(c.alt_of.clone())),
+            None => format!("Some devices · beside {}", all.iter().find(|o| o.build == c.alt_of).map_or_else(|| c.alt_of.clone(), other)),
         }
     } else if let Some(o) = all.iter().filter(|o| o.alt_of == c.build).min_by_key(|o| (o.beta, o.version != c.version)) {
         match have.iter().find(|r| r.build == o.build && !r.restricted_to.is_empty()) {
@@ -445,8 +460,22 @@ mod tests {
     use super::*;
 
     fn rt(build: &str, restricted_to: &[&str], unsupported: &[&str]) -> Runtime {
-        Runtime { dir: format!("ios-27.2-{build}-arm64"), platform: "ios".into(), version: "27.2".into(), build: build.into(), root: PathBuf::new(), present: true, partial: false, jc: PathBuf::new(), restricted_to: restricted_to.iter().map(|s| s.to_string()).collect(), unsupported: unsupported.iter().map(|s| s.to_string()).collect() }
+        Runtime {
+            dir: format!("ios-27.2-{build}-arm64"),
+            platform: "ios".into(),
+            version: "27.2".into(),
+            build: build.into(),
+            root: PathBuf::new(),
+            present: true,
+            partial: false,
+            jc: PathBuf::new(),
+            restricted_to: restricted_to.iter().map(|s| s.to_string()).collect(),
+            unsupported: unsupported.iter().map(|s| s.to_string()).collect(),
+        }
     }
+
+    /// (platform, build, alt_of, restricted_to, unsupported)
+    type Row<'a> = (&'a str, &'a str, &'a str, &'a [&'a str], &'a [&'a str]);
 
     fn cat(build: &str, alt_of: &str) -> Catalogue {
         Catalogue { version: "27.2".into(), build: build.into(), name: String::new(), gb: 8.0, platform: "ios".into(), beta: false, alt_of: alt_of.into() }
@@ -474,7 +503,7 @@ mod tests {
     fn no_model_loops() {
         // (platform, build, alt_of, restricted_to, unsupported): the real iOS 27.2 pair, the other platforms' defaults,
         // and made-up builds for some devices on them (as Apple ships for new hardware)
-        let all: &[(&str, &str, &str, &[&str], &[&str])] = &[
+        let all: &[Row] = &[
             ("ios", "24B8117", "", &[], &["iPhone19,4"]),
             ("ios", "24B91016s", "24B8117", &["iPhone19,4"], &[]),
             ("tvos", "24K150", "", &[], &["AppleTV18,1"]),
@@ -484,9 +513,19 @@ mod tests {
             ("watchos", "24S9002", "24S118", &["Watch8,1"], &[]),
             ("xros", "24N120", "", &[], &[]),
         ];
-        let models: &[(&str, &str)] = &[("ios", "iPhone19,4"), ("ios", "iPhone18,1"), ("ios", "iPad17,4"), ("tvos", "AppleTV18,1"), ("tvos", "AppleTV14,1"), ("watchos", "Watch8,1"), ("watchos", "Watch8,4"), ("watchos", "Watch7,18"), ("xros", "RealityDevice14,1")];
+        let models: &[(&str, &str)] = &[
+            ("ios", "iPhone19,4"),
+            ("ios", "iPhone18,1"),
+            ("ios", "iPad17,4"),
+            ("tvos", "AppleTV18,1"),
+            ("tvos", "AppleTV14,1"),
+            ("watchos", "Watch8,1"),
+            ("watchos", "Watch8,4"),
+            ("watchos", "Watch7,18"),
+            ("xros", "RealityDevice14,1"),
+        ];
         let cat: Vec<Catalogue> = all.iter().map(|a| Catalogue { platform: a.0.into(), ..cat(a.1, a.2) }).collect();
-        let mk = |a: &(&str, &str, &str, &[&str], &[&str])| Runtime { platform: a.0.into(), ..rt(a.1, a.3, a.4) };
+        let mk = |a: &Row| Runtime { platform: a.0.into(), ..rt(a.1, a.3, a.4) };
         for &(plat, mid) in models {
             let mine: Vec<_> = all.iter().filter(|a| a.0 == plat).collect();
             for mask in 0..(1u32 << mine.len()) {

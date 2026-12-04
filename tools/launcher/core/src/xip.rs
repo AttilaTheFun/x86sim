@@ -202,7 +202,8 @@ pub fn version_plist(xip: &Path) -> Result<(Vec<u8>, String)> {
     let b = found.with_context(|| format!("{}: no Xcode.app/Contents/version.plist", xip.display()))?;
     let d: plist::Dictionary = plist::from_bytes(&b).context("version.plist is not a property list")?;
     let get = |k: &str| d.get(k).and_then(|v| v.as_string()).unwrap_or("").to_string();
-    Ok((b.clone(), format!("{} {}", get("CFBundleShortVersionString"), get("ProductBuildVersion"))))
+    let version = format!("{} {}", get("CFBundleShortVersionString"), get("ProductBuildVersion"));
+    Ok((b, version))
 }
 
 /// Xcode's SiriSSUKitModel resources (the App Shortcuts phrase lists ship builds train with) out of an Xcode.xip into

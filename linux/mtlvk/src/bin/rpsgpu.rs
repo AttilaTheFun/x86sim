@@ -30,7 +30,10 @@ fn main() {
             d.depth_format = Some(PixelFormat::try_from(n.parse::<u32>().unwrap()).unwrap());
         } else {
             let (i, f) = s.split_once(':').unwrap();
-            let (f, blend) = match f.strip_suffix("+blend") { Some(f) => (f, true), None => (f, false) };
+            let (f, blend) = match f.strip_suffix("+blend") {
+                Some(f) => (f, true),
+                None => (f, false),
+            };
             let mut c = ColorAttachmentDescriptor::new(PixelFormat::try_from(f.parse::<u32>().unwrap()).unwrap());
             c.blending_enabled = blend;
             d.color_attachments[i.parse::<usize>().unwrap()] = Some(c);

@@ -6,13 +6,14 @@
 use super::{home, sysroot};
 use crate::dev::shims::{align, log, on_path, strip_with, xcode_version};
 use crate::dev::ship::stamp::{dylib_name, load_commands};
+use crate::dev::tools::strings;
 use crate::exit::Exit;
+use crate::macho::{self, CPU_TYPE_ARM64, FAT_MAGIC, FAT_MAGIC_64, MH_MAGIC, MH_MAGIC_64};
 use anyhow::{bail, Context, Result};
 use std::ffi::OsString;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
-use crate::dev::tools::strings;
 
 fn exec(prog: impl AsRef<std::ffi::OsStr>, args: impl IntoIterator<Item = impl AsRef<std::ffi::OsStr>>) -> Result<i32> {
     let e = Command::new(prog.as_ref()).args(args).exec();
@@ -113,11 +114,6 @@ fn is_exe(p: &Path) -> bool {
 
 // ------------------------------------------------------------------------------------------------ Mach-O
 
-const FAT: u32 = 0xCAFEBABE;
-const FAT64: u32 = 0xCAFEBABF;
-const MH64: u32 = 0xFEEDFACF;
-const MH32: u32 = 0xFEEDFACE;
-const ARM64: u32 = 0x0100000C;
 const LC_ID_DYLIB: u32 = 0xD;
 const LC_LOAD_DYLIB: u32 = 0xC;
 const LC_LOAD_WEAK_DYLIB: u32 = 0x80000018;
@@ -126,39 +122,37 @@ const LC_RPATH: u32 = 0x8000001C;
 const DYLIB_CMDS: [u32; 4] = [LC_LOAD_DYLIB, LC_ID_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB];
 
 fn le(d: &[u8], o: usize) -> Result<u32> {
-    Ok(u32::from_le_bytes(d.get(o..o + 4).context("short Mach-O file")?.try_into()?))
+    macho::le32(d, o).context("short Mach-O file")
 }
 
 fn be(d: &[u8], o: usize) -> Result<u32> {
-    Ok(u32::from_be_bytes(d.get(o..o + 4).context("short Mach-O file")?.try_into()?))
+    macho::be32(d, o).context("short Mach-O file")
 }
 
 fn be64(d: &[u8], o: usize) -> Result<u64> {
-    Ok(u64::from_be_bytes(d.get(o..o + 8).context("short Mach-O file")?.try_into()?))
+    macho::be64(d, o).context("short Mach-O file")
 }
 
+/// (cputype, offset, size)
+type Slice = (u32, usize, usize);
+
 /// A file's slices: (cputype, offset, size); None when it is no Mach-O; whether it is fat
-fn slices(d: &[u8]) -> Result<Option<(bool, Vec<(u32, usize, usize)>)>> {
-    let magic = be(d, 0)?;
-    if magic == FAT || magic == FAT64 {
+fn slices(d: &[u8]) -> Result<Option<(bool, Vec<Slice>)>> {
+    // each field read on its own: an entry cut after its size still counts (Fat::arch wants the whole entry)
+    if let Some(fat) = macho::Fat::parse(d) {
         let mut v = vec![];
         for i in 0..be(d, 4)? as usize {
-            v.push(if magic == FAT {
-                let e = 8 + 20 * i;
-                (be(d, e)?, be(d, e + 8)? as usize, be(d, e + 12)? as usize)
-            } else {
-                let e = 8 + 32 * i;
-                (be(d, e)?, be64(d, e + 8)? as usize, be64(d, e + 16)? as usize)
-            });
+            let e = 8 + fat.entry * i;
+            v.push(if fat.wide { (be(d, e)?, be64(d, e + 8)? as usize, be64(d, e + 16)? as usize) } else { (be(d, e)?, be(d, e + 8)? as usize, be(d, e + 12)? as usize) });
         }
         return Ok(Some((true, v)));
     }
-    Ok([MH64, MH32].contains(&le(d, 0)?).then(|| (false, vec![(le(d, 4).unwrap_or(0), 0, d.len())])))
+    Ok([MH_MAGIC_64, MH_MAGIC].contains(&le(d, 0)?).then(|| (false, vec![(le(d, 4).unwrap_or(0), 0, d.len())])))
 }
 
 fn arch(cpu: u32) -> String {
     match cpu {
-        ARM64 => "arm64".into(),
+        CPU_TYPE_ARM64 => "arm64".into(),
         0x01000007 => "x86_64".into(),
         c => format!("cpu{c:#x}"),
     }
@@ -222,8 +216,8 @@ pub fn lipo(argv: Vec<OsString>) -> Result<i32> {
 }
 
 /// The load commands of a thin 64-bit image: (cmd, the command's bytes)
-fn commands(d: &[u8]) -> Result<Vec<(u32, Vec<u8>)>> {
-    Ok(load_commands(d).into_iter().map(|(o, c, n)| (c, d[o..o + n].to_vec())).collect())
+fn commands(d: &[u8]) -> Vec<(u32, Vec<u8>)> {
+    load_commands(d).into_iter().map(|(o, c, n)| (c, d[o..o + n].to_vec())).collect()
 }
 
 /// The name a dylib or rpath command carries
@@ -247,9 +241,9 @@ pub fn otool(argv: Vec<OsString>) -> Result<i32> {
     for path in files {
         let d = read(path)?;
         let m = be(&d, 0)?;
-        let thin = if m == FAT || m == FAT64 {
+        let thin = if m == FAT_MAGIC || m == FAT_MAGIC_64 {
             let sl = slices(&d)?.map(|x| x.1).unwrap_or_default();
-            match sl.iter().find(|x| x.0 == ARM64) {
+            match sl.iter().find(|x| x.0 == CPU_TYPE_ARM64) {
                 Some(&(_, o, n)) => d.get(o..o + n).context("short fat file")?,
                 None => d.get(be(&d, 16)? as usize..).unwrap_or_default(),
             }
@@ -257,7 +251,7 @@ pub fn otool(argv: Vec<OsString>) -> Result<i32> {
             &d
         };
         println!("{path}:");
-        for (cmd, blob) in commands(thin)? {
+        for (cmd, blob) in commands(thin) {
             if flag == "-D" && cmd == LC_ID_DYLIB {
                 println!("{}", cmd_name(&blob));
             }
@@ -281,11 +275,11 @@ fn rebuild(cmd: u32, blob: &[u8], name: &str) -> Vec<u8> {
 /// install_name_tool -id NAME, -change OLD NEW, -rpath OLD NEW, -add_rpath PATH on a thin 64-bit image, in place: the
 /// load commands rewritten inside the header padding, no __LINKEDIT data moved; refused when they don't fit
 pub fn edit_names(d: &mut Vec<u8>, ops: &[String]) -> Result<()> {
-    if le(d, 0)? != MH64 {
+    if le(d, 0)? != MH_MAGIC_64 {
         bail!(Exit(1, "only thin 64-bit Mach-O files".into()));
     }
     let sizeofcmds = le(d, 20)? as usize;
-    let mut cmds = commands(d)?;
+    let mut cmds = commands(d);
     // the first section's file offset: the load commands may grow up to it (the fork's script read the segment's
     // filesize there and refused every real image)
     let first = cmds
@@ -386,13 +380,13 @@ pub(super) mod test_macho {
 
     pub fn macho(cpu: u32, cmds: &[Vec<u8>]) -> Vec<u8> {
         let body = cmds.concat();
-        let mut v: Vec<u8> = [MH64, cpu, 0, 6, cmds.len() as u32, body.len() as u32, 0, 0].iter().flat_map(|x| x.to_le_bytes()).collect();
+        let mut v: Vec<u8> = [MH_MAGIC_64, cpu, 0, 6, cmds.len() as u32, body.len() as u32, 0, 0].iter().flat_map(|x| x.to_le_bytes()).collect();
         v.extend(body);
         v
     }
 
     pub fn fat(sl: &[(u32, Vec<u8>)]) -> Vec<u8> {
-        let mut v = [FAT, sl.len() as u32].iter().flat_map(|x| x.to_be_bytes()).collect::<Vec<u8>>();
+        let mut v = [FAT_MAGIC, sl.len() as u32].iter().flat_map(|x| x.to_be_bytes()).collect::<Vec<u8>>();
         let mut off = 8 + 20 * sl.len();
         for (cpu, d) in sl {
             v.extend([*cpu, 0, off as u32, d.len() as u32, 0].iter().flat_map(|x| x.to_be_bytes()));
@@ -403,6 +397,6 @@ pub(super) mod test_macho {
     }
 
     pub fn names(d: &[u8], kinds: &[u32]) -> Vec<String> {
-        commands(d).unwrap().iter().filter(|(c, _)| kinds.contains(c)).map(|(_, b)| cmd_name(b)).collect()
+        commands(d).iter().filter(|(c, _)| kinds.contains(c)).map(|(_, b)| cmd_name(b)).collect()
     }
 }

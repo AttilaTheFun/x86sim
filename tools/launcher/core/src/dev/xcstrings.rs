@@ -10,6 +10,9 @@ use regex_lite::{Captures, Regex};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+/// A format argument: (label, variable, Swift type, specifier)
+type Arg = (Option<String>, String, &'static str, String);
+
 /// A JSON value with its object keys in document order (Python's json)
 #[derive(serde::Deserialize, Clone, Debug, PartialEq)]
 #[serde(untagged)]
@@ -114,6 +117,11 @@ static NUMERIC_SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"%(
 static NAMED_SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"(%(?:\d+\$)?[-+ #0]*\d*)\([^)]*\)((?:hh|h|ll|l|q|z|t|j|L)?{CONV})")).unwrap());
 static NAMED_IN_CASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"%(\d+\$)?[-+ #0]*\d*\(([^)]*)\)((?:hh|h|ll|l|q|z|t|j|L)?{CONV})")).unwrap());
 static SYMBOL_SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"%(\d+\$)?([-+ #0]*\d*(?:\.\d+)?){LEN}?({CONV})")).unwrap());
+static POSITION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%(\d+)\$").unwrap());
+static NAMED_ARG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%(\d+\$)?[-+ #0]*\d*\(([^)]*)\)").unwrap());
+static CONV_AFTER_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^(?:hh|h|ll|l|q|z|t|j|L)?{CONV}")).unwrap());
+static NAMED_BARE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%\([^)]*\)").unwrap());
+static LEN_CONV: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("^{LEN}?({CONV})$")).unwrap());
 
 /// NSStringFormatValueTypeKey: the first numeric format specifier of a text
 fn value_type(text: &str) -> Option<String> {
@@ -175,19 +183,16 @@ fn plural_dict(cases: Map, fmt: J) -> J {
 /// format key points at the count argument's position (%2$#@value@). Returns (cases, format key, count name).
 fn positionalize(cases: Map, count_name: Option<String>) -> (Map, String, Option<String>) {
     let texts: Vec<&str> = cases.values().filter_map(J::as_str).collect();
-    let pos_re = Regex::new(r"%(\d+)\$").unwrap();
-    let used: Vec<u128> = texts.iter().flat_map(|t| pos_re.captures_iter(t).map(|m| m[1].parse().unwrap_or(u128::MAX)).collect::<Vec<_>>()).collect();
-    let name_re = Regex::new(r"%(\d+\$)?[-+ #0]*\d*\(([^)]*)\)").unwrap();
-    let conv = Regex::new(&format!("^(?:hh|h|ll|l|q|z|t|j|L)?{CONV}")).unwrap();
+    let used: Vec<u128> = texts.iter().flat_map(|t| POSITION.captures_iter(t).map(|m| m[1].parse().unwrap_or(u128::MAX)).collect::<Vec<_>>()).collect();
     // name -> (position, spec, bare)
     let mut names: IndexMap<String, (u128, Option<String>, bool)> = IndexMap::new();
     for t in &texts {
-        for m in name_re.captures_iter(t) {
+        for m in NAMED_ARG.captures_iter(t) {
             let name = m[2].to_string();
             if names.contains_key(&name) {
                 continue;
             }
-            let spec = conv.find(&t[m.get(0).unwrap().end()..]).map(|c| c.as_str().to_string());
+            let spec = CONV_AFTER_NAME.find(&t[m.get(0).unwrap().end()..]).map(|c| c.as_str().to_string());
             let mut nxt = 1;
             while used.contains(&nxt) || names.values().any(|(p, _, _)| *p == nxt) {
                 nxt += 1;
@@ -301,11 +306,10 @@ fn validate_variations(variations: &J, lang: &str, key: &str, where_: &str, top:
             }
         }
         if top {
-            let named = Regex::new(r"%\([^)]*\)").unwrap();
             let mut any = false;
             for n in plural.values().filter(|n| !nested(n)) {
                 let u = unit_str(n)?;
-                if NUMERIC_SPEC.is_match(&u.replace("%%", "")) || named.is_match(&u) {
+                if NUMERIC_SPEC.is_match(&u.replace("%%", "")) || NAMED_BARE.is_match(&u) {
                     any = true;
                     break;
                 }
@@ -469,7 +473,7 @@ enum Cli {
 /// pathlib's resolve(): absolute, symbolic links resolved as far as the path exists
 fn resolve(p: &Path) -> PathBuf {
     let abs = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
-    let mut base = abs.clone();
+    let mut base = abs;
     let mut rest = vec![];
     while !base.exists() {
         match (base.file_name().map(|n| n.to_os_string()), base.parent()) {
@@ -625,7 +629,7 @@ fn swift_literal(s: &str) -> String {
 
 /// (label, variable, Swift type, specifier) in argument-number order: a substitution claims its argNum position, labelled
 /// with its camelCased name and typed by its formatSpecifier; the rest come from the key's and the source value's specifiers
-fn arguments(key: &str, locs: &J, source: &str) -> R<Vec<(Option<String>, String, &'static str, String)>> {
+fn arguments(key: &str, locs: &J, source: &str) -> R<Vec<Arg>> {
     let empty = J::Obj(Map::new());
     let lmap = locs.obj()?;
     let mut order = vec![source.to_string()];
@@ -648,7 +652,6 @@ fn arguments(key: &str, locs: &J, source: &str) -> R<Vec<(Option<String>, String
             args.entry(n as i64 + 1).or_insert_with(|| (None, format!("arg{}", n + 1), swift_type(m.get(3).map(|g| g.as_str()), &m[4]), spec_of(&m)));
         }
     }
-    let fmt_re = Regex::new(&format!("^{LEN}?({CONV})$")).unwrap();
     for (pos, (name, sub)) in submap.obj()?.iter().enumerate() {
         let n = match sub.get("argNum")? {
             None => pos as i64 + 1,
@@ -658,7 +661,7 @@ fn arguments(key: &str, locs: &J, source: &str) -> R<Vec<(Option<String>, String
         let w = words(name);
         let label = (!w.is_empty()).then(|| camel(&w));
         let fmt = sub.get("formatSpecifier")?.map_or("d".to_string(), J::text);
-        let (length, conv) = fmt_re.captures(&fmt).map_or((None, "d".to_string()), |m| (m.get(1).map(|g| g.as_str().to_string()), m[2].to_string()));
+        let (length, conv) = LEN_CONV.captures(&fmt).map_or((None, "d".to_string()), |m| (m.get(1).map(|g| g.as_str().to_string()), m[2].to_string()));
         let var = label.clone().unwrap_or(format!("arg{n}"));
         args.insert(n, (label, var, swift_type(length.as_deref(), &conv), format!("%{fmt}")));
     }

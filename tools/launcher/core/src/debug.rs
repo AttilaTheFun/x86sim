@@ -8,9 +8,10 @@
 //! The MCP server's session (--start / --cmd / --stop) is a background process that drives lldb-dap (the Debug
 //! Adapter Protocol: JSON over stdio) and answers one command per connection on <device>/data/tmp/x86sim-lldb.sock.
 use crate::macho;
+use crate::profile::linux_pid;
 use crate::simctl::{self as sc, Dev};
-use anyhow::{anyhow, Context, Result};
 use crate::swiftlldb::{self, SwiftLldb};
+use anyhow::{anyhow, Context, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
@@ -31,10 +32,6 @@ pub fn debug_dir(dev: &Dev) -> PathBuf {
 
 pub fn udid(dev: &Dev) -> Result<String> {
     dev.sim_env("SIMULATOR_UDID").map(|u| u.trim().to_string()).ok_or_else(|| anyhow!("no device ({})", dev.dir.join("sim.env").display()))
-}
-
-fn linux_pid(gpid: i32, udid: &str) -> Option<i32> {
-    crate::profile::linux_pid(gpid, udid)
 }
 
 fn argv0(hp: i32) -> Option<String> {
@@ -491,10 +488,14 @@ pub fn serve(cfg: &Value) -> Result<()> {
         let r = dap.wait(Duration::from_secs(120), |s| s.responses.remove(&attach)).ok_or("lldb-dap gave no answer to attach")?;
         let console = std::mem::take(&mut dap.sh.0.lock().unwrap().console);
         let n = setup.len();
-        let mut items: Vec<Value> = split_setup(&console, &setup).into_iter().enumerate().map(|(i, (c, o))| {
-            let st = if i + 1 == n && r["success"] == true { "stopped" } else { "none" };
-            json!({"command": c, "ok": !has_error(&o), "output": o, "state": st})
-        }).collect();
+        let mut items: Vec<Value> = split_setup(&console, &setup)
+            .into_iter()
+            .enumerate()
+            .map(|(i, (c, o))| {
+                let st = if i + 1 == n && r["success"] == true { "stopped" } else { "none" };
+                json!({"command": c, "ok": !has_error(&o), "output": o, "state": st})
+            })
+            .collect();
         if r["success"] != true {
             return Err(r["body"]["error"]["format"].as_str().unwrap_or("attach failed").to_string());
         }

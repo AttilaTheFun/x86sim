@@ -25,9 +25,10 @@
 //! Signing (xtool) can't take these cookies: Apple's developer services want a GrandSlam token that needs anisette
 //! data. So `login` can also drive xtool's own password sign-in once, with the user's consent, from the same entry of
 //! the password (and a second code if Apple asks for one): one sign-in for the user.
+use crate::hex;
 use anyhow::{anyhow, bail, Context, Result};
 use base64::Engine as _;
-use num_bigint::BigUint;
+use rsa::BigUint;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -171,7 +172,15 @@ fn parse_stored(b: &[u8]) -> Option<Session> {
             return Some(s);
         }
     }
-    let fixed: String = t.trim_end_matches('\n').chars().map(|c| match c { '\n' => "\\n".to_string(), '\t' => "\\t".to_string(), '\r' => "\\r".to_string(), c => c.to_string() }).collect();
+    let mut fixed = String::with_capacity(t.len());
+    for c in t.trim_end_matches('\n').chars() {
+        match c {
+            '\n' => fixed.push_str("\\n"),
+            '\t' => fixed.push_str("\\t"),
+            '\r' => fixed.push_str("\\r"),
+            c => fixed.push(c),
+        }
+    }
     serde_json::from_str(&fixed).ok()
 }
 
@@ -261,7 +270,7 @@ impl Ask for Quiet {
         eprintln!("apple account renewal: {line}");
     }
     fn code(&mut self, _: &CodePrompt) -> Result<CodeAnswer> {
-        bail!("Apple wants a two-factor code: sign in once (renewal goes on after it)")
+        bail!("{NEEDS_CODE}")
     }
     fn choose(&mut self, title: &str, _: &[String]) -> Result<usize> {
         bail!("Apple asks something ({title}): sign in once")
@@ -285,11 +294,7 @@ pub fn renew() -> Result<()> {
             let _ = write_private(&meta_path(), &serde_json::to_vec_pretty(&m)?);
         }
     }
-    unsafe {
-        for b in pw.as_mut_vec().iter_mut() {
-            std::ptr::write_volatile(b, 0);
-        }
-    }
+    wipe(&mut pw);
     r.map(|_| ())
 }
 
@@ -509,9 +514,13 @@ impl Srp {
     }
 }
 
-pub fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
+/// A DER certificate as PEM (64-column base64)
+pub fn pem(der: &[u8]) -> String {
+    let b64 = B64.encode(der);
+    let lines: Vec<&str> = b64.as_bytes().chunks(64).map(|c| std::str::from_utf8(c).unwrap_or("")).collect();
+    format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", lines.join("\n"))
 }
+
 
 /// Apple's hashcash for the sign-in: "1:bits:date:challenge::counter" whose SHA-1 starts with `bits` zero bits
 fn hashcash(bits: u32, challenge: &str) -> String {
@@ -631,14 +640,18 @@ pub fn login(apple_id: &str, password: &mut String, xtool: bool, remember: Optio
             None => {}
         }
     }
-    // never keep the password around
+    wipe(password);
+    r
+}
+
+/// Never keeps the password around: its bytes zeroed (volatile: not optimized away), then cleared
+fn wipe(password: &mut String) {
     unsafe {
         for b in password.as_mut_vec().iter_mut() {
             std::ptr::write_volatile(b, 0);
         }
     }
     password.clear();
-    r
 }
 
 /// `interactive`: a person answers (a two-factor code can be asked for); else Apple asking for one ends it (NEEDS_CODE)
@@ -689,7 +702,7 @@ fn login_inner(apple_id: &str, password: &str, xtool: bool, interactive: bool, a
         &hs,
         Some(serde_json::to_vec(&json!({"accountName": apple_id, "rememberMe": true, "m1": B64.encode(&m1), "c": c, "m2": B64.encode(&m2), "trustTokens": trust_tokens}))?.as_slice()),
     )?;
-    let mut trust = old_trust.clone();
+    let mut trust = old_trust;
     match done.status {
         200 => ask.say("Signed in (this computer is still trusted: no code needed)"),
         // two-factor: only with a person to type the code (asking Apple for the options makes it send one)
@@ -738,12 +751,7 @@ fn signing_login(apple_id: &str, password: &str, ask: &mut dyn Ask) -> Result<()
 /// Only the signing sign-in (xtool), with the password asked once: for when the account is signed in but xtool isn't
 pub fn login_signing(apple_id: &str, password: &mut String, ask: &mut dyn Ask) -> Result<()> {
     let r = xtool_login(apple_id.trim(), password, ask);
-    unsafe {
-        for b in password.as_mut_vec().iter_mut() {
-            std::ptr::write_volatile(b, 0);
-        }
-    }
-    password.clear();
+    wipe(password);
     r
 }
 
@@ -754,7 +762,7 @@ fn widget_key() -> Result<String> {
     let page = Http::new("")?.req_follow("https://developer.apple.com/account")?;
     let text = String::from_utf8_lossy(&page.body);
     let key = text.find("widgetKey").map(|i| &text[i + 9..]).and_then(|r| {
-        let r = r.trim_start_matches(|c: char| c == '"' || c == '\\' || c == ':' || c == '=' || c == ' ' || c == '\'');
+        let r = r.trim_start_matches(['"', '\\', ':', '=', ' ', '\'']);
         let k: String = r.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
         (k.len() >= 32).then_some(k)
     });
@@ -779,7 +787,10 @@ fn sign_in_error(r: &Resp, apple_id: &str, step: &str) -> String {
         };
     }
     if r.status == 503 || r.status == 429 {
-        return format!("Apple is turning sign-ins away for now (HTTP {}, often a limit on sign-ins from this address after several tries): wait a while (up to about an hour), then sign in again", r.status);
+        return format!(
+            "Apple is turning sign-ins away for now (HTTP {}, often a limit on sign-ins from this address after several tries): wait a while (up to about an hour), then sign in again",
+            r.status
+        );
     }
     let code = r.apple_code();
     match (r.status, code.as_str()) {
@@ -801,7 +812,11 @@ fn two_factor(http: &Http, key: &str, sess: &(String, String), ask: &mut dyn Ask
     let phones: Vec<Phone> = v
         .get("trustedPhoneNumbers")
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|p| Some(Phone { id: p.get("id")?.as_u64()?, number: p.get("numberWithDialCode").or(p.get("obfuscatedNumber")).and_then(|n| n.as_str()).unwrap_or("?").to_string() })).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|p| Some(Phone { id: p.get("id")?.as_u64()?, number: p.get("numberWithDialCode").or(p.get("obfuscatedNumber")).and_then(|n| n.as_str()).unwrap_or("?").to_string() }))
+                .collect()
+        })
         .unwrap_or_default();
     let length = v.pointer("/securityCode/length").and_then(|x| x.as_u64()).unwrap_or(6) as usize;
     let no_devices = v.get("noTrustedDevices").and_then(|x| x.as_bool()).unwrap_or(false);
@@ -875,10 +890,13 @@ pub fn wait_code(rx: &std::sync::mpsc::Receiver<CodeAnswer>) -> Result<CodeAnswe
 // ---------------------------------------------------------------------------------------------------------------
 // signing: xtool's own sign-in, driven once with the same password
 
+fn xtool_bin() -> Option<PathBuf> {
+    crate::dev::which("xtool").or_else(|| Some(home().join(".local/bin/xtool")).filter(|p| p.exists()))
+}
+
 /// xtool's sign-in state (`xtool auth status`): (Apple ID, team, token expiry) when signed in
 pub fn xtool_status() -> Option<(String, String, String)> {
-    let xt = crate::dev::which("xtool").or_else(|| Some(home().join(".local/bin/xtool")).filter(|p| p.exists()))?;
-    let mut c = crate::dev::command(xt);
+    let mut c = crate::dev::command(xtool_bin()?);
     c.args(["auth", "status"]).stdin(Stdio::null()).stderr(Stdio::null());
     let o = c.output().ok()?;
     let t = String::from_utf8_lossy(&o.stdout);
@@ -892,7 +910,7 @@ pub fn xtool_status() -> Option<(String, String, String)> {
 
 /// Runs `xtool auth login --mode password`, typing the password and the code / team choice it asks for into its stdin
 fn xtool_login(apple_id: &str, password: &str, ask: &mut dyn Ask) -> Result<()> {
-    let xt = crate::dev::which("xtool").or_else(|| Some(home().join(".local/bin/xtool")).filter(|p| p.exists())).context("xtool is not installed (x86sim dev setup toolchain): signing not set up")?;
+    let xt = xtool_bin().context("xtool is not installed (x86sim dev setup toolchain): signing not set up")?;
     ask.say("Signing in xtool (device builds and installs) with the same Apple ID…");
     let mut c = crate::dev::command(xt);
     c.args(["auth", "login", "--mode", "password", "--username", apple_id]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -1019,7 +1037,6 @@ pub fn status(live: bool) -> Result<Status> {
     };
     st.signed_in = true;
     st.apple_id = m.apple_id.clone();
-    st.name = String::new();
     st.store = m.store.clone();
     st.signed_in_on = date(m.signed_in);
     if m.trusted_until > 0 {
@@ -1297,7 +1314,7 @@ pub fn download_xcode(version: Option<&str>, dir: &Path, say: &mut dyn FnMut(&st
     say("== xcode: sign-in");
     let (s, http, all) = listed()?;
     let all = all?;
-    keep_cookies(s.clone(), &http, true);
+    keep_cookies(s, &http, true);
     let rel = pick_release(&all, version)?;
     let file = rel.path.rsplit('/').next().unwrap_or("Xcode.xip").to_string();
     std::fs::create_dir_all(dir)?;
@@ -1361,7 +1378,6 @@ pub fn download_xcode(version: Option<&str>, dir: &Path, say: &mut dyn FnMut(&st
         std::fs::rename(&part, &out)?;
     }
     drop(http);
-    let _ = s;
     say("== xcode: verify");
     verify_xip(&out, say)?;
     say(&format!("{} verified: signed by Apple", out.display()));
@@ -1442,7 +1458,6 @@ pub fn verify_xip(p: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
     let root = certs.iter().position(|c| hex(&sha256(&[c])) == APPLE_ROOT_CA_SHA256).context("the .xip's signature doesn't chain to Apple Root CA: not Apple's file")?;
     let tmp = std::env::temp_dir().join(format!("x86sim-xip-{}", std::process::id()));
     std::fs::create_dir_all(&tmp)?;
-    let pem = |d: &[u8]| format!("-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n", B64.encode(d).as_bytes().chunks(64).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join("\n"));
     std::fs::write(tmp.join("leaf.pem"), pem(&certs[0]))?;
     std::fs::write(tmp.join("root.pem"), pem(&certs[root]))?;
     std::fs::write(tmp.join("chain.pem"), certs.iter().enumerate().filter(|(i, _)| *i != 0 && *i != root).map(|(_, c)| pem(c)).collect::<String>())?;
@@ -1459,7 +1474,8 @@ pub fn verify_xip(p: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
         // an old Xcode's leaf certificate may have expired since: the chain is checked without the time
         run(&["verify", "-no_check_time", "-CAfile", "root.pem", "-untrusted", "chain.pem", "leaf.pem"]).context("the .xip's certificate chain doesn't check out")?;
         run(&["x509", "-in", "leaf.pem", "-pubkey", "-noout", "-out", "leaf.pub"])?;
-        run(&["pkeyutl", "-verify", "-pubin", "-inkey", "leaf.pub", "-in", "digest", "-sigfile", "sig", "-pkeyopt", &format!("digest:{md}")]).context("Apple's signature over the .xip doesn't match")?;
+        run(&["pkeyutl", "-verify", "-pubin", "-inkey", "leaf.pub", "-in", "digest", "-sigfile", "sig", "-pkeyopt", &format!("digest:{md}")])
+            .context("Apple's signature over the .xip doesn't match")?;
         let subj = run(&["x509", "-in", "leaf.pem", "-noout", "-subject"])?;
         say(&format!("signature: ok ({})", subj.trim()));
         Ok(())

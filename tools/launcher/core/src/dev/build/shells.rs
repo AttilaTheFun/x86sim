@@ -320,7 +320,7 @@ pub fn unity_fix(proj: &Path, editor: &Path, say: Say) -> Result<()> {
 /// (DIR's, the one the overlay links from the build's toolchain, else the Swift toolchain's, else PATH's) writes OUT
 /// with a Darwin symbol table. Only static archives.
 pub fn libtool(argv: Vec<OsString>) -> Result<i32> {
-    let a: Vec<String> = argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let a = crate::dev::tools::strings(argv);
     let (here, a) = match a.first().map(String::as_str) {
         Some("--dir") if a.len() > 1 => (Some(PathBuf::from(&a[1])), &a[2..]),
         _ => (None, &a[..]),
@@ -395,7 +395,7 @@ pub fn ns(dir: &Path, args: &[String], say: Say) -> Result<i32> {
 
 /// `x86sim tool ns ARGS` in the current directory
 pub fn ns_main(argv: Vec<OsString>) -> Result<i32> {
-    let args: Vec<String> = argv.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let args = crate::dev::tools::strings(argv);
     ns(&std::env::current_dir()?, &args, &mut |l| println!("{l}"))
 }
 

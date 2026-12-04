@@ -213,10 +213,19 @@ fn browse_body(r: &Reg) -> Vec<u8> {
 }
 
 impl Server {
+    /// An answer's interface: the one asked about, else the default route's
+    fn iface(&self, ifindex: u32) -> u32 {
+        if ifindex != 0 {
+            ifindex
+        } else {
+            self.ifindex
+        }
+    }
+
     fn notify(&self, rg: &Registry, reg: &Reg, add: bool) {
         for (k, (t, d), conn) in &rg.browses {
             if *t == reg.rtype && *d == reg.domain {
-                conn.reply(reply_op(BROWSE), &k.1, if add { F_ADD } else { 0 }, if reg.ifindex != 0 { reg.ifindex } else { self.ifindex }, ERR_NONE, &browse_body(reg));
+                conn.reply(reply_op(BROWSE), &k.1, if add { F_ADD } else { 0 }, self.iface(reg.ifindex), ERR_NONE, &browse_body(reg));
             }
         }
     }
@@ -251,7 +260,7 @@ impl Server {
         }
         for (_, reg) in &rg.regs {
             if reg.live && reg.rtype == regtype && reg.domain == domain {
-                conn.reply(reply_op(BROWSE), &ctx, F_ADD, if reg.ifindex != 0 { reg.ifindex } else { self.ifindex }, ERR_NONE, &browse_body(reg));
+                conn.reply(reply_op(BROWSE), &ctx, F_ADD, self.iface(reg.ifindex), ERR_NONE, &browse_body(reg));
             }
         }
     }
@@ -340,7 +349,7 @@ fn rr(name: &str, t: u16, class: u16, rdata: &[u8], ttl: u32) -> Vec<u8> {
 
 fn do_addrinfo(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, proto: u32, host: String) {
     let want: Vec<u16> = [(1, T_A), (2, T_AAAA)].into_iter().filter(|(b, _)| proto & b != 0 || proto == 0).map(|(_, t)| t).collect();
-    let iface = if ifindex != 0 { ifindex } else { srv.ifindex };
+    let iface = srv.iface(ifindex);
     let hostdot = dotted(&host);
     if srv.local_hosts().contains(&hostdot.to_lowercase()) {
         // a registered service's target: this device
@@ -371,8 +380,8 @@ fn do_addrinfo(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, pr
     }
 }
 
-fn do_query(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, name: String, rrtype: u16, rrclass: u16) {
-    let iface = if ifindex != 0 { ifindex } else { srv.ifindex };
+fn do_query(srv: &Server, conn: &Conn, ctx: Ctx, flags: u32, ifindex: u32, (name, rrtype, rrclass): (String, u16, u16)) {
+    let iface = srv.iface(ifindex);
     if let Some(local) = srv.local_records(&name, rrtype) {
         for rdata in &local {
             conn.reply(reply_op(QUERY), &ctx, F_ADD, iface, ERR_NONE, &rr(&dotted(&name), rrtype, rrclass, rdata, 120));
@@ -496,7 +505,7 @@ impl Session {
                 answer_error(ERR_NONE);
             }
             CANCEL => {
-                debug!("cancel {}", ctx.iter().map(|b| format!("{b:02x}")).collect::<String>());
+                debug!("cancel {}", crate::hex(&ctx));
                 conn.cancelled.lock().unwrap().insert(ctx);
                 srv.forget(&conn, Some(ctx));
             }
@@ -513,7 +522,7 @@ impl Session {
                 let (rrtype, rrclass) = (r.u16()?, r.u16()?);
                 debug!("query {name} {rrtype} {rrclass} flags={flags:#x}");
                 answer_error(ERR_NONE);
-                std::thread::spawn(move || do_query(&srv, &conn, ctx, flags, ifindex, name, rrtype, rrclass));
+                std::thread::spawn(move || do_query(&srv, &conn, ctx, flags, ifindex, (name, rrtype, rrclass)));
             }
             GETPROPERTY => {
                 let prop = r.string()?;

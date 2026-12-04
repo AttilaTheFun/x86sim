@@ -9,10 +9,10 @@
 //! control (slider, switch, stepper, segmented control, picker wheels, date picker, anything adjustable) in the app.
 //! `expect` checks the screen (an element there or not, its label / value / states, how many), waiting on frames.
 use crate::ax::{self, After, El, Outcome, SnapOpts, Snapshot, Target};
-use serde::Deserialize;
 use crate::instance::Instance;
 use crate::ring::Ring;
 use anyhow::{bail, Result};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
@@ -63,13 +63,12 @@ pub fn describe_focus(f: &Value) -> String {
 
 fn frame_of(f: &Value) -> String {
     match f["frame"].as_array() {
-        Some(r) if r.len() == 4 => format!(" at ({:.0},{:.0} {:.0}x{:.0})", r[0].as_f64().unwrap_or(0.0), r[1].as_f64().unwrap_or(0.0), r[2].as_f64().unwrap_or(0.0), r[3].as_f64().unwrap_or(0.0)),
+        Some(r) if r.len() == 4 => {
+            let [x, y, w, h] = ax::rect4(&f["frame"]);
+            format!(" at ({x:.0},{y:.0} {w:.0}x{h:.0})")
+        }
         _ => String::new(),
     }
-}
-
-fn center(f: &[f64; 4]) -> (f64, f64) {
-    (f[0] + f[2] / 2.0, f[1] + f[3] / 2.0)
 }
 
 /// Does `f` (simax `focus` of e's process) say e, or a text field inside it, has the focus?
@@ -82,23 +81,23 @@ fn holds_focus(e: &El, f: &Value) -> bool {
         return true;
     }
     // an accessibility element standing for the field (a SwiftUI node over its UITextField): the field's center in it
-    if let Some(r) = f["frame"].as_array().filter(|r| r.len() == 4) {
-        let r: Vec<f64> = r.iter().map(|x| x.as_f64().unwrap_or(0.0)).collect();
-        let (cx, cy) = center(&[r[0], r[1], r[2], r[3]]);
+    if f["frame"].as_array().is_some_and(|r| r.len() == 4) {
+        let [rx, ry, rw, rh] = ax::rect4(&f["frame"]);
+        let (cx, cy) = (rx + rw / 2.0, ry + rh / 2.0);
         let [x, y, w, h] = e.frame;
         return f["kind"] != "web" && cx >= x - 2.0 && cx <= x + w + 2.0 && cy >= y - 2.0 && cy <= y + h + 2.0;
     }
     false
 }
 
-/// Taps a target (ref, id:, text) and waits on frames until it has the focus. Answers the element and simax's
-/// `focus`. A web field: WebKit's content view is the first responder, the DOM's activeElement is the field.
 /// A field an engine reader in simax made (Unity's uGUI: key "unity:<instance id>"): its focus is the engine's, with
 /// no UIKit first responder; UIKit's and the web's fields keep the first-responder checks
 fn engine_field(e: &El) -> bool {
     !e.web && e.key.as_deref().is_some_and(|k| k.starts_with("unity:"))
 }
 
+/// Taps a target (ref, id:, text) and waits on frames until it has the focus. Answers the element and simax's
+/// `focus`. A web field: WebKit's content view is the first responder, the DOM's activeElement is the field.
 pub fn tap_focus(inst: &Instance, target: &str) -> Result<(El, Value)> {
     let e0 = field_el(inst, target)?;
     // already focused (a second `type` into the same field): no tap, which would move the caret
@@ -140,7 +139,7 @@ pub fn tap_focus(inst: &Instance, target: &str) -> Result<(El, Value)> {
                 // an engine's own field (Unity's uGUI InputField via simax's reader) says it is focused, with no
                 // UIKit first responder behind it: that is the focus there is
                 if x.focused && last.is_none() && engine_field(&x) {
-                    let f = serde_json::json!({"pid": x.pid, "kind": "engine", "oid": x.key.clone().unwrap_or_default(), "text_input": true, "label": x.label.clone()});
+                    let f = json!({"pid": x.pid, "kind": "engine", "oid": x.key.clone().unwrap_or_default(), "text_input": true, "label": x.label.clone()});
                     return Ok((x, f));
                 }
                 e = x;
@@ -159,7 +158,7 @@ pub fn tap_focus(inst: &Instance, target: &str) -> Result<(El, Value)> {
             return Ok((x, f));
         }
     }
-    let what = format!("@{} {} {}", e.r, e.role, e.label.as_deref().map(ax::quote).unwrap_or_default());
+    let what = e.brief();
     let waited = t0.elapsed().as_secs_f64();
     match last.or_else(|| focus_any(inst)) {
         Some(f) if f["text_input"].as_bool() == Some(true) => {
@@ -184,11 +183,19 @@ pub fn type_into(inst: &Instance, target: Option<&str>, text: &str, clear: bool,
                 // an engine's own field (Unity's uGUI InputField, read by simax's engine readers) is focused in the
                 // snapshot but is no UIKit first responder: type into it as the keyboard does, without the focus checks
                 let snap = ax::snapshot(inst, SnapOpts::default()).ok();
-                let Some(e) = snap.as_ref().and_then(|s| s.elements.iter().find(|e| e.focused && engine_field(e) && matches!(e.role.as_str(), "textfield" | "securefield" | "textview")).cloned()) else {
+                let Some(e) = snap.as_ref().and_then(|s| s.elements.iter().find(|e| e.focused && engine_field(e) && matches!(e.role.as_str(), "textfield" | "securefield" | "textview")).cloned())
+                else {
                     bail!("cannot type: no focused text field (tap one first, or pass target)");
                 };
                 let mut o = ax::type_text(inst, text, clear, submit, keys, After::None)?;
-                o.did = format!("typed {} into @{} {} {}{}", if e.role == "securefield" { format!("{} characters", text.chars().count()) } else { ax::quote(text) }, e.r, e.role, e.label.as_deref().map(ax::quote).unwrap_or_default(), returns(&o.did));
+                o.did = format!(
+                    "typed {} into @{} {} {}{}",
+                    if e.role == "securefield" { format!("{} characters", text.chars().count()) } else { ax::quote(text) },
+                    e.r,
+                    e.role,
+                    e.label.as_deref().map(ax::quote).unwrap_or_default(),
+                    returns(&o.did)
+                );
                 return Ok(ax::outcome(inst, o.did, ax::last(inst), after));
             }
         },
@@ -198,10 +205,7 @@ pub fn type_into(inst: &Instance, target: Option<&str>, text: &str, clear: bool,
     // where it went: the same object still focused, and its value now (a submit may end editing: then the field as it
     // was is all there is to say)
     let now = focus_of(inst, pid);
-    let field = match (&el, &now) {
-        (Some(e), _) => format!("@{} {} {}", e.r, e.role, e.label.as_deref().map(ax::quote).unwrap_or_default()),
-        (None, _) => describe_focus(&f),
-    };
+    let field = el.as_ref().map_or_else(|| describe_focus(&f), El::brief);
     match &now {
         Some(n) if n["oid"] != f["oid"] && !submit && !text.contains('\n') => {
             bail!("typed, but the focus moved from {} to {} while typing: check where the text went", describe_focus(&f), describe_focus(n))
@@ -269,12 +273,8 @@ pub fn find_field(snap: &Snapshot, target: &str) -> Result<El> {
         return Ok(e.clone());
     }
     for l in ax::find_all_q(snap, &t, 2).into_iter().filter(usable).filter(|e| !is_field(e)) {
-        let near = snap
-            .elements
-            .iter()
-            .filter(|f| is_field(f) && f.pid == l.pid && !f.covered && f.offscreen == l.offscreen)
-            .filter_map(|f| beside(l, f).map(|d| (d, f)))
-            .min_by(|a, b| a.0.total_cmp(&b.0));
+        let near =
+            snap.elements.iter().filter(|f| is_field(f) && f.pid == l.pid && !f.covered && f.offscreen == l.offscreen).filter_map(|f| beside(l, f).map(|d| (d, f))).min_by(|a, b| a.0.total_cmp(&b.0));
         if let Some((_, f)) = near {
             return Ok(f.clone());
         }
@@ -326,9 +326,11 @@ pub fn control_el(inst: &Instance, target: &str) -> Result<El> {
     }
     let t = ax::parse_target(target);
     // in view and away from the screen's edges (a touch in the bottom strip is the home indicator's)
-    let inside = |s: &Snapshot, x: &El| !x.offscreen && {
-        let cy = x.frame[1] + x.frame[3] / 2.0;
-        cy > 50.0 && cy < s.screen.1 - 50.0
+    let inside = |s: &Snapshot, x: &El| {
+        !x.offscreen && {
+            let cy = x.frame[1] + x.frame[3] / 2.0;
+            cy > 50.0 && cy < s.screen.1 - 50.0
+        }
     };
     let found = |s: &Snapshot| s.get(&e.r).filter(|x| inside(s, x)).cloned().or_else(|| ax::find_all_q(s, &t, 2).into_iter().find(|x| is_control(x) && inside(s, x)).cloned());
     let _ = ax::scroll_into_view(inst, &e);
@@ -376,16 +378,16 @@ pub fn clear_of_keyboard(inst: &Instance, e: El) -> Result<El> {
             return Ok(cur);
         }
         // drag the content up from the middle of the visible part above the keyboard
-        let room = (top - 120.0).max(80.0);
         let amount = ((cy - (top - 60.0)) / s.screen.1.max(1.0)).clamp(0.08, 0.6);
-        let _ = room;
         ax::scroll(inst, "down", amount, None, After::None)?;
         ax::settle(inst, Duration::from_millis(200), Duration::from_millis(1500));
     }
     let s = ax::snapshot(inst, SnapOpts::default())?;
     let cur = s.get(&e.r).cloned().unwrap_or(e);
     match keyboard_top(&s) {
-        Some(top) if cur.frame[1] + cur.frame[3] / 2.0 >= top - 8.0 => bail!("@{} {} is under the keyboard and the content does not scroll it up", cur.r, cur.label.as_deref().map(ax::quote).unwrap_or_default()),
+        Some(top) if cur.frame[1] + cur.frame[3] / 2.0 >= top - 8.0 => {
+            bail!("@{} {} is under the keyboard and the content does not scroll it up", cur.r, cur.label.as_deref().map(ax::quote).unwrap_or_default())
+        }
         _ => Ok(cur),
     }
 }
@@ -470,7 +472,7 @@ fn point_of(inst: &Instance, target: &str) -> Result<((f64, f64), ax::Space, Str
     anyhow::ensure!(!e.covered, "@{} is under another app's window", e.r);
     let sp = snap.space_of(&e);
     let c = e.center(sp.size);
-    Ok((c, sp, format!("@{} {} {}", e.r, e.role, e.label.as_deref().map(ax::quote).unwrap_or_default()).trim_end().to_string()))
+    Ok((c, sp, e.brief().trim_end().to_string()))
 }
 
 /// Drag from one place to another (an element or a point each): press, hold `hold_ms` still (600 by default: long
@@ -533,7 +535,7 @@ pub fn set_value(inst: &Instance, target: &str, value: &Value, after: After) -> 
         _ => bail!("value: a string, number, bool or a list (one per picker wheel)"),
     };
     let r = ax::ask_pid(inst, e.pid, &json!({"op": "setvalue", "oid": e.oid, "value": v}), Duration::from_secs(6))?;
-    let what = format!("@{} {} {}", e.r, e.role, e.label.as_deref().map(ax::quote).unwrap_or_default());
+    let what = e.brief();
     if r["kind"] == "picker" && r["titles"] == false && r["error"].is_string() {
         if let Some(want) = v.as_str() {
             return untitled_wheel(inst, &e, want, &r, before, after);
@@ -685,7 +687,16 @@ impl Expect {
     pub fn of(a: &Value) -> Expect {
         let b = |k: &str| a[k].as_bool().or_else(|| a[k].as_str().and_then(|s| s.parse().ok()));
         let t = |k: &str| a[k].as_str().map(String::from).or_else(|| a[k].as_f64().map(|n| n.to_string()));
-        Expect { exists: b("exists"), label: t("label"), value: t("value"), contains: t("contains"), enabled: b("enabled"), selected: b("selected"), focused: b("focused"), count: a["count"].as_u64().map(|n| n as usize) }
+        Expect {
+            exists: b("exists"),
+            label: t("label"),
+            value: t("value"),
+            contains: t("contains"),
+            enabled: b("enabled"),
+            selected: b("selected"),
+            focused: b("focused"),
+            count: a["count"].as_u64().map(|n| n as usize),
+        }
     }
 
     /// Any condition beyond "it is there"
@@ -767,16 +778,7 @@ fn expect_matches(snap: &Snapshot, target: &str, x: &Expect) -> Vec<El> {
 
 /// Levenshtein distance over chars, for "nearest by text"
 fn distance(a: &str, b: &str) -> usize {
-    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    let mut prev: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.iter().enumerate() {
-        let mut cur = vec![i + 1];
-        for (j, cb) in b.iter().enumerate() {
-            cur.push((prev[j] + (ca != cb) as usize).min(prev[j + 1] + 1).min(cur[j] + 1));
-        }
-        prev = cur;
-    }
-    prev[b.len()]
+    crate::ocr::levenshtein(&a.chars().collect::<Vec<_>>(), &b.chars().collect::<Vec<_>>())
 }
 
 /// The elements whose label reads most like `text` (a typo, other words around it)
@@ -816,7 +818,10 @@ fn expect_once(snap: &Snapshot, target: &str, x: &Expect) -> (bool, String) {
         return (left.is_empty(), if left.is_empty() { "none on screen".into() } else { format!("still there: {}", left.iter().map(|e| line(e)).collect::<Vec<_>>().join("; ")) });
     }
     if let Some(n) = x.count {
-        return (meets.len() == n, format!("{} match{}", meets.len(), if meets.is_empty() { String::new() } else { format!(": {}", meets.iter().take(8).map(|e| line(e)).collect::<Vec<_>>().join("; ")) }));
+        return (
+            meets.len() == n,
+            format!("{} match{}", meets.len(), if meets.is_empty() { String::new() } else { format!(": {}", meets.iter().take(8).map(|e| line(e)).collect::<Vec<_>>().join("; ")) }),
+        );
     }
     if let Some(e) = meets.first() {
         return (true, line(e));

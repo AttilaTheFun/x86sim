@@ -36,7 +36,7 @@ fn line_request(data: &Path, line: &str, is_answer: impl Fn(&str) -> bool, timeo
     while Instant::now() < end {
         std::thread::sleep(Duration::from_millis(500));
         let Ok(b) = std::fs::read(&log) else { continue };
-        let new = String::from_utf8_lossy(b.get(start as usize..).unwrap_or_default()).into_owned();
+        let new = String::from_utf8_lossy(b.get(start as usize..).unwrap_or_default());
         if let Some(l) = new.lines().find(|l| is_answer(l)) {
             if l.contains("failed") || l.contains("error") {
                 bail!("{l}");
@@ -49,7 +49,10 @@ fn line_request(data: &Path, line: &str, is_answer: impl Fn(&str) -> bool, timeo
 
 /// The device's AOT cache dir when installs update it (X86SIM_APP_AOT=0: they don't)
 fn app_aot_jc(dev: &Path) -> Option<PathBuf> {
-    std::env::var("X86SIM_APP_AOT").map_or(true, |v| v == "1").then(|| Dev::new(dev).sim_env("X86SIM_A64_JITCACHE_DIR")).flatten().map(PathBuf::from)
+    if std::env::var("X86SIM_APP_AOT").is_ok_and(|v| v != "1") {
+        return None;
+    }
+    Dev::new(dev).sim_env("X86SIM_A64_JITCACHE_DIR").map(PathBuf::from)
 }
 
 /// `x86sim aot --jc <jc> --device <dev> app ...` (crate::appcache): the app tier's placement and image for an
@@ -57,7 +60,7 @@ fn app_aot_jc(dev: &Path) -> Option<PathBuf> {
 fn aot_update(dev: &Path, jc: &Path, args: &[&std::ffi::OsStr]) -> Option<String> {
     // its progress goes to stderr; stdout's last line is the result
     let out = crate::aot::tool("aot").arg("--jc").arg(jc).arg("--device").arg(dev).arg("app").args(args).stdin(Stdio::null()).stderr(Stdio::inherit()).output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).lines().last().unwrap_or_default().to_string())
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).lines().next_back().unwrap_or_default().to_string())
 }
 
 /// Installs a simulator .app on a running device: staged into its data dir (visible in Darling; installd copies it
@@ -164,34 +167,24 @@ pub struct AppEntry {
 pub fn on_disk(inst: &Instance) -> Vec<AppEntry> {
     let mut plists = vec![];
     let user_root = inst.dir.join("data/Containers/Bundle/Application");
+    let apps_in = |d: &Path| std::fs::read_dir(d).into_iter().flatten().flatten().map(|a| a.path()).filter(|p| p.extension().is_some_and(|e| e == "app"));
     for c in std::fs::read_dir(&user_root).into_iter().flatten().flatten() {
-        for a in std::fs::read_dir(c.path()).into_iter().flatten().flatten() {
-            if a.path().extension().is_some_and(|e| e == "app") {
-                plists.push(("u", a.path().join("Info.plist")));
-            }
-        }
+        plists.extend(apps_in(&c.path()).map(|a| (true, a.join("Info.plist"))));
     }
-    for a in std::fs::read_dir(inst.runtime_root.join("Applications")).into_iter().flatten().flatten() {
-        if a.path().extension().is_some_and(|e| e == "app") {
-            plists.push(("s", a.path().join("Info.plist")));
-        }
-    }
-    if plists.is_empty() {
-        return vec![];
-    }
+    plists.extend(apps_in(&inst.runtime_root.join("Applications")).map(|a| (false, a.join("Info.plist"))));
     let mut v: Vec<AppEntry> = plists
-        .iter()
-        .filter_map(|(k, p)| {
+        .into_iter()
+        .filter_map(|(user, p)| {
             let d = plist::Value::from_file(p).ok()?.into_dictionary()?;
             let s = |k: &str| d.get(k).and_then(|v| v.as_string()).filter(|s| !s.is_empty());
             let b = s("CFBundleIdentifier")?;
             let hidden = d.get("SBAppTags").and_then(|v| v.as_array()).is_some_and(|t| t.iter().any(|x| x.as_string() == Some("hidden")));
             let prohibited = d.get("LSApplicationLaunchProhibited").is_some_and(|v| v.as_boolean() != Some(false));
             let icon = ["CFBundleIcons", "CFBundleIconFiles", "CFBundleIconName"].iter().any(|k| d.get(k).is_some());
-            if *k == "s" && (hidden || prohibited || !icon || b.contains("Poster")) {
+            if !user && (hidden || prohibited || !icon || b.contains("Poster")) {
                 return None;
             }
-            Some(AppEntry { bundle_id: b.to_string(), name: s("CFBundleDisplayName").or(s("CFBundleName")).unwrap_or(b).to_string(), user: *k == "u" })
+            Some(AppEntry { bundle_id: b.to_string(), name: s("CFBundleDisplayName").or(s("CFBundleName")).unwrap_or(b).to_string(), user })
         })
         .collect();
     v.sort_by(|a, b| b.user.cmp(&a.user).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));

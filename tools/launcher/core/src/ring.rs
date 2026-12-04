@@ -171,11 +171,16 @@ impl Ring {
         true
     }
 
-    pub fn seq(&mut self) -> u64 {
+    /// The mapped ring, if it is one
+    fn header(&mut self) -> Option<&Mmap> {
         if !self.open() {
-            return 0;
+            return None;
         }
-        if &self.mm.as_ref().unwrap()[..4] != b"SFBR" {
+        self.mm.as_ref().filter(|mm| &mm[..4] == b"SFBR")
+    }
+
+    pub fn seq(&mut self) -> u64 {
+        if self.header().is_none() {
             return 0;
         }
         self.stamp();
@@ -184,32 +189,20 @@ impl Ring {
 
     /// Every slot's record that holds a frame: (seq, time_ns, age_us), in slot order
     pub fn slots(&mut self) -> Vec<(u64, u64, u32)> {
-        if !self.open() {
-            return vec![];
-        }
-        let mm = self.mm.as_ref().unwrap();
-        if &mm[..4] != b"SFBR" {
-            return vec![];
-        }
+        let Some(mm) = self.header() else { return vec![] };
         let n = (u32_at(mm, 8) as usize).min((HDR - 64) / 32);
         (0..n).map(|i| 64 + 32 * i).map(|o| (u64_at(mm, o), u64_at(mm, o + 8), u32_at(mm, o + 28))).filter(|s| s.0 != 0).collect()
     }
 
     /// simfb's present statistics (header offset 192, u64 each, in STATS order), None without a ring
     pub fn stats(&mut self) -> Option<[u64; 10]> {
-        if !self.open() {
-            return None;
-        }
-        let mm = self.mm.as_ref().unwrap();
-        (&mm[..4] == b"SFBR").then(|| std::array::from_fn(|i| u64_at(mm, 192 + 8 * i)))
+        let mm = self.header()?;
+        Some(std::array::from_fn(|i| u64_at(mm, 192 + 8 * i)))
     }
 
     pub fn size(&mut self) -> Option<(u32, u32)> {
-        if !self.open() {
-            return None;
-        }
-        let mm = self.mm.as_ref().unwrap();
-        (&mm[..4] == b"SFBR").then(|| (u32_at(mm, 16), u32_at(mm, 20)))
+        let mm = self.header()?;
+        Some((u32_at(mm, 16), u32_at(mm, 20)))
     }
 
     pub fn latest(&mut self) -> Option<Frame> {
@@ -293,7 +286,7 @@ impl Ring {
             if left.is_zero() {
                 return cur;
             }
-            let v2 = self.mm.as_ref().map(|m| u32_at(m, 4) >= 2).unwrap_or(false);
+            let v2 = self.mm.as_ref().is_some_and(|m| u32_at(m, 4) >= 2);
             if !v2 || !self.futex_wait(cur, left.min(Duration::from_secs(1))) {
                 std::thread::sleep(left.min(Duration::from_millis(4)));
             }
@@ -323,7 +316,7 @@ impl Ring {
             return false;
         }
         let (gw, gh) = (118usize, 256usize);
-        let (mut dark, mut bright, mut sat_sum, mut n) = (0usize, 0usize, 0f64, 0usize);
+        let (mut dark, mut bright, mut sat_sum) = (0usize, 0usize, 0f64);
         for gy in 0..gh {
             let y = gy * f.h as usize / gh;
             for gx in 0..gw {
@@ -340,10 +333,9 @@ impl Ring {
                 let mx = r.max(g).max(b);
                 let mn = r.min(g).min(b);
                 sat_sum += if mx > 0.0 { (mx - mn) / mx * 255.0 } else { 0.0 };
-                n += 1;
             }
         }
-        let n = n.max(1) as f64;
+        let n = (gw * gh) as f64;
         let dark_f = dark as f64 / n;
         if tvos {
             return dark_f < 0.9;
@@ -449,7 +441,19 @@ mod tests {
         let f = Frame { w: 3, h: 1, stride: 12, seq: 1, t_ns: 0, bgra: [10u8, 21, 200].iter().flat_map(|&v| [v, v, v, 255]).collect() };
         assert_eq!(decode(&f.png_reduced(0, 2).unwrap()), (2, 1, vec![16, 16, 16, 200, 200, 200]));
         // 3x3 box: (sum + 4) * floor(2^32 / 2304 in float32) >> 24
-        let f = Frame { w: 3, h: 3, stride: 12, seq: 1, t_ns: 0, bgra: (0..9).flat_map(|i| { let v = [0u8, 255][i % 2]; [v, v, v, 255] }).collect() };
+        let f = Frame {
+            w: 3,
+            h: 3,
+            stride: 12,
+            seq: 1,
+            t_ns: 0,
+            bgra: (0..9)
+                .flat_map(|i| {
+                    let v = [0u8, 255][i % 2];
+                    [v, v, v, 255]
+                })
+                .collect(),
+        };
         assert_eq!(decode(&f.png_reduced(0, 3).unwrap()), (1, 1, vec![113, 113, 113]));
     }
 }

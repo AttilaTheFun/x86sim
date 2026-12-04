@@ -34,11 +34,7 @@ extern "C" fn on_signal(_: libc::c_int) {
 }
 
 /// `redact`: the server's own output when it goes to a file (serve.log): tokens cut short (x86sim serve status prints them)
-fn print_urls(st: &share::State, phone: Option<&str>) {
-    print_urls_r(st, phone, false)
-}
-
-fn print_urls_r(st: &share::State, phone: Option<&str>, redact: bool) {
+fn print_urls(st: &share::State, phone: Option<&str>, redact: bool) {
     let r = |v: Vec<(String, String, String)>| -> Vec<(String, String, String)> { v.into_iter().map(|(k, re, u)| (k, re, if redact { share::redact(&u) } else { u })).collect() };
     let ctl = r(share::share_urls(st, Role::Control, phone));
     let view = r(share::share_urls(st, Role::View, phone));
@@ -72,8 +68,26 @@ fn print_urls_r(st: &share::State, phone: Option<&str>, redact: bool) {
     }
 }
 
-fn open_browser(url: &str) {
-    let _ = std::process::Command::new("xdg-open").arg(url).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+/// The local control link in the default browser
+fn open_local(st: &share::State, phone: Option<&str>) {
+    if let Some((_, _, u)) = share::share_urls(st, Role::Control, phone).into_iter().find(|(k, _, _)| k == "local") {
+        let _ = std::process::Command::new("xdg-open").arg(u).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+    }
+}
+
+/// A link's URLs from the server's answer, one a line
+fn print_link_urls(v: &Value) {
+    for u in v["urls"].as_array().into_iter().flatten() {
+        println!("{:12} {}", u["kind"].as_str().unwrap_or(""), u["url"].as_str().unwrap_or(""));
+    }
+}
+
+/// The value, or the error printed and exit 1
+fn or_exit<T>(r: anyhow::Result<T>) -> T {
+    r.unwrap_or_else(|e| {
+        eprintln!("x86sim serve: {e:#}");
+        std::process::exit(1)
+    })
 }
 
 pub fn main(args: Vec<String>) {
@@ -232,7 +246,7 @@ pub fn main(args: Vec<String>) {
     });
     match sub.as_deref() {
         Some("status") => match share::status() {
-            Some(st) => print_urls(&st, phone_id.as_deref()),
+            Some(st) => print_urls(&st, phone_id.as_deref(), false),
             None => {
                 println!("x86sim serve: not running");
                 let a = share::tunnel::available();
@@ -243,79 +257,46 @@ pub fn main(args: Vec<String>) {
         },
         Some("stop") => {
             let r = match stop_what {
-                Some(k) => share::status().ok_or_else(|| anyhow::anyhow!("not running")).and_then(|st| share::api(&st, "POST", "/api/tunnel", Some(serde_json::json!({"kind": k.name(), "on": false})))).map(|_| true),
+                Some(k) => share::status()
+                    .ok_or_else(|| anyhow::anyhow!("not running"))
+                    .and_then(|st| share::api(&st, "POST", "/api/tunnel", Some(serde_json::json!({"kind": k.name(), "on": false}))))
+                    .map(|_| true),
                 None => share::stop(),
             };
-            match r {
-                Ok(true) => println!("x86sim serve: stopped"),
-                Ok(false) => println!("x86sim serve: not running"),
-                Err(e) => {
-                    eprintln!("x86sim serve: {e:#}");
-                    std::process::exit(1)
-                }
-            }
+            println!("x86sim serve: {}", if or_exit(r) { "stopped" } else { "not running" });
         }
-        Some("rotate") => match share::rotate() {
-            Ok(st) => {
-                println!("x86sim serve: new main tokens (links kept; what the old ones opened has ended)");
-                print_urls(&st, None);
-            }
-            Err(e) => {
-                eprintln!("x86sim serve: {e:#}");
-                std::process::exit(1)
-            }
-        },
+        Some("rotate") => {
+            let st = or_exit(share::rotate());
+            println!("x86sim serve: new main tokens (links kept; what the old ones opened has ended)");
+            print_urls(&st, None, false);
+        }
         Some("link") if agent => {
             if phone_id.is_some() && !devices {
                 eprintln!("x86sim serve: a full agent link is for every device (--devices --phone NAME limits one to a device)");
                 std::process::exit(2);
             }
-            match share::agent_link(link_ttl, &label, devices, phone_id.as_deref()) {
-                Ok(v) => {
-                    let tok = v["token"].as_str().unwrap_or("");
-                    let urls: Vec<&Value> = v["urls"].as_array().into_iter().flatten().collect();
-                    for u in &urls {
-                        println!("{:12} {}", u["kind"].as_str().unwrap_or(""), u["url"].as_str().unwrap_or(""));
-                    }
-                    println!("token        {tok}");
-                    let what = if devices { "devices only" } else { "every device and tool, as you" };
-                    println!("agent link (MCP, {what}), expires in {} min; revoke it in the hub's Share (id {})", link_ttl / 60, &tok[..6.min(tok.len())]);
-                    if let Some(u) = urls.first().and_then(|u| u["url"].as_str()) {
-                        println!("\nclaude mcp add --transport http x86sim {u} --header \"Authorization: Bearer {tok}\"");
-                    }
-                }
-                Err(e) => {
-                    eprintln!("x86sim serve: {e:#}");
-                    std::process::exit(1)
-                }
+            let v = or_exit(share::agent_link(link_ttl, &label, devices, phone_id.as_deref()));
+            let tok = v["token"].as_str().unwrap_or("");
+            print_link_urls(&v);
+            println!("token        {tok}");
+            let what = if devices { "devices only" } else { "every device and tool, as you" };
+            println!("agent link (MCP, {what}), expires in {} min; revoke it in the hub's Share (id {})", link_ttl / 60, &tok[..6.min(tok.len())]);
+            if let Some(u) = v["urls"][0]["url"].as_str() {
+                println!("\nclaude mcp add --transport http x86sim {u} --header \"Authorization: Bearer {tok}\"");
             }
         }
-        Some("link") => match share::link(phone_id.as_deref(), role, link_ttl) {
-            Ok(v) => {
-                for u in v["urls"].as_array().into_iter().flatten() {
-                    println!("{:12} {}", u["kind"].as_str().unwrap_or(""), u["url"].as_str().unwrap_or(""));
-                }
-                println!("{} link, expires in {} min", if role == Role::Control { "control" } else { "view-only" }, link_ttl / 60);
+        Some("link") => {
+            let v = or_exit(share::link(phone_id.as_deref(), role, link_ttl));
+            print_link_urls(&v);
+            println!("{} link, expires in {} min", if role == Role::Control { "control" } else { "view-only" }, link_ttl / 60);
+        }
+        _ if bg || share::status().is_some() => {
+            let st = or_exit(share::start(&opts));
+            print_urls(&st, phone_id.as_deref(), false);
+            if open {
+                open_local(&st, phone_id.as_deref());
             }
-            Err(e) => {
-                eprintln!("x86sim serve: {e:#}");
-                std::process::exit(1)
-            }
-        },
-        _ if bg || share::status().is_some() => match share::start(&opts) {
-            Ok(st) => {
-                print_urls(&st, phone_id.as_deref());
-                if open {
-                    if let Some((_, _, u)) = share::share_urls(&st, Role::Control, phone_id.as_deref()).into_iter().find(|(k, _, _)| k == "local") {
-                        open_browser(&u);
-                    }
-                }
-            }
-            Err(e) => {
-                eprintln!("x86sim serve: {e:#}");
-                std::process::exit(1)
-            }
-        },
+        }
         _ => run(opts, phone_id, open),
     }
 }
@@ -360,22 +341,22 @@ fn run(opts: Options, phone: Option<String>, open: bool) {
     }
     srv.write_state();
     let st = srv.state();
-    print_urls_r(&st, phone.as_deref(), unsafe { libc::isatty(1) } == 0);
-    if unsafe { libc::isatty(1) } == 0 {
+    // SAFETY: plain libc call
+    let to_file = unsafe { libc::isatty(1) } == 0;
+    print_urls(&st, phone.as_deref(), to_file);
+    if to_file {
         println!("(tokens cut short here: x86sim serve status prints the full links)");
     }
     let _ = std::io::stdout().flush();
     if open {
-        if let Some((_, _, u)) = share::share_urls(&st, Role::Control, phone.as_deref()).into_iter().find(|(k, _, _)| k == "local") {
-            open_browser(&u);
-        }
+        open_local(&st, phone.as_deref());
     }
     let mut n = 0u64;
     while !STOP.load(Ordering::Relaxed) {
         std::thread::sleep(std::time::Duration::from_millis(200));
         n += 1;
         // the state file is how the other tools find us: put it back if something removed it
-        if n % 25 == 0 && share::status().is_none() {
+        if n.is_multiple_of(25) && share::status().is_none() {
             srv.write_state();
         }
         if let Some(e) = st.expires {

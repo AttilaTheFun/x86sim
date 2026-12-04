@@ -118,9 +118,22 @@ pub fn Toasts() -> Element {
     }
 }
 
+/// Moves the focus to a mounted element (from a handler)
+pub fn focus(m: Option<Rc<MountedData>>) {
+    if let Some(m) = m {
+        spawn(async move {
+            let _ = m.set_focus(true).await;
+        });
+    }
+}
+
 pub fn copy(text: String) {
     spawn(async move {
-        if crate::api::copy_text(&text).await { toast("Copied") } else { toast_err("Couldn't copy") }
+        if crate::api::copy_text(&text).await {
+            toast("Copied")
+        } else {
+            toast_err("Couldn't copy")
+        }
     });
 }
 
@@ -272,12 +285,7 @@ pub fn place(t: (f64, f64, f64, f64), (w, h): (f64, f64), (vw, vh): (f64, f64), 
         _ => &["top", "bottom", "right", "left"],
     };
     let free = |r: &(f64, f64, f64, f64)| !screens.iter().any(|s| hits(*r, *s));
-    order
-        .iter()
-        .filter_map(|s| at(s))
-        .find(|r| free(r) && !hits(*r, t))
-        .or_else(|| order.iter().filter_map(|s| at(s)).find(free))
-        .map(|r| (r.0, r.1))
+    order.iter().filter_map(|s| at(s)).find(|r| free(r) && !hits(*r, t)).or_else(|| order.iter().filter_map(|s| at(s)).find(free)).map(|r| (r.0, r.1))
 }
 
 /// The one tooltip box (Tip asks for it): measured where it can't be seen, then placed
@@ -311,7 +319,10 @@ fn TipBox(req: TipReq) -> Element {
     let w = crate::api::window();
     let vw = w.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1024.0);
     let vh = w.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(768.0);
-    let (left, top, vis) = match pos() { Some((x, y)) => (format!("{x}px"), format!("{y}px"), "visible"), None => ("0px".into(), "0px".into(), "hidden") };
+    let (left, top, vis) = match pos() {
+        Some((x, y)) => (format!("{x}px"), format!("{y}px"), "visible"),
+        None => ("0px".into(), "0px".into(), "hidden"),
+    };
     let side = req.side;
     let at = req.at;
     rsx! {
@@ -426,7 +437,13 @@ pub fn ErrorLine(#[props(into)] text: String, action: Option<Element>, #[props(d
 /// A button that runs a check: while it runs it says so (a turning icon, "Checking…", busy, not pressable again)
 /// and a status line tells assistive technology; `busy` is the caller's (it knows when the check ended)
 #[component]
-pub fn CheckButton(#[props(into)] label: String, busy: bool, onclick: EventHandler<()>, #[props(default = "btn outline".to_string())] class: String, #[props(default, into)] aria_label: String) -> Element {
+pub fn CheckButton(
+    #[props(into)] label: String,
+    busy: bool,
+    onclick: EventHandler<()>,
+    #[props(default = "btn outline".to_string())] class: String,
+    #[props(default, into)] aria_label: String,
+) -> Element {
     rsx! {
         button { class: "{class}", r#type: "button", disabled: busy, "aria-busy": "{busy}",
             "aria-label": if aria_label.is_empty() { None } else { Some(if busy { format!("{aria_label}, checking") } else { aria_label.clone() }) },
@@ -802,11 +819,7 @@ impl ToolItem {
         };
         e.prevent_default();
         c.cur.set(Some(to));
-        if let Some(m) = c.items.peek().get(&to).cloned() {
-            spawn(async move {
-                let _ = m.set_focus(true).await;
-            });
-        }
+        focus(c.items.peek().get(&to).cloned());
         true
     }
 }

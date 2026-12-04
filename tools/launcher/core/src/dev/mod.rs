@@ -20,12 +20,12 @@
 //!   - project.rs: what kind of project a directory is; build/: building it (every kind);
 //!   - the SDK tools Swift Build runs: ib/ (ibtool), momc.rs, xcstrings.rs (with py.rs, pyplist.rs, xmltree.rs);
 //!   - pbxproj.rs, xcbuild/ (the CocoaPods workspace builder), shims.rs (the PATH shims), xcodebuild/, xcrun.rs.
-#![allow(clippy::type_complexity, clippy::too_many_arguments)]
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -122,7 +122,8 @@ pub fn sdk_bundle() -> PathBuf {
 pub fn env() -> Vec<(String, String)> {
     let mut path: Vec<PathBuf> = vec![];
     let managed = dev_home().join("swift/usr/bin");
-    if managed.join("swift").exists() {
+    let own_swift = managed.join("swift").exists();
+    if own_swift {
         path.push(managed);
     }
     path.push(home().join(".local/bin"));
@@ -140,7 +141,7 @@ pub fn env() -> Vec<(String, String)> {
     }
     // the curses aliases setup makes for a swift.org toolchain (Arch has no narrow ncurses)
     let compat = setup::curses::compat_dir();
-    if dev_home().join("swift/usr/bin/swift").exists() && compat.is_dir() {
+    if own_swift && compat.is_dir() {
         let old = std::env::var("LD_LIBRARY_PATH").unwrap_or_default();
         v.push(("LD_LIBRARY_PATH".into(), if old.is_empty() { compat.to_string_lossy().into_owned() } else { format!("{}:{old}", compat.display()) }));
     }
@@ -293,8 +294,7 @@ pub fn project(dir: &Path) -> Result<Project> {
 
 /// The recent projects that still exist
 pub fn recent() -> Vec<Project> {
-    let dirs: Vec<PathBuf> = load_settings().recent.iter().filter_map(|d| d.canonicalize().ok()).filter(|d| d.is_dir()).collect();
-    dirs.iter().filter_map(|d| project::describe(d).ok()).collect()
+    load_settings().recent.iter().filter_map(|d| d.canonicalize().ok()).filter(|d| d.is_dir()).filter_map(|d| project::describe(&d).ok()).collect()
 }
 
 /// `xtool new NAME` in PARENT (a SwiftUI app); its platforms are widened to every simulator x86Sim runs (the template
@@ -621,8 +621,13 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
 }
 
 /// Last `n` lines of collected output
-fn last_lines(v: &[String], n: usize) -> String {
+fn last_lines<S: std::borrow::Borrow<str>>(v: &[S], n: usize) -> String {
     v[v.len().saturating_sub(n)..].join("\n")
+}
+
+/// An MCP call's error with the last 40 lines of its output
+fn with_tail<T>(r: Result<T>, log: &[String]) -> Result<T> {
+    r.map_err(|e| anyhow::anyhow!("{e:#}\n{}", last_lines(log, 40)))
 }
 
 /// A pass-through run with a time limit, output collected
@@ -657,8 +662,6 @@ fn captured(mut c: Command, secs: u64) -> Result<(i32, Vec<String>)> {
     Ok((rc, v))
 }
 
-use std::os::unix::process::CommandExt;
-
 pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> {
     use serde_json::json;
     let s = |k: &str| -> String { a[k].as_str().unwrap_or("").to_string() };
@@ -667,7 +670,7 @@ pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> 
     Ok(match name {
         "dev_status" => {
             let st = status();
-            let tail = st.job.as_ref().map(|j| tail_bytes(&j.log, 6000).lines().rev().take(30).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"));
+            let tail = st.job.as_ref().map(|j| last_lines(&tail_bytes(&j.log, 6000).lines().collect::<Vec<_>>(), 30));
             json!({"status": st, "job_log_tail": tail, "recent": recent()})
         }
         "dev_setup" => {
@@ -701,27 +704,21 @@ pub fn mcp_call(name: &str, a: &serde_json::Value) -> Result<serde_json::Value> 
                 "ios".into()
             };
             let r = build(Path::new(&s("project")), &BuildOpts { platform, release: a["release"].as_bool().unwrap_or(false) }, &mut |l| log.push(l.to_string()));
-            match r {
-                Ok(app) => json!({"app": app, "bundle_id": crate::apps::bundle_id(&app), "log_tail": last_lines(&log, 25)}),
-                Err(e) => bail!("{e:#}\n{}", last_lines(&log, 40)),
-            }
+            let app = with_tail(r, &log)?;
+            json!({"app": app, "bundle_id": crate::apps::bundle_id(&app), "log_tail": last_lines(&log, 25)})
         }
         "dev_run" | "dev_test" => {
             let inst = pick_phone(a["phone"].as_str())?;
             let o = RunOpts { release: a["release"].as_bool().unwrap_or(false), start: a["start"].as_bool().unwrap_or(false), no_build: a["no_build"].as_bool().unwrap_or(false), args: strs("args") };
             let dir = PathBuf::from(s("project"));
-            if name == "dev_run" {
-                match run(&dir, &inst, &o, &mut |l| log.push(l.to_string())) {
-                    Ok(r) => json!({"result": r, "log_tail": last_lines(&log, 25)}),
-                    Err(e) => bail!("{e:#}\n{}", last_lines(&log, 40)),
-                }
+            let mut say = |l: &str| log.push(l.to_string());
+            let r = if name == "dev_run" {
+                run(&dir, &inst, &o, &mut say).map(|r| json!(r))
             } else {
                 let shot = a["screenshot"].as_str().map(PathBuf::from);
-                match smoke_test(&dir, &inst, &o, a["secs"].as_u64().unwrap_or(10), shot.as_deref(), &mut |l| log.push(l.to_string())) {
-                    Ok(t) => json!({"result": t, "log_tail": last_lines(&log, 25)}),
-                    Err(e) => bail!("{e:#}\n{}", last_lines(&log, 40)),
-                }
-            }
+                smoke_test(&dir, &inst, &o, a["secs"].as_u64().unwrap_or(10), shot.as_deref(), &mut say).map(|t| json!(t))
+            };
+            json!({"result": with_tail(r, &log)?, "log_tail": last_lines(&log, 25)})
         }
         "dev_device" | "dev_ship" => {
             let verb = if name == "dev_device" {

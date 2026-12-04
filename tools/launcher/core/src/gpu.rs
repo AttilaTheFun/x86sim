@@ -38,11 +38,15 @@ pub struct Gpu {
 impl Gpu {
     /// "NVIDIA GeForce RTX 5090 · discrete"; a CPU device as "CPU (llvmpipe)"
     pub fn label(&self) -> String {
-        if self.kind == "cpu" {
-            return format!("CPU ({})", short_name(&self.name));
-        }
-        format!("{} · {}", short_name(&self.name), self.kind)
+        label(&self.name, &self.kind)
     }
+}
+
+fn label(name: &str, kind: &str) -> String {
+    if kind == "cpu" {
+        return format!("CPU ({})", short_name(name));
+    }
+    format!("{} · {kind}", short_name(name))
 }
 
 /// `x86sim gpu --json`, MCP sim_gpu: the host's GPUs and the device's GPU
@@ -132,7 +136,7 @@ impl HelperGpu {
         compact(&self.name, &self.kind)
     }
     pub fn label(&self) -> String {
-        Gpu { index: 0, id: self.id.clone(), uuid: self.uuid.clone(), pci: self.pci.clone(), name: self.name.clone(), kind: self.kind.clone(), driver: self.driver.clone(), usable: true, auto: false }.label()
+        label(&self.name, &self.kind)
     }
 }
 
@@ -150,7 +154,8 @@ pub fn list() -> Result<Vec<Gpu>> {
         }
     }
     let bin = mtlvk_bin();
-    let out = std::process::Command::new(&bin).arg("--list-gpus").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::piped()).output().map_err(|e| anyhow::anyhow!("{}: {e}", bin.display()))?;
+    let out =
+        std::process::Command::new(&bin).arg("--list-gpus").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::piped()).output().map_err(|e| anyhow::anyhow!("{}: {e}", bin.display()))?;
     if !out.status.success() {
         bail!("mtlvk --list-gpus: {}", String::from_utf8_lossy(&out.stderr).trim());
     }
@@ -211,7 +216,8 @@ pub fn parse(input: &str, l: &[Gpu]) -> Result<String> {
     if let Some(g) = usable.iter().find(|g| norm(&g.id) == norm(s) || norm(&g.uuid) == norm(s.split(',').next().unwrap_or("")) || g.pci == lc) {
         return Ok(id_of(g));
     }
-    let hits: Vec<&&Gpu> = usable.iter().filter(|g| g.name.to_lowercase().contains(&lc) || g.label().to_lowercase().contains(&lc) || g.driver.to_lowercase().contains(&lc) || vendor(g).contains(&lc)).collect();
+    let hits: Vec<&&Gpu> =
+        usable.iter().filter(|g| g.name.to_lowercase().contains(&lc) || g.label().to_lowercase().contains(&lc) || g.driver.to_lowercase().contains(&lc) || vendor(g).contains(&lc)).collect();
     match hits.as_slice() {
         [g] => Ok(id_of(g)),
         [] => bail!("no GPU matches {s:?}: auto, cpu, or one of {}", usable.iter().map(|g| g.label()).collect::<Vec<_>>().join(", ")),
@@ -303,19 +309,14 @@ pub fn buffers_of_socket(sock: &Path) -> Option<GpuBuffers> {
 
 /// Every mtlvk a boot started in `state_dir` (one per GPU choice): (pid, socket) of the live ones
 pub fn helpers_in(state_dir: &Path) -> Vec<(u32, PathBuf)> {
-    let mut v = vec![];
-    let Ok(rd) = std::fs::read_dir(state_dir) else { return v };
-    for e in rd.flatten() {
-        let n = e.file_name().to_string_lossy().into_owned();
-        if !(n.starts_with("mtlvk") && n.ends_with(".pid")) {
-            continue;
-        }
-        let Ok(pid) = std::fs::read_to_string(e.path()).unwrap_or_default().trim().parse::<u32>() else { continue };
-        let sock = e.path().with_extension("sock");
-        if std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|c| c.trim() == "mtlvk") && sock.exists() {
-            v.push((pid, sock));
-        }
-    }
+    let mut v: Vec<(u32, PathBuf)> = pidfiles_in(state_dir)
+        .into_iter()
+        .filter_map(|p| {
+            let pid = std::fs::read_to_string(&p).ok()?.trim().parse::<u32>().ok()?;
+            let sock = p.with_extension("sock");
+            (std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|c| c.trim() == "mtlvk") && sock.exists()).then_some((pid, sock))
+        })
+        .collect();
     v.sort();
     v
 }
@@ -323,7 +324,16 @@ pub fn helpers_in(state_dir: &Path) -> Vec<(u32, PathBuf)> {
 /// Every pidfile of an mtlvk in `state_dir` (live or not)
 pub fn pidfiles_in(state_dir: &Path) -> Vec<PathBuf> {
     let Ok(rd) = std::fs::read_dir(state_dir) else { return vec![] };
-    let mut v: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| { let n = n.to_string_lossy(); n.starts_with("mtlvk") && n.ends_with(".pid") })).collect();
+    let mut v: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name().is_some_and(|n| {
+                let n = n.to_string_lossy();
+                n.starts_with("mtlvk") && n.ends_with(".pid")
+            })
+        })
+        .collect();
     v.sort();
     v
 }

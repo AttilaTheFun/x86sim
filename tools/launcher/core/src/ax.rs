@@ -11,9 +11,9 @@
 //! for a moment) and answer with the screen that follows.
 use crate::hid::{self, Hid};
 use crate::instance::Instance;
+use crate::json::Schema;
 use crate::ring::Ring;
 use anyhow::{anyhow, bail, Context, Result};
-use crate::json::Schema;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -154,7 +154,15 @@ impl El {
                 s += &format!(" id={i}");
             }
         }
-        for (on, f) in [(!self.enabled, "disabled"), (self.selected, "selected"), (self.focused, "focused"), (self.offscreen, "offscreen"), (self.covered, "covered"), (self.ocr, "ocr"), (self.empty, "no cells yet")] {
+        for (on, f) in [
+            (!self.enabled, "disabled"),
+            (self.selected, "selected"),
+            (self.focused, "focused"),
+            (self.offscreen, "offscreen"),
+            (self.covered, "covered"),
+            (self.ocr, "ocr"),
+            (self.empty, "no cells yet"),
+        ] {
             if on {
                 s += &format!(" [{f}]");
             }
@@ -163,6 +171,16 @@ impl El {
         s += &format!(" ({:.0},{:.0})", cx, cy);
         s
     }
+
+    /// `@e3 button "General"`: how actions name the element they acted on
+    pub fn brief(&self) -> String {
+        format!("@{} {} {}", self.r, self.role, self.label.as_deref().map(quote).unwrap_or_default())
+    }
+}
+
+/// x, y, width, height of a JSON array (missing numbers 0)
+pub(crate) fn rect4(v: &Value) -> [f64; 4] {
+    [0, 1, 2, 3].map(|i| v[i].as_f64().unwrap_or(0.0))
 }
 
 pub(crate) fn quote(s: &str) -> String {
@@ -231,19 +249,12 @@ impl Snapshot {
     /// FNV-1a 64 bit over each element's ref, role, label, value and frame (rounded to whole points). The status bar
     /// (its clock changes every minute) and OCR text are left out. Hex, 16 digits.
     pub fn signature(&self) -> String {
-        let mut h: u64 = 0xcbf29ce484222325;
-        let mut feed = |b: &[u8]| {
-            for x in b {
-                h ^= *x as u64;
-                h = h.wrapping_mul(0x100000001b3);
-            }
-        };
+        let mut h = crate::key::Fnv64::new();
         for e in self.elements.iter().filter(|e| e.layer != "status" && !e.ocr) {
             let f = e.frame.map(|v| v.round() as i64);
-            let line = format!("{}|{}|{}|{}|{},{},{},{}\n", e.r, e.role, e.label.as_deref().unwrap_or(""), e.value.as_deref().unwrap_or(""), f[0], f[1], f[2], f[3]);
-            feed(line.as_bytes());
+            h.bytes(format!("{}|{}|{}|{}|{},{},{},{}\n", e.r, e.role, e.label.as_deref().unwrap_or(""), e.value.as_deref().unwrap_or(""), f[0], f[1], f[2], f[3]).as_bytes());
         }
-        format!("{:016x}", h)
+        format!("{:016x}", h.finish())
     }
 
     /// The JSON for agents that pay per byte: the most common `app`, `pid`, `window` and `layer` move to the top level and
@@ -252,10 +263,13 @@ impl Snapshot {
     pub fn compact(&self) -> Result<Value> {
         let mut v = serde_json::to_value(self)?;
         let els = v["elements"].as_array_mut().map(std::mem::take).unwrap_or_default();
-        let mut els: Vec<serde_json::Map<String, Value>> = els.into_iter().filter_map(|e| match e {
-            Value::Object(m) => Some(m),
-            _ => None,
-        }).collect();
+        let mut els: Vec<serde_json::Map<String, Value>> = els
+            .into_iter()
+            .filter_map(|e| match e {
+                Value::Object(m) => Some(m),
+                _ => None,
+            })
+            .collect();
         for k in ["app", "pid", "window", "layer"] {
             let mut n: Vec<(Value, usize)> = vec![];
             for x in els.iter().filter_map(|e| e.get(k)) {
@@ -385,7 +399,7 @@ impl Snapshot {
         if let Some(f) = self.focus {
             // tvOS: name what has the focus (an element above shows [focused]; else where it is)
             match self.focused_el() {
-                Some(e) => out += &format!("focus: @{} {} {}\n", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default()),
+                Some(e) => out += &format!("focus: {}\n", e.brief()),
                 None => out += &format!("focus: ({:.0},{:.0}) {:.0}x{:.0}, no element there\n", f[0] + f[2] / 2.0, f[1] + f[3] / 2.0, f[2], f[3]),
             }
         }
@@ -411,7 +425,13 @@ impl Snapshot {
                     if o.value != e.value {
                         ch.push(format!("value {} -> {}", quote(o.value.as_deref().unwrap_or("")), quote(e.value.as_deref().unwrap_or(""))));
                     }
-                    for (a, b, n) in [(o.enabled, e.enabled, "enabled"), (o.selected, e.selected, "selected"), (o.focused, e.focused, "focused"), (o.offscreen, e.offscreen, "offscreen"), (o.covered, e.covered, "covered")] {
+                    for (a, b, n) in [
+                        (o.enabled, e.enabled, "enabled"),
+                        (o.selected, e.selected, "selected"),
+                        (o.focused, e.focused, "focused"),
+                        (o.offscreen, e.offscreen, "offscreen"),
+                        (o.covered, e.covered, "covered"),
+                    ] {
                         if a != b {
                             ch.push(format!("{n} {a} -> {b}"));
                         }
@@ -639,6 +659,7 @@ fn save_refs(inst: &Instance, st: &RefState) {
 ///    role and label (recreated cells, a relaunched app). Two keyed elements of one process with different keys are
 ///    different elements: they never trade refs on a label they share ("by", "|" on every row of a web page) unless
 ///    the label is unique on both sides.
+///
 /// New elements get new numbers.
 fn assign_refs(cur: &mut [El], prev: &[El], next: &mut u32) {
     let mut used: HashSet<String> = HashSet::new();
@@ -668,7 +689,13 @@ fn assign_refs(cur: &mut [El], prev: &[El], next: &mut u32) {
     }
     // labels that occur once among an app's keyed elements of a role (a keyed element may move to another key by one)
     let count = |els: &[El], e: &El| els.iter().filter(|o| o.key.is_some() && o.pid == e.pid && o.role == e.role && o.label == e.label).count();
-    let unique = |cands: Vec<&El>| -> Option<String> { if cands.len() == 1 { Some(cands[0].r.clone()) } else { None } };
+    let unique = |cands: Vec<&El>| -> Option<String> {
+        if cands.len() == 1 {
+            Some(cands[0].r.clone())
+        } else {
+            None
+        }
+    };
     let mut still = Vec::new();
     for i in pending {
         let e = &cur[i];
@@ -677,17 +704,13 @@ fn assign_refs(cur: &mut [El], prev: &[El], next: &mut u32) {
             .filter(|p| !used.contains(&p.r) && p.app == e.app && p.role == e.role && p.web == e.web)
             .filter(|p| p.key.is_none() || e.key.is_none() || p.pid != e.pid || (count(prev, p) == 1 && count(cur, e) == 1))
             .collect();
-        let r = e
-            .id
-            .as_ref()
-            .and_then(|id| unique(free.iter().copied().filter(|p| p.id.as_ref() == Some(id)).collect()))
-            .or_else(|| {
-                // the same label; when several, the nearest one
-                // (two identifiers that differ are two elements: a back button named after the cell it came from)
-                let same: Vec<&El> = free.iter().copied().filter(|p| p.label == e.label && p.label.is_some() && (p.id.is_none() || e.id.is_none() || p.id == e.id) && p.href == e.href).collect();
-                let d = |p: &El| (p.frame[0] - e.frame[0]).abs() + (p.frame[1] - e.frame[1]).abs();
-                same.into_iter().min_by(|a, b| d(a).total_cmp(&d(b))).map(|p| p.r.clone())
-            });
+        let r = e.id.as_ref().and_then(|id| unique(free.iter().copied().filter(|p| p.id.as_ref() == Some(id)).collect())).or_else(|| {
+            // the same label; when several, the nearest one
+            // (two identifiers that differ are two elements: a back button named after the cell it came from)
+            let same: Vec<&El> = free.iter().copied().filter(|p| p.label == e.label && p.label.is_some() && (p.id.is_none() || e.id.is_none() || p.id == e.id) && p.href == e.href).collect();
+            let d = |p: &El| (p.frame[0] - e.frame[0]).abs() + (p.frame[1] - e.frame[1]).abs();
+            same.into_iter().min_by(|a, b| d(a).total_cmp(&d(b))).map(|p| p.r.clone())
+        });
         match r {
             Some(r) => {
                 used.insert(r.clone());
@@ -751,10 +774,6 @@ fn layer_of(bundle: &str, window: &str, class: &str, id: &str) -> &'static str {
     }
 }
 
-/// iPadOS windowed apps (Windowed Apps, Stage Manager): SpringBoard draws each window's chrome in SBMainSwitcherWindow
-/// (the front window's "window-controls:<bundle>" and its resize grabber, a "card:<bundle>:..." over each window behind
-/// it, back to front). Those are the "window" layer, not a system overlay (the app switcher has no window controls).
-/// Answers each windowed app's stacking order (higher: nearer the front); empty when no app is in a window.
 /// Unity's reader (simax_unity.m) skips a control's own Text / TMP_Text child by asking the engine for the text's
 /// parent control, a call code stripping can remove from a real build: then each button's caption came twice, as the
 /// button's label and as a text element. A Unity text element whose label is a control's label or value, centered
@@ -762,11 +781,8 @@ fn layer_of(bundle: &str, window: &str, class: &str, id: &str) -> &'static str {
 fn drop_engine_captions(els: &mut Vec<El>) {
     let unity = |e: &El| e.key.as_deref().is_some_and(|k| k.starts_with("unity:"));
     let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
-    let controls: Vec<(u32, [f64; 4], String, String)> = els
-        .iter()
-        .filter(|e| unity(e) && actionable(&e.role))
-        .map(|e| (e.pid, e.frame, norm(e.label.as_deref().unwrap_or("")), norm(e.value.as_deref().unwrap_or(""))))
-        .collect();
+    let controls: Vec<(u32, [f64; 4], String, String)> =
+        els.iter().filter(|e| unity(e) && actionable(&e.role)).map(|e| (e.pid, e.frame, norm(e.label.as_deref().unwrap_or("")), norm(e.value.as_deref().unwrap_or("")))).collect();
     if controls.is_empty() {
         return;
     }
@@ -776,12 +792,14 @@ fn drop_engine_captions(els: &mut Vec<El>) {
         }
         let l = norm(e.label.as_deref().unwrap_or(""));
         let (cx, cy) = (e.frame[0] + e.frame[2] / 2.0, e.frame[1] + e.frame[3] / 2.0);
-        !controls.iter().any(|(pid, f, cl, cv)| {
-            *pid == e.pid && !l.is_empty() && (l == *cl || l == *cv) && cx >= f[0] && cx <= f[0] + f[2] && cy >= f[1] && cy <= f[1] + f[3]
-        })
+        !controls.iter().any(|(pid, f, cl, cv)| *pid == e.pid && !l.is_empty() && (l == *cl || l == *cv) && cx >= f[0] && cx <= f[0] + f[2] && cy >= f[1] && cy <= f[1] + f[3])
     });
 }
 
+/// iPadOS windowed apps (Windowed Apps, Stage Manager): SpringBoard draws each window's chrome in SBMainSwitcherWindow
+/// (the front window's "window-controls:<bundle>" and its resize grabber, a "card:<bundle>:..." over each window behind
+/// it, back to front). Those are the "window" layer, not a system overlay (the app switcher has no window controls).
+/// Answers each windowed app's stacking order (higher: nearer the front); empty when no app is in a window.
 fn windows_z(snap: &mut Snapshot) -> HashMap<String, i32> {
     let mut z = HashMap::new();
     let chrome = |e: &El| e.app == SPRINGBOARD && e.window == "SBMainSwitcherWindow";
@@ -882,8 +900,8 @@ impl Geometry {
                 let r = fixed_rot(f);
                 // a fixed space in the framebuffer's orientation (not the panel's upright picture): Hid adds the mount
                 // turn, so take it off here
-                let fixed = w["fixed_size"].as_array().map(|f| (f.first().and_then(Value::as_f64).unwrap_or(0.0), f.get(1).and_then(Value::as_f64).unwrap_or(0.0)));
-                let fb_like = fixed.is_some_and(|f| (f.0 > f.1) == (self.fb.0 > self.fb.1));
+                let fixed = &w["fixed_size"];
+                let fb_like = fixed.is_array() && (fixed[0].as_f64().unwrap_or(0.0) > fixed[1].as_f64().unwrap_or(0.0)) == (self.fb.0 > self.fb.1);
                 if self.native % 180 == 90 && fb_like {
                     (r + 360 - self.native) % 360
                 } else {
@@ -929,16 +947,14 @@ fn s(v: &Value) -> Option<String> {
 }
 
 pub fn snapshot(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
-    let mut s = snapshot_once(inst, opt.clone())?;
-    if !s.ax_fresh {
-        s.finish();
-        return Ok(s);
-    }
-    // a process just turned accessibility on for this request and answered before its accessibility bundles were in
-    // (simax waits for them, up to half the request's time; a runtime without UIKit's bundle loader answers at once):
-    // a fresh phone's first snapshot then listed no home-screen icons. Once more after they load.
-    settle(inst, Duration::from_millis(300), Duration::from_secs(2));
     let mut s = snapshot_once(inst, opt)?;
+    if s.ax_fresh {
+        // a process just turned accessibility on for this request and answered before its accessibility bundles were
+        // in (simax waits for them, up to half the request's time; a runtime without UIKit's bundle loader answers at
+        // once): a fresh phone's first snapshot then listed no home-screen icons. Once more after they load.
+        settle(inst, Duration::from_millis(300), Duration::from_secs(2));
+        s = snapshot_once(inst, opt)?;
+    }
     s.finish();
     Ok(s)
 }
@@ -980,7 +996,8 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
                 // no answer at all: hung, or suspended (an extension RunningBoard suspended keeps its .fg: it draws
                 // nothing either). Said once (the first time), then it gets a short timeout until it answers again.
                 st.stuck.insert(pid);
-                let who = format!("{} (pid {pid}: {})", fg_bundle(&sock), if was_stuck.contains(&pid) { "still no answer".to_string() } else { format!("no answer in {:.1} s", timeout.as_secs_f64()) });
+                let who =
+                    format!("{} (pid {pid}: {})", fg_bundle(&sock), if was_stuck.contains(&pid) { "still no answer".to_string() } else { format!("no answer in {:.1} s", timeout.as_secs_f64()) });
                 if std::env::var_os("X86SIM_AX_DEBUG").is_some() {
                     eprintln!("ax: {who}: {e:#}");
                 }
@@ -1013,31 +1030,33 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
         let pid = v["pid"].as_u64().unwrap_or(0) as u32;
         // the focus (tvOS): the active process's focused item
         // (not a whole-screen item: a process whose focus sits on a window or a full-screen container)
-        if let Some(f) = v["focus_item"]["frame"].as_array() {
-            let f = [0, 1, 2, 3].map(|i| f.get(i).and_then(Value::as_f64).unwrap_or(0.0));
+        if v["focus_item"]["frame"].is_array() {
+            let f = rect4(&v["focus_item"]["frame"]);
             let whole = v["screen"].as_array().map(|sc| f[2] * f[3] >= 0.9 * sc[0].as_f64().unwrap_or(1.0) * sc[1].as_f64().unwrap_or(1.0)).unwrap_or(false);
             if !whole && (snap.focus.is_none() || state == "active") {
                 snap.focus = Some(f);
             }
         }
-        if bundle != SPRINGBOARD {
-            if let Some(f) = v["windows"].as_array().and_then(|a| a.first()).and_then(|w| w["frame"].as_array()) {
-                app_rects.insert(bundle.clone(), [0, 1, 2, 3].map(|i| f.get(i).and_then(Value::as_f64).unwrap_or(0.0)));
-            }
+        if bundle != SPRINGBOARD && v["windows"][0]["frame"].is_array() {
+            app_rects.insert(bundle.clone(), rect4(&v["windows"][0]["frame"]));
         }
-        let wins: Vec<String> = v["windows"].as_array().map(|a| a.iter().map(|w| w["class"].as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
+        let windows = v["windows"].as_array().map(Vec::as_slice).unwrap_or_default();
+        let wins: Vec<String> = windows.iter().map(|w| w["class"].as_str().unwrap_or("").to_string()).collect();
         // per window: its space, None when it is on a screen not in use (a two-screen phone's other screen)
-        let win_space: Vec<Option<Space>> = v["windows"].as_array().map(|a| a.iter().map(|w| geo.space(w)).collect()).unwrap_or_default();
-        let els = v["elements"].as_array().cloned().unwrap_or_default();
-        let mut has_app_content = false;
-        for e in els {
-            let win = e["win"].as_u64().unwrap_or(0) as usize;
-            let window = wins.get(win).cloned().unwrap_or_default();
+        let win_space: Vec<Option<Space>> = windows.iter().map(|w| geo.space(w)).collect();
+        // an element's window (class) and turn; None: on the screen not in use
+        let place = |x: &Value| -> Option<(String, u32)> {
+            let win = x["win"].as_u64().unwrap_or(0) as usize;
             let rot = match win_space.get(win) {
                 Some(Some(sp)) => sp.rot,
-                Some(None) => continue,
+                Some(None) => return None,
                 None => proc_space.map(|s| s.rot).unwrap_or(0),
             };
+            Some((wins.get(win).cloned().unwrap_or_default(), rot))
+        };
+        let mut has_app_content = false;
+        for e in v["elements"].as_array().into_iter().flatten() {
+            let Some((window, rot)) = place(e) else { continue };
             let class = e["class"].as_str().unwrap_or("");
             let layer = layer_of(&bundle, &window, class, e["id"].as_str().unwrap_or("")).to_string();
             if layer == "app" || layer == "home" {
@@ -1054,7 +1073,7 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
                 id: s(&e["id"]),
                 hint: s(&e["hint"]),
                 href: s(&e["href"]),
-                frame: e["frame"].as_array().map(|f| [0, 1, 2, 3].map(|i| f.get(i).and_then(Value::as_f64).unwrap_or(0.0))).unwrap_or_default(),
+                frame: rect4(&e["frame"]),
                 enabled: e["enabled"].as_bool().unwrap_or(true),
                 selected: e["selected"].as_bool().unwrap_or(false),
                 focused: e["focused"].as_bool().unwrap_or(false),
@@ -1078,16 +1097,10 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
         for p in v["pixels"].as_array().into_iter().flatten() {
             // an app that only draws pixels (a game) is still the app in front
             has_app_content |= !SHELLS.contains(&bundle.as_str());
-            let win = p["win"].as_u64().unwrap_or(0) as usize;
-            let window = wins.get(win).cloned().unwrap_or_default();
-            let rot = match win_space.get(win) {
-                Some(Some(sp)) => sp.rot,
-                Some(None) => continue,
-                None => proc_space.map(|s| s.rot).unwrap_or(0),
-            };
+            let Some((window, rot)) = place(p) else { continue };
             let class = p["class"].as_str().unwrap_or("").to_string();
             pixels.push(crate::ocr::Region {
-                frame: p["frame"].as_array().map(|f| [0, 1, 2, 3].map(|i| f.get(i).and_then(Value::as_f64).unwrap_or(0.0))).unwrap_or_default(),
+                frame: rect4(&p["frame"]),
                 layer: layer_of(&bundle, &window, &class, "").to_string(),
                 kind: p["kind"].as_str().unwrap_or("").to_string(),
                 class,
@@ -1108,7 +1121,13 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
             fronts.push((pid, bundle.clone(), state == "active"));
         }
         if let Some(sp) = proc_space {
-            let rank = if bundle != SPRINGBOARD && !is_wallpaper(&bundle) && has_app_content && state == "active" { 0 } else if bundle == SPRINGBOARD { 1 } else { 2 };
+            let rank = if bundle != SPRINGBOARD && !is_wallpaper(&bundle) && has_app_content && state == "active" {
+                0
+            } else if bundle == SPRINGBOARD {
+                1
+            } else {
+                2
+            };
             spaces.push((rank, bundle.clone(), sp));
         }
     }
@@ -1165,7 +1184,7 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
     }
     // reading order on the home screen: rows, then columns (SpringBoard lists icons by page model)
     let idx: Vec<usize> = (0..snap.elements.len()).filter(|&i| snap.elements[i].layer == "home").collect();
-    let mut home: Vec<El> = idx.iter().map(|&i| snap.elements[i].clone()).collect();
+    let mut home: Vec<El> = idx.iter().map(|&i| std::mem::take(&mut snap.elements[i])).collect();
     home.sort_by(|a, b| ((a.frame[1] / 20.0).round(), a.frame[0]).partial_cmp(&((b.frame[1] / 20.0).round(), b.frame[0])).unwrap_or(std::cmp::Ordering::Equal));
     for (i, e) in idx.into_iter().zip(home) {
         snap.elements[i] = e;
@@ -1174,20 +1193,20 @@ fn snapshot_once(inst: &Instance, opt: SnapOpts) -> Result<Snapshot> {
     crate::ocr::augment(inst, &mut snap, pixels, opt.ocr);
     let mut next = st.next.max(1);
     let last_els = std::mem::take(&mut st.last.elements);
-    let mut prev = last_els.clone();
-    prev.extend(st.ocr_prev.iter().filter(|o| !prev.iter().any(|p| p.r == o.r)).cloned().collect::<Vec<_>>());
+    let mut have: HashSet<String> = last_els.iter().map(|e| e.r.clone()).collect();
+    let ocr_prev: Vec<El> = st.ocr_prev.iter().filter(|o| !have.contains(&o.r)).cloned().collect();
+    have.extend(ocr_prev.iter().map(|o| o.r.clone()));
     // the recently gone ones first: assign_refs's maps keep the later entry, so the last snapshot's own win a key
-    let mut pool: Vec<El> = st.gone.iter().filter(|g| !prev.iter().any(|p| p.r == g.r)).cloned().collect();
-    pool.extend(prev);
+    let mut pool: Vec<El> = st.gone.iter().filter(|g| !have.contains(&g.r)).cloned().collect();
+    pool.extend(last_els.iter().cloned());
+    pool.extend(ocr_prev);
     assign_refs(&mut snap.elements, &pool, &mut next);
-    {
-        let now: HashSet<&str> = snap.elements.iter().map(|e| e.r.as_str()).collect();
-        let mut gone: Vec<El> = last_els.into_iter().filter(|e| !now.contains(e.r.as_str()) && !e.ocr).collect();
-        let have: HashSet<String> = gone.iter().map(|g| g.r.clone()).collect();
-        gone.extend(std::mem::take(&mut st.gone).into_iter().filter(|e| !now.contains(e.r.as_str()) && !have.contains(&e.r)));
-        gone.truncate(GONE_KEEP);
-        st.gone = gone;
-    }
+    let now: HashSet<&str> = snap.elements.iter().map(|e| e.r.as_str()).collect();
+    let mut gone: Vec<El> = last_els.into_iter().filter(|e| !now.contains(e.r.as_str()) && !e.ocr).collect();
+    let kept: HashSet<String> = gone.iter().map(|g| g.r.clone()).collect();
+    gone.extend(std::mem::take(&mut st.gone).into_iter().filter(|e| !now.contains(e.r.as_str()) && !kept.contains(&e.r)));
+    gone.truncate(GONE_KEEP);
+    st.gone = gone;
     if opt.ocr {
         st.ocr_prev = snap.elements.iter().filter(|e| e.ocr).cloned().collect();
     }
@@ -1237,7 +1256,26 @@ impl Target {
 /// The roles a target may name before a colon (the snapshot's roles, docs/protocols/SIMAX.md), and the groups:
 /// `field` (textfield, searchfield), `control` (anything that acts: not text, heading, image, element, webview)
 pub const TARGET_ROLES: &[&str] = &[
-    "icon", "button", "link", "switch", "adjustable", "slider", "textfield", "searchfield", "field", "key", "tabbar", "tab", "cell", "heading", "image", "text", "node", "element", "list", "control",
+    "icon",
+    "button",
+    "link",
+    "switch",
+    "adjustable",
+    "slider",
+    "textfield",
+    "searchfield",
+    "field",
+    "key",
+    "tabbar",
+    "tab",
+    "cell",
+    "heading",
+    "image",
+    "text",
+    "node",
+    "element",
+    "list",
+    "control",
 ];
 
 /// Whether an element of `role` is one a `<want>:` target names
@@ -1314,33 +1352,32 @@ pub fn find_all_q<'a>(snap: &'a Snapshot, target: &Target, worst: u8) -> Vec<&'a
     let mut v: Vec<(u8, bool, &El)> = Vec::new();
     // the label exactly as written, case and all: "Sign Up" is the button scrolled out of view, not the title "Sign
     // up" on screen (case-blind, both were exact matches and the one on screen won)
-    let ws = canon;
-    let as_written = target.text().map(ws);
+    let as_written = target.text().map(canon);
+    let folded = target.text().map(fold).unwrap_or_default();
     for e in &snap.elements {
         let q = match target {
             Target::Ref(r) => (e.r == *r).then_some(0),
             Target::Id(i) => (e.id.as_deref() == Some(i.as_str())).then_some(0),
             Target::Point(..) => None,
             Target::Role(r, _) if !role_is(&e.role, r) => None,
-            Target::Text(t) | Target::Role(_, t) => {
+            Target::Text(_) | Target::Role(..) => {
                 // case, space and normalization blind: labels carry no-break spaces ("Apple\u{a0}TV", "8:14\u{202f}AM")
                 // and decomposed accents (file names)
-                let n = fold;
-                let t = n(t);
-                let l = n(e.label.as_deref().unwrap_or(""));
-                let val = n(e.value.as_deref().unwrap_or(""));
-                let id = n(e.id.as_deref().unwrap_or(""));
+                let t = folded.as_str();
+                let l = fold(e.label.as_deref().unwrap_or(""));
+                let val = fold(e.value.as_deref().unwrap_or(""));
+                let id = fold(e.id.as_deref().unwrap_or(""));
                 if l == t {
                     Some(0)
                 } else if id == t || val == t {
                     Some(1)
-                } else if !l.is_empty() && holds_at(&l, &t, true) {
+                } else if !l.is_empty() && holds_at(&l, t, true) {
                     Some(2)
-                } else if holds_at(&l, &t, false) {
+                } else if holds_at(&l, t, false) {
                     Some(3)
-                } else if holds_at(&val, &t, false) {
+                } else if holds_at(&val, t, false) {
                     Some(4)
-                } else if e.ocr && crate::ocr::near(&l, &t) {
+                } else if e.ocr && crate::ocr::near(&l, t) {
                     // text read from pixels: a letter or two read wrong
                     Some(2)
                 } else {
@@ -1349,7 +1386,7 @@ pub fn find_all_q<'a>(snap: &'a Snapshot, target: &Target, worst: u8) -> Vec<&'a
             }
         };
         if let Some(q) = q.filter(|q| *q <= worst) {
-            let exact_case = q == 0 && as_written.as_deref().is_some_and(|w| e.label.as_deref().map(ws).as_deref() == Some(w));
+            let exact_case = q == 0 && as_written.as_deref().is_some_and(|w| e.label.as_deref().map(canon).as_deref() == Some(w));
             v.push((q, exact_case, e));
         }
     }
@@ -1581,11 +1618,10 @@ pub fn resolve(inst: &Instance, target: &str) -> Result<(El, Snapshot)> {
         Ok(e) => {
             // text that matched only case-blind ("Sign up" for "Sign Up"): an element out of view with the label as
             // written is what was meant (the default snapshot leaves far ones out)
-            let ws = canon;
             if let Some(t) = parse_target(target).text().map(String::from) {
-                if e.label.as_deref().map(ws) != Some(ws(&t)) && e.label.as_deref().is_some_and(|l| fold(l) == fold(&t)) {
+                if e.label.as_deref().map(canon) != Some(canon(&t)) && e.label.as_deref().is_some_and(|l| fold(l) == fold(&t)) {
                     if let Ok(s2) = snapshot(inst, SnapOpts { all: true, ..Default::default() }) {
-                        if let Some(x) = find_all(&s2, &parse_target(target)).into_iter().next().filter(|x| x.label.as_deref().map(ws) == Some(ws(&t))) {
+                        if let Some(x) = find_all(&s2, &parse_target(target)).into_iter().next().filter(|x| x.label.as_deref().map(canon) == Some(canon(&t))) {
                             return Ok((x.clone(), s2));
                         }
                     }
@@ -1713,7 +1749,7 @@ pub fn tap(inst: &Instance, target: &str, hold_ms: u64, after: After) -> Result<
             }
             let sp = snap.space_of(&e);
             let (x, y) = e.center(sp.size);
-            (x, y, format!("@{} {} {}", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default()), Some(snap), sp)
+            (x, y, e.brief(), Some(snap), sp)
         }
     };
     anyhow::ensure!(simhid_up(inst), "{}: its touch input (host/indigohid) does not answer (is the device still starting?)", inst.name);
@@ -1758,7 +1794,11 @@ fn center_of(f: &[f64; 4]) -> (f64, f64) {
 fn tv_find(snap: &Snapshot, target: &str) -> Result<El> {
     if let Target::Point(x, y) = parse_target(target) {
         let mut hits: Vec<&El> = snap.elements.iter().filter(|e| !e.offscreen && e.frame[0] <= x && x <= e.frame[0] + e.frame[2] && e.frame[1] <= y && y <= e.frame[1] + e.frame[3]).collect();
-        hits.sort_by(|a, b| (layer_rank(&a.layer), !actionable(&a.role), a.frame[2] * a.frame[3]).partial_cmp(&(layer_rank(&b.layer), !actionable(&b.role), b.frame[2] * b.frame[3])).unwrap_or(std::cmp::Ordering::Equal));
+        hits.sort_by(|a, b| {
+            (layer_rank(&a.layer), !actionable(&a.role), a.frame[2] * a.frame[3])
+                .partial_cmp(&(layer_rank(&b.layer), !actionable(&b.role), b.frame[2] * b.frame[3]))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         return hits.first().map(|e| (*e).clone()).ok_or_else(|| anyhow!("no element at ({x:.0},{y:.0})"));
     }
     find(snap, target).cloned()
@@ -1770,7 +1810,7 @@ fn tv_find(snap: &Snapshot, target: &str) -> Result<El> {
 pub fn tv_focus(inst: &Instance, target: &str) -> Result<(El, Snapshot, u32)> {
     let mut snap = snapshot(inst, SnapOpts::default())?;
     let first = tv_find(&snap, target)?;
-    let mut h = Hid::new(&inst.sock);   // remote keys: no touch space
+    let mut h = Hid::new(&inst.sock); // remote keys: no touch space
     let mut presses = 0;
     let mut blocked: HashSet<u32> = HashSet::new();
     let mut last_focus: Option<[f64; 4]> = None;
@@ -1805,9 +1845,29 @@ pub fn tv_focus(inst: &Instance, target: &str) -> Result<(El, Snapshot, u32)> {
         // in the same row / column: along it; else the larger distance first
         let same_row = (e.frame[1] < f[1] + f[3]) && (f[1] < e.frame[1] + e.frame[3]);
         let same_col = (e.frame[0] < f[0] + f[2]) && (f[0] < e.frame[0] + e.frame[2]);
-        let horiz = if dx.abs() < 1.0 { 0 } else if dx > 0.0 { 0x4f } else { 0x50 };
-        let vert = if dy.abs() < 1.0 { 0 } else if dy > 0.0 { 0x51 } else { 0x52 };
-        let order = if same_row { [horiz, vert] } else if same_col { [vert, horiz] } else if dx.abs() > dy.abs() { [horiz, vert] } else { [vert, horiz] };
+        let horiz = if dx.abs() < 1.0 {
+            0
+        } else if dx > 0.0 {
+            0x4f
+        } else {
+            0x50
+        };
+        let vert = if dy.abs() < 1.0 {
+            0
+        } else if dy > 0.0 {
+            0x51
+        } else {
+            0x52
+        };
+        let order = if same_row {
+            [horiz, vert]
+        } else if same_col {
+            [vert, horiz]
+        } else if dx.abs() > dy.abs() {
+            [horiz, vert]
+        } else {
+            [vert, horiz]
+        };
         if std::env::var_os("X86SIM_AX_DEBUG").is_some() {
             eprintln!("tv_focus: focus {f:?} target @{} {:?} blocked {blocked:?} order {order:?}", e.r, e.frame);
         }
@@ -1815,9 +1875,7 @@ pub fn tv_focus(inst: &Instance, target: &str) -> Result<(El, Snapshot, u32)> {
             bail!("the focus cannot reach @{} {} from where it is (tried {}): it may not be focusable", e.r, e.label.as_deref().map(quote).unwrap_or_default(), presses);
         };
         let seq = frame_seq(inst);
-        h.key(true, k);
-        std::thread::sleep(Duration::from_millis(40));
-        h.key(false, k);
+        h.key_tap(k, 40);
         presses += 1;
         last_key = k;
         // the focus animates (scale, parallax): wait for it to settle before reading where it is
@@ -1833,7 +1891,7 @@ fn tv_select(inst: &Instance, target: &str, hold_ms: u64, after: After) -> Resul
     // select: the remote's click (held: a long press, e.g. to rearrange the Home Screen)
     Hid::new(&inst.sock).press_for("select", hold_ms.max(80));
     let verb = if hold_ms >= 500 { "long-pressed select on" } else { "selected" };
-    let did = format!("{verb} @{} {} {} (focus moved with {presses} remote press{})", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default(), if presses == 1 { "" } else { "es" });
+    let did = format!("{verb} {} (focus moved with {presses} remote press{})", e.brief(), if presses == 1 { "" } else { "es" });
     Ok(outcome(inst, did, before, after))
 }
 
@@ -1845,7 +1903,9 @@ fn tv_select(inst: &Instance, target: &str, hold_ms: u64, after: After) -> Resul
 
 fn xr_activate(inst: &Instance, target: &str, hold_ms: u64, after: After) -> Result<Outcome> {
     if matches!(parse_target(target), Target::Point(..)) {
-        bail!("Vision Pro: a point is in a window's own coordinates, not the display's: tap an element (@ref, id:, text), or move the system pointer with sim_pointer (at x y on the display) and click");
+        bail!(
+            "Vision Pro: a point is in a window's own coordinates, not the display's: tap an element (@ref, id:, text), or move the system pointer with sim_pointer (at x y on the display) and click"
+        );
     }
     anyhow::ensure!(hold_ms < 500, "Vision Pro: no long press through accessibility (use sim_pointer down / up)");
     let (mut e, mut snap) = resolve(inst, target)?;
@@ -1861,11 +1921,11 @@ fn xr_activate(inst: &Instance, target: &str, hold_ms: u64, after: After) -> Res
         bail!("cannot activate @{}: {err}", e.r);
     }
     let did = if r["tapped"].as_bool() == Some(true) {
-        format!("activated @{} {} {} (Vision Pro: a tap made in the app at its activation point, as VoiceOver does when accessibilityActivate is not enough)", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default())
+        format!("activated {} (Vision Pro: a tap made in the app at its activation point, as VoiceOver does when accessibilityActivate is not enough)", e.brief())
     } else if r["ok"].as_bool() == Some(true) {
-        format!("activated @{} {} {} (Vision Pro: accessibilityActivate, as VoiceOver)", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default())
+        format!("activated {} (Vision Pro: accessibilityActivate, as VoiceOver)", e.brief())
     } else {
-        format!("@{} {} {} did not take accessibilityActivate (nothing happened; try sim_pointer)", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default())
+        format!("{} did not take accessibilityActivate (nothing happened; try sim_pointer)", e.brief())
     };
     let before = Some(snap);
     if did.starts_with("activated") && (e.role == "icon" || e.app == "com.apple.RealityLauncher") {
@@ -1889,35 +1949,28 @@ fn xr_scroll(inst: &Instance, direction: &str, amount: f64, after: After) -> Res
     Ok(outcome(inst, format!("scrolled {front}'s {} {direction}{}", r["view"].as_str().unwrap_or("scroll view"), if moved { "" } else { " (already at the end)" }), before, after))
 }
 
-/// Waits (on new frames) until `bundle` is in front, showing something
-fn wait_front_is(inst: &Instance, bundle: &str, timeout: Duration) {
+/// Waits (on new frames) until a snapshot meets `done`; false when none did in time
+fn wait_screen(inst: &Instance, timeout: Duration, done: impl Fn(&Snapshot) -> bool) -> bool {
     let t0 = Instant::now();
     let mut ring = Ring::new(&screen_ring(inst));
     while t0.elapsed() < timeout {
         let seq = ring.seq();
-        if let Ok(s) = snapshot(inst, SnapOpts::default()) {
-            if s.front.first().map(|f| f.as_str()) == Some(bundle) && s.elements.iter().any(|e| e.app == bundle && e.layer == "app") {
-                return;
-            }
-        }
-        ring.wait(seq, Duration::from_millis(500));
-    }
-}
-
-/// Waits (on new frames) until the apps in front differ from `front`; false when they did not in time
-fn wait_front_change(inst: &Instance, front: Vec<String>, timeout: Duration) -> bool {
-    let t0 = Instant::now();
-    let mut ring = Ring::new(&screen_ring(inst));
-    while t0.elapsed() < timeout {
-        let seq = ring.seq();
-        if let Ok(s) = snapshot(inst, SnapOpts::default()) {
-            if s.front != front && s.elements.iter().any(|e| e.layer == "app") {
-                return true;
-            }
+        if snapshot(inst, SnapOpts::default()).is_ok_and(|s| done(&s)) {
+            return true;
         }
         ring.wait(seq, Duration::from_millis(500));
     }
     false
+}
+
+/// Waits until `bundle` is in front, showing something
+fn wait_front_is(inst: &Instance, bundle: &str, timeout: Duration) {
+    wait_screen(inst, timeout, |s| s.front.first().map(|f| f.as_str()) == Some(bundle) && s.elements.iter().any(|e| e.app == bundle && e.layer == "app"));
+}
+
+/// Waits until the apps in front differ from `front`; false when they did not in time
+fn wait_front_change(inst: &Instance, front: Vec<String>, timeout: Duration) -> bool {
+    wait_screen(inst, timeout, |s| s.front != front && s.elements.iter().any(|e| e.layer == "app"))
 }
 
 /// `scroll_into_view`, and when the element is still out of view after it (simax's scroll did not move a SwiftUI
@@ -1930,7 +1983,17 @@ pub(crate) fn bring_into_view(inst: &Instance, e: &El) -> Result<()> {
         return Ok(());
     }
     let screen_h = last(inst).map(|s| s.screen.1).unwrap_or(0.0);
-    let dir = if e.frame[1] < 0.0 { "up" } else if e.frame[0] < 0.0 { "left" } else if screen_h > 0.0 && e.frame[1] >= screen_h { "down" } else if e.frame[0] > 0.0 && e.frame[1] < screen_h { "right" } else { "down" };
+    let dir = if e.frame[1] < 0.0 {
+        "up"
+    } else if e.frame[0] < 0.0 {
+        "left"
+    } else if screen_h > 0.0 && e.frame[1] >= screen_h {
+        "down"
+    } else if e.frame[0] > 0.0 && e.frame[1] < screen_h {
+        "right"
+    } else {
+        "down"
+    };
     match scroll_to(inst, &target, dir, 10, After::None) {
         Ok(_) => Ok(()),
         Err(e2) => first.and(Err(e2)),
@@ -1958,8 +2021,7 @@ pub fn type_text(inst: &Instance, text: &str, clear: bool, submit: bool, keys: b
         }
         let mut h = Hid::new(&inst.sock);
         for c in text.chars() {
-            let crate::keymap::Stroke { usage: u, shift } =
-                crate::keymap::us_stroke(c).ok_or_else(|| anyhow!("no US key for {c:?} (type without keys)"))?;
+            let crate::keymap::Stroke { usage: u, shift } = crate::keymap::us_stroke(c).ok_or_else(|| anyhow!("no US key for {c:?} (type without keys)"))?;
             if shift {
                 h.key(true, 225);
             }
@@ -2136,21 +2198,17 @@ pub fn key(inst: &Instance, combo: &str, after: After) -> Result<Outcome> {
 pub fn scroll(inst: &Instance, direction: &str, amount: f64, at: Option<&str>, after: After) -> Result<Outcome> {
     let before = last(inst);
     if inst.platform == "xros" {
-        let _ = at;
         return xr_scroll(inst, direction, amount, after);
     }
     if inst.platform == "tvos" {
         // an Apple TV scrolls by moving the focus: arrow presses (about 4 per screen), from the focus, not a point
         let k = tv_arrow(direction)?;
         let n = (amount.clamp(0.05, 2.0) * 4.0).round().max(1.0) as u32;
-        let mut h = Hid::new(&inst.sock);   // remote keys: no touch space
+        let mut h = Hid::new(&inst.sock); // remote keys: no touch space
         for _ in 0..n {
-            h.key(true, k);
-            std::thread::sleep(Duration::from_millis(40));
-            h.key(false, k);
+            h.key_tap(k, 40);
             std::thread::sleep(Duration::from_millis(250));
         }
-        let _ = at;
         return Ok(outcome(inst, format!("moved the focus {direction} {n} time(s) (Apple TV: the remote's arrows)"), before, after));
     }
     let (sp, cx, cy, area) = match at {
@@ -2190,7 +2248,11 @@ pub fn scroll(inst: &Instance, direction: &str, amount: f64, at: Option<&str>, a
     // the centre of each drag, so that both its ends stay in the band
     let mid = |v: f64, lo: f64, hi: f64, s: f64| {
         let (a, b) = (lo + s.abs() / 2.0, hi - s.abs() / 2.0);
-        if a <= b { v.clamp(a, b) } else { (lo + hi) / 2.0 }
+        if a <= b {
+            v.clamp(a, b)
+        } else {
+            (lo + hi) / 2.0
+        }
     };
     let c = (mid(cx, lo.0, hi.0, sx), mid(cy, lo.1, hi.1, sy));
     for i in 0..n as u32 {
@@ -2212,7 +2274,7 @@ pub fn swipe(inst: &Instance, from: (f64, f64), to: (f64, f64), ms: u64, after: 
 
 /// Two fingers on the screen around (cx, cy) in points: their half-spacing goes from r1 to r2 (r2 > r1 zooms in)
 /// while the line through them turns by `rotate_deg` (clockwise; a two-finger rotation), over `ms`
-pub fn pinch(inst: &Instance, center: Option<&str>, at: Option<(f64, f64)>, r1: f64, r2: f64, rotate_deg: f64, ms: u64, after: After) -> Result<Outcome> {
+pub fn pinch(inst: &Instance, center: Option<&str>, at: Option<(f64, f64)>, (r1, r2): (f64, f64), rotate_deg: f64, ms: u64, after: After) -> Result<Outcome> {
     anyhow::ensure!(!matches!(inst.platform.as_str(), "tvos" | "watchos" | "xros"), "{}: pinch needs a touch screen (iPhone, iPad)", inst.name);
     anyhow::ensure!([r1, r2, rotate_deg].iter().all(|v| v.is_finite()) && r1 >= 1.0 && r2 >= 1.0, "radius and to_radius: half the distance between the fingers in points, at least 1");
     let before = last(inst);
@@ -2297,10 +2359,7 @@ pub fn swipe_dir(inst: &Instance, direction: &str, after: After) -> Result<Outco
             // a swipe on the remote moves the focus the way the finger goes
             d => tv_arrow(d).map_err(|_| anyhow!("direction {d:?} on an Apple TV: up down left right home back"))?,
         };
-        let mut h = Hid::new(&inst.sock);   // remote keys: no touch space
-        h.key(true, k);
-        std::thread::sleep(Duration::from_millis(40));
-        h.key(false, k);
+        Hid::new(&inst.sock).key_tap(k, 40); // remote keys: no touch space
         return Ok(outcome(inst, format!("moved the focus with a remote swipe {direction}"), before, after));
     }
     let s = front_space(inst).size;
@@ -2331,7 +2390,7 @@ pub fn scroll_to(inst: &Instance, target: &str, direction: &str, max_steps: u32,
             // a scroll can stop with the element at the very top or bottom, under a navigation bar or a bottom bar
             // that its frame does not show as covering it: a tap there hit the bar (Settings' General at y 114:
             // the list scrolled to the top instead, ~1 in 3). Brought to the middle first (a vertical scroll only).
-            let sp = snap.space_of(&e);
+            let sp = snap.space_of(e);
             let (cx, cy) = e.center(sp.size);
             let (lo, hi) = (0.15 * sp.size.1, 0.85 * sp.size.1);
             if (direction == "up" || direction == "down") && (cy < lo || cy > hi) && e.frame[3] < 0.5 * sp.size.1 {
@@ -2342,30 +2401,28 @@ pub fn scroll_to(inst: &Instance, target: &str, direction: &str, max_steps: u32,
                 settle(inst, Duration::from_millis(250), Duration::from_millis(2500));
                 let s2 = snapshot(inst, SnapOpts::default())?;
                 if let Some(e2) = find_all_q(&s2, &t, 2).into_iter().find(|e| !e.offscreen && !e.covered) {
-                    let did = format!("@{} {} {} is on screen after {step} scroll(s)", e2.r, e2.role, e2.label.as_deref().map(quote).unwrap_or_default());
-                    return Ok(outcome(inst, did, before, after));
+                    return Ok(outcome(inst, format!("{} is on screen after {step} scroll(s)", e2.brief()), before, after));
                 }
             }
-            let did = format!("@{} {} {} is on screen after {step} scroll(s)", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default());
-            return Ok(outcome(inst, did, before, after));
+            return Ok(outcome(inst, format!("{} is on screen after {step} scroll(s)", e.brief()), before, after));
         }
         let all = snapshot(inst, SnapOpts { all: true, ..Default::default() })?;
         if let Some(e) = find_all_q(&all, &t, 2).into_iter().find(|e| e.offscreen && !e.web) {
             if scroll_into_view(inst, e).is_ok() {
                 let s2 = snapshot(inst, SnapOpts::default())?;
-                if find_all_q(&s2, &t, 2).into_iter().any(|e| !e.offscreen) {
-                    let e = find_all_q(&s2, &t, 2)[0].clone();
-                    return Ok(outcome(inst, format!("@{} {} {} scrolled into view", e.r, e.role, e.label.as_deref().map(quote).unwrap_or_default()), before, after));
+                let found = find_all_q(&s2, &t, 2);
+                if found.iter().any(|e| !e.offscreen) {
+                    return Ok(outcome(inst, format!("{} scrolled into view", found[0].brief()), before, after));
                 }
             }
         }
         if step == max_steps {
             break;
         }
-        let seq = Ring::new(&screen_ring(inst)).seq();
+        let seq = frame_seq(inst);
         scroll(inst, direction, 0.8, None, After::None)?;
         settle(inst, Duration::from_millis(250), Duration::from_millis(2500));
-        if Ring::new(&screen_ring(inst)).seq() == seq {
+        if frame_seq(inst) == seq {
             bail!("{target:?} not found: the content stopped scrolling {direction}");
         }
     }
@@ -2375,25 +2432,11 @@ pub fn scroll_to(inst: &Instance, target: &str, direction: &str, max_steps: u32,
 /// Some(why) when the device is not running at all (no launchd_sim, no boot script): with the end of its boot
 /// output when a boot was tried, so a boot that died is told at once instead of as "no app answers" after a timeout
 pub fn device_off(inst: &Instance) -> Option<String> {
-    device_off_impl(inst)
-}
-
-/// What `device_off`'s answer says: an error from a snapshot that holds it is final (the device will not answer)
-pub const OFF_MARK: &str = " is off (start it: sim_start)";
-
-/// An error from a snapshot / action that says the device is off: waiting on it is pointless
-pub fn is_off_error(e: &anyhow::Error) -> bool {
-    format!("{e:#}").contains(OFF_MARK)
-}
-
-fn device_off_impl(inst: &Instance) -> Option<String> {
     let st = crate::instance::Monitor::default().poll(std::slice::from_ref(inst)).into_iter().next()?;
     if st.phase != crate::instance::Phase::Off {
         return None;
     }
-    let tail = |p: &std::path::Path| -> Vec<String> {
-        std::fs::read_to_string(p).unwrap_or_default().lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("==")).map(String::from).collect()
-    };
+    let tail = |p: &Path| -> Vec<String> { std::fs::read_to_string(p).unwrap_or_default().lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("==")).map(String::from).collect() };
     // only what reads as a failure: a device that was stopped ends its output with ordinary boot lines
     let bad = |l: &String| {
         let l = l.to_ascii_lowercase();
@@ -2402,11 +2445,15 @@ fn device_off_impl(inst: &Instance) -> Option<String> {
     let mut lines: Vec<String> = tail(&st.state_dir.join("lsim.out")).into_iter().chain(tail(&crate::instance::boot_log(inst))).filter(bad).collect();
     let n = lines.len();
     let last = lines.split_off(n.saturating_sub(3)).join(" | ");
-    Some(if last.is_empty() {
-        format!("{}{OFF_MARK}", inst.name)
-    } else {
-        format!("{}{OFF_MARK}; its last boot said: {last} (boot log {})", inst.name, crate::instance::boot_log(inst).display())
-    })
+    Some(if last.is_empty() { format!("{}{OFF_MARK}", inst.name) } else { format!("{}{OFF_MARK}; its last boot said: {last} (boot log {})", inst.name, crate::instance::boot_log(inst).display()) })
+}
+
+/// What `device_off`'s answer says: an error from a snapshot that holds it is final (the device will not answer)
+pub const OFF_MARK: &str = " is off (start it: sim_start)";
+
+/// An error from a snapshot / action that says the device is off: waiting on it is pointless
+pub fn is_off_error(e: &anyhow::Error) -> bool {
+    format!("{e:#}").contains(OFF_MARK)
 }
 
 /// Waits until a target is on screen (or, `gone`, no longer is), matched as tap matches it (exact, prefix, substring).
@@ -2511,14 +2558,17 @@ pub fn terminate(inst: &Instance, bundle: &str, after: After) -> Result<Outcome>
 pub fn screenshot(inst: &Instance, div: u32) -> Result<(Vec<u8>, u32, u32)> {
     // upright as the front app's interface stands (its points are the snapshot's), on the panel in use
     let (rgb, ow, oh, _) = upright_frame(inst, front_space(inst).rot, div)?;
+    Ok((png_rgb(&rgb, ow, oh)?, ow as u32, oh as u32))
+}
+
+/// RGB pixels as a PNG
+pub(crate) fn png_rgb(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>> {
     let mut out = Vec::new();
-    {
-        let mut e = png::Encoder::new(&mut out, ow as u32, oh as u32);
-        e.set_color(png::ColorType::Rgb);
-        e.set_depth(png::BitDepth::Eight);
-        e.write_header()?.write_image_data(&rgb)?;
-    }
-    Ok((out, ow as u32, oh as u32))
+    let mut e = png::Encoder::new(&mut out, w as u32, h as u32);
+    e.set_color(png::ColorType::Rgb);
+    e.set_depth(png::BitDepth::Eight);
+    e.write_header()?.write_image_data(rgb)?;
+    Ok(out)
 }
 
 /// The newest frame as RGB, upright for an interface turned `rot` (a Space's), scaled down by `div`: (pixels, width,
@@ -2570,16 +2620,104 @@ pub fn upright_frame(inst: &Instance, rot: u32, div: u32) -> Result<(Vec<u8>, us
 }
 
 pub fn base64(b: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::with_capacity(b.len().div_ceil(3) * 4);
-    for c in b.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
-        s.push(T[(n >> 18) as usize & 63] as char);
-        s.push(T[(n >> 12) as usize & 63] as char);
-        s.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
-        s.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(b)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Keyboard: Apple Simulator's I/O > Keyboard menu
+
+/// The hardware keyboard's connection, as host/indigohid remembers it (<data>/hwkeyboard; connected unless disconnected)
+pub fn hw_keyboard_connected(inst: &Instance) -> bool {
+    Hid::new(&inst.sock).hw_keyboard_connected()
+}
+
+/// host/indigohid answers on the phone's input socket (the phone is up)
+fn simhid_up(inst: &Instance) -> bool {
+    let p = std::fs::canonicalize(&inst.sock).unwrap_or_else(|_| inst.sock.clone());
+    std::os::unix::net::UnixStream::connect(p).is_ok()
+}
+
+/// The software keyboard's return key, when the keyboard is up: its label is the field's return key type (return,
+/// Go, Search, Send, Done, Next, Join, ...), and it is the right-most key of the bottom row
+pub fn software_return_key(s: &Snapshot) -> Option<&El> {
+    if !software_keyboard_up(s) {
+        return None;
     }
-    s
+    const NAMES: &[&str] = &["return", "go", "search", "send", "done", "next", "join", "route", "continue", "emergency call", "enter"];
+    s.elements.iter().filter(|e| e.role == "key" && !e.offscreen).find(|e| e.label.as_deref().is_some_and(|l| NAMES.contains(&l.to_lowercase().as_str())))
+}
+
+/// The software keyboard is on screen: its keys are in the snapshot (role "key", UIKit's keyboard-key trait)
+pub fn software_keyboard_up(s: &Snapshot) -> bool {
+    s.elements.iter().filter(|e| e.role == "key" && !e.offscreen).count() >= 10
+}
+
+/// `keyboard software on|off|toggle` / `keyboard hardware connect|disconnect|toggle` / `keyboard status`, as Apple's
+/// Toggle Software Keyboard (Cmd-K) and Connect Hardware Keyboard (Shift-Cmd-K)
+pub fn keyboard(inst: &Instance, what: &str, how: &str, after: After) -> Result<Outcome> {
+    let before = last(inst);
+    let hw = hw_keyboard_connected(inst);
+    let did = match (what, how) {
+        ("status", _) | ("", _) => {
+            let up = snapshot(inst, SnapOpts::default()).map(|s| software_keyboard_up(&s)).unwrap_or(false);
+            format!("hardware keyboard {}; software keyboard {}", if hw { "connected" } else { "disconnected" }, if up { "shown" } else { "hidden" })
+        }
+        ("hardware" | "hw", "connect" | "on" | "disconnect" | "off" | "toggle") => {
+            let on = match how {
+                "connect" | "on" => true,
+                "disconnect" | "off" => false,
+                _ => !hw,
+            };
+            if simhid_up(inst) {
+                Hid::new(&inst.sock).hw_keyboard(on);
+                std::thread::sleep(Duration::from_millis(300));
+            } else {
+                // simhid applies it at the next boot
+                std::fs::write(inst.sock.with_file_name("hwkeyboard"), if on { "connected\n" } else { "disconnected\n" })?;
+            }
+            format!("hardware keyboard {}", if on { "connected" } else { "disconnected" })
+        }
+        ("software" | "sw", _) if matches!(inst.platform.as_str(), "tvos" | "watchos") => {
+            // Apple's Toggle Software Keyboard is an iPhone / iPad (and Vision Pro) thing
+            bail!(
+                "no software keyboard to toggle on {}: {}",
+                if inst.platform == "tvos" { "an Apple TV" } else { "an Apple Watch" },
+                if inst.platform == "tvos" {
+                    "tvOS shows its own full-screen keyboard when a text field is selected (type writes into it; tap its keys or Done by moving the focus)"
+                } else {
+                    "a text field opens watchOS's input sheet (keyboard, Scribble, dictation); type writes into the field directly, keys with type keys=true"
+                }
+            )
+        }
+        ("software" | "sw", "on" | "off" | "toggle" | "show" | "hide") => {
+            anyhow::ensure!(simhid_up(inst), "{} is not running", inst.name);
+            let want = match how {
+                "on" | "show" => Some(true),
+                "off" | "hide" => Some(false),
+                _ => None,
+            };
+            let up = || snapshot(inst, SnapOpts::default()).map(|s| software_keyboard_up(&s)).unwrap_or(false);
+            if want.is_some_and(|w| w == up()) {
+                format!("software keyboard already {}", if want == Some(true) { "shown" } else { "hidden" })
+            } else {
+                Hid::new(&inst.sock).soft_keyboard_toggle();
+                std::thread::sleep(Duration::from_millis(600));
+                let now = up();
+                let mut d = format!("toggled the software keyboard: {}", if now { "shown" } else { "hidden" });
+                if want.is_some_and(|w| w != now) {
+                    d += if want == Some(true) {
+                        " (it shows while a text field is focused: tap one first)"
+                    } else {
+                        " (still up: with the hardware keyboard disconnected it stays up while a field is focused)"
+                    };
+                }
+                d
+            }
+        }
+        _ => bail!("keyboard software on|off|toggle | hardware connect|disconnect|toggle | status"),
+    };
+    Ok(outcome(inst, did, before, after))
 }
 
 #[cfg(test)]
@@ -2668,10 +2806,7 @@ mod tests {
         els.push(uikit);
         drop_engine_captions(&mut els);
         let got: Vec<(&str, &str)> = els.iter().map(|e| (e.role.as_str(), e.label.as_deref().unwrap_or(""))).collect();
-        assert_eq!(
-            got,
-            [("text", "Unity on x86Sim"), ("button", "Play"), ("textfield", "Your name"), ("text", "Score: 0"), ("text", "Play"), ("text", "Play")]
-        );
+        assert_eq!(got, [("text", "Unity on x86Sim"), ("button", "Play"), ("textfield", "Your name"), ("text", "Score: 0"), ("text", "Play"), ("text", "Play")]);
     }
 
     #[test]
@@ -2818,25 +2953,16 @@ mod tests {
     fn recycled_cells_keep_refs_by_index_path() {
         // two rows with a "Details" button each; after a scroll the cells (objects) are recycled: the object that showed
         // row 3 now shows row 5, and row 4's button sits in the object row 3 had
-        let prev = vec![
-            keyed("e1", "c1", "button", "Details", "t:0.3/button0", 100.0, false),
-            keyed("e2", "c2", "button", "Details", "t:0.4/button0", 150.0, false),
-        ];
-        let mut cur = vec![
-            keyed("", "c1", "button", "Details", "t:0.4/button0", 100.0, false),
-            keyed("", "c2", "button", "Details", "t:0.5/button0", 150.0, false),
-        ];
+        let prev = vec![keyed("e1", "c1", "button", "Details", "t:0.3/button0", 100.0, false), keyed("e2", "c2", "button", "Details", "t:0.4/button0", 150.0, false)];
+        let mut cur = vec![keyed("", "c1", "button", "Details", "t:0.4/button0", 100.0, false), keyed("", "c2", "button", "Details", "t:0.5/button0", 150.0, false)];
         let mut next = 3;
         assign_refs(&mut cur, &prev, &mut next);
         assert_eq!(cur[0].r, "e2", "row 4 keeps its ref in another cell object");
         assert_eq!(cur[1].r, "e3", "row 5 is new, even in the object (and at the place) row 4 had");
         // rows shifted by an insertion: the index path now shows another row (other label): not the same element
         let prev = vec![keyed("e7", "c1", "text", "Alice", "t:0.0/text0", 0.0, false), keyed("e8", "c2", "text", "Bob", "t:0.1/text0", 40.0, false)];
-        let mut cur = vec![
-            keyed("", "c3", "text", "Zed", "t:0.0/text0", 0.0, false),
-            keyed("", "c1", "text", "Alice", "t:0.1/text0", 40.0, false),
-            keyed("", "c2", "text", "Bob", "t:0.2/text0", 80.0, false),
-        ];
+        let mut cur =
+            vec![keyed("", "c3", "text", "Zed", "t:0.0/text0", 0.0, false), keyed("", "c1", "text", "Alice", "t:0.1/text0", 40.0, false), keyed("", "c2", "text", "Bob", "t:0.2/text0", 80.0, false)];
         let mut next = 9;
         assign_refs(&mut cur, &prev, &mut next);
         let r: Vec<&str> = cur.iter().map(|e| e.r.as_str()).collect();
@@ -2939,109 +3065,10 @@ mod tests {
         use TypeStep::*;
         assert_eq!(type_steps("hello", false, false), vec![Text { text: "hello", clear: false }]);
         assert_eq!(type_steps("hello", true, true), vec![Text { text: "hello", clear: true }, Return]);
-        assert_eq!(
-            type_steps("a\nb\n", false, false),
-            vec![Text { text: "a", clear: false }, Return, Text { text: "b", clear: false }, Return]
-        );
+        assert_eq!(type_steps("a\nb\n", false, false), vec![Text { text: "a", clear: false }, Return, Text { text: "b", clear: false }, Return]);
         assert_eq!(type_steps("\nx", true, false), vec![Text { text: "", clear: true }, Return, Text { text: "x", clear: false }]);
         assert_eq!(type_steps("", false, true), vec![Return]);
         assert_eq!(type_steps("", false, false), vec![Text { text: "", clear: false }]);
         assert_eq!(type_steps("a\n\nb", false, false), vec![Text { text: "a", clear: false }, Return, Return, Text { text: "b", clear: false }]);
     }
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Keyboard: Apple Simulator's I/O > Keyboard menu
-
-/// The hardware keyboard's connection, as host/indigohid remembers it (<data>/hwkeyboard; connected unless disconnected)
-pub fn hw_keyboard_connected(inst: &Instance) -> bool {
-    Hid::new(&inst.sock).hw_keyboard_connected()
-}
-
-/// host/indigohid answers on the phone's input socket (the phone is up)
-fn simhid_up(inst: &Instance) -> bool {
-    let p = std::fs::canonicalize(&inst.sock).unwrap_or_else(|_| inst.sock.clone());
-    std::os::unix::net::UnixStream::connect(p).is_ok()
-}
-
-/// The software keyboard's return key, when the keyboard is up: its label is the field's return key type (return,
-/// Go, Search, Send, Done, Next, Join, ...), and it is the right-most key of the bottom row
-pub fn software_return_key(s: &Snapshot) -> Option<&El> {
-    if !software_keyboard_up(s) {
-        return None;
-    }
-    const NAMES: &[&str] = &["return", "go", "search", "send", "done", "next", "join", "route", "continue", "emergency call", "enter"];
-    s.elements.iter().filter(|e| e.role == "key" && !e.offscreen).find(|e| e.label.as_deref().is_some_and(|l| NAMES.contains(&l.to_lowercase().as_str())))
-}
-
-/// The software keyboard is on screen: its keys are in the snapshot (role "key", UIKit's keyboard-key trait)
-pub fn software_keyboard_up(s: &Snapshot) -> bool {
-    s.elements.iter().filter(|e| e.role == "key" && !e.offscreen).count() >= 10
-}
-
-/// `keyboard software on|off|toggle` / `keyboard hardware connect|disconnect|toggle` / `keyboard status`, as Apple's
-/// Toggle Software Keyboard (Cmd-K) and Connect Hardware Keyboard (Shift-Cmd-K)
-pub fn keyboard(inst: &Instance, what: &str, how: &str, after: After) -> Result<Outcome> {
-    let before = last(inst);
-    let hw = hw_keyboard_connected(inst);
-    let did = match (what, how) {
-        ("status", _) | ("", _) => {
-            let up = snapshot(inst, SnapOpts::default()).map(|s| software_keyboard_up(&s)).unwrap_or(false);
-            format!("hardware keyboard {}; software keyboard {}", if hw { "connected" } else { "disconnected" }, if up { "shown" } else { "hidden" })
-        }
-        ("hardware" | "hw", "connect" | "on" | "disconnect" | "off" | "toggle") => {
-            let on = match how {
-                "connect" | "on" => true,
-                "disconnect" | "off" => false,
-                _ => !hw,
-            };
-            if simhid_up(inst) {
-                Hid::new(&inst.sock).hw_keyboard(on);
-                std::thread::sleep(Duration::from_millis(300));
-            } else {
-                // simhid applies it at the next boot
-                std::fs::write(inst.sock.with_file_name("hwkeyboard"), if on { "connected\n" } else { "disconnected\n" })?;
-            }
-            format!("hardware keyboard {}", if on { "connected" } else { "disconnected" })
-        }
-        ("software" | "sw", _) if matches!(inst.platform.as_str(), "tvos" | "watchos") => {
-            // Apple's Toggle Software Keyboard is an iPhone / iPad (and Vision Pro) thing
-            bail!(
-                "no software keyboard to toggle on {}: {}",
-                if inst.platform == "tvos" { "an Apple TV" } else { "an Apple Watch" },
-                if inst.platform == "tvos" {
-                    "tvOS shows its own full-screen keyboard when a text field is selected (type writes into it; tap its keys or Done by moving the focus)"
-                } else {
-                    "a text field opens watchOS's input sheet (keyboard, Scribble, dictation); type writes into the field directly, keys with type keys=true"
-                }
-            )
-        }
-        ("software" | "sw", "on" | "off" | "toggle" | "show" | "hide") => {
-            anyhow::ensure!(simhid_up(inst), "{} is not running", inst.name);
-            let want = match how {
-                "on" | "show" => Some(true),
-                "off" | "hide" => Some(false),
-                _ => None,
-            };
-            let up = || snapshot(inst, SnapOpts::default()).map(|s| software_keyboard_up(&s)).unwrap_or(false);
-            if want.is_some_and(|w| w == up()) {
-                format!("software keyboard already {}", if want == Some(true) { "shown" } else { "hidden" })
-            } else {
-                Hid::new(&inst.sock).soft_keyboard_toggle();
-                std::thread::sleep(Duration::from_millis(600));
-                let now = up();
-                let mut d = format!("toggled the software keyboard: {}", if now { "shown" } else { "hidden" });
-                if want.is_some_and(|w| w != now) {
-                    d += if want == Some(true) {
-                        " (it shows while a text field is focused: tap one first)"
-                    } else {
-                        " (still up: with the hardware keyboard disconnected it stays up while a field is focused)"
-                    };
-                }
-                d
-            }
-        }
-        _ => bail!("keyboard software on|off|toggle | hardware connect|disconnect|toggle | status"),
-    };
-    Ok(outcome(inst, did, before, after))
 }

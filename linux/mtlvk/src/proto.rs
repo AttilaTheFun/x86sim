@@ -1,7 +1,5 @@
-//! Mirror of host/metalhostd/vkmtl_proto.h (the VKMTL wire protocol). Keep the two in step.
-#![allow(dead_code)]
+//! The VKMTL wire protocol as mtlvk uses it, from host/metalhostd/vkmtl_proto.h. Keep the two in step.
 
-pub const VERSION: u32 = 1;
 pub const REPLY: u32 = 0x8000_0000;
 
 pub const HELLO: u32 = 1;
@@ -28,7 +26,6 @@ pub const TEX_NEW_BUF: u32 = 21;
 pub const TEX_VIEW: u32 = 22;
 
 pub const EV_CB_DONE: u32 = 100;
-pub const EV_EVENT: u32 = 101;
 
 pub const C_COPY_BB: u32 = 1;
 pub const C_COPY_BT: u32 = 2;
@@ -108,11 +105,19 @@ impl<'a> Rd<'a> {
     }
     pub fn u32(&mut self) -> u32 {
         let s = self.bytes(4);
-        if s.len() < 4 { 0 } else { u32::from_le_bytes(s.try_into().unwrap()) }
+        if s.len() < 4 {
+            0
+        } else {
+            u32::from_le_bytes(s.try_into().unwrap())
+        }
     }
     pub fn u64(&mut self) -> u64 {
         let s = self.bytes(8);
-        if s.len() < 8 { 0 } else { u64::from_le_bytes(s.try_into().unwrap()) }
+        if s.len() < 8 {
+            0
+        } else {
+            u64::from_le_bytes(s.try_into().unwrap())
+        }
     }
     pub fn f64(&mut self) -> f64 {
         f64::from_bits(self.u64())

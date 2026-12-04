@@ -4,6 +4,7 @@
 //! and a marketing icon without alpha (ITMS-90717).
 use super::{dict, files, write_binary};
 use crate::dev::sdk_bundle;
+use crate::macho;
 use anyhow::{bail, ensure, Context, Result};
 use plist::Value;
 use std::path::{Path, PathBuf};
@@ -33,10 +34,8 @@ pub fn sdk_version() -> Result<(u32, serde_json::Value)> {
 
 /// Xcode's version and build: the version.plist setup keeps beside the SDK cache, else XCODE_VERSION / XCODE_BUILD
 pub fn xcode_version() -> Result<(String, String)> {
-    let mut found: Vec<_> = super::glob_dir(&crate::dev::home().join(".cache/xtool"), "darwin-", ".xtoolsdk.version.plist");
-    found.sort();
-    if let Some(p) = found.last() {
-        let d = dict(p)?;
+    if let Some(p) = super::glob_dir(&crate::dev::home().join(".cache/xtool"), "darwin-", ".xtoolsdk.version.plist").pop() {
+        let d = dict(&p)?;
         let s = |k: &str| d.get(k).and_then(Value::as_string).map(str::to_string).with_context(|| format!("{} has no {k}", p.display()));
         return Ok((s("CFBundleShortVersionString")?, s("ProductBuildVersion")?));
     }
@@ -153,27 +152,16 @@ fn set_sdk_all(app: &Path, raw: u32) -> Result<usize> {
 }
 
 fn u32le(d: &[u8], o: usize) -> u32 {
-    d.get(o..o + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).unwrap_or(0)
+    macho::le32(d, o).unwrap_or(0)
 }
-
-const MH_MAGIC_64: &[u8] = b"\xcf\xfa\xed\xfe";
 
 /// The load commands of a thin 64-bit little-endian Mach-O: (offset, cmd, size)
 pub fn load_commands(d: &[u8]) -> Vec<(usize, u32, usize)> {
-    if !d.starts_with(MH_MAGIC_64) {
+    if macho::le32(d, 0) != Some(macho::MH_MAGIC_64) {
         return vec![];
     }
-    let mut out = vec![];
-    let mut off = 32;
-    for _ in 0..u32le(d, 16) {
-        let (cmd, size) = (u32le(d, off), u32le(d, off + 4) as usize);
-        if size == 0 || off + size > d.len() {
-            break;
-        }
-        out.push((off, cmd, size));
-        off += size;
-    }
-    out
+    let cmds = macho::LoadCommands::new(d).into_iter().flatten();
+    cmds.take_while(|c| c.size != 0 && c.off + c.size <= d.len()).map(|c| (c.off, c.cmd, c.size)).collect()
 }
 
 /// Sets the sdk of every iOS LC_BUILD_VERSION; true if one was found
@@ -253,19 +241,10 @@ pub fn is_static_archive(d: &[u8]) -> Result<bool> {
     if d.starts_with(AR) {
         return Ok(true);
     }
-    if !(d.starts_with(b"\xca\xfe\xba\xbe") || d.starts_with(b"\xca\xfe\xba\xbf")) {
-        return Ok(false);
-    }
-    let fat64 = d[3] == 0xbf;
-    let entry = if fat64 { 32 } else { 20 };
-    let n = if d.len() >= 8 { u32::from_be_bytes(d[4..8].try_into().unwrap()) as usize } else { 0 };
-    ensure!(d.len() >= 8 + n * entry, "truncated fat header ({} bytes)", d.len());
-    let slice = |i: usize| -> bool {
-        let o = 8 + i * entry + 8;
-        let off = if fat64 { u64::from_be_bytes(d[o..o + 8].try_into().unwrap()) as usize } else { u32::from_be_bytes(d[o..o + 4].try_into().unwrap()) as usize };
-        d.get(off..off + 8) == Some(AR)
-    };
-    Ok(n > 0 && (0..n).all(slice))
+    let Some(fat) = macho::Fat::parse(d) else { return Ok(false) };
+    let n = fat.count.unwrap_or(0);
+    ensure!(d.len() >= 8 + n * fat.entry, "truncated fat header ({} bytes)", d.len());
+    Ok(n > 0 && fat.archs().all(|a| d.get(a.offset as usize..a.offset as usize + 8) == Some(AR)))
 }
 
 /// The Mach-O with its dylib install names renamed in its load commands (longer names use the header padding before
@@ -466,7 +445,7 @@ mod tests {
         fat[28] = b'x';
         assert!(!is_static_archive(&fat).unwrap());
         assert!(is_static_archive(&fat[..12]).is_err());
-        assert!(!is_static_archive(MH_MAGIC_64).unwrap());
+        assert!(!is_static_archive(&macho::MH_MAGIC_64.to_le_bytes()).unwrap());
     }
 
     #[test]

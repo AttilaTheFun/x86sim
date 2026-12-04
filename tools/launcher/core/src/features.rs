@@ -43,7 +43,7 @@ pub fn defs_path() -> PathBuf {
     crate::aot::repo_root().join("cli/libexec/arm64/features-def.json")
 }
 
-pub fn defs() -> Defs {
+pub fn defs() -> &'static Defs {
     static D: std::sync::OnceLock<Defs> = std::sync::OnceLock::new();
     D.get_or_init(|| {
         std::fs::read(defs_path())
@@ -51,7 +51,6 @@ pub fn defs() -> Defs {
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_else(|| serde_json::from_str(include_str!("../../../../cli/libexec/arm64/features-def.json")).expect("features-def.json"))
     })
-    .clone()
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -103,10 +102,7 @@ pub fn apply_preset(device: &Path, name: &str) -> Result<Profile> {
 /// Which preset the profile matches, if any.
 pub fn preset_of(p: &Profile) -> Option<String> {
     let d = defs();
-    d.presets
-        .iter()
-        .find(|(_, ps)| d.features.iter().all(|f| p.enabled(&f.id) == ps.get(&f.id).copied().unwrap_or(f.default)))
-        .map(|(n, _)| n.clone())
+    d.presets.iter().find(|(_, ps)| d.features.iter().all(|f| p.enabled(&f.id) == ps.get(&f.id).copied().unwrap_or(f.default))).map(|(n, _)| n.clone())
 }
 
 /// The feature whose code a chunk belongs to (placed executables / extensions only; shared frameworks stay).
@@ -114,7 +110,7 @@ pub fn feature_of_chunk(name: &str) -> Option<String> {
     if name.starts_with("/System/Library/") || name.starts_with("/usr/lib/") {
         return None; // cache dylibs are shared
     }
-    defs().features.into_iter().find(|f| f.chunks.iter().any(|c| name.contains(c.as_str()))).map(|f| f.id)
+    defs().features.iter().find(|f| f.chunks.iter().any(|c| name.contains(c.as_str()))).map(|f| f.id.clone())
 }
 
 /// `x86sim aot features list --json`, MCP features_list: a device's features
@@ -149,7 +145,16 @@ pub fn list(device: &Path) -> Vec<FeatureState> {
     let p = load(device);
     defs()
         .features
-        .into_iter()
-        .map(|f| FeatureState { enabled: p.enabled(&f.id), id: f.id, title: f.title, desc: f.desc, tech: f.tech, default: f.default, cost_mb: f.cost_mb, when: f.when })
+        .iter()
+        .map(|f| FeatureState {
+            enabled: p.enabled(&f.id),
+            id: f.id.clone(),
+            title: f.title.clone(),
+            desc: f.desc.clone(),
+            tech: f.tech.clone(),
+            default: f.default,
+            cost_mb: f.cost_mb,
+            when: f.when.clone(),
+        })
         .collect()
 }

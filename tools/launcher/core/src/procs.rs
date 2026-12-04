@@ -69,21 +69,21 @@ fn labels(log: &str) -> HashMap<u32, String> {
     m
 }
 
-fn status_kb(status: &str, key: &str) -> f64 {
-    status.lines().find_map(|l| l.strip_prefix(key)).map(|v| v.trim().trim_end_matches("kB").trim().parse::<f64>().unwrap_or(0.0)).unwrap_or(0.0)
+pub(crate) fn status_kb(status: &str, key: &str) -> f64 {
+    status.lines().find_map(|l| l.strip_prefix(key)).and_then(|v| v.trim().trim_end_matches("kB").trim().parse().ok()).unwrap_or(0.0)
 }
 
-fn mb(kb: f64) -> f64 {
+pub(crate) fn mb(kb: f64) -> f64 {
     (kb / 1024.0 * 10.0).round() / 10.0
 }
 
 /// The program a process runs: argv[0], or for the translator's loader (arm64host) the Mach-O it loads
 fn program(host_pid: u32) -> String {
     let cl = read(&format!("/proc/{host_pid}/cmdline"));
-    let a: Vec<&str> = cl.split('\0').collect();
-    let a0 = a.first().copied().unwrap_or("");
+    let mut a = cl.split('\0');
+    let a0 = a.next().unwrap_or("");
     if a0.ends_with("/arm64host") {
-        if let Some(x) = a.get(1).filter(|x| !x.is_empty()) {
+        if let Some(x) = a.next().filter(|x| !x.is_empty()) {
             return x.to_string();
         }
     }
@@ -232,7 +232,14 @@ mod tests {
         assert_eq!(m[&70], "com.apple.SpringBoard");
         assert_eq!(m[&108], "com.apple.notifyd");
         assert_eq!(m[&1853], "UIKitApplication:com.x.app[2957][rb-legacy]");
-        let p = GuestProc { name: "SpringBoard".into(), path: "/System/Library/CoreServices/SpringBoard.app/SpringBoard".into(), label: Some("com.apple.SpringBoard".into()), pid: 70, host_pid: 2175498, ..Default::default() };
+        let p = GuestProc {
+            name: "SpringBoard".into(),
+            path: "/System/Library/CoreServices/SpringBoard.app/SpringBoard".into(),
+            label: Some("com.apple.SpringBoard".into()),
+            pid: 70,
+            host_pid: 2175498,
+            ..Default::default()
+        };
         assert!(matches(&p, "springboard"));
         assert!(matches(&p, "70"));
         assert!(matches(&p, "2175498"));

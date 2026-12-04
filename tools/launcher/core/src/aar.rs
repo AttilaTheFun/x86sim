@@ -26,8 +26,7 @@ fn entry(r: &mut dyn Read) -> Result<Option<Entry>> {
     let mut got = 0;
     while got < 6 {
         match r.read(&mut hd[got..])? {
-            0 if got == 0 => return Ok(None),
-            0 => return Ok(None), // a partial header at the end: nothing more to read
+            0 => return Ok(None), // the end (a partial header there too: nothing more to read)
             n => got += n,
         }
     }

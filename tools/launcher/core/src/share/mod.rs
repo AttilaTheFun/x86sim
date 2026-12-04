@@ -3,19 +3,19 @@
 //! tailscale / cloudflared tunnels (tunnel.rs) for other machines. The server writes its state (pid, port, tokens,
 //! tunnels and their URLs) to $XDG_RUNTIME_DIR/x86sim-serve.json (0600): the CLI, the MCP server and the launcher
 //! find it there and talk to it over loopback with its control token.
+pub mod app;
+pub mod audio;
 /// the Accessibility Inspector's routes (/api/phones/<id>/ax/...)
 pub mod axapi;
-pub mod netapi;
 pub mod device;
-pub mod app;
 pub mod hub;
 /// the owner signed in by a tunnel (Cloudflare Access; Tailscale is server.rs tailnet_owner)
 pub mod identity;
-pub mod audio;
 /// Web Inspector routes (control role): x86sim inspect, the viewer's Inspect button
 pub mod inspect;
 /// MCP over HTTP at /mcp for agents elsewhere (the owner's token or an agent link)
 pub mod mcphttp;
+pub mod netapi;
 pub mod server;
 pub mod tunnel;
 pub mod video;
@@ -65,17 +65,21 @@ pub fn save_tokens(t: &[TokenRec]) {
     if cfg!(test) {
         return;
     }
-    use std::io::Write;
-    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     let p = tokens_path();
     if let Some(d) = p.parent() {
         let _ = std::fs::create_dir_all(d);
     }
+    write_private(&p, serde_json::to_string_pretty(t).unwrap_or_default().as_bytes());
+}
+
+/// `data` into `p` through a 0600 temporary file and a rename (a tmp file left over keeps its old mode: 0600 in any case)
+pub(crate) fn write_private(p: &std::path::Path, data: &[u8]) {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     let tmp = p.with_extension("tmp");
     if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp) {
         let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
-        let _ = f.write_all(serde_json::to_string_pretty(t).unwrap_or_default().as_bytes());
-        let _ = std::fs::rename(&tmp, &p);
+        let _ = f.write_all(data);
+        let _ = std::fs::rename(&tmp, p);
     }
 }
 
@@ -137,7 +141,7 @@ pub fn random_token() -> String {
     let mut b = [0u8; 16];
     let ok = std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut b)).is_ok();
     assert!(ok, "no /dev/urandom");
-    b.iter().map(|x| format!("{x:02x}")).collect()
+    crate::hex(&b)
 }
 
 pub fn state_path() -> PathBuf {
@@ -166,9 +170,8 @@ pub fn status() -> Option<State> {
     }
     for t in &st.tunnels {
         if matches!(t.kind, Kind::Tailscale | Kind::Funnel) && t.state == "up" && !t.adopted {
-            if let Some(port) = t.url.as_deref().and_then(|u| u.rsplit_once(':')).and_then(|(_, p)| p.parse().ok()).or(Some(443)) {
-                tunnel::ts_off(t.kind == Kind::Funnel, port);
-            }
+            let port = t.url.as_deref().and_then(|u| u.rsplit_once(':')).and_then(|(_, p)| p.parse().ok()).unwrap_or(443);
+            tunnel::ts_off(t.kind == Kind::Funnel, port);
         }
     }
     let _ = std::fs::remove_file(state_path());
@@ -182,33 +185,28 @@ pub fn urls(st: &State, token: &str, phone: Option<&str>) -> Vec<(String, String
         Some(p) => format!("?t={token}&phone={}", server::pct_encode(p)),
         None => format!("?t={token}"),
     };
-    let mut v = vec![];
-    for t in &st.tunnels {
-        if let (Some(u), "up") = (&t.url, t.state.as_str()) {
-            v.push((t.kind.name().to_string(), t.reach.to_string(), format!("{u}/{q}")));
-        }
-    }
-    for (kind, base) in listen_urls(&st.listen, st.port) {
-        let reach = if kind == "local" { "this machine" } else { "network" };
-        v.push((kind.to_string(), reach.to_string(), format!("{base}{q}")));
-    }
-    v
+    addr_urls(st, |u| format!("{u}/{q}"), |base| format!("{base}{q}"))
 }
 
 /// The MCP endpoint's URLs (/mcp): every tunnel that is up, then the listen address. (kind, reach, url); the token goes
 /// in `Authorization: Bearer`, not the URL
 pub fn mcp_urls(st: &State) -> Vec<(String, String, String)> {
-    let mut v = vec![];
-    for t in &st.tunnels {
-        if let (Some(u), "up") = (&t.url, t.state.as_str()) {
-            v.push((t.kind.name().to_string(), t.reach.to_string(), format!("{}/mcp", u.trim_end_matches('/'))));
-        }
-    }
+    addr_urls(st, |u| format!("{}/mcp", u.trim_end_matches('/')), |base| format!("{base}mcp"))
+}
+
+/// Every tunnel that is up (its URL through `tunnel`), then the listen address (its base URL through `local`)
+fn addr_urls(st: &State, tunnel: impl Fn(&str) -> String, local: impl Fn(&str) -> String) -> Vec<(String, String, String)> {
+    let mut v: Vec<(String, String, String)> = st.tunnels.iter().filter(|t| t.state == "up").filter_map(|t| Some((t.kind.name().to_string(), t.reach.clone(), tunnel(t.url.as_deref()?)))).collect();
     for (kind, base) in listen_urls(&st.listen, st.port) {
         let reach = if kind == "local" { "this machine" } else { "network" };
-        v.push((kind.to_string(), reach.to_string(), format!("{base}mcp")));
+        v.push((kind.to_string(), reach.to_string(), local(&base)));
     }
     v
+}
+
+/// (kind, reach, url) as the JSON the API and the MCP tools answer
+pub(crate) fn urls_json(v: Vec<(String, String, String)>) -> Vec<Value> {
+    v.into_iter().map(|(kind, reach, url)| json!({"kind": kind, "reach": reach, "url": url})).collect()
 }
 
 /// A new agent link (MCP at /mcp) expiring after ttl_s: full (every device and tool, as the owner) or devices-only
@@ -242,7 +240,6 @@ pub fn listen_urls(listen: &str, port: u16) -> Vec<(&'static str, String)> {
     }
     v
 }
-
 
 pub fn args_of(opts: &Options) -> Vec<String> {
     let mut a = vec!["run".to_string(), "--listen".into(), opts.listen.clone()];
@@ -320,7 +317,9 @@ pub fn start(opts: &Options) -> Result<State> {
             }
         }
         if !alive(pid) && read_state().is_none() {
-            let tail: String = std::fs::read_to_string(&log).unwrap_or_default().lines().rev().take(5).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n");
+            let text = std::fs::read_to_string(&log).unwrap_or_default();
+            let lines: Vec<&str> = text.lines().collect();
+            let tail = lines[lines.len().saturating_sub(5)..].join("\n");
             bail!("x86sim serve exited: {tail}");
         }
     }
@@ -421,27 +420,21 @@ pub fn link(phone: Option<&str>, role: Role, ttl_s: u64) -> Result<Value> {
     api(&st, "POST", "/api/links", Some(json!({"phone": phone, "role": role, "ttl_s": ttl_s})))
 }
 
-/// The QR code as an SVG (dark modules on white, a 4-module quiet zone)
-/// `text` as a QR code's modules, row by row (true: dark), and its width: for a window that draws its own (the launcher)
-pub fn qr_matrix(text: &str) -> Option<(usize, Vec<bool>)> {
+/// `text` as a QR code in SVG (dark modules on white, a 4-module quiet zone)
+pub fn qr_svg(text: &str) -> Option<String> {
+    use std::fmt::Write as _;
     let q = qrcode::QrCode::new(text.as_bytes()).ok()?;
-    let dark = q.to_colors().into_iter().map(|c| c == qrcode::Color::Dark).collect();
-    Some((q.width(), dark))
-}
-
-pub fn qr_svg(q: &qrcode::QrCode) -> String {
     let w = q.width();
-    let c = q.to_colors();
     let n = w + 8;
     let mut p = String::new();
-    for y in 0..w {
-        for x in 0..w {
-            if c[y * w + x] == qrcode::Color::Dark {
-                p.push_str(&format!("M{} {}h1v1h-1z", x + 4, y + 4));
-            }
+    for (i, c) in q.to_colors().iter().enumerate() {
+        if *c == qrcode::Color::Dark {
+            let _ = write!(p, "M{} {}h1v1h-1z", i % w + 4, i / w + 4);
         }
     }
-    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {n} {n}\" shape-rendering=\"crispEdges\"><rect width=\"{n}\" height=\"{n}\" fill=\"#fff\"/><path d=\"{p}\" fill=\"#000\"/></svg>")
+    Some(format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {n} {n}\" shape-rendering=\"crispEdges\"><rect width=\"{n}\" height=\"{n}\" fill=\"#fff\"/><path d=\"{p}\" fill=\"#000\"/></svg>"
+    ))
 }
 
 /// The QR code for a terminal: two rows a line with half blocks (light modules drawn, so it scans on dark terminals)
@@ -520,10 +513,6 @@ fn phone_id(a: &Value) -> Result<Option<String>> {
     }
 }
 
-fn urls_json(st: &State, role: Role, phone: Option<&str>) -> Vec<Value> {
-    share_urls(st, role, phone).into_iter().map(|(k, r, u)| json!({"kind": k, "reach": r, "url": u})).collect()
-}
-
 /// An MCP call for a share_* tool, None for any other name
 pub fn mcp_call(name: &str, a: &Value) -> Option<Result<Value>> {
     let r = match name {
@@ -546,7 +535,7 @@ pub fn mcp_call(name: &str, a: &Value) -> Option<Result<Value>> {
             let phone = phone_id(a)?;
             let st = start(&o)?;
             let failed: Vec<Value> = st.tunnels.iter().filter(|t| t.state == "failed").map(|t| json!({"tunnel": t.kind.name(), "error": t.error})).collect();
-            Ok(json!({"running": true, "pid": st.pid, "control": urls_json(&st, Role::Control, phone.as_deref()), "view": urls_json(&st, Role::View, phone.as_deref()),
+            Ok(json!({"running": true, "pid": st.pid, "control": urls_json(share_urls(&st, Role::Control, phone.as_deref())), "view": urls_json(share_urls(&st, Role::View, phone.as_deref())),
                       "tunnels": st.tunnels, "failed": failed, "expires": st.expires,
                       "note": "control URLs let anyone holding them drive the devices: share view URLs (or share_link) with spectators"}))
         })(),
@@ -558,14 +547,14 @@ pub fn mcp_call(name: &str, a: &Value) -> Option<Result<Value>> {
             }
             None => Ok(json!({"stopped": stop()?})),
         })(),
-        "share_status" => (|| match status() {
+        "share_status" => Ok(match status() {
             Some(st) => {
                 let detail = api(&st, "GET", "/api/status", None).unwrap_or(Value::Null);
-                Ok(json!({"running": true, "pid": st.pid, "control": urls_json(&st, Role::Control, None), "view": urls_json(&st, Role::View, None), "tunnels": st.tunnels, "expires": st.expires,
-                          "streams": detail["streams"], "available": detail["available"], "log": log_path()}))
+                json!({"running": true, "pid": st.pid, "control": urls_json(share_urls(&st, Role::Control, None)), "view": urls_json(share_urls(&st, Role::View, None)), "tunnels": st.tunnels, "expires": st.expires,
+                       "streams": detail["streams"], "available": detail["available"], "log": log_path()})
             }
-            None => Ok(json!({"running": false, "available": tunnel::available()})),
-        })(),
+            None => json!({"running": false, "available": tunnel::available()}),
+        }),
         "share_link" => (|| {
             let ttl = a["ttl"].as_str().and_then(parse_duration).unwrap_or(3600);
             if let Some(r @ ("agent" | "agent-devices")) = a["role"].as_str() {
@@ -599,7 +588,15 @@ mod tests {
         let st = State {
             port: 7380,
             listen: "127.0.0.1:7380".into(),
-            tunnels: vec![tunnel::TunnelInfo { kind: Kind::Tailscale, state: "up".into(), url: Some("https://box.tail.ts.net".into()), error: None, reach: "tailnet".into(), pid: None, adopted: false }],
+            tunnels: vec![tunnel::TunnelInfo {
+                kind: Kind::Tailscale,
+                state: "up".into(),
+                url: Some("https://box.tail.ts.net".into()),
+                error: None,
+                reach: "tailnet".into(),
+                pid: None,
+                adopted: false,
+            }],
             ..Default::default()
         };
         let u = urls(&st, "abc", Some("device-a64-x"));

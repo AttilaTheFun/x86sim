@@ -27,6 +27,9 @@ const XCODE_STEPS: [(&str, Option<&str>); 5] = [
 ];
 const DIAG_KINDS: [&str; 4] = ["note", "warning", "error", "remark"];
 
+/// {(file, line, column): Xcode's issue type} of a task's serialized diagnostics
+type Categories = HashMap<(String, i64, i64), String>;
+
 fn kind(e: &J) -> &str {
     e["kind"].as_str().unwrap_or("")
 }
@@ -98,7 +101,10 @@ fn section(title: &str, start: f64, end: f64, details: Option<String>, domain: &
     if let Some(d) = details {
         s["commandInvocationDetails"] = json!({"commandDetails": d, "emittedOutput": "", "exitCode": 0});
     }
-    s.as_object().cloned().unwrap_or_default()
+    match s {
+        J::Object(m) => m,
+        _ => Map::new(),
+    }
 }
 
 /// A note as Swift Build's output stream carries it (Xcode appends it to the task's output): "note: message (in
@@ -158,7 +164,7 @@ pub fn build_log(events: &[J], title: &str, started: Option<f64>, ended: Option<
     let (mut arena, mut top): (Vec<Sec>, Vec<usize>) = (vec![], vec![]);
     let mut secs: HashMap<String, usize> = HashMap::new();
     let mut out_of: HashMap<String, Vec<String>> = HashMap::new();
-    let mut cats: HashMap<String, HashMap<(String, i64, i64), String>> = HashMap::new();
+    let mut cats: HashMap<String, Categories> = HashMap::new();
     for e in events {
         match kind(e) {
             "taskStarted" => {
@@ -286,7 +292,7 @@ fn loc_key(d: &J) -> (String, i64, i64) {
 
 /// Xcode's issue type of an error or warning: the compiler's category (clang's "Semantic Issue", a Swift diagnostic
 /// group), else "Swift Compiler Error" / "Clang ..." by the file, else "Uncategorized"
-fn issue_type(d: &J, categories: &HashMap<(String, i64, i64), String>) -> String {
+fn issue_type(d: &J, categories: &Categories) -> String {
     let k = if kind(d) == "error" { "Error" } else { "Warning" };
     if let Some(c) = d["component"]["categoryName"].as_str().filter(|c| !c.is_empty()) {
         return c.into();
@@ -312,7 +318,7 @@ fn issue_type(d: &J, categories: &HashMap<(String, i64, i64), String>) -> String
 /// group left out), file, line, column (1-based), time
 pub fn issues(events: &[J]) -> Vec<J> {
     let started: HashMap<String, &J> = events.iter().filter(|e| kind(e) == "taskStarted").filter_map(|e| Some((key(&e["id"])?, e))).collect();
-    let mut cats: HashMap<Option<String>, HashMap<(String, i64, i64), String>> = HashMap::new();
+    let mut cats: HashMap<Option<String>, Categories> = HashMap::new();
     let mut out = vec![];
     for d in events.iter().filter(|d| matches!(kind(d), "error" | "warning")) {
         let tid = key(&d["locationContext"]["taskID"]);
@@ -484,7 +490,7 @@ impl DiaFile {
                     let vals = (0..n).map(|_| b.vbr(6)).collect::<Option<Vec<_>>>()?;
                     (rc, vals, None)
                 }
-                c => b.record(&abbrevs.get(c as usize - 4)?.clone())?,
+                c => b.record(abbrevs.get(c as usize - 4)?)?,
             };
             if bid == Some(0) {
                 if rc == 1 {
@@ -506,7 +512,7 @@ impl DiaFile {
 
 /// {(file, line, column): category} of serialized diagnostics files (a task's .dia): Xcode's issue type ("Semantic
 /// Issue" for clang, the diagnostic group of a Swift one: "NoUsage@https://..." -> "NoUsage")
-fn dia_categories(paths: &J) -> HashMap<(String, i64, i64), String> {
+fn dia_categories(paths: &J) -> Categories {
     let mut out = HashMap::new();
     for p in paths.as_array().into_iter().flatten().filter_map(J::as_str) {
         let Ok(data) = std::fs::read(p) else { continue };
@@ -516,7 +522,7 @@ fn dia_categories(paths: &J) -> HashMap<(String, i64, i64), String> {
         let mut f = DiaFile::default();
         let _ = f.block(&mut Bits { d: &data[4..], pos: 0 }, None, 2);
         for d in &f.out {
-            let cat = f.cats.get(&d.category).cloned().unwrap_or_default();
+            let cat = f.cats.get(&d.category).map_or("", String::as_str);
             if !cat.is_empty() {
                 let file = f.files.get(&d.file).cloned().unwrap_or_default();
                 out.insert((file, d.line as i64, d.column as i64), cat.split('@').next().unwrap_or("").to_string());

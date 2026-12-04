@@ -65,9 +65,7 @@ pub fn open_device() -> Result<(Device, gpus::Gpu), String> {
     let physical = physical.swap_remove(pick);
     let mut o = DeviceOptions::default();
     let dir = std::env::var_os("MTLVK_PIPELINE_CACHE").map(std::path::PathBuf::from).or_else(|| {
-        let base = std::env::var_os("XDG_CACHE_HOME")
-            .map(std::path::PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".cache")))?;
+        let base = std::env::var_os("XDG_CACHE_HOME").map(std::path::PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".cache")))?;
         Some(base.join("metal2vulkan-rt"))
     });
     if dir.as_deref().is_some_and(|d| d.as_os_str() != "0") {
@@ -158,24 +156,11 @@ impl Drop for ConnGuard {
 fn phone_users(sock: &str) -> usize {
     let want = format!("X86SIM_MTLVK_SOCKET={sock}");
     // Load 1: also a path naming the same socket through another root (a symlinked var dir), compared resolved
-    let canon = |p: &std::path::Path| -> Option<std::path::PathBuf> {
-        std::fs::canonicalize(p).ok().or_else(|| Some(std::fs::canonicalize(p.parent()?).ok()?.join(p.file_name()?)))
-    };
+    let canon = |p: &std::path::Path| -> Option<std::path::PathBuf> { std::fs::canonicalize(p).ok().or_else(|| Some(std::fs::canonicalize(p.parent()?).ok()?.join(p.file_name()?))) };
     let mine = canon(std::path::Path::new(sock));
-    let same = |kv: &[u8]| {
-        kv == want.as_bytes()
-            || kv.strip_prefix(b"X86SIM_MTLVK_SOCKET=").is_some_and(|v| {
-                mine.is_some() && canon(std::path::Path::new(std::ffi::OsStr::from_bytes(v))) == mine
-            })
-    };
+    let same = |kv: &[u8]| kv == want.as_bytes() || kv.strip_prefix(b"X86SIM_MTLVK_SOCKET=").is_some_and(|v| mine.is_some() && canon(std::path::Path::new(std::ffi::OsStr::from_bytes(v))) == mine);
     let rd = |p: &std::path::Path, f: &str| std::fs::read(p.join(f)).unwrap_or_default();
-    std::fs::read_dir("/proc")
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| rd(&e.path(), "comm") == b"darlingserver\n")
-        .filter(|e| rd(&e.path(), "environ").split(|b| *b == 0).any(same))
-        .count()
+    std::fs::read_dir("/proc").into_iter().flatten().flatten().filter(|e| rd(&e.path(), "comm") == b"darlingserver\n").filter(|e| rd(&e.path(), "environ").split(|b| *b == 0).any(same)).count()
 }
 
 /// x86Sim RAM 5: an mtlvk lives as long as its phones. Every stop path (launcher GUI, x86sim-aot, the boot's
@@ -240,6 +225,20 @@ fn tune_malloc() {
     }
 }
 
+/// A selftest's verdict on stdout and as the exit code.
+fn exit_with(what: &str, r: Result<(), String>) -> ! {
+    match r {
+        Ok(()) => {
+            println!("{what}: PASS");
+            std::process::exit(0)
+        }
+        Err(e) => {
+            println!("{what}: FAIL: {e}");
+            std::process::exit(1)
+        }
+    }
+}
+
 fn main() {
     tune_malloc();
     // x86Sim Speed 7: SIGUSR1 -> per-connection object counts on stderr (next request)
@@ -270,28 +269,10 @@ fn main() {
             eprintln!("mtlvk: {path}: {e}");
             std::process::exit(1);
         });
-        std::process::exit(match conn::selftest_compute(&device, &data) {
-            Ok(()) => {
-                println!("mtlvk selftest-compute: PASS");
-                0
-            }
-            Err(e) => {
-                println!("mtlvk selftest-compute: FAIL: {e}");
-                1
-            }
-        });
+        exit_with("mtlvk selftest-compute", conn::selftest_compute(&device, &data));
     }
     if arg.as_deref() == Some("selftest") {
-        std::process::exit(match conn::selftest(&device) {
-            Ok(()) => {
-                println!("mtlvk selftest: PASS");
-                0
-            }
-            Err(e) => {
-                println!("mtlvk selftest: FAIL: {e}");
-                1
-            }
-        });
+        exit_with("mtlvk selftest", conn::selftest(&device));
     }
     hang::start(device.clone());
     memstat::start(device.clone());

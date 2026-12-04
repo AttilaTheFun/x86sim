@@ -43,57 +43,28 @@ pub fn main(args: Vec<String>) -> std::process::ExitCode {
 }
 
 fn run(mut args: Vec<String>) -> Result<()> {
-    // net: options of its own (x86sim net ...)
+    // the commands with options of their own (x86sim net ...)
     let first = if matches!(args.first().map(String::as_str), Some("--phone" | "-p")) { 2 } else { 0 };
-    if args.get(first).map(String::as_str) == Some("compare") {
+    if let Some(sub) = args.get(first).filter(|c| matches!(c.as_str(), "compare" | "net" | "documents" | "capture" | "translator" | "ps" | "gpu")).cloned() {
         let phone = (first == 2).then(|| args[1].clone());
         let rest = args.split_off(first + 1);
-        return compare::run(|| pick(phone.as_deref()), rest);
-    }
-    if args.get(first).map(String::as_str) == Some("net") {
-        let phone = (first == 2).then(|| args[1].clone());
-        let rest = args.split_off(first + 1);
-        return net::run(&pick(phone.as_deref())?, rest);
-    }
-    if args.get(first).map(String::as_str) == Some("documents") {
-        let phone = (first == 2).then(|| args[1].clone());
-        let rest = args.split_off(first + 1);
-        return documents::run(&pick(phone.as_deref())?, rest);
-    }
-    if args.get(first).map(String::as_str) == Some("capture") {
-        let phone = (first == 2).then(|| args[1].clone());
-        let rest = args.split_off(first + 1);
-        return capture::run(|| pick(phone.as_deref()), rest);
-    }
-    if args.get(first).map(String::as_str) == Some("translator") {
-        let phone = (first == 2).then(|| args[1].clone());
-        let rest = args.split_off(first + 1);
-        return translator::run(&pick(phone.as_deref())?, rest);
-    }
-    if args.get(first).map(String::as_str) == Some("ps") {
-        let phone = (first == 2).then(|| args[1].clone());
-        let rest = args.split_off(first + 1);
-        return x86sim_core::procs::cli(&pick(phone.as_deref())?, rest);
-    }
-    if args.get(first).map(String::as_str) == Some("gpu") {
-        let phone = (first == 2).then(|| args[1].clone());
-        let rest = args.split_off(first + 1);
-        // a list needs no device: the one picked, if any
-        let inst = match pick(phone.as_deref()) {
-            Ok(i) => Some(i),
-            Err(e) if phone.is_some() || rest.first().is_some_and(|c| c == "set") => return Err(e),
-            Err(_) => None,
+        let device = || pick(phone.as_deref());
+        return match sub.as_str() {
+            "compare" => compare::run(device, rest),
+            "capture" => capture::run(device, rest),
+            "net" => net::run(&device()?, rest),
+            "documents" => documents::run(&device()?, rest),
+            "translator" => translator::run(&device()?, rest),
+            "ps" => x86sim_core::procs::cli(&device()?, rest),
+            // a list needs no device: the one picked, if any
+            _ => match device() {
+                Ok(i) => gpu::run(Some(i), rest),
+                Err(e) if phone.is_some() || rest.first().is_some_and(|c| c == "set") => Err(e),
+                Err(_) => gpu::run(None, rest),
+            },
         };
-        return gpu::run(inst, rest);
     }
-    let mut flag = |name: &str| -> bool {
-        if let Some(i) = args.iter().position(|a| a == name) {
-            args.remove(i);
-            true
-        } else {
-            false
-        }
-    };
+    let mut flag = |name: &str| crate::x86sim_parts::args::flag(&mut args, name);
     let json = flag("--json");
     let all = flag("--all");
     let diff = flag("--diff");
@@ -103,7 +74,15 @@ fn run(mut args: Vec<String>) -> Result<()> {
     let keys = flag("--keys");
     let append = flag("--append");
     let kill = flag("--kill");
-    let tri = |on: bool, off: bool| if on { Some(true) } else if off { Some(false) } else { None };
+    let tri = |on: bool, off: bool| {
+        if on {
+            Some(true)
+        } else if off {
+            Some(false)
+        } else {
+            None
+        }
+    };
     let (en, dis) = (flag("--enabled"), flag("--disabled"));
     let (sel, unsel) = (flag("--selected"), flag("--unselected"));
     let (foc, unfoc) = (flag("--focused"), flag("--unfocused"));
@@ -111,15 +90,7 @@ fn run(mut args: Vec<String>) -> Result<()> {
     let dynamic_type = flag("--dynamic-type");
     let ocr = flag("--ocr");
     let compact = flag("--compact");
-    let mut opt = |name: &str| -> Option<String> {
-        let i = args.iter().position(|a| a == name)?;
-        if i + 1 >= args.len() {
-            return None;
-        }
-        let v = args.remove(i + 1);
-        args.remove(i);
-        Some(v)
-    };
+    let mut opt = |name: &str| crate::x86sim_parts::args::opt(&mut args, name);
     let phone = opt("--phone").or_else(|| opt("-p"));
     let after_s = opt("--after");
     let ms = opt("--ms");
@@ -296,18 +267,12 @@ fn run(mut args: Vec<String>) -> Result<()> {
             need("a target")?;
             print(ax::scroll_to(&inst, &rest, dir.as_deref().unwrap_or("down"), max.and_then(|m| m.parse().ok()).unwrap_or(10), after)?)
         }
-        "expect" | "wait-for" | "waitfor" if cmd == "expect" || xlabel.is_some() || xvalue.is_some() || xcontains.is_some() || xcount.is_some() || enabled.is_some() || selected.is_some() || focused.is_some() => {
+        "expect" | "wait-for" | "waitfor"
+            if cmd == "expect" || xlabel.is_some() || xvalue.is_some() || xcontains.is_some() || xcount.is_some() || enabled.is_some() || selected.is_some() || focused.is_some() =>
+        {
             need("a target")?;
-            let x = x86sim_core::axact::Expect {
-                exists: gone.then_some(false),
-                label: xlabel,
-                value: xvalue,
-                contains: xcontains,
-                enabled,
-                selected,
-                focused,
-                count: xcount.and_then(|c| c.parse().ok()),
-            };
+            let x =
+                x86sim_core::axact::Expect { exists: gone.then_some(false), label: xlabel, value: xvalue, contains: xcontains, enabled, selected, focused, count: xcount.and_then(|c| c.parse().ok()) };
             let dflt = if cmd == "expect" { 0.0 } else { 20.0 };
             let t = Duration::from_secs_f64(timeout.and_then(|t| t.parse().ok()).unwrap_or(dflt));
             print(x86sim_core::axact::expect(&inst, &rest, &x, t)?)

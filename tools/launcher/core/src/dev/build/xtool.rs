@@ -223,8 +223,7 @@ pub fn check_placeholders(app: &Path) -> Result<()> {
     plists.sort();
     let mut bad = vec![];
     for p in plists {
-        let mut hits = vec![];
-        placeholder_hits(&plist::Value::from_file(&p).with_context(|| format!("reading {}", p.display()))?, "", &mut hits);
+        let hits = placeholders(&plist::Value::from_file(&p).with_context(|| format!("reading {}", p.display()))?);
         let rel = p.strip_prefix(app).unwrap_or(&p).display().to_string();
         bad.extend(hits.into_iter().map(|w| format!("{rel}:{}", if w.is_empty() { "/" } else { &w })));
     }

@@ -9,17 +9,18 @@
 //! - UI services (Spotlight, DockFolderViewService) showing nothing, after UISVC s;
 //! - idle-exit daemons (tracked, clean, CPU-idle) after IDLE s, HOT ones after IDLE_HOT s while an app is in front or
 //!   the phone was touched lately; DEMAND daemons and .xpc services likewise; DIRTY_OK ones even dirty after DIRTY_IDLE s.
+//!
 //! Each quick relaunch after a kill doubles the grace (up to MAX s); a daemon back within INSTANT s twice is kept.
 //! Inputs, from Darling's libsystem_kernel: private/var/run/x86sim-suspended/<pid> and x86sim-jetsam/<pid> ("<band>
 //! <dirty flags: 1 tracked, 2 idle exit, 4 dirty> <user data> <darwin bg> <role>"). The policy runs over a [`World`]:
 //! the phone ([`Live`]) or a recorded scenario (`--simulate`, tests/cli/jetsam-guards.py).
 use super::{now, realpath};
-use tracing::info;
 use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tracing::info;
 
 const POLL: f64 = 2.0;
 const FRONT_EVERY: f64 = 10.0;
@@ -510,7 +511,7 @@ impl Jetsam {
             fore.push("debugger".into());
         }
         // an audio-mode app streaming output (issue #60)
-        let audio = self.info(&r.exe).and_then(|d| d.get("UIBackgroundModes")?.as_array().cloned()).is_some_and(|a| a.iter().any(|m| m.as_string() == Some("audio")));
+        let audio = self.info(&r.exe).and_then(|d| d.get("UIBackgroundModes")?.as_array()).is_some_and(|a| a.iter().any(|m| m.as_string() == Some("audio")));
         if audio && self.cfg.audio_out.join(r.lpid.to_string()).exists() {
             fore.push("playing audio".into());
         }

@@ -2,7 +2,7 @@
 //! time zone, fidelity and an app's logs: `x86sim ctl devctl`, and in-process for the MCP server, the hub and simenv.
 //! A running device is changed through host/openurl (devctl.m: what CoreSimulatorBridge does on a Mac); one that is
 //! off gets the same preferences written into its data, read at its next boot.
-use crate::aot::{repo_root, scratch};
+use crate::aot::repo_root;
 use crate::exit::fail;
 use anyhow::{Context, Result};
 use clap::Parser;
@@ -135,8 +135,6 @@ pub fn run_captured(dev: &Path, cmd: &str, args: &[String], stop: &dyn Fn() -> b
     Ok(text)
 }
 
-pub use crate::devlife::running;
-
 /// The device's platform: ios, tvos, watchos or xros (its runtimes/ dir name)
 pub fn platform(dev: &Path) -> &'static str {
     match crate::devlife::runtime_dir(dev).split('-').next().unwrap_or("") {
@@ -227,7 +225,7 @@ impl Ctx<'_, '_> {
     }
 
     fn running(&self) -> bool {
-        running(&self.dev)
+        crate::devlife::running(&self.dev)
     }
 
     /// A request to the device's host/openurl; its answer must say ok
@@ -638,13 +636,14 @@ impl Ctx<'_, '_> {
         let reports = apple_reports(&dev, &exe);
         if let Some(r) = reports.last() {
             self.out(&format!("\n== crash report {}", r.display()));
-            let t = String::from_utf8_lossy(&std::fs::read(r).unwrap_or_default()).into_owned();
+            let t = std::fs::read(r).unwrap_or_default();
+            let t = String::from_utf8_lossy(&t);
             let tail: String = t.chars().skip(t.chars().count().saturating_sub(20000)).collect();
             self.io.out.write_all(tail.as_bytes())?;
         }
         if let Some((path, txt)) = &crash {
             let ps = path.display().to_string();
-            let pid = ps.rsplitn(3, '.').nth(1).unwrap_or("");
+            let pid = ps.rsplit('.').nth(1).unwrap_or("");
             self.out(&format!("\n== crash of {exe} pid {pid}, {} (translator log {ps})", local_time(mtime(path))));
             let mut sym = Symbolizer::new(&repo_root().join("runtimes").join(crate::devlife::runtime_dir(&dev)).join("RuntimeRoot"));
             let start = txt[..crash_at(txt).unwrap_or(0)].rfind('\n').map_or(0, |i| i + 1);
@@ -668,7 +667,8 @@ impl Ctx<'_, '_> {
             follow = true;
         } else if let Some(l) = logs.last() {
             self.out(&format!("\n== os_log {} (last {n} lines)", l.display()));
-            let t = String::from_utf8_lossy(&std::fs::read(l).unwrap_or_default()).into_owned();
+            let t = std::fs::read(l).unwrap_or_default();
+            let t = String::from_utf8_lossy(&t);
             let lines: Vec<&str> = t.split_inclusive('\n').collect();
             for l in &lines[lines.len().saturating_sub(n.max(0) as usize)..] {
                 self.io.out.write_all(l.as_bytes())?;
@@ -763,7 +763,7 @@ fn code_parts<'a>(mut parts: impl Iterator<Item = &'a str>) -> bool {
 /// The host's time zone: /etc/localtime's target below .../zoneinfo/
 pub fn host_zone() -> String {
     let p = std::fs::canonicalize("/etc/localtime").unwrap_or_else(|_| "/etc/localtime".into()).to_string_lossy().into_owned();
-    p.split_once("/zoneinfo/").map_or(p.clone(), |x| x.1.to_string())
+    p.split_once("/zoneinfo/").map_or_else(|| p.clone(), |x| x.1.to_string())
 }
 
 pub fn is_default(dev: &Path) -> bool {
@@ -812,10 +812,7 @@ pub fn crash_at(txt: &str) -> Option<usize> {
 
 /// The translator's log folders of this boot and the last one (in the device's prefix)
 fn translator_dirs(dev: &Path) -> Vec<PathBuf> {
-    let p = std::env::var_os("A64_DPREFIX").filter(|p| !p.is_empty()).map(PathBuf::from).unwrap_or_else(|| {
-        let sfx = dev.file_name().unwrap_or_default().to_string_lossy().strip_prefix("device-a64").unwrap_or("").to_string();
-        scratch().join(format!("a64prefix{}{sfx}", if sfx.is_empty() || sfx.starts_with('-') { "" } else { "-" }))
-    });
+    let p = std::env::var_os("A64_DPREFIX").filter(|p| !p.is_empty()).map(PathBuf::from).unwrap_or_else(|| crate::instance::own_prefix(&dev.file_name().unwrap_or_default().to_string_lossy()));
     vec![p.join("private/var/tmp/x86sim-a64"), p.join("private/var/tmp/x86sim-a64.prev")]
 }
 

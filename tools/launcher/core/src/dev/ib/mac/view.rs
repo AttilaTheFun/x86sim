@@ -2,7 +2,8 @@
 //! cell included, before its superview's frame), constraints after the subtree.
 use super::*;
 
-const STYLE_MASK: &str = "titled=1,closable=2,miniaturizable=4,resizable=8,utility=16,docModal=64,fullSizeContentView=32768,nonactivatingPanel=128,texturedBackground=256,unifiedTitleAndToolbar=4096,borderless=0";
+const STYLE_MASK: &str =
+    "titled=1,closable=2,miniaturizable=4,resizable=8,utility=16,docModal=64,fullSizeContentView=32768,nonactivatingPanel=128,texturedBackground=256,unifiedTitleAndToolbar=4096,borderless=0";
 const STRUTS: &str = "leftStrut=524288,rightStrut=1048576,topStrut=2097152,bottomStrut=4194304";
 const COLLECTION_BEHAVIOR: &str = "fullScreenPrimary=128,fullScreenAuxiliary=256,canJoinAllSpaces=1,moveToActiveSpace=2";
 const TABBING_MODE: [(&str, i64); 3] = [("automatic", 0), ("preferred", 1), ("disallowed", 2)];
@@ -61,10 +62,6 @@ fn differs(v: Option<&str>, d: &str) -> bool {
 
 fn line_break(lb: &str) -> R<(i64, i64)> {
     look(&LINE_BREAK, Some(lb)).map_or_else(|| no(format!("lineBreakMode {lb} not probed")), Ok)
-}
-
-fn rect_str(r: &El) -> R<String> {
-    Ok(format!("{{{{{}, {}}}, {{{}, {}}}}}", g(num_or(r.get("x"), 0.0)?)?, g(num_or(r.get("y"), 0.0)?)?, gs(r.get("width"))?, gs(r.get("height"))?))
 }
 
 /// The first <value key=KEY> as "{w, h}" text and its height text

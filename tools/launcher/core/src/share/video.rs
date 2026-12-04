@@ -58,13 +58,7 @@ pub fn target(inst: &Instance, orient: &mut u32) -> Target {
         _ => (inst.ring.clone(), inst.screen, None),
     };
     let size = if o % 180 == 90 { (screen.1, screen.0) } else { screen };
-    Target {
-        ring,
-        size,
-        rot: (panel.map(|p| p.1).unwrap_or(0) + o) % 360,
-        display: panel.map(|(id, r)| (id, (r + o) % 360)),
-        main_rot: o,
-    }
+    Target { ring, size, rot: (panel.map(|p| p.1).unwrap_or(0) + o) % 360, display: panel.map(|(id, r)| (id, (r + o) % 360)), main_rot: o }
 }
 
 /// An RGB24 picture
@@ -281,7 +275,7 @@ impl Streamer {
         self.want_key.store(true, Ordering::Relaxed);
     }
 
-    fn broadcast(&self, pkt: Vec<u8>, key: bool) -> usize {
+    fn broadcast(&self, pkt: Vec<u8>, key: bool) {
         let pkt = Arc::new(pkt);
         let mut subs = self.subs.lock().unwrap();
         let mut lost = false;
@@ -306,7 +300,6 @@ impl Streamer {
         if lost {
             self.want_key.store(true, Ordering::Relaxed);
         }
-        subs.len()
     }
 
     fn run(self: Arc<Self>, inst: Instance) {

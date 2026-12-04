@@ -6,7 +6,10 @@
 //!
 //! The environment between the stand-in and these children is their private protocol:
 //! X86SIM_SWBUILD_{REAL,EVENTS,CONTINUE_AFTER_ERRORS,TOOL_LINES,XCODE_PROVISIONING}, X86SIM_PROVISIONING_{REAL,LOG,AS_IS}.
+use crate::dev::tools::strings;
 use crate::dev::tools::{self, Place};
+use crate::dev::var as env;
+use crate::macho::{le32, Fat, LoadCommands, MH_MAGIC_64};
 use anyhow::{Context, Result};
 use plist::Value;
 use std::ffi::OsString;
@@ -14,8 +17,6 @@ use std::io::{BufRead, Read, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use crate::dev::tools::strings;
-use crate::dev::var as env;
 
 fn shim(dir: &'static str, name: &str) -> Result<PathBuf> {
     let d = &tools::dirs(Place::Shims(dir))[0];
@@ -290,16 +291,15 @@ fn executable(path: &Path) -> Option<PathBuf> {
 fn signature_flags(path: &Path) -> Option<u32> {
     let d = std::fs::read(path).ok()?;
     let be = |o: usize| d.get(o..o + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap()));
-    let le = |o: usize| d.get(o..o + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
-    let off = if matches!(d.get(..4), Some(b"\xca\xfe\xba\xbe" | b"\xca\xfe\xba\xbf")) { be(16)? as usize } else { 0 };
-    if d.get(off..off + 4)? != b"\xcf\xfa\xed\xfe" {
+    let off = if Fat::parse(&d).is_some() { be(16)? as usize } else { 0 };
+    let img = d.get(off..)?;
+    if le32(img, 0)? != MH_MAGIC_64 {
         return None;
     }
-    let mut p = off + 32;
-    for _ in 0..le(off + 16)? {
-        let (cmd, size) = (le(p)?, le(p + 4)?);
-        if cmd == 0x1d {
-            let sig = off + le(p + 8)? as usize;
+    // a walk cut short finds no signature
+    for c in LoadCommands::new(img)? {
+        if c.cmd == 0x1d {
+            let sig = off + le32(img, c.off + 8)? as usize;
             if be(sig)? != 0xfade0cc0 {
                 return None;
             }
@@ -311,7 +311,6 @@ fn signature_flags(path: &Path) -> Option<u32> {
             }
             return None;
         }
-        p += size as usize;
     }
     None
 }

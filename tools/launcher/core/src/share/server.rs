@@ -35,8 +35,8 @@ mod web_files {
 }
 use web_files::WEB_FILES;
 
-fn web_file(path: &str) -> Option<&'static [u8]> {
-    WEB_FILES.iter().find(|(p, _)| *p == path).map(|(_, b)| *b)
+fn web_file(path: &str) -> Option<(&'static str, &'static [u8])> {
+    WEB_FILES.iter().find(|(p, _)| *p == path).copied()
 }
 
 fn content_type(path: &str) -> &'static str {
@@ -58,7 +58,6 @@ fn gz(data: &'static [u8]) -> &'static [u8] {
     Box::leak(e.finish().unwrap_or_default().into_boxed_slice())
 }
 
-
 /// The page's build: a hash of every embedded page file. A page loaded from another build reloads itself when its
 /// socket reconnects to this one (a server restarted on new code; an open tab otherwise keeps running the old scripts)
 fn web_build() -> String {
@@ -76,13 +75,16 @@ fn web_build() -> String {
     .clone()
 }
 
+/// Dashboard thumbnails: (device, width) -> (made at, JPEG)
+type Thumbs = HashMap<(String, u32), (Instant, Vec<u8>)>;
+
 pub struct Server {
     pub opts: Options,
     pub port: u16,
     tokens: Mutex<Vec<TokenRec>>,
     tunnels: Mutex<Vec<Tunnel>>,
     phones_cache: Mutex<(Option<Instant>, Value)>,
-    thumbs: Mutex<HashMap<(String, u32), (Instant, Vec<u8>)>>,
+    thumbs: Mutex<Thumbs>,
     /// the device page's panels (device.rs)
     pub(crate) devices: super::device::Devices,
     /// what the page manages on this machine (hub/mod.rs)
@@ -149,7 +151,8 @@ impl Read for Deadline<'_> {
     }
 }
 
-fn pct_decode(s: &str) -> String {
+/// A URL's or a form field's text (application/x-www-form-urlencoded: '+' is a space)
+pub(super) fn pct_decode(s: &str) -> String {
     let b = s.as_bytes();
     let hex = |c: u8| (c as char).to_digit(16).map(|d| d as u8);
     let mut out = Vec::with_capacity(b.len());
@@ -211,40 +214,36 @@ fn read_head(src: impl Read, peer: SocketAddr, local: SocketAddr) -> Option<Req>
     // an app to install (POST …/install?name=…) may be big: its body is streamed to a file once the request's token is
     // checked (stream_upload); any other body stays under 256 KiB
     // (and a file an MCP agent sends, PUT or POST /mcp/upload/<capability>: mcphttp.rs)
-    let upload = (method == "POST" && target.split('?').next().is_some_and(|p| p.ends_with("/install")))
-        || (matches!(method.as_str(), "PUT" | "POST") && target.starts_with("/mcp/upload/"));
-    if len > 256 * 1024 && !(upload && len as u64 <= MAX_UPLOAD) {
+    let upload = (method == "POST" && target.split('?').next().is_some_and(|p| p.ends_with("/install"))) || (matches!(method.as_str(), "PUT" | "POST") && target.starts_with("/mcp/upload/"));
+    let big = len > 256 * 1024;
+    if big && !(upload && len as u64 <= MAX_UPLOAD) {
         return None;
     }
-    if len > 256 * 1024 {
-        let have = r.buffer().len().min(len);
-        let body = r.buffer()[..have].to_vec();
-        let (path, q) = target.split_once('?').unwrap_or((&target, ""));
-        let query = q.split('&').filter(|p| !p.is_empty()).map(|p| {
+    let (path, q) = target.split_once('?').unwrap_or((&target, ""));
+    let query = q
+        .split('&')
+        .filter(|p| !p.is_empty())
+        .map(|p| {
             let (k, v) = p.split_once('=').unwrap_or((p, ""));
             (pct_decode(k), pct_decode(v))
-        });
-        return Some(Req { method, path: pct_decode(path), query: query.collect(), headers, body, peer, local, big: len, upload: None });
-    }
-    // the body is read past the head's limit (bytes the BufReader holds already, then the rest)
-    let mut body = Vec::with_capacity(len);
+        })
+        .collect();
+    let path = pct_decode(path);
+    // the body is read past the head's limit (bytes the BufReader holds already, then the rest); a big one only so far
     let have = r.buffer().len().min(len);
-    body.extend_from_slice(&r.buffer()[..have]);
+    let mut body = r.buffer()[..have].to_vec();
+    if big {
+        return Some(Req { method, path, query, headers, body, peer, local, big: len, upload: None });
+    }
     r.consume(have);
-    let mut rest = r.into_inner().into_inner();
     let mut tail = vec![0u8; len - have];
-    rest.read_exact(&mut tail).ok()?;
+    r.into_inner().into_inner().read_exact(&mut tail).ok()?;
     body.extend(tail);
     // the BufReader may hold bytes past the request only for a pipelining client; we answer one request a connection
-    let (path, q) = target.split_once('?').unwrap_or((&target, ""));
-    let query = q.split('&').filter(|p| !p.is_empty()).map(|p| {
-        let (k, v) = p.split_once('=').unwrap_or((p, ""));
-        (pct_decode(k), pct_decode(v))
-    });
-    Some(Req { method, path: pct_decode(path), query: query.collect(), headers, body, peer, local, big: 0, upload: None })
+    Some(Req { method, path, query, headers, body, peer, local, big: 0, upload: None })
 }
 
-fn respond(s: &mut TcpStream, code: u16, ctype: &str, extra: &[(&str, String)], body: &[u8]) {
+pub(super) fn respond(s: &mut TcpStream, code: u16, ctype: &str, extra: &[(&str, String)], body: &[u8]) {
     let reason = match code {
         200 => "OK",
         204 => "No Content",
@@ -268,8 +267,45 @@ fn respond(s: &mut TcpStream, code: u16, ctype: &str, extra: &[(&str, String)], 
     let _ = s.write_all(body);
 }
 
-fn json_resp(s: &mut TcpStream, code: u16, v: &Value) {
+pub(super) fn json_resp(s: &mut TcpStream, code: u16, v: &Value) {
     respond(s, code, "application/json", &[], v.to_string().as_bytes());
+}
+
+pub(super) fn error(s: &mut TcpStream, code: u16, e: impl std::fmt::Display) {
+    json_resp(s, code, &json!({"error": e.to_string()}));
+}
+
+/// `{"error": …}` with `code` when `r` failed
+fn result(s: &mut TcpStream, r: anyhow::Result<Value>, code: u16) {
+    match r {
+        Ok(v) => json_resp(s, 200, &v),
+        Err(e) => error(s, code, format!("{e:#}")),
+    }
+}
+
+/// The device `id`, or a 404 sent
+fn device(s: &mut TcpStream, id: &str) -> Option<Instance> {
+    let i = instance::find(id);
+    if i.is_none() {
+        error(s, 404, "no such device");
+    }
+    i
+}
+
+/// The cookie that keeps a link's token for the page's later requests (SameSite=Strict, HttpOnly; Secure behind a
+/// tunnel's HTTPS)
+pub(super) fn token_cookie(req: &Req, t: &str) -> (&'static str, String) {
+    let secure = req.headers.contains_key("x-forwarded-proto") || req.headers.contains_key("cf-ray") || req.headers.contains_key("tailscale-user-login");
+    ("Set-Cookie", format!("x86sim_t={t}; Path=/; HttpOnly; SameSite=Strict{}", if secure { "; Secure" } else { "" }))
+}
+
+/// A WebSocket's Origin, if any, is this page's own (its Host, or the tunnel's forwarded host)
+pub(super) fn socket_origin_ok(req: &Req) -> bool {
+    let Some(o) = req.headers.get("origin") else { return true };
+    let oh = o.split("://").nth(1).unwrap_or("");
+    let host = req.headers.get("host").map(String::as_str).unwrap_or("");
+    let fwd = req.headers.get("x-forwarded-host").map(String::as_str).unwrap_or("");
+    oh.eq_ignore_ascii_case(host) || oh.eq_ignore_ascii_case(fwd)
 }
 
 /// The rest of a big body into `<scratch>/upload-<random>/<name>` (the name from `?name=`, a plain file name): the
@@ -298,13 +334,8 @@ fn stream_upload(s: &mut TcpStream, req: &mut Req) -> anyhow::Result<std::path::
 fn answer(s: &mut TcpStream, r: super::device::Answer) {
     match r {
         Ok(v) => json_resp(s, 200, &v),
-        Err((code, e)) => json_resp(s, code, &json!({"error": e})),
+        Err((code, e)) => error(s, code, e),
     }
-}
-
-/// A form field (application/x-www-form-urlencoded: '+' is a space)
-pub(super) fn pct_decode_form(s: &str) -> String {
-    pct_decode(s)
 }
 
 /// A file: URL's path decoded ('+' stays a '+')
@@ -466,7 +497,7 @@ impl Server {
             phones_cache: Mutex::new((None, Value::Null)),
             thumbs: Mutex::new(HashMap::new()),
             devices: Default::default(),
-            hub: super::hub::Hub::new(),
+            hub: Default::default(),
             mcp: Default::default(),
             started: now_s(),
             stop: AtomicBool::new(false),
@@ -482,7 +513,9 @@ impl Server {
             let mut toks = self.tokens.lock().unwrap();
             toks.retain(|r| r.expires.is_none_or(|e| e > now) || r.label == "control" || r.label == "view");
             match toks.iter().find(|r| ct_eq(&r.token, &t)) {
-                Some(r) if r.expires.is_none_or(|e| e > now) => return Some(Grant { role: r.role, phone: r.phone.clone(), token: Some(t), expires: r.expires, owner: r.label == "control", agent: agent_kind(&r.label) }),
+                Some(r) if r.expires.is_none_or(|e| e > now) => {
+                    return Some(Grant { role: r.role, phone: r.phone.clone(), token: Some(t), expires: r.expires, owner: r.label == "control", agent: agent_kind(&r.label) })
+                }
                 _ if !from_cookie => return None,
                 _ => {}
             }
@@ -536,15 +569,7 @@ impl Server {
         if self.port == 0 {
             return;
         }
-        let p = super::state_path();
-        let tmp = p.with_extension("tmp");
-        if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode_0600().open(&tmp) {
-            // a tmp file left over keeps its old mode: 0600 in any case
-            use std::os::unix::fs::PermissionsExt;
-            let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
-            let _ = f.write_all(serde_json::to_string_pretty(&self.state()).unwrap_or_default().as_bytes());
-            let _ = std::fs::rename(&tmp, &p);
-        }
+        super::write_private(&super::state_path(), serde_json::to_string_pretty(&self.state()).unwrap_or_default().as_bytes());
         // the tokens for the next run (not --ttl ones: they expire with this server)
         if self.opts.ttl_s.is_none() {
             super::save_tokens(&self.tokens.lock().unwrap());
@@ -566,7 +591,10 @@ impl Server {
         let mut ts = self.tunnels.lock().unwrap();
         let mut changed = false;
         for (kind, port, url) in found {
-            if !ts.iter().any(|t| t.info.lock().unwrap().kind == kind && t.info.lock().unwrap().state != "failed") {
+            if !ts.iter().any(|t| {
+                let i = t.info.lock().unwrap();
+                i.kind == kind && i.state != "failed"
+            }) {
                 ts.push(Tunnel::adopt(kind, port, url));
                 changed = true;
             }
@@ -685,26 +713,44 @@ impl Server {
                 let active = mine.iter().find(|p| p.active).cloned();
                 let on = s.is_some_and(|s| s.state != "off");
                 let p = x86sim_hubapi::Phone {
-                    id: i.id.clone(), name: i.name.clone(), model: i.model.clone(), os: i.ios.clone(), platform: i.platform.clone(),
+                    id: i.id.clone(),
+                    name: i.name.clone(),
+                    model: i.model.clone(),
+                    os: i.ios.clone(),
+                    platform: i.platform.clone(),
                     installed: i.runtime_present,
                     state: s.map(|s| s.state.clone()).unwrap_or_else(|| "off".into()),
                     home: s.is_some_and(|s| s.home),
-                    memory_mb: s.map(|s| s.memory_mb), cpu_pct: s.map(|s| s.cpu_pct), uptime_ms: s.and_then(|s| s.uptime_ms),
+                    memory_mb: s.map(|s| s.memory_mb),
+                    cpu_pct: s.map(|s| s.cpu_pct),
+                    uptime_ms: s.and_then(|s| s.uptime_ms),
                     // the GPU it renders on (its GPU helper's)
                     gpu: s.and_then(|s| s.gpu_name.as_ref().map(|n| x86sim_hubapi::Gpu { name: n.clone(), short: s.gpu_short.clone().unwrap_or_default() })),
-                    screen: vec![t.size.0 as f64, t.size.1 as f64], corner: Some(i.corner as f64), two_screens: i.inner.is_some(), inner_active: i.inner_active(),
-                    orientation: i.orientation(), hinge: i.hinge(),
+                    screen: vec![t.size.0 as f64, t.size.1 as f64],
+                    corner: Some(i.corner as f64),
+                    two_screens: i.inner.is_some(),
+                    inner_active: i.inner_active(),
+                    orientation: i.orientation(),
+                    hinge: i.hinge(),
                     ipad: i.model.contains("iPad"),
                     pairable: crate::pairs::can_pair(i) && !crate::pool::is_template(&i.id),
                     // its screen in points (a pair is drawn at one scale: the page's pairview.js)
                     pt: vec![(i.screen.0 as f32 / i.scale.max(1.0)).round() as f64, (i.screen.1 as f32 / i.scale.max(1.0)).round() as f64],
-                    pair: active, pairs: mine,
+                    pair: active,
+                    pairs: mine,
                     pair_pending: crate::pairs::pending(&pairs, i, on),
                     // the hub's card: the main device can't be removed; settings changed since the boot; a version
                     // still downloading
-                    default: i.is_default, build: i.build.clone(), created: i.created,
+                    default: i.is_default,
+                    build: i.build.clone(),
+                    created: i.created,
                     needs_restart: on && instance::needs_restart(i, sts.iter().find(|s| s.id == i.id)),
-                    fetch: fetches.iter().find(|f| f.build == i.build).map(|f| x86sim_hubapi::Fetch { build: f.build.clone(), phase: f.phase.clone(), pct: f.pct.map(|p| p as f64), ..Default::default() }),
+                    fetch: fetches.iter().find(|f| f.build == i.build).map(|f| x86sim_hubapi::Fetch {
+                        build: f.build.clone(),
+                        phase: f.phase.clone(),
+                        pct: f.pct.map(|p| p as f64),
+                        ..Default::default()
+                    }),
                 };
                 serde_json::to_value(p).unwrap_or_default()
             })
@@ -738,18 +784,7 @@ impl Server {
     }
 
     fn urls_for(&self, token: &str, phone: Option<&str>) -> Vec<Value> {
-        let st = self.state();
-        super::urls(&st, token, phone).into_iter().map(|(kind, reach, url)| json!({"kind": kind, "reach": reach, "url": url})).collect()
-    }
-}
-
-trait Mode0600 {
-    fn mode_0600(&mut self) -> &mut Self;
-}
-impl Mode0600 for std::fs::OpenOptions {
-    fn mode_0600(&mut self) -> &mut Self {
-        use std::os::unix::fs::OpenOptionsExt;
-        self.mode(0o600)
+        super::urls_json(super::urls(&self.state(), token, phone))
     }
 }
 
@@ -819,36 +854,33 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             let mut extra = vec![("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ws: wss:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'".to_string())];
             // the token moves into a cookie (SameSite=Strict, HttpOnly) so the page's later requests carry it
             if let (Some(t), Some(_)) = (req.query.get("t"), srv.grant(&req)) {
-                let secure = req.headers.contains_key("x-forwarded-proto") || req.headers.contains_key("cf-ray") || req.headers.contains_key("tailscale-user-login");
-                extra.push(("Set-Cookie", format!("x86sim_t={t}; Path=/; HttpOnly; SameSite=Strict{}", if secure { "; Secure" } else { "" })));
+                extra.push(token_cookie(&req, t));
             }
-            return respond(&mut s, 200, "text/html; charset=utf-8", &extra, web_file("/index.html").unwrap_or_default());
+            return respond(&mut s, 200, "text/html; charset=utf-8", &extra, web_file("/index.html").map(|f| f.1).unwrap_or_default());
         }
         "/favicon.ico" => return respond(&mut s, 204, "image/x-icon", &[], b""),
-        // the page's other files (no data in them: the token check comes with the API / socket); the big ones gzip-
-        // compressed once for browsers that take it
-        p if p != "/index.html" && web_file(p).is_some() => {
-            let data = web_file(p).unwrap_or_default();
-            static PACKED: std::sync::Mutex<Vec<(&'static str, &'static [u8])>> = std::sync::Mutex::new(Vec::new());
-            let accepts = req.headers.get("accept-encoding").is_some_and(|a| a.split(',').any(|e| e.trim().starts_with("gzip")));
-            if accepts && data.len() > 4096 {
-                let key = WEB_FILES.iter().find(|(q, _)| *q == p).map(|(q, _)| *q).unwrap_or("");
-                let z = {
-                    let mut g = PACKED.lock().unwrap();
-                    match g.iter().find(|(k, _)| *k == key) {
-                        Some((_, z)) => *z,
-                        None => {
-                            let z = gz(data);
-                            g.push((key, z));
-                            z
-                        }
-                    }
-                };
-                return respond(&mut s, 200, content_type(p), &[("Content-Encoding", "gzip".to_string()), ("Vary", "Accept-Encoding".to_string())], z);
-            }
-            return respond(&mut s, 200, content_type(p), &[], data);
-        }
         _ => {}
+    }
+    // the page's other files (no data in them: the token check comes with the API / socket); the big ones gzip-
+    // compressed once for browsers that take it
+    if let Some((key, data)) = web_file(&p) {
+        static PACKED: Mutex<Vec<(&'static str, &'static [u8])>> = Mutex::new(Vec::new());
+        let accepts = req.headers.get("accept-encoding").is_some_and(|a| a.split(',').any(|e| e.trim().starts_with("gzip")));
+        if accepts && data.len() > 4096 {
+            let z = {
+                let mut g = PACKED.lock().unwrap();
+                match g.iter().find(|(k, _)| *k == key) {
+                    Some((_, z)) => *z,
+                    None => {
+                        let z = gz(data);
+                        g.push((key, z));
+                        z
+                    }
+                }
+            };
+            return respond(&mut s, 200, content_type(&p), &[("Content-Encoding", "gzip".to_string()), ("Vary", "Accept-Encoding".to_string())], z);
+        }
+        return respond(&mut s, 200, content_type(&p), &[], data);
     }
     // MCP for agents elsewhere (mcphttp/): its own token rules, no X-X86sim header (an MCP client sends none)
     if p == "/mcp" || p.starts_with("/mcp/") {
@@ -859,16 +891,16 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         return super::mcphttp::oauth::handle(srv, s, req);
     }
     let Some(g) = srv.grant(&req) else {
-        return json_resp(&mut s, 401, &json!({"error": "a token is needed: open the link x86sim serve printed (…?t=…)"}));
+        return error(&mut s, 401, "a token is needed: open the link x86sim serve printed (…?t=…)");
     };
     // Web Inspector (inspect.rs): its pages, frontend files and sockets, control role only
     if super::inspect::wants(&p) {
-        return super::inspect::handle(srv, s, req, g);
+        return super::inspect::handle(s, req, g);
     }
     // a page elsewhere can't post here: state changes need our header (a cross-origin request with it is preflighted
     // and refused) or a WebSocket from our own origin
-    if req.method == "POST" && req.headers.get("x-x86sim").is_none() {
-        return json_resp(&mut s, 403, &json!({"error": "missing X-X86sim header"}));
+    if req.method == "POST" && !req.headers.contains_key("x-x86sim") {
+        return error(&mut s, 403, "missing X-X86sim header");
     }
     let seg: Vec<&str> = p.trim_matches('/').split('/').collect();
     let control = g.role == Role::Control;
@@ -877,11 +909,11 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
     // a big body (an app to install) only for the owner, streamed to a file
     if req.big > 0 {
         if !owner {
-            return json_resp(&mut s, 403, &json!({"error": "the server's owner only"}));
+            return error(&mut s, 403, "the server's owner only");
         }
         match stream_upload(&mut s, &mut req) {
             Ok(p) => req.upload = Some(p),
-            Err(e) => return json_resp(&mut s, 400, &json!({"error": format!("upload: {e:#}")})),
+            Err(e) => return error(&mut s, 400, format!("upload: {e:#}")),
         }
     }
     // the hub: what the page manages on this machine (hub/mod.rs)
@@ -897,7 +929,15 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         },
         ("GET", ["api", "me"]) => {
             let server = json!({"started": srv.started, "version": env!("CARGO_PKG_VERSION")});
-            let me = x86sim_hubapi::Me { role: if control { "control".into() } else { "view".into() }, phone: g.phone.clone(), expires: g.expires, local: g.token.is_none(), owner, server, ..Default::default() };
+            let me = x86sim_hubapi::Me {
+                role: if control { "control".into() } else { "view".into() },
+                phone: g.phone.clone(),
+                expires: g.expires,
+                local: g.token.is_none(),
+                owner,
+                server,
+                ..Default::default()
+            };
             json_resp(&mut s, 200, &serde_json::to_value(me).unwrap_or_default())
         }
         ("GET", ["api", "phones"]) => {
@@ -907,7 +947,10 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             json_resp(&mut s, 200, &json!({"schema": 1, "phones": v}))
         }
         ("GET", ["api", "status"]) if owner => {
-            let streams: Vec<Value> = video::streams().into_iter().map(|(k, st)| json!({"phone": k.phone, "codec": format!("{:?}", k.codec), "width": k.width, "quality": k.quality, "fps": k.fps, "screen": format!("{:?}", k.screen), "stats": st})).collect();
+            let streams: Vec<Value> = video::streams()
+                .into_iter()
+                .map(|(k, st)| json!({"phone": k.phone, "codec": format!("{:?}", k.codec), "width": k.width, "quality": k.quality, "fps": k.fps, "screen": format!("{:?}", k.screen), "stats": st}))
+                .collect();
             let mut st = serde_json::to_value(srv.state()).unwrap_or_default();
             st["control_token"] = Value::Null;
             st["view_token"] = Value::Null;
@@ -919,41 +962,41 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 let defaults: serde_json::Map<String, Value> = crate::limits::GLOBAL.iter().map(|(k, d, t)| (k.to_string(), json!({"default": d, "tip": t}))).collect();
                 json_resp(&mut s, 200, &json!({"status": st, "config": if owner { Some(crate::limits::load_config()) } else { None }, "settings": defaults, "owner": owner}))
             }
-            Err(e) => json_resp(&mut s, 500, &json!({"error": format!("{e:#}")})),
+            Err(e) => error(&mut s, 500, format!("{e:#}")),
         },
         ("POST", ["api", "limits"]) if owner => {
             let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
             let ch: std::collections::BTreeMap<String, Option<String>> = b.as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.as_str().map(|v| v.trim().to_string()))).collect();
             match crate::limits::save_config(&ch).and_then(|_| crate::limits::status()) {
                 Ok(st) => json_resp(&mut s, 200, &json!({"status": st, "config": crate::limits::load_config()})),
-                Err(e) => json_resp(&mut s, 400, &json!({"error": format!("{e:#}")})),
+                Err(e) => error(&mut s, 400, format!("{e:#}")),
             }
         }
         // a device's own caps (its launcher.json; "" = the host-wide default): read by control links, set by the owner
         ("GET", ["api", "phones", id, "limits"]) if control && srv.visible(&g, id) => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             json_resp(&mut s, 200, &device_limits(&inst, owner))
         }
         ("POST", ["api", "phones", id, "limits"]) if owner => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
             let mut set = instance::load_settings(&inst.dir);
             for (k, f) in [("mem_max", &mut set.mem_max), ("cpu_quota", &mut set.cpu_quota), ("cpu_weight", &mut set.cpu_weight), ("io_max", &mut set.io_max), ("io_iops", &mut set.io_iops)] {
                 if let Some(v) = b[k].as_str() {
                     let v = v.trim();
                     if !crate::limits::valid_value(v) {
-                        return json_resp(&mut s, 400, &json!({"error": format!("{k}: {v:?} is not a size, number or percentage")}));
+                        return error(&mut s, 400, format!("{k}: {v:?} is not a size, number or percentage"));
                     }
                     *f = v.to_string();
                 }
             }
             match instance::save_settings(&inst.dir, &set) {
                 Ok(()) => json_resp(&mut s, 200, &device_limits(&inst, owner)),
-                Err(e) => json_resp(&mut s, 500, &json!({"error": format!("{e:#}")})),
+                Err(e) => error(&mut s, 500, format!("{e:#}")),
             }
         }
         ("GET", ["api", "phones", id, what]) if srv.visible(&g, id) => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             match *what {
                 "thumb.jpg" => {
                     let w: u32 = req.query.get("w").and_then(|v| v.parse().ok()).unwrap_or(240).clamp(64, 720);
@@ -980,7 +1023,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                             let name = format!("{}-{}-marks.png", inst.name.replace(|c: char| !c.is_ascii_alphanumeric(), "-"), now_s());
                             respond(&mut s, 200, "image/png", &[("Content-Disposition", format!("attachment; filename=\"{name}\""))], &png)
                         }
-                        Err(e) => json_resp(&mut s, 409, &json!({"error": format!("{e:#}")})),
+                        Err(e) => error(&mut s, 409, format!("{e:#}")),
                     }
                 }
                 "screenshot.png" => match video::snapshot_png(&inst) {
@@ -988,7 +1031,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                         let name = format!("{}-{}.png", inst.name.replace(|c: char| !c.is_ascii_alphanumeric(), "-"), now_s());
                         respond(&mut s, 200, "image/png", &[("Content-Disposition", format!("attachment; filename=\"{name}\""))], &png)
                     }
-                    None => json_resp(&mut s, 409, &json!({"error": "no frame: is the device running?"})),
+                    None => error(&mut s, 409, "no frame: is the device running?"),
                 },
                 // x86sim profile of the front app (or ?app=BUNDLEID) for ?secs (default 5), as a download
                 "profile.json" if control => {
@@ -996,7 +1039,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                     let fmt = req.query.get("format").and_then(|f| crate::profile::Format::parse(f)).unwrap_or(crate::profile::Format::Speedscope);
                     match crate::profile::take(&inst, req.query.get("app").map(String::as_str), secs, fmt) {
                         Ok((name, body)) => respond(&mut s, 200, "application/json", &[("Content-Disposition", format!("attachment; filename=\"{name}\""))], &body),
-                        Err(e) => json_resp(&mut s, 409, &json!({"error": format!("{e:#}")})),
+                        Err(e) => error(&mut s, 409, format!("{e:#}")),
                     }
                 }
                 // the device page's panels (device.rs): the overview and Performance for anyone who sees the device,
@@ -1010,11 +1053,11 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 "features" if control => answer(&mut s, srv.devices.features(&inst)),
                 "simulate" if control => answer(&mut s, srv.devices.simulate(&inst)),
                 "gpu" if control => answer(&mut s, srv.devices.gpu(&inst)),
-                _ => json_resp(&mut s, 404, &json!({"error": "not found"})),
+                _ => error(&mut s, 404, "not found"),
             }
         }
         ("POST", ["api", "phones", id, "features" | "simulate" | "gpu" | "restart"]) if control && srv.visible(&g, id) => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
             let r = match seg[3] {
                 "features" => srv.devices.set_feature(&inst, &b),
@@ -1022,23 +1065,20 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 "gpu" => srv.devices.set_gpu(&inst, &b),
                 _ => srv.devices.restart(&inst),
             };
-            srv.phones_cache.lock().unwrap().0 = None;
+            srv.forget_phones();
             answer(&mut s, r)
         }
         // pairing (crate::pairs, as x86sim pair / MCP sim_pair): links that drive every device. Booted devices whose
         // pairing changed restart in the background (pairs::apply)
         ("POST", ["api", "phones", id, act @ ("pair" | "unpair" | "pair_activate" | "pair_set" | "pair_apply")]) if control && g.phone.is_none() => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
             let r = pair_action(&inst, act, &b);
-            srv.phones_cache.lock().unwrap().0 = None;
-            match r {
-                Ok(v) => json_resp(&mut s, 200, &v),
-                Err(e) => json_resp(&mut s, 400, &json!({"error": format!("{e:#}")})),
-            }
+            srv.forget_phones();
+            result(&mut s, r, 400)
         }
         ("POST", ["api", "phones", id, act]) if control && srv.visible(&g, id) => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             let r = match *act {
                 "start" => crate::sim::start(&inst.dir).map(|pid| json!({"starting": true, "pid": pid})),
                 "stop" => {
@@ -1051,11 +1091,8 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 }
                 _ => Err(anyhow::anyhow!("unknown action")),
             };
-            srv.phones_cache.lock().unwrap().0 = None;
-            match r {
-                Ok(v) => json_resp(&mut s, 200, &v),
-                Err(e) => json_resp(&mut s, 400, &json!({"error": format!("{e:#}")})),
-            }
+            srv.forget_phones();
+            result(&mut s, r, 400)
         }
         // MCP over HTTP: the sessions now and the audit log's tail (mcphttp/)
         ("GET", ["api", "mcp", "sessions"]) if owner => json_resp(&mut s, 200, &Value::Array(srv.mcp.list())),
@@ -1107,22 +1144,22 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 _ => None,
             };
             if agent == Some(super::AgentKind::Full) && (g.phone.is_some() || b["phone"].as_str().is_some_and(|p| !p.is_empty())) {
-                return json_resp(&mut s, 400, &json!({"error": "a full agent link is for every device: no phone (a devices-only link can be limited to one)"}));
+                return error(&mut s, 400, "a full agent link is for every device: no phone (a devices-only link can be limited to one)");
             }
             // a phone named by its name or folder is stored as its id (what visible() compares with)
             let phone = match g.phone.clone().or_else(|| b["phone"].as_str().filter(|p| !p.is_empty()).map(String::from)) {
                 Some(p) => match instance::find(&p) {
                     Some(i) => Some(i.id),
-                    None => return json_resp(&mut s, 404, &json!({"error": "no such device"})),
+                    None => return error(&mut s, 404, "no such device"),
                 },
                 None => None,
             };
-            let ttl = b["ttl_s"].as_u64().filter(|t| *t > 0).or(Some(3600)).map(|t| t.min(30 * 86400));
+            let mut ttl = b["ttl_s"].as_u64().filter(|t| *t > 0).unwrap_or(3600).min(30 * 86400);
             // a link never outlives the token that made it
-            let ttl = match (ttl, g.expires) {
-                (Some(t), Some(e)) => Some(t.min(e.saturating_sub(now_s()))),
-                (t, _) => t,
-            };
+            if let Some(e) = g.expires {
+                ttl = ttl.min(e.saturating_sub(now_s()));
+            }
+            let ttl = Some(ttl);
             let label = b["label"].as_str().unwrap_or("");
             if let Some(k) = agent {
                 let (pre, name) = match k {
@@ -1130,8 +1167,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                     super::AgentKind::Devices => (super::mcphttp::AGENT_DEVICES_LABEL, "agent-devices"),
                 };
                 let r = srv.mint(role, phone.clone(), ttl, &format!("{pre}{label}"));
-                let st = srv.state();
-                let urls: Vec<Value> = super::mcp_urls(&st).into_iter().map(|(kind, reach, url)| json!({"kind": kind, "reach": reach, "url": url})).collect();
+                let urls = super::urls_json(super::mcp_urls(&srv.state()));
                 return json_resp(&mut s, 200, &json!({"role": name, "phone": r.phone, "expires": r.expires, "token": r.token, "urls": urls}));
             }
             let r = srv.mint(role, phone.clone(), ttl, label);
@@ -1142,7 +1178,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             let id = b["id"].as_str().unwrap_or("");
             // a link's id (its token's first 6 characters, as GET /api/links lists it) or "all": "" matched every link
             if id != "all" && !(id.len() >= 6 && id.bytes().all(|c| c.is_ascii_hexdigit())) {
-                return json_resp(&mut s, 400, &json!({"error": "id: a link id (6+ hex characters) or \"all\""}));
+                return error(&mut s, 400, "id: a link id (6+ hex characters) or \"all\"");
             }
             let mut toks = srv.tokens.lock().unwrap();
             let before = toks.len();
@@ -1169,7 +1205,7 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         }
         ("POST", ["api", "tunnel"]) if owner => {
             let b: Value = serde_json::from_slice(&req.body).unwrap_or_default();
-            let Some(kind) = b["kind"].as_str().and_then(Kind::parse) else { return json_resp(&mut s, 400, &json!({"error": "kind: tailscale, funnel or cloudflared"})) };
+            let Some(kind) = b["kind"].as_str().and_then(Kind::parse) else { return error(&mut s, 400, "kind: tailscale, funnel or cloudflared") };
             if b["on"].as_bool() == Some(false) {
                 srv.remove_tunnel(&kind);
                 json_resp(&mut s, 200, &json!({"kind": kind, "state": "stopped"}))
@@ -1178,26 +1214,18 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
                 json_resp(&mut s, 200, &info)
             }
         }
-        ("GET", ["api", "qr.svg"]) => {
-            let text = req.query.get("text").cloned().unwrap_or_default();
-            match qrcode::QrCode::new(text.as_bytes()) {
-                Ok(q) => respond(&mut s, 200, "image/svg+xml", &[], super::qr_svg(&q).as_bytes()),
-                Err(_) => json_resp(&mut s, 400, &json!({"error": "too long for a QR code"})),
-            }
-        }
+        ("GET", ["api", "qr.svg"]) => match super::qr_svg(req.query.get("text").map(String::as_str).unwrap_or("")) {
+            Some(svg) => respond(&mut s, 200, "image/svg+xml", &[], svg.as_bytes()),
+            None => error(&mut s, 400, "too long for a QR code"),
+        },
         ("GET", ["ws", id]) if srv.visible(&g, id) => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             // the socket must come from this page's own origin (a token in the URL could be replayed by another site's
             // script otherwise, a local browser has no token at all)
-            let host = req.headers.get("host").cloned().unwrap_or_default();
-            if let Some(o) = req.headers.get("origin") {
-                let oh = o.split("://").nth(1).unwrap_or("");
-                let fwd = req.headers.get("x-forwarded-host").cloned().unwrap_or_default();
-                if !oh.eq_ignore_ascii_case(&host) && !oh.eq_ignore_ascii_case(&fwd) {
-                    return json_resp(&mut s, 403, &json!({"error": "cross-origin socket"}));
-                }
+            if !socket_origin_ok(&req) {
+                return error(&mut s, 403, "cross-origin socket");
             }
-            let Some(key) = req.headers.get("sec-websocket-key") else { return json_resp(&mut s, 400, &json!({"error": "not a websocket"})) };
+            let Some(key) = req.headers.get("sec-websocket-key") else { return error(&mut s, 400, "not a websocket") };
             let resp = format!("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n", ws::accept_key(key));
             if s.write_all(resp.as_bytes()).is_err() {
                 return;
@@ -1206,13 +1234,13 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
         }
         // the Accessibility Inspector (axapi.rs)
         (_, ["api", "phones", id, "ax", what]) if srv.visible(&g, id) => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             let (code, v) = super::axapi::handle(&req, &inst, what, control);
             json_resp(&mut s, code, &v)
         }
         // the Network section (netapi.rs)
         (_, ["api", "phones", id, "net", what]) if srv.visible(&g, id) => {
-            let Some(inst) = instance::find(id) else { return json_resp(&mut s, 404, &json!({"error": "no such device"})) };
+            let Some(inst) = device(&mut s, id) else { return };
             let (code, v) = super::netapi::handle(&req, &inst, what, control);
             json_resp(&mut s, code, &v)
         }
@@ -1232,7 +1260,7 @@ fn pair_action(inst: &Instance, act: &str, b: &Value) -> anyhow::Result<Value> {
         }
     };
     let mut touched: Vec<String> = vec![inst.udid.clone()];
-    let out = match act {
+    let mut out = match act {
         "pair" => {
             let (phone, watch_key) = if inst.platform == "watchos" {
                 (instance::find(b["phone"].as_str().unwrap_or("")).ok_or_else(|| anyhow::anyhow!("phone: no such device"))?, Some(inst.id.clone()))
@@ -1278,7 +1306,8 @@ fn pair_action(inst: &Instance, act: &str, b: &Value) -> anyhow::Result<Value> {
         }
     };
     let pending: Vec<String> = pairs::pending_devices(&touched.iter().map(String::as_str).collect::<Vec<_>>()).into_iter().map(|i| i.name).collect();
-    if b["apply"].as_bool() != Some(false) && !pending.is_empty() {
+    let apply = b["apply"].as_bool() != Some(false);
+    if apply && !pending.is_empty() {
         std::thread::spawn(move || {
             let t: Vec<&str> = touched.iter().map(String::as_str).collect();
             if let Err(e) = pairs::apply(&t) {
@@ -1286,8 +1315,7 @@ fn pair_action(inst: &Instance, act: &str, b: &Value) -> anyhow::Result<Value> {
             }
         });
     }
-    let mut out = out;
-    out["restarting"] = json!(if b["apply"].as_bool() != Some(false) { pending } else { vec![] });
+    out["restarting"] = json!(if apply { pending } else { vec![] });
     Ok(out)
 }
 
@@ -1312,10 +1340,7 @@ fn session(srv: &Arc<Server>, s: TcpStream, inst: Instance, g: Grant, q: &HashMa
     let both = q.get("duo").map(String::as_str) == Some("1") && inst.inner.is_some();
     let width2 = q.get("w2").and_then(|v| v.parse::<u32>().ok()).unwrap_or(width / 2).clamp(160, 2048) / 16 * 16;
     let (tx, rx) = mpsc::sync_channel::<Out>(if both { 10 } else { 6 });
-    let w = match s.try_clone() {
-        Ok(w) => w,
-        Err(_) => return,
-    };
+    let Ok(w) = s.try_clone() else { return };
     let _ = w.set_write_timeout(Some(Duration::from_secs(10)));
     // sound has its own queue (100 ms of 10 ms packets) and writer: it goes out between video frames, never behind a
     // queue of them, and a slow socket loses sound packets on their own
@@ -1714,7 +1739,12 @@ mod tests {
     fn mcp_post(port: u16, headers: &[(&str, &str)], body: &str) -> u16 {
         let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
         let h: String = headers.iter().map(|(k, v)| format!("{k}: {v}\r\n")).collect();
-        write!(c, "POST /mcp HTTP/1.1\r\nHost: box.tail.ts.net\r\nX-Forwarded-For: 100.64.0.9\r\nContent-Type: application/json\r\n{h}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        write!(
+            c,
+            "POST /mcp HTTP/1.1\r\nHost: box.tail.ts.net\r\nX-Forwarded-For: 100.64.0.9\r\nContent-Type: application/json\r\n{h}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
         let mut out = String::new();
         c.read_to_string(&mut out).unwrap();
         out.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0)
@@ -1821,9 +1851,16 @@ mod tests {
         // a control link limited to a phone and expiring: no server-wide endpoint, no main token
         let l = srv.mint(Role::Control, Some("device-a64-x".into()), Some(600), "t");
         let other = srv.mint(Role::View, None, Some(600), "o");
-        for (m, path, body) in [("GET", "/api/urls", ""), ("GET", "/api/urls?role=view", ""), ("GET", "/api/status", ""), ("GET", "/api/links", ""),
-                                ("POST", "/api/tunnel", r#"{"kind":"funnel"}"#), ("POST", "/api/links", r#"{"role":"control"}"#),
-                                ("POST", "/api/links/revoke", r#"{"id":""}"#), ("POST", "/api/links/revoke", r#"{"id":"all"}"#)] {
+        for (m, path, body) in [
+            ("GET", "/api/urls", ""),
+            ("GET", "/api/urls?role=view", ""),
+            ("GET", "/api/status", ""),
+            ("GET", "/api/links", ""),
+            ("POST", "/api/tunnel", r#"{"kind":"funnel"}"#),
+            ("POST", "/api/links", r#"{"role":"control"}"#),
+            ("POST", "/api/links/revoke", r#"{"id":""}"#),
+            ("POST", "/api/links/revoke", r#"{"id":"all"}"#),
+        ] {
             let (code, v) = http(port, m, path, Some(&l.token), body);
             assert!(code == 403 || code == 404, "{m} {path} with a limited link: {code} {v}");
             assert!(!v.to_string().contains(&main), "{m} {path} handed out the main token");
@@ -1843,11 +1880,14 @@ mod tests {
         assert_eq!(http(port, "GET", "/api/links", Some(&main), "").1.as_array().map(|a| a.len()), Some(3));
         assert_eq!(http(port, "POST", "/api/links/revoke", Some(&main), r#"{"id":""}"#).0, 400);
         assert_eq!(http(port, "POST", "/api/links/revoke", Some(&main), r#"{"id":"a"}"#).0, 400);
-        assert!(srv.still_valid(&srv.grant(&{
-            let mut r = req("10.0.0.2:1", &[("host", "x")]);
-            r.query.insert("t".into(), other.token.clone());
-            r
-        }).unwrap()));
+        assert!(srv.still_valid(
+            &srv.grant(&{
+                let mut r = req("10.0.0.2:1", &[("host", "x")]);
+                r.query.insert("t".into(), other.token.clone());
+                r
+            })
+            .unwrap()
+        ));
         let g = Grant { role: Role::View, phone: None, token: Some(other.token.clone()), expires: other.expires, owner: false, agent: None };
         let (code, v) = http(port, "POST", "/api/links/revoke", Some(&main), &json!({"id": &other.token[..6]}).to_string());
         assert_eq!((code, v["revoked"].as_u64()), (200, Some(1)));

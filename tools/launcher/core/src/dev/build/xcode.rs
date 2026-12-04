@@ -48,13 +48,7 @@ pub fn build(d: &Path, platform: &str, device: bool, release: bool, say: Say) ->
     let (flag, path) = container(d).context("no .xcodeproj or .xcworkspace")?;
     anyhow::ensure!(crate::dev::setup::swiftbuild::sweetpad().is_some(), "Swift Build is not installed: x86sim dev setup swiftbuild");
     let s = scheme(d, flag, &path)?;
-    let os = match platform {
-        "tvos" => "tvOS",
-        "watchos" => "watchOS",
-        "xros" => "visionOS",
-        _ => "iOS",
-    };
-    let dest = format!("generic/platform={os}{}", if device { "" } else { " Simulator" });
+    let dest = format!("generic/platform={}{}", crate::sim::platform_name(platform), if device { "" } else { " Simulator" });
     let cfg = if release { "Release" } else { "Debug" };
     say(&format!("== build {s} ({dest}, {cfg}{})", if device { ", unsigned: converted for the simulator at install" } else { "" }));
     let mut c = tool("xcodebuild");

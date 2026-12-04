@@ -190,7 +190,7 @@ pub fn AccountSection() -> Element {
             post("code", json!({"code": c}));
         }
     };
-    let mut v2 = verify.clone();
+    let mut v2 = verify;
     // what the sign-in is doing, for a screen reader (the visible line changes in place)
     let announce = if prompt.is_object() {
         if prompt["retry"] == true { "Wrong code. ".to_string() + &what } else { what.clone() }

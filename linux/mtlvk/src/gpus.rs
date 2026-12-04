@@ -34,20 +34,20 @@ impl Gpu {
         format!(
             "{{\"index\":{},\"id\":{},\"uuid\":{},\"pci\":{},\"name\":{},\"type\":{},\"driver\":{},\"usable\":{},\"auto\":{}}}",
             self.index,
-            q(&self.id()),
-            q(&self.uuid),
-            q(&self.pci()),
-            q(&self.name),
-            q(self.kind),
-            q(&self.driver),
+            json_str(&self.id()),
+            json_str(&self.uuid),
+            json_str(&self.pci()),
+            json_str(&self.name),
+            json_str(self.kind),
+            json_str(&self.driver),
             self.usable,
             auto
         )
     }
 }
 
-/// A JSON string
-fn q(s: &str) -> String {
+/// A JSON string (quotes, backslashes and control characters escaped)
+pub fn json_str(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
     o.push('"');
     for c in s.chars() {
@@ -88,10 +88,15 @@ fn bundled_dir() -> Option<std::path::PathBuf> {
     d.join("lvp_icd.json").exists().then_some(d)
 }
 
+/// $XDG_DATA_HOME, else ~/.local/share
+fn data_home() -> Option<std::path::PathBuf> {
+    std::env::var_os("XDG_DATA_HOME").map(std::path::PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".local/share")))
+}
+
 /// Whether a lavapipe is installed where the Vulkan loader looks by itself (the distribution's package)
 fn system_lavapipe() -> bool {
     let mut dirs: Vec<std::path::PathBuf> = ["/usr/share/vulkan/icd.d", "/usr/local/share/vulkan/icd.d", "/etc/vulkan/icd.d"].iter().map(Into::into).collect();
-    if let Some(d) = std::env::var_os("XDG_DATA_HOME").map(std::path::PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".local/share"))) {
+    if let Some(d) = data_home() {
         dirs.push(d.join("vulkan/icd.d"));
     }
     dirs.iter().filter_map(|d| std::fs::read_dir(d).ok()).flatten().flatten().any(|e| e.file_name().to_string_lossy().starts_with("lvp_icd"))
@@ -104,10 +109,7 @@ fn lavapipe_icd() -> Option<String> {
     if let Some(p) = std::env::var_os("MTLVK_LAVAPIPE_ICD").filter(|p| !p.is_empty()) {
         return Some(p.to_string_lossy().into_owned());
     }
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .map(std::path::PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".local/share")));
-    if let Some(p) = data.map(|d| d.join("x86sim/lavapipe/lvp_icd.json")).filter(|p| p.exists()) {
+    if let Some(p) = data_home().map(|d| d.join("x86sim/lavapipe/lvp_icd.json")).filter(|p| p.exists()) {
         return Some(p.to_string_lossy().into_owned());
     }
     if system_lavapipe() {
@@ -245,13 +247,13 @@ pub fn record(sock: &str, g: &Gpu) {
     let path = std::path::Path::new(sock).with_extension("gpu");
     let body = format!(
         "{{\"want\":{},\"id\":{},\"uuid\":{},\"pci\":{},\"name\":{},\"type\":{},\"driver\":{},\"pid\":{}}}\n",
-        q(&want()),
-        q(&g.id()),
-        q(&g.uuid),
-        q(&g.pci()),
-        q(&g.name),
-        q(g.kind),
-        q(&g.driver),
+        json_str(&want()),
+        json_str(&g.id()),
+        json_str(&g.uuid),
+        json_str(&g.pci()),
+        json_str(&g.name),
+        json_str(g.kind),
+        json_str(&g.driver),
         std::process::id()
     );
     let tmp = path.with_extension("gpu.tmp");

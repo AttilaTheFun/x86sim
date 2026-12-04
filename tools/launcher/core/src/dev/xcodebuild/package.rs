@@ -203,10 +203,10 @@ fn tail(s: &str, n: usize) -> String {
 fn scheme_targets(pif: &J, pkg: &Path) -> Vec<String> {
     let real = |p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| PathBuf::from(p));
     let me = real(&pkg.to_string_lossy());
-    let objs = pif.as_array().cloned().unwrap_or_default();
+    let objs = pif.as_array().map_or(&[][..], Vec::as_slice);
     let mut mine: Option<HashSet<String>> = None;
     let mut order: HashMap<String, (usize, usize)> = HashMap::new();
-    for o in &objs {
+    for o in objs {
         let c = &o["contents"];
         if o["type"] == "project" && real(c["projectDirectory"].as_str().unwrap_or("")) == me {
             let ts: Vec<String> = c["targets"].as_array().into_iter().flatten().filter_map(J::as_str).map(String::from).collect();
@@ -218,7 +218,7 @@ fn scheme_targets(pif: &J, pkg: &Path) -> Vec<String> {
         }
     }
     let (mut libs, mut tests) = (vec![], vec![]);
-    for o in &objs {
+    for o in objs {
         let c = &o["contents"];
         let name = c["name"].as_str().unwrap_or("");
         if o["type"] != "target" || !name.ends_with("-product") {

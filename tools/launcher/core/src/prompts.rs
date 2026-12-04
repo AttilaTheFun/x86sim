@@ -37,23 +37,25 @@ pub fn pick(tsvs: &[String], w: f64) -> Option<Button> {
             let n = |i: usize| f[i].trim().parse::<i64>().ok();
             let (Some(b), Some(p), Some(l), Some(left), Some(top), Some(wd), Some(ht)) = (n(2), n(3), n(4), n(6), n(7), n(8), n(9)) else { continue };
             let key = (k, b, p, l);
-            if !lines.contains_key(&key) {
-                keys.push(key);
-            }
-            lines.entry(key).or_default().push(Word { text: f[11].trim().to_string(), left: left as f64, top: top as f64, width: wd as f64, height: ht as f64 });
+            lines
+                .entry(key)
+                .or_insert_with(|| {
+                    keys.push(key);
+                    vec![]
+                })
+                .push(Word { text: f[11].trim().to_string(), left: left as f64, top: top as f64, width: wd as f64, height: ht as f64 });
         }
     }
     let mut best: Option<Button> = None;
     for key in keys {
         let ws = lines.get_mut(&key).unwrap();
-        ws.sort_by(|a, b| a.left.partial_cmp(&b.left).unwrap_or(std::cmp::Ordering::Equal));
+        ws.sort_by(|a, b| a.left.total_cmp(&b.left));
         let all = ws.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
         for (i, wd) in ws.iter().enumerate() {
             if wd.text.trim_matches(['.', ',']) != "Allow" {
                 continue;
             }
-            let prev = if i > 0 { ws[i - 1].text.to_lowercase() } else { String::new() };
-            if prev.starts_with("don") {
+            if i > 0 && ws[i - 1].text.to_lowercase().starts_with("don") {
                 // "Don't Allow": its mirror image is "Allow", in case OCR missed that one
                 let mid = wd.left + wd.width / 2.0;
                 if mid < w / 2.0 && best.as_ref().is_none_or(|b| b.rank < 0.5) {

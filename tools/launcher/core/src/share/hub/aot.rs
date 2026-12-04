@@ -51,7 +51,7 @@ pub struct Aot {
 }
 
 impl Aot {
-    pub fn new() -> Aot {
+    pub(super) fn new() -> Aot {
         let rt = host::runtimes().into_iter().find(|r| r.present && r.restricted_to.is_empty()).map(|r| r.root);
         let jc = rt.as_deref().map(sim::jc_for).unwrap_or_else(aot::Paths::default_jc);
         let paths = aot::Paths::new(&jc);
@@ -112,10 +112,13 @@ impl Aot {
     /// Plans the selected version again (in the background)
     pub fn refresh(&self) {
         let sh = self.planned.clone();
-        if sh.lock().unwrap().busy {
-            return;
+        {
+            let mut g = sh.lock().unwrap();
+            if g.busy {
+                return;
+            }
+            g.busy = true;
         }
-        sh.lock().unwrap().busy = true;
         let (paths, cfg) = (aot::Paths::new(&self.jc), self.effective_cfg());
         std::thread::spawn(move || {
             let r = aot::plan(&paths, &cfg).map(|p| p.status(&paths)).map_err(|e| format!("{e:#}"));
@@ -131,13 +134,9 @@ impl Aot {
     }
 
     /// The pid of a live run this server didn't start (from progress.json).
-    pub fn external_run(&self) -> Option<u32> {
+    fn external_run(&self) -> Option<u32> {
         let p = self.progress.as_ref()?;
         (self.child.is_none() && matches!(p.state.as_str(), "planning" | "building" | "assembling") && alive(p.pid) && pid_is_aot(p.pid)).then_some(p.pid)
-    }
-
-    pub fn manifest_exists(&self) -> bool {
-        self.paths.manifest().exists()
     }
 
     /// Check every version again soon (a device stopped, the versions changed).
@@ -297,11 +296,7 @@ impl Aot {
                 json!({"root": r.root, "label": if twin { format!("{} ({})", r.label(), r.build) } else { r.label() }, "platform": r.platform, "build": r.build})
             })
             .collect();
-        let devices: Vec<Value> = crate::instance::list()
-            .into_iter()
-            .filter(|i| Some(&i.runtime_root) == self.runtime_root.as_ref())
-            .map(|i| json!({"name": i.name, "dir": i.dir}))
-            .collect();
+        let devices: Vec<Value> = crate::instance::list().into_iter().filter(|i| Some(&i.runtime_root) == self.runtime_root.as_ref()).map(|i| json!({"name": i.name, "dir": i.dir})).collect();
         let (status, busy) = {
             let g = self.planned.lock().unwrap();
             (g.status.clone(), g.busy)
@@ -335,7 +330,7 @@ impl Aot {
             "max_cores": self.max_cores,
             "auto": !self.auto_off,
             "paused": self.auto_paused,
-            "built": self.manifest_exists(),
+            "built": self.paths.manifest().exists(),
             // the installed translator can't use any image x86sim aot names (key.rs; its symbols, cached by the file's
             // stamp: a reinstall shows without a re-check, and it shows when no version could be planned too)
             "translator_mismatch": crate::key::translator_mismatch(),

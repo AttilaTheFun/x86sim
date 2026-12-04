@@ -73,11 +73,6 @@ impl Obj {
             _ => vec![],
         }
     }
-
-    /// the same object without some fields / as another type
-    pub fn with_type(&self, t: &'static str) -> Obj {
-        Obj { t, f: self.f.clone() }
-    }
 }
 
 impl Val {
@@ -282,20 +277,15 @@ impl Store {
     }
 
     pub fn put(&mut self, raw: &[u8], refs: &[String], squeeze: bool) -> Result<String> {
-        let mut stored = raw.to_vec();
-        if squeeze && raw.len() > 32 {
-            let z = zstd::bulk::compress(raw, 3)?;
-            if (z.len() as f64) < raw.len() as f64 * 0.95 {
-                stored = z;
-            }
-        }
+        let z = if squeeze && raw.len() > 32 { Some(zstd::bulk::compress(raw, 3)?) } else { None };
+        let stored: &[u8] = z.as_deref().filter(|z| (z.len() as f64) < raw.len() as f64 * 0.95).unwrap_or(raw);
         let ents: Vec<Vec<u8>> = refs.iter().map(|r| std::iter::once(0u8).chain(B64.decode(&r[2..]).unwrap_or_default()).collect()).collect();
         let mut h = blake2::Blake2b512::new();
         ents.iter().for_each(|e| h.update(e));
-        h.update(&stored);
+        h.update(stored);
         let id = format!("0~{}", B64.encode(h.finalize()));
         if self.ids.insert(id.clone()) {
-            std::fs::write(self.dir.join(format!("data.{id}")), &stored)?;
+            std::fs::write(self.dir.join(format!("data.{id}")), stored)?;
             let mut r = derlen(ents.len());
             for e in &ents {
                 r.extend(derlen(e.len()));
@@ -418,7 +408,7 @@ fn merge_objects(objs: Vec<&Val>) -> Val {
     let mut out = objs[0].clone();
     let o = out.obj_mut();
     for x in &objs[1..] {
-        for (k, v) in &x.as_obj().map(|x| x.f.clone()).unwrap_or_default() {
+        for (k, v) in x.as_obj().into_iter().flat_map(|x| &x.f) {
             match (o.get_mut(k), v) {
                 (Some(Val::Leaf("Int", cur)), Val::Leaf("Int", n)) => *cur = (cur.parse::<i64>().unwrap_or(0) + n.parse::<i64>().unwrap_or(0)).to_string(),
                 (Some(Val::Arr(cur)), Val::Arr(n)) => cur.extend(n.iter().cloned()),

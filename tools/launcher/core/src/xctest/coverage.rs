@@ -35,7 +35,7 @@ fn subranges(da: &BTreeMap<i64, i64>, segments: &[Value]) -> Vec<(i64, i64, i64,
     let last = da.keys().chain(by_line.keys()).copied().max().unwrap_or(0);
     let (mut out, mut active) = (vec![], None);
     for n in 1..=last {
-        let segs = by_line.get(&n).cloned().unwrap_or_default();
+        let segs = by_line.get(&n).map_or(&[][..], Vec::as_slice);
         if segs.is_empty() && active.is_none() {
             continue;
         }
@@ -156,7 +156,7 @@ pub fn report(cov: &Coverage) -> Option<Report> {
                 }
             }
         }
-        let empty = vec![];
+        let (empty, no_lines) = (vec![], indexmap::IndexMap::new());
         let funcs_all = data["functions"].as_array().unwrap_or(&empty);
         let names: Vec<String> = funcs_all.iter().filter_map(|f| f["name"].as_str().map(String::from)).collect();
         let names = super::demangle(&names);
@@ -165,10 +165,10 @@ pub fn report(cov: &Coverage) -> Option<Report> {
         let (mut files, mut pc, mut pn) = (vec![], 0, 0);
         for f in files_v {
             let fname = f["filename"].as_str().unwrap_or("").to_string();
-            let da = lines.get(&fname).cloned().unwrap_or_default();
+            let da = lines.get(&fname).unwrap_or(&no_lines);
             segs.entry(fname.clone()).or_insert_with(|| f["segments"].as_array().cloned().unwrap_or_default());
             let merged = per_file.entry(fname.clone()).or_default();
-            for (n, c) in &da {
+            for (n, c) in da {
                 *merged.entry(*n).or_insert(0) += c;
             }
             let mut funcs = vec![];

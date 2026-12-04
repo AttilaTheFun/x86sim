@@ -286,7 +286,7 @@ pub fn upload(ipa: &Path) -> Result<()> {
     }
     println!("uploaded {} bytes in {} part(s)", data.len(), ops.len());
     let fid = file["id"].as_str().unwrap_or_default();
-    let md5: String = <md5::Md5 as md5::Digest>::digest(&data).iter().map(|b| format!("{b:02x}")).collect();
+    let md5 = format!("{:x}", <md5::Md5 as md5::Digest>::digest(&data));
     api.call(
         "PATCH",
         &format!("/v1/buildUploadFiles/{fid}"),

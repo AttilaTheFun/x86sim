@@ -67,9 +67,9 @@ fn proc_pids() -> impl Iterator<Item = u32> {
 }
 
 /// The pid inside Darling's pid namespace of a Linux process (the last NSpid of its status)
-fn nspid(pid: u32) -> Option<u32> {
+pub(crate) fn nspid(pid: u32) -> Option<u32> {
     let st = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
-    st.lines().find_map(|l| l.strip_prefix("NSpid:"))?.split_whitespace().last()?.parse().ok()
+    st.lines().find_map(|l| l.strip_prefix("NSpid:"))?.split_whitespace().next_back()?.parse().ok()
 }
 
 /// `n` (up to 32) random lowercase hex digits
@@ -118,7 +118,7 @@ pub fn app_info(dev: &Dev, bid: &str) -> Result<Value> {
 
 /// Environment for an app whose os_log goes to <data>/var/log/oslog.<executable>.<pid>.log
 pub fn oslog_env(dev: &Dev) -> Map<String, Value> {
-    crate::openurl::oslog_env(&dev.data()).as_object().cloned().unwrap_or_default()
+    crate::openurl::oslog_env(&dev.data())
 }
 
 /// simctl: SIMCTL_CHILD_NAME=value in our environment -> NAME=value for the app / program, unless given already
@@ -245,8 +245,7 @@ pub fn listapps(dev: &Dev) -> Result<Map<String, Value>> {
 
 /// listapps's table: bundle id, type, display name, by bundle id
 pub fn listapps_text(apps: &Map<String, Value>) -> String {
-    let f = |i: &Value, k: &str| i[k].as_str().unwrap_or("").to_string();
-    apps.iter().map(|(b, i)| format!("{b:<50} {:<8} {}\n", f(i, "ApplicationType"), f(i, "CFBundleDisplayName"))).collect()
+    apps.iter().map(|(b, i)| format!("{b:<50} {:<8} {}\n", i["ApplicationType"].as_str().unwrap_or(""), i["CFBundleDisplayName"].as_str().unwrap_or(""))).collect()
 }
 
 /// A simulated remote notification (simctl push) to the bundle id, else the payload's "Simulator Target Bundle"; the

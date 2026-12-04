@@ -47,7 +47,7 @@ pub fn build(d: &Path, device: bool, release: bool, say: Say) -> Result<PathBuf>
 /// `x86sim tool codesign`: codesign for the iOS workload's tasks: ad-hoc signatures (what a simulator build gets) and
 /// --verify, through rcodesign. A device build is signed afterwards with the user's identity (x86sim dev device).
 pub fn codesign(args: Vec<OsString>) -> Result<i32> {
-    let args: Vec<String> = args.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let args = crate::dev::tools::strings(args);
     if let Some(log) = std::env::var_os("XCRUN_LOG") {
         use std::io::Write;
         let _ = std::fs::OpenOptions::new().append(true).create(true).open(log).and_then(|mut f| writeln!(f, "codesign {}", args.join(" ")));
@@ -73,7 +73,6 @@ pub fn codesign(args: Vec<OsString>) -> Result<i32> {
         }
     }
     let mut path = path.context("no path")?;
-    let mut c = Command::new(&rc);
     if !sign {
         // -v alone is --verify (next to --sign it is --verbose): rcodesign checks the code directory hashes
         anyhow::ensure!(verify, "nothing to do");
@@ -86,6 +85,7 @@ pub fn codesign(args: Vec<OsString>) -> Result<i32> {
             || Command::new(&rc).arg("print-signature-info").arg(&path).output().is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("ADHOC"));
         return Ok(if ok { 0 } else { 1 });
     }
+    let mut c = Command::new(&rc);
     c.arg("sign");
     if let Some(e) = ent {
         c.args(["--entitlements-xml-file", &e]);
@@ -139,7 +139,7 @@ pub fn entitlements_der(ents: &plist::Value) -> Result<Vec<u8>> {
 /// `x86sim tool derq query -f xml -i ENTITLEMENTS.plist -o OUT.der --raw`: what a simulator executable embeds in its
 /// __ents_der section
 pub fn derq(args: Vec<OsString>) -> Result<i32> {
-    let a: Vec<String> = args.into_iter().map(|a| a.to_string_lossy().into_owned()).collect();
+    let a = crate::dev::tools::strings(args);
     anyhow::ensure!(a.first().map(String::as_str) == Some("query"), "only `derq query -f xml -i IN -o OUT --raw`");
     let opt = |o: &str| a.iter().position(|x| x == o).and_then(|i| a.get(i + 1)).with_context(|| "-i and -o are needed");
     let ents = plist::Value::from_file(opt("-i")?)?;
@@ -188,7 +188,7 @@ mod tests {
         d.insert("m".into(), plist::Value::Integer((-129).into()));
         d.insert("get-task-allow".into(), true.into());
         d.insert("application-identifier".into(), "T.x".into());
-        let hex: String = entitlements_der(&plist::Value::Dictionary(d)).unwrap().iter().map(|x| format!("{x:02x}")).collect();
+        let hex = crate::hex(&entitlements_der(&plist::Value::Dictionary(d)).unwrap());
         // the fork's derq.py on the same entitlements
         assert_eq!(hex, "704b020101b046301d0c166170706c69636174696f6e2d6964656e7469666965720c03542e7830130c0e6765742d7461736b2d616c6c6f770101ff30070c016d0202ff7f30070c016e02020080");
     }

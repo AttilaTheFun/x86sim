@@ -1,16 +1,9 @@
-//! Sim control for the arm64 device: start / stop (x86sim ctl boot) and
-//! status (booted, home reached, CPU, PSS) read from /proc. Processes are found by exact checks (the darlingserver
-//! of the sim's prefix and its descendants), never by pattern kills.
+//! Devices, models and runtimes on disk, and a device's start / stop / restart (crate::instance).
 use crate::aot::{repo_root, scratch};
 use anyhow::Result;
-use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-
-pub fn sim_prefix() -> PathBuf {
-    std::env::var("A64_DPREFIX").map(PathBuf::from).unwrap_or_else(|_| scratch().join("a64prefix"))
-}
 
 pub fn runtimes() -> Vec<(String, PathBuf)> {
     let dir = repo_root().join("runtimes");
@@ -98,30 +91,9 @@ fn plist_model_ids(b: &[u8]) -> Vec<String> {
     out
 }
 
-#[cfg(test)]
-mod profile_tests {
-    // bplist ASCII strings: 0x5N + N bytes, or 0x5F 0x10 LEN for 15 and up
-    fn s(t: &str) -> Vec<u8> {
-        let mut v = if t.len() < 15 { vec![0x50 | t.len() as u8] } else { vec![0x5f, 0x10, t.len() as u8] };
-        v.extend_from_slice(t.as_bytes());
-        v
-    }
-
-    #[test]
-    fn every_platforms_model_ids() {
-        let mut b = b"bplist00".to_vec();
-        for t in ["restrictedToDeviceTypes", "iPhone19,4", "Watch8,4", "AppleTV18,1", "RealityDevice14,1", "iPad17,4", "com.apple.carplay"] {
-            b.extend(s(t));
-        }
-        let mut got = super::plist_model_ids(&b);
-        got.sort();
-        assert_eq!(got, ["AppleTV18,1", "RealityDevice14,1", "Watch8,4", "iPad17,4", "iPhone19,4"]);
-    }
-}
-
 /// A model id's name ("iPhone19,4" -> "iPhone Duo"), else the id itself
 pub fn model_name(model_id: &str) -> String {
-    models().into_iter().find(|m| m.1 == model_id).map(|m| m.0).unwrap_or_else(|| model_id.to_string())
+    model_list().iter().find(|m| m.1 == model_id).map_or_else(|| model_id.to_string(), |m| m.0.clone())
 }
 
 /// Whether a device of `model_id` can run on this runtime, as CoreSimulator decides it from the runtime's profile
@@ -138,9 +110,9 @@ pub fn runtime_allows(runtime_root: &Path, model_id: &str) -> bool {
 /// when it can: the runtime's profile refuses the device's model (runtime_allows)
 pub fn device_unavailable(dev: &Path) -> Option<String> {
     let model = std::fs::read_to_string(dev.join("model")).map(|s| s.trim().to_string()).ok()?;
-    let model_id = models().into_iter().find(|m| m.0 == model || m.1 == model).map(|m| m.1)?;
+    let model_id = &model_list().iter().find(|m| m.0 == model || m.1 == model)?.1;
     let rt = device_runtime(dev);
-    if !rt.exists() || runtime_allows(&rt, &model_id) {
+    if !rt.exists() || runtime_allows(&rt, model_id) {
         return None;
     }
     let d = rt_dir(&rt);
@@ -180,12 +152,10 @@ pub fn platform_default_build(platform: &str) -> (&'static str, &'static str) {
 
 /// Platforms 1: (platform, version, build) of a runtimes/ dir name ("tvos-27.2-24K150-arm64"), None for other dirs
 pub fn parse_runtime_dir(dir: &str) -> Option<(&'static str, String, String)> {
-    let parts: Vec<&str> = dir.split('-').collect();
-    if parts.len() < 3 {
-        return None;
-    }
-    let p = PLATFORMS.iter().find(|p| **p == parts[0])?;
-    Some((p, parts[1].to_string(), parts[2].to_string()))
+    let mut it = dir.split('-');
+    let (plat, version, build) = (it.next()?, it.next()?, it.next()?);
+    let p = PLATFORMS.iter().find(|p| **p == plat)?;
+    Some((p, version.to_string(), build.to_string()))
 }
 
 fn rt_dir(runtime_root: &Path) -> String {
@@ -216,15 +186,7 @@ pub fn model_platform(model_id: &str) -> &'static str {
     let m = M.get_or_init(|| {
         let txt = std::fs::read_to_string(repo_root().join("cli/lib/devicetypes-a64.json")).unwrap_or_default();
         let v: serde_json::Value = serde_json::from_str(&txt).unwrap_or_default();
-        let mut out = HashMap::new();
-        if let Some(o) = v.as_object() {
-            for t in o.values() {
-                if let (Some(id), Some(p)) = (t["model"].as_str(), t["platform"].as_str()) {
-                    out.insert(id.to_string(), p.to_string());
-                }
-            }
-        }
-        out
+        v.as_object().into_iter().flat_map(|o| o.values()).filter_map(|t| Some((t["model"].as_str()?.to_string(), t["platform"].as_str()?.to_string()))).collect()
     });
     match m.get(model_id).map(|s| s.as_str()) {
         Some("tvos") => "tvos",
@@ -240,19 +202,19 @@ pub fn model_platform(model_id: &str) -> &'static str {
 
 /// The phone models a device can be made of (cli/lib/devicetypes-a64.json, from Xcode's device types): (name, model id)
 pub fn models() -> Vec<(String, String)> {
+    model_list().to_vec()
+}
+
+/// [`models`], without a copy (read once)
+pub(crate) fn model_list() -> &'static [(String, String)] {
     static M: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
-    M.get_or_init(load_models).clone()
+    M.get_or_init(load_models)
 }
 
 fn load_models() -> Vec<(String, String)> {
     let txt = std::fs::read_to_string(repo_root().join("cli/lib/devicetypes-a64.json")).unwrap_or_default();
     let v: serde_json::Value = serde_json::from_str(&txt).unwrap_or_default();
-    let mut out: Vec<(String, String)> = vec![];
-    if let Some(m) = v.as_object() {
-        for (name, t) in m {
-            out.push((name.clone(), t["model"].as_str().unwrap_or("").to_string()));
-        }
-    }
+    let out: Vec<(String, String)> = v.as_object().into_iter().flatten().map(|(name, t)| (name.clone(), t["model"].as_str().unwrap_or("").to_string())).collect();
     // newest to oldest, as cli/lib/devicetypes-a64.json lists them (serde_json's map is sorted by name, so the file's
     // own order is read from where each name sits in it), iPhones before iPads, then Apple TV, then Apple Watch
     let at = |name: &str| txt.find(&format!("\"{name}\": {{")).unwrap_or(usize::MAX);
@@ -278,8 +240,7 @@ fn load_models() -> Vec<(String, String)> {
     };
     let mut keyed: Vec<_> = out.iter().map(|m| ((group(m), pos(m)), m.clone())).collect();
     keyed.sort_by_key(|k| k.0);
-    let out: Vec<_> = keyed.into_iter().map(|k| k.1).collect();
-    out
+    keyed.into_iter().map(|k| k.1).collect()
 }
 
 /// "iPhone 17 Pro Max · Pro Max" from the device's sim.env (model) and name file (else the folder name)
@@ -291,7 +252,7 @@ fn device_label(dir: &Path) -> String {
     if model.is_empty() {
         return name;
     }
-    let product = models().into_iter().find(|m| m.1 == model).map(|m| m.0).unwrap_or_else(|| model.to_string());
+    let product = model_list().iter().find(|m| m.1 == model).map_or_else(|| model.to_string(), |m| m.0.clone());
     if product == name {
         product
     } else {
@@ -317,13 +278,6 @@ pub fn create_device(model: &str, name: &str, runtime_root: &Path) -> Result<Pat
     crate::devices::create(model, Some(&rt), name, &mut std::io::sink())
 }
 
-/// The device the arm64 sim was last booted with (the boot writes var/run-a64/device)
-pub fn booted_device() -> Option<PathBuf> {
-    let s = std::fs::read_to_string(repo_root().join("var/run-a64/device")).ok()?;
-    let p = PathBuf::from(s.trim());
-    p.exists().then_some(p)
-}
-
 /// Boots a device in its own prefix / state dir / ring (crate::instance); the default device keeps the default dirs
 pub fn start(device: &Path) -> Result<u32> {
     start_wait(device, 0)
@@ -342,120 +296,11 @@ pub fn stop(device: &Path) -> Result<()> {
     crate::instance::stop(&inst, sts.first())
 }
 
-
 /// A systemd user manager this process can reach (`systemd-run --user` works). Not there: a distro without systemd
 /// (Devuan, Void, Gentoo/OpenRC, MX on sysvinit, ...), or a session without one (ssh, containers, sudo -u).
 pub fn user_systemd() -> bool {
     static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *OK.get_or_init(|| {
-        Command::new("systemctl").args(["--user", "show-environment"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
-    })
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct SimStatus {
-    pub booted: bool,
-    /// the booted device (None when stopped)
-    pub device: Option<PathBuf>,
-    pub home: bool,
-    pub springboard_pid: Option<u32>,
-    pub procs: usize,
-    pub cpu_pct: f64,
-    pub pss_mb: f64,
-    pub pss_anon_mb: f64,
-}
-
-fn read(p: &str) -> String {
-    std::fs::read_to_string(p).unwrap_or_default()
-}
-
-/// The sim's processes: the darlingserver of its prefix, all its descendants, and mtlvk.
-pub fn sim_pids() -> Vec<(u32, String)> {
-    let prefix = sim_prefix();
-    let mut ppid: HashMap<u32, Vec<u32>> = HashMap::new();
-    let mut comm: HashMap<u32, String> = HashMap::new();
-    let mut root = None;
-    let mut extra = vec![];
-    for e in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
-        let Ok(pid) = e.file_name().to_string_lossy().parse::<u32>() else { continue };
-        let c = read(&format!("/proc/{pid}/comm")).trim().to_string();
-        let stat = read(&format!("/proc/{pid}/stat"));
-        let pp = stat.rsplit(')').next().and_then(|r| r.split_whitespace().nth(1)).and_then(|x| x.parse().ok()).unwrap_or(0);
-        ppid.entry(pp).or_default().push(pid);
-        if c == "darlingserver" {
-            let args = read(&format!("/proc/{pid}/cmdline"));
-            if args.split('\0').nth(1) == Some(prefix.to_string_lossy().as_ref()) {
-                root = Some(pid);
-            }
-        }
-        if c == "mtlvk" {
-            extra.push(pid);
-        }
-        comm.insert(pid, c);
-    }
-    let mut out = vec![];
-    if let Some(r) = root {
-        let mut work = vec![r];
-        while let Some(p) = work.pop() {
-            out.push((p, comm.get(&p).cloned().unwrap_or_default()));
-            work.extend(ppid.get(&p).into_iter().flatten().copied());
-        }
-        out.extend(extra.into_iter().map(|p| (p, "mtlvk".to_string())));
-    }
-    out
-}
-
-fn cpu_ticks(pid: u32) -> u64 {
-    let s = read(&format!("/proc/{pid}/stat"));
-    let f: Vec<&str> = s.rsplit(')').next().unwrap_or("").split_whitespace().collect();
-    f.get(11).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0)
-}
-
-/// Sim status; samples CPU over `sample_ms`.
-pub fn status(sample_ms: u64) -> SimStatus {
-    let pids = sim_pids();
-    let mut st = SimStatus::default();
-    if pids.is_empty() {
-        return st;
-    }
-    st.booted = pids.iter().any(|(_, c)| c == "launchd_sim");
-    st.springboard_pid = pids.iter().find(|(_, c)| c == "SpringBoard").map(|p| p.0);
-    st.procs = pids.len();
-    let t0: u64 = pids.iter().map(|p| cpu_ticks(p.0)).sum();
-    std::thread::sleep(std::time::Duration::from_millis(sample_ms));
-    let t1: u64 = pids.iter().map(|p| cpu_ticks(p.0)).sum();
-    let hz = unsafe { libc::sysconf(libc::_SC_CLK_TCK) }.max(1) as f64;
-    st.cpu_pct = (t1.saturating_sub(t0)) as f64 / hz / (sample_ms as f64 / 1000.0) * 100.0;
-    for (p, _) in &pids {
-        for l in read(&format!("/proc/{p}/smaps_rollup")).lines() {
-            let mut it = l.split_whitespace();
-            match (it.next(), it.next().and_then(|v| v.parse::<f64>().ok())) {
-                (Some("Pss:"), Some(v)) => st.pss_mb += v / 1024.0,
-                (Some("Pss_Anon:"), Some(v)) => st.pss_anon_mb += v / 1024.0,
-                _ => {}
-            }
-        }
-    }
-    // Home once seen stays true for that SpringBoard: an open app (a dark one fails the frame test) is still running.
-    static HOME_SB: std::sync::Mutex<Option<u32>> = std::sync::Mutex::new(None);
-    let mut seen = HOME_SB.lock().unwrap();
-    st.home = match st.springboard_pid {
-        Some(sb) if *seen == Some(sb) => true,
-        Some(sb) if home_frame() => {
-            *seen = Some(sb);
-            true
-        }
-        _ => false,
-    };
-    if st.booted {
-        st.device = booted_device();
-    }
-    st
-}
-
-/// The home test on the arm64 frame ring (crate::framecheck, as `x86sim wait home`)
-pub fn home_frame() -> bool {
-    crate::framecheck::home(Path::new("/dev/shm/x86sim-a64-simfb.ring"))
+    *OK.get_or_init(|| Command::new("systemctl").args(["--user", "show-environment"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success()))
 }
 
 /// Stop and start again, keeping the phone's GPU helper.
@@ -466,4 +311,25 @@ pub fn restart(device: &Path) -> Result<u32> {
     let st = sts.iter().find(|s| s.id == inst.id);
     let others: Vec<_> = sts.iter().filter(|s| s.id != inst.id).cloned().collect();
     crate::instance::restart(&inst, st, &others)
+}
+
+#[cfg(test)]
+mod profile_tests {
+    // bplist ASCII strings: 0x5N + N bytes, or 0x5F 0x10 LEN for 15 and up
+    fn s(t: &str) -> Vec<u8> {
+        let mut v = if t.len() < 15 { vec![0x50 | t.len() as u8] } else { vec![0x5f, 0x10, t.len() as u8] };
+        v.extend_from_slice(t.as_bytes());
+        v
+    }
+
+    #[test]
+    fn every_platforms_model_ids() {
+        let mut b = b"bplist00".to_vec();
+        for t in ["restrictedToDeviceTypes", "iPhone19,4", "Watch8,4", "AppleTV18,1", "RealityDevice14,1", "iPad17,4", "com.apple.carplay"] {
+            b.extend(s(t));
+        }
+        let mut got = super::plist_model_ids(&b);
+        got.sort();
+        assert_eq!(got, ["AppleTV18,1", "RealityDevice14,1", "Watch8,4", "iPad17,4", "iPhone19,4"]);
+    }
 }

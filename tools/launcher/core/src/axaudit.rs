@@ -8,7 +8,7 @@
 //! phone's content size for the check and put back), duplicate-label, hidden-interactive (a control or tap target
 //! VoiceOver cannot reach), trait-mismatch (looks like a button, has no button trait).
 use crate::ax::{self, El, Snapshot};
-use crate::axinspect;
+use crate::axinspect::{self, more};
 use crate::instance::Instance;
 use anyhow::Result;
 use serde::Serialize;
@@ -101,7 +101,11 @@ impl Pixels {
 pub fn luminance(c: [u8; 3]) -> f64 {
     let f = |v: u8| {
         let s = v as f64 / 255.0;
-        if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        if s <= 0.04045 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
 }
@@ -159,10 +163,6 @@ pub fn contrast_in(px: &Pixels, frame: &[f64; 4], fg: Option<[f64; 4]>) -> Optio
 
 fn hex(c: [u8; 3]) -> String {
     format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2])
-}
-
-fn more<'a>(e: &'a El, k: &str) -> Option<&'a Value> {
-    e.more.as_ref().and_then(|m| m.get(k)).filter(|v| !v.is_null())
 }
 
 fn interactive(role: &str) -> bool {
@@ -244,26 +244,49 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
         // missing-label
         if on("missing-label") && label.is_empty() {
             if interactive(&e.role) {
-                out.push(finding(e, "missing-label", "error", format!("{} has no accessibility label: VoiceOver says only \"{}\"", e.role, e.role),
-                    "set accessibilityLabel (UIKit) / .accessibilityLabel(\"...\") (SwiftUI) to what it does, e.g. \"Add to Favorites\"", Value::Null));
+                out.push(finding(
+                    e,
+                    "missing-label",
+                    "error",
+                    format!("{} has no accessibility label: VoiceOver says only \"{}\"", e.role, e.role),
+                    "set accessibilityLabel (UIKit) / .accessibilityLabel(\"...\") (SwiftUI) to what it does, e.g. \"Add to Favorites\"",
+                    Value::Null,
+                ));
             } else if e.role == "image" {
-                out.push(finding(e, "missing-label", "warning", "image has no description".into(),
-                    "describe it with accessibilityLabel, or hide a decorative image (isAccessibilityElement = false / .accessibilityHidden(true))", Value::Null));
+                out.push(finding(
+                    e,
+                    "missing-label",
+                    "warning",
+                    "image has no description".into(),
+                    "describe it with accessibilityLabel, or hide a decorative image (isAccessibilityElement = false / .accessibilityHidden(true))",
+                    Value::Null,
+                ));
             }
         }
         // label-not-readable
         if on("label-not-readable") && (interactive(&e.role) || e.role == "image") {
             if let Some(why) = unreadable_label(label) {
-                out.push(finding(e, "label-not-readable", "warning", format!("label \"{label}\" looks like {why}: VoiceOver reads it as is"),
-                    "give it a label in words (accessibilityLabel); an image named after its file gets its file name as the label", Value::Null));
+                out.push(finding(
+                    e,
+                    "label-not-readable",
+                    "warning",
+                    format!("label \"{label}\" looks like {why}: VoiceOver reads it as is"),
+                    "give it a label in words (accessibilityLabel); an image named after its file gets its file name as the label",
+                    Value::Null,
+                ));
             }
         }
         // hit-region
         if let (true, Some(min)) = (on("hit-region"), min_hit) {
             if interactive(&e.role) && e.role != "icon" && e.enabled && e.layer != "status" && (e.frame[2] < min - 0.5 || e.frame[3] < min - 0.5) {
-                out.push(finding(e, "hit-region", "warning", format!("touch target {:.0} x {:.0} pt is smaller than {min:.0} x {min:.0} pt", e.frame[2], e.frame[3]),
+                out.push(finding(
+                    e,
+                    "hit-region",
+                    "warning",
+                    format!("touch target {:.0} x {:.0} pt is smaller than {min:.0} x {min:.0} pt", e.frame[2], e.frame[3]),
                     "make the control (or its tappable area: contentEdgeInsets, a larger frame, .contentShape / .frame(minWidth:minHeight:)) at least 44 x 44 pt",
-                    json!({"min": min})));
+                    json!({"min": min}),
+                ));
             }
         }
         // contrast
@@ -284,10 +307,20 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
                     // the system tint (iOS 26+ blue #0088FF, older #007AFF) on white: Apple's own buttons, 3.5:1
                     let tint = fg.is_some() && matches!(hex(c).as_str(), "#0088FF" | "#007AFF");
                     if r < need {
-                        out.push(finding(e, "contrast", if tint { "info" } else if r < 3.0 { "error" } else { "warning" },
+                        out.push(finding(
+                            e,
+                            "contrast",
+                            if tint {
+                                "info"
+                            } else if r < 3.0 {
+                                "error"
+                            } else {
+                                "warning"
+                            },
                             format!("contrast {r:.2}:1 ({} on {}) is under {need}:1 for {} text", hex(c), hex(bg), if large { "large" } else { "normal" }),
                             "darken (or lighten) the text or its background; system colors (label, secondaryLabel) adapt and pass",
-                            json!({"ratio": (r * 100.0).round() / 100.0, "fg": hex(c), "bg": hex(bg), "need": need, "fg_from": if fg.is_some() { "app" } else { "pixels" }, "font_size": size})));
+                            json!({"ratio": (r * 100.0).round() / 100.0, "fg": hex(c), "bg": hex(bg), "need": need, "fg_from": if fg.is_some() { "app" } else { "pixels" }, "font_size": size}),
+                        ));
                     }
                 }
             }
@@ -295,8 +328,14 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
         // text-clipped (now)
         if on("text-clipped") {
             if let Some(t) = more(e, "truncated").and_then(Value::as_str) {
-                out.push(finding(e, "text-clipped", "warning", format!("text is cut off: \"{}\"", t.chars().take(60).collect::<String>()),
-                    "let the label wrap (numberOfLines = 0) and its container grow; avoid fixed heights", Value::Null));
+                out.push(finding(
+                    e,
+                    "text-clipped",
+                    "warning",
+                    format!("text is cut off: \"{}\"", t.chars().take(60).collect::<String>()),
+                    "let the label wrap (numberOfLines = 0) and its container grow; avoid fixed heights",
+                    Value::Null,
+                ));
             }
         }
         // trait-mismatch
@@ -307,8 +346,14 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
                 tap.map(|t| format!("it takes taps ({}) but has no button trait", if t == "control" { "a UIControl" } else { "a tap gesture recognizer" }))
             };
             if let Some(w) = why {
-                out.push(finding(e, "trait-mismatch", "warning", format!("looks like a button: {w}; VoiceOver says \"{}\" without \"button\"", if label.is_empty() { &e.role } else { label }),
-                    "add the button trait (accessibilityTraits.insert(.button) / .accessibilityAddTraits(.isButton)) or use a Button", Value::Null));
+                out.push(finding(
+                    e,
+                    "trait-mismatch",
+                    "warning",
+                    format!("looks like a button: {w}; VoiceOver says \"{}\" without \"button\"", if label.is_empty() { &e.role } else { label }),
+                    "add the button trait (accessibilityTraits.insert(.button) / .accessibilityAddTraits(.isButton)) or use a Button",
+                    Value::Null,
+                ));
             }
         }
     }
@@ -332,8 +377,14 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
             let containers: std::collections::HashSet<_> = g.iter().map(|e| e.container.clone()).collect();
             let sev = if containers.len() == g.len() && containers.iter().all(|c| c.is_some()) { "info" } else { "warning" };
             for e in g {
-                out.push(finding(e, "duplicate-label", sev, format!("{} {}s are labelled \"{}\" ({})", g.len(), k.1, e.label.as_deref().unwrap_or(""), refs.join(", ")),
-                    "make each label say what is different (\"Delete Photo 3\"), or add a hint / value", json!({"same": refs})));
+                out.push(finding(
+                    e,
+                    "duplicate-label",
+                    sev,
+                    format!("{} {}s are labelled \"{}\" ({})", g.len(), k.1, e.label.as_deref().unwrap_or(""), refs.join(", ")),
+                    "make each label say what is different (\"Delete Photo 3\"), or add a hint / value",
+                    json!({"same": refs}),
+                ));
             }
         }
     }
@@ -345,7 +396,7 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
             if !opts.all && app != front {
                 continue;
             }
-            let f = h["frame"].as_array().map(|a| [0, 1, 2, 3].map(|i| a.get(i).and_then(Value::as_f64).unwrap_or(0.0))).unwrap_or_default();
+            let f = ax::rect4(&h["frame"]);
             out.push(Finding {
                 rule: "hidden-interactive".into(),
                 severity: "error".into(),
@@ -355,8 +406,16 @@ pub fn check(snap: &Snapshot, px: Option<&Pixels>, opts: &AuditOpts) -> (Vec<Fin
                 frame: f,
                 app: app.into(),
                 class: h["class"].as_str().map(String::from),
-                message: format!("{} {} at ({:.0},{:.0}) {:.0}x{:.0} takes taps but VoiceOver cannot reach it: {}",
-                    if h["kind"] == "control" { "control" } else { "view with a tap gesture" }, h["class"].as_str().unwrap_or(""), f[0], f[1], f[2], f[3], h["why"].as_str().unwrap_or("")),
+                message: format!(
+                    "{} {} at ({:.0},{:.0}) {:.0}x{:.0} takes taps but VoiceOver cannot reach it: {}",
+                    if h["kind"] == "control" { "control" } else { "view with a tap gesture" },
+                    h["class"].as_str().unwrap_or(""),
+                    f[0],
+                    f[1],
+                    f[2],
+                    f[3],
+                    h["why"].as_str().unwrap_or("")
+                ),
                 fix: "make it an accessibility element with a label and the button trait (isAccessibilityElement = true), or remove accessibilityElementsHidden".into(),
                 detail: json!({"controller": h["controller"], "oid": h["oid"]}),
             });
@@ -403,7 +462,7 @@ pub fn audit(inst: &Instance, opts: &AuditOpts) -> Result<Report> {
     } else if on("dynamic-type") {
         notes.push("dynamic type: only text cut off now was checked (dynamic_type=true re-checks at the largest accessibility text size)".into());
     }
-    if snap.elements.iter().any(|e| e.more.as_ref().and_then(|m| m.get("class")).and_then(Value::as_str).is_some_and(|c| c.contains("SwiftUI"))) {
+    if snap.elements.iter().any(|e| more(e, "class").and_then(Value::as_str).is_some_and(|c| c.contains("SwiftUI"))) {
         notes.push("SwiftUI views: text color, font and truncation are read from UIKit labels only (contrast from pixels)".into());
     }
     let rank = |s: &str| match s {
@@ -413,7 +472,6 @@ pub fn audit(inst: &Instance, opts: &AuditOpts) -> Result<Report> {
     };
     findings.sort_by(|a, b| rank(&a.severity).cmp(&rank(&b.severity)).then(a.frame[1].total_cmp(&b.frame[1])).then(a.frame[0].total_cmp(&b.frame[0])));
     let mut apps: Vec<String> = in_scope(&snap, opts.all).iter().map(|e| e.app.clone()).collect();
-    apps.dedup();
     apps.sort();
     apps.dedup();
     let count = |s: &str| findings.iter().filter(|f| f.severity == s).count();
@@ -452,18 +510,28 @@ fn dynamic_type(inst: &Instance, before: &Snapshot, opts: &AuditOpts) -> Result<
         let prev = old.get(e.r.as_str());
         if let Some(t) = more(e, "truncated").and_then(Value::as_str) {
             if prev.is_none_or(|p| more(p, "truncated").is_none()) {
-                out.push(finding(e, "dynamic-type", "warning", format!("text is cut off at the largest text size: \"{}\"", t.chars().take(60).collect::<String>()),
+                out.push(finding(
+                    e,
+                    "dynamic-type",
+                    "warning",
+                    format!("text is cut off at the largest text size: \"{}\"", t.chars().take(60).collect::<String>()),
                     "let the label wrap (numberOfLines = 0), grow its container (self-sizing cells, no fixed heights) and stack side-by-side content vertically at accessibility sizes",
-                    json!({"content_size": LARGEST})));
+                    json!({"content_size": LARGEST}),
+                ));
             }
         }
         // the font did not grow
         if let (Some(p), Some(f1)) = (prev, more(e, "font").and_then(|f| f["size"].as_f64())) {
             if let Some(f0) = more(p, "font").and_then(|f| f["size"].as_f64()) {
                 if (f1 - f0).abs() < 0.5 && more(e, "dynamic_type").and_then(Value::as_bool) == Some(false) {
-                    out.push(finding(e, "dynamic-type", "warning", format!("text stays {f0:.0} pt at the largest text size (Dynamic Type not supported)"),
+                    out.push(finding(
+                        e,
+                        "dynamic-type",
+                        "warning",
+                        format!("text stays {f0:.0} pt at the largest text size (Dynamic Type not supported)"),
                         "use a text style font (UIFont.preferredFont(forTextStyle:) / UIFontMetrics) and adjustsFontForContentSizeCategory = true; SwiftUI: .font(.body)",
-                        json!({"size": f0, "content_size": LARGEST})));
+                        json!({"size": f0, "content_size": LARGEST}),
+                    ));
                 }
             }
         }

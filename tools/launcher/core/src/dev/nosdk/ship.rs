@@ -31,10 +31,7 @@ pub fn ship(app: &Path, upload: bool) -> Result<i32> {
     }
 
     println!("== 1. App Store Info.plist keys and Mach-O sdk ==");
-    let build = std::env::var("BUILD_NUMBER").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| {
-        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        crate::xctest::strftime(t as f64, "%Y%m%d%H%M", true)
-    });
+    let build = std::env::var("BUILD_NUMBER").ok().filter(|v| !v.is_empty()).unwrap_or_else(crate::dev::ship::utc_stamp);
     println!("{}", stamp::stamp(&bundle, &build)?);
 
     println!("== 2. Distribution identity and signature ==");

@@ -1,5 +1,6 @@
 //! x86sim capture: a device's screen, last seconds of video, accessibility snapshot, app log and state in one folder
 //! (core capture.rs), and the frame keeper that holds the last seconds.
+use crate::x86sim_parts::args::{flag_all as flag, need as opt};
 use anyhow::{bail, Result};
 use std::path::PathBuf;
 use x86sim_core::{capture, instance};
@@ -13,22 +14,6 @@ pub const USAGE: &str = "  capture [--out DIR] [--app BUNDLEID] [--label TEXT] [
                                        owner process, at stop, or after --max-life, default 3600 s)
   capture ring dump OUT.mp4 [--secs S] the kept seconds as a video
   capture index DIR                    index.html and summary.md over the bundles in DIR";
-
-fn flag(args: &mut Vec<String>, name: &str) -> bool {
-    let n = args.len();
-    args.retain(|a| a != name);
-    args.len() != n
-}
-
-fn opt(args: &mut Vec<String>, name: &str) -> Result<Option<String>> {
-    let Some(i) = args.iter().position(|a| a == name) else { return Ok(None) };
-    if i + 1 >= args.len() {
-        bail!("{name} needs a value");
-    }
-    let v = args.remove(i + 1);
-    args.remove(i);
-    Ok(Some(v))
-}
 
 fn num(args: &mut Vec<String>, name: &str, default: f64) -> Result<f64> {
     Ok(match opt(args, name)? {

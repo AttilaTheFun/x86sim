@@ -4,6 +4,7 @@
 //! -const-gather-protocols-list), the module name, bundle id, Info.plist, and Xcode's SiriSSUKitModel resources.
 //! Byte for byte Xcode 27's output; a construct not reproduced exactly is an error naming it, never guessed metadata.
 //! Platform-neutral (ship-mac uses it; App Shortcuts are trained for iOS only, as Xcode does).
+use crate::macho::{be32, be64, le32, Fat, LoadCommands, MH_MAGIC, MH_MAGIC_64};
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -872,7 +873,7 @@ fn flatten(y: &Y, path: &str, out: &mut Vec<String>) {
 fn model_hash(y: &Y) -> String {
     let mut lines = vec![];
     flatten(y, "", &mut lines);
-    <md5::Md5 as md5::Digest>::digest(lines.join("\n").as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    format!("{:x}", <md5::Md5 as md5::Digest>::digest(lines.join("\n").as_bytes()))
 }
 
 /// A string as Yams (libyaml) writes it: plain, single-quoted, or double-quoted with escapes
@@ -894,7 +895,10 @@ fn yaml_scalar(s: &str) -> String {
         }
         return out + "\"";
     }
-    let resolvers = [
+    // libyaml's implicit resolvers: a plain scalar any of them matches would read back as another type
+    static RESOLVERS: std::sync::OnceLock<Vec<regex_lite::Regex>> = std::sync::OnceLock::new();
+    let resolvers = RESOLVERS.get_or_init(|| {
+        [
         r"^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$",
         r"^(?:[-+]?0b[0-1_]+|[-+]?0o?[0-7_]+|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x[0-9a-fA-F_]+|[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$",
         r"^(?:[-+]?(?:[0-9][0-9_]*)(?:\.[0-9_]*)?(?:[eE][-+]?[0-9]+)?|\.[0-9_]+(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$",
@@ -902,10 +906,12 @@ fn yaml_scalar(s: &str) -> String {
         r"^(?:~|null|Null|NULL|)$",
         r"^(?:[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]|[0-9][0-9][0-9][0-9]-[0-9][0-9]?-[0-9][0-9]?(?:[Tt]|[ \t]+)[0-9][0-9]?:[0-9][0-9]:[0-9][0-9](?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9][0-9]?(?::[0-9][0-9])?))?)$",
         r"^(?:=)$",
-    ];
+        ]
+        .map(|r| regex_lite::Regex::new(r).unwrap())
+        .into()
+    });
     let c: Vec<char> = s.chars().collect();
-    let mut plain =
-        !s.is_empty() && !resolvers.iter().any(|r| regex_lite::Regex::new(r).unwrap().is_match(s)) && !(s.starts_with("---") || s.starts_with("...") || c[0] == ' ' || c[c.len() - 1] == ' ');
+    let mut plain = !s.is_empty() && !resolvers.iter().any(|r| r.is_match(s)) && !(s.starts_with("---") || s.starts_with("...") || c[0] == ' ' || c[c.len() - 1] == ' ');
     for i in 0..if plain { c.len() } else { 0 } {
         let ws_after = i + 1 == c.len() || matches!(c[i + 1], ' ' | '\t');
         if (i == 0 && ("#,[]{}&*!|>'\"%@`".contains(c[i]) || ("?:-".contains(c[i]) && ws_after))) || (i > 0 && ((c[i] == ':' && ws_after) || (c[i] == '#' && matches!(c[i - 1], ' ' | '\t')))) {
@@ -1227,41 +1233,33 @@ fn lzfse_compress(src: &[u8]) -> Result<Vec<u8>> {
 /// A Mach-O (thin or fat) that loads AppIntents.framework
 fn links_app_intents(bin: &Path) -> Result<bool> {
     let d = std::fs::read(bin)?;
-    let be = |o: usize| d.get(o..o + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap())).unwrap_or(0);
-    let le = |o: usize| d.get(o..o + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).unwrap_or(0);
-    let magic = be(0);
-    let bases: Vec<usize> = if magic == 0xcafebabe || magic == 0xcafebabf {
-        let wide = magic == 0xcafebabf;
-        (0..be(4) as usize)
+    // each slice's offset (0 for an entry cut short); a thin file is its own slice
+    let bases: Vec<usize> = match Fat::parse(&d) {
+        Some(fat) => (0..fat.count.unwrap_or(0))
             .map(|i| {
-                let o = 8 + i * if wide { 32 } else { 20 } + 8;
-                if wide {
-                    d.get(o..o + 8).map(|b| u64::from_be_bytes(b.try_into().unwrap()) as usize).unwrap_or(0)
-                } else {
-                    be(o) as usize
-                }
+                let o = 8 + i * fat.entry + 8;
+                if fat.wide { be64(&d, o).map(|v| v as usize) } else { be32(&d, o).map(|v| v as usize) }.unwrap_or(0)
             })
-            .collect()
-    } else {
-        vec![0]
+            .collect(),
+        None => vec![0],
     };
     for base in bases {
-        let m = le(base);
-        ensure!(m == 0xfeedfacf || m == 0xfeedface, "{}: not a Mach-O file", bin.display());
-        let mut off = base + if m == 0xfeedfacf { 32 } else { 28 };
-        for _ in 0..le(base + 16) {
-            let (cmd, size) = (le(off), le(off + 4) as usize);
-            if [0xc, 0x18, 0x1f, 0x23].contains(&(cmd & 0x7fff_ffff)) {
-                let s = off + le(off + 8) as usize;
-                let name = d.get(s..off + size).unwrap_or_default();
+        let img = d.get(base..).unwrap_or_default();
+        ensure!(matches!(le32(img, 0), Some(MH_MAGIC_64 | MH_MAGIC)), "{}: not a Mach-O file", bin.display());
+        let Some(mut cmds) = LoadCommands::new(img) else { continue };
+        for c in cmds.by_ref() {
+            if [0xc, 0x18, 0x1f, 0x23].contains(&(c.cmd & 0x7fff_ffff)) {
+                let s = c.off + le32(img, c.off + 8).unwrap_or(0) as usize;
+                let name = img.get(s..c.off + c.size).unwrap_or_default();
                 let name = &name[..name.iter().position(|&c| c == 0).unwrap_or(name.len())];
                 if memchr::memmem::find(name, b"/AppIntents.framework/").is_some() {
                     return Ok(true);
                 }
             }
-            ensure!(size > 0, "{}: a zero-size load command", bin.display());
-            off += size;
+            ensure!(c.size > 0, "{}: a zero-size load command", bin.display());
         }
+        // a command header past the end reads as a zero size
+        ensure!(cmds.left == 0, "{}: a zero-size load command", bin.display());
     }
     Ok(false)
 }

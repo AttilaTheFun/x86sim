@@ -242,7 +242,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                         return Some(Err(e));
                     }
                     let o = x86sim_core::simctl::Record { codec: opt("codec").unwrap_or_else(|| "h264".into()), secs: Some(secs), fps: 60 };
-                    x86sim_core::simctl::record(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path), &o, &x86sim_core::cancel::requested, &mut |_| {}).map_err(anyhow::Error::from).and_then(|_| {
+                    x86sim_core::simctl::record(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path), &o, &x86sim_core::cancel::requested, &mut |_| {}).and_then(|_| {
                         x86sim_core::json::value(&x86sim_core::record::Recording {
                             phone: inst.name.clone(),
                             stopped: true,
@@ -258,7 +258,7 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     if !valid_bundle_id(&bid) {
                         return Some(Err(anyhow::anyhow!("bundle_id {bid:?} is not a bundle id (com.example.App)")));
                     }
-                    x86sim_core::simctl::appinfo(&x86sim_core::simctl::Dev::of(&inst), &bid).map_err(anyhow::Error::from).map(|t| json!({"phone": inst.name, "appinfo": t}))
+                    x86sim_core::simctl::appinfo(&x86sim_core::simctl::Dev::of(&inst), &bid).map(|t| json!({"phone": inst.name, "appinfo": t}))
                 }
                 "sim_getenv" => {
                     let n = opt("name").unwrap_or_default();
@@ -266,25 +266,24 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     Ok(json!({"phone": inst.name, "name": n, "found": v.is_some(), "value": v.unwrap_or_default()}))
                 }
                 "sim_install_app_data" => positional("path", opt("path").unwrap_or_default())
-                    .and_then(|p| x86sim_core::simctl::install_app_data(&x86sim_core::simctl::Dev::of(&inst), &p).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "installed": p}))),
+                    .and_then(|p| x86sim_core::simctl::install_app_data(&x86sim_core::simctl::Dev::of(&inst), &p).map(|_| json!({"phone": inst.name, "installed": p}))),
                 "sim_logverbose" => {
                     let on = a["enabled"].as_bool().unwrap_or(false);
                     let mut notes = vec![];
                     x86sim_core::simdevice::logverbose_targets(Some(&d.display().to_string()))
                         .and_then(|t| t.iter().try_for_each(|i| x86sim_core::simdevice::logverbose(i, on, &mut |w| notes.push(w))))
-                        .map_err(anyhow::Error::from)
                         .map(|_| json!({"phone": inst.name, "enabled": on, "note": notes.join("\n"), "applies": "at the next boot"}))
                 }
                 "sim_upgrade" => {
                     let r = opt("runtime").unwrap_or_default();
-                    x86sim_core::simdevice::upgrade(&d, &r).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "runtime": r}))
+                    x86sim_core::simdevice::upgrade(&d, &r).map(|_| json!({"phone": inst.name, "runtime": r}))
                 }
                 "sim_screenshot" => {
                     let path = opt("path").unwrap_or_default();
                     if let Err(e) = positional("path", path.clone()) {
                         return Some(Err(e));
                     }
-                    x86sim_core::simctl::screenshot(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path)).map_err(anyhow::Error::from).map(|_| json!({"phone": inst.name, "path": path}))
+                    x86sim_core::simctl::screenshot(&x86sim_core::ax::screen_ring(&inst), std::path::Path::new(&path)).map(|_| json!({"phone": inst.name, "path": path}))
                 }
                 _ => return None,
             };

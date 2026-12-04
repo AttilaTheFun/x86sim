@@ -1,4 +1,5 @@
 //! x86sim translator: a device's translator settings (core jitconf.rs, <device>/translator.conf).
+use crate::x86sim_parts::args::flag_all;
 use anyhow::{bail, Result};
 use x86sim_core::{instance, jitconf};
 
@@ -12,8 +13,7 @@ pub const USAGE: &str = "  translator [show] [--json]           the device's tra
 
 /// `args`: what follows `translator`
 pub fn run(inst: &instance::Instance, mut args: Vec<String>) -> Result<()> {
-    let json = args.iter().any(|a| a == "--json");
-    args.retain(|a| a != "--json");
+    let json = flag_all(&mut args, "--json");
     let mut program = None;
     let mut all = false;
     let mut rest = vec![];

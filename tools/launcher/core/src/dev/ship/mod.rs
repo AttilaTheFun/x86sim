@@ -170,19 +170,12 @@ pub(crate) fn zip_tree(stage: &Path, top: &str, ipa: &Path) -> Result<()> {
 
 // --- the pipelines ---------------------------------------------------------------------------------------------------
 
-fn say(l: &str) {
-    println!("{l}");
-}
-
 /// The newest SiriSSUKitModel resources setup kept beside an SDK cache, or SSU_RESOURCES
 fn ssu_resources(env: &std::collections::HashMap<String, String>) -> Option<PathBuf> {
     if let Some(s) = env_setting(env, "SSU_RESOURCES") {
         return Some(s.into());
     }
-    let mut v: Vec<(std::time::SystemTime, PathBuf)> =
-        glob_dir(&super::home().join(".cache/xtool"), "darwin-", ".xtoolsdk.SiriSSUKitModel").into_iter().filter_map(|p| Some((p.metadata().ok()?.modified().ok()?, p))).collect();
-    v.sort();
-    v.pop().map(|x| x.1)
+    glob_dir(&super::home().join(".cache/xtool"), "darwin-", ".xtoolsdk.SiriSSUKitModel").into_iter().filter_map(|p| Some((p.metadata().ok()?.modified().ok()?, p))).max().map(|x| x.1)
 }
 
 /// Xcode's PRODUCT_MODULE_NAME for an executable name: a C99 identifier
@@ -225,7 +218,7 @@ fn app_intents(d: &Path, app: &Path, env: &std::collections::HashMap<String, Str
             platform_family: "iOS".into(),
             ..Default::default()
         };
-        appintents::run(&o)?.iter().for_each(|l| say(l));
+        appintents::run(&o)?.iter().for_each(|l| println!("{l}"));
     }
     Ok(())
 }
@@ -259,8 +252,9 @@ fn make_dsyms(d: &Path, app: &Path, out: &Path) -> Vec<PathBuf> {
 }
 
 /// The default CFBundleVersion: UTC yyyymmddHHMM, always increasing
-fn utc_stamp() -> String {
-    Command::new("date").args(["-u", "+%Y%m%d%H%M"]).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
+pub(crate) fn utc_stamp() -> String {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    crate::xctest::strftime(now as f64, "%Y%m%d%H%M", true)
 }
 
 fn ship(d: &Path, a: &Args) -> Result<i32> {
@@ -277,40 +271,40 @@ fn ship(d: &Path, a: &Args) -> Result<i32> {
         if !t.ends_with("-simulator") {
             return Err(crate::exit::fail(2, format!("--simulator needs a *-simulator TRIPLE (got {t})")));
         }
-        let app = xtool::build_simulator(d, &t, &conf, &mut |l| say(l))?;
-        say(&format!("simulator app ready: {}", app.display()));
+        let app = xtool::build_simulator(d, &t, &conf, &mut |l| println!("{l}"))?;
+        println!("simulator app ready: {}", app.display());
         return Ok(0);
     }
-    let mut out = |l: &str| say(l);
+    let mut out = |l: &str| println!("{l}");
     let app = xtool::build_bundle(d, triple.as_deref(), &conf, &mut out)?;
     if let Some(team) = &a.device {
-        say("== 4. Root-level resources");
+        println!("== 4. Root-level resources");
         for t in stamp::bundles(&app) {
             xtool::root_resources(&t)?;
         }
         if !team.is_empty() {
-            say("== 5. Team prefix");
+            println!("== 5. Team prefix");
             ensure!(archive::is_team(team), "team id '{team}' is not a bare 10-character team id");
             sign::fill_team_prefix(std::slice::from_ref(&app), team)?;
         }
-        say("== 6. Placeholder check");
+        println!("== 6. Placeholder check");
         xtool::check_placeholders(&app)?;
-        say(&format!("no unresolved $(...) placeholders in {}", app.display()));
-        say("== 7. SDK stamp");
-        say(&stamp::stamp_sdk(&app)?);
-        say(&format!("device app ready: {}", app.display()));
-        say(&format!("install with: xtool install {}", std::path::absolute(&app)?.display()));
+        println!("no unresolved $(...) placeholders in {}", app.display());
+        println!("== 7. SDK stamp");
+        println!("{}", stamp::stamp_sdk(&app)?);
+        println!("device app ready: {}", app.display());
+        println!("install with: xtool install {}", std::path::absolute(&app)?.display());
         return Ok(0);
     }
 
-    say("== 4. App Store Info.plist keys and frameworks");
-    say(&stamp::stamp(&app, &env_setting(&env, "BUILD_NUMBER").unwrap_or_else(utc_stamp))?);
-    stamp::frameworks(&app)?.iter().for_each(|l| say(l));
+    println!("== 4. App Store Info.plist keys and frameworks");
+    println!("{}", stamp::stamp(&app, &env_setting(&env, "BUILD_NUMBER").unwrap_or_else(utc_stamp))?);
+    stamp::frameworks(&app)?.iter().for_each(|l| println!("{l}"));
 
-    say("== 5. App Intents metadata");
+    println!("== 5. App Intents metadata");
     app_intents(d, &app, &env)?;
 
-    say("== 6. Distribution identity and signature");
+    println!("== 6. Distribution identity and signature");
     let sign_dir = d.join("xtool/ship-signing");
     if std::env::var_os("ASC_KEY_ID").is_some_and(|v| !v.is_empty()) {
         sign::identity(&app, &sign_dir)?;
@@ -324,14 +318,14 @@ fn ship(d: &Path, a: &Args) -> Result<i32> {
     sign::fill_team_prefix(std::slice::from_ref(&app), &team)?;
     sign::sign_app(&app, &sign_dir, &team)?;
 
-    say("== 7. Package");
+    println!("== 7. Package");
     let name = app.file_stem().unwrap().to_string_lossy().into_owned();
     let ipa = std::path::absolute(d.join(format!("xtool/{name}.ipa")))?;
     let stage = super::setup::pods::tempdir(&std::env::temp_dir(), &format!("x86sim-ship.{}", sign::uuid4()))?;
     std::fs::create_dir(stage.0.join("Payload"))?;
     copy_tree(&app, &stage.0.join("Payload").join(app.file_name().unwrap()))?;
     zip_tree(&stage.0, "Payload", &ipa)?;
-    say(&format!("wrote {}", ipa.display()));
+    println!("wrote {}", ipa.display());
     if let Some(x) = &a.xcarchive {
         let output = if x.is_empty() { std::path::absolute(d.join(format!("xtool/{name}.xcarchive")))? } else { std::path::absolute(x)? };
         let dsyms = match env_setting(&env, "DSYMS_DIR") {
@@ -346,16 +340,16 @@ fn ship(d: &Path, a: &Args) -> Result<i32> {
                 }
             }
         };
-        say(&archive::write(&archive::Opts { app: app.clone(), output: Some(output), dsyms, team: Some(team.clone()), ..Default::default() })?);
+        println!("{}", archive::write(&archive::Opts { app, output: Some(output), dsyms, team: Some(team), ..Default::default() })?);
     }
     drop(make_writable(&stage.0));
 
-    say("== 8. Offline App Store validation");
+    println!("== 8. Offline App Store validation");
     if validate::validate(&ipa)? != 0 {
         return Ok(1);
     }
     if a.upload {
-        say("== 9. Upload to App Store Connect");
+        println!("== 9. Upload to App Store Connect");
         asc::upload(&ipa)?;
     }
     Ok(0)
@@ -369,11 +363,11 @@ pub fn main(dir: &Path, args: &[String]) -> Result<i32> {
     }
     let a: Args = crate::exit::parse("x86sim dev ship", args)?;
     let Some(cmd) = a.cmd else { return ship(dir, &a) };
-    let out = |r: Result<String>| r.map(|l| say(&l));
+    let out = |r: Result<String>| r.map(|l| println!("{l}"));
     match cmd {
         Cmd::Stamp { app, build_number } => out(stamp::stamp(&app, &build_number))?,
         Cmd::StampSdk { app } => out(stamp::stamp_sdk(&app))?,
-        Cmd::Frameworks { app } => stamp::frameworks(&app)?.iter().for_each(|l| say(l)),
+        Cmd::Frameworks { app } => stamp::frameworks(&app)?.iter().for_each(|l| println!("{l}")),
         Cmd::Identity { app, out } => sign::identity(&app, &out)?,
         Cmd::GivenIdentity { app, out } => sign::given(&app, &out)?,
         Cmd::TestIdentity { app, out } => sign::test(&app, &out)?,
@@ -381,7 +375,7 @@ pub fn main(dir: &Path, args: &[String]) -> Result<i32> {
         Cmd::Upload { ipa } => asc::upload(&ipa)?,
         Cmd::Publish { target, notes } => asc::publish(&target, &notes)?,
         Cmd::Xcarchive(o) => out(archive::write(&o))?,
-        Cmd::Appintents(o) => appintents::run(&o)?.iter().for_each(|l| say(l)),
+        Cmd::Appintents(o) => appintents::run(&o)?.iter().for_each(|l| println!("{l}")),
         Cmd::FillTeamPrefix { source, bundles } => sign::fill_team_prefix(&bundles, &source.team()?)?,
         Cmd::ProvisionDev(p) => asc::provision_dev(&p)?,
         Cmd::SignDev { app, ipa, dev_dir } => sign::sign_dev(&app, &ipa, &dev_dir.unwrap_or_else(|| sign::config_dir("development")))?,

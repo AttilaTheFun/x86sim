@@ -9,10 +9,12 @@
 //!   from a small shim (host/xcrt, prebuilt per platform); on tvOS / watchOS also the volume's "available capacity for important usage"
 //!   (API_UNAVAILABLE there, so dyld refused the tool)
 //! - a batch runner (host/xcrt, prebuilt): one spawn into the device runs many calls, several at once
+//!
 //! Its output equals the Mac's byte for byte. The tools live in $XDG_DATA_HOME/x86sim/xcrt (stamp.json: the Xcode build
 //! they came from; check says stale when the Darwin SDK's Xcode differs). They run in a booted device: $X86SIM_XCRT_PHONE,
 //! the one `x86sim --phone` names, else the first one running. Xcode's logic-test agents (xctest) come along.
 use super::{dv, PLATFORMS};
+use crate::macho::{arm64_slice, u32le, Fat, MH_MAGIC_64};
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -56,11 +58,10 @@ fn sdk_xcode_build() -> Option<String> {
 /// imports looked up in any image (two-level namespace dropped for them)
 pub fn retarget(src: &Path, dst: &Path, platform: &str, flat: &[&str]) -> Result<()> {
     let mut b = std::fs::read(src).with_context(|| src.display().to_string())?;
-    if let Some((off, size)) = crate::macho::arm64_slice(&b).filter(|_| b[..4] == [0xca, 0xfe, 0xba, 0xbe] || b[..4] == [0xca, 0xfe, 0xba, 0xbf]) {
+    if let Some((off, size)) = arm64_slice(&b).filter(|_| Fat::parse(&b).is_some()) {
         b = b[off..off + size].to_vec();
     }
-    let u32le = |b: &[u8], o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap());
-    anyhow::ensure!(b.len() > 32 && u32le(&b, 0) == 0xfeedfacf, "xcrt: {} is not an arm64 Mach-O", src.display());
+    anyhow::ensure!(b.len() > 32 && u32le(&b, 0) == MH_MAGIC_64, "xcrt: {} is not an arm64 Mach-O", src.display());
     let pid = match platform {
         "tvos" => 8,
         "watchos" => 9,
@@ -101,7 +102,7 @@ pub fn retarget(src: &Path, dst: &Path, platform: &str, flat: &[&str]) -> Result
                 for k in 0..count {
                     let e = h + imports + k * width;
                     let (v, nameoff) = if fmt == 3 {
-                        let v = u64::from_le_bytes(b[e..e + 8].try_into().unwrap());
+                        let v = crate::macho::u64le(&b, e);
                         (v, (v >> 32) as usize)
                     } else {
                         let v = u32le(&b, e) as u64;

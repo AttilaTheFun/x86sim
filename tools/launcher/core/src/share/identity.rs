@@ -7,7 +7,7 @@
 //!   valid token, whatever headers it carries.
 use super::server::Req;
 use super::Options;
-use num_bigint::BigUint;
+use rsa::{BigUint, Pkcs1v15Sign, RsaPublicKey};
 use serde_json::Value;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -34,10 +34,13 @@ impl CfAccess {
     }
 }
 
-/// The team's signing keys (kid, n, e), fetched at most once an hour
-static KEYS: Mutex<Option<(Instant, String, Vec<(String, BigUint, BigUint)>)>> = Mutex::new(None);
+/// A signing key and its id
+type Key = (String, RsaPublicKey);
 
-fn keys(domain: &str) -> Vec<(String, BigUint, BigUint)> {
+/// The team's signing keys, fetched at most once an hour
+static KEYS: Mutex<Option<(Instant, String, Vec<Key>)>> = Mutex::new(None);
+
+fn keys(domain: &str) -> Vec<Key> {
     let mut k = KEYS.lock().unwrap();
     if let Some((t, d, v)) = k.as_ref() {
         if d == domain && t.elapsed() < Duration::from_secs(3600) {
@@ -59,36 +62,28 @@ fn b64(s: &str) -> Option<Vec<u8>> {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(s.trim_end_matches('=')).ok()
 }
 
-fn parse_jwks(v: &Value) -> Vec<(String, BigUint, BigUint)> {
+fn parse_jwks(v: &Value) -> Vec<Key> {
     v["keys"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|k| k["kty"] == "RSA")
-        .filter_map(|k| Some((k["kid"].as_str()?.to_string(), BigUint::from_bytes_be(&b64(k["n"].as_str()?)?), BigUint::from_bytes_be(&b64(k["e"].as_str()?)?))))
+        .filter_map(|k| {
+            let (n, e) = (BigUint::from_bytes_be(&b64(k["n"].as_str()?)?), BigUint::from_bytes_be(&b64(k["e"].as_str()?)?));
+            Some((k["kid"].as_str()?.to_string(), RsaPublicKey::new(n, e).ok()?))
+        })
         .collect()
 }
 
-/// RS256 (RSASSA-PKCS1-v1_5 with SHA-256) over `msg`
-fn rs256_ok(msg: &[u8], sig: &[u8], n: &BigUint, e: &BigUint) -> bool {
+/// RS256 (RSASSA-PKCS1-v1_5 with SHA-256) over `msg`, with a key of at least 2048 bits
+fn rs256_ok(msg: &[u8], sig: &[u8], key: &RsaPublicKey) -> bool {
+    use rsa::traits::PublicKeyParts;
     use sha2::Digest;
-    let k = n.to_bytes_be().len();
-    if sig.len() != k || k < 256 {
-        return false;
-    }
-    let m = BigUint::from_bytes_be(sig).modpow(e, n).to_bytes_be();
-    // left-padded to k bytes: 00 01 FF..FF 00 DigestInfo hash
-    let mut em = vec![0u8; k - m.len()];
-    em.extend(m);
-    const PREFIX: [u8; 19] = [0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05, 0x00, 0x04, 0x20];
-    let h = sha2::Sha256::digest(msg);
-    let tail_len = PREFIX.len() + h.len();
-    let ps = k - 3 - tail_len;
-    em[0] == 0 && em[1] == 1 && em[2..2 + ps].iter().all(|b| *b == 0xff) && em[2 + ps] == 0 && em[3 + ps..3 + ps + PREFIX.len()] == PREFIX && em[k - h.len()..] == h[..]
+    key.size() >= 256 && sig.len() == key.size() && key.verify(Pkcs1v15Sign::new::<sha2::Sha256>(), &sha2::Sha256::digest(msg), sig).is_ok()
 }
 
 /// The JWT's claims when its signature, audience, issuer and time check out
-pub fn verify(jwt: &str, cfg: &CfAccess, keys: &[(String, BigUint, BigUint)], now: u64) -> Option<Value> {
+pub fn verify(jwt: &str, cfg: &CfAccess, keys: &[Key], now: u64) -> Option<Value> {
     let mut parts = jwt.split('.');
     let (h, p, sg) = (parts.next()?, parts.next()?, parts.next()?);
     if parts.next().is_some() {
@@ -99,8 +94,8 @@ pub fn verify(jwt: &str, cfg: &CfAccess, keys: &[(String, BigUint, BigUint)], no
         return None;
     }
     let kid = header["kid"].as_str()?;
-    let (_, n, e) = keys.iter().find(|(k, _, _)| k == kid)?;
-    if !rs256_ok(format!("{h}.{p}").as_bytes(), &b64(sg)?, n, e) {
+    let (_, key) = keys.iter().find(|(k, _)| k == kid)?;
+    if !rs256_ok(format!("{h}.{p}").as_bytes(), &b64(sg)?, key) {
         return None;
     }
     let c: Value = serde_json::from_slice(&b64(p)?).ok()?;
@@ -149,7 +144,7 @@ mod tests {
             let o = std::process::Command::new("openssl").args(["dgst", "-sha256", "-sign"]).arg(&key).arg(dir.join("m")).output().unwrap();
             format!("{si}.{}", enc(&o.stdout))
         };
-        let keys = vec![("k1".to_string(), n, e)];
+        let keys = vec![("k1".to_string(), RsaPublicKey::new(n, e).unwrap())];
         let good = sign(r#"{"aud":["AUD1"],"iss":"https://team.cloudflareaccess.com","exp":2000,"email":"me@example.com"}"#);
         assert!(verify(&good, &cfg, &keys, 1000).is_some());
         assert!(verify(&good, &cfg, &keys, 3000).is_none(), "expired");

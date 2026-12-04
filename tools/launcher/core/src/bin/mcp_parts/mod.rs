@@ -6,22 +6,22 @@
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use x86sim_core::{aot, apps, ax, features, instance, sim};
-// ---- simctl parity (feat/ap-simctl): runtime_delete, sim_ui, sim_status_bar, ... in their own module ----
+// ---- simctl parity: runtime_delete, sim_ui, sim_status_bar, ... ----
 #[path = "simctl.rs"]
 mod mcp_simctl;
-// ---- XCTest (feat/ap-xctest): xctest_run ----
+// ---- XCTest: xctest_run ----
 #[path = "xctest.rs"]
 mod mcp_xctest;
-// ---- Accessibility Inspector (feat/r2-axinspect): ax_inspect, ax_audit, ax_action ----
+// ---- Accessibility Inspector: ax_inspect, ax_audit, ax_action ----
 #[path = "axinspect.rs"]
 mod mcp_axinspect;
-// ---- Web Inspector (feat/r2-webinspect): web_targets, web_eval, web_console, web_dom, web_network ----
+// ---- Web Inspector: web_targets, web_eval, web_console, web_dom, web_network ----
 #[path = "web.rs"]
 mod mcp_web;
-// ---- LLDB (feat/r2-lldb): debug_start, debug_command, debug_stop ----
+// ---- LLDB: debug_start, debug_command, debug_stop ----
 #[path = "debug.rs"]
 mod mcp_debug;
-// ---- CPU profiler (feat/r2-profiler): profile_start, profile_stop ----
+// ---- CPU profiler: profile_start, profile_stop ----
 #[path = "profile.rs"]
 mod mcp_profile;
 // ---- device services (simctl location / privacy / push / addmedia): sim_location, sim_privacy, sim_push, sim_addmedia ----
@@ -30,10 +30,10 @@ mod mcp_services;
 // ---- network capture of native apps: net_capture, net_log, net_request, net_mock ----
 #[path = "net.rs"]
 mod mcp_net;
-// ---- agent actions, round 2 (feat/agent-tools-2 C/D): fill, ... ----
+// ---- agent actions, round 2: fill, ... ----
 #[path = "actions.rs"]
 mod mcp_actions;
-// ---- devices and apps, round 2 (feat/agent-tools-2 D): sim_delete, ... ----
+// ---- devices and apps, round 2: sim_delete, ... ----
 #[path = "devices.rs"]
 mod mcp_devices;
 // ---- the GPU a device renders on: sim_gpu ----
@@ -140,54 +140,19 @@ fn tools() -> Value {
         {"name": "aot_status", "description": "Pre-translated code of a device's iOS version: parts up to date / stale (with reasons) / missing, the translator's codegen version, and the image's size with the room it leaves each process for its own code (room_low: under 256 MB).",
          "inputSchema": {"type": "object", "properties": {"phone": phone}}}
     ]);
-    // ---- Share (browser streaming): share_start / share_stop / share_status / share_link, x86sim_core::share ----
     if let Value::Array(v) = &mut t {
         v.extend(x86sim_core::share::mcp_tools());
-    }
-    // ---- end Share ----
-    // ---- simctl parity (feat/ap-simctl) ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_simctl::tools(&phone));
-    }
-    // ---- XCTest (feat/ap-xctest) ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_xctest::tools(&phone));
-    }
-    // ---- Accessibility Inspector ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_axinspect::tools(&phone));
-    }
-    // ---- Web Inspector (feat/r2-webinspect) ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_web::tools(&phone));
-    }
-    // ---- LLDB (feat/r2-lldb) ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_debug::tools(&phone));
-    }
-    // ---- CPU profiler (feat/r2-profiler) ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_profile::tools(&phone));
-    }
-    // ---- device services ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_services::tools(&phone));
-    }
-    // ---- network capture ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_net::tools(&phone));
-    }
-    // ---- test setup ----
-    if let Value::Array(v) = &mut t {
         v.extend(mcp_testkit::tools(&phone));
-    }
-    // ---- agent actions, round 2 ----
-    if let Value::Array(v) = &mut t {
         v.iter_mut().for_each(mcp_actions::extend_wait_for);
         v.extend(mcp_actions::tools(&phone));
-    }
-    // ---- devices and apps, round 2 ----
-    if let Value::Array(v) = &mut t {
         v.iter_mut().for_each(mcp_devices::extend_terminate);
         v.extend(mcp_devices::tools(&phone));
         v.extend(mcp_gpu::tools(&phone));
@@ -200,11 +165,16 @@ fn tools() -> Value {
     t
 }
 
-/// Every tool as tools/list gives it
-fn all_tools() -> Value {
-    let mut t = tools().as_array().cloned().unwrap_or_default();
-    t.extend(x86sim_core::dev::mcp_tools());
-    pool_mcp::extend(Value::Array(t))
+/// Every tool as tools/list gives it (made once)
+fn all_tools() -> &'static Value {
+    static T: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let mut t = tools();
+        if let Value::Array(v) = &mut t {
+            v.extend(x86sim_core::dev::mcp_tools());
+        }
+        pool_mcp::extend(t)
+    })
 }
 
 /// An argument the tool does not have is an error naming the ones it has: ignored, a misspelt or guessed argument
@@ -345,73 +315,65 @@ fn note_use(name: &str, a: &Value) {
 const NEEDS_RUNNING: &[&str] = &["app_launch", "app_list", "app_state", "app_terminate", "app_install", "app_uninstall", "open_url"];
 
 fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
-    // ---- Develop: dev_* tools, x86sim_core::dev ----
     if name.starts_with("dev_") {
         return x86sim_core::dev::mcp_call(name, a).map(Answer::Json);
     }
-    // ---- end Develop ----
-    // ---- Pool ----
-    if let Some(r) = pool_mcp::call(name, a) {
+    if let Some(r) = pool_mcp::call(name, a).or_else(|| x86sim_core::share::mcp_call(name, a)) {
         return r.map(Answer::Json);
     }
-    // ---- end Pool ----
-    // ---- Share (browser streaming) ----
-    if let Some(r) = x86sim_core::share::mcp_call(name, a) {
-        return r.map(Answer::Json);
-    }
-    // ---- end Share ----
     let after = ax::After::parse(a["after"].as_str());
     let cfg = aot::Paths::new(&aot::Paths::default_jc()).load_config();
-    // ---- simctl parity (feat/ap-simctl) ----
-    if let Some(r) = mcp_simctl::call(name, a, &|| phone_of(a, &cfg)) {
+    let phone = || phone_of(a, &cfg);
+    // ---- simctl parity ----
+    if let Some(r) = mcp_simctl::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_xctest::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_xctest::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_axinspect::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_axinspect::call(name, a, &phone) {
         return r.map(|(t, v)| Answer::Text(t, v));
     }
-    if let Some(r) = mcp_web::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_web::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_debug::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_debug::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_profile::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_profile::call(name, a, &phone) {
         return r.map(|(t, v)| Answer::Text(t, v));
     }
-    if let Some(r) = mcp_services::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_services::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_net::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_net::call(name, a, &phone) {
         return r.map(|(t, v)| Answer::Text(t, v));
     }
-    if let Some(r) = mcp_testkit::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_testkit::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_devices::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_devices::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_gpu::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_gpu::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_capture::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_capture::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_translator::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_translator::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
-    if let Some(r) = mcp_documents::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_documents::call(name, a, &phone) {
         return r.map(Answer::Json);
     }
     if let Some(r) = mcp_hostcheck::call(name, a) {
         return r.map(Answer::Json);
     }
     if name == "batch" {
-        return mcp_actions::batch(a, &|n, args| call(n, args).map(parts_of), &|| phone_of(a, &cfg)).map(Answer::Parts);
+        return mcp_actions::batch(a, &|n, args| call(n, args).map(parts_of), &phone).map(Answer::Parts);
     }
-    if let Some(r) = mcp_actions::call(name, a, &|| phone_of(a, &cfg)) {
+    if let Some(r) = mcp_actions::call(name, a, &phone) {
         return r.map(|t| Answer::Text(t, None));
     }
     if matches!(name, "phones_list" | "sim_status") {
@@ -665,7 +627,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
             let r1 = a["radius"].as_f64().unwrap_or(60.0);
             let r2 = a["to_radius"].as_f64().unwrap_or(r1 * 2.5);
             let at = a["x"].as_f64().zip(a["y"].as_f64());
-            let o = ax::pinch(&inst, a["target"].as_str(), at, r1, r2, a["rotate"].as_f64().unwrap_or(0.0), a["ms"].as_u64().unwrap_or(500).min(10_000), after)?;
+            let o = ax::pinch(&inst, a["target"].as_str(), at, (r1, r2), a["rotate"].as_f64().unwrap_or(0.0), a["ms"].as_u64().unwrap_or(500).min(10_000), after)?;
             return Ok(ax_answer(o));
         }
         "wait_for" => {
@@ -816,7 +778,7 @@ pub fn main() -> std::process::ExitCode {
     let out: Out = Arc::new(Mutex::new(std::io::stdout()));
     let inflight: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>> = Default::default();
     let turns: Arc<Mutex<HashMap<String, Arc<Mutex<()>>>>> = Default::default();
-    let mut tools = all_tools();
+    let mut tools = all_tools().clone();
     annotate(&mut tools);
     let with_phone: std::collections::HashSet<String> =
         tools.as_array().into_iter().flatten().filter(|t| t["inputSchema"]["properties"].get("phone").is_some()).filter_map(|t| t["name"].as_str().map(String::from)).collect();
@@ -907,8 +869,8 @@ pub fn main() -> std::process::ExitCode {
     std::process::ExitCode::SUCCESS
 }
 
-// ==== Phone pool + device builds (feat/ap-ipa-pool): pool_status / phone_take / phone_release, app_install of an .ipa
-// (x86sim_core::pool, x86sim_core::devapp). Kept apart from the tools above so it merges as one block.
+// ==== Phone pool + device builds: pool_status / phone_take / phone_release, app_install of an .ipa (x86sim_core::pool,
+// x86sim_core::devapp)
 mod pool_mcp {
     use serde_json::{json, Value};
     use x86sim_core::pool;

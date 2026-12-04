@@ -1,6 +1,7 @@
 //! Static discovery: every chunk source (one per dyld-cache dylib and per placed non-cache Mach-O) with its code
 //! ranges at run-time addresses, its identity (Mach-O UUID, or size+mtime) and its function entries.
-use crate::dyldcache::{hex, Cache};
+use crate::dyldcache::Cache;
+use crate::hex;
 use crate::macho::{function_entries, FileImage};
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};

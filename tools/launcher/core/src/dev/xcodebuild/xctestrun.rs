@@ -39,33 +39,34 @@ fn esc(s: &str) -> String {
 }
 
 fn write_value(o: &mut String, v: &Value, level: usize) {
+    use std::fmt::Write;
     let ind = "\t".repeat(level);
-    match v {
-        Value::Dictionary(d) if d.is_empty() => o.push_str(&format!("{ind}<dict/>\n")),
+    let _ = match v {
+        Value::Dictionary(d) if d.is_empty() => writeln!(o, "{ind}<dict/>"),
         Value::Dictionary(d) => {
-            o.push_str(&format!("{ind}<dict>\n"));
+            let _ = writeln!(o, "{ind}<dict>");
             let mut keys: Vec<&String> = d.keys().collect();
             keys.sort();
             for k in keys {
-                o.push_str(&format!("{ind}\t<key>{}</key>\n", esc(k)));
+                let _ = writeln!(o, "{ind}\t<key>{}</key>", esc(k));
                 write_value(o, &d[k], level + 1);
             }
-            o.push_str(&format!("{ind}</dict>\n"));
+            writeln!(o, "{ind}</dict>")
         }
-        Value::Array(a) if a.is_empty() => o.push_str(&format!("{ind}<array/>\n")),
+        Value::Array(a) if a.is_empty() => writeln!(o, "{ind}<array/>"),
         Value::Array(a) => {
-            o.push_str(&format!("{ind}<array>\n"));
+            let _ = writeln!(o, "{ind}<array>");
             a.iter().for_each(|x| write_value(o, x, level + 1));
-            o.push_str(&format!("{ind}</array>\n"));
+            writeln!(o, "{ind}</array>")
         }
-        Value::String(s) => o.push_str(&format!("{ind}<string>{}</string>\n", esc(s))),
-        Value::Boolean(b) => o.push_str(&format!("{ind}<{}/>\n", if *b { "true" } else { "false" })),
-        Value::Integer(i) => o.push_str(&format!("{ind}<integer>{i}</integer>\n")),
-        Value::Real(r) => o.push_str(&format!("{ind}<real>{}</real>\n", crate::xctest::py_float(*r))),
-        Value::Date(d) => o.push_str(&format!("{ind}<date>{}</date>\n", d.to_xml_format())),
+        Value::String(s) => writeln!(o, "{ind}<string>{}</string>", esc(s)),
+        Value::Boolean(b) => writeln!(o, "{ind}<{b}/>"),
+        Value::Integer(i) => writeln!(o, "{ind}<integer>{i}</integer>"),
+        Value::Real(r) => writeln!(o, "{ind}<real>{}</real>", crate::xctest::py_float(*r)),
+        Value::Date(d) => writeln!(o, "{ind}<date>{}</date>", d.to_xml_format()),
         // (no data in what the stand-in writes)
-        _ => o.push_str(&format!("{ind}<string></string>\n")),
-    }
+        _ => writeln!(o, "{ind}<string></string>"),
+    };
 }
 
 pub fn write_plist(path: &Path, v: &Value) -> Result<()> {
@@ -100,7 +101,7 @@ pub fn from_json(v: &J) -> Value {
 }
 
 /// Python's truth of a value
-fn truthy(v: &J) -> bool {
+pub(crate) fn truthy(v: &J) -> bool {
     match v {
         J::Null => false,
         J::Bool(b) => *b,
@@ -119,6 +120,13 @@ fn st<'a>(v: &'a J, k: &str) -> &'a str {
 fn dflt(v: &mut J, k: &str, d: J) {
     if let Some(o) = v.as_object_mut() {
         o.entry(k).or_insert(d);
+    }
+}
+
+/// An object's keys set from another object's
+fn merge(v: &mut J, more: J) {
+    if let (Some(o), J::Object(m)) = (v.as_object_mut(), more) {
+        o.extend(m);
     }
 }
 
@@ -228,8 +236,21 @@ pub struct Common {
 
 /// d: Swift Build's .xctestrun (FormatVersion 2, or 1); returns Xcode's
 pub fn rewrite(d: &J, c: &Common, plan: Option<&str>, plan_default: bool, coverage: bool) -> J {
-    let deps = if c.deps.is_empty() { products(&targets_of(d)) } else { c.deps.clone() };
-    let (ids, procs) = c.identities.clone().unwrap_or_else(|| identities_of(&deps, &c.root));
+    let found;
+    let deps = if c.deps.is_empty() {
+        found = products(&targets_of(d));
+        &found
+    } else {
+        &c.deps
+    };
+    let made;
+    let (ids, procs) = match &c.identities {
+        Some(i) => i,
+        None => {
+            made = identities_of(deps, &c.root);
+            &made
+        }
+    };
     let mtc = c.runtime_root.as_ref().map(|r| r.join("usr/lib/libMainThreadChecker.dylib")).filter(|p| p.exists()).map(|p| p.display().to_string());
     let target = |t: &J, order: usize, v1: bool| -> J {
         let mut x = t.clone();
@@ -312,7 +333,7 @@ pub fn rewrite(d: &J, c: &Common, plan: Option<&str>, plan_default: bool, covera
         }
         x
     };
-    let infos = (plan.is_some() || coverage).then(|| coverage_infos(&deps, d, &c.sources, &c.toolchains));
+    let infos = (plan.is_some() || coverage).then(|| coverage_infos(deps, d, &c.sources, &c.toolchains));
     let info = json!({"ContainerName": c.project_name, "SchemeName": c.scheme});
     if let Some(p) = plan {
         let cs: Vec<J> = d["TestConfigurations"]
@@ -375,10 +396,10 @@ fn coverage_infos(deps: &[String], d: &J, sources: &HashMap<String, Sources>, to
             continue;
         }
         let stem = name.rsplit_once('.').map_or(name, |x| x.0);
-        let src = sources.get(stem).cloned().unwrap_or_default();
-        let mut files = src.files.clone();
+        let src = sources.get(stem);
+        let mut files = src.map(|s| s.files.clone()).unwrap_or_default();
         files.sort();
-        let mut info = json!({"Architectures": ["arm64"], "BuildableIdentifier": format!("{}:primary", src.id), "IncludeInReport": *old.get(name).unwrap_or(&true),
+        let mut info = json!({"Architectures": ["arm64"], "BuildableIdentifier": format!("{}:primary", src.map_or("", |s| &s.id)), "IncludeInReport": *old.get(name).unwrap_or(&true),
             "IsStatic": false, "Name": name, "ProductPaths": [format!("{p}/{stem}")], "Toolchains": tcs, "SourceFiles": files});
         if files.len() > 1 {
             let common = common_path(&files) + "/";
@@ -527,7 +548,7 @@ pub fn plan_extras(x: &Ctx, xctestrun: Option<&Path>) -> Result<()> {
         let opts = own.or(plan.options.as_ref().filter(|o| !o.is_empty())).unwrap_or(&empty);
         let opt = |k: &str| opts.get(k).filter(|v| truthy(v));
         for t in c.get_mut("TestTargets").and_then(J::as_array_mut).into_iter().flatten().filter(|t| t.is_object()) {
-            for (k, v) in plan.tags.get(st(t, "BlueprintName")).cloned().unwrap_or_default() {
+            for (k, v) in plan.tags.get(st(t, "BlueprintName")).into_iter().flatten() {
                 if !v.is_empty() {
                     t[PLAN_TARGET_TAGS.iter().find(|p| p.0 == k).map_or("", |p| p.1)] = json!({"Tags": v});
                 }
@@ -654,10 +675,8 @@ pub fn write_other_platform(a: &Args, plan: Option<&str>, settings: Settings) ->
     let xpc = json!({"XCODE_SCHEME_NAME": scheme, "__XCODE_BUILT_PRODUCTS_DIR_PATHS": t, "__XPC_DYLD_FRAMEWORK_PATH": t, "__XPC_DYLD_LIBRARY_PATH": t});
     let env = |kv: J| {
         let mut e = xpc.clone();
-        e.as_object_mut()
-            .unwrap()
-            .extend(json!({"DYLD_FRAMEWORK_PATH": format!("{t}:{t}/PackageFrameworks:{pf}/Library/Frameworks"), "DYLD_LIBRARY_PATH": format!("{t}:{pf}/usr/lib")}).as_object().unwrap().clone());
-        e.as_object_mut().unwrap().extend(kv.as_object().unwrap().clone());
+        merge(&mut e, json!({"DYLD_FRAMEWORK_PATH": format!("{t}:{t}/PackageFrameworks:{pf}/Library/Frameworks"), "DYLD_LIBRARY_PATH": format!("{t}:{pf}/usr/lib")}));
+        merge(&mut e, kv);
         e
     };
     let names = sorted_names(&built, |_| true);
@@ -691,7 +710,7 @@ pub fn write_other_platform(a: &Args, plan: Option<&str>, settings: Settings) ->
                 json!({"IsAppHostedTestBundle": true, "DependentProductPaths": [format!("{t}/{app}"), format!("{t}/{app}/PlugIns/{f}")],
                        "TestingEnvironmentVariables": env(json!({"XCInjectBundleInto": "unused", "DYLD_INSERT_LIBRARIES": "__TESTHOST__/Frameworks/libXCTestBundleInject.dylib:/usr/lib/libRPAC.dylib"}))})
             };
-            d.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            merge(&mut d, extra);
             targets.push(d);
         }
     }
@@ -713,12 +732,9 @@ pub fn write_other_platform(a: &Args, plan: Option<&str>, settings: Settings) ->
     }
     for t in &mut targets {
         let name = st(t, "BlueprintName").to_string();
-        t.as_object_mut().unwrap().extend(
-            json!({"CommandLineArguments": [], "EnvironmentVariables": {}, "ProductModuleName": name, "SystemAttachmentLifetime": "deleteOnSuccess",
-                                                  "UserAttachmentLifetime": "deleteOnSuccess"})
-            .as_object()
-            .unwrap()
-            .clone(),
+        merge(
+            t,
+            json!({"CommandLineArguments": [], "EnvironmentVariables": {}, "ProductModuleName": name, "SystemAttachmentLifetime": "deleteOnSuccess", "UserAttachmentLifetime": "deleteOnSuccess"}),
         );
     }
     let (cname, _) = a.container_name();

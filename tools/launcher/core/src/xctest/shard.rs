@@ -7,9 +7,11 @@
 //!      device (the pool's next one; a named one restarted), up to N times; else its tests are reported not run
 //!   4. --shard-rerun-failed N: failed tests run again; one that then passes is flaky (passed, listed in shards.json)
 //!   5. one merged result: <out>/results.json, junit.xml, --json / --junit / --result-bundle, shards.json
+//!
 //! Exit 0 every test passed, 1 a test failed or a share could not run, 2 nothing ran. The plan, the run loop and the
 //! merge take their runner and devices as arguments (tested with fakes).
 use super::args::{strip_args, Args};
+use super::device_name as name_of;
 use super::model::*;
 use super::report::Console;
 use crate::exit::fail;
@@ -164,10 +166,6 @@ pub trait Devices: Sync {
     fn release(&mut self, dev: &Path);
 }
 
-fn name_of(dev: &Path) -> String {
-    super::device_name(dev)
-}
-
 /// The device's launchd_sim is alive
 fn device_running(dev: &Path) -> bool {
     crate::devlife::running(&crate::devlife::realpath(dev))
@@ -257,6 +255,9 @@ impl Pool {
 /// A share's run: its summary or none, and how it went (ok / timeout / device-stopped / no-result)
 pub type Runner<'a> = dyn Fn(usize, usize, &Path, &[String]) -> (Option<Summary>, &'static str) + Sync + 'a;
 
+/// A share's end: (share, summary, device, why it could not run)
+pub type Ran = (usize, Option<Summary>, PathBuf, Option<String>);
+
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct Attempt {
     pub share: usize,
@@ -280,7 +281,7 @@ pub fn drive(
     args_of: &(dyn Fn(&[Unit]) -> Vec<String> + Sync),
     devs: Vec<PathBuf>,
     say: &(dyn Fn(&str) + Sync),
-) -> (Vec<(usize, Option<Summary>, PathBuf, Option<String>)>, Vec<Attempt>) {
+) -> (Vec<Ran>, Vec<Attempt>) {
     let devices = std::sync::Mutex::new(devices);
     let attempts = std::sync::Mutex::new(vec![]);
     let out = std::thread::scope(|s| {

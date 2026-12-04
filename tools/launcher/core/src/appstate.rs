@@ -4,10 +4,11 @@
 //! ended (launchd's exit line). Processes are found in /proc below the phone's launchd_sim, by the app's executable
 //! path, as simctl's pidof (crate::simctl::pidof) does.
 use crate::instance::Instance;
-use anyhow::{bail, Result};
-use serde::Serialize;
 use crate::json::Schema;
+use crate::procs::{mb, status_kb};
+use anyhow::{bail, Result};
 use schemars::JsonSchema;
+use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -81,7 +82,7 @@ pub(crate) fn read(p: &str) -> String {
     std::fs::read(p).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default()
 }
 
-/// A path inside Darling as the Linux path (crate::simctl::dview_to_linux)
+/// A path inside Darling as the Linux path
 pub(crate) fn linux_path(p: &str) -> String {
     for pre in ["/private/Volumes/SystemRoot", "/Volumes/SystemRoot"] {
         if let Some(r) = p.strip_prefix(pre) {
@@ -109,7 +110,16 @@ pub(crate) fn scan() -> HashMap<u32, Row> {
         let Some((head, rest)) = stat.rsplit_once(')') else { continue };
         let f: Vec<&str> = rest.split_whitespace().collect();
         let n = |i: usize| f.get(i).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
-        m.insert(pid, Row { ppid: n(1) as u32, comm: head.split_once('(').map(|x| x.1.to_string()).unwrap_or_default(), ticks: n(11) + n(12), start: n(19), state: f.first().and_then(|s| s.chars().next()).unwrap_or('?') });
+        m.insert(
+            pid,
+            Row {
+                ppid: n(1) as u32,
+                comm: head.split_once('(').map(|x| x.1.to_string()).unwrap_or_default(),
+                ticks: n(11) + n(12),
+                start: n(19),
+                state: f.first().and_then(|s| s.chars().next()).unwrap_or('?'),
+            },
+        );
     }
     m
 }
@@ -117,7 +127,18 @@ pub(crate) fn scan() -> HashMap<u32, Row> {
 /// The phone's processes: its launchd_sim and everything below it (Linux pids)
 pub(crate) fn phone_pids(inst: &Instance, procs: &HashMap<u32, Row>) -> Vec<u32> {
     let markers: Vec<String> = inst.dir_forms().iter().map(|d| format!("/Volumes/SystemRoot{d}/data/var/run/launchd_bootstrap.plist")).collect();
-    let Some(l) = procs.iter().find(|(p, r)| r.comm == "launchd_sim" && { let c = read(&format!("/proc/{p}/cmdline")); markers.iter().any(|m| c.contains(m)) }).map(|(p, _)| *p) else { return vec![] };
+    let Some(l) = procs
+        .iter()
+        .find(|(p, r)| {
+            r.comm == "launchd_sim" && {
+                let c = read(&format!("/proc/{p}/cmdline"));
+                markers.iter().any(|m| c.contains(m))
+            }
+        })
+        .map(|(p, _)| *p)
+    else {
+        return vec![];
+    };
     let mut kids: HashMap<u32, Vec<u32>> = HashMap::new();
     for (p, r) in procs {
         kids.entry(r.ppid).or_default().push(*p);
@@ -131,11 +152,7 @@ pub(crate) fn phone_pids(inst: &Instance, procs: &HashMap<u32, Row>) -> Vec<u32>
 }
 
 pub(crate) fn ns_pid(p: u32) -> u32 {
-    read(&format!("/proc/{p}/status")).lines().find_map(|l| l.strip_prefix("NSpid:")).and_then(|v| v.split_whitespace().last()).and_then(|v| v.parse().ok()).unwrap_or(p)
-}
-
-fn rss_mb(p: u32) -> f64 {
-    read(&format!("/proc/{p}/status")).lines().find_map(|l| l.strip_prefix("VmRSS:")).map(|v| v.trim().trim_end_matches("kB").trim().parse::<f64>().unwrap_or(0.0) / 1024.0).unwrap_or(0.0)
+    crate::simctl::nspid(p).unwrap_or(p)
 }
 
 /// The Linux pids of an app's process(es) on the phone: its executable (or arm64host loading it) by path
@@ -150,9 +167,9 @@ fn app_pids(app: &Value, pids: &[u32]) -> Vec<u32> {
         .copied()
         .filter(|p| {
             let cl = read(&format!("/proc/{p}/cmdline"));
-            let a: Vec<&str> = cl.split('\0').collect();
-            let a0 = a.first().copied().unwrap_or("");
-            (a0.ends_with(&tail) && a0.contains(&path)) || (a0.ends_with("/arm64host") && a.get(1).is_some_and(|x| x.ends_with(&tail) && x.contains(&path)))
+            let mut a = cl.split('\0');
+            let a0 = a.next().unwrap_or("");
+            (a0.ends_with(&tail) && a0.contains(&path)) || (a0.ends_with("/arm64host") && a.next().is_some_and(|x| x.ends_with(&tail) && x.contains(&path)))
         })
         .collect()
 }
@@ -204,10 +221,10 @@ pub(crate) fn launchd_log(inst: &Instance) -> String {
 /// translator's ("_abort_with_payload: namespace 6 code 0x4: Symbol not found: ... (lr 0x...)"). The translator's own
 /// fatal message ("translator fatal: dynarmic assertion failed: ...") comes first: it is why that process died.
 fn abort_line(text: &str) -> Option<String> {
-    if let Some(l) = text.lines().filter_map(|l| l.split_once("translator fatal: ")).last() {
+    if let Some(l) = text.lines().filter_map(|l| l.split_once("translator fatal: ")).next_back() {
         return Some(format!("translator: {}", l.1.trim()));
     }
-    let l = text.lines().filter(|l| l.contains("abort_with_payload") || l.contains("abort_with_reason")).filter(|l| l.contains("namespace")).last()?;
+    let l = text.lines().rev().find(|l| (l.contains("abort_with_payload") || l.contains("abort_with_reason")) && l.contains("namespace"))?;
     let i = l.find("namespace")?;
     let mut r = l[i..].to_string();
     if let Some(j) = r.rfind(" (lr 0x") {
@@ -245,7 +262,7 @@ pub fn abort_reason(inst: &Instance, exe: &str, pid: Option<u32>, max_age: Durat
             files.push((t, e.path()));
         }
     }
-    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files.sort_by_key(|f| std::cmp::Reverse(f.0));
     files.into_iter().find_map(|(_, p)| abort_line(&read(&p.to_string_lossy())))
 }
 
@@ -256,17 +273,21 @@ fn line_pid(l: &str) -> Option<u32> {
     head[i + 2..].trim_end_matches(']').parse().ok()
 }
 
-/// The last "exited due to ..." line of an app's job (UIKitApplication:<bid>[...]) in launchd's log
-pub fn last_exit_in(log: &str, bundle: &str) -> Option<Exit> {
+/// launchd's exit lines of an app's job (UIKitApplication:<bid>[...]), oldest first
+fn exit_lines<'a>(log: &'a str, bundle: &str) -> impl DoubleEndedIterator<Item = &'a str> + 'a {
     let key = format!("UIKitApplication:{bundle}[");
-    let l = log.lines().filter(|l| l.contains(&key) && (l.contains("exited due to") || l.contains("exited with"))).last()?;
+    log.lines().filter(move |l| l.contains(&key) && (l.contains("exited due to") || l.contains("exited with")))
+}
+
+/// The last "exited due to ..." line of an app's job in launchd's log
+pub fn last_exit_in(log: &str, bundle: &str) -> Option<Exit> {
+    exit_lines(log, bundle).next_back().map(exit_of)
+}
+
+fn exit_of(l: &str) -> Exit {
     let when = l.split(" (").next().unwrap_or("").trim().to_string();
-    let how = l
-        .split_once("exited due to ")
-        .or_else(|| l.split_once("exited with "))
-        .map(|(_, r)| r.split(", ran for").next().unwrap_or(r).trim().to_string())
-        .unwrap_or_default();
-    Some(Exit { when, how, line: l.trim().to_string(), reason: None })
+    let how = l.split_once("exited due to ").or_else(|| l.split_once("exited with ")).map(|(_, r)| r.split(", ran for").next().unwrap_or(r).trim().to_string()).unwrap_or_default();
+    Exit { when, how, line: l.trim().to_string(), reason: None }
 }
 
 fn sample(procs: &HashMap<u32, Row>, pids: &[u32]) -> HashMap<u32, u64> {
@@ -313,7 +334,14 @@ pub fn app_state(inst: &Instance, bundle: Option<&str>) -> Result<Vec<AppState>>
                 let pid = ns_pid(p);
                 let start = procs2.get(&p).map(|r| r.start).unwrap_or(0) as f64 / hz + btime;
                 let cpu = (t1.get(&p).copied().unwrap_or(0).saturating_sub(t0.get(&p).copied().unwrap_or(0))) as f64 / hz / 0.3 * 100.0;
-                Proc { pid, host_pid: p, state: ui_state(inst, pid, p, &procs2), memory_mb: (rss_mb(p) * 10.0).round() / 10.0, cpu_pct: cpu.round(), uptime_ms: ((now - start).max(0.0) * 1000.0) as u64 }
+                Proc {
+                    pid,
+                    host_pid: p,
+                    state: ui_state(inst, pid, p, &procs2),
+                    memory_mb: mb(status_kb(&read(&format!("/proc/{p}/status")), "VmRSS:")),
+                    cpu_pct: cpu.round(),
+                    uptime_ms: ((now - start).max(0.0) * 1000.0) as u64,
+                }
             })
             .collect();
         out.push(AppState {
@@ -350,16 +378,17 @@ fn system_state(inst: &Instance, b: &str) -> AppState {
         system: !ps.is_empty(),
         processes: ps
             .iter()
-            .map(|p| Proc { pid: p.pid, host_pid: p.host_pid, state: if p.state == "T" { "suspended".into() } else { "running".into() }, memory_mb: p.rss_mb, cpu_pct: p.cpu_pct, uptime_ms: p.uptime_ms })
+            .map(|p| Proc {
+                pid: p.pid,
+                host_pid: p.host_pid,
+                state: if p.state == "T" { "suspended".into() } else { "running".into() },
+                memory_mb: p.rss_mb,
+                cpu_pct: p.cpu_pct,
+                uptime_ms: p.uptime_ms,
+            })
             .collect(),
         last_exit: None,
     }
-}
-
-/// launchd's exit lines of an app's job, oldest first
-fn exits(log: &str, bundle: &str) -> Vec<String> {
-    let key = format!("UIKitApplication:{bundle}[");
-    log.lines().filter(|l| l.contains(&key) && (l.contains("exited due to") || l.contains("exited with"))).map(|l| l.trim().to_string()).collect()
 }
 
 /// Is a process with this pid (inside the phone) alive on it
@@ -373,9 +402,10 @@ fn why(inst: &Instance, bundle: &str, n0: usize) -> String {
     let exe = installed(inst).ok().and_then(|a| a.get(bundle).and_then(|x| x["CFBundleExecutable"].as_str().map(String::from))).unwrap_or_default();
     // launchd writes the line a moment after the process ends
     for _ in 0..8 {
-        let ex = exits(&launchd_log(inst), bundle);
-        if ex.len() > n0 {
-            let e = last_exit_in(&ex[n0..].join("\n"), bundle).unwrap_or_default();
+        let log = launchd_log(inst);
+        let ex: Vec<&str> = exit_lines(&log, bundle).collect();
+        if let Some(l) = ex.last().filter(|_| ex.len() > n0) {
+            let e = exit_of(l);
             let reason = line_pid(&e.line).and_then(|p| abort_reason(inst, &exe, Some(p), Duration::ZERO));
             return format!(": {} at {}{}", e.how, e.when, reason.map(|r| format!("; reason: {r}")).unwrap_or_default());
         }
@@ -391,7 +421,7 @@ pub const LAUNCH_WATCH: Duration = Duration::from_secs(3);
 /// Launches an app (apps::launch_env, simctl launch) and checks it started: a pid came back and the process is still
 /// alive after LAUNCH_WATCH. Else an error with launchd's exit line (exit code, signal). Answers the helper's line.
 pub fn launch_checked(inst: &Instance, bundle: &str, args: &[String], env: &[(String, String)]) -> Result<String> {
-    let n0 = exits(&launchd_log(inst), bundle).len();
+    let n0 = exit_lines(&launchd_log(inst), bundle).count();
     let a = match crate::apps::launch_env(inst, bundle, args, env) {
         Ok(a) => a,
         Err(e) => bail!("{e:#}{}", why(inst, bundle, n0)),
@@ -440,24 +470,13 @@ pub fn kill_app(inst: &Instance, bundle: &str) -> Result<Vec<u32>> {
 impl AppState {
     pub fn text(&self) -> String {
         let mut s = format!("{}{}: ", self.bundle_id, self.name.as_deref().map(|n| format!(" ({n})")).unwrap_or_default());
-        if self.system {
-            s += &self
-                .processes
-                .iter()
-                .map(|p| format!("system process, pid {} {}, {:.0} MB, {:.0}% CPU, up {} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_ms / 1000))
-                .collect::<Vec<_>>()
-                .join("; ");
-        } else if !self.installed {
+        if !self.system && !self.installed {
             s += "not installed, and no running process has that launchd label (sim_processes / x86sim ps lists every process)";
-        } else if !self.running {
+        } else if !self.system && !self.running {
             s += "installed, not running";
         } else {
-            s += &self
-                .processes
-                .iter()
-                .map(|p| format!("running, pid {} {}, {:.0} MB, {:.0}% CPU, up {} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_ms / 1000))
-                .collect::<Vec<_>>()
-                .join("; ");
+            let what = if self.system { "system process" } else { "running" };
+            s += &self.processes.iter().map(|p| format!("{what}, pid {} {}, {:.0} MB, {:.0}% CPU, up {} s", p.pid, p.state, p.memory_mb, p.cpu_pct, p.uptime_ms / 1000)).collect::<Vec<_>>().join("; ");
         }
         if let Some(e) = &self.last_exit {
             s += &format!("\n  last exit: {} at {}", e.how, e.when);

@@ -265,9 +265,6 @@ pub fn run(x: &mut Ctx, cmd: &[&str], extra: &[String], stream: bool) -> Result<
             "scheme_action_output" if stream => show(x, &format!("{}: {}", ev["title"].as_str().unwrap_or("scheme action"), ev["message"].as_str().unwrap_or(""))),
             "task" if stream && !quiet => show(x, format!("{} {}", ev["kind"].as_str().unwrap_or("task"), ev["name"].as_str().unwrap_or("")).trim_end()),
             "diagnostic" => {
-                let mut d = ev.clone();
-                d["time"] = json!(super::now()); // (when: the issue's Timestamp)
-                x.last.diagnostics.push(d);
                 let mut msg = format!("{}: {}", ev["severity"].as_str().unwrap_or("note"), ev["message"].as_str().unwrap_or(""));
                 match &ev["location"] {
                     J::Object(l) if l.get("path").and_then(J::as_str).is_some_and(|p| !p.is_empty()) => {
@@ -277,10 +274,13 @@ pub fn run(x: &mut Ctx, cmd: &[&str], extra: &[String], stream: bool) -> Result<
                     J::String(l) if !l.is_empty() => msg = format!("{l}: {msg}"), // (sweetpad: "path:line:column")
                     _ => {}
                 }
-                diags.push(msg.clone());
+                let mut d = ev;
+                d["time"] = json!(super::now()); // (when: the issue's Timestamp)
+                x.last.diagnostics.push(d);
                 if stream {
                     show(x, &msg);
                 }
+                diags.push(msg);
             }
             "result" => result = Some(ev),
             _ => {}
@@ -314,11 +314,11 @@ fn deployment_retry(x: &Ctx, diags: &str) -> Option<Vec<String>> {
         return None;
     }
     let ver = |s: &str| s.split('.').filter(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit())).map(|x| x.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
+    let res: Vec<(&String, &String, Regex)> = fixes.iter().map(|(k, mn)| (k, mn, Regex::new(&format!(r#"{}\s*=\s*"?([\d.]+)"#, regex_lite::escape(k))).unwrap())).collect();
     for f in x.a.project_files() {
         let Ok(b) = std::fs::read(&f) else { continue };
         let text = String::from_utf8_lossy(&b);
-        for (k, mn) in &fixes {
-            let re = Regex::new(&format!(r#"{}\s*=\s*"?([\d.]+)"#, regex_lite::escape(k))).unwrap();
+        for (k, mn, re) in &res {
             for v in re.captures_iter(&text) {
                 if ver(&v[1]) > ver(mn) {
                     say(&format!("a target sets {k} = {}, others are below the SDK's {mn}: raise those in the project", &v[1]));
@@ -490,16 +490,12 @@ pub fn list_project(x: &Ctx) -> Result<i32> {
             .unwrap_or_default();
     }
     if a.flag("-json") {
-        let mut body = serde_json::Map::new();
-        body.insert("name".into(), name.clone().into());
-        body.insert("schemes".into(), json!(schemes));
-        if kind == super::args::Kind::Project {
-            body.insert("targets".into(), json!(targets));
-            body.insert("configurations".into(), json!(configs));
-        }
         // (keys in xcodebuild's order: name, schemes, targets, configurations)
-        let ordered: IndexMap<&str, J> = ["name", "schemes", "targets", "configurations"].into_iter().filter_map(|k| Some((k, body.get(k)?.clone()))).collect();
-        let top: IndexMap<&str, IndexMap<&str, J>> = [(kind.word(), ordered)].into_iter().collect();
+        let mut body: IndexMap<&str, J> = IndexMap::from([("name", J::from(name)), ("schemes", json!(schemes))]);
+        if kind == super::args::Kind::Project {
+            body.extend([("targets", json!(targets)), ("configurations", json!(configs))]);
+        }
+        let top: IndexMap<&str, IndexMap<&str, J>> = IndexMap::from([(kind.word(), body)]);
         super::out(&py_json(&top, 2));
         return Ok(0);
     }

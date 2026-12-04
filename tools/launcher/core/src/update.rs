@@ -82,7 +82,7 @@ pub fn latest(channel: &str) -> Result<Option<Release>> {
         }
         let tag = r["tag_name"].as_str().unwrap_or("").to_string();
         let Some(k) = version_key(&tag) else { continue };
-        let assets = r["assets"].as_array().cloned().unwrap_or_default();
+        let assets = r["assets"].as_array().map(Vec::as_slice).unwrap_or_default();
         let Some(a) = assets.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with("-x86_64.AppImage"))) else { continue };
         let sums = assets.iter().find(|a| a["name"] == "SHA256SUMS").and_then(|a| a["browser_download_url"].as_str()).map(String::from);
         let rel = Release {
@@ -147,8 +147,7 @@ pub fn install(rel: &Release, target: &Path, done: Arc<AtomicU64>) -> Result<Pat
         anyhow::ensure!(out.status.success(), "couldn't fetch SHA256SUMS");
         let sums = String::from_utf8_lossy(&out.stdout);
         let want = sums.lines().find_map(|l| l.split_once("  ").filter(|(_, n)| n.trim() == rel.asset_name).map(|(h, _)| h.to_string())).context("SHA256SUMS doesn't list the AppImage")?;
-        let got = Command::new("sha256sum").arg(&part).output()?;
-        let got = String::from_utf8_lossy(&got.stdout).split_whitespace().next().unwrap_or("").to_string();
+        let got = crate::ocr::sha256_file(&part)?;
         anyhow::ensure!(got == want, "checksum mismatch (got {got}, expected {want})");
         Ok(())
     })();

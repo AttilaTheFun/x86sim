@@ -8,15 +8,19 @@
 use super::bundle::{o, vd, vi, vs, Obj, Val};
 use super::writer::Writer;
 use anyhow::Result;
+use regex_lite::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::LazyLock;
 
 /// a suite whose tests each took less than this: Xcode gets their events in one go
 const FAST_TEST: f64 = 0.0012;
 const PAYLOAD: &str = "AnyStreamedEventPayload";
 const HEAD_KEYS: [&str; 10] = ["commandDetails", "domainType", "location", "runnablePath", "runnableUTI", "startTime", "subtitle", "suiteName", "testName", "title"];
 const TAIL_KEYS: [&str; 6] = ["duration", "exitCode", "result", "summary", "testsPassedString", "wasSkipped"];
+static ERROR_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r":\d+: error: ").unwrap());
+static PID_SUFFIX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" \(\d+\)$").unwrap());
 
 fn supers(name: &str) -> &'static [&'static str] {
     if name == "ActionTestSummaryIdentifiableObject" {
@@ -98,13 +102,12 @@ fn text(o: &Obj, k: &str) -> String {
 
 /// A test case's output as Xcode receives it: its "started" line, each failure's line on its own, the rest together
 fn chunks(out: &str) -> Vec<(bool, String)> {
-    let re = regex_lite::Regex::new(r":\d+: error: ").unwrap();
     let ls = super::actionlog::lines_keep(out);
     let Some((first, rest)) = ls.split_first() else { return vec![] };
     let mut res = vec![(false, first.to_string())];
     let mut pending = String::new();
     for ln in rest {
-        if re.is_match(ln) {
+        if ERROR_LINE.is_match(ln) {
             if !pending.is_empty() {
                 res.push((false, std::mem::take(&mut pending)));
             }
@@ -289,7 +292,7 @@ impl Stream<'_> {
         for (j, k) in kids.iter().enumerate() {
             let nxt = kids.get(j + 1).copied().or(next_suite);
             if k.get("testName").is_some() {
-                self.case(k, idx, &inner, pending, if j + 1 == kids.len() { next_suite } else { None });
+                self.case(k, idx, &inner, if j + 1 == kids.len() { next_suite } else { None });
             } else {
                 self.suite(k, idx, &inner, pending, None, nxt.filter(|n| n.get("testName").is_none()));
             }
@@ -309,8 +312,7 @@ impl Stream<'_> {
         }
     }
 
-    fn case(&mut self, o: &Obj, parent: usize, chain: &[usize], pending: &mut Vec<Val>, next_suite: Option<&Obj>) {
-        let _ = pending;
+    fn case(&mut self, o: &Obj, parent: usize, chain: &[usize], next_suite: Option<&Obj>) {
         let (suite, test) = (text(o, "suiteName"), text(o, "testName"));
         let ident = format!("{suite}/{test}");
         if !self.started_early.contains(&ident) {
@@ -363,8 +365,7 @@ impl Stream<'_> {
             // (a test process's section as Xcode opens it: titled with the process's name, its pid comes later)
             let mut head = wk.clone();
             if let Some(t) = head.text("title").map(String::from) {
-                let re = regex_lite::Regex::new(r" \(\d+\)$").unwrap();
-                head.set("title", vs(re.replace(&t, "").into_owned()));
+                head.set("title", vs(PID_SUFFIX.replace(&t, "").into_owned()));
             }
             let wi = self.created(wk, ti, Some(&head));
             self.messages(&wk.objs("messages"), wi);

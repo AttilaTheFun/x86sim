@@ -42,13 +42,13 @@ pub struct Tail {
 
 /// "com.apple.SpringBoard.log" -> "SpringBoard", "AegirPoster.1338.log" -> "AegirPoster", "lsim.out" -> "lsim"
 fn tag(p: &std::path::Path) -> String {
-    let n = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let n = n.strip_suffix(".log").or_else(|| n.strip_suffix(".out")).or_else(|| n.strip_suffix(".txt")).unwrap_or(&n).to_string();
-    let n = n.strip_prefix("com.apple.").or_else(|| n.strip_prefix("com.x86sim.")).unwrap_or(&n).to_string();
+    let n = p.file_name().unwrap_or_default().to_string_lossy();
+    let n = n.strip_suffix(".log").or_else(|| n.strip_suffix(".out")).or_else(|| n.strip_suffix(".txt")).unwrap_or(&n);
+    let n = n.strip_prefix("com.apple.").or_else(|| n.strip_prefix("com.x86sim.")).unwrap_or(n);
     // a trailing pid
     match n.rsplit_once('.') {
         Some((a, b)) if !a.is_empty() && b.chars().all(|c| c.is_ascii_digit()) => a.to_string(),
-        _ => n,
+        _ => n.to_string(),
     }
 }
 
@@ -63,14 +63,9 @@ impl Tail {
         for s in &self.srcs {
             match s {
                 Src::File(g, t, p) => paths.push((g, Some(t), p.clone())),
-                Src::Dir(g, d) => {
-                    for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
-                        let p = e.path();
-                        if p.extension().is_some_and(|x| x == "log" || x == "out" || x == "txt") {
-                            paths.push((g, None, p));
-                        }
-                    }
-                }
+                Src::Dir(g, d) => paths.extend(
+                    std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "log" || x == "out" || x == "txt")).map(|p| (*g, None, p)),
+                ),
             }
         }
         let since = self.since.map(|s| UNIX_EPOCH + Duration::from_secs_f64((s - 5.0).max(0.0)));
@@ -107,14 +102,8 @@ impl Tail {
                         o += end as u64;
                         let t = fixed_tag.map(String::from).unwrap_or_else(|| tag(&p));
                         let s = String::from_utf8_lossy(&buf[..end]);
-                        let mut it = s.lines().peekable();
-                        if first_sight {
-                            it.next(); // a partial first line of the tail
-                        }
-                        for l in it {
-                            if l.trim().is_empty() {
-                                continue;
-                            }
+                        // on first sight, skip the tail's partial first line
+                        for l in s.lines().skip(first_sight as usize).filter(|l| !l.trim().is_empty()) {
                             self.next_seq += 1;
                             self.lines.push_back(Line { group, source: t.clone(), text: l.to_string(), seq: self.next_seq });
                             added += 1;
@@ -124,9 +113,8 @@ impl Tail {
             }
             self.offs.insert(p, o);
         }
-        while self.lines.len() > self.cap {
-            self.lines.pop_front();
-        }
+        let over = self.lines.len().saturating_sub(self.cap);
+        self.lines.drain(..over);
         if added > 0 {
             self.generation += 1;
         }

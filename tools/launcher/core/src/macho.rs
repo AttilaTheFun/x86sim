@@ -3,6 +3,9 @@
 //! file offsets are resolved through the cache's mappings (see `dyldcache`).
 
 pub const MH_MAGIC_64: u32 = 0xfeed_facf;
+pub const MH_MAGIC: u32 = 0xfeed_face;
+pub const FAT_MAGIC: u32 = 0xcafe_babe;
+pub const FAT_MAGIC_64: u32 = 0xcafe_babf;
 pub const CPU_TYPE_ARM64: u32 = 0x0100_000c;
 const LC_SEGMENT_64: u32 = 0x19;
 const LC_SYMTAB: u32 = 0x2;
@@ -27,6 +30,110 @@ pub fn u32le(b: &[u8], o: usize) -> u32 {
 }
 pub fn u64le(b: &[u8], o: usize) -> u64 {
     u64::from_le_bytes(b[o..o + 8].try_into().unwrap())
+}
+
+fn get<const N: usize>(b: &[u8], o: usize) -> Option<[u8; N]> {
+    b.get(o..o.checked_add(N)?)?.try_into().ok()
+}
+/// Checked reads: None past the end
+pub fn le32(b: &[u8], o: usize) -> Option<u32> {
+    get(b, o).map(u32::from_le_bytes)
+}
+pub fn le64(b: &[u8], o: usize) -> Option<u64> {
+    get(b, o).map(u64::from_le_bytes)
+}
+pub fn be32(b: &[u8], o: usize) -> Option<u32> {
+    get(b, o).map(u32::from_be_bytes)
+}
+pub fn be64(b: &[u8], o: usize) -> Option<u64> {
+    get(b, o).map(u64::from_be_bytes)
+}
+
+/// One fat_arch (or fat_arch_64) entry
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FatArch {
+    pub cputype: u32,
+    pub cpusubtype: u32,
+    pub offset: u64,
+    pub size: u64,
+    pub align: u32,
+}
+
+/// A fat file's header (FAT_MAGIC, or FAT_MAGIC_64 with 64-bit offsets and sizes), big-endian
+pub struct Fat<'a> {
+    b: &'a [u8],
+    pub wide: bool,
+    /// an entry's size: 20, or 32 for fat_arch_64
+    pub entry: usize,
+    /// nfat_arch; None when the header is cut before it
+    pub count: Option<usize>,
+}
+
+impl<'a> Fat<'a> {
+    /// None when `b` doesn't start with a fat magic
+    pub fn parse(b: &'a [u8]) -> Option<Fat<'a>> {
+        let wide = match be32(b, 0)? {
+            FAT_MAGIC => false,
+            FAT_MAGIC_64 => true,
+            _ => return None,
+        };
+        Some(Fat { b, wide, entry: if wide { 32 } else { 20 }, count: be32(b, 4).map(|n| n as usize) })
+    }
+
+    /// Entry `i`; None when it runs past the end
+    pub fn arch(&self, i: usize) -> Option<FatArch> {
+        let e = self.b.get(8 + i * self.entry..8 + (i + 1) * self.entry)?;
+        let (offset, size, align) = if self.wide { (be64(e, 8)?, be64(e, 16)?, be32(e, 24)?) } else { (be32(e, 8)? as u64, be32(e, 12)? as u64, be32(e, 16)?) };
+        Some(FatArch { cputype: be32(e, 0)?, cpusubtype: be32(e, 4)?, offset, size, align })
+    }
+
+    /// The entries up to the first that runs past the end
+    pub fn archs(&self) -> impl Iterator<Item = FatArch> + '_ {
+        (0..self.count.unwrap_or(0)).map_while(|i| self.arch(i))
+    }
+}
+
+/// A load command's header: its offset in the image, cmd and cmdsize
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LoadCommand {
+    pub off: usize,
+    pub cmd: u32,
+    pub size: usize,
+}
+
+/// The load commands of the thin image at the start of `b` (64- or 32-bit header, little-endian): up to ncmds, each
+/// stepping by its cmdsize, ending early at one whose 8-byte header runs past `b`. cmdsize is not checked: callers
+/// stop at a zero or short one as they need.
+pub struct LoadCommands<'a> {
+    b: &'a [u8],
+    off: usize,
+    /// the commands not read: non-zero after a walk cut short by the end of `b`
+    pub left: u32,
+}
+
+impl<'a> LoadCommands<'a> {
+    /// None when `b` starts with no Mach-O header (magic and ncmds)
+    pub fn new(b: &'a [u8]) -> Option<LoadCommands<'a>> {
+        let off = match le32(b, 0)? {
+            MH_MAGIC_64 => 32,
+            MH_MAGIC => 28,
+            _ => return None,
+        };
+        Some(LoadCommands { b, off, left: le32(b, 16)? })
+    }
+}
+
+impl Iterator for LoadCommands<'_> {
+    type Item = LoadCommand;
+    fn next(&mut self) -> Option<LoadCommand> {
+        if self.left == 0 {
+            return None;
+        }
+        let c = LoadCommand { off: self.off, cmd: le32(self.b, self.off)?, size: le32(self.b, self.off.saturating_add(4))? as usize };
+        self.left -= 1;
+        self.off = self.off.saturating_add(c.size);
+        Some(c)
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -83,23 +190,12 @@ impl Header {
         if b.len() < 32 || u32le(b, 0) != MH_MAGIC_64 || u32le(b, 4) != CPU_TYPE_ARM64 {
             return None;
         }
-        let ncmds = u32le(b, 16) as usize;
         let mut h = Header { filetype: u32le(b, 12), ..Default::default() };
-        let mut off = 32usize;
-        for _ in 0..ncmds {
-            if off + 8 > b.len() {
-                break;
-            }
-            let cmd = u32le(b, off);
-            let cs = u32le(b, off + 4) as usize;
-            if cs < 8 || off + cs > b.len() {
-                break;
-            }
+        for LoadCommand { off, cmd, size: cs } in LoadCommands::new(b)?.take_while(|c| c.size >= 8 && c.off + c.size <= b.len()) {
             match cmd {
                 LC_SEGMENT_64 => {
-                    let name = cstr(&b[off + 8..off + 24]);
                     h.segments.push(Segment {
-                        name: name.clone(),
+                        name: cstr(&b[off + 8..off + 24]),
                         vmaddr: u64le(b, off + 24),
                         vmsize: u64le(b, off + 32),
                         fileoff: u64le(b, off + 40),
@@ -134,7 +230,6 @@ impl Header {
                 LC_SYMTAB => h.symtab = Some((u32le(b, off + 8), u32le(b, off + 12), u32le(b, off + 16), u32le(b, off + 20))),
                 _ => {}
             }
-            off += cs;
         }
         Some(h)
     }
@@ -178,21 +273,10 @@ fn cstr(b: &[u8]) -> String {
 
 /// The arm64 slice of a fat file (offset, size), or the whole file if thin arm64.
 pub fn arm64_slice(b: &[u8]) -> Option<(usize, usize)> {
-    if b.len() >= 8 && b[..4] == [0xca, 0xfe, 0xba, 0xbe] {
-        let n = u32::from_be_bytes(b[4..8].try_into().unwrap()) as usize;
-        for i in 0..n {
-            let e = 8 + 20 * i;
-            if e + 20 > b.len() {
-                break;
-            }
-            let ct = u32::from_be_bytes(b[e..e + 4].try_into().unwrap());
-            if ct == CPU_TYPE_ARM64 {
-                let o = u32::from_be_bytes(b[e + 8..e + 12].try_into().unwrap()) as usize;
-                let s = u32::from_be_bytes(b[e + 12..e + 16].try_into().unwrap()) as usize;
-                return (o + s <= b.len()).then_some((o, s));
-            }
-        }
-        return None;
+    if let Some(fat) = Fat::parse(b).filter(|f| !f.wide) {
+        let a = fat.archs().find(|a| a.cputype == CPU_TYPE_ARM64)?;
+        let (o, s) = (a.offset as usize, a.size as usize);
+        return (o + s <= b.len()).then_some((o, s));
     }
     (b.len() >= 32 && u32le(b, 0) == MH_MAGIC_64 && u32le(b, 4) == CPU_TYPE_ARM64).then_some((0, b.len()))
 }
@@ -330,5 +414,103 @@ impl AddrSpace for FileImage<'_> {
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// a thin arm64 image: header, then `cmds` (cmd, cmdsize, padded to cmdsize)
+    fn thin(cmds: &[(u32, u32)]) -> Vec<u8> {
+        let mut b: Vec<u8> = [MH_MAGIC_64, CPU_TYPE_ARM64, 0, MH_EXECUTE, cmds.len() as u32, 0, 0, 0].iter().flat_map(|w| w.to_le_bytes()).collect();
+        for &(cmd, size) in cmds {
+            let at = b.len();
+            b.extend(cmd.to_le_bytes());
+            b.extend(size.to_le_bytes());
+            b.resize(at + size.max(8) as usize, 0);
+        }
+        b
+    }
+
+    fn fat(wide: bool, archs: &[(u32, u64, u64)]) -> Vec<u8> {
+        let mut b = [if wide { FAT_MAGIC_64 } else { FAT_MAGIC }, archs.len() as u32].map(u32::to_be_bytes).concat();
+        for &(cpu, off, size) in archs {
+            b.extend(cpu.to_be_bytes());
+            b.extend(7u32.to_be_bytes());
+            if wide {
+                b.extend([off.to_be_bytes(), size.to_be_bytes()].concat());
+                b.extend([14u32, 0].map(u32::to_be_bytes).concat());
+            } else {
+                b.extend([off as u32, size as u32, 14].map(u32::to_be_bytes).concat());
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn load_commands_thin() {
+        let b = thin(&[(0x19, 72), (0x2, 24), (0x1b, 24)]);
+        let cmds: Vec<LoadCommand> = LoadCommands::new(&b).unwrap().collect();
+        assert_eq!(cmds, [LoadCommand { off: 32, cmd: 0x19, size: 72 }, LoadCommand { off: 104, cmd: 0x2, size: 24 }, LoadCommand { off: 128, cmd: 0x1b, size: 24 }]);
+        // 32-bit header: the commands start at 28
+        let mut b32 = b.clone();
+        b32[..4].copy_from_slice(&MH_MAGIC.to_le_bytes());
+        assert_eq!(LoadCommands::new(&b32).unwrap().next().unwrap().off, 28);
+        assert!(LoadCommands::new(&fat(false, &[])).is_none());
+        assert!(LoadCommands::new(&b[..19]).is_none(), "no ncmds");
+        let h = Header::parse(&b).unwrap();
+        assert_eq!((h.filetype, h.segments.len(), h.symtab.is_some(), h.uuid), (MH_EXECUTE, 1, true, Some([0; 16])));
+        assert_eq!(arm64_slice(&b), Some((0, b.len())));
+    }
+
+    #[test]
+    fn load_commands_truncated() {
+        let b = thin(&[(0x19, 72), (0x2, 24)]);
+        // cut inside the second command's header: one read, one left
+        let mut it = LoadCommands::new(&b[..108]).unwrap();
+        assert_eq!(it.by_ref().count(), 1);
+        assert_eq!(it.left, 1);
+        // a whole header but a body past the end is still read (callers check sizes)
+        let mut it = LoadCommands::new(&b[..112]).unwrap();
+        assert_eq!((it.by_ref().count(), it.left), (2, 0));
+        assert_eq!(Header::parse(&b[..112]).unwrap().symtab, None);
+        // a zero cmdsize steps nowhere; the walk still ends after ncmds
+        let z = thin(&[(0x2, 0), (0x2, 24)]);
+        assert_eq!(LoadCommands::new(&z).unwrap().map(|c| c.off).collect::<Vec<_>>(), [32, 32]);
+        assert!(Header::parse(&z).unwrap().symtab.is_none());
+        assert_eq!((le32(&b, b.len() - 3), be32(&[], 0), le64(&b, usize::MAX)), (None, None, None));
+    }
+
+    #[test]
+    fn fat_entries() {
+        let mut f = fat(false, &[(0x0100_0007, 0x1000, 0x10), (CPU_TYPE_ARM64, 0x2000, 0x20)]);
+        let fat32 = Fat::parse(&f).unwrap();
+        assert_eq!((fat32.wide, fat32.count, fat32.entry), (false, Some(2), 20));
+        assert_eq!(fat32.arch(1), Some(FatArch { cputype: CPU_TYPE_ARM64, cpusubtype: 7, offset: 0x2000, size: 0x20, align: 14 }));
+        assert_eq!(fat32.archs().count(), 2);
+        assert_eq!(arm64_slice(&f), None, "the slice runs past the end");
+        f.resize(0x2020, 0);
+        assert_eq!(arm64_slice(&f), Some((0x2000, 0x20)));
+
+        let f = fat(true, &[(CPU_TYPE_ARM64, 0x1_0000_0000, 8)]);
+        let fat64 = Fat::parse(&f).unwrap();
+        assert_eq!((fat64.wide, fat64.entry), (true, 32));
+        assert_eq!(fat64.archs().map(|a| (a.offset, a.size, a.align)).collect::<Vec<_>>(), [(0x1_0000_0000, 8, 14)]);
+        assert_eq!(arm64_slice(&f), None, "arm64_slice reads 32-bit fat files only");
+        assert!(Fat::parse(&thin(&[])).is_none());
+    }
+
+    #[test]
+    fn fat_truncated() {
+        let f = fat(false, &[(CPU_TYPE_ARM64, 0x40, 0), (CPU_TYPE_ARM64, 0x40, 0)]);
+        // cut inside the second entry: the walk ends at the first
+        let cut = Fat::parse(&f[..40]).unwrap();
+        assert_eq!((cut.count, cut.archs().count(), cut.arch(1)), (Some(2), 1, None));
+        // a magic but no count
+        let bare = Fat::parse(&f[..6]).unwrap();
+        assert_eq!((bare.count, bare.archs().count()), (None, 0));
+        assert!(Fat::parse(&f[..3]).is_none());
+        assert_eq!(arm64_slice(&f[..6]), None);
     }
 }

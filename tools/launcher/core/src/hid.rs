@@ -1,6 +1,7 @@
 //! Input to a phone: host/indigohid's socket (<device>/data/simhid.sock), one text command per line (touch, touch2,
-//! key, button, crown, usage, hinge; Inputs 2: shake, orientation, rotate, biometric, gamepad). Edge touches are marked as Apple's Simulator does (the rule: within 4% of the width of an
-//! edge; top and bottom win in the corners), so the home indicator and Control/Notification Center work.
+//! key, button, crown, usage, hinge; Inputs 2: shake, orientation, rotate, biometric, gamepad). Edge touches are marked
+//! as Apple's Simulator does (the rule: within 4% of the width of an edge; top and bottom win in the corners), so the
+//! home indicator and Control/Notification Center work.
 use std::io::Write;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
@@ -204,10 +205,8 @@ impl Hid {
     /// or SIMHID_KB_FIRST_SETTLE_MS (800 ms) on first attach: more than one key (or a shifted one) starts with a
     /// harmless Shift release and waits for that settle, so the keystrokes don't queue up and scramble Shift.
     pub fn type_keys(&mut self, text: &str) -> Result<(), char> {
-        let strokes: Vec<crate::keymap::Stroke> = text
-            .chars()
-            .map(|c| if c == '\u{8}' { Some(crate::keymap::Stroke { usage: 0x2a, shift: false }) } else { crate::keymap::us_stroke(c) }.ok_or(c))
-            .collect::<Result<_, _>>()?;
+        let strokes: Vec<crate::keymap::Stroke> =
+            text.chars().map(|c| if c == '\u{8}' { Some(crate::keymap::Stroke { usage: 0x2a, shift: false }) } else { crate::keymap::us_stroke(c) }.ok_or(c)).collect::<Result<_, _>>()?;
         let (hold, gap) = (Duration::from_millis(25), Duration::from_millis(40));
         if strokes.len() > 1 || strokes.first().is_some_and(|s| s.shift) {
             self.key(false, 225);
@@ -231,25 +230,28 @@ impl Hid {
         Ok(())
     }
 
+    /// The command prefix of the display touches go to ("@<id> " or none) and its turn
+    fn target(&self) -> (String, u32) {
+        match self.display {
+            Some((id, rot)) => (format!("@{id} "), rot),
+            None => (String::new(), self.main_rot),
+        }
+    }
+
     /// x, y normalized 0..1; screen (w, h) in device pixels for the edge rule
     pub fn touch(&mut self, phase: &str, x: f32, y: f32, edge: Option<&str>) {
-        let (x, y) = (x.clamp(0.0, 1.0), y.clamp(0.0, 1.0));
-        let (pre, (x, y), edge) = match self.display {
-            Some((id, rot)) => (format!("@{id} "), unrotate(x, y, rot), edge.map(|e| unrotate_edge(e, rot))),
-            None => (String::new(), unrotate(x, y, self.main_rot), edge.map(|e| unrotate_edge(e, self.main_rot))),
-        };
-        match edge {
+        let (pre, rot) = self.target();
+        let (x, y) = unrotate(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0), rot);
+        match edge.map(|e| unrotate_edge(e, rot)) {
             Some(e) => self.send(&format!("{pre}touch {phase} {x:.5} {y:.5} {e}")),
             None => self.send(&format!("{pre}touch {phase} {x:.5} {y:.5}")),
         }
     }
 
     pub fn touch2(&mut self, phase: &str, x1: f32, y1: f32, x2: f32, y2: f32) {
+        let (pre, rot) = self.target();
         let c = |v: f32| v.clamp(0.0, 1.0);
-        let (pre, (x1, y1), (x2, y2)) = match self.display {
-            Some((id, rot)) => (format!("@{id} "), unrotate(c(x1), c(y1), rot), unrotate(c(x2), c(y2), rot)),
-            None => (String::new(), unrotate(c(x1), c(y1), self.main_rot), unrotate(c(x2), c(y2), self.main_rot)),
-        };
+        let ((x1, y1), (x2, y2)) = (unrotate(c(x1), c(y1), rot), unrotate(c(x2), c(y2), rot));
         self.send(&format!("{pre}touch2 {phase} {x1:.5} {y1:.5} {x2:.5} {y2:.5}"));
     }
 
@@ -258,12 +260,8 @@ impl Hid {
     /// viewer). `d`: the scroll, positive = the page scrolls down / right (content moves up / left), in `unit`;
     /// (x, y) the pointer, normalized and upright like a touch
     pub fn wheel(&mut self, unit: WheelUnit, dx: f32, dy: f32, x: f32, y: f32) {
-        let (x, y) = (x.clamp(0.0, 1.0), y.clamp(0.0, 1.0));
-        let (pre, rot) = match self.display {
-            Some((id, rot)) => (format!("@{id} "), rot),
-            None => (String::new(), self.main_rot),
-        };
-        let (x, y) = unrotate(x, y, rot);
+        let (pre, rot) = self.target();
+        let (x, y) = unrotate(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0), rot);
         let (dx, dy) = unrotate_vec(dx, dy, rot);
         match unit {
             WheelUnit::Notch => self.send(&format!("{pre}wheel notch {dx:.3} {dy:.3} {x:.5} {y:.5}")),
@@ -307,6 +305,13 @@ impl Hid {
 
     pub fn key(&mut self, down: bool, usage: u32) {
         self.send(&format!("key {} {usage}", if down { "down" } else { "up" }));
+    }
+
+    /// A key pressed and let go after `ms`
+    pub fn key_tap(&mut self, usage: u32, ms: u64) {
+        self.key(true, usage);
+        std::thread::sleep(Duration::from_millis(ms));
+        self.key(false, usage);
     }
 
     /// Keyboard: Apple's Toggle Software Keyboard (Cmd-K): the on-screen keyboard key (Consumer 0x1ae) on the keyboard
@@ -380,21 +385,14 @@ impl Hid {
     }
 
     pub fn press(&mut self, name: &str) {
-        self.button(name, true);
-        std::thread::sleep(Duration::from_millis(80));
-        self.button(name, false);
+        self.press_for(name, 80);
     }
 
     /// Holds a button for `ms` without blocking the caller: its own connection on a thread (the side button held
     /// 2.5 s is Siri, as tests/arm64/gate/gate.sh presses it).
     pub fn hold(&self, name: &str, ms: u64) {
         let (path, name) = (self.path.clone(), name.to_string());
-        std::thread::spawn(move || {
-            let mut h = Hid::new(&path);
-            h.button(&name, true);
-            std::thread::sleep(Duration::from_millis(ms));
-            h.button(&name, false);
-        });
+        std::thread::spawn(move || Hid::new(&path).press_for(&name, ms));
     }
 }
 

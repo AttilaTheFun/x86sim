@@ -11,12 +11,14 @@
 //! - The screen recording is "kXCTAttachmentScreenRecording"; attachments sit in the activity they were added in,
 //!   files "<name>_<index>_<activity uuid>.<ext>".
 //! - environmentDescription "<scheme> · Built with macOS <version>": the Linux host's record leaves the version empty.
-use super::bundle::{o, vb, vd, vi, vs, vso, vt, vto, Obj, Store, Val};
+use super::bundle::{o, vb, vd, vi, vs, vso, vt, vto, Store, Val};
 use super::model::*;
 use super::{file_name, url_part};
 use anyhow::Result;
+use regex_lite::Regex;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 pub const RUN_NAME: &str = "Test Scheme Action";
 
@@ -180,8 +182,8 @@ pub fn guess_project(names: &[String]) -> String {
     let n = names.iter().map(|x| x.chars().zip(first.chars()).take_while(|(a, b)| a == b).count()).min().unwrap_or(0);
     let p: String = first.chars().take(n).collect();
     if names.len() == 1 || p.chars().count() < 2 {
-        let re = regex_lite::Regex::new(r"(UI)?Tests?$").unwrap();
-        let x = re.replace(first, "").into_owned();
+        static TESTS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(UI)?Tests?$").unwrap());
+        let x = TESTS.replace(first, "").into_owned();
         return if x.is_empty() { first.clone() } else { x };
     }
     p
@@ -190,8 +192,8 @@ pub fn guess_project(names: &[String]) -> String {
 /// The run's device as Xcode names it
 pub fn device_info(platform: &str, device: Option<&str>, runtime: Option<&str>, phone: Option<&str>) -> DeviceInfo {
     let p = super::platform(platform);
-    let re = regex_lite::Regex::new(r"^[a-z]+-([\d.]+)-([0-9A-Za-z]+)-([a-z0-9_]+)$").unwrap();
-    let (ver, build, arch) = match re.captures(runtime.unwrap_or("")) {
+    static RUNTIME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z]+-([\d.]+)-([0-9A-Za-z]+)-([a-z0-9_]+)$").unwrap());
+    let (ver, build, arch) = match RUNTIME.captures(runtime.unwrap_or("")) {
         Some(c) => (c[1].to_string(), c[2].to_string(), c[3].to_string()),
         None => (String::new(), String::new(), "arm64".into()),
     };
@@ -270,11 +272,11 @@ pub fn read_text(p: &Path) -> Option<String> {
 
 /// Where each XCTSkip was thrown, from the test process's log(s): (class, test) -> (file, line)
 pub fn skip_locations(logs: &[String]) -> HashMap<(String, String), (String, i64)> {
-    let re = regex_lite::Regex::new(r"^(.*?):(\d+): -\[(\S+) (\S+)\] : Test skipped").unwrap();
+    static SKIP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.*?):(\d+): -\[(\S+) (\S+)\] : Test skipped").unwrap());
     let mut out = HashMap::new();
     for l in logs {
         for ln in read_text(Path::new(l)).unwrap_or_default().lines() {
-            if let Some(c) = re.captures(ln) {
+            if let Some(c) = SKIP.captures(ln) {
                 out.insert((c[3].to_string(), c[4].to_string()), (c[1].to_string(), c[2].parse().unwrap_or(0)));
             }
         }
@@ -292,12 +294,11 @@ pub fn logs_of(t: &Target) -> Vec<String> {
 
 /// XCTest's top suite of a target's run, from its log: "All tests" or "Selected tests"
 fn root_suite_name(t: &Target) -> &'static str {
+    let starts = ["All tests", "Selected tests"].map(|n| (n, format!("Test Suite '{n}' started")));
     for l in t.log.iter().chain(&t.logs) {
         for ln in read_text(Path::new(l)).unwrap_or_default().lines() {
-            for n in ["All tests", "Selected tests"] {
-                if ln.starts_with(&format!("Test Suite '{n}' started")) {
-                    return n;
-                }
+            if let Some((n, _)) = starts.iter().find(|(_, p)| ln.starts_with(p.as_str())) {
+                return n;
             }
         }
     }
@@ -1355,11 +1356,6 @@ pub fn kind_name(kind: &str) -> &'static str {
         "ui" => "UI",
         _ => "app hosted",
     }
-}
-
-/// An object's field as an object (stream, tests)
-pub fn field<'v>(o: &'v Obj, k: &str) -> Option<&'v Obj> {
-    o.get(k).and_then(Val::as_obj)
 }
 
 #[cfg(test)]

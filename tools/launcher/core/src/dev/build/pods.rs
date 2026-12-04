@@ -126,12 +126,9 @@ pub fn start_metro(dir: &Path, kind: &str, say: &mut dyn FnMut(&str)) -> Result<
     c.current_dir(dir).env("BROWSER", "none").env("EXPO_NO_TELEMETRY", "1").env_remove("CI");
     let f = std::fs::File::create(&log)?;
     c.stdin(std::process::Stdio::null()).stdout(f.try_clone()?).stderr(f);
-    let child = c.spawn().map_err(|e| anyhow::anyhow!("starting Metro: {e}"))?;
+    let mut child = c.spawn().map_err(|e| anyhow::anyhow!("starting Metro: {e}"))?;
     std::fs::write(&pidf, child.id().to_string())?;
-    std::thread::spawn(move || {
-        let mut c = child;
-        let _ = c.wait();
-    });
+    std::thread::spawn(move || child.wait());
     say(&format!("== Metro (log {})", log.display()));
     for _ in 0..90 {
         if metro_running() {

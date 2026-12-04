@@ -12,8 +12,8 @@
 //!
 //! Registered clients are kept in ~/.config/x86sim/serve-oauth.json (0600; at most 200, oldest dropped); requests
 //! waiting for consent and codes live in memory (10 min and 2 min, a code works once).
-use super::super::server::{Req, Server};
-use super::super::{now_s, random_token, AgentKind, Role};
+use super::super::server::{pct_decode, pct_encode, Req, Server};
+use super::super::{now_s, random_token, Role};
 use super::reply;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -76,17 +76,11 @@ fn save_clients(c: &[Client]) {
         *TEST_CLIENTS.lock().unwrap() = c.to_vec();
         return;
     }
-    use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
     let p = clients_path();
     if let Some(d) = p.parent() {
         let _ = std::fs::create_dir_all(d);
     }
-    let tmp = p.with_extension("tmp");
-    if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp) {
-        let _ = f.write_all(serde_json::to_string_pretty(c).unwrap_or_default().as_bytes());
-        let _ = std::fs::rename(&tmp, &p);
-    }
+    super::super::write_private(&p, serde_json::to_string_pretty(c).unwrap_or_default().as_bytes());
 }
 
 /// A link revoked in the hub: nothing kept here refers to it (codes not yet traded are dropped)
@@ -99,7 +93,11 @@ pub fn forget_tokens(_tokens: &[String]) {
 
 /// CORS for the endpoints a browser-based client (an MCP inspector) calls: no credentials, anyone
 fn cors() -> Vec<(&'static str, String)> {
-    vec![("Access-Control-Allow-Origin", "*".into()), ("Access-Control-Allow-Headers", "Content-Type, Authorization, MCP-Protocol-Version".into()), ("Access-Control-Allow-Methods", "GET, POST, OPTIONS".into())]
+    vec![
+        ("Access-Control-Allow-Origin", "*".into()),
+        ("Access-Control-Allow-Headers", "Content-Type, Authorization, MCP-Protocol-Version".into()),
+        ("Access-Control-Allow-Methods", "GET, POST, OPTIONS".into()),
+    ]
 }
 
 fn metadata(base: &str) -> Value {
@@ -136,13 +134,13 @@ fn form(body: &[u8]) -> HashMap<String, String> {
         .filter(|p| !p.is_empty())
         .map(|p| {
             let (k, v) = p.split_once('=').unwrap_or((p, ""));
-            (super::super::server::pct_decode_form(k), super::super::server::pct_decode_form(v))
+            (pct_decode(k), pct_decode(v))
         })
         .collect()
 }
 
 fn add_query(uri: &str, kv: &[(&str, &str)]) -> String {
-    let q: Vec<String> = kv.iter().map(|(k, v)| format!("{k}={}", super::super::server::pct_encode(v))).collect();
+    let q: Vec<String> = kv.iter().map(|(k, v)| format!("{k}={}", pct_encode(v))).collect();
     format!("{uri}{}{}", if uri.contains('?') { "&" } else { "?" }, q.join("&"))
 }
 
@@ -159,8 +157,7 @@ fn oauth_error(s: &mut TcpStream, code: u16, err: &str, desc: &str) {
 /// The scope a client may ask for: mcp (everything), mcp:devices; anything else is left out (none: mcp:devices, the
 /// smaller one, and the owner can widen it)
 fn norm_scope(s: &str) -> String {
-    let ws: Vec<&str> = s.split_whitespace().collect();
-    if ws.contains(&"mcp") {
+    if s.split_whitespace().any(|w| w == "mcp") {
         "mcp".into()
     } else {
         "mcp:devices".into()
@@ -179,7 +176,9 @@ pub fn handle(srv: &Arc<Server>, mut s: TcpStream, req: Req) {
             &mut s,
             200,
             &cors(),
-            Some(&json!({"resource": format!("{base}/mcp"), "authorization_servers": [base], "scopes_supported": ["mcp", "mcp:devices"], "bearer_methods_supported": ["header"], "resource_name": "x86Sim"})),
+            Some(
+                &json!({"resource": format!("{base}/mcp"), "authorization_servers": [base], "scopes_supported": ["mcp", "mcp:devices"], "bearer_methods_supported": ["header"], "resource_name": "x86Sim"}),
+            ),
         ),
         ("GET", p) if p.starts_with("/.well-known/oauth-authorization-server") || p.starts_with("/.well-known/openid-configuration") => reply(&mut s, 200, &cors(), Some(&metadata(&base))),
         ("POST", "/oauth/register") => register(&mut s, &req),
@@ -187,8 +186,9 @@ pub fn handle(srv: &Arc<Server>, mut s: TcpStream, req: Req) {
         ("POST", "/oauth/token") => token(srv, &mut s, &req),
         // the hub's consent page (owner only, with the hub's X-X86sim header)
         ("GET", p) if p.starts_with("/oauth/request/") => {
-            let Some(g) = srv.grant(&req).filter(|g| g.owner) else { return reply(&mut s, 403, &[], Some(&json!({"error": "the server's owner only"}))) };
-            let _ = g;
+            if !srv.grant(&req).is_some_and(|g| g.owner) {
+                return reply(&mut s, 403, &[], Some(&json!({"error": "the server's owner only"})));
+            }
             let id = p.trim_start_matches("/oauth/request/");
             let now = now_s();
             let pend = PENDING.lock().unwrap().as_ref().and_then(|m| m.get(id).cloned()).filter(|x| x.expires > now);
@@ -244,7 +244,13 @@ fn authorize(s: &mut TcpStream, req: &Req) {
     let get = |k: &str| q.get(k).cloned().unwrap_or_default();
     let client = load_clients().into_iter().find(|c| c.client_id == get("client_id"));
     let Some(client) = client else { return oauth_error(s, 400, "invalid_client", "unknown client_id: register first") };
-    let redirect = if q.contains_key("redirect_uri") { get("redirect_uri") } else if client.redirect_uris.len() == 1 { client.redirect_uris[0].clone() } else { String::new() };
+    let redirect = if q.contains_key("redirect_uri") {
+        get("redirect_uri")
+    } else if client.redirect_uris.len() == 1 {
+        client.redirect_uris[0].clone()
+    } else {
+        String::new()
+    };
     // never redirect to an address the client didn't register (the error stays here)
     if !client.redirect_uris.contains(&redirect) {
         return oauth_error(s, 400, "invalid_request", "redirect_uri is not one the client registered");
@@ -280,8 +286,9 @@ fn authorize(s: &mut TcpStream, req: &Req) {
 
 /// The owner's answer from the hub: a code back to the client, or access_denied
 fn decide(srv: &Arc<Server>, s: &mut TcpStream, req: &Req, approve: bool) {
-    let Some(g) = srv.grant(req).filter(|g| g.owner) else { return reply(s, 403, &[], Some(&json!({"error": "the server's owner only"}))) };
-    let _ = g;
+    if !srv.grant(req).is_some_and(|g| g.owner) {
+        return reply(s, 403, &[], Some(&json!({"error": "the server's owner only"})));
+    }
     if !req.headers.contains_key("x-x86sim") {
         return reply(s, 403, &[], Some(&json!({"error": "missing X-X86sim header"})));
     }
@@ -337,8 +344,7 @@ fn token(srv: &Arc<Server>, s: &mut TcpStream, req: &Req) {
         return oauth_error(s, 400, "invalid_grant", "code_verifier does not match");
     }
     let client = load_clients().into_iter().find(|x| x.client_id == c.client_id).map(|x| x.client_name).unwrap_or_else(|| "MCP client".into());
-    let (kind, pre) = if c.scope == "mcp" { (AgentKind::Full, super::AGENT_LABEL) } else { (AgentKind::Devices, super::AGENT_DEVICES_LABEL) };
-    let _ = kind;
+    let pre = if c.scope == "mcp" { super::AGENT_LABEL } else { super::AGENT_DEVICES_LABEL };
     let r = srv.mint(Role::Control, c.phone, Some(c.ttl_s), &format!("{pre}oauth {client}"));
     let mut h = cors();
     h.push(("Pragma", "no-cache".into()));

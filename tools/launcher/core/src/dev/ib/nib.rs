@@ -139,6 +139,7 @@ impl Archive {
     }
 
     /// Reads a NIBArchive (the golden corpus' round trip and key-order checks)
+    #[cfg(test)]
     pub fn parse(buf: &[u8]) -> Result<Archive, String> {
         if buf.len() < 50 || &buf[..10] != MAGIC {
             return Err("not a NIBArchive".into());
@@ -252,10 +253,11 @@ pub fn finalize(objects: &[Obj], trailer: &[u8]) -> Result<Vec<u8>, String> {
     extra.dedup();
     classes.extend(extra);
     a.classes = classes.iter().map(|c| ([c.as_bytes(), b"\0"].concat(), sup(c).map(|s| vec![classes.iter().position(|x| *x == s).unwrap() as u32]).unwrap_or_default())).collect();
-    a.keys = keys.clone();
+    a.keys = keys;
     let order = keyorder::key_order(&keyorder::first_use_order(&a));
+    let remap: Vec<usize> = a.keys.iter().map(|k| order.iter().position(|o| o == k).unwrap()).collect();
     for v in &mut a.values {
-        v.key = order.iter().position(|k| *k == keys[v.key]).unwrap();
+        v.key = remap[v.key];
     }
     a.keys = order;
     a.encode(trailer)
