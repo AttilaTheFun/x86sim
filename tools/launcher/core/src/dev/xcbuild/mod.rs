@@ -26,6 +26,7 @@ mod settings;
 mod steps;
 mod xcconfig;
 
+use crate::dev::pbxproj::str as pbxproj_str;
 use crate::exit::Exit;
 use anyhow::{Context, Result};
 use project::{s, Kind, Workspace};
@@ -135,10 +136,7 @@ fn parse_args(argv: &[String]) -> Result<Args> {
         }
     }
     if a.workspace.is_none() && a.project.is_none() {
-        let mut names: Vec<String> = vec![];
-        for e in std::fs::read_dir(".")?.flatten() {
-            names.push(e.file_name().to_string_lossy().into_owned());
-        }
+        let names: Vec<String> = std::fs::read_dir(".")?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         if let Some(w) = names.iter().find(|n| n.ends_with(".xcworkspace")) {
             a.workspace = Some(w.clone());
         } else if let Some(p) = names.iter().find(|n| n.ends_with(".xcodeproj")) {
@@ -276,13 +274,7 @@ impl Build {
                 "os" => self.os.into(),
                 "bundle" => self.bundle.clone(),
                 "toolchain" => self.toolchain.clone(),
-                "envsuffix" => {
-                    if self.env.is_empty() {
-                        String::new()
-                    } else {
-                        format!("-{}", self.env)
-                    }
-                }
+                "envsuffix" => self.env_suffix(),
                 "dtkey" => self.dt_key.into(),
                 "dt" => default_dt(self.os).into(),
                 "src" => p.src_root.clone(),
@@ -424,14 +416,23 @@ impl Build {
         out
     }
 
+    /// "-simulator" for a simulator SDK
+    fn env_suffix(&self) -> String {
+        if self.env.is_empty() {
+            String::new()
+        } else {
+            format!("-{}", self.env)
+        }
+    }
+
     fn triple(&self, s: &Settings) -> String {
         let dt = Some(s.get(self.dt_key)).filter(|v| !v.is_empty()).unwrap_or_else(|| default_dt(self.os).into());
-        format!("{}-apple-{}{dt}{}", self.arch, self.os, if self.env.is_empty() { String::new() } else { format!("-{}", self.env) })
+        format!("{}-apple-{}{dt}{}", self.arch, self.os, self.env_suffix())
     }
 
     /// The triple without a version (arm64-apple-ios-simulator)
     fn module_triple(&self) -> String {
-        format!("{}-apple-{}{}", self.arch, self.os, if self.env.is_empty() { String::new() } else { format!("-{}", self.env) })
+        format!("{}-apple-{}{}", self.arch, self.os, self.env_suffix())
     }
 
     /// <swift/bridging> (C++ interop annotations): Xcode's clang finds it in its toolchain, the Linux clang does not; a
@@ -496,10 +497,6 @@ const LIBRARY: &str = "EXECUTABLE_PREFIX=lib;EXECUTABLE_SUFFIX={suf};EXECUTABLE_
 const BUNDLE: &str = "WRAPPER_EXTENSION=bundle;WRAPPER_NAME=$(PRODUCT_NAME).bundle;FULL_PRODUCT_NAME=$(WRAPPER_NAME);CONTENTS_FOLDER_PATH=$(WRAPPER_NAME);\
     UNLOCALIZED_RESOURCES_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_FOLDER_PATH=$(WRAPPER_NAME);EXECUTABLE_NAME=$(PRODUCT_NAME);\
     INFOPLIST_PATH=$(WRAPPER_NAME)/Info.plist;MACH_O_TYPE=mh_bundle";
-
-fn pbxproj_str<'a>(o: &'a plist::Dictionary, k: &str) -> Option<&'a str> {
-    crate::dev::pbxproj::str(o, k)
-}
 
 fn package_type(k: Kind) -> &'static str {
     match k {

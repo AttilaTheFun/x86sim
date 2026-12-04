@@ -138,20 +138,8 @@ pub fn copy_tree(src: &Path, dst: &Path) -> Result<()> {
 }
 
 /// A binary plist, keys sorted
-pub fn write_plist(p: &Path, mut d: plist::Dictionary) -> Result<()> {
-    fn sort(v: &mut plist::Value) {
-        match v {
-            plist::Value::Dictionary(d) => {
-                d.sort_keys();
-                d.values_mut().for_each(sort);
-            }
-            plist::Value::Array(a) => a.iter_mut().for_each(sort),
-            _ => {}
-        }
-    }
-    d.sort_keys();
-    d.values_mut().for_each(sort);
-    plist::to_file_binary(p, &d).with_context(|| p.display().to_string())
+pub fn write_plist(p: &Path, d: plist::Dictionary) -> Result<()> {
+    crate::dev::build::xtool::sorted(plist::Value::Dictionary(d)).to_file_binary(p).with_context(|| p.display().to_string())
 }
 
 fn exit_code(s: std::process::ExitStatus) -> i32 {

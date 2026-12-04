@@ -132,7 +132,7 @@ fn to_json(v: &plist::Value) -> serde_json::Value {
 /// A script phase's id: 12 hex digits of the SHA-1 of the phase as JSON
 fn phase_id(ph: &plist::Dictionary) -> String {
     let mut j = String::new();
-    py_json(&to_json(&plist::Value::Dictionary(ph.clone())), None, 0, &mut j);
+    py_json(&serde_json::Value::Object(ph.iter().map(|(k, v)| (k.clone(), to_json(v))).collect()), None, 0, &mut j);
     sha1_smol::Sha1::from(j).digest().to_string()[..12].to_string()
 }
 

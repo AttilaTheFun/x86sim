@@ -235,7 +235,7 @@ fn scenes(a: &mut App, deps: &BTreeMap<String, Vec<(String, PathBuf)>>, target: 
     if a.info.contains_key("UIApplicationSceneManifest") {
         return Ok(vec![]);
     }
-    let tao = deps.get("tao").cloned().unwrap_or_default();
+    let tao = deps.get("tao").map_or(&[][..], Vec::as_slice);
     let has_scenes = |d: &Path| std::fs::read_to_string(d.join("src/platform_impl/ios/scene.rs")).is_ok_and(|t| t.contains("TaoSceneDelegate"));
     if a.scene_adapter.is_none() && !tao.is_empty() && tao.iter().all(|(_, d)| has_scenes(d)) {
         a.info.insert("UIApplicationSceneManifest".into(), scene_manifest("TaoSceneDelegate"));

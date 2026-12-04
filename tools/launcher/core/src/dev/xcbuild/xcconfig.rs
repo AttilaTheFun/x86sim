@@ -32,7 +32,8 @@ fn read(file: &str, seen: &mut HashSet<String>, out: &mut Vec<(String, String)>)
             continue;
         }
         // a // comment ends the line, except a URL's ://
-        let cut = (0..line.len()).find(|&i| line[i..].starts_with("//") && (i == 0 || line.as_bytes()[i - 1] != b':'));
+        let b = line.as_bytes();
+        let cut = (0..b.len()).find(|&i| b[i..].starts_with(b"//") && (i == 0 || b[i - 1] != b':'));
         if let Some(c) = ASSIGN.captures(&line[..cut.unwrap_or(line.len())]) {
             out.push((c[1].to_string(), c[2].trim_end_matches(';').trim().to_string()));
         }
