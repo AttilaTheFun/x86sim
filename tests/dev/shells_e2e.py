@@ -1,34 +1,33 @@
 #!/usr/bin/env python3
-"""x86Sim: cross-platform app shells built on Linux (x86sim dev through the dev toolchain's tools/build-project: the
-shell's own CLI writes the Xcode project, Swift Build builds it), run on a phone and driven through x86sim mcp.
+"""x86Sim: cross-platform app shells built on Linux (x86sim dev build: the shell's own CLI writes the Xcode project,
+Swift Build builds it), run on a phone and driven through x86sim mcp.
 
-Each check copies the dev toolchain's sample (shells/samples/<name>) to OUT/work/<name>, then dev_run installs its
+Each check copies the sample (tests/dev/samples/shells/<name>) to OUT/work/<name>, then dev_run installs its
 packages, runs the shell's iOS step, builds the Xcode project with Swift Build, installs and launches the app; the
 snapshot must show the app's UI and one tap must change it.
 
-  capacitor  shells/samples/capacitor-hello: Capacitor 8 (Swift-package template). `npx cap add/sync ios` on Linux.
+  capacitor  capacitor-hello: Capacitor 8 (Swift-package template). `npx cap add/sync ios` on Linux.
              "Capacitor on x86Sim" in the snapshot (WKWebView content); "Tap me" turns "Taps: 0" into "Taps: 1".
-  ionic      shells/samples/ionic-hello: the Ionic React starter (Capacitor 8, Vite) with a counter. x86Sim adds
+  ionic      ionic-hello: the Ionic React starter (Capacitor 8, Vite) with a counter. x86Sim adds
              @capacitor/ios (as `ionic capacitor add ios`), runs `npm run build` and `cap add ios`; Ionic's toolbar title
              "Ionic on x86Sim" in the snapshot; tapping the IonButton "Tap me" shows "Taps: 1".
-  cordova    shells/samples/cordova-hello: Cordova (cordova-ios 8). `cordova prepare ios` on Linux. The page shows
+  cordova    cordova-hello: Cordova (cordova-ios 8). `cordova prepare ios` on Linux. The page shows
              "Cordova 8.2.0 on ios" once cordova.js fired deviceready (the native bridge works); the same tap.
-  godot      shells/samples/godot-hello: Godot 4.7 (2D, Compatibility renderer), exported for iOS on Linux by the dev
-             toolchain's shells/godot/export.sh, built for iOS devices (the template's simulator library is x86_64
+  godot      godot-hello: Godot 4.7 (2D, Compatibility renderer), exported for iOS on Linux by Godot's own editor
+             (headless), built for iOS devices (the template's simulator library is x86_64
              only) and converted for the simulator at install. Godot draws its own UI: the snapshot reads "Godot on
              x86Sim" by OCR; tapping "Tap me" (found by OCR) turns "Taps: 0" into "Taps: 1".
-  unity      shells/samples/unity-hello (only with --only unity: it needs the Unity editor for Linux with iOS Build
-             Support and an activated license; UNITY_EDITOR / UNITY_HOME): exported by shells/unity/build.sh (IL2CPP,
+  unity      unity-hello (only with --only unity: it needs the Unity editor for Linux with iOS Build
+             Support and an activated license; UNITY_EDITOR / UNITY_HOME): exported by the Unity editor (IL2CPP,
              its build step made to run on Linux), built with Swift Build for the arm64 simulator. x86Sim's Unity
              reader lists the uGUI controls: "Unity on x86Sim" in the snapshot; tapping the button "Play" shows
              "Score: 1". (tests/ax/games_e2e.py's unity check drives the same game further: typing.)
-  nativescript  shells/samples/nativescript-hello: NativeScript 9 (hello-world-ts template). The dev toolchain's
-             shells/nativescript/ns prepares platforms/ios on Linux with its Linux-built metadata generator; native
+  nativescript  nativescript-hello: NativeScript 9 (hello-world-ts template). `x86sim tool ns`
+             prepares platforms/ios on Linux with its Linux-built metadata generator; native
              UIKit views: the action bar "NativeScript on x86Sim", tapping "TAP" turns "42 taps left" into "41 taps left".
 
 Usage: tests/dev/shells_e2e.py --phone NAME [--start] [--mcp PATH] [--only capacitor,...] [--out DIR]
-  --start boots the phone when it is off and stops it at the end. X86SIM_OAD picks the dev toolchain checkout (default:
-  external/omarchy-apple-dev). Needs `x86sim dev setup swiftbuild` and node / npm.
+  --start boots the phone when it is off and stops it at the end. Needs `x86sim dev setup swiftbuild` and node / npm.
 Exit status: failed checks.
 """
 import argparse
@@ -42,16 +41,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tests/ax"))
 from mcp_e2e import Mcp  # noqa: E402
 
-OAD = os.environ.get("X86SIM_OAD") or os.path.join(ROOT, "external/omarchy-apple-dev")
+SAMPLE_DIR = os.path.join(ROOT, "tests/dev/samples/shells")
 
 # name: (sample dir, text that shows the UI is up, what to tap, the text the tap brings, use OCR)
 SAMPLES = {
-    "capacitor": ("shells/samples/capacitor-hello", "Capacitor on x86Sim", "Tap me", "Taps: 1", False),
-    "ionic": ("shells/samples/ionic-hello", "Ionic on x86Sim", "Tap me", "Taps: 1", False),
-    "cordova": ("shells/samples/cordova-hello", "Cordova 8.2.0 on ios", "Tap me", "Taps: 1", False),
-    "godot": ("shells/samples/godot-hello", "Godot on x86Sim", "Tap me", "Taps: 1", True),
-    "unity": ("shells/samples/unity-hello", "Unity on x86Sim", "Play", "Score: 1", False),
-    "nativescript": ("shells/samples/nativescript-hello", "NativeScript on x86Sim", "TAP", "41 taps left", False),
+    "capacitor": ("capacitor-hello", "Capacitor on x86Sim", "Tap me", "Taps: 1", False),
+    "ionic": ("ionic-hello", "Ionic on x86Sim", "Tap me", "Taps: 1", False),
+    "cordova": ("cordova-hello", "Cordova 8.2.0 on ios", "Tap me", "Taps: 1", False),
+    "godot": ("godot-hello", "Godot on x86Sim", "Tap me", "Taps: 1", True),
+    "unity": ("unity-hello", "Unity on x86Sim", "Play", "Score: 1", False),
+    "nativescript": ("nativescript-hello", "NativeScript on x86Sim", "TAP", "41 taps left", False),
 }
 # what a copy of a sample leaves out (each run starts from the sources)
 GENERATED = ("node_modules", "ios", "platforms", "plugins", "hooks", "build", "dist", ".godot", "package-lock.json")
@@ -85,7 +84,7 @@ class Run:
         rel, up, tap, after, ocr = SAMPLES[name]
         proj = os.path.join(self.out, "work", name)
         shutil.rmtree(proj, ignore_errors=True)
-        shutil.copytree(os.path.join(OAD, rel), proj, ignore=shutil.ignore_patterns(*GENERATED))
+        shutil.copytree(os.path.join(SAMPLE_DIR, rel), proj, ignore=shutil.ignore_patterns(*GENERATED))
         t0 = time.monotonic()
         text, st, err, dt = self.m.call("dev_run", project=proj, start=True)
         if not self.check(f"{name}: built on Linux, installed and launched", not err, "%.0f s: %s" % (dt, text[-600:].replace("\n", " | "))):
