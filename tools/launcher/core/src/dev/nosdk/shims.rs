@@ -5,6 +5,7 @@
 //! llvm-install-name-tool; strip falls back to llvm-objcopy -x; codesign does nothing (shared with Flutter's, dev/shims.rs).
 use super::{home, sysroot};
 use crate::dev::shims::{align, log, on_path, strip_with, xcode_version};
+use crate::dev::ship::stamp::{dylib_name, load_commands};
 use crate::exit::Exit;
 use anyhow::{bail, Context, Result};
 use std::ffi::OsString;
@@ -225,21 +226,12 @@ pub fn lipo(argv: Vec<OsString>) -> Result<i32> {
 
 /// The load commands of a thin 64-bit image: (cmd, the command's bytes)
 fn commands(d: &[u8]) -> Result<Vec<(u32, Vec<u8>)>> {
-    let mut off = 32;
-    let mut v = vec![];
-    for _ in 0..le(d, 16)? {
-        let (cmd, size) = (le(d, off)?, le(d, off + 4)? as usize);
-        v.push((cmd, d.get(off..off + size).context("short Mach-O file")?.to_vec()));
-        off += size;
-    }
-    Ok(v)
+    Ok(load_commands(d).into_iter().map(|(o, c, n)| (c, d[o..o + n].to_vec())).collect())
 }
 
-/// The name a dylib or rpath command carries (its offset at +8)
+/// The name a dylib or rpath command carries
 fn cmd_name(blob: &[u8]) -> String {
-    let o = le(blob, 8).unwrap_or(0) as usize;
-    let s = blob.get(o..).unwrap_or_default();
-    String::from_utf8_lossy(s.split(|&c| c == 0).next().unwrap_or_default()).into_owned()
+    String::from_utf8_lossy(dylib_name(blob, 0, blob.len())).into_owned()
 }
 
 /// otool -D (install name) / -L (the libraries) of the arm64 slice; the rest to llvm-otool

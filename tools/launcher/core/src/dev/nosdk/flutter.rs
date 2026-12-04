@@ -12,18 +12,6 @@ use std::process::Command;
 
 const MIN: &str = "15.0";
 
-/// The environment every child gets: the shims and the toolchain's bin dir first on PATH, the sysroot, the shim log;
-/// no SDKROOT
-struct Env(Vec<(&'static str, OsString)>);
-
-impl Env {
-    fn cmd(&self, prog: impl AsRef<std::ffi::OsStr>) -> Command {
-        let mut c = Command::new(prog);
-        c.envs(self.0.iter().map(|(k, v)| (k, v))).env_remove("SDKROOT");
-        c
-    }
-}
-
 #[derive(serde::Deserialize, Default)]
 struct Deps {
     #[serde(default)]
@@ -46,22 +34,10 @@ pub(super) struct Found {
 
 /// The Swift sources of a plugin, as find(1) saw them: no Package.swift, nothing whose path has example, Tests or test
 fn swift_files(dir: &Path) -> Vec<PathBuf> {
-    let mut v = vec![];
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
-            let p = e.path();
-            if e.file_type().is_ok_and(|t| t.is_dir()) {
-                stack.push(p.clone());
-            }
-            let s = p.to_string_lossy();
-            if s.ends_with(".swift") && e.file_name() != "Package.swift" && !["example", "Tests", "test"].iter().any(|x| s.contains(x)) {
-                v.push(p);
-            }
-        }
-    }
-    v.sort();
-    v
+    crate::dev::ship::files(dir)
+        .into_iter()
+        .filter(|p| p.to_string_lossy().ends_with(".swift") && !p.ends_with("Package.swift") && !["example", "Tests", "test"].iter().any(|x| p.to_string_lossy().contains(x)))
+        .collect()
 }
 
 fn plugins(app: &Path) -> Result<Vec<Found>> {
@@ -122,13 +98,13 @@ fn bundle_id(app: &Path) -> String {
 }
 
 /// ibtool: x86Sim's (R7-d) once it is a tool here, else the fork's (integration: drop the fork branch)
-fn ibtool(e: &Env) -> Command {
+fn ibtool() -> Command {
     if super::super::tools::find("ibtool").is_some() {
-        let mut c = e.cmd(crate::aot::bin());
+        let mut c = Command::new(crate::aot::bin());
         c.args(["tool", "ibtool"]);
         c
     } else {
-        let mut c = e.cmd("python3");
+        let mut c = Command::new("python3");
         c.arg(super::super::fork_dir().join("tools/ibtool"));
         c
     }
@@ -136,13 +112,6 @@ fn ibtool(e: &Env) -> Command {
 
 fn quiet(c: &mut Command) -> Result<()> {
     run_cmd(c.stdout(std::process::Stdio::null()))
-}
-
-fn glob(dir: &Path, pre: &str, suf: &str) -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> =
-        std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(pre) && n.ends_with(suf))).collect();
-    v.sort();
-    v
 }
 
 pub fn build(app: &Path, debug: bool) -> Result<i32> {
@@ -172,16 +141,20 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
     }
     write_wrappers()?;
     let path = std::env::join_paths([shims_dir(), clang_dir.clone()].into_iter().chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())))?;
-    let e = Env(vec![("PATH", path.clone()), ("SDKFREE_HOME", h.clone().into()), ("NOSDK_SYSROOT", sr.clone().into()), ("XCRUN_SHIM_LOG", out.join("shims.log").into())]);
+    // every child: the shims and the toolchain first on PATH, the sysroot, the shim log; no SDKROOT
+    for (k, v) in [("PATH", path.clone()), ("SDKFREE_HOME", h.clone().into()), ("NOSDK_SYSROOT", sr.clone().into()), ("XCRUN_SHIM_LOG", out.join("shims.log").into())] {
+        std::env::set_var(k, v);
+    }
+    std::env::remove_var("SDKROOT");
 
     println!("== 1. flutter assemble ({mode})");
     let log = out.join("assemble.log");
     let lf = || std::fs::File::create(&log);
-    let mut pub_get = e.cmd(&flutter);
+    let mut pub_get = Command::new(&flutter);
     pub_get.args(["pub", "get"]).current_dir(&app).stdout(std::process::Stdio::null()).stderr(lf()?);
     let ok = pub_get.status().context("flutter")?.success() && {
         let f = std::fs::OpenOptions::new().append(true).open(&log)?;
-        e.cmd(&flutter)
+        Command::new(&flutter)
             .current_dir(&app)
             .arg("assemble")
             .arg("--no-version-check")
@@ -220,21 +193,21 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
         }
         let name = d.file_name().unwrap_or_default();
         std::fs::create_dir_all(out.join("inc").join(name))?;
-        for p in glob(&d.join("include").join(name), "", "Public.h") {
+        for p in super::glob(&d.join("include").join(name), "", "Public.h") {
             let n = p.file_name().unwrap().to_string_lossy();
             std::fs::write(out.join("inc").join(name).join(format!("{}.h", n.trim_end_matches("Public.h"))), format!("#import \"{}\"\n", p.display()))?;
         }
     }
     let compile = |flags: &[&str], src: &Path, obj: PathBuf| -> Result<()> {
         let mut c = clang_cmd(false, Some((MIN, &asm)));
-        c.envs(e.0.iter().map(|(k, v)| (k, v))).env_remove("SDKROOT").args(["-g", "-O0"]).args(flags).arg("-c").args(&incs).arg(src).arg("-o").arg(obj);
+        c.args(["-g", "-O0"]).args(flags).arg("-c").args(&incs).arg(src).arg("-o").arg(obj);
         run_cmd(&mut c)
     };
     for f in [rdir.join("main.m"), rdir.join("AppDelegate.m"), rdir.join("SceneDelegate.m"), out.join("inc/GeneratedPluginRegistrant.m")] {
         compile(&["-Wall", "-Wno-unused-variable", "-Wno-deprecated"], &f, out.join("obj").join(format!("{}.o", f.file_stem().unwrap().to_string_lossy())))?;
     }
     for d in &plugin_src {
-        for f in glob(d, "", ".m") {
+        for f in super::glob(d, "", ".m") {
             compile(&["-w", "-include", "Foundation/Foundation.h"], &f, out.join("obj").join(format!("plugin-{}.o", f.file_stem().unwrap().to_string_lossy())))?;
         }
     }
@@ -247,7 +220,7 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
             let files = swift_files(&p.path);
             let slog = out.join(format!("swift-{}.log", p.name));
             let f = std::fs::File::create(&slog)?;
-            let mut c = e.cmd(&swiftc);
+            let mut c = Command::new(&swiftc);
             c.args(["-O", "-wmo", "-swift-version", "5", "-enable-bare-slash-regex", "-target", &format!("arm64-apple-ios{}", env_or("NOSDK_SWIFT_MIN", "17.0"))]);
             c.arg("-sdk").arg(&sr).arg("-resource-dir").arg(h.join("swift/res")).arg("-I").arg(&ovl).arg("-F").arg(&asm);
             c.arg("-I").arg(&darwin).args(["-Xcc", "-isystem", "-Xcc"]).arg(&darwin);
@@ -275,14 +248,14 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
     if swift {
         l.extend(os(&["-lswiftCore", "-lswift_Concurrency"]));
     }
-    l.extend(os(&["-framework", "Flutter", "-framework", "UIKit", "-framework", "Foundation", "-rpath", "@executable_path/Frameworks", "-ObjC", "-o"]));
+    l.extend(super::w("-framework Flutter -framework UIKit -framework Foundation -rpath @executable_path/Frameworks -ObjC -o"));
     l.push(exe.clone().into());
-    l.extend(glob(&out.join("obj"), "", ".o").into_iter().map(OsString::from));
+    l.extend(super::glob(&out.join("obj"), "", ".o").into_iter().map(OsString::from));
     link(&l, &exe)?;
 
     println!("== 4. icons, storyboards, Info.plist");
     let icons = out.join("icons");
-    let mut a = e.cmd(&actool);
+    let mut a = Command::new(&actool);
     a.env("PATH", std::env::join_paths(std::iter::once(clang_dir.clone()).chain(std::env::split_paths(&path)))?);
     a.arg(runner.join("Assets.xcassets")).arg("--compile").arg(&icons).args(["--platform", "iphoneos", "--app-icon", "AppIcon", "--minimum-deployment-target", MIN]);
     a.args(["--target-device", "iphone", "--target-device", "ipad", "--output-partial-info-plist"]).arg(icons.join("icon.plist")).args(["--output-format", "human-readable-text"]);
@@ -290,20 +263,20 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
     let bundle = out.join("Runner.app");
     std::fs::create_dir_all(bundle.join("Base.lproj"))?;
     let sbc = out.join("sbc");
-    let sbs = glob(&runner.join("Base.lproj"), "", ".storyboard");
+    let sbs = super::glob(&runner.join("Base.lproj"), "", ".storyboard");
     ensure!(!sbs.is_empty(), "no storyboards in {}", runner.join("Base.lproj").display());
     for sb in &sbs {
-        let mut c = ibtool(&e);
+        let mut c = ibtool();
         c.args(["--module", "Runner", "--minimum-deployment-target", MIN, "--target-device", "iphone", "--target-device", "ipad", "--output-partial-info-plist"]);
         c.arg(sbc.join(format!("{}.plist", sb.file_name().unwrap().to_string_lossy()))).arg(sb).arg("--compilation-directory").arg(&sbc);
         quiet(&mut c)?;
     }
-    let mut c = ibtool(&e);
-    c.args(["--module", "Runner", "--target-device", "iphone", "--target-device", "ipad", "--link"]).arg(bundle.join("Base.lproj")).args(glob(&sbc, "", ".storyboardc"));
+    let mut c = ibtool();
+    c.args(["--module", "Runner", "--target-device", "iphone", "--target-device", "ipad", "--link"]).arg(bundle.join("Base.lproj")).args(super::glob(&sbc, "", ".storyboardc"));
     quiet(&mut c)?;
     fixplist(&runner.join("Info.plist"), &out.join("Info.src.plist"))?;
     // the flutter delegate's Info.plist generator (integration: its Rust function)
-    let mut g = e.cmd("python3");
+    let mut g = Command::new("python3");
     g.env("IOS_DIR", app.join("ios")).arg(super::super::fork_dir().join("flutter/tools/gen-info-plist.py"));
     g.arg(out.join("Info.src.plist")).arg(icons.join("icon.plist")).arg(bundle.join("Info.plist")).args([&bid, "1.0.0", "1", MIN]);
     g.arg(&sr).args(["1,2", if debug { "Debug" } else { "Release" }]);
@@ -313,12 +286,12 @@ pub fn build(app: &Path, debug: bool) -> Result<i32> {
     let cp = |args: &[&std::ffi::OsStr]| run_cmd(Command::new("cp").args(args));
     cp(&[exe.as_os_str(), bundle.join("Runner").as_os_str()])?;
     let mut res: Vec<PathBuf> = vec![icons.join("Assets.car")];
-    res.extend(glob(&icons, "AppIcon", ".png"));
+    res.extend(super::glob(&icons, "AppIcon", ".png"));
     run_cmd(Command::new("cp").args(&res).arg(bundle.join("")))?;
     let fws = bundle.join("Frameworks");
     std::fs::create_dir_all(&fws)?;
     let mut f = vec![asm.join("App.framework"), asm.join("Flutter.framework")];
-    f.extend(glob(&asm.join("native_assets"), "", ".framework").into_iter().filter(|p| p.is_dir()));
+    f.extend(super::glob(&asm.join("native_assets"), "", ".framework").into_iter().filter(|p| p.is_dir()));
     run_cmd(Command::new("cp").arg("-a").args(&f).arg(fws.join("")))?;
     setmin(&fws, MIN)?;
     let _ = std::fs::copy(app.join("ios/Flutter/AppFrameworkInfo.plist"), bundle.join("AppFrameworkInfo.plist"));

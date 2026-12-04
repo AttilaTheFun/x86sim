@@ -238,6 +238,21 @@ fn os<S: AsRef<OsStr>>(v: &[S]) -> Vec<OsString> {
     v.iter().map(|s| s.as_ref().to_owned()).collect()
 }
 
+/// Constant arguments as one whitespace-separated string
+fn w(s: &str) -> Vec<OsString> {
+    s.split_whitespace().map(OsString::from).collect()
+}
+
+/// The text of every file (stubs searched for symbols)
+fn texts(files: impl Iterator<Item = PathBuf>) -> Vec<String> {
+    files.filter_map(|p| std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned())).collect()
+}
+
+/// DIR's entries named PREFIX*SUFFIX, sorted
+fn glob(d: &Path, prefix: &str, suffix: &str) -> Vec<PathBuf> {
+    crate::dev::ship::glob_dir(d, prefix, suffix)
+}
+
 /// The Swift toolchain's root (swiftc on PATH, links resolved) and the deployment target
 fn swift_tc() -> Result<(PathBuf, PathBuf)> {
     let swiftc = on_path("swiftc").context(Exit(1, "swiftc is not on PATH: x86sim dev setup swift".into()))?;
@@ -251,17 +266,17 @@ pub fn swift_common(tc: &Path, min: &str, overlays: bool, version: bool) -> Vec<
     let (h, sr) = (home(), home().join("iPhoneOS.sdk"));
     let sdkm = h.join("swift/sdkm");
     let darwin = h.join("swift/darwin/usr/include");
-    let mut a = os(&[OsString::from("-target"), format!("arm64-apple-ios{min}").into(), "-sdk".into(), sr.clone().into(), "-resource-dir".into(), h.join("swift/res").into()]);
+    let mut a: Vec<OsString> = vec!["-target".into(), format!("arm64-apple-ios{min}").into(), "-sdk".into(), sr.clone().into(), "-resource-dir".into(), h.join("swift/res").into()];
     let p = |s: &str, x: &Path| [OsString::from(s), x.into()];
     let xcc = |s: &str| [OsString::from("-Xcc"), s.into()];
     if version {
-        a.extend(os(&["-swift-version", "5"]));
+        a.extend(w("-swift-version 5"));
     }
     a.extend(p("-I", &h.join("swift/ovl")));
     if overlays {
         a.extend(p("-I", &darwin).into_iter().chain(xcc("-isystem")).chain(p("-Xcc", &darwin)));
         a.extend(p("-I", &sdkm.join("ovlshims")).into_iter().chain(p("-F", &sdkm.join("Frameworks"))).chain(xcc("-F")).chain(p("-Xcc", &sdkm.join("Frameworks"))));
-        a.extend(xcc("-fapinotes-modules").into_iter().chain(xcc("-fapinotes")));
+        a.extend(w("-Xcc -fapinotes-modules -Xcc -fapinotes"));
     }
     a.extend(xcc(&format!("-fmodule-map-file={}/lib/swift/shims/module.modulemap", tc.display())));
     a.extend(xcc(&format!("-I{}/lib/swift/shims", tc.display())));
@@ -300,29 +315,22 @@ fn swiftc(args: &[OsString], swiftui: bool) -> Result<i32> {
         println!("== module SwiftUI ({})", src.display());
         let mtime = |p: &Path| p.metadata().and_then(|m| m.modified()).ok();
         if !m.join("SwiftUI.swiftmodule").is_file() || mtime(&src) > mtime(&m.join("SwiftUI.swiftmodule")) {
-            run_cmd(
-                Command::new(&swiftc)
-                    .args(["-module-name", "SwiftUI", "-parse-as-library", "-wmo", opt, "-enable-library-evolution"])
-                    .args(&common)
-                    .arg("-emit-module")
-                    .arg("-emit-module-path")
-                    .arg(m.join("SwiftUI.swiftmodule"))
-                    .arg("-emit-module-interface-path")
-                    .arg(m.join("SwiftUI.swiftinterface"))
-                    .arg("-no-verify-emitted-module-interface")
-                    .arg(&src),
-            )?;
+            let mut a = w("-module-name SwiftUI -parse-as-library -wmo");
+            a.extend(os(&[opt, "-enable-library-evolution"]).into_iter().chain(common.clone()).chain(w("-emit-module -emit-module-path")));
+            a.extend([
+                m.join("SwiftUI.swiftmodule").into(),
+                "-emit-module-interface-path".into(),
+                m.join("SwiftUI.swiftinterface").into(),
+                "-no-verify-emitted-module-interface".into(),
+                src.clone().into(),
+            ]);
+            run_cmd(Command::new(&swiftc).args(a))?;
         }
         println!("== app ({})", Path::new(&files[0]).file_name().unwrap_or_default().to_string_lossy());
         run_cmd(Command::new(&swiftc).args([opt, "-wmo", "-parse-as-library", "-enable-bare-slash-regex"]).args(&common).arg("-I").arg(&m).arg("-emit-object").arg("-o").arg(&o).args(&files))?;
         println!("== symbol check against the sysroot stubs");
         let fw = sr.join("System/Library/Frameworks");
-        let stubs: Vec<String> = ["SwiftUI.framework", "SwiftUICore.framework", "Combine.framework"]
-            .iter()
-            .flat_map(|d| files_in(&fw.join(d), |_| true))
-            .chain(files_in(&sr.join("usr/lib"), |n| n.ends_with(".tbd")))
-            .filter_map(|p| std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned()))
-            .collect();
+        let stubs = texts(["SwiftUI", "SwiftUICore", "Combine"].iter().flat_map(|d| glob(&fw.join(format!("{d}.framework")), "", "")).chain(glob(&sr.join("usr/lib"), "", ".tbd")));
         let mut missing = 0;
         for s in undefined(&tc, &o)?.into_iter().filter(|s| s.contains("_$s7SwiftUI") || s.contains("_$s12SwiftUICore")) {
             if !stubs.iter().any(|t| t.contains(&s)) {
@@ -343,11 +351,10 @@ fn swiftc(args: &[OsString], swiftui: bool) -> Result<i32> {
         run_cmd(Command::new(&swiftc).args([opt, "-wmo", "-swift-version", "5", "-enable-bare-slash-regex"]).args(common).arg("-emit-object").arg("-o").arg(&o).args(&files))?;
     }
     let mut l = os(&["-arch", "arm64", "-platform_version", "ios", &min, "26.0", "-syslibroot"]);
-    l.push(sr.clone().into());
-    l.extend([cat("-L", sr.join("usr/lib")), cat("-L", sr.join("usr/lib/swift"))]);
-    l.extend(os(&["-lSystem", "-lobjc", "-lswiftCore", "-lswift_Concurrency", "-lswift_StringProcessing", "-lswift_RegexParser"]));
+    l.extend([sr.clone().into(), cat("-L", sr.join("usr/lib")), cat("-L", sr.join("usr/lib/swift"))]);
+    l.extend(w("-lSystem -lobjc -lswiftCore -lswift_Concurrency -lswift_StringProcessing -lswift_RegexParser"));
     if swiftui {
-        l.extend(os(&["-framework", "SwiftUI", "-framework", "SwiftUICore", "-framework", "Combine"]));
+        l.extend(w("-framework SwiftUI -framework SwiftUICore -framework Combine"));
     }
     if opt == "-Onone" {
         l.push("-lswiftSwiftOnoneSupport".into());
@@ -356,13 +363,6 @@ fn swiftc(args: &[OsString], swiftui: bool) -> Result<i32> {
     link(&l, &out)?;
     println!("built {}", out.display());
     Ok(0)
-}
-
-/// The files directly in DIR whose names pass, sorted
-fn files_in(dir: &Path, keep: impl Fn(&str) -> bool) -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_file() && p.file_name().and_then(|n| n.to_str()).is_some_and(&keep)).collect();
-    v.sort();
-    v
 }
 
 /// The undefined symbols of an object (llvm-nm -u), sorted, once each
@@ -379,14 +379,7 @@ fn chk_undef(o: &Path) -> Result<i32> {
     let sr = home().join("iPhoneOS.sdk");
     let (_, tc) = swift_tc()?;
     let fw = sr.join("System/Library/Frameworks");
-    let tbds: Vec<String> = std::fs::read_dir(&fw)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .flat_map(|e| files_in(&e.path(), |n| n.ends_with(".tbd")))
-        .chain(files_in(&sr.join("usr/lib"), |n| n.ends_with(".tbd")))
-        .filter_map(|p| std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned()))
-        .collect();
+    let tbds = texts(glob(&fw, "", "").iter().flat_map(|f| glob(f, "", ".tbd")).chain(glob(&sr.join("usr/lib"), "", ".tbd")));
     let syms: Vec<String> = undefined(&tc, o)?.into_iter().filter(|s| framework_symbol(s)).collect();
     let mut miss = 0;
     for s in &syms {
@@ -441,10 +434,9 @@ pub fn fixplist(src: &Path, out: &Path) -> Result<()> {
 
 /// MinimumOSVersion in every DIR/*.framework/Info.plist (Flutter does it with plutil on a Mac); the frameworks' names
 pub fn setmin(dir: &Path, min: &str) -> Result<Vec<String>> {
-    let mut fws: Vec<PathBuf> =
-        std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "framework") && p.join("Info.plist").is_file()).collect();
-    fws.sort();
-    fws.iter()
+    glob(dir, "", ".framework")
+        .iter()
+        .filter(|f| f.join("Info.plist").is_file())
         .map(|fw| {
             let p = fw.join("Info.plist");
             let mut d = load_dict(&p)?;

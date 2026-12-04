@@ -3,7 +3,7 @@
 //! ReactNativeDependencies and hermesvm frameworks (ios-arm64 slices); rn-js makes the Hermes bytecode and codegen.
 //! The layout under --rn: app/ (the app sources and Info.plist) and artifacts/ (core/, deps/, hermes/ unpacked from
 //! Maven Central; rn-build prints nothing to download, docs/NO-XCODE.md lists the archives).
-use super::{clang_cmd, home, link, os, run_cmd};
+use super::{clang_cmd, home, link, os, run_cmd, w};
 use crate::exit::Exit;
 use anyhow::{ensure, Result};
 use std::ffi::OsString;
@@ -57,18 +57,11 @@ pub fn build(b: &Build) -> Result<i32> {
     cxx(&app.join("RCTAppDependencyProvider.mm"), "RCTAppDependencyProvider.o")?;
     println!("== safe-area-context");
     if let Some(sac) = b.safe_area.as_deref().filter(|d| d.is_dir()) {
-        let mut srcs: Vec<PathBuf> = [sac, &sac.join("Fabric")]
-            .iter()
-            .flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()))
-            .filter(|p| p.extension().is_some_and(|x| x == "m" || x == "mm") && !(p.parent() == Some(&sac.join("Fabric")) && p.extension().is_some_and(|x| x == "m")))
-            .collect();
-        srcs.sort();
+        let fab = sac.join("Fabric");
+        let srcs = [super::glob(sac, "", ".m"), super::glob(sac, "", ".mm"), super::glob(&fab, "", ".mm")].concat();
         for f in srcs {
             let mut a = if f.extension().is_some_and(|x| x == "mm") { os(&["-std=gnu++20"]) } else { vec![] };
-            a.extend(
-                [inc(&[sac, &sac.join("Fabric")]), os(&["-c".as_ref(), f.as_os_str(), "-o".as_ref(), out.join(format!("obj/sac-{}.o", f.file_stem().unwrap().to_string_lossy())).as_os_str()])]
-                    .concat(),
-            );
+            a.extend([inc(&[sac, &fab]), os(&["-c".as_ref(), f.as_os_str(), "-o".as_ref(), out.join(format!("obj/sac-{}.o", f.file_stem().unwrap().to_string_lossy())).as_os_str()])].concat());
             rncc(&a).map_err(|e| anyhow::anyhow!("SAC FAILED: {}: {e:#}", f.display()))?;
         }
     }
@@ -85,12 +78,9 @@ pub fn build(b: &Build) -> Result<i32> {
     let mut l = os(&["-arch", "arm64", "-platform_version", "ios", "17.0", "26.0", "-syslibroot"]);
     l.push(sr.into());
     l.extend([&core_fw, &deps_fw, &herm_fw].iter().map(|f| super::cat("-F", f)));
-    l.extend(os(&["-framework", "React", "-framework", "ReactNativeDependencies", "-framework", "hermesvm", "-framework", "UIKit", "-framework", "Foundation"]));
-    l.extend(os(&["-lSystem", "-lobjc", "-lc++", "-rpath", "@executable_path/Frameworks", "-ObjC", "-o"]));
+    l.extend(w("-framework React -framework ReactNativeDependencies -framework hermesvm -framework UIKit -framework Foundation -lSystem -lobjc -lc++ -rpath @executable_path/Frameworks -ObjC -o"));
     l.push(exe.clone().into());
-    let mut objs: Vec<PathBuf> = std::fs::read_dir(out.join("obj"))?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "o")).collect();
-    objs.sort();
-    l.extend(objs.into_iter().map(OsString::from));
+    l.extend(super::glob(&out.join("obj"), "", ".o").into_iter().map(OsString::from));
     link(&l, &exe)?;
     println!("== app bundle");
     let bundle = out.join(format!("{}.app", b.name));
