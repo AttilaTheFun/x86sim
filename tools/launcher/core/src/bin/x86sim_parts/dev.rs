@@ -12,7 +12,8 @@ Toolchain (Swift, xtool, the iOS SDK; nothing needs root)
                        STEP: all (default: Swift if missing, then the installer), swift (swift.org's toolchain into
                        ~/.local/share/x86sim-dev), toolchain (xtool, rcodesign, ipsw, pymobiledevice3; the SDK too with
                        --xip; --mode no-xcode: the sysroot from a connected iPhone, or Apple's iOS update with
-                       --ipsw[=BUILD] [--device MODEL]), sdk --xip PATH, repair (after a Swift swap), verify (build a
+                       --ipsw[=BUILD] [--device MODEL]), sdk --xip PATH, repair (after an x86Sim
+                       update or a Swift swap: rewrites the tool files, re-registers the SDK; downloads nothing), verify (build a
                        new app end to end),
                        lldb (the Swift toolchain's lldb for x86sim debug: a private libpython, about 75 MB; also
                        done on the first x86sim debug), xcode [VERSION] [--dir D] [--delete-xip] (download Xcode.xip

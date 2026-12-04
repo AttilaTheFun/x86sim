@@ -1,10 +1,10 @@
 # Building and shipping apps on Linux
 
 x86Sim runs and tests apps. The other half of iOS development without a Mac, building, signing, installing on a
-real iPhone and publishing, is [omarchy-apple-dev](https://github.com/joshuaswarren/omarchy-apple-dev). x86Sim
-carries our fork of it ([x86sim/omarchy-apple-dev](https://github.com/x86sim/omarchy-apple-dev)) in
-`external/omarchy-apple-dev`, and wraps it as `x86sim dev` (`tools/launcher/core/src/dev.rs`), the
-launcher's **Develop** page and the MCP server's `dev_*` tools. Everything builds on Linux; no step runs on a Mac.
+real iPhone and publishing, is `x86sim dev`, the launcher's **Develop** page and the MCP server's `dev_*` tools: the
+app toolchain in x86Sim's core (`tools/launcher/core/src/dev/`; its Swift, Ruby, JS, C# files, patches and pinned
+versions in `tools/dev/`), which derives from [omarchy-apple-dev](https://github.com/joshuaswarren/omarchy-apple-dev).
+Everything builds on Linux; no step runs on a Mac.
 
 ```sh
 x86sim dev status                     # Swift, xtool, the iOS SDK, device tools, the optional pieces: what is ready
@@ -41,17 +41,18 @@ the `.app`.
 | React Native, Expo | `package.json` with `react-native` / `expo` | npm install, `expo prebuild`, `pod install`, the CocoaPods workspace built by `x86sim tool xcbuild`; iPhone and iPad only | cocoapods; node / npm | `tests/dev/rn_e2e.py` (a fresh Expo app, a bare React Native app) |
 | Capacitor, Ionic | `package.json` with `@capacitor/ios` (or `@capacitor/core` and a `capacitor.config.*`) | `npx cap add/sync ios` writes the Xcode project, then the Xcode build | swiftbuild; node / npm | `tests/dev/shells_e2e.py` |
 | Cordova | `package.json` with `cordova-ios`, and `config.xml` | `cordova prepare ios`, then the Xcode build | swiftbuild; node / npm | `tests/dev/shells_e2e.py` |
-| NativeScript | `package.json` with `@nativescript/ios` | the fork's `shells/nativescript/ns` prepares `platforms/ios` with a Linux-built metadata generator, then the Xcode build | swiftbuild; node / npm | `tests/dev/shells_e2e.py` |
-| Godot 4 | `project.godot` | `shells/godot/export.sh` exports for iOS; always a device build (the template's simulator library is x86_64 only), converted for the simulator at install | swiftbuild; Godot and its iOS export template | `tests/dev/shells_e2e.py` |
-| Unity | `ProjectSettings/ProjectVersion.txt` + `Assets/` | `shells/unity/build.sh` exports (IL2CPP), then the Xcode build for the arm64 simulator | swiftbuild; the Unity editor for Linux with iOS Build Support and a license (`UNITY_EDITOR` / `UNITY_HOME`) | `tests/dev/shells_e2e.py --only unity` |
+| NativeScript | `package.json` with `@nativescript/ios` | `x86sim tool ns` prepares `platforms/ios` with a Linux-built metadata generator, then the Xcode build | swiftbuild; node / npm | `tests/dev/shells_e2e.py` |
+| Godot 4 | `project.godot` | the Godot editor's headless export for iOS; always a device build (the template's simulator library is x86_64 only), converted for the simulator at install | swiftbuild; Godot and its iOS export template | `tests/dev/shells_e2e.py` |
+| Unity | `ProjectSettings/ProjectVersion.txt` + `Assets/` | the Unity editor's export (IL2CPP, `tools/dev/shells/unity/X86SimBuild.cs`), then the Xcode build for the arm64 simulator | swiftbuild; the Unity editor for Linux with iOS Build Support and a license (`UNITY_EDITOR` / `UNITY_HOME`) | `tests/dev/shells_e2e.py --only unity` |
 | Rust | `Cargo.toml` (or `src-tauri/Cargo.toml`) with a `[package]` name | cargo for `aarch64-apple-ios-sim` with the Darwin SDK and `ld64.lld`, then the `.app`; settings in `[package.metadata.ios]` | `x86sim dev setup rust` (rustup targets) | `tests/dev/rust_e2e.py`: UIKit through objc2, Tauri 2, Dioxus mobile, Bevy |
 | .NET for iOS, MAUI | a `.csproj` whose target frameworks include `net*-ios` | the iOS workload on Linux, NativeAOT | `x86sim dev setup dotnet` (the first build runs it) | `tests/dev/dotnet_e2e.py` (a UIKit counter in C#) |
 | Flutter | `pubspec.yaml` | device builds only: `x86sim dev flutter build` (`x86sim dev device` builds and installs, `x86sim dev ship` signs for the App Store); `x86sim dev build` refuses and says so. A device build installs on x86Sim like any other (`x86sim install App.ipa`). Plugins that ship only a podspec build with CocoaPods | `x86sim dev setup flutter` (Flutter's iOS gen_snapshot for Linux); llvm and rsync packages; cocoapods for podspec-only plugins | tests/dev/fixtures/flutter, `tests/apps/flutter_demo/build.sh` |
-| Bazel `rules_apple` | `MODULE.bazel` / `WORKSPACE` naming rules_apple | does not build on Linux yet; `x86sim dev build` names the reason (the fork's `bazel/README.md`) | | `tests/dev/deps_e2e.py` (the refusal) |
+| Bazel `rules_apple` | `MODULE.bazel` / `WORKSPACE` naming rules_apple | does not build on Linux yet; `x86sim dev build` names the reason (`tools/dev/bazel/README.md`) | | `tests/dev/deps_e2e.py` (the refusal) |
 
 An Xcode project next to a `Package.swift` builds as the project. A `Package.swift` without `xtool.yml` is not an app
-(add one: `version: 1` and a `bundleID`). Unreal Engine iOS projects do not build on Linux; the fork's
-`docs/PROJECT-SHAPES.md` says what blocks them.
+(add one: `version: 1` and a `bundleID`). Unreal Engine iOS projects do not build on Linux: Epic builds iOS only on a
+Mac (the Windows editor through Remote Build to a Mac), the engine's iOS libraries come only for macOS hosts or from
+UnrealBuildTool's Xcode-driven Apple toolchain, and that toolchain has no Linux port.
 
 Notes per toolchain:
 
@@ -62,7 +63,7 @@ Notes per toolchain:
   `-showBuildSettings`, `-list`), with `xcrun`, `xcode-select` and `fastlane` beside it, so CI scripts, Makefiles and
   fastlane lanes run unchanged with x86Sim's dev bin dir (`~/.local/share/x86sim-dev/bin`, written by `x86sim dev
   setup`) first on `PATH`; `x86sim tool --wrappers DIR` writes the same into any dir. `xcodebuild test` runs the tests on an x86Sim device through `x86sim test` (the destination's `name=` or
-  `$XCODEBUILD_PHONE` names it). Known gaps, from the fork's `swiftbuild/README.md`: UI-test targets (they need
+  `$XCODEBUILD_PHONE` names it). Known gaps: UI-test targets (they need
   Xcode's XCTRunner.app), schemes Xcode would generate for a project without shared schemes (no test target), some
   App Intents metadata (the app then builds without its App Shortcuts registered, and says so), script phases that
   use BSD-only flags at absolute paths, and Interface Builder files the Linux `ibtool` refuses.
@@ -99,10 +100,14 @@ Notes per toolchain:
   validates `build/ios-linux/Runner-store.ipa` offline and uploads it with `--upload`. Release mode only: no debug
   build, no hot reload. A storyboard beyond Flutter's template may use something the Linux `ibtool` does not compile
   yet; extensions that need packages of their own do not build yet.
-- **Linux versions of Xcode's tools.** `actool`, `ibtool`, `momc` and `xcstringstool` are included in the fork.
-- **In the AppImage.** The AppImage carries the fork's scripts for every project kind above. Releases up to v0.7.2
-  carried only the core ones (`ship.sh`, `device-run.sh`, `tools/`, `flutter/`, `kmp/`), see
-  [RELEASE.md](RELEASE.md#2-what-goes-where); there, `X86SIM_OAD=<dir>` makes `x86sim dev` use a checkout of the fork.
+- **Linux versions of Xcode's tools.** `ibtool` (nibs and storyboards byte for byte as Apple's ibtool makes
+  them; an iOS file it refuses goes to sweetpad's ibtool), `momc` and `xcstringstool` are x86Sim's
+  (`x86sim tool NAME`); `actool` is a Swift package (`tools/dev/actool`) that setup builds. Setup writes a one-line
+  `exec x86sim tool NAME` file wherever other programs look for these (the SDK bundle, x86Sim's dev bin and shim dirs).
+- **Updating x86Sim.** Those files name the x86sim that wrote them; an install made before the toolchain moved into
+  x86Sim (or from another checkout) has them pointing elsewhere: `x86sim dev status` shows **Tool files** to update,
+  and `x86sim dev setup repair` (the Develop page's Update) rewrites them all and re-registers the SDK. It downloads
+  nothing: Swift, xtool, the SDK, Swift Build, CocoaPods and the rest stay where they were installed.
 
 ## Real devices and publishing
 
@@ -198,7 +203,7 @@ x86sim account logout
 - There is no MCP tool for any of this: agents never get the user's credentials.
 
 A free Apple ID is enough to download Xcode for the SDK and to install on your own device; TestFlight and the App Store
-need a paid developer account. The toolchain installs into your home directory (`x86sim dev setup` passes the
-installer `--user-only` and never runs sudo; when xtool's build needs system packages, `dev status` prints the
-command for your distribution). `x86sim repos upstream-sync external/omarchy-apple-dev` reports how the fork stands
-against upstream.
+need a paid developer account. The toolchain installs into your home directory (`x86sim dev setup` never runs sudo;
+when xtool's build needs system packages, `dev status` prints the command for your distribution).
+`tools/dev/UPSTREAM.toml` records the omarchy-apple-dev commit the toolchain matches and where each of its files lives
+here, for comparing with upstream by hand.

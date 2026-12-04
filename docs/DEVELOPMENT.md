@@ -40,14 +40,13 @@ tests/      sample apps and sdkcov (tests/apps), arm64 JIT tests (tests/arm64), 
             tests/lldb, tests/profile, tests/web/webcov, perf.py; the hub page in a browser (tests/hub-web: run.mjs,
             frames.mjs for every device type's bezel and screen; tests/hub-latency)
 tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: the one program x86sim, whose subcommands
-            include the hub (serve), ctl, aot and mcp); debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
+            include the hub (serve), ctl, aot, mcp and dev); dev/: the dev toolchain's non-Rust files and pins; debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
             devicetypes/, devicemodels/: device types and the iPhone Duo's 3D model out of Xcode.xip
 build/      build scripts for the host/ and tests/ binaries, run on Linux (mac-build-*.sh keep their names;
             linux-env.sh, linux-swiftc.sh, linux-metal.sh, linux-bin/); sdk/: the SDKs; release/: the AppImage
 docs/       ARCHITECTURE (with the map of all documents), protocols/, screens/
 skills/     x86sim/SKILL.md: the skill file for coding agents
-external/   git submodules: darling, dynarmic, metal2vulkan and omarchy-apple-dev (x86sim branches of the x86sim
-            forks)
+external/   git submodules: darling, dynarmic and metal2vulkan (x86sim branches of the x86sim forks)
 ```
 
 ## Setup

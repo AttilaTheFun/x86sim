@@ -1,9 +1,9 @@
 # x86Sim repositories
 
 Everything lives in the GitHub organization **`x86sim`**. This repo (`x86sim/x86sim`, public) holds our own
-code; Darling, dynarmic, metal2vulkan and omarchy-apple-dev are git submodules under `external/`. The submodule repos
-are **public GitHub forks** of their upstreams (`darlinghq/*`, `azahar-emu/dynarmic`, `steelbrain/metal2vulkan`,
-`joshuaswarren/omarchy-apple-dev`). Our work is on branch
+code; Darling, dynarmic and metal2vulkan are git submodules under `external/`. The submodule repos
+are **public GitHub forks** of their upstreams (`darlinghq/*`, `azahar-emu/dynarmic`, `steelbrain/metal2vulkan`). Our
+work is on branch
 **`x86sim`**; the upstream default branch (`main`/`master`) is mirrored unchanged. In the local checkouts, `origin` =
 the x86sim fork (SSH), `upstream` = the original repo.
 
@@ -23,9 +23,12 @@ the x86sim fork (SSH), `upstream` = the original repo.
 | `external/darling/src/external/sqlite` | git@github.com:x86sim/darling-sqlite.git | darlinghq/darling-sqlite (`master`) | `3472e256` |
 | `external/metal2vulkan` | git@github.com:x86sim/metal2vulkan.git | steelbrain/metal2vulkan (`master`) | `f6a96b7d` |
 | `external/dynarmic` | git@github.com:x86sim/dynarmic.git | azahar-emu/dynarmic | - |
-| `external/omarchy-apple-dev` | git@github.com:x86sim/omarchy-apple-dev.git | joshuaswarren/omarchy-apple-dev | - |
 
 metal2vulkan is dual-licensed GPL-2.0-or-later OR LGPL-3.0-or-later; LICENSE files are kept.
+
+The dev toolchain (`x86sim dev`, core `dev/` and `tools/dev/`) derives from joshuaswarren/omarchy-apple-dev (MIT,
+`tools/dev/LICENSE`) and is not a submodule: `tools/dev/UPSTREAM.toml` records the upstream commit it matches and where
+each upstream path lives here. Upstream is compared by hand; no job or `repos` command follows it.
 
 In the top-level darling `.gitmodules` (branch `x86sim`) every submodule points at an `x86sim` fork: the ones we
 modify (above) by SSH, the rest by HTTPS (`https://github.com/x86sim/darling-<name>.git`, unmodified forks of
