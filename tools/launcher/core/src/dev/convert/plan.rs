@@ -1,6 +1,6 @@
 //! Which files a target's SwiftPM target gets: symlinks into Sources/<Target>, excludes, resources, and the Swift
 //! sources the package scan reads
-use super::{exists, ids, is_dir, listdir, nz, relpath, repr, setting, walk_files, Generator, Layer, Line};
+use super::{exists, ids, is_dir, listdir, nz, relpath, repr_opt, repr_str, setting, walk_files, Generator, Line};
 use crate::dev::pbxproj;
 use crate::dev::xcbuild::path::{basename, dirname, join, normpath, splitext};
 use anyhow::Result;
@@ -23,12 +23,8 @@ fn processable(p: &str) -> bool {
     PROCESSABLE.contains(&ext(p).as_str())
 }
 
-pub(crate) fn has_swift(root: &str) -> bool {
-    walk_files(root).iter().any(|f| f.ends_with(".swift"))
-}
-
 /// `.process` when the folder holds resources SwiftPM processes, else `.copy`
-pub(crate) fn dir_resource_kind(root: &str) -> &'static str {
+fn dir_resource_kind(root: &str) -> &'static str {
     if walk_files(root).iter().any(|f| PROCESSABLE.iter().any(|e| f.ends_with(e))) {
         ".process"
     } else {
@@ -107,7 +103,7 @@ impl Generator {
         let taken: BTreeSet<String> = p.symlinks.iter().map(|(l, _)| relpath(l, &dir).split('/').next().unwrap_or_default().to_string()).collect();
         self.plan_shared_exceptions(target_id, target, &dir, &taken, &mut p)?;
         let (res_files, anc) = self.plan_phase_sources(target, &dir, &mut p)?;
-        self.plan_resources(target, &layers, &dir, res_files, anc.as_deref(), &synced_ib, infoplist.as_deref(), &mut ib_all, &mut p)?;
+        self.plan_resources(target, &dir, res_files, anc.as_deref(), &synced_ib, infoplist.as_deref(), &mut ib_all, &mut p)?;
         p.excludes = p.excludes.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
         Ok(p)
     }
@@ -117,7 +113,7 @@ impl Generator {
     fn synced_group_plan(&self, gid: &str, target_id: &str, infoplist: Option<&str>, gpath: Option<&str>) -> Synced {
         let mut s = Synced { swift: 0, resources: vec![], excludes: vec![], ib: vec![] };
         let Some(gpath) = gpath.filter(|g| is_dir(&self.proj(g))) else {
-            self.warn(format!("synced group {} not found on disk; skipped", gpath.map_or("None".into(), repr)));
+            self.warn(format!("synced group {} not found on disk; skipped", repr_opt(gpath)));
             return s;
         };
         let mut excluded = BTreeSet::new();
@@ -133,7 +129,7 @@ impl Generator {
         if !objc.is_empty() {
             self.warn(format!(
                 "synced group {}: {} ObjC/C files excluded (not supported on Linux), e.g. {}; replace them with a Swift shim if target code calls them",
-                repr(gpath),
+                repr_str(gpath),
                 objc.len(),
                 objc[0]
             ));
@@ -155,8 +151,9 @@ impl Generator {
                 s.ib.push(r.clone());
                 s.excludes.push(r);
             } else if d {
-                if has_swift(&p) {
-                    s.swift += walk_files(&p).iter().filter(|f| f.ends_with(".swift")).count();
+                let n = walk_files(&p).iter().filter(|f| f.ends_with(".swift")).count();
+                if n > 0 {
+                    s.swift += n;
                     self.classify(&p, &r, excluded, ipf, s, objc);
                 } else if walk_files(&p).iter().any(|f| IB_EXTS.contains(&ext(f).as_str())) {
                     // walked into: a .copy folder would still hand ibtool's probe a storyboard it cannot compile
@@ -183,7 +180,7 @@ impl Generator {
             let Some(gpath) = gpath else { continue };
             if s.swift == 0 && s.resources.is_empty() {
                 if !s.excludes.is_empty() {
-                    self.warn(format!("synced group {} has no Swift sources and only excluded assets; skipped", repr(&gpath)));
+                    self.warn(format!("synced group {} has no Swift sources and only excluded assets; skipped", repr_str(&gpath)));
                 }
                 continue;
             }
@@ -232,7 +229,7 @@ impl Generator {
                         p.swift.push(f.clone());
                     } else if OBJC_EXTS.contains(&e.as_str()) {
                         p.excludes.push(format!("{top}/{rel}"));
-                        self.warn(format!("{}: shared ObjC/C file {} excluded (not supported on Linux)", pbxproj::str(target, "name").unwrap_or_default(), repr(&f)));
+                        self.warn(format!("{}: shared ObjC/C file {} excluded (not supported on Linux)", pbxproj::str(target, "name").unwrap_or_default(), repr_str(&f)));
                     } else {
                         p.resources.push((if processable(rel) { ".process" } else { ".copy" }.into(), format!("{top}/{rel}")));
                     }
@@ -348,7 +345,6 @@ impl Generator {
     fn plan_resources(
         &self,
         target: &Dictionary,
-        layers: &[Layer],
         dir: &str,
         res: Vec<(String, String)>,
         anc: Option<&str>,
@@ -395,11 +391,11 @@ impl Generator {
             self.warn(format!("{} Interface Builder resource(s) excluded - Linux ibtool cannot compile them: {}", missing.len(), missing.join(", ")));
         }
         if let Some(sb) = self.excluded_storyboard(&missing, infoplist) {
-            self.warn(format!("Info.plist references excluded storyboard {}; the launch/main UI will be missing from the bundle", repr(&sb)));
+            self.warn(format!("Info.plist references excluded storyboard {}; the launch/main UI will be missing from the bundle", repr_str(&sb)));
         }
         let intents: Vec<String> = p.resources.iter().map(|(_, r)| r.clone()).filter(|r| r.ends_with(".intentdefinition")).collect();
         if !intents.is_empty() {
-            let links = self.intent_swift(pbxproj::str(target, "name").unwrap_or_default(), layers, &intents);
+            let links = self.intent_swift(pbxproj::str(target, "name").unwrap_or_default(), &intents);
             p.symlinks.extend(links);
         }
         Ok(())
@@ -414,7 +410,7 @@ impl Generator {
 
     /// The Swift of the target's intent definitions (intentbuilderc generate) into Generated/<Target>/<file>/, as
     /// (link, generated file) pairs; the .intentdefinition itself stays a .copy resource for Shortcuts
-    fn intent_swift(&self, target: &str, _layers: &[Layer], defs: &[String]) -> Vec<(String, String)> {
+    fn intent_swift(&self, target: &str, defs: &[String]) -> Vec<(String, String)> {
         let mut out = vec![];
         for p in defs {
             let dir = join(&join(&join(&self.out_dir, "Generated"), target), basename(p));
@@ -480,7 +476,7 @@ impl Generator {
         }
         for (b, n) in count {
             if n > 1 {
-                self.warn(format!("multiple resources named {} remain; rename one (SwiftPM requires unique resource names per target)", repr(b)));
+                self.warn(format!("multiple resources named {} remain; rename one (SwiftPM requires unique resource names per target)", repr_str(b)));
             }
         }
         entries

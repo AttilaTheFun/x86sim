@@ -10,12 +10,22 @@
 //! carry over (CocoaPods, ObjC sources, run-script phases, unmapped settings, Interface Builder files ibtool cannot
 //! compile) is one "warning:" line each. From omarchy-apple-dev's xcodeproj2xtool.py; its files are what SwiftPM,
 //! xtool and the build read, so they are the same bytes. Flutter's extension and settings readers use [`Generator`].
+
+/// A regular expression compiled once
+macro_rules! re {
+    ($r:expr) => {{
+        static R: std::sync::LazyLock<regex_lite::Regex> = std::sync::LazyLock::new(|| regex_lite::Regex::new($r).unwrap());
+        &*R
+    }};
+}
+
 mod assets;
 mod info;
 mod packages;
 mod plan;
 
 use super::pbxproj::{self, Pbxproj};
+use super::py::{repr_list, repr_opt, repr_str};
 pub(crate) use super::xcbuild::path::relpath;
 use super::xcbuild::path::{abspath, basename, dirname, join, normpath, quote};
 use crate::exit::fail;
@@ -175,29 +185,6 @@ pub fn sw_sy(v: &str) -> String {
     o
 }
 
-/// A value as the warnings show it (Python's repr of a string)
-pub(crate) fn repr(s: &str) -> String {
-    let q = if s.contains('\'') && !s.contains('"') { '"' } else { '\'' };
-    let mut o = String::from(q);
-    for c in s.chars() {
-        match c {
-            '\\' => o.push_str("\\\\"),
-            '\n' => o.push_str("\\n"),
-            '\t' => o.push_str("\\t"),
-            '\r' => o.push_str("\\r"),
-            c if c == q => o.extend(['\\', c]),
-            c if (c as u32) < 0x20 || c == '\u{7f}' => o.push_str(&format!("\\x{:02x}", c as u32)),
-            c => o.push(c),
-        }
-    }
-    o.push(q);
-    o
-}
-
-fn repr_list<S: AsRef<str>>(v: &[S]) -> String {
-    format!("[{}]", v.iter().map(|s| repr(s.as_ref())).collect::<Vec<_>>().join(", "))
-}
-
 pub(crate) fn exists(p: &str) -> bool {
     Path::new(p).exists()
 }
@@ -257,7 +244,7 @@ fn load_xcconfig(path: &str, seen: &mut Vec<String>) -> Layer {
     }
     seen.push(path.clone());
     let text = String::from_utf8_lossy(&std::fs::read(&path).unwrap_or_default()).into_owned();
-    let include = regex_lite::Regex::new(r#"^#include\??\s+"([^"]+)""#).unwrap();
+    let include = re!(r#"^#include\??\s+"([^"]+)""#);
     for line in text.lines() {
         let line = line.split("//").next().unwrap_or("").trim();
         if let Some(m) = include.captures(line) {
@@ -303,8 +290,12 @@ pub fn expand(value: &str, layers: &[Layer]) -> String {
 }
 
 fn placeholder() -> &'static regex_lite::Regex {
-    static R: OnceLock<regex_lite::Regex> = OnceLock::new();
-    R.get_or_init(|| regex_lite::Regex::new(r"\$\(([^)]+)\)").unwrap())
+    re!(r"\$\(([^)]+)\)")
+}
+
+/// A $(...) reference, an empty one too
+fn unresolved() -> &'static regex_lite::Regex {
+    re!(r"\$\([^)]*\)")
 }
 
 impl Generator {
@@ -437,7 +428,7 @@ impl Generator {
             return apps
                 .into_iter()
                 .find(|(_, o)| pbxproj::str(o, "name") == Some(t))
-                .ok_or_else(|| fail(1, format!("error: no application target named {} (have: {})", repr(t), if have.is_empty() { "none".into() } else { have.join(", ") })));
+                .ok_or_else(|| fail(1, format!("error: no application target named {} (have: {})", repr_str(t), if have.is_empty() { "none".into() } else { have.join(", ") })));
         }
         let mut ios: Vec<_> = apps.iter().copied().filter(|(_, o)| self.platform_of(&self.target_merged(o)) == Platform::Ios).collect();
         if ios.len() == 1 {
@@ -502,7 +493,7 @@ impl Generator {
             let ph = self.obj(pid);
             let pisa = pbxproj::str(ph, "isa");
             if pisa == Some("PBXShellScriptBuildPhase") {
-                self.warn(format!("run-script phase {} not supported (Xcode-only codegen); check what it does", repr(pbxproj::str(ph, "name").unwrap_or(pid))));
+                self.warn(format!("run-script phase {} not supported (Xcode-only codegen); check what it does", repr_str(pbxproj::str(ph, "name").unwrap_or(pid))));
             }
             if pisa != Some(isa) {
                 continue;
@@ -544,7 +535,7 @@ impl Generator {
         if !names.contains(&self.configuration) {
             return Err(fail(
                 1,
-                format!("error: target {} has no configuration {} (have: {})", repr(name), repr(&self.configuration), if names.is_empty() { "none".into() } else { names.join(", ") }),
+                format!("error: target {} has no configuration {} (have: {})", repr_str(name), repr_str(&self.configuration), if names.is_empty() { "none".into() } else { names.join(", ") }),
             ));
         }
         let layers = self.target_merged(target);
@@ -565,7 +556,7 @@ impl Generator {
         let app_info = self.target_infoplan(&layers, name, dev_region, false)?;
         let app_info_path = self.write_bundle_plist(name, app_info.as_ref(), false)?;
         if let Some(e) = setting(&layers, "CODE_SIGN_ENTITLEMENTS") {
-            self.warn(format!("CODE_SIGN_ENTITLEMENTS {} not wired (xtool dev signs without entitlements; ship.sh signs with its own)", repr(&e)));
+            self.warn(format!("CODE_SIGN_ENTITLEMENTS {} not wired (xtool dev signs without entitlements; ship.sh signs with its own)", repr_str(&e)));
         }
 
         let mut extensions = vec![];
@@ -663,7 +654,7 @@ impl Generator {
             }
         }
         if let Some(e) = setting(&layers, "CODE_SIGN_ENTITLEMENTS") {
-            self.warn(format!("{name}: CODE_SIGN_ENTITLEMENTS {} not wired (xtool dev signs without entitlements; ship.sh signs with its own)", repr(&e)));
+            self.warn(format!("{name}: CODE_SIGN_ENTITLEMENTS {} not wired (xtool dev signs without entitlements; ship.sh signs with its own)", repr_str(&e)));
         }
         if let Some(icon) = setting(&layers, "ASSETCATALOG_COMPILER_APPICON_NAME") {
             self.st.borrow_mut().extension_icons.insert(name.into(), icon);
@@ -680,8 +671,8 @@ impl Generator {
         };
         let v = expand(&raw, layers);
         if v.contains("$(") {
-            self.warn(format!("PRODUCT_BUNDLE_IDENTIFIER has unresolvable {}; set bundleID in xtool.yml by hand", repr(&raw)));
-            return regex_lite::Regex::new(r"\$\([^)]*\)").unwrap().replace_all(&v, "SET-BY-HAND").into_owned();
+            self.warn(format!("PRODUCT_BUNDLE_IDENTIFIER has unresolvable {}; set bundleID in xtool.yml by hand", repr_str(&raw)));
+            return unresolved().replace_all(&v, "SET-BY-HAND").into_owned();
         }
         v
     }
@@ -773,7 +764,7 @@ impl Generator {
             ".v5"
         } else {
             if !v.is_empty() {
-                self.warn(format!("SWIFT_VERSION {} not mapped; using language mode .v6", repr(&v)));
+                self.warn(format!("SWIFT_VERSION {} not mapped; using language mode .v6", repr_str(&v)));
             }
             ".v6"
         };
@@ -800,15 +791,15 @@ impl Generator {
             Some(b) if b == "YES" || b == "NO" => b == "YES",
             _ => {
                 let (dt, _, _, min) = self.platform.get().spec();
-                let re = regex_lite::Regex::new(r"^(\d+)(?:\.(\d+))?").unwrap();
-                setting(layers, dt)
-                    .is_some_and(|d| re.captures(&expand(&d, layers)).is_some_and(|m| (m[1].parse::<u32>().unwrap_or(0), m.get(2).map_or(0, |x| x.as_str().parse().unwrap_or(0))) >= min))
+                setting(layers, dt).is_some_and(|d| {
+                    re!(r"^(\d+)(?:\.(\d+))?").captures(&expand(&d, layers)).is_some_and(|m| (m[1].parse::<u32>().unwrap_or(0), m.get(2).map_or(0, |x| x.as_str().parse().unwrap_or(0))) >= min)
+                })
             }
         };
         if bare && mode != ".v6" && !upcoming.iter().any(|u| u == "BareSlashRegexLiterals") {
             out.insert(1, ".enableUpcomingFeature(\"BareSlashRegexLiterals\")".into());
         }
-        let strip = regex_lite::Regex::new(r"\$\([^)]*\)").unwrap();
+        let strip = unresolved();
         if let Some(c) = setting(layers, "SWIFT_ACTIVE_COMPILATION_CONDITIONS") {
             out.extend(strip.replace_all(&c, "").replace(',', " ").split_whitespace().map(|d| format!(".define({})", sw_sy(d))));
         }

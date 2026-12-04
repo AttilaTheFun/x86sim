@@ -1,6 +1,6 @@
 //! A target's adapter Info.plist: the project's INFOPLIST_FILE, INFOPLIST_KEY_* settings when GENERATE_INFOPLIST_FILE
 //! = YES (the file's keys win, as in Xcode), $(SETTING) placeholders resolved in every string
-use super::{c99_identifier, expand, placeholder, repr, repr_list, setting, Generator, Layer, Platform};
+use super::{c99_identifier, expand, placeholder, repr_list, repr_str, setting, Generator, Layer, Platform};
 use anyhow::{Context, Result};
 use plist::{Dictionary, Value};
 use std::collections::BTreeSet;
@@ -18,7 +18,7 @@ impl Generator {
         let mut path = ipf.as_deref().map(super::normpath);
         if let (Some(i), Some(p)) = (&ipf, &path) {
             if !std::path::Path::new(&self.proj(p)).is_file() {
-                self.warn(format!("INFOPLIST_FILE {} does not exist", repr(i)));
+                self.warn(format!("INFOPLIST_FILE {} does not exist", repr_str(i)));
                 path = None;
             }
         }
@@ -28,7 +28,7 @@ impl Generator {
         };
         let generate = setting(layers, "GENERATE_INFOPLIST_FILE").as_deref() == Some("YES");
         if generate {
-            let mut merged = self.generated_keys(layers);
+            let mut merged = generated_keys(layers);
             for (k, v) in plist {
                 merged.insert(k, v);
             }
@@ -47,7 +47,7 @@ impl Generator {
             if !plist.contains_key("UIDeviceFamily") {
                 match tdf.split(',').filter(|s| !s.trim().is_empty()).map(|s| s.trim().parse::<i64>()).collect::<Result<Vec<_>, _>>() {
                     Ok(v) => drop(plist.insert("UIDeviceFamily".into(), Value::Array(v.into_iter().filter(|f| *f == 1 || *f == 2).map(|f| Value::Integer(f.into())).collect()))),
-                    Err(_) => self.warn(format!("{target}: unresolvable TARGETED_DEVICE_FAMILY {}", repr(&tdf))),
+                    Err(_) => self.warn(format!("{target}: unresolvable TARGETED_DEVICE_FAMILY {}", repr_str(&tdf))),
                 }
             }
         }
@@ -82,26 +82,6 @@ impl Generator {
             plist.insert("NSExtension".into(), Value::Dictionary(Dictionary::new()));
         }
         Ok(Some(plist))
-    }
-
-    /// The INFOPLIST_KEY_* settings as plist keys
-    fn generated_keys(&self, layers: &[Layer]) -> Dictionary {
-        let mut g = Dictionary::new();
-        for (k, v) in layers.iter().flatten() {
-            let Some(key) = k.strip_prefix("INFOPLIST_KEY_").filter(|_| !k.contains("[sdk=")) else { continue };
-            let v = expand(v, layers);
-            if key.starts_with("UISupportedInterfaceOrientations") {
-                let name = if key.ends_with("_iPad") { "UISupportedInterfaceOrientations~ipad" } else { "UISupportedInterfaceOrientations" };
-                g.insert(name.into(), Value::Array(v.split_whitespace().map(|s| Value::String(s.into())).collect()));
-            } else if key == "UILaunchScreen_Generation" && v == "YES" {
-                g.insert("UILaunchScreen".into(), Value::Dictionary(Dictionary::new()));
-            } else if BOOL_KEYS.contains(&key) && (v == "YES" || v == "NO") {
-                g.insert(key.into(), Value::Boolean(v == "YES"));
-            } else {
-                g.insert(key.into(), Value::String(v));
-            }
-        }
-        g
     }
 
     /// The settings plist placeholders resolve against: every layer's (the first wins) and what Xcode defines
@@ -162,11 +142,32 @@ impl Generator {
             }
         }
         if !kept.is_empty() {
-            let kept: Vec<String> = kept.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
+            kept.sort();
+            kept.dedup();
             self.warn(format!("{target} Info.plist keeps {} with $(AppIdentifierPrefix)-style placeholders; fill-team-prefix.py fills them from the signing team before packaging", repr_list(&kept)));
         }
         dropped
     }
+}
+
+/// The INFOPLIST_KEY_* settings as plist keys
+fn generated_keys(layers: &[Layer]) -> Dictionary {
+    let mut g = Dictionary::new();
+    for (k, v) in layers.iter().flatten() {
+        let Some(key) = k.strip_prefix("INFOPLIST_KEY_").filter(|_| !k.contains("[sdk=")) else { continue };
+        let v = expand(v, layers);
+        if key.starts_with("UISupportedInterfaceOrientations") {
+            let name = if key.ends_with("_iPad") { "UISupportedInterfaceOrientations~ipad" } else { "UISupportedInterfaceOrientations" };
+            g.insert(name.into(), Value::Array(v.split_whitespace().map(|s| Value::String(s.into())).collect()));
+        } else if key == "UILaunchScreen_Generation" && v == "YES" {
+            g.insert("UILaunchScreen".into(), Value::Dictionary(Dictionary::new()));
+        } else if BOOL_KEYS.contains(&key) && (v == "YES" || v == "NO") {
+            g.insert(key.into(), Value::Boolean(v == "YES"));
+        } else {
+            g.insert(key.into(), Value::String(v));
+        }
+    }
+    g
 }
 
 /// Points the class keys at the SwiftPM module

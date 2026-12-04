@@ -1,7 +1,7 @@
 //! The asset symbol extensions Xcode writes when ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES
 //! (Color.brandBlue, UIColor(.brandBlue), Image.logo): a package target gets the symbols only, so code using the
 //! shortcuts would not build. Named as actool (tools/dev/actool's AssetSymbols.swiftName) names the symbols.
-use super::{is_dir, listdir, repr, setting, Generator, Layer, Line, Platform};
+use super::{is_dir, listdir, repr_str, setting, Generator, Layer, Line, Platform};
 use crate::exit::fail;
 use anyhow::Result;
 use unicode_general_category::{get_general_category as cat, GeneralCategory as G};
@@ -16,7 +16,6 @@ fn sdk_members(kind: &str) -> &'static str {
         _ => "",
     }
 }
-
 
 /// Swift keywords a member declaration escapes
 const KEYWORDS: &str = "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private precedencegroup protocol public rethrows static struct subscript typealias var break case catch continue default defer do else fallthrough for guard if in repeat return throw switch where while Any as await false is nil self Self super throws true try";
@@ -63,7 +62,7 @@ pub fn asset_symbol_name(name: &str) -> Result<String> {
     if let Some(c) = lead.or_else(|| name.chars().find(|c| matches!(cat(*c), G::Unassigned | G::Format))) {
         anyhow::bail!(
             "asset {}: cannot tell the name actool gives it (U+{:04X}: a leading combining mark, a format character such as U+200D, or a code point Unicode 16.0 does not know); rename it, or convert with ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO",
-            repr(name),
+            repr_str(name),
             c as u32
         );
     }
@@ -89,7 +88,7 @@ pub fn asset_symbol_name(name: &str) -> Result<String> {
 /// A symbol as a member declaration and reference (keywords in backticks); `_`, Type and Protocol cannot be one
 pub fn swift_member(name: &str) -> Result<String> {
     if matches!(name, "_" | "Type" | "Protocol") {
-        anyhow::bail!("symbol name {} cannot be a Swift member", repr(name));
+        anyhow::bail!("symbol name {} cannot be a Swift member", repr_str(name));
     }
     Ok(if KEYWORDS.split_whitespace().any(|k| k == name) { format!("`{name}`") } else { name.into() })
 }
@@ -120,7 +119,7 @@ pub fn catalog_names(catalog: &str) -> Vec<(String, bool)> {
 /// The Swift of the asset symbol extensions
 pub fn symbol_extensions(assets: &[(String, bool)], platform: Platform) -> Result<String> {
     for (n, _) in assets {
-        asset_symbol_name(n).and_then(|s| swift_member(&s)).map_err(|e| anyhow::anyhow!("asset {}: {e}; rename it", repr(n)))?;
+        asset_symbol_name(n).and_then(|s| swift_member(&s)).map_err(|e| anyhow::anyhow!("asset {}: {e}; rename it", repr_str(n)))?;
     }
     let names = |color: bool| -> std::collections::BTreeSet<String> { assets.iter().filter(|(_, c)| *c == color).map(|(n, _)| asset_symbol_name(n).unwrap()).collect() };
     let (colors, images) = (names(true), names(false));
