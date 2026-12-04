@@ -29,10 +29,12 @@ pub fn parse<T: clap::Parser>(prog: &str, args: &[String]) -> anyhow::Result<T> 
 pub fn report(r: anyhow::Result<i32>) -> i32 {
     r.unwrap_or_else(|e| {
         let c = code(&e);
+        let m = format!("{e:#}");
         if c == 0 {
             println!("{e}");
-        } else {
-            eprintln!("{e:#}");
+        } else if !m.is_empty() {
+            // an empty one: the message was printed already
+            eprintln!("{m}");
         }
         c
     })

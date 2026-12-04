@@ -96,3 +96,11 @@ sha256 = { "llvm-19-x86_64-linux-essentials-109.tar.gz" = "bf4ea893243ed724ce8c3
 version = "2.4.21"
 url = "https://github.com/voize-gmbh/kotlin/releases/download/v{version}-linux-arm64"
 sha256 = { "kotlin-native-prebuilt-linux-aarch64-2.4.21.tar.gz" = "e7dfc692c1e0b1d0ad9ada67031a67b0544974ba77220445c21efc7949281ea3", "llvm-21-aarch64-linux-essentials-1.tar.gz" = "35e9a2566bf7cb44de427669d010117e98148ca5ea1a4ffef291218581d376a9", "libffi-3.4.6-1-linux-aarch64.tar.gz" = "ad212a7541b98ed2a4ebb3b510f4cdebf2919b8b0cc9dd5a321558a5f4282b13" }
+
+# Xcode 27.0's personalized Developer Disk Image (`x86sim dev device --lldb` mounts it; DDI_DIR overrides it, e.g. a copy
+# of a Mac's /Library/Developer/DeveloperDiskImages/iOS_DDI)
+[ddi]
+version = "27.0"
+commit = "136b031cf581985c0663847915fd404d6fec2d5f"
+url = "https://raw.githubusercontent.com/DeveloperDiskImages/DeveloperDiskImages/{commit}/PersonalizedImages/iOS_DDI"
+files = { "Restore/BuildManifest.plist" = "05beb4f7a054ea1d53f49b04aaf0a210814e4cfa7d2ba9790b03b01c48ea8a6e", "Restore/022-20190-411.dmg" = "c7cbaf4f8a94d4b4c1fe9aad21b7c74a1848cfd0139c3030a4082b8b0f6af9b3", "Restore/Firmware/022-20190-411.dmg.trustcache" = "04dd84b0affafedf86c7ada177a5c2289a1ad197caf7cfded9ccf1dc0a310eb0" }

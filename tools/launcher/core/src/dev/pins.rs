@@ -19,6 +19,8 @@ pub struct Pin {
     pub arch_names: BTreeMap<String, BTreeMap<String, String>>,
     /// several repositories' tags (oss)
     pub tags: BTreeMap<String, String>,
+    /// files under url and their SHA-256 (the Developer Disk Image)
+    pub files: BTreeMap<String, String>,
 }
 
 /// This machine as the pins name it

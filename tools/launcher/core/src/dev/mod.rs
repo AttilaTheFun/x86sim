@@ -7,7 +7,8 @@
 //!   - tools (tools.rs): `x86sim tool NAME`, the programs other programs run by name, and their wrappers;
 //!   - projects, build() and run() (here): detect a project, build it for a phone's platform under the build lock,
 //!     install and launch (the key loop); Metro for React Native (metro.rs);
-//!   - pass-throughs for device runs, App Store builds and Xcode project conversion.
+//!   - real iPhones (device/: USB, the tailnet, LLDB, the console, crash reports);
+//!   - pass-throughs for App Store builds and Xcode project conversion.
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
@@ -25,6 +26,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub mod build;
+pub mod device;
 pub mod metro;
 pub mod pins;
 pub mod project;
@@ -530,22 +532,16 @@ pub fn smoke_test(dir: &Path, inst: &Instance, o: &RunOpts, secs: u64, shot: Opt
 // ---------------------------------------------------------------------------------------------------------------
 // pass-throughs (the CLI runs them on the terminal; MCP captures them)
 
-/// The fork's script for a verb: device -> device-run.sh, ship -> ship.sh (flutter/ship.sh for a Flutter app),
+/// The command for a verb: device -> `x86sim dev device` (device/), ship -> ship.sh (flutter/ship.sh for a Flutter app),
 /// ship-mac -> ship-mac.sh, convert -> tools/xcodeproj2xtool.py
 pub fn passthrough(verb: &str, dir: &Path, args: &[String]) -> Result<Command> {
     let f = fork_dir();
     let kind = project(dir).map(|p| p.kind.as_str()).unwrap_or_default();
     let mut c = match verb {
-        "device" if matches!(kind, "expo" | "reactnative") => {
-            // a Release device build (its JavaScript bundled by the build), then xtool signs it with the Apple ID
-            // and installs it, as flutter/build.sh --install does
-            let mut c = command(crate::aot::bin());
-            c.args(["dev", "rn-device"]);
-            c
-        }
+        // x86sim dev device runs in its own process (device::main): MCP's time limit and output capture
         "device" => {
-            let mut c = command("bash");
-            c.arg(f.join("device-run.sh"));
+            let mut c = command(crate::aot::bin());
+            c.args(["dev", "device"]);
             c
         }
         "ship" if kind == "flutter" => {
@@ -626,7 +622,7 @@ pub fn mcp_tools() -> Vec<serde_json::Value> {
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "start": {"type": "boolean"}, "release": {"type": "boolean"}, "no_build": {"type": "boolean"}, "args": args}, "required": ["project"]}}),
         json!({"name": "dev_test", "description": "Smoke-test an app project on a device: build, install, launch, wait secs (default 10), check it is still running, take a screenshot (PNG path in the answer). passed=false when the app died.",
                "inputSchema": {"type": "object", "properties": {"project": project, "phone": phone, "start": {"type": "boolean"}, "secs": {"type": "integer"}, "screenshot": {"type": "string"}}, "required": ["project"]}}),
-        json!({"name": "dev_device", "description": "omarchy-apple-dev device-run.sh in the project: build, sign, install and launch on a real iPhone over USB or the tailnet (needs a paired iPhone and xtool auth). args are device-run.sh's (e.g. [\"--console\", \"20\"]); interactive LLDB is not available here. Runs up to 30 minutes; returns the output's tail.",
+        json!({"name": "dev_device", "description": "x86sim dev device in the project: build, sign, install and launch on a real iPhone over USB or the tailnet (needs a paired iPhone and xtool auth). args are x86sim dev device's (e.g. [\"--rsd\", HOST, PORT, \"App.ipa\", \"--console\", \"20\", \"--symbolicate\"], [\"--over-tailnet\", \"100.x.y.z\", \"App.ipa\"], [\"symbolicate\", \"crash.ips\", \"--binary\", \"App\"]); interactive LLDB is not available here (LLDB_CMDS scripts it). Runs up to 30 minutes; returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args}, "required": ["project"]}}),
         json!({"name": "dev_ship", "description": "omarchy-apple-dev ship.sh in the project (flutter/ship.sh for a Flutter app): an App Store .ipa, signed and validated offline; args [\"--upload\"] uploads to TestFlight (needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH in the environment), [\"--device\", TEAMID], [\"--xcarchive\"]. ship_mac=true runs ship-mac.sh. Returns the output's tail.",
                "inputSchema": {"type": "object", "properties": {"project": project, "args": args, "ship_mac": {"type": "boolean"}}, "required": ["project"]}}),
