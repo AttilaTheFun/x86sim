@@ -28,6 +28,8 @@ pub mod pins;
 pub mod setup;
 pub mod status;
 pub mod tools;
+pub mod xcodebuild;
+pub mod xcrun;
 
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
 pub use setup::{install_swift, run_installer, setup_lldb, swift_url, verify};

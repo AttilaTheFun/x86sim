@@ -770,7 +770,7 @@ impl<'c> Runner<'c> {
     fn ide_fail(&self, why: &str) {
         self.ide_failed.store(true, Relaxed);
         let msg = format!("x86sim test: no IDE session with testmanagerd ({why}): tests run without one");
-        match std::env::var("X86SIM_XCODEBUILD_NOTES").ok().filter(|n| !n.is_empty() && self.a.xcodebuild.is_some()) {
+        match self.a.xcb.notes.clone().filter(|n| !n.is_empty() && self.a.xcodebuild.is_some()) {
             Some(n) => {
                 use std::io::Write;
                 if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(n) {

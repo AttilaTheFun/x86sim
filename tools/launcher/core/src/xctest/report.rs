@@ -17,6 +17,8 @@ pub struct Console {
     pub json: bool,
     /// a library call (MCP): nothing printed at all
     pub silent: bool,
+    /// how xcodebuild's messages name the container ("project" / "workspace"; the stand-in's)
+    pub container: Option<String>,
     pub parallel_lines: Mutex<Vec<String>>,
 }
 
@@ -174,7 +176,7 @@ pub fn report(s: &Summary, c: &Console, action: Option<&str>) {
     if let (Some(_), Some(err)) = (action, &s.start_error) {
         // xcodebuild's one line ("project" for -project, "workspace" for -workspace and a package)
         let name = s.scheme_name.clone().flatten().unwrap_or("Tests".into());
-        let kind = std::env::var("X86SIM_XCODEBUILD_CONTAINER").ok().filter(|v| !v.is_empty()).unwrap_or("workspace".into());
+        let kind = c.container.clone().filter(|v| !v.is_empty()).unwrap_or("workspace".into());
         c.err(&format!("xcodebuild: error: Failed to build {kind} {} with scheme {name}.: {err}", s.project_name.clone().flatten().unwrap_or(name.clone())));
         return;
     }

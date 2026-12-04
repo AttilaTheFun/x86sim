@@ -4,7 +4,9 @@
 //! on x86Sim's bin dir, in the Darwin SDK bundle, in a shim dir a caller puts on PATH.
 //!
 //! A tool is one line in [`TOOLS`]. The dispatch runs before x86sim's config and logging (`main`): xcrun runs
-//! thousands of times in one build, so a tool sets up only what it needs itself.
+//! thousands of times in one build, so a tool sets up only what it needs itself. A name "FILE@VARIANT" is a tool whose
+//! wrapper is named FILE: the same program name doing what one caller's PATH dir did (xcrun@carthage, codesign@lines).
+use super::xcodebuild as xb;
 use super::{dev_home, sdk_bundle};
 use anyhow::{Context, Result};
 use std::ffi::OsString;
@@ -28,6 +30,7 @@ pub enum Place {
 
 /// A program run by name
 pub struct Tool {
+    /// what `x86sim tool` takes; its wrapper's file name is the part before any "@"
     pub name: &'static str,
     pub places: &'static [Place],
     /// the tool's main: its arguments (after the name); returns the exit status
@@ -35,10 +38,42 @@ pub struct Tool {
 }
 
 /// Every tool. Add one line per tool; its module owns the rest.
-pub const TOOLS: &[Tool] = &[Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run }];
+pub const TOOLS: &[Tool] = &[
+    Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run },
+    Tool { name: "xcodebuild", places: &[Place::Bin, Place::SdkDeveloper], run: xb::run },
+    Tool { name: "xcode-select", places: &[Place::Bin, Place::SdkDeveloper], run: xb::helpers::xcode_select_main },
+    Tool { name: "fastlane", places: &[Place::Bin], run: xb::helpers::fastlane_main },
+    Tool { name: "xcrun", places: &[Place::Bin, Place::Shims("flutter"), Place::Shims("rust")], run: super::xcrun::run },
+    Tool { name: "xcrun@carthage", places: &[Place::Shims("carthage")], run: super::xcrun::run_carthage },
+    Tool { name: "xcrun@dotnet", places: &[Place::Shims("dotnet")], run: super::xcrun::run_dotnet },
+    Tool { name: "swbuild-events", places: &[Place::Shims("swiftbuild")], run: xb::helpers::swbuild_events_main },
+    Tool { name: "xcode-provisioning", places: &[Place::Shims("swiftbuild")], run: xb::helpers::provisioning_main },
+    Tool { name: "ld@swiftbuild", places: &[Place::Shims("swiftbuild-bin")], run: xb::helpers::ld_main },
+    Tool { name: "codesign@lines", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::codesign_lines },
+    Tool { name: "appintentsmetadataprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::metadata_lines },
+    Tool { name: "appintentsnltrainingprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::nltraining_lines },
+];
 
 pub fn find(name: &str) -> Option<&'static Tool> {
     TOOLS.iter().find(|t| t.name == name)
+}
+
+/// The wrapper of the tool whose file is `file` in Place::Shims(dir), written when missing or stale; None when no
+/// tool is registered there
+pub fn shim_path(dir: &str, file: &str) -> Option<PathBuf> {
+    let t = TOOLS.iter().find(|t| file_name(t.name) == file && t.places.iter().any(|p| matches!(p, Place::Shims(d) if *d == dir)))?;
+    shim_path_in(&dev_home().join("shims").join(dir), t.name).ok()
+}
+
+/// A tool's wrapper in `dir`, written when missing or stale: its path
+pub fn shim_path_in(dir: &Path, name: &str) -> Result<PathBuf> {
+    write_wrapper(dir, name)?;
+    Ok(dir.join(file_name(name)))
+}
+
+/// The file name a tool's wrapper has (its name before any "@")
+pub fn file_name(name: &str) -> &str {
+    name.split('@').next().unwrap_or(name)
 }
 
 /// `x86sim tool NAME ARGS` (from main, before anything else)
@@ -50,17 +85,27 @@ pub fn main(mut args: Vec<OsString>) -> ExitCode {
         return ExitCode::from(2);
     }
     let name = args.remove(0);
+    // `x86sim tool --wrappers DIR`: the bin dir's wrappers (xcodebuild, xcrun, ...) for this x86sim written into DIR (a
+    // test's own PATH dir)
+    if name == "--wrappers" {
+        let Some(dir) = args.first().map(PathBuf::from) else {
+            eprintln!("usage: x86sim tool --wrappers DIR");
+            return ExitCode::from(2);
+        };
+        let r = TOOLS.iter().filter(|t| t.places.iter().any(|p| matches!(p, Place::Bin))).try_for_each(|t| write_wrapper(&dir, t.name).map(drop));
+        return ExitCode::from(crate::exit::report(r.map(|_| 0)) as u8);
+    }
     let Some(t) = name.to_str().and_then(find) else {
         eprintln!("x86sim tool: no tool {}", name.to_string_lossy());
         return ExitCode::from(2);
     };
     // ps / pgrep see the tool's name
-    if let Ok(n) = std::ffi::CString::new(t.name) {
+    if let Ok(n) = std::ffi::CString::new(file_name(t.name)) {
         // SAFETY: plain libc call with a NUL-terminated name
         unsafe { libc::prctl(libc::PR_SET_NAME, n.as_ptr()) };
     }
     // an error prints as "NAME: why" (an exit::Exit keeps its status)
-    ExitCode::from(crate::exit::report((t.run)(args).map_err(|e| e.context(t.name))).clamp(0, 255) as u8)
+    ExitCode::from(crate::exit::report((t.run)(args).map_err(|e| e.context(file_name(t.name)))).clamp(0, 255) as u8)
 }
 
 /// The platforms whose Developer/usr/bin Swift Build and xtool look in
@@ -98,13 +143,13 @@ pub fn wrapper(name: &str) -> String {
 /// Writes one wrapper (only when its text changed); returns whether it did
 pub fn write_wrapper(dir: &Path, name: &str) -> Result<bool> {
     use std::os::unix::fs::PermissionsExt;
-    let p = dir.join(name);
+    let p = dir.join(file_name(name));
     let text = wrapper(name);
     if std::fs::read_to_string(&p).is_ok_and(|s| s == text) {
         return Ok(false);
     }
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
-    let tmp = dir.join(format!(".{name}.tmp"));
+    let tmp = dir.join(format!(".{}.tmp", file_name(name)));
     std::fs::write(&tmp, &text)?;
     std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))?;
     // a link or another file there (an older install's) is replaced
