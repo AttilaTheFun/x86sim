@@ -134,14 +134,12 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
             "sim_addmedia" => {
                 let paths: Vec<String> = a["paths"].as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
                 anyhow::ensure!(!paths.is_empty(), "paths: at least one image or video file");
-                let mut abs = vec![];
                 for p in &paths {
                     let pb = std::path::Path::new(p);
                     anyhow::ensure!(pb.is_absolute(), "{p}: an absolute path on this machine");
                     anyhow::ensure!(pb.is_file(), "{p}: no such file");
-                    abs.push(p.clone());
                 }
-                let n = sc::addmedia(&d, &abs)?;
+                let n = sc::addmedia(&d, &paths)?;
                 json!({"phone": inst.name, "added": paths, "answer": format!("x86sim addmedia: added {n}")})
             }
             _ => unreachable!(),

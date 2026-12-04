@@ -1,4 +1,5 @@
 //! x86sim pool: the phone pool (x86sim-core's pool module) from the command line
+use super::args::{flag, opt_drop as opt};
 use std::process::ExitCode;
 use x86sim_core::pool;
 
@@ -37,14 +38,6 @@ pub fn main(mut a: Vec<String>) -> ExitCode {
     }
 }
 
-fn opt(a: &mut Vec<String>, k: &str) -> Option<String> {
-    let i = a.iter().position(|x| x == k)?;
-    a.remove(i);
-    (i < a.len()).then(|| a.remove(i))
-}
-fn flag(a: &mut Vec<String>, k: &str) -> bool {
-    a.iter().position(|x| x == k).map(|i| a.remove(i)).is_some()
-}
 fn num<T: std::str::FromStr>(v: Option<String>, what: &str) -> anyhow::Result<Option<T>> {
     v.map(|s| s.parse::<T>().map_err(|_| anyhow::anyhow!("{what}: not a number: {s}"))).transpose()
 }

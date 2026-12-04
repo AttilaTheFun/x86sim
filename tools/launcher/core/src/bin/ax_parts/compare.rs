@@ -1,26 +1,13 @@
 //! x86sim compare: a device's screen (or a PNG) against a baseline PNG (core compare.rs), as the MCP tool
 //! screen_compare. Exit 0 pass, 1 fail (changed pixels over the threshold, or different sizes), 2 an error.
+use crate::x86sim_parts::args::{flag_all, need as take};
 use anyhow::{Context, Result};
 use std::path::PathBuf;
 use x86sim_core::{compare, instance};
 
-fn take(a: &mut Vec<String>, k: &str) -> Result<Option<String>> {
-    match a.iter().position(|x| x == k) {
-        Some(i) => {
-            anyhow::ensure!(i + 1 < a.len(), "{k} needs a value");
-            let v = a.remove(i + 1);
-            a.remove(i);
-            Ok(Some(v))
-        }
-        None => Ok(None),
-    }
-}
-
 fn parse(mut a: Vec<String>) -> Result<(compare::Opts, bool)> {
-    let json = a.iter().any(|x| x == "--json");
-    a.retain(|x| x != "--json");
-    let record_missing = a.iter().any(|x| x == "--record-missing");
-    a.retain(|x| x != "--record-missing");
+    let json = flag_all(&mut a, "--json");
+    let record_missing = flag_all(&mut a, "--record-missing");
     let mut o = compare::Opts { record_missing, ..Default::default() };
     if let Some(v) = take(&mut a, "--tolerance")? {
         o.tolerance = v.parse().with_context(|| format!("--tolerance {v}: 0 .. 255 per color channel"))?;
