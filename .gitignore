@@ -23,6 +23,8 @@ __pycache__/
 *.dylib.new
 *.new
 *.framework/
+# the no-Xcode sysroot's own headers (written for x86Sim, no SDK files)
+!tools/dev/nosdk/**/*.framework/
 *.core
 core.[0-9]*
 /tests/metal/shaders/probe.air

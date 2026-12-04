@@ -2,7 +2,7 @@
 //! $XDG_DATA_HOME/omarchy-apple-dev/sdk-free:
 //!   - iPhoneOS.sdk: link stubs (.tbd) cut from the shared cache of a connected iPhone, or of Apple's public iOS update
 //!     download when none is (--ipsw[=BUILD], --device MODEL; SDKFREE_IPSW, SDKFREE_DEVICE), the public Objective-C
-//!     runtime headers and the headers in tools/dev/sdk-free/headers; toolset/ (ld64.lld, dsymutil); bin/actool;
+//!     runtime headers and the headers in tools/dev/nosdk/headers; toolset/ (ld64.lld, dsymutil); bin/actool;
 //!   - swift/res: the Swift standard library modules built from the compiler's own source release, and the overlay
 //!     modules (ObjectiveC, Darwin, Dispatch, CoreGraphics, Foundation) from the last open ones (swift-5.3) over a
 //!     Darwin include tree from apple-oss-distributions.
@@ -17,8 +17,9 @@ use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+/// $SDKFREE_HOME, else $XDG_DATA_HOME/omarchy-apple-dev/sdk-free
 pub fn home() -> PathBuf {
-    data_dir("sdk-free")
+    std::env::var_os("SDKFREE_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| data_dir("sdk-free"))
 }
 
 fn sysroot() -> PathBuf {
@@ -142,7 +143,7 @@ pub fn setup(say: Say) -> Result<i32> {
             stub(&e.path(), &sr.join(format!("usr/lib/swift/libswift{name}.tbd")))?;
         }
     }
-    cp(&assets().join("sdk-free/headers"), &sr)?;
+    cp(&assets().join("nosdk/headers"), &sr)?;
     // Flutter reads the platform and build from the SDK directory
     if let Ok(b) = std::fs::read(h.join("cache/device-info.json")) {
         let info: serde_json::Value = serde_json::from_slice(&b)?;
@@ -161,6 +162,8 @@ pub fn setup(say: Say) -> Result<i32> {
     } else if !h.join("bin/actool").is_file() {
         install(&super::sdk::build_actool(say)?, &h.join("bin/actool"), 0o755)?;
     }
+    // the build commands (cc.sh, flutter-build.sh, ...) and the shims, for this x86sim
+    crate::dev::nosdk::write_wrappers()?;
     Ok(0)
 }
 
@@ -612,9 +615,9 @@ fn walk(d: &Path, v: &mut Vec<PathBuf>) {
     }
 }
 
-/// `patch` with one of tools/dev/sdk-free/overlay's patches on FILE (a drifted source fails it)
+/// `patch` with one of tools/dev/nosdk/overlay's patches on FILE (a drifted source fails it)
 fn patch(file: &Path, name: &str) -> Result<()> {
-    let p = assets().join("sdk-free/overlay").join(name);
+    let p = assets().join("nosdk/overlay").join(name);
     let s = Command::new("patch").args(["-s", "-r", "-"]).arg(file).arg("-i").arg(&p).stdin(Stdio::null()).status()?;
     anyhow::ensure!(s.success(), "{name} does not apply to {} (the source drifted)", file.display());
     Ok(())
@@ -639,7 +642,7 @@ pub fn overlays(say: Say) -> Result<()> {
         anyhow::ensure!(which(t).is_some(), "missing: {t}");
     }
     let (swc, tc, tag) = compiler()?;
-    let ov = assets().join("sdk-free/overlay");
+    let ov = assets().join("nosdk/overlay");
 
     say("== 1. sources");
     for (repo, t) in &pins::get("oss").tags {
@@ -775,7 +778,7 @@ pub fn overlays(say: Say) -> Result<()> {
     }
 
     say("== 6. SafariServices headers and module map");
-    let hdrs = assets().join("sdk-free/headers/System/Library/Frameworks/SafariServices.framework");
+    let hdrs = assets().join("nosdk/headers/System/Library/Frameworks/SafariServices.framework");
     for d in [sr.join("System/Library/Frameworks"), sdkm.join("Frameworks")] {
         let f = d.join("SafariServices.framework/Headers");
         if !f.join("SafariServices.h").is_file() {
