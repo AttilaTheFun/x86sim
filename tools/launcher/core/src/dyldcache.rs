@@ -41,9 +41,9 @@ impl Cache {
             .with_context(|| format!("reading {}", dir.display()))?
             .filter_map(|e| e.ok().map(|e| e.path()))
             .filter(|p| {
-                p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
-                    n.strip_prefix(CACHE_NAME).and_then(|s| s.strip_prefix('.')).is_some_and(|s| s.chars().all(|c| c.is_ascii_digit()) && !s.is_empty())
-                })
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.strip_prefix(CACHE_NAME).and_then(|s| s.strip_prefix('.')).is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit())))
             })
             .collect();
         subs.sort();
@@ -69,14 +69,14 @@ impl Cache {
         let uuid: [u8; 16] = m0[0x58..0x68].try_into().unwrap();
         let io = u32le(m0, 0x1c0) as usize;
         let ic = u32le(m0, 0x1c4) as usize;
-        let mut images = Vec::with_capacity(ic);
-        for k in 0..ic {
-            let e = io + k * 32;
-            let addr = u64le(m0, e);
-            let po = u32le(m0, e + 24) as usize;
-            let end = m0[po..].iter().position(|&c| c == 0).unwrap_or(0);
-            images.push(CacheImage { path: String::from_utf8_lossy(&m0[po..po + end]).into_owned(), addr });
-        }
+        let images = (0..ic)
+            .map(|k| {
+                let e = io + k * 32;
+                let po = u32le(m0, e + 24) as usize;
+                let end = m0[po..].iter().position(|&c| c == 0).unwrap_or(0);
+                CacheImage { path: String::from_utf8_lossy(&m0[po..po + end]).into_owned(), addr: u64le(m0, e) }
+            })
+            .collect();
         Ok(Cache { uuid, files, maps, images })
     }
 
@@ -91,13 +91,9 @@ impl Cache {
 
 impl AddrSpace for Cache {
     fn read(&self, addr: u64, len: usize) -> Option<&[u8]> {
-        for m in &self.maps {
-            if addr >= m.addr && addr + len as u64 <= m.addr + m.size {
-                let o = (m.fileoff + addr - m.addr) as usize;
-                return self.files[m.file].get(o..o + len);
-            }
-        }
-        None
+        let m = self.maps.iter().find(|m| addr >= m.addr && addr + len as u64 <= m.addr + m.size)?;
+        let o = (m.fileoff + addr - m.addr) as usize;
+        self.files[m.file].get(o..o + len)
     }
 }
 

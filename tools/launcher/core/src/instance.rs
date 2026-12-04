@@ -66,7 +66,11 @@ pub struct InnerDisplay {
 impl InnerDisplay {
     /// the size as the user sees it (upright)
     pub fn upright(&self) -> (u32, u32) {
-        if self.rotation % 180 == 90 { (self.size.1, self.size.0) } else { self.size }
+        if self.rotation % 180 == 90 {
+            (self.size.1, self.size.0)
+        } else {
+            self.size
+        }
     }
 }
 
@@ -153,11 +157,7 @@ impl Instance {
 }
 
 fn env_of(dir: &Path) -> HashMap<String, String> {
-    std::fs::read_to_string(dir.join("sim.env"))
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|l| l.split_once('=').map(|(k, v)| (k.to_string(), v.to_string())))
-        .collect()
+    std::fs::read_to_string(dir.join("sim.env")).unwrap_or_default().lines().filter_map(|l| l.split_once('=').map(|(k, v)| (k.to_string(), v.to_string()))).collect()
 }
 
 /// The ring path a phone started from here publishes frames to (unique per phone, in rundir::run_dir()); a booted
@@ -180,6 +180,14 @@ fn default_name(sfx: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
+/// The Darling prefix of the phone in folder `id`: a64prefix for the default one (device-a64), a64prefix-<sfx> for
+/// device-a64[-]<sfx>
+pub fn own_prefix(id: &str) -> PathBuf {
+    let sfx = id.strip_prefix("device-a64").unwrap_or("");
+    let sep = if sfx.is_empty() || sfx.starts_with('-') { "" } else { "-" };
+    scratch().join(format!("a64prefix{sep}{sfx}"))
+}
+
 pub fn load(dir: &Path) -> Instance {
     let id = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
     let sfx = id.strip_prefix("device-a64").unwrap_or("");
@@ -190,13 +198,14 @@ pub fn load(dir: &Path) -> Instance {
     // <device>/model names the device type (x86sim device create): models sharing an identifier (Apple TV 4K and its
     // "at 1080p" variant) are told apart by it
     let model_file = std::fs::read_to_string(dir.join("model")).map(|s| s.trim().to_string()).unwrap_or_default();
-    let models = crate::sim::models();
-    let model = models
-        .iter()
-        .find(|m| m.0 == model_file && m.1 == model_id)
-        .or_else(|| models.iter().find(|m| m.1 == model_id))
-        .map(|m| m.0.clone())
-        .unwrap_or_else(|| if model_id.is_empty() { "iPhone".into() } else { model_id.clone() });
+    let models = crate::sim::model_list();
+    let model = models.iter().find(|m| m.0 == model_file && m.1 == model_id).or_else(|| models.iter().find(|m| m.1 == model_id)).map(|m| m.0.clone()).unwrap_or_else(|| {
+        if model_id.is_empty() {
+            "iPhone".into()
+        } else {
+            model_id.clone()
+        }
+    });
     let runtime_dir = std::fs::read_to_string(dir.join("runtime")).map(|s| s.trim().to_string()).ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "ios-27.2-24B8117-arm64".into());
     let runtime_root = repo_root().join("runtimes").join(&runtime_dir).join("RuntimeRoot");
     let runtime_present = crate::dyldcache::Cache::cache_dir(&runtime_root).join(crate::dyldcache::CACHE_NAME).exists();
@@ -213,12 +222,11 @@ pub fn load(dir: &Path) -> Instance {
     let ring = crate::rundir::ring_from_env(&id, &env, ring_for(&id));
     let inner = inner_display(&model_id, &ring);
     let corner = corner_of(&model_id, &platform);
-    let prefix_sfx = if is_default { String::new() } else if sfx.starts_with('-') { sfx.to_string() } else { format!("-{sfx}") };
     Instance {
         sock: dir.join("data/simhid.sock"),
         log_dir: dir.join("data/var/log"),
         state_dir: repo_root().join("var").join(format!("run-a64{sfx}")),
-        prefix: scratch().join(format!("a64prefix{prefix_sfx}")),
+        prefix: own_prefix(&id),
         udid: env.get("SIMULATOR_UDID").cloned().unwrap_or_default(),
         id,
         dir: dir.to_path_buf(),
@@ -238,19 +246,14 @@ pub fn load(dir: &Path) -> Instance {
         ring,
         inner,
         is_default,
-        created: std::fs::metadata(dir)
-            .and_then(|m| m.created())
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_secs())
-            .unwrap_or(0),
+        created: std::fs::metadata(dir).and_then(|m| m.created()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0),
     }
 }
 
 /// Puts phones in a hub sort order ("name" | "newest" | "oldest" | "model": newest model first | "ios": newest iOS
 /// first); ties by name.
 pub fn sort(v: &mut [Instance], by: &str) {
-    let models = crate::sim::models();
+    let models = crate::sim::model_list();
     let model_rank = |i: &Instance| models.iter().position(|m| m.1 == i.model_id && m.0 == i.model).or_else(|| models.iter().position(|m| m.1 == i.model_id)).unwrap_or(usize::MAX);
     // version numbers, whatever the platform ("tvOS 27.2"); a platform's devices together (iOS, tvOS, watchOS)
     let ios = |i: &Instance| -> (std::cmp::Reverse<usize>, Vec<u32>) {
@@ -428,7 +431,10 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
             } else if bbd == Some(false) {
                 Some("backboardd is not running (the screen and input are dead)".to_string())
             } else {
-                input.as_ref().filter(|st| matches!(st, crate::health::InputState::NoHid) || matches!(st, crate::health::InputState::Down(w) if !w.contains("did not answer"))).map(|st| format!("input {}", st.describe()))
+                input
+                    .as_ref()
+                    .filter(|st| matches!(st, crate::health::InputState::NoHid) || matches!(st, crate::health::InputState::Down(w) if !w.contains("did not answer")))
+                    .map(|st| format!("input {}", st.describe()))
             };
             let hung = l.as_ref().is_some_and(|l| l.hung) || stuck.is_some();
             let hung_reason = match (&stuck, l.as_ref()) {
@@ -437,32 +443,33 @@ fn summaries_with(sample_ms: u64, probe: bool) -> Vec<Summary> {
                 (None, None) => String::new(),
             };
             Summary {
-            id: i.id.clone(),
-            name: i.name.clone(),
-            model: i.model.clone(),
-            os: i.ios.clone(),
-            installed: i.runtime_present,
-            // processes running, SpringBoard stuck (liveness): not "running", whatever the processes say
-            state: if hung { "unresponsive".into() } else { format!("{:?}", s.phase).to_lowercase() },
-            home: s.home,
-            memory_mb: (s.pss_mb * 10.0).round() / 10.0,
-            gpu_memory_mb: s.gpu.as_ref().map(|g| (g.pss_mb * 10.0).round() / 10.0),
-            gpu_shared_by: s.gpu.as_ref().map(|g| g.users),
-            gpu_name: s.gpu.as_ref().and_then(|g| g.device.as_ref()).map(|d| d.label()),
-            gpu_short: s.gpu.as_ref().and_then(|g| g.device.as_ref()).map(|d| d.compact()),
-            gpu_id: s.gpu.as_ref().and_then(|g| g.device.as_ref()).map(|d| if d.kind == "cpu" { "cpu".into() } else { d.id.clone() }),
-            gpu_buffers: s.gpu.as_ref().and_then(|g| g.buffers.as_ref()).map(|b| b.summary()),
-            cpu_pct: s.cpu_pct.round(),
-            processes: s.procs.len(),
-            uptime_ms: s.uptime_s.map(|u| (u * 1000.0) as u64),
-            path: i.dir.clone(),
-            responsive: l.as_ref().and_then(|l| l.responsive),
-            hung,
-            hung_reason,
-            unavailable: i.unavailable.clone(),
-            input: input.map(|st| st.describe()),
-            backboardd: bbd,
-        }})
+                id: i.id.clone(),
+                name: i.name.clone(),
+                model: i.model.clone(),
+                os: i.ios.clone(),
+                installed: i.runtime_present,
+                // processes running, SpringBoard stuck (liveness): not "running", whatever the processes say
+                state: if hung { "unresponsive".into() } else { format!("{:?}", s.phase).to_lowercase() },
+                home: s.home,
+                memory_mb: (s.pss_mb * 10.0).round() / 10.0,
+                gpu_memory_mb: s.gpu.as_ref().map(|g| (g.pss_mb * 10.0).round() / 10.0),
+                gpu_shared_by: s.gpu.as_ref().map(|g| g.users),
+                gpu_name: s.gpu.as_ref().and_then(|g| g.device.as_ref()).map(|d| d.label()),
+                gpu_short: s.gpu.as_ref().and_then(|g| g.device.as_ref()).map(|d| d.compact()),
+                gpu_id: s.gpu.as_ref().and_then(|g| g.device.as_ref()).map(|d| if d.kind == "cpu" { "cpu".into() } else { d.id.clone() }),
+                gpu_buffers: s.gpu.as_ref().and_then(|g| g.buffers.as_ref()).map(|b| b.summary()),
+                cpu_pct: s.cpu_pct.round(),
+                processes: s.procs.len(),
+                uptime_ms: s.uptime_s.map(|u| (u * 1000.0) as u64),
+                path: i.dir.clone(),
+                responsive: l.as_ref().and_then(|l| l.responsive),
+                hung,
+                hung_reason,
+                unavailable: i.unavailable.clone(),
+                input: input.map(|st| st.describe()),
+                backboardd: bbd,
+            }
+        })
         .collect()
 }
 
@@ -497,7 +504,19 @@ pub struct BootSettings {
 
 impl Default for BootSettings {
     fn default() -> Self {
-        BootSettings { metal: "all".into(), mem_max: String::new(), cpu_quota: String::new(), cpu_weight: String::new(), io_max: String::new(), io_iops: String::new(), jobs: "std".into(), extra_env: String::new(), share_mtlvk: true, gpu: "auto".into(), scaling: "smooth".into() }
+        BootSettings {
+            metal: "all".into(),
+            mem_max: String::new(),
+            cpu_quota: String::new(),
+            cpu_weight: String::new(),
+            io_max: String::new(),
+            io_iops: String::new(),
+            jobs: "std".into(),
+            extra_env: String::new(),
+            share_mtlvk: true,
+            gpu: "auto".into(),
+            scaling: "smooth".into(),
+        }
     }
 }
 
@@ -619,12 +638,7 @@ fn btime() -> f64 {
 }
 
 fn pss_mb(pid: u32) -> f64 {
-    for l in read(&format!("/proc/{pid}/smaps_rollup")).lines() {
-        if let Some(v) = l.strip_prefix("Pss:") {
-            return v.trim().trim_end_matches("kB").trim().parse::<f64>().unwrap_or(0.0) / 1024.0;
-        }
-    }
-    0.0
+    crate::procs::status_kb(&read(&format!("/proc/{pid}/smaps_rollup")), "Pss:") / 1024.0
 }
 
 const PSS_EVERY: std::time::Duration = std::time::Duration::from_secs(12);
@@ -716,9 +730,11 @@ impl Monitor {
                 let sock = env.split('\0').find_map(|kv| kv.strip_prefix("X86SIM_MTLVK_SOCKET="))?.to_string();
                 procs.iter().find(|(_, r)| r.comm == "mtlvk" && r.cmd.split_whitespace().any(|a| a == sock)).map(|(p, _)| (*p, PathBuf::from(&sock)))
             });
-            let booting = procs.iter().any(|(pid, r)| r.comm == crate::boot::COMM && {
-                // few boot processes: reading their environ is cheap
-                read(&format!("/proc/{pid}/environ")).split('\0').any(|kv| kv.strip_prefix("A64_DEVICE=").is_some_and(|d| forms.iter().any(|f| f == d)))
+            let booting = procs.iter().any(|(pid, r)| {
+                r.comm == crate::boot::COMM && {
+                    // few boot processes: reading their environ is cheap
+                    read(&format!("/proc/{pid}/environ")).split('\0').any(|kv| kv.strip_prefix("A64_DEVICE=").is_some_and(|d| forms.iter().any(|f| f == d)))
+                }
             });
             let mut plist = vec![];
             let (mut cpu, mut pss) = (0.0, 0.0);
@@ -735,13 +751,17 @@ impl Monitor {
                     let cl = read(&format!("/proc/{p}/cmdline"));
                     let a0 = cl.split('\0').next().unwrap_or("");
                     let base = a0.rsplit('/').next().unwrap_or("");
-                    if base.starts_with(&r.comm) { base.to_string() } else { r.comm.clone() }
+                    if base.starts_with(&r.comm) {
+                        base.to_string()
+                    } else {
+                        r.comm.clone()
+                    }
                 } else {
                     r.comm.clone()
                 };
                 plist.push(Proc { pid: *p, comm, cpu_pct: c, pss_mb: m });
             }
-            plist.sort_by(|a, b| b.pss_mb.partial_cmp(&a.pss_mb).unwrap_or(std::cmp::Ordering::Equal));
+            plist.sort_by(|a, b| b.pss_mb.total_cmp(&a.pss_mb));
             // a helper shared by several phones is sampled once a poll
             let gpu = gpu_pid.and_then(|(g, sock)| {
                 let r = procs.get(&g)?;
@@ -758,8 +778,7 @@ impl Monitor {
                     // goes dark), so a launcher started then would never see a home frame on the outer ring
                     let after = boot_time.unwrap_or(0.0) - 2.0;
                     let tvos = inst.platform == "tvos";
-                    let ok = crate::ring::Ring::new(&inst.ring).home_frame(after, tvos)
-                        || inst.inner.as_ref().is_some_and(|d| crate::ring::Ring::new(&d.ring).home_frame(after, tvos));
+                    let ok = crate::ring::Ring::new(&inst.ring).home_frame(after, tvos) || inst.inner.as_ref().is_some_and(|d| crate::ring::Ring::new(&d.ring).home_frame(after, tvos));
                     if ok {
                         self.home_seen.insert(inst.id.clone(), l);
                         let m = home_marker(&inst.dir);
@@ -778,14 +797,32 @@ impl Monitor {
             } else if launchd.is_some() {
                 self.stopping.remove(&inst.id);
                 self.starting.remove(&inst.id);
-                if home { Phase::Running } else { Phase::Starting }
+                if home {
+                    Phase::Running
+                } else {
+                    Phase::Starting
+                }
             } else if booting || starting_hint {
                 Phase::Starting
             } else {
                 self.stopping.remove(&inst.id);
                 Phase::Off
             };
-            out.push(Status { id: inst.id.clone(), phase, home, procs: plist, cpu_pct: cpu, pss_mb: pss, uptime_s, boot_time, state_dir, prefix, gpu, launchd_pid: launchd, fresh: !home_marker(&inst.dir).exists() });
+            out.push(Status {
+                id: inst.id.clone(),
+                phase,
+                home,
+                procs: plist,
+                cpu_pct: cpu,
+                pss_mb: pss,
+                uptime_s,
+                boot_time,
+                state_dir,
+                prefix,
+                gpu,
+                launchd_pid: launchd,
+                fresh: !home_marker(&inst.dir).exists(),
+            });
         }
         // how many running phones each helper serves
         let mut users: HashMap<u32, usize> = HashMap::new();
@@ -831,8 +868,7 @@ fn shared_mtlvk(inst: &Instance, others: &[Status], gpu: &str) -> Option<PathBuf
         return Some(s);
     }
     let others = || others.iter().filter(|s| s.id != inst.id);
-    others().filter(|s| s.phase != Phase::Off).find_map(|s| live(&s.state_dir).and_then(fits))
-        .or_else(|| others().find_map(|s| live(&s.state_dir).and_then(fits)))
+    others().filter(|s| s.phase != Phase::Off).find_map(|s| live(&s.state_dir).and_then(fits)).or_else(|| others().find_map(|s| live(&s.state_dir).and_then(fits)))
 }
 
 /// sockaddr_un's sun_path on macOS / Darwin (what metalhostd connects with), with its terminating NUL
@@ -1051,8 +1087,7 @@ pub fn delete_plan(inst: &Instance) -> Vec<PathBuf> {
     if inst.is_default || sfx.is_empty() {
         return v;
     }
-    let own_prefix = scratch().join(format!("a64prefix{}", if sfx.starts_with('-') { sfx.to_string() } else { format!("-{sfx}") }));
-    if inst.prefix == own_prefix && inst.prefix.exists() {
+    if inst.prefix == own_prefix(&inst.id) && inst.prefix.exists() {
         v.push(inst.prefix.clone());
     }
     let own_state = repo_root().join("var").join(format!("run-a64{sfx}"));
@@ -1133,7 +1168,7 @@ mod models2_tests {
         std::fs::write(real.join("mtlvk.sock"), b"").unwrap();
         let (a, b) = (real.join("mtlvk.sock"), t.join("wt/var/run-a64-p/mtlvk.sock"));
         assert!(crate::boot::proc::same_path(&a, &b));
-        assert!(crate::boot::proc::same_path(&real.join("gone.sock"), &t.join("wt/var/run-a64-p/gone.sock")));  // unlinked
+        assert!(crate::boot::proc::same_path(&real.join("gone.sock"), &t.join("wt/var/run-a64-p/gone.sock"))); // unlinked
         assert!(!crate::boot::proc::same_path(&a, &real.join("mtlvk-cpu.sock")));
         std::fs::remove_dir_all(&t).unwrap();
     }

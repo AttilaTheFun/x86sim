@@ -652,8 +652,10 @@ fn runtime_job(c: &Ctx, flags: &mut Flags, job: &str, angels: &Path, udid: &str,
             envs.push((k.into(), v.into()));
         }
     }
-    if let Some(e) = Some(p).filter(|_| !envs.is_empty()).and_then(env_vars) {
-        e.extend(envs.into_iter().map(|(k, v)| (k, v.into())));
+    if !envs.is_empty() {
+        if let Some(e) = env_vars(p) {
+            e.extend(envs.into_iter().map(|(k, v)| (k, v.into())));
+        }
     }
     write_xml(&dst.join(format!("{job}.plist")), v)
 }

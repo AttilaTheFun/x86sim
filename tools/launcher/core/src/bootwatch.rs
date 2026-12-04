@@ -1,11 +1,11 @@
 //! A boot that stalls before its home screen (`guard`, run by every boot: crate::boot; A64_BOOTWATCH=0: off): the phone
-//! is restarted once. A boot counts as stalled when, its launchd_sim up and
-//! no home screen yet,
+//! is restarted once. A boot counts as stalled when, its launchd_sim up and no home screen yet,
 //!   - no frame with anything on it came within `A64_STALL_NOFRAME` s (default 180: a boot takes 8-20 s, a fresh
 //!     device's first one up to a few minutes, with frames all along), or
 //!   - the phone's processes used no CPU (under `A64_STALL_IDLE_CPU` %, default 5) for `A64_STALL_IDLE` s in a row
 //!     (default 30) after the first GRACE s: a slow boot is a busy one; a hung one sits in its run loops (a lost Mach
 //!     message or wakeup, a fresh device's LaunchServices database).
+//!
 //! At home, its input must come up too (health.rs: host/indigohid's socket answers and Apple's SimulatorHID has
 //! registered) within `A64_INPUT_WAIT` s (default 60); a phone that reached home with input that never came up (about
 //! one in eight cold pool starts on a loaded 8-core host, reported) is restarted like a stalled one.
@@ -36,7 +36,7 @@ pub fn marker(dir: &Path) -> PathBuf {
 
 /// The phone was restarted for a stall within the cooldown
 pub fn restarted_recently(dir: &Path) -> bool {
-    let t: f64 = std::fs::read_to_string(marker(dir)).ok().and_then(|s| s.lines().next().and_then(|l| l.trim().parse().ok())).unwrap_or(0.0);
+    let t = last_restart(dir).map_or(0.0, |r| r.0);
     now() - t < env_s("A64_STALL_COOLDOWN", 600.0)
 }
 
@@ -48,25 +48,22 @@ pub fn note_restart(dir: &Path, why: &str) {
 /// The newest frame came after `after` (unix s) and has something on it (not all black)
 fn lit_frame(inst: &Instance, after: f64) -> bool {
     let lit = |path: &Path| {
-        crate::ring::Ring::new(path)
-            .latest()
-            .filter(|f| f.t_ns as f64 / 1e9 >= after && f.w > 0 && f.h > 0)
-            .is_some_and(|f| {
-                let (mut n, mut lit) = (0usize, 0usize);
-                for gy in 0..64usize {
-                    let y = gy * f.h as usize / 64;
-                    for gx in 0..32usize {
-                        let o = y * f.stride as usize + (gx * f.w as usize / 32) * 4;
-                        if let Some(p) = f.bgra.get(o..o + 3) {
-                            n += 1;
-                            if p.iter().any(|c| *c > 24) {
-                                lit += 1;
-                            }
+        crate::ring::Ring::new(path).latest().filter(|f| f.t_ns as f64 / 1e9 >= after && f.w > 0 && f.h > 0).is_some_and(|f| {
+            let (mut n, mut lit) = (0usize, 0usize);
+            for gy in 0..64usize {
+                let y = gy * f.h as usize / 64;
+                for gx in 0..32usize {
+                    let o = y * f.stride as usize + (gx * f.w as usize / 32) * 4;
+                    if let Some(p) = f.bgra.get(o..o + 3) {
+                        n += 1;
+                        if p.iter().any(|c| *c > 24) {
+                            lit += 1;
                         }
                     }
                 }
-                n > 0 && lit * 100 >= n
-            })
+            }
+            n > 0 && lit * 100 >= n
+        })
     };
     lit(&inst.ring) || inst.inner.as_ref().is_some_and(|d| lit(&d.ring))
 }
@@ -180,14 +177,24 @@ pub fn guard(dev: &Path, st: &Path, prefix: &Path) {
     for p in &phone {
         for t in std::fs::read_dir(format!("/proc/{}/task", p.0)).into_iter().flatten().flatten() {
             let t = t.path();
-            let sc: Vec<String> = rd(format!("{}/syscall", t.display())).split(' ').take(3).map(str::to_string).collect();
-            threads += &format!("{} {} {} {} {} {}\n", p.comm(), p.0, t.file_name().unwrap_or_default().to_string_lossy(), rd(format!("{}/comm", t.display())), rd(format!("{}/wchan", t.display())), sc.join(" "));
+            let sc = rd(format!("{}/syscall", t.display()));
+            let sc: Vec<&str> = sc.split(' ').take(3).collect();
+            threads += &format!(
+                "{} {} {} {} {} {}\n",
+                p.comm(),
+                p.0,
+                t.file_name().unwrap_or_default().to_string_lossy(),
+                rd(format!("{}/comm", t.display())),
+                rd(format!("{}/wchan", t.display())),
+                sc.join(" ")
+            );
         }
     }
     let _ = std::fs::write(out.join("threads.txt"), threads);
     if std::env::var("A64_STALL_CORES").is_ok_and(|v| v == "1") {
         for p in phone.iter().filter(|p| std::fs::read_dir(format!("/proc/{}/task", p.0)).map(|d| d.count()).unwrap_or(0) == 1 && rd(format!("/proc/{}/wchan", p.0)) == "__futex_wait") {
-            let _ = std::fs::OpenOptions::new().create(true).append(true).open(out.join("forkstuck.txt")).and_then(|mut f| std::io::Write::write_all(&mut f, format!("{} {}\n", p.0, p.comm()).as_bytes()));
+            let _ =
+                std::fs::OpenOptions::new().create(true).append(true).open(out.join("forkstuck.txt")).and_then(|mut f| std::io::Write::write_all(&mut f, format!("{} {}\n", p.0, p.comm()).as_bytes()));
             for sig in [libc::SIGQUIT, libc::SIGABRT, libc::SIGSEGV] {
                 if !p.alive() {
                     break;

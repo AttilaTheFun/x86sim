@@ -295,7 +295,7 @@ impl std::fmt::Display for Summary {
             match (&s.command, s.ok) {
                 (Some(c), _) => writeln!(f, "{:<28} {c}", s.setting)?,
                 (None, ok) => {
-                    let tail = s.error.as_deref().and_then(|e| e.lines().last()).map(|l| format!("  {l}")).unwrap_or_default();
+                    let tail = s.error.as_deref().and_then(|e| e.lines().next_back()).map(|l| format!("  {l}")).unwrap_or_default();
                     writeln!(f, "{:<4} {:<28} {}{tail}", if ok == Some(true) { "ok" } else { "FAIL" }, s.setting, s.applies.unwrap_or(""))?
                 }
             }

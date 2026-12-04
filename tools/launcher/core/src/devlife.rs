@@ -33,7 +33,7 @@ pub fn running(dev: &Path) -> bool {
     for e in rd.flatten() {
         let n = e.file_name();
         let Some(pid) = n.to_str().filter(|s| s.bytes().all(|b| b.is_ascii_digit())) else { continue };
-        if read(format!("/proc/{pid}/comm")).map(|c| c.trim().to_string()).as_deref() != Some("launchd_sim") {
+        if !read(format!("/proc/{pid}/comm")).is_some_and(|c| c.trim() == "launchd_sim") {
             continue;
         }
         let Some(cl) = read(format!("/proc/{pid}/cmdline")) else { continue };
@@ -57,10 +57,8 @@ pub fn boot_processes(dev: &Path) -> Vec<i64> {
     let mut mine = std::collections::HashSet::new();
     let mut q = std::process::id() as i64;
     while q > 1 && mine.insert(q) {
-        match ppid_of(q) {
-            Some(p) => q = p,
-            None => break,
-        }
+        let Some(p) = ppid_of(q) else { break };
+        q = p;
     }
     let mut out = vec![];
     if let Ok(rd) = std::fs::read_dir("/proc") {
@@ -171,7 +169,12 @@ pub fn data_procs(dev: &Path) -> usize {
         .flatten()
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit()))
-        .filter(|e| !matches!(std::fs::read_to_string(e.path().join("comm")).unwrap_or_default().trim(), "bash" | "sh" | "dash" | "zsh" | "fish" | "python3" | "python" | "grep" | "find" | "cp" | "rm" | "x86sim" | "x86sim-mcp" | "x86sim-ctl" | "timeout" | "sleep" | "tail"))
+        .filter(|e| {
+            !matches!(
+                std::fs::read_to_string(e.path().join("comm")).unwrap_or_default().trim(),
+                "bash" | "sh" | "dash" | "zsh" | "fish" | "python3" | "python" | "grep" | "find" | "cp" | "rm" | "x86sim" | "x86sim-mcp" | "x86sim-ctl" | "timeout" | "sleep" | "tail"
+            )
+        })
         .filter(|e| std::fs::read(e.path().join("cmdline")).is_ok_and(|c| c.windows(key.len()).any(|w| w == key.as_bytes())))
         .count()
 }
@@ -179,19 +182,9 @@ pub fn data_procs(dev: &Path) -> usize {
 /// Runs `cmd` with stdin closed and its output captured, for up to `limit`. Err: it did not start; Ok(None): still
 /// running at the limit, killed (by its pid).
 pub fn run_within(cmd: &mut std::process::Command, limit: std::time::Duration) -> std::io::Result<Option<std::process::Output>> {
-    use std::io::Read;
     use std::process::Stdio;
     let mut c = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-    let pipe = |r: Option<Box<dyn Read + Send>>| {
-        std::thread::spawn(move || {
-            let mut b = vec![];
-            if let Some(mut r) = r {
-                let _ = r.read_to_end(&mut b);
-            }
-            b
-        })
-    };
-    let (o, e) = (pipe(c.stdout.take().map(|x| Box::new(x) as Box<dyn Read + Send>)), pipe(c.stderr.take().map(|x| Box::new(x) as Box<dyn Read + Send>)));
+    let (o, e) = (crate::cancel::drain(c.stdout.take()), crate::cancel::drain(c.stderr.take()));
     let t0 = std::time::Instant::now();
     loop {
         if let Some(status) = c.try_wait()? {

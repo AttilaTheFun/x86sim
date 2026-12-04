@@ -2,8 +2,8 @@
 //! (diagnose: crate::diagnose), with Apple's output and exit statuses (Xcode 27.2's simctl; docs/PARITY.md).
 use crate::aot::repo_root;
 use crate::devices::{runtimes, vkey, Runtime, DEFAULT_RT};
-use crate::instance::{self, Instance};
 use crate::exit::{code, fail};
+use crate::instance::{self, Instance};
 use crate::simctl::{sim_error, Dev};
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
@@ -118,7 +118,7 @@ fn refuse(c: i64, msg: &str) -> anyhow::Error {
 pub fn getenv(dev: &Path, name: &str) -> Option<String> {
     let t = std::fs::read_to_string(dev.join("sim.env")).ok()?;
     let pre = format!("{name}=");
-    t.lines().filter_map(|l| l.strip_prefix(&pre)).last().map(String::from)
+    t.lines().filter_map(|l| l.strip_prefix(&pre)).next_back().map(String::from)
 }
 
 // ---- logverbose: the companion daemons' and DTServiceHub's logging levels, as simctl writes them (`defaults`)
@@ -180,8 +180,8 @@ fn root_of(dir: &str) -> PathBuf {
 /// Of several runtimes, the one a device gets: the default build, else the newest general one (not limited to some
 /// models), else the newest
 fn general(rts: Vec<Runtime>) -> Option<Runtime> {
-    let pick = |f: &dyn Fn(&Runtime) -> bool| rts.iter().filter(|r| f(r)).next_back().cloned();
-    pick(&|r| r.dir == DEFAULT_RT).or_else(|| pick(&|r| crate::sim::runtime_restricted_to(&r.root()).is_empty())).or_else(|| rts.last().cloned())
+    let newest = || rts.iter().rev();
+    newest().find(|r| r.dir == DEFAULT_RT).or_else(|| newest().find(|r| crate::sim::runtime_restricted_to(&r.root()).is_empty())).or(rts.last()).cloned()
 }
 
 /// The platform and runtime of simctl's <runtime id> (com.apple.CoreSimulator.SimRuntime.iOS-27-2), a build (24B8117)
@@ -252,7 +252,7 @@ pub fn state_path(old: State, new: State) -> Vec<State> {
 }
 
 fn pairs() -> BTreeMap<String, String> {
-    crate::pairs::parse(&std::fs::read_to_string(crate::pairs::store_path()).unwrap_or_default()).into_iter().map(|p| (p.id.clone(), format!("{} => ({}, {})", p.id, p.watch, p.phone))).collect()
+    crate::pairs::read().into_iter().map(|p| (p.id.clone(), format!("{} => ({}, {})", p.id, p.watch, p.phone))).collect()
 }
 
 /// simctl monitor: the device set's notifications as they happen (each the dictionary simctl prints), until `stop`:
@@ -381,5 +381,4 @@ mod tests {
         assert_eq!(state_path(Booting, Booting), []);
         assert_eq!(state_path(Shutdown, Booting), [Booting]);
     }
-
 }

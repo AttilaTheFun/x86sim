@@ -76,6 +76,11 @@ fn files() -> std::sync::MutexGuard<'static, Vec<Sink>> {
     FILES.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// A field's value as text: a string as it is, anything else as JSON
+fn text(v: &Value) -> String {
+    v.as_str().map_or_else(|| v.to_string(), str::to_string)
+}
+
 #[derive(Default)]
 struct Fields {
     message: String,
@@ -86,11 +91,10 @@ struct Fields {
 
 impl Fields {
     fn put(&mut self, f: &Field, v: Value) {
-        let s = || v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string());
         match f.name() {
-            "message" => self.message = s(),
-            "component" => self.component = Some(s()),
-            "device" => self.device = Some(s()),
+            "message" => self.message = text(&v),
+            "component" => self.component = Some(text(&v)),
+            "device" => self.device = Some(text(&v)),
             n => self.rest.push((n, v)),
         }
     }
@@ -155,7 +159,7 @@ impl Lines {
         }
         l += &f.message;
         for (k, v) in &f.rest {
-            let _ = write!(l, " {k}={}", v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()));
+            let _ = write!(l, " {k}={}", text(v));
         }
         l.push('\n');
         let timed = format!("{} {l}", crate::services::hms());
