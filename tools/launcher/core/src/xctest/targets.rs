@@ -2,7 +2,7 @@
 //! (--app / --test-bundle / --ui-test-runner) or of a Swift package (--spm: built here for the simulator, its one
 //! bundle linked again per test target as Xcode builds a package's tests); XCTest's own frameworks (Xcode's
 //! <Platform>.platform, thinned to arm64 in the scratch dir) and libsimswt (Swift Testing's events).
-use super::{dv, file_name, platform, scratch, Platform, PLATFORMS};
+use super::{dv, file_name, scratch, Platform, PLATFORMS};
 use crate::exit::fail;
 use anyhow::{Context, Result};
 use plist::{Dictionary, Value};
@@ -743,11 +743,6 @@ pub fn in_device(p: &str) -> String {
     } else {
         dv(p)
     }
-}
-
-#[allow(dead_code)]
-fn _platform(id: &str) -> &'static Platform {
-    platform(id)
 }
 
 #[cfg(test)]

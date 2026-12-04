@@ -576,13 +576,12 @@ pub fn swift_testing_results(lines: &[&str]) -> Option<Vec<Test>> {
             tests.insert(key.clone(), St { t, cases: Default::default(), args, start: None });
         }
         let st = tests.get_mut(&key).unwrap();
-        let case = hex_ids(&ev["testCaseID"]["argIDs"]).map(|h| {
-            if !st.cases.contains_key(&h) {
-                let args = st.args.get(&h).cloned().unwrap_or_default();
+        let case = hex_ids(&ev["testCaseID"]["argIDs"]).inspect(|h| {
+            if !st.cases.contains_key(h) {
+                let args = st.args.get(h).cloned().unwrap_or_default();
                 let name = args.iter().map(|a| a.value.clone()).collect::<Vec<_>>().join(", ");
                 st.cases.insert(h.clone(), (Case { name, id: h.clone(), args, result: "running".into(), ..Default::default() }, None));
             }
-            h
         });
         let now = st_seconds(&ev["instant"]);
         let time = d["time"].as_f64().filter(|x| *x != 0.0);

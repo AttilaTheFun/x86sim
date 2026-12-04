@@ -1,7 +1,7 @@
 //! The result bundle's action log, as Xcode 27.2 keeps it: "Launch actions" (each install and launch), the coverage
-//! steps, per target "Test target T" > the test process ("XCTestDemo (pid)": its whole output, the tests-passed line)
-//! > "Run test suite ..." > "Run test case t()" (its own lines of the output, its summary line, its failures and skip
-//! as messages); Swift Testing's suites beside XCTest's. Also the diagnostics' scheduling logs and session log names.
+//! steps, per target "Test target T" > the test process ("XCTestDemo (pid)": its whole output, the tests-passed
+//! line) > "Run test suite ..." > "Run test case t()" (its own lines of the output, its summary line, its failures and
+//! skip as messages); Swift Testing's suites beside XCTest's. Also the diagnostics' scheduling logs and session log names.
 use super::bundle::{o, vb, vd, vi, vs, vso, vt, vto, Val};
 use super::model::*;
 use super::short_class;
@@ -216,17 +216,16 @@ pub fn log_tree(text: &str, tests: &[Test], start: f64, skips: &std::collections
         }
         if let Some(m) = SUITE_END.captures(bl) {
             let name = &m[1];
-            if stack.last().is_some_and(|n| !n.suite_kind) && stack.iter().any(|n| n.suite_kind && n.suite.as_deref() == Some(name)) {
+            let in_suite = stack.iter().any(|n| n.suite_kind && n.suite.as_deref() == Some(name));
+            if let Some(mut n) = stack.pop_if(|n| !n.suite_kind && in_suite) {
                 // (a hung test's suite ended in the relaunch: the test never ended)
-                let mut n = stack.pop().unwrap();
                 if n.output.ends_with(ln) {
                     n.output.truncate(n.output.len() - ln.len());
                 }
                 crashed(&mut n);
                 attach(n, &mut stack, &mut roots);
             }
-            if stack.last().is_some_and(|n| n.suite_kind && n.suite.as_deref() == Some(name)) {
-                let mut n = stack.pop().unwrap();
+            if let Some(mut n) = stack.pop_if(|n| n.suite_kind && n.suite.as_deref() == Some(name)) {
                 let mut summary = ln.to_string();
                 let nxt = lines.get(i + 1).copied().unwrap_or("");
                 if let Some(e) = EXECUTED.captures(bare(nxt)) {
@@ -258,9 +257,8 @@ pub fn log_tree(text: &str, tests: &[Test], start: f64, skips: &std::collections
             }
         }
         if let Some(m) = CASE_START.captures(bl) {
-            if stack.last().is_some_and(|n| !n.suite_kind) {
+            if let Some(mut n) = stack.pop_if(|n| !n.suite_kind) {
                 // (the one before never ended: this start line is the next case's)
-                let mut n = stack.pop().unwrap();
                 if n.output.ends_with(ln) {
                     n.output.truncate(n.output.len() - ln.len());
                 }
@@ -285,8 +283,7 @@ pub fn log_tree(text: &str, tests: &[Test], start: f64, skips: &std::collections
             continue;
         }
         if let Some(m) = CASE_END.captures(bl) {
-            if stack.last().is_some_and(|n| !n.suite_kind) {
-                let mut n = stack.pop().unwrap();
+            if let Some(mut n) = stack.pop_if(|n| !n.suite_kind) {
                 n.summary = std::mem::take(&mut n.tail);
                 n.duration = m[4].parse().unwrap_or(0.0);
                 clock = n.start + n.duration;
@@ -344,7 +341,7 @@ pub fn swift_log_tree(text: &str, tests: &[Test], start: f64) -> Vec<LogNode> {
     let lines = lines_keep(text);
     enum Child {
         Suite(usize),
-        Case(LogNode),
+        Case(Box<LogNode>),
     }
     struct S {
         path: Vec<String>,
@@ -403,10 +400,10 @@ pub fn swift_log_tree(text: &str, tests: &[Test], start: f64) -> Vec<LogNode> {
                 n.messages.push(LogMsg { kind: "test skipped".into(), title, ..Default::default() });
             }
             if t.suite().is_empty() {
-                roots.push(Child::Case(n));
+                roots.push(Child::Case(Box::new(n)));
             } else {
                 let k = suite(t.suite(), &mut suites, &mut roots, start);
-                suites[k].kids.push(Child::Case(n));
+                suites[k].kids.push(Child::Case(Box::new(n)));
             }
         }
         for k in 1..=t.suite().len() {
@@ -462,7 +459,7 @@ pub fn swift_log_tree(text: &str, tests: &[Test], start: f64) -> Vec<LogNode> {
     }
     fn build(c: Child, suites: &mut Vec<Option<S>>) -> LogNode {
         match c {
-            Child::Case(n) => n,
+            Child::Case(n) => *n,
             Child::Suite(k) => {
                 let s = suites[k].take().expect("suite");
                 let mut n = s.node;

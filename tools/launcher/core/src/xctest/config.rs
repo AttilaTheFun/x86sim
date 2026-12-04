@@ -146,12 +146,14 @@ pub fn repetition(o: &RunOpts, t: Option<&Spec>) -> Option<Repetition> {
     rep_kind(n("XCTRepetitionMode")?, n("XCTMaximumIterations"))
 }
 
+/// a UI test's app: (path, bundle id, arguments, environment)
+pub type TargetApp<'a> = (&'a str, &'a str, &'a [String], &'a [(String, String)]);
+
 /// What a test process's configuration depends on beyond its target
 pub struct Config<'a> {
     pub bundle: &'a str,
     pub module: &'a str,
-    /// a UI test's app: (path, bundle id, arguments, environment)
-    pub target_app: Option<(&'a str, &'a str, &'a [String], &'a [(String, String)])>,
+    pub target_app: Option<TargetApp<'a>>,
     pub only: Option<&'a [String]>,
     pub skip: &'a [String],
     pub interop: i64,
@@ -166,14 +168,16 @@ pub struct Config<'a> {
     pub driven: bool,
 }
 
+/// (bundle id, localizations, supported orientations keys of its Info.plist)
+pub type BundleInfo = (String, Vec<String>, Vec<(String, plist::Value)>);
+
 /// What Xcode puts in every test process's configuration about the scheme
 #[derive(Clone, Debug, Default)]
 pub struct Scheme {
     pub project: Option<String>,
     pub image_names: Vec<String>,
     pub bundle_ids: Vec<String>,
-    /// bundle id -> (localizations, supported orientations keys of its Info.plist)
-    pub bundle_infos: Vec<(String, Vec<String>, Vec<(String, plist::Value)>)>,
+    pub bundle_infos: Vec<BundleInfo>,
     pub automation: Option<String>,
     /// bundle id -> its build product
     pub app_deps: Vec<(String, String)>,

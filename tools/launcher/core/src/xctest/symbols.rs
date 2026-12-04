@@ -2,7 +2,7 @@
 //! info (llvm-symbolizer, a dSYM from dsymutil when the build kept only a debug map), the location Xcode gives a thrown
 //! error, and from the translator's stack dump of a crashed test process the frame Xcode names and its crash report.
 use super::model::Frame;
-use super::{undv, PLATFORMS};
+use super::undv;
 use crate::macho::AddrSpace;
 use regex_lite::Regex;
 use serde_json::{json, Value};
@@ -202,7 +202,8 @@ pub fn call_stacks(stacks: &[Vec<Value>], products: Option<&Path>, sym: &dyn Sym
             }
         }
     }
-    let (mut syms, mut bare): (HashMap<(String, i64), Option<Loc>>, HashMap<(String, i64), Option<String>>) = Default::default();
+    let mut syms: HashMap<(String, i64), Option<Loc>> = HashMap::new();
+    let mut bare: HashMap<(String, i64), Option<String>> = HashMap::new();
     for (path, offs) in &want {
         let offs: Vec<i64> = offs.iter().copied().collect();
         for (o, s) in offs.iter().zip(sym.symbolize(Path::new(path), &offs)) {
@@ -275,6 +276,8 @@ pub fn throw_location(frames: &[Value], products: Option<&Path>, sym: &dyn Sym) 
 static R_DUMP_SIGNAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^arm64host: signal \d+").unwrap());
 static R_DUMP_FRAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^arm64host:\s+#\d+\s+0x[0-9a-f]+\s+(/.+?)\+0x([0-9a-f]+)(?:\s|$)").unwrap());
 static R_DUMP_ANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^arm64host:\s+#-?\d+\s+0x([0-9a-f]+)\s+(?:(/.+?)\+0x([0-9a-f]+)(?:\s|$)|(cache)\s*$)").unwrap());
+static R_INSN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\(insn ([0-9a-f]{8})\)").unwrap());
+static R_PC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" at pc 0x([0-9a-f]+) (?:(/.+?)\+0x([0-9a-f]+)|(cache))").unwrap());
 
 /// The translator's last crash dump: (its "guest exception" / "no guest handler" line, the dump's lines)
 fn crash_dump(lines: &[&str]) -> Option<(String, Vec<String>)> {
@@ -287,9 +290,12 @@ fn crash_dump(lines: &[&str]) -> Option<(String, Vec<String>)> {
     Some((lines[end].to_string(), body.into_iter().map(String::from).collect()))
 }
 
-/// (text vmaddr, sorted (vmaddr, name)) of a Mach-O's defined section symbols
-fn macho_syms(path: &str) -> (u64, Vec<(u64, String)>) {
-    static CACHE: LazyLock<Mutex<HashMap<String, (u64, Vec<(u64, String)>)>>> = LazyLock::new(Default::default);
+/// (text vmaddr, sorted (vmaddr, name))
+type Syms = (u64, Vec<(u64, String)>);
+
+/// A Mach-O's defined section symbols
+fn macho_syms(path: &str) -> Syms {
+    static CACHE: LazyLock<Mutex<HashMap<String, Syms>>> = LazyLock::new(Default::default);
     if let Some(r) = CACHE.lock().unwrap().get(path) {
         return r.clone();
     }
@@ -356,14 +362,17 @@ pub fn crash_site(log: &Path, main_exe: Option<&str>, sym: &dyn Sym) -> Option<S
     let pick = frames.iter().find(|f| is_main(&f.0)).or_else(|| frames.iter().find(|f| !ours(&f.0)))?;
     let (text, syms) = macho_syms(&pick.0);
     match below(&syms, text + pick.1) {
-        Some(i) => Some(plain_symbol(&syms[i].1.clone(), sym)),
+        Some(i) => Some(plain_symbol(&syms[i].1, sym)),
         None => (super::file_name(&pick.0) == "xctest").then(|| "static xctest.main()".into()),
     }
 }
 
-/// An image's function starts (LC_FUNCTION_STARTS: ULEB deltas from __TEXT) and exports (its export trie) in the
-/// dyld shared cache, both sorted
-fn cache_image_symbols(cache: &crate::dyldcache::Cache, mh: u64) -> (Vec<(u64, String)>, Vec<u64>) {
+/// (exports, function starts), both sorted
+type CacheSyms = (Vec<(u64, String)>, Vec<u64>);
+
+/// An image's exports (its export trie) and function starts (LC_FUNCTION_STARTS: ULEB deltas from __TEXT) in the
+/// dyld shared cache
+fn cache_image_symbols(cache: &crate::dyldcache::Cache, mh: u64) -> CacheSyms {
     let Some(head) = cache.read(mh, 32) else { return Default::default() };
     let (ncmds, sz) = (u32::from_le_bytes(head[16..20].try_into().unwrap()), u32::from_le_bytes(head[20..24].try_into().unwrap()) as usize);
     let Some(cmds) = cache.read(mh + 32, sz) else { return Default::default() };
@@ -459,8 +468,7 @@ pub fn crash_ips(log: &Path, proc_: &str, pid: Option<i64>, proc_path: Option<&s
     let text = super::writer::read_text(log)?;
     let lines: Vec<&str> = text.lines().collect();
     let (head, body) = crash_dump(&lines)?;
-    let insn = Regex::new(r"\(insn ([0-9a-f]{8})\)").unwrap();
-    let brk = insn.captures(&head).is_some_and(|m| m[1].starts_with("d42")); // (brk: Swift's traps)
+    let brk = R_INSN.captures(&head).is_some_and(|m| m[1].starts_with("d42")); // (brk: Swift's traps)
     let (etype, signal) = if brk {
         ("EXC_BREAKPOINT", "SIGTRAP")
     } else if head.contains("SIGABRT") {
@@ -477,10 +485,9 @@ pub fn crash_ips(log: &Path, proc_: &str, pid: Option<i64>, proc_path: Option<&s
         images.push(json!({"source": "P", "arch": "arm64", "base": base, "name": super::file_name(path), "path": path}));
         images.len() - 1
     };
-    let mut exports: HashMap<u64, (Vec<(u64, String)>, Vec<u64>)> = HashMap::new();
-    let pc = Regex::new(r" at pc 0x([0-9a-f]+) (?:(/.+?)\+0x([0-9a-f]+)|(cache))").unwrap();
+    let mut exports: HashMap<u64, CacheSyms> = HashMap::new();
     let mut dump: Vec<String> =
-        pc.captures(&head).map(|m| format!("arm64host:   #-1 0x{} {}", &m[1], if m.get(4).is_some() { "cache".into() } else { format!("{}+0x{}", &m[2], &m[3]) })).into_iter().collect();
+        R_PC.captures(&head).map(|m| format!("arm64host:   #-1 0x{} {}", &m[1], if m.get(4).is_some() { "cache".into() } else { format!("{}+0x{}", &m[2], &m[3]) })).into_iter().collect();
     dump.extend(body);
     let mut frames: Vec<Value> = vec![];
     for l in &dump {
@@ -526,8 +533,7 @@ pub fn crash_ips(log: &Path, proc_: &str, pid: Option<i64>, proc_path: Option<&s
 
 /// "iPhone OS 27.2 (23C54)" etc.: the os_version an .ips names
 pub fn ips_os(platform: &str, version: &str, build: &str) -> String {
-    let name = if platform == "ios" { "iPhone OS" } else { PLATFORMS.iter().find(|p| p.id == platform).map_or(platform, |p| p.id) };
-    format!("{name} {version} ({build})")
+    format!("{} {version} ({build})", if platform == "ios" { "iPhone OS" } else { platform })
 }
 
 #[cfg(test)]
@@ -591,7 +597,7 @@ mod tests {
             json!([dv(&app.join("UITests-Runner")), 0x1df2, 0x101df2]),
             json!([null, 9, 9]),
         ];
-        let st = &call_stacks(&[frames.clone()], None, &sym)[0];
+        let st = &call_stacks(std::slice::from_ref(&frames), None, &sym)[0];
         assert_eq!(
             st.iter().map(|f| (f.address, f.symbol.clone(), f.line)).collect::<Vec<_>>(),
             vec![

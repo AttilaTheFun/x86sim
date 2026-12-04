@@ -12,12 +12,16 @@ use super::symbols::{self, Llvm};
 use super::targets::Spec;
 use super::{dv, file_name, safe_name, undv, Platform, DV};
 use anyhow::{anyhow, bail, Result};
+use regex_lite::Regex;
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
+
+/// (file, line) of an issue of -[class name] recorded with no location (expected or not): where it was thrown
+type Locate<'a> = dyn Fn(&str, &str, bool) -> Option<(String, i64)> + 'a;
 
 /// a test process alive but silent this long after its launch is stuck (x86sim test's own limit)
 fn start_silence() -> f64 {
@@ -77,12 +81,16 @@ impl<W: std::io::Write> Unmarked<W> {
 struct Recorder {
     ring: PathBuf,
     folder: PathBuf,
-    cur: Option<(Arc<AtomicBool>, std::thread::JoinHandle<()>, (String, String), PathBuf)>,
-    done: Vec<((String, String), PathBuf)>,
+    /// the recording going on: its stop flag, its thread, its test, its file
+    cur: Option<(Arc<AtomicBool>, std::thread::JoinHandle<()>, TestKey, PathBuf)>,
+    done: Vec<(TestKey, PathBuf)>,
 }
 
+/// (class, name) of a test
+type TestKey = (String, String);
+
 impl Recorder {
-    fn start(&mut self, key: (String, String)) {
+    fn start(&mut self, key: TestKey) {
         self.stop();
         let path = self.folder.join(format!("{}.mp4", self.done.len()));
         let (stop, ring, out) = (Arc::new(AtomicBool::new(false)), self.ring.clone(), path.clone());
@@ -128,6 +136,8 @@ impl Recorder {
 }
 
 type Job = Arc<Mutex<(Option<PathBuf>, bool)>>;
+/// a capture to take: its options, the test's output so far, its job, its folder's name
+type Queued = (crate::capture::BundleOpts, Option<PathBuf>, Job, String);
 
 /// --capture-on-failure DIR (x86Sim's own, never in the result bundle or results.json): the device's last seconds of
 /// screen kept while the tests run (core capture.rs); each failed XCTest test gets a capture bundle in
@@ -138,8 +148,8 @@ struct Captures {
     inst: crate::instance::Instance,
     keeper: bool,
     /// test -> its job: (taken dir, discarded)
-    started: HashMap<(String, String), Job>,
-    queue: Arc<Mutex<Vec<(crate::capture::BundleOpts, Option<PathBuf>, Job, String)>>>,
+    started: HashMap<TestKey, Job>,
+    queue: Arc<Mutex<Vec<Queued>>>,
     taken: Arc<Mutex<Vec<PathBuf>>>,
     thread: Option<std::thread::JoinHandle<()>>,
     app: Option<String>,
@@ -793,7 +803,7 @@ impl<'c> Runner<'c> {
             while !out.with_extension("txt.exit").exists() && Instant::now() < t {
                 std::thread::sleep(Duration::from_millis(100));
             }
-            if let Some(s) = read_lines(&out).into_iter().filter(|l| l.starts_with('/')).last() {
+            if let Some(s) = read_lines(&out).into_iter().rfind(|l| l.starts_with('/')) {
                 return Ok(Some(s));
             }
             if Instant::now() >= end {
@@ -878,7 +888,7 @@ impl<'c> Runner<'c> {
         raw: &mut Unmarked<std::fs::File>,
         label: &str,
         kill: Option<&dyn Fn()>,
-        locate: &dyn Fn(&str, &str, bool) -> Option<(String, i64)>,
+        locate: &Locate,
         events: &Path,
         driven: Option<&dyn Fn() -> bool>,
         hook: &mut dyn FnMut(&Ev, &Parser),
@@ -1139,14 +1149,8 @@ impl<'c> Runner<'c> {
                     })
                 };
                 let (cfg, i) = self.session_config(&stem, &make, queue)?;
-                env.insert("XCTestConfigurationFilePath".into(), cfg);
-                env.insert("XCTestBundlePath".into(), bundle.clone());
-                if let Some(i) = &i {
-                    // (Xcode's IDE session: the configuration comes from the IDE, the runner names the session)
-                    env.insert("XCTestSessionIdentifier".into(), i.uuid.clone());
-                    env.insert("XCTestConfigurationFilePath".into(), String::new());
-                    res.ide_events = Some(i.events.display().to_string());
-                    res.ide_log = Some(i.log.display().to_string());
+                session_env(&mut env, &mut res, cfg, &bundle, i.as_ref());
+                if i.is_some() {
                     if let Some(q) = queue {
                         res.queue = Some(q.display().to_string());
                         env.insert("RUN_DESTINATION_DEVICE_NAME".into(), self.console_device.lock().unwrap().clone().unwrap_or(self.phone.clone()));
@@ -1236,16 +1240,9 @@ impl<'c> Runner<'c> {
                     })
                 };
                 let (cfg, i) = self.session_config(&stem, &make, None)?;
-                env.insert("XCTestConfigurationFilePath".into(), cfg);
-                env.insert("XCTestBundlePath".into(), bundle.clone());
-                if let Some(i) = &i {
-                    env.insert("XCTestSessionIdentifier".into(), i.uuid.clone());
-                    env.insert("XCTestConfigurationFilePath".into(), String::new());
-                    res.ide_events = Some(i.events.display().to_string());
-                    res.ide_log = Some(i.log.display().to_string());
-                    if kind == "ui" {
-                        ide_apps = Some(IdeLaunches::start(self.dev.clone(), i.launch_dir.clone(), self.out.join(format!("{stem}.ide-launches.log"))));
-                    }
+                session_env(&mut env, &mut res, cfg, &bundle, i.as_ref());
+                if let Some(i) = i.as_ref().filter(|_| kind == "ui") {
+                    ide_apps = Some(IdeLaunches::start(self.dev.clone(), i.launch_dir.clone(), self.out.join(format!("{stem}.ide-launches.log"))));
                 }
                 ide = i;
                 let mut args = config::launch_words(&t.strs("CommandLineArguments"));
@@ -1375,11 +1372,7 @@ impl<'c> Runner<'c> {
                                     x.stopped = Some(now);
                                 } else if hung.is_none() && f.message.starts_with("Crash: ") && f.error.is_none() {
                                     f.crash = true; // (Xcode 27.2 keeps the crash's failure with its error)
-                                    f.error = Some(ErrorInfo {
-                                        domain: "XCTHTestOperationCoordinatorErrorDomain".into(),
-                                        code: 5,
-                                        user_info: Some([("NSLocalizedDescription".to_string(), Value::from(f.message.clone()))].into_iter().collect()),
-                                    });
+                                    f.error = Some(coordinator_error(&f.message));
                                 }
                             }
                         }
@@ -1416,11 +1409,7 @@ impl<'c> Runner<'c> {
                 // (it called exit(): libsimshim kept its status)
                 if let Some(code) = std::fs::read_to_string(att.join(format!("exit-{}", pid.map_or("None".into(), |p| p.to_string())))).ok().and_then(|s| s.trim().parse::<i64>().ok()) {
                     sf.message = format!("The test runner exited with code {code} before establishing connection.");
-                    sf.error = Some(ErrorInfo {
-                        domain: "XCTHTestOperationCoordinatorErrorDomain".into(),
-                        code: 5,
-                        user_info: Some([("NSLocalizedDescription".to_string(), Value::from(sf.message.clone()))].into_iter().collect()),
-                    });
+                    sf.error = Some(coordinator_error(&sf.message));
                 }
                 parser.tests.push(Test {
                     class: "System Failures".into(),
@@ -1474,12 +1463,12 @@ impl<'c> Runner<'c> {
             outs.sort_by_key(|p| p.metadata().and_then(|m| m.modified()).ok());
             if !outs.is_empty() {
                 let path = self.out.join(format!("{stem}.app.log"));
-                let re = regex_lite::Regex::new(r"^Standard output and standard error from \S+ with process ID (\d+)").unwrap();
+                static PID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Standard output and standard error from \S+ with process ID (\d+)").unwrap());
                 let mut text = String::new();
                 let mut pids = vec![];
                 for o in &outs {
                     let s = super::writer::read_text(o).unwrap_or_default();
-                    pids.push(re.captures(&s).and_then(|m| m[1].parse().ok()));
+                    pids.push(PID.captures(&s).and_then(|m| m[1].parse().ok()));
                     text += &s;
                 }
                 let _ = std::fs::write(&path, text);
@@ -1798,14 +1787,14 @@ impl<'c> Runner<'c> {
         // each worker's groups, from the scheduler's log ("<time> <pid> dispatch <group>")
         let mut given: HashMap<String, Vec<String>> = HashMap::new();
         let mut sched = vec![];
-        let re = regex_lite::Regex::new(r#"\["?([^"\]]+)"#).unwrap();
+        static GROUP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\["?([^"\]]+)"#).unwrap());
         for ln in read_lines(&q.join("log.txt")) {
             let p: Vec<String> = ln.splitn(4, ' ').map(String::from).collect();
             if p.len() >= 3 {
                 sched.push(p.clone());
             }
             if p.len() == 4 && p[2] == "dispatch" {
-                given.entry(p[1].clone()).or_default().push(re.captures(&p[3]).map_or(p[3].clone(), |m| m[1].to_string()));
+                given.entry(p[1].clone()).or_default().push(GROUP.captures(&p[3]).map_or(p[3].clone(), |m| m[1].to_string()));
             }
         }
         let groups: Vec<Vec<String>> = runs
@@ -1998,7 +1987,7 @@ impl<'c> Runner<'c> {
                 }
             }
             let mods: BTreeSet<&String> = std::iter::once(&t.name).chain(&t.modules).collect();
-            let loc = regex_lite::Regex::new(r"\.swift:\d+:\d+$").unwrap();
+            static LOC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\.swift:\d+:\d+$").unwrap());
             for l in read_lines(&swt_listing) {
                 let Ok(j) = serde_json::from_str::<Value>(&l) else { continue };
                 if j["kind"] != "test" || !j["payload"].is_object() {
@@ -2006,7 +1995,7 @@ impl<'c> Runner<'c> {
                 }
                 let p = &j["payload"];
                 let mut comps: Vec<String> = p["id"].as_str().unwrap_or("").split('/').filter(|c| !c.is_empty()).map(String::from).collect();
-                if comps.last().is_some_and(|c| loc.is_match(c)) {
+                if comps.last().is_some_and(|c| LOC.is_match(c)) {
                     comps.pop(); // (a function's id ends with its source location)
                 }
                 let Some((m, rest)) = comps.first().and_then(|c| c.split_once('.')).map(|(a, b)| (a.to_string(), b.to_string())) else { continue };
@@ -2173,6 +2162,24 @@ fn merge_workers(groups: &[Vec<String>], runs: Vec<Option<Target>>, t0: Instant)
     res.error = (!errs.is_empty()).then(|| errs.join("; "));
     res.result = if !errs.is_empty() || res.tests.iter().any(|x| x.result == "failed") { "failed" } else { "passed" }.into();
     Some(res)
+}
+
+/// The test process's configuration and bundle; with an IDE session (Xcode's: the configuration comes from the IDE,
+/// the runner names the session) its identifier, and its files in the results
+fn session_env(env: &mut Env, res: &mut Target, cfg: String, bundle: &str, ide: Option<&Ide>) {
+    env.insert("XCTestConfigurationFilePath".into(), cfg);
+    env.insert("XCTestBundlePath".into(), bundle.into());
+    if let Some(i) = ide {
+        env.insert("XCTestSessionIdentifier".into(), i.uuid.clone());
+        env.insert("XCTestConfigurationFilePath".into(), String::new());
+        res.ide_events = Some(i.events.display().to_string());
+        res.ide_log = Some(i.log.display().to_string());
+    }
+}
+
+/// Xcode's error of a test process that ended (crashed, exited) under it
+fn coordinator_error(msg: &str) -> ErrorInfo {
+    ErrorInfo { domain: "XCTHTestOperationCoordinatorErrorDomain".into(), code: 5, user_info: Some([("NSLocalizedDescription".to_string(), Value::from(msg))].into_iter().collect()) }
 }
 
 /// DYLD_* variables also as X86SIM_A64_GENV_* (the translator hands them to the guest as they are)
