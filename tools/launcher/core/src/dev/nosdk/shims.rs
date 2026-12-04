@@ -222,8 +222,8 @@ pub fn lipo(argv: Vec<OsString>) -> Result<i32> {
 }
 
 /// The load commands of a thin 64-bit image: (cmd, the command's bytes)
-fn commands(d: &[u8]) -> Result<Vec<(u32, Vec<u8>)>> {
-    Ok(load_commands(d).into_iter().map(|(o, c, n)| (c, d[o..o + n].to_vec())).collect())
+fn commands(d: &[u8]) -> Vec<(u32, Vec<u8>)> {
+    load_commands(d).into_iter().map(|(o, c, n)| (c, d[o..o + n].to_vec())).collect()
 }
 
 /// The name a dylib or rpath command carries
@@ -257,7 +257,7 @@ pub fn otool(argv: Vec<OsString>) -> Result<i32> {
             &d
         };
         println!("{path}:");
-        for (cmd, blob) in commands(thin)? {
+        for (cmd, blob) in commands(thin) {
             if flag == "-D" && cmd == LC_ID_DYLIB {
                 println!("{}", cmd_name(&blob));
             }
@@ -285,7 +285,7 @@ pub fn edit_names(d: &mut Vec<u8>, ops: &[String]) -> Result<()> {
         bail!(Exit(1, "only thin 64-bit Mach-O files".into()));
     }
     let sizeofcmds = le(d, 20)? as usize;
-    let mut cmds = commands(d)?;
+    let mut cmds = commands(d);
     // the first section's file offset: the load commands may grow up to it (the fork's script read the segment's
     // filesize there and refused every real image)
     let first = cmds
@@ -403,6 +403,6 @@ pub(super) mod test_macho {
     }
 
     pub fn names(d: &[u8], kinds: &[u32]) -> Vec<String> {
-        commands(d).unwrap().iter().filter(|(c, _)| kinds.contains(c)).map(|(_, b)| cmd_name(b)).collect()
+        commands(d).iter().filter(|(c, _)| kinds.contains(c)).map(|(_, b)| cmd_name(b)).collect()
     }
 }

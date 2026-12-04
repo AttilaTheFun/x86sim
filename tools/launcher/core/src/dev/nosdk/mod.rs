@@ -19,10 +19,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-/// $SDKFREE_HOME, else ~/.local/share/omarchy-apple-dev/sdk-free
-pub fn home() -> PathBuf {
-    super::setup::nosdk::home()
-}
+pub use super::setup::nosdk::home;
 
 /// The sysroot clang and the shims build against ($NOSDK_SYSROOT, else the home's iPhoneOS.sdk)
 fn sysroot() -> PathBuf {
