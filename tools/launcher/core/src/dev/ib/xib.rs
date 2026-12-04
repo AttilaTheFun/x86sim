@@ -53,32 +53,27 @@ pub const RESIZE_FLAGS: [(&str, i64); 6] = [("widthSizable", 2), ("heightSizable
 const BUTTON_STATES: [(&str, i64); 2] = [("normal", 0), ("highlighted", 1)];
 pub const CONTENT_MODES: [(&str, i64); 8] = [("scaleToFill", 0), ("center", 4), ("left", 7), ("scaleAspectFit", 1), ("redraw", 3), ("top", 5), ("bottom", 6), ("right", 8)];
 /// NSLayoutAttribute as Apple encodes it (standard order shifted by one)
-pub const ATTRIBUTES: [(&str, i64); 13] = [
-    ("left", 1),
-    ("right", 2),
-    ("top", 3),
-    ("bottom", 4),
-    ("leading", 5),
-    ("trailing", 6),
-    ("width", 7),
-    ("height", 8),
-    ("centerX", 9),
-    ("centerY", 10),
-    ("baseline", 11),
-    ("firstBaseline", 12),
-    ("lastBaseline", 11),
-];
+pub const ATTRIBUTES: &str = "left=1,right=2,top=3,bottom=4,leading=5,trailing=6,width=7,height=8,centerX=9,centerY=10,baseline=11,firstBaseline=12,lastBaseline=11";
 const MARGIN_V2: [(&str, i64); 4] = [("topMargin", 15), ("bottomMargin", 16), ("leadingMargin", 17), ("trailingMargin", 18)];
 const MARGIN_BASE: [(&str, &str); 4] = [("topMargin", "top"), ("bottomMargin", "bottom"), ("leadingMargin", "leading"), ("trailingMargin", "trailing")];
 const TEXT_ALIGNMENTS: [(&str, i64); 4] = [("natural", 4), ("left", 0), ("center", 1), ("right", 2)];
 const SYMBOL_SCALES: [(&str, i64); 2] = [("small", 1), ("medium", 2)];
+
+/// A table written as "name=value,..." (numbers)
+pub fn pairs(t: &'static str) -> impl Iterator<Item = (&'static str, i64)> {
+    t.split(',').filter_map(|p| p.split_once('=')).map(|(k, v)| (k, v.parse().unwrap_or(0)))
+}
+
+pub fn num(t: &'static str, k: &str) -> Option<i64> {
+    pairs(t).find(|(n, _)| *n == k).map(|(_, v)| v)
+}
 
 pub fn get<T: Copy>(t: &[(&str, T)], k: &str) -> Option<T> {
     t.iter().find(|(n, _)| *n == k).map(|(_, v)| *v)
 }
 
 pub fn attr_num(a: &str) -> i64 {
-    get(&ATTRIBUTES, a).or(get(&MARGIN_V2, a)).unwrap_or(0)
+    num(ATTRIBUTES, a).or(get(&MARGIN_V2, a)).unwrap_or(0)
 }
 
 pub fn margin_base(a: &str) -> &str {
@@ -1078,7 +1073,7 @@ fn build_constraint(b: &mut B, el: &El, owner: usize, id_map: &Ids, where_: &str
     b.add_ref(o, "NSFirstItem", first);
     let Some(fa) = el.get("firstAttribute") else { refuse!("<constraint> missing firstAttribute ({where_})") };
     b.add_i8(o, "NSFirstAttributeV2", attr_num(fa));
-    b.add_i8(o, "NSFirstAttribute", get(&ATTRIBUTES, margin_base(fa)).unwrap_or(0));
+    b.add_i8(o, "NSFirstAttribute", num(ATTRIBUTES, margin_base(fa)).unwrap_or(0));
     if let Some(r) = relation(el)? {
         b.add_i8(o, "NSRelation", r);
     }
@@ -1089,7 +1084,7 @@ fn build_constraint(b: &mut B, el: &El, owner: usize, id_map: &Ids, where_: &str
         b.add_ref(o, "NSSecondItem", s);
         let Some(sa) = sa else { refuse!("<constraint> secondItem without secondAttribute ({where_})") };
         b.add_i8(o, "NSSecondAttributeV2", attr_num(sa));
-        b.add_i8(o, "NSSecondAttribute", get(&ATTRIBUTES, margin_base(sa)).unwrap_or(0));
+        b.add_i8(o, "NSSecondAttribute", num(ATTRIBUTES, margin_base(sa)).unwrap_or(0));
     }
     // margin attributes carry a legacy NSConstant: the offset in the pre-margin space (default margins are 8 pt; a
     // margin on the second item resolves +8 for leading/top and -8 for trailing/bottom, on the first item the sign flips)
@@ -1275,7 +1270,7 @@ pub fn constraints_block(
         end(b, c.get("firstItem"), "NSFirstItem")?;
         let Some(fa) = c.get("firstAttribute") else { refuse!("<constraint> missing firstAttribute ({where_})") };
         b.add_i8(o, "NSFirstAttributeV2", attr_num(fa));
-        b.add_i8(o, "NSFirstAttribute", get(&ATTRIBUTES, margin_base(fa)).unwrap_or(0));
+        b.add_i8(o, "NSFirstAttribute", num(ATTRIBUTES, margin_base(fa)).unwrap_or(0));
         if let Some(r) = relation(c)? {
             b.add(o, "NSRelation", if rel64 { Val::I64(r) } else { Val::I8(r) });
         }
@@ -1284,7 +1279,7 @@ pub fn constraints_block(
             end(b, Some(second), "NSSecondItem")?;
             let Some(sa) = c.get("secondAttribute") else { refuse!("<constraint> secondItem without secondAttribute ({where_})") };
             b.add_i8(o, "NSSecondAttributeV2", attr_num(sa));
-            b.add_i8(o, "NSSecondAttribute", get(&ATTRIBUTES, margin_base(sa)).unwrap_or(0));
+            b.add_i8(o, "NSSecondAttribute", num(ATTRIBUTES, margin_base(sa)).unwrap_or(0));
         }
         if [Some(fa), c.get("secondAttribute")].iter().any(|a| a.is_some_and(|a| get(&MARGIN_V2, a).is_some())) {
             refuse!("<constraint> margin attributes unverified in storyboard guide scenes ({where_})");
@@ -1323,7 +1318,7 @@ pub fn guide_ref(b: &mut B, g: &mut (Guides, Option<usize>)) -> usize {
     b.add_ref(gd, "UILayoutGuideSystemConstraints", arr);
     for (ident, flip) in [("top", false), ("left", false), ("bottom", true), ("right", true)] {
         let c = b.new_obj("NSLayoutConstraint");
-        let n = get(&ATTRIBUTES, ident).unwrap();
+        let n = num(ATTRIBUTES, ident).unwrap();
         let (f, s) = if flip { (owner, gd) } else { (gd, owner) };
         b.add_ref(c, "NSFirstItem", f);
         b.add_i8(c, "NSFirstAttributeV2", n);

@@ -291,7 +291,7 @@ fn legacy_layout_guide(b: &mut B, g_el: &El, view: usize, where_: &str) -> R<(us
     let support = b.new_obj("_UILayoutSupportConstraint");
     let ident = b.string(ident);
     let remove = b.new_obj("NSArray");
-    let a = |n: &str| get(&ATTRIBUTES, n).unwrap();
+    let a = |n: &str| super::xib::num(ATTRIBUTES, n).unwrap();
     let constraint = |b: &mut B, first: usize, fa: &str, second: Option<(usize, &str)>| {
         let c = b.new_obj("NSLayoutConstraint");
         b.add_ref(c, "NSFirstItem", first);
@@ -808,7 +808,7 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
         b.add_ref(cell, "UIViewAutolayoutConstraints", sysarr);
         let mut ident = None;
         for a in ["leading", "trailing", "top", "bottom"] {
-            let n = get(&ATTRIBUTES, a).unwrap();
+            let n = super::xib::num(ATTRIBUTES, a).unwrap();
             let c = b.new_obj("NSLayoutConstraint");
             b.add_ref(c, "NSFirstItem", cell);
             b.add_i8(c, "NSFirstAttributeV2", n);

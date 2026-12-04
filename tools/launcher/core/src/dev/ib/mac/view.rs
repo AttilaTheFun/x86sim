@@ -2,21 +2,9 @@
 //! cell included, before its superview's frame), constraints after the subtree.
 use super::*;
 
-const STYLE_MASK: [(&str, i64); 11] = [
-    ("titled", 1),
-    ("closable", 2),
-    ("miniaturizable", 4),
-    ("resizable", 8),
-    ("utility", 16),
-    ("docModal", 64),
-    ("fullSizeContentView", 32768),
-    ("nonactivatingPanel", 128),
-    ("texturedBackground", 256),
-    ("unifiedTitleAndToolbar", 4096),
-    ("borderless", 0),
-];
-const STRUTS: [(&str, i64); 4] = [("leftStrut", 0x080000), ("rightStrut", 0x100000), ("topStrut", 0x200000), ("bottomStrut", 0x400000)];
-const COLLECTION_BEHAVIOR: [(&str, i64); 4] = [("fullScreenPrimary", 128), ("fullScreenAuxiliary", 256), ("canJoinAllSpaces", 1), ("moveToActiveSpace", 2)];
+const STYLE_MASK: &str = "titled=1,closable=2,miniaturizable=4,resizable=8,utility=16,docModal=64,fullSizeContentView=32768,nonactivatingPanel=128,texturedBackground=256,unifiedTitleAndToolbar=4096,borderless=0";
+const STRUTS: &str = "leftStrut=524288,rightStrut=1048576,topStrut=2097152,bottomStrut=4194304";
+const COLLECTION_BEHAVIOR: &str = "fullScreenPrimary=128,fullScreenAuxiliary=256,canJoinAllSpaces=1,moveToActiveSpace=2";
 const TABBING_MODE: [(&str, i64); 3] = [("automatic", 0), ("preferred", 1), ("disallowed", 2)];
 const TOOLBAR_STYLE: [(&str, i64); 5] = [("automatic", 0), ("expanded", 1), ("preference", 2), ("unified", 3), ("unifiedCompact", 4)];
 /// NSControlTextAlignment, not NSTextAlignment (which NSCellFlags2 stores << 26)
@@ -239,8 +227,8 @@ impl<'a> M<'a> {
     pub(super) fn window(&mut self, el: &'a El, parent: Option<Id>, obj: Option<Id>) -> R<(Id, Vec<Pr<'a>>)> {
         let o = obj.unwrap_or_else(|| self.o("NSWindowTemplate"));
         let mask = el.find("windowStyleMask[@key='styleMask']");
-        let bits = |e: Option<&El>, t: &[(&str, i64)]| e.map_or(0, |m| t.iter().filter(|(n, _)| m.get(n) == Some("YES")).fold(0, |a, (_, b)| a | b));
-        self.v(o, "NSWindowStyleMask", fit32(bits(mask, &STYLE_MASK)));
+        let bits = |e: Option<&El>, t: &'static str| e.map_or(0, |m| super::super::xib::pairs(t).filter(|(n, _)| m.get(n) == Some("YES")).fold(0, |a, (_, b)| a | b));
+        self.v(o, "NSWindowStyleMask", fit32(bits(mask, STYLE_MASK)));
         if mask.is_some_and(|m| m.get("resizable") == Some("YES") && m.get("titled") != Some("YES")) {
             self.t(o, "NSWindowAllowNontitledResizable", true);
         }
@@ -250,7 +238,7 @@ impl<'a> M<'a> {
         // 0x60000000 | hidesOnDeactivate << 31 | strut bits (no position mask: all four)
         let mut flags = 0x6000_0000 | if el.get("hidesOnDeactivate") == Some("YES") { 0x8000_0000 } else { 0 };
         flags |= match el.find("windowPositionMask[@key='initialPositionMask']") {
-            Some(p) => bits(Some(p), &STRUTS),
+            Some(p) => bits(Some(p), STRUTS),
             None => 0x780000,
         };
         self.v(o, "NSWTFlags", if flags > 0x7FFF_FFFF { Val::I64(flags - 0x1_0000_0000) } else { Val::I32(flags) });
@@ -313,7 +301,7 @@ impl<'a> M<'a> {
             self.s(o, "NSFrameAutosaveName", n);
         }
         if let Some(c) = el.find("windowCollectionBehavior[@key='collectionBehavior']") {
-            self.v(o, "NSWindowCollectionBehavior", Val::I16(bits(Some(c), &COLLECTION_BEHAVIOR)));
+            self.v(o, "NSWindowCollectionBehavior", Val::I16(bits(Some(c), COLLECTION_BEHAVIOR)));
         }
         // stores the inverse of the attribute
         self.t(o, "NSWindowIsRestorable", el.get("restorable") == Some("NO"));
@@ -555,7 +543,7 @@ impl<'a> M<'a> {
         let Some(fa) = el.get("firstAttribute") else { fail!("<constraint> missing firstAttribute") };
         let attrs = |m: &mut Self, a: &str, v2: &str, v1: &str| {
             m.i8(o, v2, super::super::xib::attr_num(a));
-            m.i8(o, v1, super::super::xib::get(&super::super::xib::ATTRIBUTES, super::super::xib::margin_base(a)).unwrap_or(0));
+            m.i8(o, v1, super::super::xib::num(super::super::xib::ATTRIBUTES, super::super::xib::margin_base(a)).unwrap_or(0));
         };
         attrs(self, fa, "NSFirstAttributeV2", "NSFirstAttribute");
         if let Some(mul) = el.get("multiplier") {
@@ -791,20 +779,8 @@ impl<'a> M<'a> {
             self.i8(o, "NSVisualEffectViewState", s);
         }
         self.nil(o, "NSVisualEffectViewMaskImage");
-        const MATERIALS: [(&str, i64); 11] = [
-            ("titlebar", 3),
-            ("menu", 4),
-            ("headerView", 5),
-            ("sheet", 6),
-            ("windowBackground", 7),
-            ("hudWindow", 8),
-            ("fullScreenUI", 9),
-            ("popover", 10),
-            ("sidebar", 11),
-            ("mediumLight", 12),
-            ("underPageBackground", 13),
-        ];
-        let Some(mat) = look(&MATERIALS, el.get("material")) else { fail!("visualEffectView material {:?} not probed", el.get("material")) };
+        const MATERIALS: &str = "titlebar=3,menu=4,headerView=5,sheet=6,windowBackground=7,hudWindow=8,fullScreenUI=9,popover=10,sidebar=11,mediumLight=12,underPageBackground=13";
+        let Some(mat) = el.get("material").and_then(|m| super::super::xib::num(MATERIALS, m)) else { fail!("visualEffectView material {:?} not probed", el.get("material")) };
         self.i8(o, "NSVisualEffectViewMaterial", mat);
         self.i8(o, "IBVisualEffectViewExternalMaterial", mat);
         self.i8(o, "IBVisualEffectViewAppearanceType", 0);

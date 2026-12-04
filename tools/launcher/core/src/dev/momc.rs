@@ -15,21 +15,7 @@ const FULL_NAME: &str = "Joshua Warren"; // Apple's generated header carries the
 const USAGE: &str = "usage: momc --sdkroot=<path> [--appletvos-deployment-target] [--driverkit-deployment-target] [--iphoneos-deployment-target] [--macosx-deployment-target] [--watchos-deployment-target] [--xros-deployment-target] [--action <compile|generate>] [--module <module>] [--swift-version <swift_version>][--print-diagnostic-categories] [--no-warnings] [--no-inverse-relationship-warnings] [--no-max-property-count-warnings] [--no-delete-rule-warnings] [--dump-models] [--dry-run] source destination";
 
 /// NSAttributeType numbers as Xcode 27 momc writes them
-const ATTR_TYPES: [(&str, i64); 13] = [
-    ("Integer 16", 100),
-    ("Integer 32", 200),
-    ("Integer 64", 300),
-    ("Decimal", 400),
-    ("Double", 500),
-    ("Float", 600),
-    ("String", 700),
-    ("Boolean", 800),
-    ("Date", 900),
-    ("Binary", 1000),
-    ("UUID", 1100),
-    ("URI", 1200),
-    ("Transformable", 1800),
-];
+const ATTR_TYPES: &str = "Integer 16=100,Integer 32=200,Integer 64=300,Decimal=400,Double=500,Float=600,String=700,Boolean=800,Date=900,Binary=1000,UUID=1100,URI=1200,Transformable=1800";
 
 fn attr_class(t: i64) -> Option<&'static str> {
     Some(match t {
@@ -174,7 +160,7 @@ fn int(v: &str) -> R<i64> {
 
 fn attr_of(el: &El) -> R<Attr> {
     let name = own(el.get("name"));
-    let Some(ty) = el.get("attributeType").and_then(|t| ATTR_TYPES.iter().find(|(n, _)| *n == t)).map(|(_, v)| *v) else { return die(format!("{} must have a defined type", s(name.as_deref()))) };
+    let Some(ty) = el.get("attributeType").and_then(|t| super::ib::xib::num(ATTR_TYPES, t)) else { return die(format!("{} must have a defined type", s(name.as_deref()))) };
     let mut default = match el.get("defaultValueString") {
         None => None,
         Some(v) => Some(match ty {

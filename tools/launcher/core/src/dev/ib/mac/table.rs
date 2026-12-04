@@ -16,103 +16,15 @@ const SCROLL_SFLAGS: [(ScrollKey, i64); 6] = [
     (("none", true, Some("NO"), None, true), 133680),
 ];
 
-/// NSTvFlags pinned per corpus attribute set (sorted, without id / class / headerView / outlineTableColumn)
-const TABLE_TVFLAGS: [(&[(&str, &str)], i64); 6] = [
-    (
-        &[
-            ("allowsExpansionToolTips", "YES"),
-            ("autosaveColumns", "NO"),
-            ("columnAutoresizingStyle", "lastColumnOnly"),
-            ("columnReordering", "NO"),
-            ("columnResizing", "NO"),
-            ("rowHeight", "96"),
-            ("typeSelect", "NO"),
-            ("verticalHuggingPriority", "750"),
-            ("viewBased", "YES"),
-        ],
-        438304768,
-    ),
-    (
-        &[
-            ("allowsExpansionToolTips", "YES"),
-            ("alternatingRowBackgroundColors", "YES"),
-            ("autosaveColumns", "NO"),
-            ("columnAutoresizingStyle", "firstColumnOnly"),
-            ("columnReordering", "NO"),
-            ("rowHeight", "24"),
-            ("rowSizeStyle", "medium"),
-            ("tableStyle", "inset"),
-            ("verticalHuggingPriority", "750"),
-            ("viewBased", "YES"),
-        ],
-        1522532352,
-    ),
-    (
-        &[
-            ("allowsExpansionToolTips", "YES"),
-            ("autosaveColumns", "NO"),
-            ("columnAutoresizingStyle", "lastColumnOnly"),
-            ("columnReordering", "NO"),
-            ("columnResizing", "NO"),
-            ("columnSelection", "YES"),
-            ("multipleSelection", "NO"),
-            ("rowHeight", "24"),
-            ("tableStyle", "fullWidth"),
-            ("verticalHuggingPriority", "750"),
-            ("viewBased", "YES"),
-        ],
-        371195904,
-    ),
-    (
-        &[
-            ("allowsExpansionToolTips", "YES"),
-            ("alternatingRowBackgroundColors", "YES"),
-            ("autosaveColumns", "NO"),
-            ("columnAutoresizingStyle", "lastColumnOnly"),
-            ("columnReordering", "NO"),
-            ("multipleSelection", "NO"),
-            ("rowHeight", "24"),
-            ("rowSizeStyle", "medium"),
-            ("tableStyle", "inset"),
-            ("typeSelect", "NO"),
-            ("verticalHuggingPriority", "750"),
-            ("viewBased", "YES"),
-        ],
-        1388314624,
-    ),
-    (
-        &[
-            ("allowsExpansionToolTips", "YES"),
-            ("alternatingRowBackgroundColors", "YES"),
-            ("autosaveName", "AccountStatsTable"),
-            ("columnAutoresizingStyle", "firstColumnOnly"),
-            ("multipleSelection", "NO"),
-            ("rowHeight", "24"),
-            ("rowSizeStyle", "medium"),
-            ("tableStyle", "inset"),
-            ("verticalHuggingPriority", "750"),
-            ("viewBased", "YES"),
-        ],
-        3552575488,
-    ),
-    (
-        &[
-            ("allowsExpansionToolTips", "YES"),
-            ("autosaveColumns", "NO"),
-            ("columnAutoresizingStyle", "firstColumnOnly"),
-            ("columnReordering", "NO"),
-            ("columnResizing", "NO"),
-            ("floatsGroupRows", "NO"),
-            ("indentationPerLevel", "13"),
-            ("rowHeight", "40"),
-            ("rowSizeStyle", "systemDefault"),
-            ("selectionHighlightStyle", "sourceList"),
-            ("typeSelect", "NO"),
-            ("verticalHuggingPriority", "750"),
-            ("viewBased", "YES"),
-        ],
-        440401920,
-    ),
+/// NSTvFlags pinned per corpus attribute set (sorted "key=value" pairs, without id / class / headerView /
+/// outlineTableColumn)
+const TABLE_TVFLAGS: [(&str, i64); 6] = [
+    ("allowsExpansionToolTips=YES autosaveColumns=NO columnAutoresizingStyle=lastColumnOnly columnReordering=NO columnResizing=NO rowHeight=96 typeSelect=NO verticalHuggingPriority=750 viewBased=YES", 438304768),
+    ("allowsExpansionToolTips=YES alternatingRowBackgroundColors=YES autosaveColumns=NO columnAutoresizingStyle=firstColumnOnly columnReordering=NO rowHeight=24 rowSizeStyle=medium tableStyle=inset verticalHuggingPriority=750 viewBased=YES", 1522532352),
+    ("allowsExpansionToolTips=YES autosaveColumns=NO columnAutoresizingStyle=lastColumnOnly columnReordering=NO columnResizing=NO columnSelection=YES multipleSelection=NO rowHeight=24 tableStyle=fullWidth verticalHuggingPriority=750 viewBased=YES", 371195904),
+    ("allowsExpansionToolTips=YES alternatingRowBackgroundColors=YES autosaveColumns=NO columnAutoresizingStyle=lastColumnOnly columnReordering=NO multipleSelection=NO rowHeight=24 rowSizeStyle=medium tableStyle=inset typeSelect=NO verticalHuggingPriority=750 viewBased=YES", 1388314624),
+    ("allowsExpansionToolTips=YES alternatingRowBackgroundColors=YES autosaveName=AccountStatsTable columnAutoresizingStyle=firstColumnOnly multipleSelection=NO rowHeight=24 rowSizeStyle=medium tableStyle=inset verticalHuggingPriority=750 viewBased=YES", 3552575488),
+    ("allowsExpansionToolTips=YES autosaveColumns=NO columnAutoresizingStyle=firstColumnOnly columnReordering=NO columnResizing=NO floatsGroupRows=NO indentationPerLevel=13 rowHeight=40 rowSizeStyle=systemDefault selectionHighlightStyle=sourceList typeSelect=NO verticalHuggingPriority=750 viewBased=YES", 440401920),
 ];
 
 const HEADER: &str = "tableHeaderView[@key='headerView']";
@@ -363,7 +275,8 @@ impl<'a> M<'a> {
             .map(|(k, v)| (k.as_str(), v.as_str()))
             .collect();
         attrs.sort();
-        let Some(&(_, tv)) = TABLE_TVFLAGS.iter().find(|t| t.0 == attrs.as_slice()) else { fail!("<{}> attribute set {attrs:?} not probed", el.tag) };
+        let key = attrs.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" ");
+        let Some(&(_, tv)) = TABLE_TVFLAGS.iter().find(|t| t.0 == key && !attrs.iter().any(|(_, v)| v.contains(' '))) else { fail!("<{}> attribute set {attrs:?} not probed", el.tag) };
         self.v(o, "NSTvFlags", Val::I32(i32s(tv)));
         self.nil(o, "NSDelegate");
         self.nil(o, "NSDataSource");

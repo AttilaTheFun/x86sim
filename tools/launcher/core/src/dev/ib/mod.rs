@@ -10,7 +10,7 @@ mod keyorder;
 mod mac;
 pub mod nib;
 mod storyboard;
-mod xib;
+pub(crate) mod xib;
 
 use super::py::{repr_opt, repr_str};
 use super::xmltree::El;
