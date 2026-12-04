@@ -91,7 +91,11 @@ class Run:
             ok, text = self.wait("Welcome to", 180)
             self.check("expo: the snapshot shows the welcome screen", ok, text[-200:])
             self.m.call("tap", target="Explore")
-            ok, text = self.wait("This starter app includes", 30)
+            ok, text = self.wait("This starter app includes", 15)
+            if not ok:
+                # React Native's LogBox warning banner lies over the tab bar and takes the first tap
+                self.m.call("tap", target="Explore")
+                ok, text = self.wait("This starter app includes", 30)
             self.check("expo: a tap on Explore shows its page", ok, text[-200:])
             self.m.call("tap", target="Home")
             self.edit(f, "Welcome to&nbsp;Expo", "Edited on Linux")
