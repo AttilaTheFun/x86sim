@@ -225,13 +225,20 @@ pub fn build_and_register(src: &Source, say: Say) -> Result<PathBuf> {
                 super::pods::sh(Command::new("cp").arg("-R").arg(&ssu).arg(side("SiriSSUKitModel")))?;
             }
         }
-        Source::Xip(x) => match crate::xip::version_plist(x) {
-            Ok((b, v)) => {
-                std::fs::write(side("version.plist"), b)?;
-                say(&format!("Xcode version recorded: {v}"));
+        Source::Xip(x) => {
+            match crate::xip::version_plist(x) {
+                Ok((b, v)) => {
+                    std::fs::write(side("version.plist"), b)?;
+                    say(&format!("Xcode version recorded: {v}"));
+                }
+                Err(e) => say(&format!("could not read Xcode's version from the .xip ({e:#}); ship builds will ask for XCODE_VERSION and XCODE_BUILD")),
             }
-            Err(e) => say(&format!("could not read Xcode's version from the .xip ({e:#}); ship builds will ask for XCODE_VERSION and XCODE_BUILD")),
-        },
+            let _ = std::fs::remove_dir_all(side("SiriSSUKitModel"));
+            if let Err(e) = crate::xip::siri_ssu(x, &side("SiriSSUKitModel")) {
+                let _ = std::fs::remove_dir_all(side("SiriSSUKitModel"));
+                say(&format!("could not read Xcode's SiriSSUKitModel resources from the .xip ({e:#}); ship builds with App Shortcuts need SSU_RESOURCES"));
+            }
+        }
     }
     register(&cached, say)?;
     Ok(cached)

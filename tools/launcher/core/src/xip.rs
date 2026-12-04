@@ -205,6 +205,28 @@ pub fn version_plist(xip: &Path) -> Result<(Vec<u8>, String)> {
     Ok((b.clone(), format!("{} {}", get("CFBundleShortVersionString"), get("ProductBuildVersion"))))
 }
 
+/// Xcode's SiriSSUKitModel resources (the App Shortcuts phrase lists ship builds train with) out of an Xcode.xip into
+/// DEST; false when the .xip has none
+pub fn siri_ssu(xip: &Path, dest: &Path) -> Result<bool> {
+    const DIR: &str = "Contents/Frameworks/SiriSSUKitModel.framework/Versions/A/Resources";
+    let mut found = false;
+    walk(xip, &mut |e, r| {
+        let Some(rel) = e.name.strip_prefix(DIR).filter(|r| r.is_empty() || r.starts_with('/')) else { return Ok(true) };
+        found = true;
+        let to = dest.join(rel.trim_start_matches('/'));
+        match e.mode & 0o170000 {
+            0o040000 => std::fs::create_dir_all(&to)?,
+            0o100000 => {
+                std::fs::create_dir_all(to.parent().unwrap())?;
+                std::io::copy(r, &mut std::fs::File::create(&to)?)?;
+            }
+            _ => {}
+        }
+        Ok(true)
+    })?;
+    Ok(found)
+}
+
 /// All of a member's data
 pub fn read_all(r: &mut dyn Read) -> Result<Vec<u8>> {
     let mut b = vec![];
