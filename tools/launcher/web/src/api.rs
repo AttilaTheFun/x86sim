@@ -36,7 +36,7 @@ pub fn token() -> String {
     });
     let t = T.with(|t| t.clone());
     // the screen's scripts (engine.js, pairview.js) put it on their sockets
-    let _ = js_sys::Reflect::set(&window(), &"x86simToken".into(), &t.clone().into());
+    let _ = js_sys::Reflect::set(&window(), &"x86simToken".into(), &JsValue::from_str(&t));
     t
 }
 
@@ -164,10 +164,8 @@ pub async fn upload(path: &str, file: web_sys::File, progress: impl Fn(f64) + 's
 
 /// Copies text (the async clipboard; plain HTTP from another machine has none: a hidden text area then)
 pub async fn copy_text(text: &str) -> bool {
-    if let Some(c) = Some(window().navigator().clipboard()) {
-        if JsFuture::from(c.write_text(text)).await.is_ok() {
-            return true;
-        }
+    if JsFuture::from(window().navigator().clipboard().write_text(text)).await.is_ok() {
+        return true;
     }
     let doc = window().document().expect("document");
     let Ok(ta) = doc.create_element("textarea") else { return false };
