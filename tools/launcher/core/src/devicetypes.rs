@@ -99,10 +99,12 @@ fn load(src: &Path, say: &mut dyn FnMut(&str)) -> Result<BTreeMap<String, Device
 /// restrictedToDeviceTypes: a device-specific build like 24B91016s is left out)
 fn ios_runtime(rtver: &str) -> Result<(String, Dictionary)> {
     let mut found = vec![];
-    let mut dirs: Vec<_> = std::fs::read_dir(crate::aot::repo_root().join("runtimes"))?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with(&format!("ios-{rtver}-"))).collect();
+    let runtimes = crate::aot::repo_root().join("runtimes");
+    let want = format!("ios-{rtver}-");
+    let mut dirs: Vec<_> = std::fs::read_dir(&runtimes)?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with(&want)).collect();
     dirs.sort();
     for d in dirs {
-        let rts = crate::aot::repo_root().join("runtimes").join(&d).join("extracted/Library/Developer/CoreSimulator/Profiles/Runtimes");
+        let rts = runtimes.join(&d).join("extracted/Library/Developer/CoreSimulator/Profiles/Runtimes");
         let mut rt: Vec<_> = std::fs::read_dir(&rts).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "simruntime")).collect();
         rt.sort();
         for r in rt {
@@ -173,7 +175,8 @@ pub fn extract(src: &Path, out: &Path, lib: &Path, rtver: &str, include_unsuppor
     std::fs::create_dir_all(out)?;
     let (build, rprof) = ios_runtime(rtver)?;
     let rt = ver(rtver);
-    let rfams: Vec<u64> = rprof.get("supportedProductFamilyIDs").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_unsigned_integer).filter(|f| *f == 1 || *f == 2).collect()).unwrap_or_default();
+    let rfams: Vec<u64> =
+        rprof.get("supportedProductFamilyIDs").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_unsigned_integer).filter(|f| *f == 1 || *f == 2).collect()).unwrap_or_default();
     let refused: HashSet<&str> = rprof.get("unsupportedDeviceTypes").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_string).collect()).unwrap_or_default();
     let none = DeviceType::default();
     let t = |b: &str| types.get(b).unwrap_or(&none);
@@ -238,9 +241,8 @@ pub fn extract(src: &Path, out: &Path, lib: &Path, rtver: &str, include_unsuppor
             None if fams.contains(&2) => "ipad",
             None => "iphone",
         };
-        let note = (platform.is_none() && !supported.contains(b)).then(|| {
-            format!("iOS {rtver} lists it as unsupported (Xcode can't create it on this runtime); it has a build of its own (iPhone Duo: 27.2 24B91016s, x86sim runtime fetch 24B91016s)")
-        });
+        let note = (platform.is_none() && !supported.contains(b))
+            .then(|| format!("iOS {rtver} lists it as unsupported (Xcode can't create it on this runtime); it has a build of its own (iPhone Duo: 27.2 24B91016s, x86sim runtime fetch 24B91016s)"));
         let e = Entry {
             model,
             class: d.str("productClass").unwrap_or("").to_string(),
@@ -261,7 +263,13 @@ pub fn extract(src: &Path, out: &Path, lib: &Path, rtver: &str, include_unsuppor
         // x86Sim's own device types: a variant of an Apple one right after it
         for (xname, _, div) in X86SIM_TYPES.iter().filter(|x| x.1 == name) {
             let f = |s: &str| s.parse::<f64>().unwrap_or(0.0) / *div as f64;
-            let x = Entry { w: (e.w.parse::<u32>().unwrap_or(0) / div).to_string(), h: (e.h.parse::<u32>().unwrap_or(0) / div).to_string(), scale: format!("{:.6}", f(&e.scale)), pitch: format!("{:.6}", f(&e.pitch)), ..e.clone() };
+            let x = Entry {
+                w: (e.w.parse::<u32>().unwrap_or(0) / div).to_string(),
+                h: (e.h.parse::<u32>().unwrap_or(0) / div).to_string(),
+                scale: format!("{:.6}", f(&e.scale)),
+                pitch: format!("{:.6}", f(&e.pitch)),
+                ..e.clone()
+            };
             all.insert(xname.to_string(), x);
         }
     }

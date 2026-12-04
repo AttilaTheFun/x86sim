@@ -88,7 +88,8 @@ pub fn extract_into(src: &Path, out: &Path, say: &mut dyn FnMut(&str)) -> Result
     };
     if src.is_dir() {
         let res = src.join(RES);
-        let mut names: Vec<String> = std::fs::read_dir(&res).with_context(|| format!("{}: no {RES}", src.display()))?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".usdz")).collect();
+        let mut names: Vec<String> =
+            std::fs::read_dir(&res).with_context(|| format!("{}: no {RES}", src.display()))?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".usdz")).collect();
         names.sort();
         for n in names {
             write(&n, &mut std::fs::File::open(res.join(&n))?)?;
@@ -184,7 +185,11 @@ pub struct Image {
 
 impl Image {
     pub fn mime(&self) -> &'static str {
-        if self.bytes.starts_with(b"\x89PNG") { "image/png" } else { "image/jpeg" }
+        if self.bytes.starts_with(b"\x89PNG") {
+            "image/png"
+        } else {
+            "image/jpeg"
+        }
     }
 }
 
@@ -378,7 +383,11 @@ fn primvar(p: &usd::Prim, name: &str, fvi: &[i32]) -> (Vec<[f32; 2]>, Vec<usize>
     let idx = ints(val(p, &format!("primvars:{name}:indices")));
     let fv = interp(p, &format!("primvars:{name}")) != "vertex" && (vals.len() != fvi.iter().map(|&i| i as usize + 1).max().unwrap_or(0) || !idx.is_empty() || vals.len() == fvi.len());
     let per: Vec<usize> = if !idx.is_empty() {
-        if idx.len() == fvi.len() { idx.iter().map(|&i| i as usize).collect() } else { fvi.iter().map(|&v| idx.get(v as usize).copied().unwrap_or(0) as usize).collect() }
+        if idx.len() == fvi.len() {
+            idx.iter().map(|&i| i as usize).collect()
+        } else {
+            fvi.iter().map(|&v| idx.get(v as usize).copied().unwrap_or(0) as usize).collect()
+        }
     } else if fv {
         (0..fvi.len()).collect()
     } else {
@@ -692,7 +701,15 @@ pub fn load(path: &Path) -> Result<Model> {
     anyhow::ensure!(v.len() < u32::MAX as usize, "too many vertices");
     // groups: opaque non-screens, the screens, then the blended ones
     let mut order: Vec<usize> = (0..mat_list.len()).filter(|&m| !per_mat[m].is_empty()).collect();
-    let rank = |m: &Mat| if m.blended() && m.screen == 0 { 2 } else if m.screen > 0 { 1 } else { 0 };
+    let rank = |m: &Mat| {
+        if m.blended() && m.screen == 0 {
+            2
+        } else if m.screen > 0 {
+            1
+        } else {
+            0
+        }
+    };
     order.sort_by_key(|&m| rank(&mat_list[m]));
     let mut i = vec![];
     let mut groups = vec![];
@@ -799,7 +816,7 @@ impl Model {
     pub fn web(&self) -> Vec<u8> {
         let mut body: Vec<u8> = vec![];
         let mut put = |b: &[u8]| {
-            while body.len() % 4 != 0 {
+            while !body.len().is_multiple_of(4) {
                 body.push(0);
             }
             let at = body.len();
@@ -827,17 +844,27 @@ impl Model {
         let idx = put(&ib);
         let fb: Vec<u8> = self.frames.iter().flatten().flatten().flat_map(|x| x.to_le_bytes()).collect();
         let frames = put(&fb);
-        let images: Vec<serde_json::Value> = self.images.iter().map(|im| {
-            let (at, len) = put(&im.bytes);
-            serde_json::json!({"at": at, "len": len, "mime": im.mime()})
-        }).collect();
+        let images: Vec<serde_json::Value> = self
+            .images
+            .iter()
+            .map(|im| {
+                let (at, len) = put(&im.bytes);
+                serde_json::json!({"at": at, "len": len, "mime": im.mime()})
+            })
+            .collect();
         let tex = |t: &Option<Tex>| t.as_ref().map(|t| serde_json::json!({"image": t.image, "uv": t.uv, "channel": t.channel, "scale": t.scale, "bias": t.bias}));
-        let mats: Vec<serde_json::Value> = self.mats.iter().map(|m| serde_json::json!({
-            "base": m.base, "baseTex": tex(&m.base_tex), "metallic": m.metallic, "metallicTex": tex(&m.metallic_tex),
-            "roughness": m.roughness, "roughnessTex": tex(&m.roughness_tex), "occlusionTex": tex(&m.occlusion_tex),
-            "normalTex": tex(&m.normal_tex), "opacity": m.opacity, "opacityTex": tex(&m.opacity_tex), "clearcoat": m.clearcoat,
-            "clearcoatRoughness": m.clearcoat_roughness, "screen": m.screen, "blended": m.blended(), "occludes": m.occludes(),
-        })).collect();
+        let mats: Vec<serde_json::Value> = self
+            .mats
+            .iter()
+            .map(|m| {
+                serde_json::json!({
+                    "base": m.base, "baseTex": tex(&m.base_tex), "metallic": m.metallic, "metallicTex": tex(&m.metallic_tex),
+                    "roughness": m.roughness, "roughnessTex": tex(&m.roughness_tex), "occlusionTex": tex(&m.occlusion_tex),
+                    "normalTex": tex(&m.normal_tex), "opacity": m.opacity, "opacityTex": tex(&m.opacity_tex), "clearcoat": m.clearcoat,
+                    "clearcoatRoughness": m.clearcoat_roughness, "screen": m.screen, "blended": m.blended(), "occludes": m.occludes(),
+                })
+            })
+            .collect();
         let groups: Vec<serde_json::Value> = self.groups.iter().map(|g| serde_json::json!([g.mat, g.start, g.count])).collect();
         let head = serde_json::json!({
             "verts": [verts.0, self.v.len()], "indices": [idx.0, self.i.len()], "frames": [frames.0, self.frames.len()],
@@ -846,7 +873,7 @@ impl Model {
         .to_string();
         let mut out = b"X86M".to_vec();
         let mut h = head.into_bytes();
-        while (8 + h.len()) % 4 != 0 {
+        while !(8 + h.len()).is_multiple_of(4) {
             h.push(b' ');
         }
         out.extend_from_slice(&(h.len() as u32).to_le_bytes());
@@ -981,6 +1008,15 @@ mod tests {
         assert!((h.x - 0.75).abs() < 0.01 && (h.y - 0.5).abs() < 0.01, "{h:?}");
         let web = m.web();
         assert_eq!(&web[..4], b"X86M");
-        eprintln!("{} vertices, {} triangles, {} groups ({} opaque), {} materials, {} images, web {} bytes", m.v.len(), m.i.len() / 3, m.groups.len(), m.opaque, m.mats.len(), m.images.len(), web.len());
+        eprintln!(
+            "{} vertices, {} triangles, {} groups ({} opaque), {} materials, {} images, web {} bytes",
+            m.v.len(),
+            m.i.len() / 3,
+            m.groups.len(),
+            m.opaque,
+            m.mats.len(),
+            m.images.len(),
+            web.len()
+        );
     }
 }

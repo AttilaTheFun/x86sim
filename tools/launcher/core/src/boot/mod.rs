@@ -11,6 +11,7 @@
 //!   5. keeps watching the phone: its GPU helper, the AOT image check, the page-cache records, the boot watchdog
 //!      (crate::bootwatch). SECS (default 90) seconds in, it prints a summary; without A64_KEEP=1 it then stops the
 //!      phone, else it lives on until its watches end (the GPU helper's: with the container).
+//!
 //! The boot outlives whoever started it (the launcher spawns it with setsid); a stop or a new boot of the device ends
 //! it. The container's processes never are its children (proc::spawn_detached).
 //!
@@ -29,13 +30,13 @@ pub mod proc;
 
 use crate::exit::fail;
 use anyhow::{Context, Result};
-use tracing::{debug, info, warn};
 use proc::{same_path, spawn_detached, Proc};
 use std::collections::{BTreeMap, HashMap};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
+use tracing::{debug, info, warn};
 
 /// The process name of a boot (comm), as the launcher, erase / clone and the GPU helpers' stops find it
 pub const COMM: &str = "x86sim-boot";
@@ -527,10 +528,7 @@ impl Boot {
                 if is_exec(&bin) {
                     warn!("Metal off in this phone: mtlvk did not start ({}, see {}.log): software rendering", bin.display(), m.display());
                 } else {
-                    warn!(
-                        "Metal off in this phone: no mtlvk at {} (build it: cd linux/mtlvk && cargo build --release; or set X86SIM_MTLVK): software rendering",
-                        bin.display()
-                    );
+                    warn!("Metal off in this phone: no mtlvk at {} (build it: cd linux/mtlvk && cargo build --release; or set X86SIM_MTLVK): software rendering", bin.display());
                 }
                 self.cfg.set("X86SIM_METAL", "0");
                 mtlvk::stop(&m, Some(prefix));

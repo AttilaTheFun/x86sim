@@ -440,7 +440,7 @@ pub struct Features {
 }
 
 pub fn features(dev: &Path) -> Features {
-    let defs = crate::features::defs().features;
+    let defs = &crate::features::defs().features;
     let prof = crate::features::load(dev);
     let mut on: std::collections::HashMap<&str, bool> = defs.iter().map(|f| (f.id.as_str(), prof.features.get(&f.id).copied().unwrap_or(f.default))).collect();
     // RAM 15: with the wallpaper off SpringBoard shows the poster's saved snapshot (RuntimeSnapshot-<hardware id>-home),

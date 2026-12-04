@@ -2,7 +2,8 @@
 //! framecheck`, the launcher's sim status), on a 118x256 grid of samples:
 //! - home: not the boot logo (~98% dark) and either colourful wallpaper (mean saturation > 25) or enough bright pixels
 //!   (icons / dock, > 5%) for a black wallpaper; tvOS: the dim grey shelf, under 90% dark;
-//! - app: a light-mode app page (> 60% bright) and, with a reference `stats`, different from it (mean abs diff > 20);
+//! - app: a light-mode app page (> 60% bright) and, with a reference `stats`, different from it (mean abs diff > 20).
+//!
 //! `wait home` also waits for the device's input (crate::health).
 use crate::ring::{self, Frame};
 use serde::Serialize;
@@ -36,7 +37,6 @@ pub struct Stats {
 pub fn stats(f: &Frame) -> Option<Stats> {
     let (w, h, stride) = (f.w as usize, f.h as usize, f.stride as usize);
     let (mut dark, mut bright, mut sat, mut grid) = (0usize, 0usize, 0u64, Vec::new());
-    let mut k = 0usize;
     for j in 0..GH {
         let row = ((2 * j + 1) * h / (2 * GH)) * stride;
         for i in 0..GW {
@@ -48,11 +48,10 @@ pub fn stats(f: &Frame) -> Option<Stats> {
             dark += (sum < 90) as usize;
             bright += (sum > 600) as usize;
             sat += (r.max(g).max(b) - r.min(g).min(b)) as u64;
-            if k % 7 == 0 {
+            if (j * GW + i).is_multiple_of(7) {
                 // round((r+g+b)/3): a third is never a tie
                 grid.push(((sum as f64) / 3.0).round() as i64);
             }
-            k += 1;
         }
     }
     let n = (GW * GH) as f64;

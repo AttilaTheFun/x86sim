@@ -218,6 +218,24 @@ pub struct ChunkRec {
     pub error: Option<String>,
 }
 
+impl ChunkRec {
+    /// A record of a chunk with no build under its current key (`state` "failed" / "evicted")
+    fn unbuilt(c: &PlanChunk, state: &str) -> ChunkRec {
+        ChunkRec {
+            name: c.src.name.clone(),
+            kind: Some(c.src.kind.clone()),
+            key: c.key.clone(),
+            ident: c.src.ident.clone(),
+            addr: c.src.addr,
+            codegen: key::codegen(),
+            hot: c.hot.len() as u64,
+            state: state.into(),
+            built_at: now(),
+            ..Default::default()
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Image {
     pub file: String,
@@ -279,6 +297,25 @@ impl Paths {
     }
     pub fn placement(&self) -> PathBuf {
         self.place.clone()
+    }
+    /// The iOS build a cache dir is for ("jc-<build>")
+    fn build_name(&self) -> Option<&str> {
+        self.jc.file_name()?.to_str()?.strip_prefix("jc-")
+    }
+    /// The table every phone reads: the placement table is part of the image's key, and a phone's first boot copies
+    /// the committed one into the cache dir (the boot). Work before any boot (the setup page's pre-translation, an app
+    /// install) must use that same table, or it builds an image under a key no phone looks for.
+    pub fn ensure_table(&self) -> Result<()> {
+        if self.placement().exists() {
+            return Ok(());
+        }
+        let build = self.build_name().unwrap_or("");
+        let shipped = repo_root().join(format!("cli/libexec/arm64/placement-{build}.txt"));
+        if !build.is_empty() && shipped.exists() {
+            std::fs::create_dir_all(&self.jc)?;
+            std::fs::copy(&shipped, self.placement()).with_context(|| format!("copying {}", shipped.display()))?;
+        }
+        Ok(())
     }
     pub fn load_config(&self) -> Config {
         let c: Config = std::fs::read(self.config()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
@@ -396,15 +433,14 @@ pub struct Plan {
 
 /// The release's training file for this cache dir's iOS build (cli/libexec/arm64/training-<build>.x86t).
 pub fn shipped_training(p: &Paths) -> Option<PathBuf> {
-    let build = p.jc.file_name()?.to_str()?.strip_prefix("jc-")?;
-    Some(repo_root().join(format!("cli/libexec/arm64/training-{build}.x86t")))
+    Some(repo_root().join(format!("cli/libexec/arm64/training-{}.x86t", p.build_name()?)))
 }
 
 /// Perf 8: libarm64jit maps the libsystem stub dylibs it generates at fixed addresses at the top of the cache window
 /// (linux/arm64jit/a64.h kStubBase, kStubSlot), so their blocks belong in the image (the cache's import stubs link to
 /// them). One chunk each, trained blocks only (no file to scan); identity = the stubs' code hash that the first process
 /// of the image key recorded in `<image key>.stubs`.
-const STUB_BASE: u64 = 0x2_FFF0_0000;
+pub(crate) const STUB_BASE: u64 = crate::placement::HI;
 const STUB_SLOT: u64 = 0x4_0000;
 fn stub_sources(p: &Paths, uuid: &str) -> Vec<discover::Source> {
     let image = key::image_name(uuid, key::build_id(&p.placement()));
@@ -436,31 +472,14 @@ fn stub_sources(p: &Paths, uuid: &str) -> Vec<discover::Source> {
         .enumerate()
         .map(|(i, n)| {
             let addr = STUB_BASE + i as u64 * STUB_SLOT;
-            discover::Source {
-                name: format!("x86sim-stubs/{n}.dylib"),
-                kind: Kind::Placed,
-                ident: hash.to_string(),
-                addr,
-                ranges: vec![(addr, addr + STUB_SLOT)],
-                code_bytes: STUB_SLOT,
-            }
+            discover::Source { name: format!("x86sim-stubs/{n}.dylib"), kind: Kind::Placed, ident: hash.to_string(), addr, ranges: vec![(addr, addr + STUB_SLOT)], code_bytes: STUB_SLOT }
         })
         .collect()
 }
 
 /// Discover the chunk sources, the hot set and the scope (no translation).
 pub fn plan(p: &Paths, cfg: &Config) -> Result<Plan> {
-    // the placement table is part of the image's key: a phone's first boot copies the committed one into the cache dir
-    // (the boot). Pre-translating before any boot (the setup page) must use that same table, or it builds an image
-    // under a key no phone looks for.
-    if !p.placement().exists() {
-        let build = p.jc.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("jc-")).unwrap_or("");
-        let shipped = repo_root().join(format!("cli/libexec/arm64/placement-{build}.txt"));
-        if !build.is_empty() && shipped.exists() {
-            std::fs::create_dir_all(&p.jc)?;
-            std::fs::copy(&shipped, p.placement()).with_context(|| format!("copying {}", shipped.display()))?;
-        }
-    }
+    p.ensure_table()?;
     let cache = Cache::open(&cfg.runtime_root).context("opening the dyld cache")?;
     let uuid = cache.uuid_hex();
     // the cache dir's own per-process JIT caches are training profiles too (the sim records them on every boot)
@@ -521,19 +540,11 @@ pub fn plan(p: &Paths, cfg: &Config) -> Result<Plan> {
     // of a fixed 260 (measured 2026-11-03: 218 on average): the fixed figure plus a 1/4 margin left 330 of 1088 MB of
     // slots empty while 969 libraries were out of the image.
     let built: Vec<&ChunkRec> = man0.chunks.values().filter(|r| r.blocks >= 256 && r.used > 0 && r.state == "built").collect();
-    let mean_bpb = if built.is_empty() {
-        HOT_BYTES_PER_BLOCK
-    } else {
-        built.iter().map(|r| r.used).sum::<u64>() as f64 / built.iter().map(|r| r.blocks).sum::<u64>() as f64
-    };
+    let mean_bpb = if built.is_empty() { HOT_BYTES_PER_BLOCK } else { built.iter().map(|r| r.used).sum::<u64>() as f64 / built.iter().map(|r| r.blocks).sum::<u64>() as f64 };
     // Perf 22: a truncated chunk's own bytes per block too (its blocks are as dense as the full set's): with the mean
     // instead its estimate fit the slot it overflows, and update rebuilt it there, truncated again
-    let bpb: HashMap<String, f64> = man0
-        .chunks
-        .values()
-        .filter(|r| r.blocks >= 256 && r.used > 0 && (r.state == "built" || r.state == "truncated"))
-        .map(|r| (r.name.clone(), r.used as f64 / r.blocks as f64))
-        .collect();
+    let bpb: HashMap<String, f64> =
+        man0.chunks.values().filter(|r| r.blocks >= 256 && r.used > 0 && (r.state == "built" || r.state == "truncated")).map(|r| (r.name.clone(), r.used as f64 / r.blocks as f64)).collect();
     // a measurement (x86sim aot measure: every chunk translated without a size limit) gives real sizes
     let measured: HashMap<String, (u64, u64)> = std::fs::read(p.aot.join("measure.json"))
         .ok()
@@ -806,34 +817,22 @@ fn allocate(chunks: &mut [PlanChunk], cfg: &Config) {
 impl Plan {
     pub fn status(&self, p: &Paths) -> Status {
         let m = p.load_manifest();
+        let (codegen, codegen_source) = key::codegen_info();
         let mut st = Status {
-            schema: Default::default(),
             cache_uuid: self.cache_uuid.clone(),
             image: self.image_name.clone(),
             image_present: p.jc.join(&self.image_name).exists(),
-            image_current: false,
             scope: self.cfg.scope.clone(),
             budget_mb: self.cfg.budget_mb,
-            total: 0,
-            up_to_date: 0,
-            stale: 0,
-            missing: 0,
-            failed: 0,
-            dropped: 0,
             training_files: self.hot.files,
             hot_blocks: self.hot.total,
-            codegen: key::codegen_info().0,
-            codegen_source: key::codegen_info().1,
+            codegen,
+            codegen_source,
             translator_key_scheme: key::translator_facts().key_scheme,
             key_scheme: key::KEY_SCHEME,
             translator_mismatch: key::translator_mismatch(),
             translator_behind: key::translator_behind_source(),
-            image_mb: 0,
-            process_room_mb: 0,
-            room_low: false,
-            image_chunks: 0,
-            coverage_low: None,
-            chunks: vec![],
+            ..Default::default()
         };
         if let Some(code) = st.image_present.then(|| image_code_bytes(&p.jc.join(&self.image_name))).flatten() {
             st.image_mb = code >> 20;
@@ -875,12 +874,7 @@ impl Plan {
         // chunks with real training (32+ hot blocks, as chunk_state counts an empty build a fault) are expected in the
         // image, except those an up-to-date build left out on purpose (evicted past the room limit, empty); the rest
         // are rightly empty and have no file
-        let trained = st
-            .chunks
-            .iter()
-            .filter(|c| c.hot_blocks >= 32)
-            .filter(|c| !(c.state == "up-to-date" && m.chunks.get(&c.name).is_some_and(|r| r.file.is_none())))
-            .count();
+        let trained = st.chunks.iter().filter(|c| c.hot_blocks >= 32).filter(|c| !(c.state == "up-to-date" && m.chunks.get(&c.name).is_some_and(|r| r.file.is_none()))).count();
         if st.image_present && image_coverage_low(st.image_chunks, trained) {
             st.coverage_low = Some(format!(
                 "the image holds {} chunks of the {} with training: phones translate the rest live (slower); x86sim aot update builds them{}",
@@ -904,11 +898,7 @@ impl Plan {
     }
 
     fn built_records<'a>(&self, m: &'a Manifest) -> Vec<&'a ChunkRec> {
-        self.chunks
-            .iter()
-            .filter(|c| c.want > 0)
-            .filter_map(|c| m.chunks.get(&c.src.name).filter(|r| r.key == c.key && r.file.is_some()))
-            .collect()
+        self.chunks.iter().filter(|c| c.want > 0).filter_map(|c| m.chunks.get(&c.src.name).filter(|r| r.key == c.key && r.file.is_some())).collect()
     }
 }
 
@@ -1153,7 +1143,10 @@ fn build_failed_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mu
             let mut r = r;
             r.message = format!(
                 "kept the image of {} chunks: this update would leave {} ({} failed: {}); run the update again (x86sim aot update), or --force to build it anyway",
-                old.chunks, new_chunks, failed.len(), host_reason(&failed, &r.failed_why)
+                old.chunks,
+                new_chunks,
+                failed.len(),
+                host_reason(&failed, &r.failed_why)
             );
             eprintln!("x86sim-aot: {}", r.message);
             r.failed = failed;
@@ -1182,22 +1175,7 @@ fn record_failed(p: &Paths, pl: &Plan, failed: &[String], why: &BTreeMap<String,
         }
         let error = why.get(name).cloned().unwrap_or_else(|| "its builder stopped before finishing it".into());
         eprintln!("x86sim-aot: {name}: build failed twice ({error}): left out until it changes (retry: update --only '{name}' --force)");
-        man.chunks.insert(
-            name.clone(),
-            ChunkRec {
-                name: name.clone(),
-                kind: Some(c.src.kind.clone()),
-                key: c.key.clone(),
-                ident: c.src.ident.clone(),
-                addr: c.src.addr,
-                codegen: key::codegen(),
-                hot: c.hot.len() as u64,
-                state: "failed".into(),
-                built_at: now(),
-                error: Some(error),
-                ..Default::default()
-            },
-        );
+        man.chunks.insert(name.clone(), ChunkRec { error: Some(error), ..ChunkRec::unbuilt(c, "failed") });
     }
     write_json(&p.manifest(), &man)
 }
@@ -1263,15 +1241,7 @@ fn build_pool(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     match build_once(p, cfg, opts, on_progress) {
         Err(e) if !opts.full && !opts.measure && !opts.assemble_only && e.to_string().contains(POOL_FULL) => {
             eprintln!("x86sim-aot: {POOL_FULL}: rebuilding everything");
-            let full = BuildOpts {
-                workers: opts.workers,
-                full: true,
-                measure: false,
-                cancel: opts.cancel.clone(),
-                only: None,
-                force: false,
-                assemble_only: false,
-            };
+            let full = BuildOpts { workers: opts.workers, full: true, cancel: opts.cancel.clone(), ..Default::default() };
             build_once(p, cfg, &full, on_progress)
         }
         r => r,
@@ -1290,7 +1260,9 @@ fn prefix_lock_path(cfg: &Config) -> PathBuf {
 }
 
 /// An exclusive flock on a lock file, released on drop (the descriptor is close-on-exec: builders don't inherit it).
-pub struct Lock(#[allow(dead_code)] std::fs::File);
+pub struct Lock {
+    _file: std::fs::File,
+}
 
 impl Lock {
     fn open(path: &Path) -> Result<std::fs::File> {
@@ -1310,12 +1282,12 @@ impl Lock {
                 }
             }
         }
-        Ok(Lock(f))
+        Ok(Lock { _file: f })
     }
     pub fn try_acquire(path: &Path) -> Result<Option<Lock>> {
         use std::os::fd::AsRawFd;
         let f = Self::open(path)?;
-        Ok((unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0).then_some(Lock(f)))
+        Ok((unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0).then_some(Lock { _file: f }))
     }
 }
 
@@ -1399,9 +1371,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
             // training), so its processes translated the same blocks live on every start (Settings: 3.4K blocks a
             // launch + first page in chunks truncated this way; 410K blocks over the image).
             // (truncated: its slot held fewer blocks than the hot set has now, whatever the size estimate says)
-            Some(r) if r.slot_size > 0 && r.key == c.key && c.src.kind != Kind::App => {
-                (r.state == "truncated" && c.hot.len() as u64 > r.blocks) || c.est_hot + c.est_hot / 8 > r.slot_size
-            }
+            Some(r) if r.slot_size > 0 && r.key == c.key && c.src.kind != Kind::App => (r.state == "truncated" && c.hot.len() as u64 > r.blocks) || c.est_hot + c.est_hot / 8 > r.slot_size,
             // Speed 35: the same library at the same address (only the translator / code-shaping flags changed, e.g. a
             // codegen bump) is rebuilt in its own slot too: a codegen bump keeps the image's layout and coverage
             Some(r) if r.slot_size > 0 && r.ident == c.src.ident && r.addr == c.src.addr && c.src.kind != Kind::App => false,
@@ -1433,22 +1403,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                 drop.insert(i);
             }
             for &i in &drop {
-                let c = todo[i];
-                man.chunks.insert(
-                    c.src.name.clone(),
-                    ChunkRec {
-                        name: c.src.name.clone(),
-                        kind: Some(c.src.kind.clone()),
-                        key: c.key.clone(),
-                        ident: c.src.ident.clone(),
-                        addr: c.src.addr,
-                        codegen: key::codegen(),
-                        hot: c.hot.len() as u64,
-                        state: "evicted".into(),
-                        built_at: now(),
-                        ..Default::default()
-                    },
-                );
+                man.chunks.insert(todo[i].src.name.clone(), ChunkRec::unbuilt(todo[i], "evicted"));
             }
             eprintln!("x86sim-aot: full build wants {} MB, slab holds {} MB: left out {} coldest library chunks", total >> 20, limit >> 20, drop.len());
             todo = todo.into_iter().enumerate().filter(|(i, _)| !drop.contains(i)).map(|(_, c)| c).collect();
@@ -1631,13 +1586,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     // keeps its previous file when the rebuild fails, and one out of the plan now (its app not installed) comes back
     // with its file when its key returns; new constants in their range made the assembly clash.
     let assemblable = |r: &ChunkRec| r.file.is_some() && plan.chunks.iter().any(|c| c.src.name == r.name && c.key == r.key);
-    let pool_base = if opts.full || opts.measure {
-        0
-    } else {
-        man.chunks.values().filter(|r| assemblable(r)).map(|r| r.pool).max().unwrap_or(0)
-    }
-    .div_ceil(16)
-        * 16;
+    let pool_base = if opts.full || opts.measure { 0 } else { man.chunks.values().filter(|r| assemblable(r)).map(|r| r.pool).max().unwrap_or(0) }.div_ceil(16) * 16;
     // each worker gets its own pool region after the kept chunks' pools: when they no longer all fit, fewer workers
     // (an update stays incremental), and only when not even one fits is the pool full (build() then redoes it all)
     let room = (POOL_TOTAL - (64 << 10)).saturating_sub(pool_base) / POOL_REGION;
@@ -1798,12 +1747,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                     "start" => {
                         if let Some(cg) = v["codegen"].as_u64() {
                             if cg != key::codegen() && !codegen_checked {
-                                for (ch, _, _) in children.iter_mut() {
-                                    unsafe {
-                                        libc::kill(-(ch.id() as i32), libc::SIGTERM);
-                                    }
-                                    let _ = ch.wait();
-                                }
+                                stop_builders(&mut children);
                                 bail!("the translator reports codegen {cg:#x}, but {} reads {:#x}: was it rebuilt during the run? Start again", key::translator().display(), key::codegen());
                             }
                             codegen_checked = true;
@@ -1857,7 +1801,13 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
                                     hot: c.hot.len() as u64,
                                     file,
                                     bytes,
-                                    state: if v["overflow"].as_bool() == Some(true) { "truncated".into() } else if state == "done" { "built".into() } else { "empty".into() },
+                                    state: if v["overflow"].as_bool() == Some(true) {
+                                        "truncated".into()
+                                    } else if state == "done" {
+                                        "built".into()
+                                    } else {
+                                        "empty".into()
+                                    },
                                     secs: v["secs"].as_f64().unwrap_or(0.0),
                                     pool: v["pool"].as_u64().unwrap_or(0),
                                     built_at: now(),
@@ -1898,13 +1848,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
     if cancelled {
-        for (ch, _, _) in children.iter_mut() {
-            let pid = ch.id() as i32;
-            unsafe {
-                libc::kill(-pid, libc::SIGTERM);
-            }
-            let _ = ch.wait();
-        }
+        stop_builders(&mut children);
     }
     if prefix_lock.is_some() {
         shutdown_test_prefix(cfg);
@@ -1923,8 +1867,11 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
             man.static_ratio = Some(tot_bytes as f64 / tot_code as f64);
             write_json(&p.manifest(), &man)?;
         }
-        write_json(&p.aot.join("measure.json"), &serde_json::json!({"scope": cfg.scope, "workers": w, "secs": t0.elapsed().as_secs_f64(),
-            "bytes": tot_bytes, "blocks": done_blocks, "code": tot_code, "chunks": measured}))?;
+        write_json(
+            &p.aot.join("measure.json"),
+            &serde_json::json!({"scope": cfg.scope, "workers": w, "secs": t0.elapsed().as_secs_f64(),
+            "bytes": tot_bytes, "blocks": done_blocks, "code": tot_code, "chunks": measured}),
+        )?;
         prog.state = "done".into();
         prog.message = format!("measured {} chunks: {:.0} MB, {} blocks", measured.len(), tot_bytes as f64 / 1048576.0, done_blocks);
         publish(&mut prog, on_progress);
@@ -1972,6 +1919,16 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     }
     publish(&mut prog, on_progress);
     Ok(prog)
+}
+
+/// SIGTERM to each builder's process group (they run in their own), then reaped
+fn stop_builders(children: &mut [(Child, PathBuf, usize)]) {
+    for (ch, _, _) in children.iter_mut() {
+        unsafe {
+            libc::kill(-(ch.id() as i32), libc::SIGTERM);
+        }
+        let _ = ch.wait();
+    }
 }
 
 pub fn shutdown_test_prefix(cfg: &Config) {
@@ -2135,16 +2092,7 @@ impl ChunkFile {
         for (k, b) in bases.iter_mut().enumerate() {
             *b = g(72 + 8 * k);
         }
-        let cf = ChunkFile {
-            code_off: g(HDR),
-            code_size: g(32),
-            n: [g(40), g(56), g(64), g(152)],
-            prelude: g(48),
-            bases,
-            pool_used: g(144),
-            build: g(24),
-            data,
-        };
+        let cf = ChunkFile { code_off: g(HDR), code_size: g(32), n: [g(40), g(56), g(64), g(152)], prelude: g(48), bases, pool_used: g(144), build: g(24), data };
         if cf.code_off > cf.code_size || cf.pool_end() > cf.data.len() {
             bail!("{} is truncated", path.display());
         }
@@ -2328,8 +2276,6 @@ fn merge_pools(pools: &[&[u8]]) -> (Vec<u8>, Vec<usize>) {
     (pool, clash)
 }
 
-/// Marks a chunk record evicted: same key, no slot, no file (up to date, not in the image; a later update re-admits it
-/// into free space). Its chunk file stays until the chunk is rebuilt.
 /// x86sim aot maintain: an image that leaves each process under FULL_LIVE_ROOM_MB of its code cache (slots an update
 /// placed up to the slab end before every placement kept that room) loses its topmost chunks until its code (which
 /// ends where the highest chunk's code ends: slot offset + used) ends within the limit, and no more. They are recorded
@@ -2360,6 +2306,8 @@ pub fn evict_past_room(p: &Paths) -> Result<Vec<String>> {
     Ok(names)
 }
 
+/// Marks a chunk record evicted: same key, no slot, no file (up to date, not in the image; a later update re-admits it
+/// into free space). Its chunk file stays until the chunk is rebuilt.
 fn evict_rec(man: &mut Manifest, name: &str) {
     if let Some(r) = man.chunks.get_mut(name) {
         r.slot_off = 0;
@@ -2368,7 +2316,6 @@ fn evict_rec(man: &mut Manifest, name: &str) {
         r.state = "evicted".into();
     }
 }
-
 
 /// Static entries closest to code that ran first. Calls through objc_msgSend / Swift witness tables / vtables are not
 /// followed from the hot blocks (indirect), but the linker keeps a class's (a source file's) functions together, so
@@ -2406,6 +2353,25 @@ fn builder_exe(runtime_root: &Path) -> &'static str {
     } else {
         "tests/arm64/icstress.sim"
     }
+}
+
+/// The first error line any w*.log in `work` holds (or its first line when none says "error"), so a build where no
+/// chunk finished says why: for example "darlingserver: error while loading shared libraries: ..." (issue #16).
+fn first_worker_error(work: &Path) -> Option<String> {
+    let mut logs: Vec<_> =
+        std::fs::read_dir(work).ok()?.flatten().map(|e| e.path()).filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with('w') && n.ends_with(".log"))).collect();
+    logs.sort();
+    let mut first = None;
+    for log in logs {
+        let Ok(text) = std::fs::read_to_string(&log) else { continue };
+        for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            if line.to_ascii_lowercase().contains("error") {
+                return Some(line.chars().take(300).collect());
+            }
+            first.get_or_insert_with(|| line.chars().take(300).collect());
+        }
+    }
+    first
 }
 
 #[cfg(test)]
@@ -2527,7 +2493,14 @@ mod tests {
         write_json(&p.manifest(), &Manifest::default()).unwrap();
         let src = Source { name: "Containers/X/A.app/A".into(), kind: Kind::App, ident: "u.1".into(), addr: 0x2_0000_0000, ranges: vec![], code_bytes: 0 };
         let c = PlanChunk { key: "k1".into(), src, hot: vec![], est_hot: 0, est_full: 0, want: 1 << 20, feature: None, placed_path: None, foreign: false };
-        let pl = Plan { cfg: Config::default(), cache_uuid: String::new(), build: 0, image_name: "i.aot".into(), chunks: vec![c.clone()], hot: Hot { blocks: vec![], files: 0, total: 0, live: vec![], sampled: 0 } };
+        let pl = Plan {
+            cfg: Config::default(),
+            cache_uuid: String::new(),
+            build: 0,
+            image_name: "i.aot".into(),
+            chunks: vec![c.clone()],
+            hot: Hot { blocks: vec![], files: 0, total: 0, live: vec![], sampled: 0 },
+        };
         assert_eq!(chunk_state(&p, &p.load_manifest(), &c).0, "missing");
         let why: BTreeMap<String, String> = [(c.src.name.clone(), "entries".to_string())].into();
         record_failed(&p, &pl, std::slice::from_ref(&c.src.name), &why).unwrap();
@@ -2574,7 +2547,8 @@ mod tests {
         let src = Source { name: "/usr/lib/libfoo.dylib".into(), kind: Kind::Cache, ident: "u.1".into(), addr: 0x1_8000_0000, ranges: vec![], code_bytes: 0 };
         let c = PlanChunk { key: "k1".into(), src, hot: vec![], est_hot: 0, est_full: 0, want: 1 << 20, feature: None, placed_path: None, foreign: false };
         let mut m = Manifest::default();
-        m.chunks.insert(c.src.name.clone(), ChunkRec { name: c.src.name.clone(), key: "k1".into(), state: "failed".into(), error: Some("bind: Invalid cross-device link".into()), ..Default::default() });
+        m.chunks
+            .insert(c.src.name.clone(), ChunkRec { name: c.src.name.clone(), key: "k1".into(), state: "failed".into(), error: Some("bind: Invalid cross-device link".into()), ..Default::default() });
         let (state, reasons) = chunk_state(&p, &m, &c);
         assert_eq!(state, "stale", "{reasons:?}");
         std::fs::remove_dir_all(&d).ok();
@@ -2590,7 +2564,19 @@ mod tests {
         let src = Source { name: "/usr/lib/libfoo.dylib".into(), kind: Kind::Cache, ident: "u.1".into(), addr: 0x1_8000_0000, ranges: vec![], code_bytes: 0 };
         let c = PlanChunk { key: "k2".into(), src, hot: vec![], est_hot: 0, est_full: 0, want: 1 << 20, feature: None, placed_path: None, foreign: false };
         let mut m = Manifest::default();
-        m.chunks.insert(c.src.name.clone(), ChunkRec { name: c.src.name.clone(), key: "k1".into(), ident: "u.1".into(), addr: 0x1_8000_0000, codegen: key::codegen(), file: Some("a.aotc".into()), state: "built".into(), ..Default::default() });
+        m.chunks.insert(
+            c.src.name.clone(),
+            ChunkRec {
+                name: c.src.name.clone(),
+                key: "k1".into(),
+                ident: "u.1".into(),
+                addr: 0x1_8000_0000,
+                codegen: key::codegen(),
+                file: Some("a.aotc".into()),
+                state: "built".into(),
+                ..Default::default()
+            },
+        );
         let (state, why) = chunk_state(&p, &m, &c);
         assert_eq!(state, "stale");
         assert!(why[0].starts_with("translator update"), "{why:?}");
@@ -2607,7 +2593,8 @@ mod tests {
         // as the 24N120 image of 2026-11-28: B's slot ends past the limit, its code does not; C's code ends at 1842 MB
         for (n, off, size, used) in [("lib/A", 0, 1690 * mb, 1680 * mb), ("lib/B", 1690 * mb, 55 * mb, 48 * mb), ("app/C", 1744 * mb, 171 * mb, 98 * mb)] {
             std::fs::write(p.chunks().join(format!("{}.chunk", n.replace('/', "_"))), b"x").unwrap();
-            man.chunks.insert(n.into(), ChunkRec { name: n.into(), slot_off: off, slot_size: size, used, file: Some(format!("{}.chunk", n.replace('/', "_"))), state: "built".into(), ..Default::default() });
+            man.chunks
+                .insert(n.into(), ChunkRec { name: n.into(), slot_off: off, slot_size: size, used, file: Some(format!("{}.chunk", n.replace('/', "_"))), state: "built".into(), ..Default::default() });
         }
         write_json(&p.manifest(), &man).unwrap();
         assert_eq!(evict_past_room(&p).unwrap(), ["app/C"]);
@@ -2638,24 +2625,4 @@ mod tests {
         assert_eq!(c.test_prefix, scratch().join("a64testprefix"));
         let _ = std::fs::remove_dir_all(&t);
     }
-}
-
-/// The first error line any w*.log in `work` holds (or its first line when none says "error"), so a build where no
-/// chunk finished says why: for example "darlingserver: error while loading shared libraries: ..." (issue #16).
-fn first_worker_error(work: &Path) -> Option<String> {
-    let mut logs: Vec<_> = std::fs::read_dir(work).ok()?.flatten().map(|e| e.path())
-        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with('w') && n.ends_with(".log")))
-        .collect();
-    logs.sort();
-    let mut first = None;
-    for log in logs {
-        let Ok(text) = std::fs::read_to_string(&log) else { continue };
-        for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
-            if line.to_ascii_lowercase().contains("error") {
-                return Some(line.chars().take(300).collect());
-            }
-            first.get_or_insert_with(|| line.chars().take(300).collect());
-        }
-    }
-    first
 }
