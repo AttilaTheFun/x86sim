@@ -3,8 +3,8 @@
 //! 25249) writes them: the same archive keys, `note:` / `warning:` lines and generated text. The bytes are the ones
 //! the Python original wrote (plistlib's layout, pyplist.rs).
 use super::py::{repr_f64, repr_str};
-use super::xcbuild::path::abspath;
 use super::pyplist::V;
+use super::xcbuild::path::abspath;
 use super::xmltree::El;
 use base64::Engine;
 use sha2::{Digest, Sha256};
@@ -154,6 +154,14 @@ fn own(v: Option<&str>) -> Option<String> {
     v.map(String::from)
 }
 
+/// A Python dict assignment: an existing key keeps its position and takes the new value
+fn put<K: PartialEq, T>(d: &mut Vec<(K, T)>, k: K, v: T) {
+    match d.iter_mut().find(|(x, _)| *x == k) {
+        Some(slot) => slot.1 = v,
+        None => d.push((k, v)),
+    }
+}
+
 fn int(v: &str) -> R<i64> {
     super::py::int(v).map_or_else(|| crash(format!("invalid literal for int() with base 10: {}", repr_str(v))), Ok)
 }
@@ -216,11 +224,7 @@ fn entity_of(el: &El) -> R<Entity> {
     let name = own(el.get("name"));
     let mut user_info: Vec<(Option<String>, Option<String>)> = vec![];
     for e in el.findall("userInfo/entry") {
-        let k = own(e.get("key"));
-        match user_info.iter_mut().find(|(x, _)| *x == k) {
-            Some(slot) => slot.1 = own(e.get("value")),
-            None => user_info.push((k, own(e.get("value")))),
-        }
+        put(&mut user_info, own(e.get("key")), own(e.get("value")));
     }
     Ok(Entity {
         class_name: own(el.get("representedClassName").filter(|c| !c.is_empty())).or(name.clone()),
@@ -432,10 +436,7 @@ impl Writer {
         let mut out: Vec<(String, V)> = vec![];
         for (k, x) in body {
             let v = self.uid(x)?;
-            match out.iter_mut().find(|(kk, _)| kk == k) {
-                Some(slot) => slot.1 = v,
-                None => out.push((k.to_string(), v)),
-            }
+            put(&mut out, k.to_string(), v);
         }
         Ok(out)
     }
@@ -443,18 +444,18 @@ impl Writer {
     fn dump(mut self, root: &str) -> R<Vec<u8>> {
         self.objects.push(Some(V::Str("$null".into())));
         let order = std::mem::take(&mut self.order);
+        let first = self.objects.len();
         for k in &order {
             self.objects.push(None);
             let u = self.objects.len() as u64 - 1;
             let id = self.fresh();
             self.shared.insert(format!("decl:{k}"), (u, id));
         }
-        for k in &order {
+        for (slot, k) in (first..).zip(&order) {
             let (kind, body) = self.nodes[k].clone();
             let mut f = self.fields(&body)?;
             let c = self.cls(kind);
             f.push(("$class".into(), c));
-            let slot = self.objects.iter().position(Option::is_none).unwrap();
             self.objects[slot] = Some(V::Dict(f));
         }
         let top = self.uid(&B::Ref(root.into()))?;
@@ -580,12 +581,9 @@ fn mom(m: &Model, module: &str) -> R<Vec<u8>> {
         }
     }
     let dict = |items: Vec<(Option<String>, B)>, mutable: bool| {
-        let mut out: Vec<(Option<String>, B)> = vec![];
+        let mut out = vec![];
         for (k, v) in items {
-            match out.iter_mut().find(|(kk, _)| *kk == k) {
-                Some(slot) => slot.1 = v,
-                None => out.push((k, v)),
-            }
+            put(&mut out, k, v);
         }
         B::Dict(out.into_iter().map(|(k, v)| (opt(&k), v)).collect(), mutable)
     };
@@ -786,13 +784,12 @@ fn parse_atom(toks: &[Tok], i: usize) -> R<(B, usize)> {
             x => return die(format!("unsupported predicate constant {}", repr_str(x))),
         },
     };
-    let i0 = |v: i64| B::Int(v);
     let (kind, fields): (&'static str, Vec<(&'static str, B)>) = match op.as_str() {
-        "==" => ("eqop", vec![("NSModifier", i0(0)), ("NSNegate", B::Bool(false)), ("NSOptions", i0(0)), ("NSOperatorType", i0(4))]),
-        "!=" => ("eqop", vec![("NSModifier", i0(0)), ("NSNegate", B::Bool(true)), ("NSOptions", i0(0)), ("NSOperatorType", i0(5))]),
+        "==" => ("eqop", vec![("NSModifier", B::Int(0)), ("NSNegate", B::Bool(false)), ("NSOptions", B::Int(0)), ("NSOperatorType", B::Int(4))]),
+        "!=" => ("eqop", vec![("NSModifier", B::Int(0)), ("NSNegate", B::Bool(true)), ("NSOptions", B::Int(0)), ("NSOperatorType", B::Int(5))]),
         o => {
             let n = ["<", "<=", ">", ">="].iter().position(|x| *x == o).unwrap() as i64;
-            ("cmpop", vec![("NSModifier", i0(0)), ("NSVariant", i0(n)), ("NSOptions", i0(0)), ("NSOperatorType", i0(n))])
+            ("cmpop", vec![("NSModifier", B::Int(0)), ("NSVariant", B::Int(n)), ("NSOptions", B::Int(0)), ("NSOperatorType", B::Int(n))])
         }
     };
     Ok((B::Node("comp", vec![("NSLeftExpression", lhs), ("NSRightExpression", rhs), ("NSPredicateOperator", B::Node(kind, fields))]), i + 3))
@@ -959,19 +956,14 @@ fn compile(o: &Opts) -> R<()> {
     let mut warned: Vec<String> = vec![];
     for m in &models {
         write(&outdir.join(format!("{}.mom", m.name)), &mom(m, &o.module)?)?;
-        let mut h: Vec<(String, V)> = vec![];
+        let mut h = vec![];
         for e in &m.entities {
-            let k = s(e.name.as_deref());
-            let v = V::Data(entity_hash(m, e, 0)?.to_vec());
-            match h.iter_mut().find(|(x, _)| *x == k) {
-                Some(slot) => slot.1 = v,
-                None => h.push((k, v)),
-            }
+            put(&mut h, s(e.name.as_deref()), V::Data(entity_hash(m, e, 0)?.to_vec()));
         }
-        set(&mut hashes, &m.name, V::Dict(h));
+        put(&mut hashes, m.name.clone(), V::Dict(h));
         let sum = checksum(m)?;
         eprintln!("{}: note: Model {} version checksum: {sum}", o.input, m.name);
-        set(&mut sums, &m.name, V::Str(sum));
+        put(&mut sums, m.name.clone(), V::Str(sum));
         // momc emits each distinct warning once per compile
         let vd = m.dir.to_string_lossy().into_owned();
         let mut warn = |prop: String, msg: String| {
@@ -1002,13 +994,6 @@ fn compile(o: &Opts) -> R<()> {
         ("NSManagedObjectModel_CurrentVersionName".into(), V::Str(cur)),
     ]);
     write(&outdir.join("VersionInfo.plist"), &super::pyplist::binary(&info))
-}
-
-fn set(d: &mut Vec<(String, V)>, k: &str, v: V) {
-    match d.iter_mut().find(|(x, _)| x == k) {
-        Some(slot) => slot.1 = v,
-        None => d.push((k.into(), v)),
-    }
 }
 
 // ---------------------------------------------------------------- code generation
