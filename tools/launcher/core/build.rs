@@ -1,8 +1,9 @@
 //! The hub's page (src/share/dist, built by build/web.sh): a table of every file in it, embedded with include_bytes!,
 //! for share/server.rs to serve (`$OUT_DIR/web_files.rs`).
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
+/// Every file under `dir` but dotfiles, sorted: (its path from `base`, its real path)
+fn walk(base: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     let mut entries: Vec<_> = std::fs::read_dir(dir).map(|r| r.flatten().collect()).unwrap_or_default();
     entries.sort_by_key(|e| e.path());
     for e in entries {
@@ -11,10 +12,9 @@ fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
             walk(base, &p, out);
         } else if let Ok(rel) = p.strip_prefix(base) {
             let rel = rel.to_string_lossy().replace('\\', "/");
-            if rel.starts_with('.') {
-                continue;
+            if !rel.starts_with('.') {
+                out.push((rel, p.canonicalize().unwrap_or(p)));
             }
-            out.push(format!("    (\"/{rel}\", include_bytes!({:?})),\n", p.canonicalize().unwrap_or(p.clone()).to_string_lossy()));
         }
     }
 }
@@ -24,11 +24,11 @@ fn main() {
     println!("cargo:rerun-if-changed={}", dist.display());
     let mut files = vec![];
     walk(&dist, &dist, &mut files);
-    for f in &files {
-        if let Some(p) = f.split("include_bytes!(\"").nth(1).and_then(|r| r.split("\")").next()) {
-            println!("cargo:rerun-if-changed={p}");
-        }
+    let mut table = String::from("pub static WEB_FILES: &[(&str, &[u8])] = &[\n");
+    for (rel, p) in &files {
+        println!("cargo:rerun-if-changed={}", p.display());
+        table.push_str(&format!("    (\"/{rel}\", include_bytes!({:?})),\n", p.to_string_lossy()));
     }
-    let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("web_files.rs");
-    std::fs::write(out, format!("pub static WEB_FILES: &[(&str, &[u8])] = &[\n{}];\n", files.concat())).unwrap();
+    table.push_str("];\n");
+    std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join("web_files.rs"), table).unwrap();
 }
