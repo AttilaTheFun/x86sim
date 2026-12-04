@@ -11,7 +11,7 @@
 //! dependencies on targets, Swift packages (the project's and Tuist/Package.swift's), frameworks, xcframeworks,
 //! libraries and SDKs, explicit and automatic schemes, ProjectDescriptionHelpers. Not covered: plugins, several projects
 //! in one workspace, Tuist's server features, resource synthesizers.
-use super::Say;
+use super::{lookup, Say};
 use crate::dev::xcbuild::path::{abspath, basename, dirname, join, normpath};
 use crate::exit::Exit;
 use anyhow::{bail, Context, Result};
@@ -31,11 +31,6 @@ const OPAQUE: &str = "xcassets icon bundle xcdatamodeld xcmappingmodel scnassets
 
 fn opaque(p: &str) -> bool {
     OPAQUE.split(' ').any(|e| p.strip_suffix(e).is_some_and(|r| r.ends_with('.')))
-}
-
-/// KEY:VALUE in a table of them
-fn lookup(table: &'static str, key: &str) -> Option<&'static str> {
-    table.split_whitespace().find_map(|kv| kv.strip_prefix(key)?.strip_prefix(':'))
 }
 
 /// Tuist's products (snake_case spelled camelCase) as XcodeGen's target types, and their default bundle types

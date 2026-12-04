@@ -492,27 +492,10 @@ fn metadata_generator(say: Say) -> Result<PathBuf> {
 }
 
 /// File types the CLI's pbxproj writer (the `xcode` npm package) leaves `unknown`, by extension
-const TYPES: &[(&str, &str)] = &[
-    ("xcframework", "wrapper.xcframework"),
-    ("framework", "wrapper.framework"),
-    ("a", "archive.ar"),
-    ("bundle", "wrapper.plug-in"),
-    ("m", "sourcecode.c.objc"),
-    ("mm", "sourcecode.cpp.objcpp"),
-    ("swift", "sourcecode.swift"),
-    ("c", "sourcecode.c.c"),
-    ("cpp", "sourcecode.cpp.cpp"),
-    ("h", "sourcecode.c.h"),
-    ("modulemap", "sourcecode.module-map"),
-    ("storyboard", "file.storyboard"),
-    ("xib", "file.xib"),
-    ("xcassets", "folder.assetcatalog"),
-    ("strings", "text.plist.strings"),
-    ("plist", "text.plist.xml"),
-    ("json", "text.json"),
-    ("xcprivacy", "text.xml"),
-    ("png", "image.png"),
-];
+const TYPES: &str = "xcframework:wrapper.xcframework framework:wrapper.framework a:archive.ar bundle:wrapper.plug-in m:sourcecode.c.objc
+    mm:sourcecode.cpp.objcpp swift:sourcecode.swift c:sourcecode.c.c cpp:sourcecode.cpp.cpp h:sourcecode.c.h modulemap:sourcecode.module-map
+    storyboard:file.storyboard xib:file.xib xcassets:folder.assetcatalog strings:text.plist.strings plist:text.plist.xml json:text.json
+    xcprivacy:text.xml png:image.png";
 
 /// A pbxproj's file references with `= undefined;` / `lastKnownFileType = unknown;` spelled out (sweetpad's project
 /// reader takes them literally: sources not compiled, an .xcframework copied whole): the text, the references matched
@@ -530,7 +513,7 @@ fn type_refs(s: &str) -> (String, usize) {
             let mut l = l.replace(" explicitFileType = undefined;", "").replace(" fileEncoding = undefined;", "");
             if l.contains("lastKnownFileType = unknown;") {
                 let ext = path.captures(&l).map(|c| c[1].rsplit('.').next().unwrap_or("").to_string()).unwrap_or_default();
-                if let Some((_, t)) = TYPES.iter().find(|(e, _)| *e == ext) {
+                if let Some(t) = super::lookup(TYPES, &ext) {
                     l = l.replace("lastKnownFileType = unknown;", &format!("lastKnownFileType = {t};"));
                 }
             }

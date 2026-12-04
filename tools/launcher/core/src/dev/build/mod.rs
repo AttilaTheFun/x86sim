@@ -27,6 +27,11 @@ pub fn step(c: Command, what: &str, say: Say) -> Result<()> {
     Ok(())
 }
 
+/// KEY:VALUE in a table of them (whitespace between)
+pub fn lookup(table: &'static str, key: &str) -> Option<&'static str> {
+    table.split_whitespace().find_map(|kv| kv.strip_prefix(key)?.strip_prefix(':'))
+}
+
 /// "== WHAT", then the step
 pub fn titled(c: Command, what: &str, say: Say) -> Result<()> {
     say(&format!("== {what}"));
