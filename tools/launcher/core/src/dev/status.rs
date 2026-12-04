@@ -44,10 +44,6 @@ impl Piece {
     }
 }
 
-fn piece(id: &'static str, title: &'static str, state: &'static str, detail: impl Into<String>, fix: impl Into<String>) -> Piece {
-    Piece::new(id, title, state, detail, fix)
-}
-
 /// The system packages xtool's build and the toolchain need, as one install command for this distribution
 pub fn packages_command() -> String {
     let (id, like, _) = linux_id();
@@ -75,21 +71,21 @@ pub fn status() -> Status {
     let managed = dev_home().join("swift/usr/bin/swift").exists();
     v.push(match &sw {
         Some((p, ver)) if ver.starts_with("6.4") || ver.starts_with("6.3") => {
-            piece("swift", "Swift", "ok", format!("Swift {ver} ({}{})", p.display(), if managed { ", installed by x86Sim" } else { "" }), "")
+            Piece::new("swift", "Swift", "ok", format!("Swift {ver} ({}{})", p.display(), if managed { ", installed by x86Sim" } else { "" }), "")
         }
-        Some((p, ver)) => piece("swift", "Swift", "stale", format!("Swift {ver} at {}: the SDK needs 6.4 (Xcode 27) or 6.3 (Xcode 26)", p.display()), "x86sim dev setup swift"),
-        None => piece("swift", "Swift", "missing", "no swift on PATH", format!("x86sim dev setup swift (downloads Swift {SWIFT_VERSION} from swift.org into {}, no root)", dev_home().display())),
+        Some((p, ver)) => Piece::new("swift", "Swift", "stale", format!("Swift {ver} at {}: the SDK needs 6.4 (Xcode 27) or 6.3 (Xcode 26)", p.display()), "x86sim dev setup swift"),
+        None => Piece::new("swift", "Swift", "missing", "no swift on PATH", format!("x86sim dev setup swift (downloads Swift {SWIFT_VERSION} from swift.org into {}, no root)", dev_home().display())),
     });
 
     // xtool (+ rcodesign, ipsw: the installer's step 3)
     let xt = home().join(".local/bin/xtool");
-    let pinned = pins::get("xtool").commit.clone();
+    let pinned = &pins::get("xtool").commit;
     let have = if xt.exists() { output(&xt, &["--version"]).unwrap_or_default() } else { String::new() };
     let commit = have.split_whitespace().last().unwrap_or("").to_string();
     let extras: Vec<&str> = ["rcodesign", "ipsw"].into_iter().filter(|t| !home().join(".local/bin").join(t).exists()).collect();
     let xtool_state = if !xt.exists() {
         "missing"
-    } else if !pinned.is_empty() && commit != pinned {
+    } else if !pinned.is_empty() && commit != *pinned {
         "stale"
     } else if !extras.is_empty() {
         "warn"
@@ -97,13 +93,13 @@ pub fn status() -> Status {
         "ok"
     };
     let short = |s: &str| s.chars().take(9).collect::<String>();
-    v.push(piece(
+    v.push(Piece::new(
         "xtool",
         "xtool",
         xtool_state,
         match xtool_state {
             "missing" => "not installed (built from source, about 7 minutes)".to_string(),
-            "stale" => format!("commit {} installed, x86Sim pins {}", short(&commit), short(&pinned)),
+            "stale" => format!("commit {} installed, x86Sim pins {}", short(&commit), short(pinned)),
             "warn" => format!("commit {}; missing {}", short(&commit), extras.join(", ")),
             _ => format!("commit {}, rcodesign, ipsw", short(&commit)),
         },
@@ -113,7 +109,7 @@ pub fn status() -> Status {
     if xtool_state == "missing" || xtool_state == "stale" {
         let miss: Vec<&str> = ["git", "zip", "cc", "python3", "pkg-config"].into_iter().filter(|t| which(t).is_none()).collect();
         let ok = miss.is_empty() && pkg_config_ok();
-        v.push(piece(
+        v.push(Piece::new(
             "packages",
             "System packages",
             if ok { "ok" } else { "missing" },
@@ -147,7 +143,7 @@ pub fn status() -> Status {
         "ok"
     };
     let xip_fix = "x86sim dev setup sdk --xip /path/to/Xcode_27.xip (Xcode 27 from developer.apple.com/download/all, free Apple ID)";
-    v.push(piece(
+    v.push(Piece::new(
         "sdk",
         "iOS SDK",
         sdk_state,
@@ -168,7 +164,13 @@ pub fn status() -> Status {
     // tool files an older install wrote (links into omarchy-apple-dev's checkout, another x86sim's path)
     let stale = super::tools::stale();
     if let Some(first) = stale.first() {
-        v.push(piece("tools", "Tool files", "stale", format!("{} from an older install ({}{})", stale.len(), first.display(), if stale.len() > 1 { ", ..." } else { "" }), "x86sim dev setup repair"));
+        v.push(Piece::new(
+            "tools",
+            "Tool files",
+            "stale",
+            format!("{} from an older install ({}{})", stale.len(), first.display(), if stale.len() > 1 { ", ..." } else { "" }),
+            "x86sim dev setup repair",
+        ));
     }
 
     // device installs and publishing (optional for x86Sim)
@@ -176,7 +178,7 @@ pub fn status() -> Status {
     // xtool reads its sign-in only from ~/.config/xtool/data/XTLAuthToken (it does not consult XDG_CONFIG_HOME);
     // an older build's ~/.local/share/xtool is never read, so it does not count as signed in
     let auth = home().join(".config/xtool/data/XTLAuthToken").exists();
-    v.push(piece(
+    v.push(Piece::new(
         "device",
         "Real devices",
         if venv && auth { "ok" } else { "warn" },
@@ -216,11 +218,11 @@ pub fn status() -> Status {
 fn swift_lldb_status() -> Piece {
     let (state, detail, fix) = crate::swiftlldb::status();
     let detail = if state == "ok" { format!("{detail} (x86sim debug: Swift values, po, expression)") } else { format!("{detail}; x86sim debug uses /usr/bin/lldb (no Swift values)") };
-    piece("lldb", "Swift lldb", state, detail, fix)
+    Piece::new("lldb", "Swift lldb", state, detail, fix)
 }
 
 /// The "xcresulttool" status piece: Apple's xcresulttool set up to run in a phone (core xctest::xcrt)
 fn xcrt_status() -> Piece {
     let (ok, detail) = crate::xctest::xcrt::check(true);
-    piece("xcresulttool", "Apple's xcresulttool (from Xcode.xip, in a phone)", if ok { "ok" } else { "missing" }, detail, if ok { "" } else { "x86sim dev setup sdk --xip Xcode.xip" })
+    Piece::new("xcresulttool", "Apple's xcresulttool (from Xcode.xip, in a phone)", if ok { "ok" } else { "missing" }, detail, if ok { "" } else { "x86sim dev setup sdk --xip Xcode.xip" })
 }
