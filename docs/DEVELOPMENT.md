@@ -41,7 +41,8 @@ tests/      sample apps and sdkcov (tests/apps), arm64 JIT tests (tests/arm64), 
             frames.mjs for every device type's bezel and screen; tests/hub-latency)
 tools/      launcher/: the hub (web/: its page, Rust/Dioxus → WebAssembly; web/hubapi: the API types; core: the one program x86sim, whose subcommands
             include the hub (serve), ctl, aot, mcp and dev); dev/: the dev toolchain's non-Rust files and pins; debug/: core dumps, stacks, stuck processes, Darling install (dinstall.sh);
-            devicetypes/, devicemodels/: device types and the iPhone Duo's 3D model out of Xcode.xip
+            devicetypes/, devicemodels/: device types and the iPhone Duo's 3D model out of Xcode.xip; count_round.py:
+            the line count of a port round
 build/      build scripts for the host/ and tests/ binaries, run on Linux (mac-build-*.sh keep their names;
             linux-env.sh, linux-swiftc.sh, linux-metal.sh, linux-bin/); sdk/: the SDKs; release/: the AppImage
 docs/       ARCHITECTURE (with the map of all documents), protocols/, screens/
@@ -191,6 +192,14 @@ sdkcov's Core Image kernels) compile with Apple's own Metal toolchain, a public 
 
 A committed binary can be checked against its source this way too: rebuild it and compare (the only differences
 should be the LC_UUID, the code signature and clang's temp-object names in the debug map).
+
+## Counting a port round
+
+A port round reports the Rust it added against the Python and shell it replaced. `tools/count_round.py BASE` counts,
+on the working tree against the round's base commit, the Rust added (code, comments and tests apart; `tests.rs`, files
+under `tests/` and everything from `#[cfg(test)]` on are tests) and the Python and shell code removed (docstrings,
+comments and test files left out), with the ratio. Code the diff cannot see, such as a submodule the round removed,
+is counted from a checkout of it at the base: `--also DIR --only GLOB... --skip GLOB...`. `-v` lists the areas.
 
 ## Shipped pre-translate training
 

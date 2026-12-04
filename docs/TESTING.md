@@ -544,3 +544,34 @@ x86sim saved delete logged-in
 - `pool up --from` makes the pool's template from the saved state and takes its model. A pool made from one state
   is not switched to another: `pool down --delete` first.
 - MCP: `sim_saved` (save, list, delete, restore).
+
+## The dev toolchain's offline tests
+
+These check `x86sim dev` itself on a Linux host with no Apple account, no iPhone, no Mac and no Flutter SDK. Each
+runs in a private HOME under `/var/tmp` (`X86SIM_TEST_TMP`), refuses a home that resolves into the real one, and fails
+if any of the user's dev installs changed (the SDK bundle, `~/.local/bin`, the dev toolchain's data). Expected exit
+codes, step lines, request sequences and trees are in `tests/dev/fixtures/<name>/expect.json`; `--record` rewrites
+them from a run (review the diff). The shared pieces are in `tests/dev/devrig.py`.
+
+- `tests/dev/ship_e2e.py` (about 1 minute): `x86sim dev ship` on `tests/dev/samples/ship/ShipProbe` with the TEST
+  identity (offline App Store validation, `--xcarchive`, `--device TEAMID`, `--upload`), the API steps on their own
+  (identity, provision-dev + sign-dev, publish, upload refusals), and `x86sim dev ship-mac` on MacProbe (Developer ID
+  from a self-made certificate, ad hoc, `--notarize` accepted and rejected, `provision`). App Store Connect is
+  `tests/dev/fake_asc.py` (certificates from CSRs, CMS-signed profiles, every ES256 token checked, a request log);
+  notarization is the rcodesign wrapper in `tests/dev/fixtures/ship` (logged, never sent). Checks `rcodesign verify`
+  of every signed executable. App Shortcuts need Xcode's SiriSSUKitModel (`--ssu DIR`, or the one `x86sim dev setup
+  sdk` keeps); without it ShipProbe ships its App Intent only.
+- `tests/dev/device_e2e.py` (about 30 s): `x86sim dev device` against stubs of pymobiledevice3, xtool, ipsw, lldb,
+  sudo, lsusb and actool, 63 cases (`tests/dev/fixtures/device/cases.txt`: USB, `--network`, `--rsd`,
+  `--over-tailnet`, `--console`, `--lldb` / `--attach` / `--sudo`, `--symbolicate`, Ctrl-C, argument errors): exit
+  codes, the stubs' argv sequences, the project tree and the symbolicated frames.
+- `tests/dev/flutter_e2e.py` (about 30 s): `x86sim dev flutter build` with a fake Flutter SDK
+  (`tests/dev/fixtures/flutter/fake`: arm64 Flutter / App / native-asset frameworks built here, Swift, Objective-C and
+  podspec-only plugins) on Flutter's stock template, with build options, and with a WidgetKit extension: the Payload
+  tree, every Mach-O's load commands, the Info.plist keys and flutter's argv.
+- `tests/dev/setup_rig.py`: `x86sim dev setup` in a private home (it refuses `--help`, homes inside the real ones and
+  homes holding links into the installs). `step STEP [ARGS]` runs any setup step, `--seed` first copying (reflinks)
+  the caches setup would download; `sysroot` builds the no-Xcode sysroot from the Darwin SDK's `.tbd` stubs (about
+  20 s; `--full` also builds the Swift modules); `upgrade` (about 3 minutes) makes an omarchy-apple-dev install
+  (commit 3de456a, fetched into the home), removes its checkout and runs `x86sim dev setup repair` without network:
+  every tool file must then be this x86sim's.
