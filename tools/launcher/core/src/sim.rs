@@ -91,30 +91,9 @@ fn plist_model_ids(b: &[u8]) -> Vec<String> {
     out
 }
 
-#[cfg(test)]
-mod profile_tests {
-    // bplist ASCII strings: 0x5N + N bytes, or 0x5F 0x10 LEN for 15 and up
-    fn s(t: &str) -> Vec<u8> {
-        let mut v = if t.len() < 15 { vec![0x50 | t.len() as u8] } else { vec![0x5f, 0x10, t.len() as u8] };
-        v.extend_from_slice(t.as_bytes());
-        v
-    }
-
-    #[test]
-    fn every_platforms_model_ids() {
-        let mut b = b"bplist00".to_vec();
-        for t in ["restrictedToDeviceTypes", "iPhone19,4", "Watch8,4", "AppleTV18,1", "RealityDevice14,1", "iPad17,4", "com.apple.carplay"] {
-            b.extend(s(t));
-        }
-        let mut got = super::plist_model_ids(&b);
-        got.sort();
-        assert_eq!(got, ["AppleTV18,1", "RealityDevice14,1", "Watch8,4", "iPad17,4", "iPhone19,4"]);
-    }
-}
-
 /// A model id's name ("iPhone19,4" -> "iPhone Duo"), else the id itself
 pub fn model_name(model_id: &str) -> String {
-    models().into_iter().find(|m| m.1 == model_id).map(|m| m.0).unwrap_or_else(|| model_id.to_string())
+    model_list().iter().find(|m| m.1 == model_id).map_or_else(|| model_id.to_string(), |m| m.0.clone())
 }
 
 /// Whether a device of `model_id` can run on this runtime, as CoreSimulator decides it from the runtime's profile
@@ -131,9 +110,9 @@ pub fn runtime_allows(runtime_root: &Path, model_id: &str) -> bool {
 /// when it can: the runtime's profile refuses the device's model (runtime_allows)
 pub fn device_unavailable(dev: &Path) -> Option<String> {
     let model = std::fs::read_to_string(dev.join("model")).map(|s| s.trim().to_string()).ok()?;
-    let model_id = models().into_iter().find(|m| m.0 == model || m.1 == model).map(|m| m.1)?;
+    let model_id = &model_list().iter().find(|m| m.0 == model || m.1 == model)?.1;
     let rt = device_runtime(dev);
-    if !rt.exists() || runtime_allows(&rt, &model_id) {
+    if !rt.exists() || runtime_allows(&rt, model_id) {
         return None;
     }
     let d = rt_dir(&rt);
@@ -223,8 +202,13 @@ pub fn model_platform(model_id: &str) -> &'static str {
 
 /// The phone models a device can be made of (cli/lib/devicetypes-a64.json, from Xcode's device types): (name, model id)
 pub fn models() -> Vec<(String, String)> {
+    model_list().to_vec()
+}
+
+/// [`models`], without a copy (read once)
+pub(crate) fn model_list() -> &'static [(String, String)] {
     static M: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
-    M.get_or_init(load_models).clone()
+    M.get_or_init(load_models)
 }
 
 fn load_models() -> Vec<(String, String)> {
@@ -268,7 +252,7 @@ fn device_label(dir: &Path) -> String {
     if model.is_empty() {
         return name;
     }
-    let product = models().into_iter().find(|m| m.1 == model).map(|m| m.0).unwrap_or_else(|| model.to_string());
+    let product = model_list().iter().find(|m| m.1 == model).map_or_else(|| model.to_string(), |m| m.0.clone());
     if product == name {
         product
     } else {
@@ -327,4 +311,25 @@ pub fn restart(device: &Path) -> Result<u32> {
     let st = sts.iter().find(|s| s.id == inst.id);
     let others: Vec<_> = sts.iter().filter(|s| s.id != inst.id).cloned().collect();
     crate::instance::restart(&inst, st, &others)
+}
+
+#[cfg(test)]
+mod profile_tests {
+    // bplist ASCII strings: 0x5N + N bytes, or 0x5F 0x10 LEN for 15 and up
+    fn s(t: &str) -> Vec<u8> {
+        let mut v = if t.len() < 15 { vec![0x50 | t.len() as u8] } else { vec![0x5f, 0x10, t.len() as u8] };
+        v.extend_from_slice(t.as_bytes());
+        v
+    }
+
+    #[test]
+    fn every_platforms_model_ids() {
+        let mut b = b"bplist00".to_vec();
+        for t in ["restrictedToDeviceTypes", "iPhone19,4", "Watch8,4", "AppleTV18,1", "RealityDevice14,1", "iPad17,4", "com.apple.carplay"] {
+            b.extend(s(t));
+        }
+        let mut got = super::plist_model_ids(&b);
+        got.sort();
+        assert_eq!(got, ["AppleTV18,1", "RealityDevice14,1", "Watch8,4", "iPad17,4", "iPhone19,4"]);
+    }
 }

@@ -43,11 +43,10 @@ pub fn plan(inst: &Instance) -> Vec<PathBuf> {
         return v;
     }
     // the prefix may be gone already (a delete that stopped at the work folder): its work folder alone
-    let sfx = inst.id.strip_prefix("device-a64").unwrap_or("");
-    let own = scratch().join(format!("a64prefix{}.workdir", if sfx.starts_with('-') { sfx.to_string() } else { format!("-{sfx}") }));
+    let own = PathBuf::from(format!("{}.workdir", instance::own_prefix(&inst.id).display()));
     match workdir(inst) {
         Some(w) => v.push(w),
-        None if !sfx.is_empty() && own.symlink_metadata().is_ok() => v.push(own),
+        None if !inst.id.strip_prefix("device-a64").unwrap_or("").is_empty() && own.symlink_metadata().is_ok() => v.push(own),
         None => {}
     }
     v
@@ -79,8 +78,7 @@ fn launcher_removes_workdirs() -> bool {
     *HAS.get_or_init(|| {
         let bin = crate::setup::darling_bin();
         let setuid = std::fs::metadata(&bin).is_ok_and(|m| m.uid() == 0 && m.mode() & 0o4000 != 0);
-        setuid
-            && Command::new(&bin).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).output().is_ok_and(|o| String::from_utf8_lossy(&o.stderr).contains("remove-workdir"))
+        setuid && Command::new(&bin).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).output().is_ok_and(|o| String::from_utf8_lossy(&o.stderr).contains("remove-workdir"))
     })
 }
 
@@ -149,7 +147,7 @@ pub fn delete(inst: &Instance, stop: bool, privileged: bool) -> Result<Deleted> 
             std::thread::sleep(Duration::from_millis(500));
         }
     }
-    let all = plan(inst);
+    let mut all = plan(inst);
     let freed_before: u64 = all.iter().map(|p| size(p)).sum();
     let w = all.iter().find(|p| p.to_string_lossy().ends_with(".workdir")).cloned();
     // its angels in the runtime (crate::mksimdevice::angels_dir): made at each boot, left in the runtime for good
@@ -163,9 +161,11 @@ pub fn delete(inst: &Instance, stop: bool, privileged: bool) -> Result<Deleted> 
             left.push(format!("{e:#}"));
         }
     }
-    let all = if angels.is_dir() && std::fs::remove_dir_all(&angels).is_ok() { all.into_iter().chain([angels]).collect() } else { all };
+    if angels.is_dir() && std::fs::remove_dir_all(&angels).is_ok() {
+        all.push(angels);
+    }
     let removed: Vec<PathBuf> = all.into_iter().filter(|p| p.symlink_metadata().is_err()).collect();
-    let freed = freed_before.saturating_sub(w.as_ref().filter(|w| w.exists()).map(|w| size(w)).unwrap_or(0));
+    let freed = freed_before.saturating_sub(w.as_ref().filter(|w| w.exists()).map_or(0, |w| size(w)));
     Ok(Deleted { phone: inst.name.clone(), stopped, removed, freed_bytes: freed, left, ..Default::default() })
 }
 

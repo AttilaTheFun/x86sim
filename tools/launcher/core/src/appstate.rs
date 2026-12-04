@@ -152,7 +152,7 @@ pub(crate) fn phone_pids(inst: &Instance, procs: &HashMap<u32, Row>) -> Vec<u32>
 }
 
 pub(crate) fn ns_pid(p: u32) -> u32 {
-    read(&format!("/proc/{p}/status")).lines().find_map(|l| l.strip_prefix("NSpid:")).and_then(|v| v.split_whitespace().last()).and_then(|v| v.parse().ok()).unwrap_or(p)
+    crate::simctl::nspid(p).unwrap_or(p)
 }
 
 /// The Linux pids of an app's process(es) on the phone: its executable (or arm64host loading it) by path
@@ -224,7 +224,7 @@ fn abort_line(text: &str) -> Option<String> {
     if let Some(l) = text.lines().filter_map(|l| l.split_once("translator fatal: ")).next_back() {
         return Some(format!("translator: {}", l.1.trim()));
     }
-    let l = text.lines().filter(|l| l.contains("abort_with_payload") || l.contains("abort_with_reason")).filter(|l| l.contains("namespace")).next_back()?;
+    let l = text.lines().rev().find(|l| (l.contains("abort_with_payload") || l.contains("abort_with_reason")) && l.contains("namespace"))?;
     let i = l.find("namespace")?;
     let mut r = l[i..].to_string();
     if let Some(j) = r.rfind(" (lr 0x") {

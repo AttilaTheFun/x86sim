@@ -465,7 +465,13 @@ pub fn run(o: &Opts, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
             for e in std::fs::read_dir(d.prefix.join("private/var/tmp").join(sub)).into_iter().flatten().flatten() {
                 let p = e.path();
                 let small = e.metadata().is_ok_and(|m| m.len() < 64 << 20);
-                if p.extension().is_some_and(|x| x == "log") && small && std::fs::read(&p).is_ok_and(|b| CRASH.iter().any(|c| String::from_utf8_lossy(&b).contains(c))) {
+                if p.extension().is_some_and(|x| x == "log")
+                    && small
+                    && std::fs::read(&p).is_ok_and(|b| {
+                        let t = String::from_utf8_lossy(&b);
+                        CRASH.iter().any(|c| t.contains(c))
+                    })
+                {
                     sink.tree(&p, &format!("{u}/translator/{sub}/{}", e.file_name().to_string_lossy()));
                 }
             }

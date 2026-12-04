@@ -284,8 +284,8 @@ pub fn watch_runtime_for(phone: &Instance) -> Result<PathBuf> {
 
 /// The watch model for a new watch on a runtime: the newest model it takes, the larger case
 pub fn watch_model_for(runtime_root: &Path) -> Result<String> {
-    let models: Vec<(String, String)> = crate::sim::models().into_iter().filter(|m| crate::sim::model_platform(&m.1) == "watchos" && crate::sim::runtime_allows(runtime_root, &m.1)).collect();
-    Ok(pick_watch_model(&models.iter().map(|m| m.0.as_str()).collect::<Vec<_>>()).context("the watchOS runtime takes no watch model")?.to_string())
+    let names: Vec<&str> = crate::sim::model_list().iter().filter(|m| crate::sim::model_platform(&m.1) == "watchos" && crate::sim::runtime_allows(runtime_root, &m.1)).map(|m| m.0.as_str()).collect();
+    Ok(pick_watch_model(&names).context("the watchOS runtime takes no watch model")?.to_string())
 }
 
 /// Of watch model names newest first: the newest Series, its larger case ("Apple Watch Series 12 (46mm)" over its 42mm)

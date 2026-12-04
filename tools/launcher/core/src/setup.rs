@@ -188,33 +188,51 @@ pub fn checks() -> Vec<Check> {
     let need = if have_rt { 10.0 } else { DOWNLOAD_NEED_GB };
     v.push(check(
         "Disk space",
-        if d.free_gb >= need { Level::Ok } else if d.free_gb >= need * 0.6 { Level::Warn } else { Level::Fail },
+        if d.free_gb >= need {
+            Level::Ok
+        } else if d.free_gb >= need * 0.6 {
+            Level::Warn
+        } else {
+            Level::Fail
+        },
         format!("{:.0} GB free in {}", d.free_gb, repo_root().display()),
         if d.free_gb >= need { String::new() } else { format!("About {need:.0} GB needed{}.", if have_rt { "" } else { " to download and unpack iOS (30 GB once unpacked)" }) },
     ));
     // GPU: a Vulkan loader and a driver (ICD); software rendering otherwise
     let loader = unsafe { !libc::dlopen(c"libvulkan.so.1".as_ptr(), libc::RTLD_LAZY | libc::RTLD_LOCAL).is_null() };
-    let mut icds: Vec<String> = vec![];
-    for f in vulkan_icd_files() {
-        let n = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        if !n.contains("lvp") {
-            icds.push(n.trim_end_matches(".json").trim_end_matches(".x86_64").trim_end_matches("_icd").to_string());
-        }
-    }
+    let mut icds: Vec<String> = vulkan_icd_files()
+        .iter()
+        .map(|f| f.file_name().unwrap_or_default().to_string_lossy().into_owned())
+        .filter(|n| !n.contains("lvp"))
+        .map(|n| n.trim_end_matches(".json").trim_end_matches(".x86_64").trim_end_matches("_icd").to_string())
+        .collect();
     icds.sort();
     icds.dedup();
     let dev = Path::new("/dev/nvidiactl").exists() || std::fs::read_dir("/dev/dri").into_iter().flatten().flatten().any(|e| e.file_name().to_string_lossy().starts_with("renderD"));
     v.push(if loader && !icds.is_empty() && dev {
         check("Graphics (Vulkan)", Level::Ok, format!("drivers: {}", icds.join(", ")), "")
     } else {
-        let why = if !loader { "no Vulkan loader (libvulkan.so.1)" } else if icds.is_empty() { "no Vulkan driver" } else { "no GPU device node" };
-        check("Graphics (Vulkan)", Level::Warn, why, "Install your GPU's Vulkan driver (NVIDIA's driver, or Mesa RADV / ANV) and vulkan-icd-loader. Without it devices draw on the CPU (a device's GPU setting has CPU for that): slower.")
+        let why = if !loader {
+            "no Vulkan loader (libvulkan.so.1)"
+        } else if icds.is_empty() {
+            "no Vulkan driver"
+        } else {
+            "no GPU device node"
+        };
+        check(
+            "Graphics (Vulkan)",
+            Level::Warn,
+            why,
+            "Install your GPU's Vulkan driver (NVIDIA's driver, or Mesa RADV / ANV) and vulkan-icd-loader. Without it devices draw on the CPU (a device's GPU setting has CPU for that): slower.",
+        )
     });
     // AMD (Mesa RADV) refuses to import guest buffers by address: mtlvk hands them over as udmabufs instead, which
     // needs /dev/udmabuf (kernel CONFIG_UDMABUF) open to this user; without it buffers are copied each time they change
-    let amd = std::fs::read_dir("/sys/class/drm").into_iter().flatten().flatten().any(|e| {
-        e.file_name().to_string_lossy().starts_with("renderD") && std::fs::read_to_string(e.path().join("device/vendor")).is_ok_and(|v| v.trim() == "0x1002")
-    });
+    let amd = std::fs::read_dir("/sys/class/drm")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|e| e.file_name().to_string_lossy().starts_with("renderD") && std::fs::read_to_string(e.path().join("device/vendor")).is_ok_and(|v| v.trim() == "0x1002"));
     if amd {
         let open = std::fs::OpenOptions::new().read(true).write(true).open("/dev/udmabuf");
         v.push(match open {
@@ -226,17 +244,7 @@ pub fn checks() -> Vec<Check> {
         });
     }
     // tools the scripts run
-    let mut miss = vec![];
-    for t in ["curl", "openssl", "setsid", "ip"] {
-        if !on_path(t) {
-            miss.push(t);
-        }
-    }
-    for t in ["ipsw", "7z"] {
-        if !on_path(t) {
-            miss.push(t);
-        }
-    }
+    let miss: Vec<&str> = ["curl", "openssl", "setsid", "ip", "ipsw", "7z"].into_iter().filter(|t| !on_path(t)).collect();
     v.push(if miss.is_empty() {
         check("Programs", Level::Ok, "curl, openssl, setsid, ip, ipsw, 7-Zip", "")
     } else {
@@ -280,19 +288,28 @@ pub fn checks() -> Vec<Check> {
     // Apple's simulator parts from the user's Xcode.xip (SimulatorHID: without it a phone has no input at all)
     v.push(match crate::applesim::problem(None) {
         None => check("Apple's simulator parts", Level::Ok, format!("CoreSimulator {} from Xcode.xip", crate::applesim::version().unwrap_or_default()), ""),
-        Some(why) => check("Apple's simulator parts", Level::Fail, why, format!("Phones need Apple's SimulatorHID and CoreSimulatorBridge from Xcode.xip (a free Apple ID): {}.", crate::applesim::FIX)),
+        Some(why) => {
+            check("Apple's simulator parts", Level::Fail, why, format!("Phones need Apple's SimulatorHID and CoreSimulatorBridge from Xcode.xip (a free Apple ID): {}.", crate::applesim::FIX))
+        }
     });
     // the privileged step
     v.push(match darling_state() {
         DarlingState::Ready if userns() => check("Darling", Level::Ok, "runs without root (user namespace)", ""),
         DarlingState::Ready if nonroot() => check("Darling", Level::Ok, "runs without root or namespaces (nonroot mode: each device's prefix is a copy)", ""),
         DarlingState::Ready => check("Darling", Level::Ok, format!("installed ({})", darling_bin().display()), ""),
-        DarlingState::Missing => check("Darling", Level::Fail, "not installed yet", match userns_blocker() {
-            Some(why) => format!("Install it below (asks for your password once). No-root mode is not available: {why}."),
-            None => "Install it below (asks for your password once).".to_string(),
-        }),
+        DarlingState::Missing => check(
+            "Darling",
+            Level::Fail,
+            "not installed yet",
+            match userns_blocker() {
+                Some(why) => format!("Install it below (asks for your password once). No-root mode is not available: {why}."),
+                None => "Install it below (asks for your password once).".to_string(),
+            },
+        ),
         DarlingState::NotSetuid => check("Darling", Level::Fail, "bin/darling is not setuid root", "Install it below (asks for your password once)."),
-        DarlingState::Outdated { installed } => check("Darling", Level::Warn, format!("an older build is installed ({})", if installed.is_empty() { "unknown" } else { &installed }), "Update it below (asks for your password once)."),
+        DarlingState::Outdated { installed } => {
+            check("Darling", Level::Warn, format!("an older build is installed ({})", if installed.is_empty() { "unknown" } else { &installed }), "Update it below (asks for your password once).")
+        }
     });
     v
 }
@@ -309,9 +326,11 @@ fn overlay_available(rel: &str) -> bool {
         return true;
     }
     roots.iter().any(|r| read(&format!("{r}/{rel}/modules.builtin")).lines().any(|l| l.ends_with("/overlay.ko")))
-        || Command::new("zcat").arg("/proc/config.gz").stderr(Stdio::null()).output().is_ok_and(|o| {
-            String::from_utf8_lossy(&o.stdout).lines().any(|l| l == "CONFIG_OVERLAY_FS=y" || l == "CONFIG_OVERLAY_FS=m")
-        })
+        || Command::new("zcat")
+            .arg("/proc/config.gz")
+            .stderr(Stdio::null())
+            .output()
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).lines().any(|l| l == "CONFIG_OVERLAY_FS=y" || l == "CONFIG_OVERLAY_FS=m"))
 }
 
 /// The Vulkan driver manifests the loader would find: VK_DRIVER_FILES / VK_ICD_FILENAMES (files or directories) when
@@ -387,13 +406,8 @@ pub fn link_runtime(src: &Path) -> Result<String> {
 fn relative(to: &Path, from: &Path) -> PathBuf {
     let (t, f): (Vec<_>, Vec<_>) = (to.components().collect(), from.components().collect());
     let common = t.iter().zip(&f).take_while(|(a, b)| a == b).count();
-    let mut r = PathBuf::new();
-    for _ in common..f.len() {
-        r.push("..");
-    }
-    for c in &t[common..] {
-        r.push(c);
-    }
+    let mut r: PathBuf = std::iter::repeat_n("..", f.len() - common).collect();
+    r.extend(&t[common..]);
     r
 }
 
