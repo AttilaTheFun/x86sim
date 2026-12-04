@@ -172,9 +172,7 @@ pub fn xml1(text: &str) -> Result<Vec<u8>> {
             _ => {}
         }
     }
-    let mut buf = vec![];
-    super::xtool::sorted(plist::Value::Dictionary(out)).to_writer_xml(&mut buf)?;
-    Ok(buf)
+    super::xtool::xml(plist::Value::Dictionary(out))
 }
 
 #[cfg(test)]

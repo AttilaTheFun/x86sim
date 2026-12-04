@@ -71,6 +71,14 @@ pub(crate) fn write_binary(p: &Path, d: plist::Dictionary) -> Result<()> {
     sorted(plist::Value::Dictionary(d)).to_file_binary(p).with_context(|| format!("writing {}", p.display()))
 }
 
+/// An XML plist as plistlib writes it: keys sorted at every level, a newline at the end
+pub(crate) fn xml(v: plist::Value) -> Result<Vec<u8>> {
+    let mut b = vec![];
+    sorted(v).to_writer_xml(&mut b)?;
+    b.push(b'\n');
+    Ok(b)
+}
+
 pub(crate) fn sorted(v: plist::Value) -> plist::Value {
     match v {
         plist::Value::Dictionary(d) => {
@@ -310,7 +318,7 @@ pub fn compile_icon(d: &Path, app: &Path, env: &HashMap<String, String>, say: Sa
     let ext_icons = env_setting(env, "EXTENSION_APP_ICONS").unwrap_or_default();
     for appex in targets(app).into_iter().skip(1) {
         let name = appex.file_stem().unwrap().to_string_lossy().into_owned();
-        let Some(exicon) = ext_icons.lines().filter_map(|l| l.strip_prefix(&format!("{name}="))).last().filter(|s| !s.is_empty()) else { continue };
+        let Some(exicon) = ext_icons.lines().rev().find_map(|l| l.strip_prefix(&format!("{name}="))).filter(|s| !s.is_empty()) else { continue };
         let set_name = format!("{exicon}.appiconset");
         let Some(set) = find_dirs(&d.join("Sources").join(&name), 64, &|n| n == set_name).into_iter().next() else { continue };
         // an empty placeholder set (a widget's) compiles to nothing in Xcode

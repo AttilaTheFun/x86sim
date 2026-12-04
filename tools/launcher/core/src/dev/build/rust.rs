@@ -400,7 +400,7 @@ pub fn build(d: &Path, device: bool, release: bool, say: Say) -> Result<PathBuf>
         super::super::setup::pods::sh(Command::new("cp").arg("-RL").arg("--preserve=mode,timestamps").arg(&src).arg(app.join(name)))?;
     }
     let info = info_plist(&a, &exe, sim, &sdk.sdk)?;
-    super::xtool::sorted(info.into()).to_file_xml(app.join("Info.plist"))?;
+    std::fs::write(app.join("Info.plist"), super::xtool::xml(info.into())?)?;
     std::fs::write(app.join("PkgInfo"), "APPL????")?;
     Ok(app)
 }

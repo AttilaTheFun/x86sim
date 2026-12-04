@@ -13,6 +13,7 @@
 //!     running "on a Mac" with a JDK before 21 fails its own first connection;
 //!   - Xcode's linker: the SDK toolset's ld64.lld behind a wrapper named ld, and llvm-lib as libtool;
 //!   - the iOS SDK and clang runtime of the Darwin SDK.
+//!
 //! KONAN_USE_INTERNAL_SERVER makes the compiler read the toolchain and SDK from its properties, declared extracted. The
 //! build is optimized without debug info: the Linux LLVM asserts on Apple targets' debug info. What the framework is
 //! made of comes from the project, through tools/dev/kmp/ios-kmp.init.gradle.
@@ -464,7 +465,7 @@ fn wrap(framework: &Path, target: &str, say: Say) -> Result<()> {
             lib.insert("SupportedPlatformVariant".into(), v.into());
         }
         let d: plist::Dictionary = [("AvailableLibraries".to_string(), plist::Value::Array(vec![lib.into()])), ("CFBundlePackageType".into(), "XFWK".into()), ("XCFrameworkFormatVersion".into(), "1.0".into())].into_iter().collect();
-        super::xtool::sorted(d.into()).to_file_xml(xc.join("Info.plist"))?;
+        std::fs::write(xc.join("Info.plist"), super::xtool::xml(d.into())?)?;
         Ok(())
     })();
     if let Err(e) = r {
