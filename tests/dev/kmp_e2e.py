@@ -2,9 +2,9 @@
 """x86Sim dev check: a Compose Multiplatform app built only on Linux runs on an x86Sim phone.
 
 tests/dev/kmp/ComposeCounter (a shared Kotlin module with a Compose UI, in a SwiftUI app) is copied to WORK, given a
-Gradle wrapper, and built by dev_run through MCP: x86sim dev sees KMP_GRADLE_ROOT in the app's xtool.env and builds with
-omarchy-apple-dev's kmp/build-app.sh (Gradle builds the klibs, Kotlin/Native links Shared.framework for
-ios_simulator_arm64 with the Darwin SDK and ld64.lld, ship.sh builds the app). Then, on the phone:
+Gradle wrapper, and built by dev_run through MCP: x86sim dev sees KMP_GRADLE_ROOT in the app's xtool.env (Gradle builds
+the klibs, Kotlin/Native links Shared.framework for ios_simulator_arm64 with the Darwin SDK and ld64.lld, then the xtool
+app is built around it). Then, on the phone:
   ui     the Compose UI is in the snapshot ("Count: 0", the "Add one" button)
   tap    tapping "Add one" makes it "Count: 1" (Compose's state and its accessibility tree update)
 
