@@ -483,7 +483,7 @@ fn st_seconds(instant: &Value) -> f64 {
 
 fn hex_ids(ids: &Value) -> Option<String> {
     let v = ids.as_array().filter(|a| !a.is_empty())?;
-    Some(v.iter().flat_map(|a| a["bytes"].as_array().cloned().unwrap_or_default()).map(|b| format!("{:02x}", b.as_u64().unwrap_or(0))).collect())
+    Some(v.iter().flat_map(|a| a["bytes"].as_array().into_iter().flatten()).map(|b| format!("{:02x}", b.as_u64().unwrap_or(0))).collect())
 }
 
 /// A test's (or suite's) display name, tags, bugs and comments
@@ -922,9 +922,9 @@ pub fn ide_records(events: &Path, raw: &Path) -> bool {
             "from": from, "seq": seq, "file": if data.is_some() { Value::from(fname) } else { Value::Null }, "issue": issue, "userInfo": if a["userInfo"].is_object() { a["userInfo"].clone() } else { Value::Null }}));
     };
     for e in &lines {
-        let (sel, args) = (e["sel"].as_str().unwrap_or(""), e["args"].as_array().cloned().unwrap_or_default());
+        let (sel, args) = (e["sel"].as_str().unwrap_or(""), e["args"].as_array().map_or(&[][..], Vec::as_slice));
         let Some(test) = args.first().and_then(test_of) else { continue };
-        let a1 = args.get(1).cloned().unwrap_or(Value::Null);
+        let a1 = args.get(1).unwrap_or(&Value::Null);
         match sel {
             "_XCT_testCaseWithIdentifier:willStartActivity:" | "_XCT_testCaseWithIdentifier:didFinishActivity:" => {
                 let done = sel.ends_with("didFinishActivity:");
@@ -988,7 +988,7 @@ pub fn ide_issues(events: &Path, tests: &mut [Test]) {
     let mut per: indexmap::IndexMap<(String, String, bool), Vec<Value>> = indexmap::IndexMap::new();
     let mut opened: HashMap<(String, String), Vec<String>> = HashMap::new();
     for e in jsonl(events) {
-        let (sel, args) = (e["sel"].as_str().unwrap_or(""), e["args"].as_array().cloned().unwrap_or_default());
+        let (sel, args) = (e["sel"].as_str().unwrap_or(""), e["args"].as_array().map_or(&[][..], Vec::as_slice));
         if args.len() < 2 || !args[1].is_object() {
             continue;
         }

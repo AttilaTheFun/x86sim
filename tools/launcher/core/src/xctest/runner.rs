@@ -1210,8 +1210,9 @@ impl<'c> Runner<'c> {
                     let sim: Vec<&str> = self.insert.split(':').filter(|x| !x.is_empty()).collect();
                     let ins: Vec<String> = sim.iter().map(|x| x.to_string()).chain(tenv["DYLD_INSERT_LIBRARIES"].split(':').filter(|x| !x.is_empty()).map(String::from)).collect();
                     tenv.insert("DYLD_INSERT_LIBRARIES".into(), ins.join(":"));
-                    tenv.extend(self.profile_env(&format!("{}-app", t.name)));
-                    shown.extend(self.profile_env(&format!("{}-app", t.name)));
+                    let pe = self.profile_env(&format!("{}-app", t.name));
+                    tenv.extend(pe.clone());
+                    shown.extend(pe);
                     // libsimshim: the app's standard output and error (Xcode's StandardOutputAndStandardError-<bid>.txt)
                     let appout = att.join("app-output");
                     let _ = std::fs::create_dir_all(&appout);
