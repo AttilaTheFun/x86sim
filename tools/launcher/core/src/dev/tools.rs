@@ -43,6 +43,9 @@ pub const TOOLS: &[Tool] = &[
     // the Mac tools the .NET iOS workload's tasks run (build/dotnet.rs)
     Tool { name: "codesign", places: &[Place::Shims("dotnet")], run: super::build::dotnet::codesign },
     Tool { name: "derq", places: &[Place::Shims("dotnet")], run: super::build::dotnet::derq },
+    Tool { name: "ibtool", places: &[Place::SdkPlatforms], run: super::ib::run },
+    Tool { name: "momc", places: &[Place::SdkPlatforms], run: super::momc::run },
+    Tool { name: "xcstringstool", places: &[Place::SdkPlatforms], run: super::xcstrings::run },
 ];
 
 pub fn find(name: &str) -> Option<&'static Tool> {

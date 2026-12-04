@@ -13,10 +13,10 @@
 //! The dev toolchain's own non-Rust files (Swift, Ruby, JS, C#, patches, templates) are in tools/dev (assets()); the
 //! external tools' versions in tools/dev/pins.toml (pins.rs).
 //!
-//!   - project.rs: what kind of project a directory is; build/: building it (xtool, KMP, Rust, .NET in-process).
+//!   - project.rs: what kind of project a directory is; build/: building it (xtool, KMP, Rust, .NET in-process);
+//!   - the SDK tools Swift Build runs: ib/ (ibtool), momc.rs, xcstrings.rs.
 //!
-//! Modules to come (round 7): xcodebuild/, xcrun.rs, pbxproj.rs, ib/, momc.rs, xcstrings.rs, xcbuild/, shims.rs,
-//! build/{xcode,gen,tuist,pods,shells}.rs.
+//! Modules to come (round 7): xcodebuild/, xcrun.rs, xcbuild/, shims.rs, build/{xcode,gen,tuist,pods,shells}.rs.
 use crate::aot::{repo_root, scratch};
 use crate::instance::Instance;
 use anyhow::{bail, Context, Result};
@@ -28,14 +28,21 @@ use std::time::{Duration, Instant};
 
 pub mod build;
 pub mod device;
+// the SDK tools Swift Build runs (ibtool, momc, xcstringstool) and their Python-compatible pieces (py, pyplist, xmltree)
+pub mod ib;
 pub mod metro;
+pub mod momc;
 pub mod pbxproj;
 pub mod pins;
 pub mod project;
+pub mod py;
+pub mod pyplist;
 pub mod setup;
 pub mod ship;
 pub mod status;
 pub mod tools;
+pub mod xcstrings;
+pub mod xmltree;
 
 pub use project::{Kind, Project};
 pub use setup::job::{cancel_job, job, start_job, tail_bytes, Job};
