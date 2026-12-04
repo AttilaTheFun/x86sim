@@ -28,6 +28,7 @@ use std::time::{Duration, Instant};
 pub mod build;
 pub mod device;
 pub mod metro;
+pub mod pbxproj;
 pub mod pins;
 pub mod project;
 pub mod setup;
