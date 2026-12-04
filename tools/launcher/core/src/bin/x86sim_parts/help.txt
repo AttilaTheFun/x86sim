@@ -123,10 +123,12 @@ Agents (read the screen as text, act on elements; same core as the MCP server's 
 Display and input
   view [DEVICE]        the same as open: the device in the hub
   screenshot [out.png] [divisor]
-                       newest frame as PNG (default ./x86sim-<time>.png, full size)
-  screenshot [out.png] --marks [actionable] | --target TARGET [--scale N]
-                       in points: every element outlined with its @ref (actionable: controls and [ocr] text only), or
-                       one element cropped with a margin
+                       newest frame as PNG (default ./x86sim-<time>.png, full size; an open iPhone Duo: its inner
+                       screen, upright)
+  screenshot [out.png] --scale N | --marks [actionable] | --target TARGET [--scale N]
+                       the screen in use, upright as the front app stands, N times smaller (default: in points); every
+                       element outlined with its @ref (actionable: controls and [ocr] text only); or one element cropped
+                       with a margin
   tap X Y | swipe X1 Y1 X2 Y2 [ms] | pinch CX CY R1 R2 [ms] | pan2 X1 Y1 X2 Y2 [ms]
   type TEXT | key USAGE | home | lock | openurl URL | app BUNDLEID | dismiss [rounds] | raw LINE...
   crown DELTA [steps]  Apple Watch / Vision Pro: turn the Digital Crown

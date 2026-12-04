@@ -148,7 +148,7 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
         rest
     };
     let num = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == '.' || c == '-');
-    let marks = a.iter().any(|x| x.starts_with("--marks") || x == "--target");
+    let capture_options = a.iter().any(|x| x.starts_with("--marks") || x == "--target" || x == "--scale");
     match c {
         "help" | "-h" | "--help" => {
             print!("{HELP}");
@@ -158,8 +158,8 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
         "device" => ctl(ctl::device::main, a),
         "runtime" => ctl(ctl::runtime::main, a),
         "logs" => logs(a),
-        "screenshot" | "shot" if marks => Ok(Done::Exit(ax::main(with("screenshot", a)))),
-        "screenshot" | "shot" => screenshot(&a),
+        "screenshot" | "shot" if capture_options => Ok(Done::Exit(ax::main(with("screenshot", a)))),
+        "screenshot" | "shot" => screenshot(&a, ring_given),
         "tap" if a.len() >= 2 && num(&a[0]) && num(&a[1]) => ctl(ctl::simtouch::main, with("tap", a)),
         "swipe" if a.len() >= 4 && num(&a[0]) => ctl(ctl::simtouch::main, with("swipe", a)),
         "key" if a.len() == 1 && num(&a[0]) => ctl(ctl::simtouch::main, with("key", a)),
@@ -303,11 +303,18 @@ fn sim(c: &str, a: &[String], picked: bool) -> Result<Done> {
 }
 
 /// The device's newest frame as PNG (device pixels, DIV times smaller); prints the file
-fn screenshot(a: &[String]) -> Result<Done> {
+fn screenshot(a: &[String], ring_given: bool) -> Result<Done> {
     let stamp = || x86sim_core::capture::local_time(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())).replace(['-', ':'], "").replace(' ', "-");
     let out = a.first().cloned().unwrap_or_else(|| format!("./x86sim-{}.png", stamp()));
     let div = a.get(1).map_or(Ok(1), |d| d.parse().ok().filter(|n| *n >= 1).with_context(|| format!("screenshot: the divisor must be a whole number from 1: {d}")))?;
-    ctl::fb2png::write(std::path::Path::new("ring"), std::path::Path::new(&out), div)?;
+    // a two-screen phone open flat shows its inner panel: that one, upright as the hub shows it (unless the caller
+    // chose a ring)
+    let dev = instance::load(&devlife::configured_device());
+    let (src, rot) = match dev.inner.as_ref().filter(|_| !ring_given && dev.inner_active()) {
+        Some(d) => (d.ring.clone(), d.rotation),
+        None => ("ring".into(), 0),
+    };
+    ctl::fb2png::write(&src, std::path::Path::new(&out), div, rot)?;
     println!("{out}");
     Ok(Done::Code(0))
 }
