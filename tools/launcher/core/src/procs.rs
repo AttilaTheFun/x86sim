@@ -69,11 +69,11 @@ fn labels(log: &str) -> HashMap<u32, String> {
     m
 }
 
-fn status_kb(status: &str, key: &str) -> f64 {
+pub(crate) fn status_kb(status: &str, key: &str) -> f64 {
     status.lines().find_map(|l| l.strip_prefix(key)).and_then(|v| v.trim().trim_end_matches("kB").trim().parse().ok()).unwrap_or(0.0)
 }
 
-fn mb(kb: f64) -> f64 {
+pub(crate) fn mb(kb: f64) -> f64 {
     (kb / 1024.0 * 10.0).round() / 10.0
 }
 

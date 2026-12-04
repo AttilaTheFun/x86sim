@@ -5,12 +5,12 @@
 //! lsaw.csstoredump (CoreSimulator asks swcd / lsd through host-side SPI), dyld_cache_logs, simdiskimaged.log,
 //! Simulator.log.
 use crate::aot::repo_root;
-use crate::instance::Instance;
-use crate::exit::fail;
-use crate::simctl::Dev;
-use anyhow::{Context, Result};
 use crate::devices::vkey;
+use crate::exit::fail;
+use crate::instance::Instance;
+use crate::simctl::Dev;
 use crate::simdevice::{describe, devices, find, Scan, State, RT_NAMES};
+use anyhow::{Context, Result};
 use plist::{Dictionary, Value as Pl};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -190,7 +190,8 @@ fn host_version() -> String {
     unsafe { libc::uname(&mut un) };
     let f = |x: &[libc::c_char]| unsafe { std::ffi::CStr::from_ptr(x.as_ptr()) }.to_string_lossy().into_owned();
     let u = (f(&un.sysname), f(&un.release), f(&un.nodename));
-    let name = std::fs::read_to_string("/etc/os-release").ok().and_then(|t| t.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).map(|v| v.trim_matches('"').to_string())).unwrap_or_else(|| u.0.clone());
+    let name =
+        std::fs::read_to_string("/etc/os-release").ok().and_then(|t| t.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).map(|v| v.trim_matches('"').to_string())).unwrap_or_else(|| u.0.clone());
     let up = std::fs::read_to_string("/proc/uptime").ok().and_then(|t| t.split_whitespace().next()?.parse::<f64>().ok()).map(|s| s as u64);
     let up = up.map_or(String::new(), |s| format!("{} days, {} hours, {} minutes", s / 86400, s % 86400 / 3600, s % 3600 / 60));
     format!(
@@ -322,7 +323,15 @@ fn gather_into(sink: &mut Sink, pick: &[Instance], scan: &Scan, note: &mut dyn F
         if st == State::Booted {
             note(&format!("Gathering launchd state for {who}"));
             let b = std::cell::RefCell::new(vec![]);
-            let r = crate::simctl::spawn(&Dev::new(&d.dir), "launchctl", &["dumpstate".into()], &Default::default(), left(deadline).as_secs_f64(), &mut |x| b.borrow_mut().extend_from_slice(x), &mut |l| b.borrow_mut().extend(format!("{l}\n").bytes()));
+            let r = crate::simctl::spawn(
+                &Dev::new(&d.dir),
+                "launchctl",
+                &["dumpstate".into()],
+                &Default::default(),
+                left(deadline).as_secs_f64(),
+                &mut |x| b.borrow_mut().extend_from_slice(x),
+                &mut |l| b.borrow_mut().extend(format!("{l}\n").bytes()),
+            );
             let mut b = b.into_inner();
             if let Err(e) = r {
                 b.extend(format!("{e}\n").bytes());
@@ -367,10 +376,13 @@ fn gather_into(sink: &mut Sink, pick: &[Instance], scan: &Scan, note: &mut dyn F
     if let Ok(b) = std::fs::read(root.join("var/launcher.log")) {
         sink.put("CoreSimulator.log", &b[b.len().saturating_sub(8 << 20)..]);
     }
-    let pairs = Dictionary::from_iter(crate::pairs::parse(&std::fs::read_to_string(crate::pairs::store_path()).unwrap_or_default()).into_iter().map(|p| {
-        (p.id, Pl::Dictionary(Dictionary::from_iter([("active", Pl::from(p.active)), ("companion", p.phone.into()), ("gizmo", p.watch.into())])))
-    }));
-    sink.put("device_set.plist", &plist_xml(Dictionary::from_iter([("DefaultDevices", Pl::Dictionary(Dictionary::from_iter([("version", Pl::from(0))]))), ("DevicePairs", Pl::Dictionary(pairs)), ("Version", 0.into())])));
+    let pairs = Dictionary::from_iter(
+        crate::pairs::read().into_iter().map(|p| (p.id, Pl::Dictionary(Dictionary::from_iter([("active", Pl::from(p.active)), ("companion", p.phone.into()), ("gizmo", p.watch.into())])))),
+    );
+    sink.put(
+        "device_set.plist",
+        &plist_xml(Dictionary::from_iter([("DefaultDevices", Pl::Dictionary(Dictionary::from_iter([("version", Pl::from(0))]))), ("DevicePairs", Pl::Dictionary(pairs)), ("Version", 0.into())])),
+    );
     if !reports.is_empty() {
         note(&format!("Gathering {} crash reports...", reports.len()));
     }
@@ -413,7 +425,10 @@ pub fn run(o: &Opts, say: &mut dyn FnMut(&str)) -> Result<PathBuf> {
     let run_to = |rel: &str, cmd: &mut Command| {
         let _ = std::fs::write(out.join(rel), capture(cmd, deadline));
     };
-    run_to("x86sim_version.log", Command::new("sh").args(["-c", "git -C \"$0\" describe --always --dirty --tags; git -C \"$0\" log -1 --format='%H %ci %s'; git -C \"$0\" submodule status"]).arg(&root));
+    run_to(
+        "x86sim_version.log",
+        Command::new("sh").args(["-c", "git -C \"$0\" describe --always --dirty --tags; git -C \"$0\" log -1 --format='%H %ci %s'; git -C \"$0\" submodule status"]).arg(&root),
+    );
     note("Collecting x86Sim host logs...", &mut log);
     if crate::aot::bin().exists() {
         run_to("host_check.log", crate::aot::tool("aot").args(["check", "--no-aot"]));

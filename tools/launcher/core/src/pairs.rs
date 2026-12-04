@@ -70,20 +70,25 @@ pub fn parse(text: &str) -> Vec<Pair> {
     st.pairs.into_iter().map(|(id, r)| Pair { id, phone: r.companion, watch: r.gizmo, active: r.active, together: r.together }).collect()
 }
 
+/// The pairs in the store now (not cached: list)
+pub fn read() -> Vec<Pair> {
+    parse(&std::fs::read_to_string(store_path()).unwrap_or_default())
+}
+
+/// The store file's modification time and size
+type Stamp = (Option<std::time::SystemTime>, u64);
+
 /// Every pair. Re-read only when the file changes (the launcher asks every frame).
 pub fn list() -> Vec<Pair> {
-    static CACHE: Mutex<Option<(Option<std::time::SystemTime>, u64, Vec<Pair>)>> = Mutex::new(None);
-    let p = store_path();
-    let meta = std::fs::metadata(&p).ok();
-    let key = (meta.as_ref().and_then(|m| m.modified().ok()), meta.as_ref().map(|m| m.len()).unwrap_or(0));
+    static CACHE: Mutex<Option<(Stamp, Vec<Pair>)>> = Mutex::new(None);
+    let meta = std::fs::metadata(store_path()).ok();
+    let stamp = (meta.as_ref().and_then(|m| m.modified().ok()), meta.as_ref().map_or(0, |m| m.len()));
     let mut c = CACHE.lock().unwrap();
-    if let Some((t, n, v)) = c.as_ref() {
-        if (*t, *n) == key {
-            return v.clone();
-        }
+    if let Some((_, v)) = c.as_ref().filter(|(s, _)| *s == stamp) {
+        return v.clone();
     }
-    let v = parse(&std::fs::read_to_string(&p).unwrap_or_default());
-    *c = Some((key.0, key.1, v.clone()));
+    let v = read();
+    *c = Some((stamp, v.clone()));
     v
 }
 
@@ -150,7 +155,7 @@ pub fn connected(p: &Pair) -> bool {
 pub fn find(key: &str) -> Option<Pair> {
     let k = key.trim().to_uppercase();
     let all = list();
-    all.iter().find(|p| p.id.to_uppercase() == k).or_else(|| if k.len() >= 8 { all.iter().find(|p| p.id.to_uppercase().starts_with(&k)) } else { None }).cloned()
+    all.iter().find(|p| p.id.to_uppercase() == k).or_else(|| all.iter().find(|p| k.len() >= 8 && p.id.to_uppercase().starts_with(&k))).cloned()
 }
 
 /// A pair named by its UUID (or 8+ leading characters), or by a device of it: a watch's pair, a phone's active one (else
@@ -178,7 +183,7 @@ fn save(pairs: &[Pair]) -> Result<()> {
 
 /// Changes the store: `f` gets the pairs and the index of the one named `id` (a UUID, any case)
 fn edit<T>(id: &str, f: impl FnOnce(&mut Vec<Pair>, usize) -> T) -> Result<T> {
-    let mut v = parse(&std::fs::read_to_string(store_path()).unwrap_or_default());
+    let mut v = read();
     let i = v.iter().position(|p| p.id.eq_ignore_ascii_case(id)).with_context(|| format!("no pair {id} (x86sim list pairs)"))?;
     let r = f(&mut v, i);
     save(&v)?;
@@ -189,7 +194,7 @@ fn edit<T>(id: &str, f: impl FnOnce(&mut Vec<Pair>, usize) -> T) -> Result<T> {
 pub fn pair(w: &Instance, p: &Instance) -> Result<String> {
     anyhow::ensure!(w.platform == "watchos", "{} is not an Apple Watch", w.name);
     anyhow::ensure!(p.platform == "ios" && p.model_id.starts_with("iPhone"), "{} is not an iPhone (a watch pairs with an iPhone)", p.name);
-    let mut v = parse(&std::fs::read_to_string(store_path()).unwrap_or_default());
+    let mut v = read();
     if let Some(o) = v.iter().find(|o| o.watch == w.udid) {
         anyhow::bail!("{} is already paired (pair {}); unpair it first", w.name, o.id);
     }
@@ -225,9 +230,7 @@ pub fn set_together(id: &str, on: bool) -> Result<()> {
 /// The devices whose pairing changed while they run, of those with these UDIDs (all devices when empty)
 pub fn pending_devices(udids: &[&str]) -> Vec<Instance> {
     let pairs = list();
-    let all = instance::list();
-    let want: Vec<&Instance> = all.iter().filter(|i| udids.is_empty() || udids.contains(&i.udid.as_str())).collect();
-    let owned: Vec<Instance> = want.iter().map(|i| (*i).clone()).collect();
+    let owned: Vec<Instance> = instance::list().into_iter().filter(|i| udids.is_empty() || udids.contains(&i.udid.as_str())).collect();
     let sts = instance::Monitor::default().poll(&owned);
     owned
         .into_iter()
