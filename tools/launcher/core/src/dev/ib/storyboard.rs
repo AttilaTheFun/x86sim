@@ -222,7 +222,7 @@ fn view_obj<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id_map: &
 
 /// Autolayout constraints, layout guides and the trailing view keys: the view's own constraint group
 #[allow(clippy::too_many_arguments)]
-fn view_tails<'a>(b: &mut B<'a>, el: &'a El, o: usize, id_map: &mut Ids<'a>, where_: &str, st: &mut State<'a>, cls: Option<&str>, legacy: &[usize]) -> R<Vec<Vec<usize>>> {
+fn view_tails<'a>(b: &mut B<'a>, el: &'a El, o: usize, id_map: &mut Ids<'a>, where_: &str, st: &State<'a>, cls: Option<&str>, legacy: &[usize]) -> R<Vec<Vec<usize>>> {
     let mut group = vec![];
     let mut guides: (Guides, Option<usize>) = (vec![], None);
     if let Some(g) = el.find("viewLayoutGuide[@key='safeArea']") {
@@ -1421,7 +1421,7 @@ fn scene_split_nib(ctx: &Ctx, split: &El, children: &[&El], where_: &str) -> R<(
     }
     b.add_str(sw, "UIClassName", &swift_class(&b.ctx, split).unwrap_or("UISplitViewController".into()));
     b.add_str(sw, "UIOriginalClassName", "UISplitViewController");
-    let mut tops = top_phs.clone();
+    let mut tops = top_phs;
     tops.extend([fo, fr, split_ph, sw]);
     b.fill(top, &tops);
     // decode: children sorted by storyboard identifier (missing last), each with nav + toolbar items, then right items

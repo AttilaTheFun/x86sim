@@ -17,7 +17,7 @@ pub fn cf_str_hash(s: &str) -> u64 {
     let c: Vec<u64> = s.chars().map(|ch| ch as u64).collect();
     let n = c.len();
     let mut r = n as u64;
-    let seg: Vec<u64> = if n <= 96 { c.clone() } else { [&c[..32], &c[n / 2 - 16..n / 2 + 16], &c[n - 32..]].concat() };
+    let seg: Vec<u64> = if n <= 96 { c } else { [&c[..32], &c[n / 2 - 16..n / 2 + 16], &c[n - 32..]].concat() };
     let mut i = 0;
     while i + 4 <= seg.len() {
         r = r.wrapping_mul(67503105).wrapping_add(seg[i].wrapping_mul(16974593)).wrapping_add(seg[i + 1].wrapping_mul(66049)).wrapping_add(seg[i + 2].wrapping_mul(257)).wrapping_add(seg[i + 3]);

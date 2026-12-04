@@ -9,6 +9,7 @@ use super::xmltree::El;
 use base64::Engine;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
 const FULL_NAME: &str = "Joshua Warren"; // Apple's generated header carries the account's full name
@@ -1061,7 +1062,7 @@ fn properties_file(m: &Model, e: &Entity) -> R<String> {
         decls.push(format!("    @NSManaged nonisolated public var {}: {t}", s(r.name.as_deref())));
     }
     if !decls.is_empty() {
-        out += &format!("\n{}\n", decls.join("\n"));
+        let _ = write!(out, "\n{}\n", decls.join("\n"));
     }
     out += if e.rels.iter().any(|r| r.to_many) { "}\n" } else { "\n}\n" };
     for r in e.rels.iter().filter(|r| r.to_many) {
@@ -1069,7 +1070,7 @@ fn properties_file(m: &Model, e: &Entity) -> R<String> {
         let mut ch = name.chars();
         let cap: String = ch.next().map(|c| c.to_uppercase().collect::<String>() + ch.as_str()).unwrap_or_default();
         let dn = short_class(by_name(m, &r.dest)?);
-        out += &format!("// MARK: Generated accessors for {name}\nextension {n} {{\n");
+        let _ = write!(out, "// MARK: Generated accessors for {name}\nextension {n} {{\n");
         let mut lines = vec![];
         if r.ordered {
             lines.extend([
@@ -1098,7 +1099,9 @@ fn properties_file(m: &Model, e: &Entity) -> R<String> {
             format!("@objc(remove{cap}:)"),
             format!("@NSManaged nonisolated public func removeFrom{cap}(_ values: {set})"),
         ]);
-        lines.iter().for_each(|l| out += &format!("    {l}\n"));
+        for l in &lines {
+            let _ = writeln!(out, "    {l}");
+        }
         out += "}\n";
     }
     Ok(header(&format!("{}+CoreDataProperties.swift", s(e.name.as_deref()))) + &out)

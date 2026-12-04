@@ -470,7 +470,7 @@ enum Cli {
 /// pathlib's resolve(): absolute, symbolic links resolved as far as the path exists
 fn resolve(p: &Path) -> PathBuf {
     let abs = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
-    let mut base = abs.clone();
+    let mut base = abs;
     let mut rest = vec![];
     while !base.exists() {
         match (base.file_name().map(|n| n.to_os_string()), base.parent()) {

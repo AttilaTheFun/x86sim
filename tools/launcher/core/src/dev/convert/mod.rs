@@ -34,6 +34,7 @@ use indexmap::IndexMap;
 use plist::{Dictionary, Value};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
+use std::fmt::Write;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -177,7 +178,9 @@ pub fn sw_sy(v: &str) -> String {
             '\n' => o.push_str("\\n"),
             '\r' => o.push_str("\\r"),
             '\t' => o.push_str("\\t"),
-            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{{{:x}}}", c as u32)),
+            c if (c as u32) < 0x20 => {
+                let _ = write!(o, "\\u{{{:x}}}", c as u32);
+            }
             c => o.push(c),
         }
     }
@@ -267,6 +270,15 @@ fn settings_layer(d: &Dictionary) -> Layer {
             _ => None,
         })
         .collect()
+}
+
+fn platform_of(layers: &[Layer]) -> Platform {
+    let p = setting(layers, "SUPPORTED_PLATFORMS").or_else(|| setting(layers, "SDKROOT")).unwrap_or_default();
+    if p.contains("macosx") && !p.contains("iphoneos") {
+        Platform::Macos
+    } else {
+        Platform::Ios
+    }
 }
 
 /// A setting from the first layer that has it (non-empty)
@@ -411,15 +423,6 @@ impl Generator {
         self.pbx.of_isa("PBXNativeTarget").filter(|(_, o)| pbxproj::str(o, "productType") == Some("com.apple.product-type.application")).collect()
     }
 
-    fn platform_of(&self, layers: &[Layer]) -> Platform {
-        let p = setting(layers, "SUPPORTED_PLATFORMS").or_else(|| setting(layers, "SDKROOT")).unwrap_or_default();
-        if p.contains("macosx") && !p.contains("iphoneos") {
-            Platform::Macos
-        } else {
-            Platform::Ios
-        }
-    }
-
     pub fn pick_target(&self) -> Result<(&str, &Dictionary)> {
         let apps = self.app_targets();
         let name = |o: &Dictionary| pbxproj::str(o, "name").unwrap_or_default().to_string();
@@ -430,7 +433,7 @@ impl Generator {
                 .find(|(_, o)| pbxproj::str(o, "name") == Some(t))
                 .ok_or_else(|| fail(1, format!("error: no application target named {} (have: {})", repr_str(t), if have.is_empty() { "none".into() } else { have.join(", ") })));
         }
-        let mut ios: Vec<_> = apps.iter().copied().filter(|(_, o)| self.platform_of(&self.target_merged(o)) == Platform::Ios).collect();
+        let mut ios: Vec<_> = apps.iter().copied().filter(|(_, o)| platform_of(&self.target_merged(o)) == Platform::Ios).collect();
         if ios.len() == 1 {
             return Ok(ios[0]);
         }
@@ -539,7 +542,7 @@ impl Generator {
             ));
         }
         let layers = self.target_merged(target);
-        self.platform.set(self.platform_of(&layers));
+        self.platform.set(platform_of(&layers));
         let dev_region = nz(self.project(), "developmentRegion");
         let embedded = self.warn_unselected_targets(target_id, name);
         if exists(&join(&self.out_dir, "Package.swift")) || exists(&join(&self.out_dir, "xtool.yml")) {
@@ -833,14 +836,14 @@ impl Generator {
             format!("        {}(\n            name: {},\n            dependencies: [\n{}\n            ],\n", if executable { ".executableTarget" } else { ".target" }, sw_sy(&t.name), deps.join("\n"));
         if !t.excludes.is_empty() {
             let ex: Vec<String> = t.excludes.iter().map(|e| format!("                {}", sw_sy(e))).collect();
-            s += &format!("            exclude: [\n{},\n            ],\n", ex.join(",\n"));
+            let _ = write!(s, "            exclude: [\n{},\n            ],\n", ex.join(",\n"));
         }
         if !t.resources.is_empty() {
             let rs: Vec<String> = t.resources.iter().map(|(k, p)| format!("                {k}({}),", sw_sy(p))).collect();
-            s += &format!("            resources: [\n{}\n            ],\n", rs.join("\n"));
+            let _ = write!(s, "            resources: [\n{}\n            ],\n", rs.join("\n"));
         }
         if !t.swift.is_empty() {
-            s += &format!("            swiftSettings: [{}]\n", t.swift.join(", "));
+            let _ = writeln!(s, "            swiftSettings: [{}]", t.swift.join(", "));
         }
         s + "        ),\n"
     }
@@ -865,21 +868,21 @@ impl Generator {
             sw_sy(&app.name)
         );
         if let Some(r) = nz(self.project(), "developmentRegion") {
-            t += &format!("    defaultLocalization: {},\n", sw_sy(r));
+            let _ = writeln!(t, "    defaultLocalization: {},", sw_sy(r));
         }
-        t += &format!("    platforms: [{tok}({})],\n    products: [\n{},\n    ],\n    dependencies: [\n{deps}\n    ],\n    targets: [\n{blocks}    ]\n)\n", sw_sy(&plat), libs.join(",\n"));
+        let _ = write!(t, "    platforms: [{tok}({})],\n    products: [\n{},\n    ],\n    dependencies: [\n{deps}\n    ],\n    targets: [\n{blocks}    ]\n)\n", sw_sy(&plat), libs.join(",\n"));
         self.write("Package.swift", &t)
     }
 
     fn write_xtool_yml(&self, name: &str, bundle: &str, info: Option<&str>, extensions: &[Ext]) -> Result<()> {
         let mut y = format!("version: 1\nbundleID: {bundle}\nproduct: {name}\n");
         if let Some(i) = info {
-            y += &format!("infoPath: {i}\n");
+            let _ = writeln!(y, "infoPath: {i}");
         }
         if !extensions.is_empty() {
             y += "extensions:\n";
             for e in extensions {
-                y += &format!("  - product: {}\n    bundleID: {}\n    infoPath: {}\n", e.name, e.bundle_id, e.info_path);
+                let _ = write!(y, "  - product: {}\n    bundleID: {}\n    infoPath: {}\n", e.name, e.bundle_id, e.info_path);
             }
         }
         self.write("xtool.yml", &y)
@@ -890,17 +893,17 @@ impl Generator {
         let st = self.st.borrow();
         let mut e = format!("APP_ICON={}\n", quote(icon));
         if !st.alternate_icon_names.is_empty() {
-            e += &format!("ALTERNATE_APP_ICONS={}\n", quote(&st.alternate_icon_names.join(" ")));
+            let _ = writeln!(e, "ALTERNATE_APP_ICONS={}", quote(&st.alternate_icon_names.join(" ")));
         }
         if setting(layers, "ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS").unwrap_or_default().to_uppercase() == "YES" {
             e += "INCLUDE_ALL_APP_ICONS=YES\n";
         }
         if let Some(s) = setting(layers, "ASSETCATALOG_COMPILER_STANDALONE_ICON_BEHAVIOR").filter(|s| s != "default") {
-            e += &format!("STANDALONE_ICON_BEHAVIOR={}\n", quote(&s));
+            let _ = writeln!(e, "STANDALONE_ICON_BEHAVIOR={}", quote(&s));
         }
         if !st.extension_icons.is_empty() {
             // one "<product>=<icon>" a line
-            e += &format!("EXTENSION_APP_ICONS={}\n", quote(&st.extension_icons.iter().map(|(n, i)| format!("{n}={i}")).collect::<Vec<_>>().join("\n")));
+            let _ = writeln!(e, "EXTENSION_APP_ICONS={}", quote(&st.extension_icons.iter().map(|(n, i)| format!("{n}={i}")).collect::<Vec<_>>().join("\n")));
         }
         self.write("xtool.env", &e)
     }

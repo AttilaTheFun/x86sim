@@ -57,10 +57,12 @@ impl El {
 
     /// This element and every descendant, in document order (`Element.iter()`)
     pub fn iter(&self) -> Vec<&El> {
-        let mut out = vec![self];
-        for k in &self.kids {
-            out.extend(k.iter());
+        fn walk<'a>(e: &'a El, out: &mut Vec<&'a El>) {
+            out.push(e);
+            e.kids.iter().for_each(|k| walk(k, out));
         }
+        let mut out = vec![];
+        walk(self, &mut out);
         out
     }
 

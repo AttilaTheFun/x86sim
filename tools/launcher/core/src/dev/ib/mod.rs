@@ -93,6 +93,7 @@ pub enum Kv<'a> {
 }
 
 /// The object graph of one nib under construction, with the pools Apple shares objects through
+#[derive(Default)]
 pub struct B<'a> {
     pub ctx: Ctx,
     pub objs: Vec<Obj>,
@@ -111,19 +112,7 @@ pub struct B<'a> {
 
 impl B<'_> {
     pub fn new(ctx: &Ctx) -> Self {
-        B {
-            ctx: ctx.clone(),
-            objs: vec![],
-            strings: HashMap::new(),
-            colors: HashMap::new(),
-            fonts: HashMap::new(),
-            images: HashMap::new(),
-            state_nums: HashMap::new(),
-            kv_pairs: vec![],
-            cell_const: false,
-            pairs: vec![],
-            empty: None,
-        }
+        B { ctx: ctx.clone(), ..Default::default() }
     }
 
     pub fn new_obj(&mut self, cls: &'static str) -> usize {
