@@ -93,6 +93,7 @@ pub enum Kv<'a> {
 }
 
 /// The object graph of one nib under construction, with the pools Apple shares objects through
+#[derive(Default)]
 pub struct B<'a> {
     pub ctx: Ctx,
     pub objs: Vec<Obj>,
@@ -109,21 +110,9 @@ pub struct B<'a> {
     empty: Option<usize>,
 }
 
-impl<'a> B<'a> {
+impl B<'_> {
     pub fn new(ctx: &Ctx) -> Self {
-        B {
-            ctx: ctx.clone(),
-            objs: vec![],
-            strings: HashMap::new(),
-            colors: HashMap::new(),
-            fonts: HashMap::new(),
-            images: HashMap::new(),
-            state_nums: HashMap::new(),
-            kv_pairs: vec![],
-            cell_const: false,
-            pairs: vec![],
-            empty: None,
-        }
+        B { ctx: ctx.clone(), ..Default::default() }
     }
 
     pub fn new_obj(&mut self, cls: &'static str) -> usize {
@@ -231,19 +220,29 @@ impl<'a> B<'a> {
         e
     }
 
-    /// The pooled UIImageNibPlaceholder of an SF Symbol (catalog="system")
+    /// A UIImageNibPlaceholder: an SF Symbol (catalog="system") is 0 x 0, a catalog image 1 x 1
+    pub fn image_nib(&mut self, name: &str, symbol: bool) -> usize {
+        let o = self.new_obj("UIImageNibPlaceholder");
+        let side = if symbol { 0.0 } else { 1.0 };
+        self.add_f32(o, "UIImageWidth", side);
+        self.add_f32(o, "UIImageHeight", side);
+        self.add_str(o, "UIResourceName", name);
+        if symbol {
+            self.add_str(o, "UISystemSymbolResourceName", name);
+        } else {
+            self.add_nil(o, "UISystemSymbolResourceName");
+        }
+        self.add_nil(o, "UISymbolImageConfiguration");
+        self.add_nil(o, "UIResourceCatalogName");
+        o
+    }
+
+    /// The pooled UIImageNibPlaceholder of an SF Symbol
     pub fn image_placeholder(&mut self, name: &str) -> usize {
         if let Some(&o) = self.images.get(name) {
             return o;
         }
-        let o = self.new_obj("UIImageNibPlaceholder");
-        self.add_f32(o, "UIImageWidth", 0.0);
-        self.add_f32(o, "UIImageHeight", 0.0);
-        let s = self.string(name);
-        self.add_ref(o, "UIResourceName", s);
-        self.add_ref(o, "UISystemSymbolResourceName", s);
-        self.add_nil(o, "UISymbolImageConfiguration");
-        self.add_nil(o, "UIResourceCatalogName");
+        let o = self.image_nib(name, true);
         self.images.insert(name.into(), o);
         o
     }

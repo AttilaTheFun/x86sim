@@ -1,12 +1,11 @@
 //! A target's SwiftPM dependencies: the package products it names (remote with their requirement, local by path),
 //! and the products its sources import through indirect dependencies (Xcode allows that, SwiftPM does not). Local
 //! manifests are read with regular expressions, as a hint, never run.
-use super::{nz, relpath, repr, sw_sy, walk, Generator};
+use super::{nz, relpath, repr_opt, repr_str, sw_sy, walk, Generator};
 use crate::dev::pbxproj;
 use crate::dev::xcbuild::path::{basename, join};
 use indexmap::IndexMap;
 use plist::{Dictionary, Value};
-use regex_lite::Regex;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -17,15 +16,14 @@ pub fn package_label(url: &str) -> &str {
 }
 
 fn bump_minor(v: &str) -> String {
-    let re = Regex::new(r"^(\d+)\.(\d+)").unwrap();
-    match re.captures(v) {
+    match re!(r"^(\d+)\.(\d+)").captures(v) {
         Some(m) => format!("{}.{}.0", &m[1], m[2].parse::<u64>().unwrap_or(0) + 1),
         None => v.into(),
     }
 }
 
 fn quoted(s: &str) -> Vec<String> {
-    Regex::new(r#""([^"]+)""#).unwrap().captures_iter(s).map(|c| c[1].to_string()).collect()
+    re!(r#""([^"]+)""#).captures_iter(s).map(|c| c[1].to_string()).collect()
 }
 
 /// A manifest's `.library(name:, targets: [...])` products (None: no literal target list) and `.target(name:)` targets
@@ -35,27 +33,36 @@ struct Manifest {
     targets: IndexMap<String, (Vec<String>, Vec<String>)>,
 }
 
+impl Manifest {
+    /// The targets a library product names (every target when it names none literally)
+    fn product_targets(&self, prod: &str) -> Vec<String> {
+        match self.libraries.get(prod) {
+            Some(Some(t)) => t.clone(),
+            _ => self.targets.keys().cloned().collect(),
+        }
+    }
+}
+
 fn manifest(text: &str, strict_libraries: bool) -> Manifest {
     let mut libraries = IndexMap::new();
     if strict_libraries {
-        for m in Regex::new(r#"\.library\(\s*name:\s*"([^"]+)"(?:,\s*targets:\s*\[([^\]]*)\])?"#).unwrap().captures_iter(text) {
+        for m in re!(r#"\.library\(\s*name:\s*"([^"]+)"(?:,\s*targets:\s*\[([^\]]*)\])?"#).captures_iter(text) {
             let inner = m.get(2).map_or("", |x| x.as_str());
             let t = quoted(inner);
             // `targets: someVariable`: every target of the manifest
             libraries.insert(m[1].to_string(), if t.is_empty() && (inner.trim().is_empty() || !inner.contains('"')) { None } else { Some(t) });
         }
     } else {
-        let (name, targets) = (Regex::new(r#"name:\s*"([^"]+)""#).unwrap(), Regex::new(r"targets:\s*\[([^\]]*)\]").unwrap());
-        for m in Regex::new(r"\.library\((.*?)\)").unwrap().captures_iter(text) {
+        let (name, targets) = (re!(r#"name:\s*"([^"]+)""#), re!(r"targets:\s*\[([^\]]*)\]"));
+        for m in re!(r"\.library\((.*?)\)").captures_iter(text) {
             if let Some(n) = name.captures(&m[1]) {
                 libraries.insert(n[1].to_string(), targets.captures(&m[1]).map(|t| quoted(&t[1])));
             }
         }
     }
     let mut out = IndexMap::new();
-    let head = Regex::new(r#"\.target\(\s*name:\s*"([^"]+)""#).unwrap();
-    let product = Regex::new(r#"\.product\(\s*name:\s*"([^"]+)""#).unwrap();
-    for m in head.captures_iter(text) {
+    let product = re!(r#"\.product\(\s*name:\s*"([^"]+)""#);
+    for m in re!(r#"\.target\(\s*name:\s*"([^"]+)""#).captures_iter(text) {
         let start = m.get(0).unwrap().end();
         let rest = &text[start..];
         let end = [".target(", ".executableTarget(", ".testTarget("].iter().filter_map(|s| rest.find(s)).min().unwrap_or(rest.len());
@@ -131,7 +138,7 @@ impl Generator {
             Some("branch") => {
                 let branch = pbxproj::str(req, "branch").unwrap_or_default();
                 if let Some(r) = rev {
-                    self.warn(format!("{url} is pinned to branch {}: the build follows the branch head, not the Package.resolved commit {} that Xcode built", repr(branch), &r[..r.len().min(8)]));
+                    self.warn(format!("{url} is pinned to branch {}: the build follows the branch head, not the Package.resolved commit {} that Xcode built", repr_str(branch), &r[..r.len().min(8)]));
                 }
                 Some(format!("branch: {}", sw_sy(branch)))
             }
@@ -142,7 +149,7 @@ impl Generator {
                     Some(format!("revision: {}", sw_sy(r)))
                 }
                 None => {
-                    self.warn(format!("unsupported package requirement kind {} for {url}; skipped", kind.map_or("None".into(), repr)));
+                    self.warn(format!("unsupported package requirement kind {} for {url}; skipped", repr_opt(kind)));
                     None
                 }
             },
@@ -157,7 +164,7 @@ impl Generator {
         let mut found = IndexMap::new();
         let out_abs = super::abspath(&self.out_dir);
         let depth = |b: &str| b.matches('/').count() - self.proj_dir.trim_end_matches('/').matches('/').count();
-        let lib = Regex::new(r#"\.library\(\s*name:\s*"([^"]+)""#).unwrap();
+        let lib = re!(r#"\.library\(\s*name:\s*"([^"]+)""#);
         let skip = [".git", ".build", "Pods", "DerivedData", "xtool"];
         walk(&self.proj_dir, &mut |b, d| depth(b) < 2 && super::abspath(&join(b, d)) != out_abs && !skip.contains(&d) && !d.starts_with('.'), &mut |b, _, files| {
             if files.iter().any(|f| f == "Package.swift") {
@@ -212,10 +219,7 @@ impl Generator {
         if let Some(text) = read(&self.proj(&join(rp, "Package.swift"))) {
             let m = manifest(&text, true);
             provided.extend(m.libraries.keys().cloned());
-            let mut queue: Vec<String> = match m.libraries.get(prod) {
-                Some(Some(t)) => t.clone(),
-                _ => m.targets.keys().cloned().collect(),
-            };
+            let mut queue = m.product_targets(prod);
             let mut seen = BTreeSet::new();
             while let Some(t) = queue.pop() {
                 if !seen.insert(t.clone()) {
@@ -243,10 +247,7 @@ impl Generator {
     fn product_target_closure(&self, rp: &str, prod: &str) -> BTreeSet<String> {
         let Some(text) = read(&self.proj(&join(rp, "Package.swift"))) else { return BTreeSet::new() };
         let m = manifest(&text, false);
-        let mut queue: Vec<String> = match m.libraries.get(prod) {
-            Some(Some(t)) => t.clone(),
-            _ => m.targets.keys().cloned().collect(),
-        };
+        let mut queue = m.product_targets(prod);
         let mut seen = BTreeSet::new();
         while let Some(t) = queue.pop() {
             if seen.insert(t.clone()) {
@@ -259,8 +260,8 @@ impl Generator {
     /// product -> (url, requirement) of the remote packages local manifests declare
     fn remote_products_in_manifests(&self, local: &BTreeSet<String>) -> BTreeMap<String, (String, String)> {
         let mut found = BTreeMap::new();
-        let pkg = Regex::new(r#"\.package\(\s*url:\s*"([^"]+)"\s*,\s*([^)]+)\)"#).unwrap();
-        let prod = Regex::new(r#"\.product\(\s*name:\s*"([^"]+)"\s*,\s*package:\s*"([^"]+)""#).unwrap();
+        let pkg = re!(r#"\.package\(\s*url:\s*"([^"]+)"\s*,\s*([^)]+)\)"#);
+        let prod = re!(r#"\.product\(\s*name:\s*"([^"]+)"\s*,\s*package:\s*"([^"]+)""#);
         for rp in local {
             let Some(text) = read(&self.proj(&join(rp, "Package.swift"))) else { continue };
             let mut urls = BTreeMap::new();
@@ -299,7 +300,7 @@ impl Generator {
                 continue;
             }
             let Some(rp) = self.find_local_package(name).or_else(|| local_refs.get(pkg).and_then(|o| pbxproj::str(o, "relativePath")).map(String::from)) else {
-                self.warn(format!("local package for product {} not found; skipped", repr(name)));
+                self.warn(format!("local package for product {} not found; skipped", repr_str(name)));
                 continue;
             };
             explicit.push(Explicit::Local(name.into(), rp.clone()));
@@ -320,7 +321,7 @@ impl Generator {
         // static library by X and Y")
         let (mut packages, mut products, mut seen_pkg) = (vec![], vec![], BTreeSet::new());
         let carried =
-            |name: &str| self.warn(format!("product {} is already carried by {}; omitted from this target's dependencies", repr(name), provider_of.get(name).map_or("None".into(), |p| repr(p))));
+            |name: &str| self.warn(format!("product {} is already carried by {}; omitted from this target's dependencies", repr_str(name), repr_opt(provider_of.get(name).map(String::as_str))));
         for e in explicit {
             match e {
                 Explicit::Remote(name, url, req) => {
@@ -354,7 +355,7 @@ impl Generator {
             }
         }
         // 4: products the sources import through indirect dependencies
-        let import = Regex::new(r"^\s*import\s+([A-Za-z_]\w*)").unwrap();
+        let import = re!(r"^\s*import\s+([A-Za-z_]\w*)");
         let mut imported = BTreeSet::new();
         for rel in swift {
             for l in read(&self.proj(rel)).unwrap_or_default().lines() {

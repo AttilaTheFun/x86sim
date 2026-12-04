@@ -196,9 +196,14 @@ fn i32s(v: i64) -> i64 {
     }
 }
 
+/// `{{x, y}, {w, h}}` of a <rect>
+fn rect_str(r: &El) -> R<String> {
+    Ok(format!("{{{{{}, {}}}, {{{}, {}}}}}", g(num_or(r.get("x"), 0.0)?)?, g(num_or(r.get("y"), 0.0)?)?, gs(r.get("width"))?, gs(r.get("height"))?))
+}
+
 fn frame_rect(el: &El, key: &str) -> R<String> {
     let Some(r) = el.find(&format!("rect[@key='{key}']")) else { fail!("<{}> without rect {key}", el.tag) };
-    Ok(format!("{{{{{}, {}}}, {{{}, {}}}}}", g(num_or(r.get("x"), 0.0)?)?, g(num_or(r.get("y"), 0.0)?)?, gs(r.get("width"))?, gs(r.get("height"))?))
+    rect_str(r)
 }
 
 fn size_str(el: &El) -> R<String> {
@@ -287,6 +292,7 @@ fn b64(s: &str) -> R<Vec<u8>> {
 // ---------------------------------------------------------------------------------------------------------- builder
 
 /// The object graph of one nib: R7-d's builder (objects, the string pool) plus the macOS pools and the document state
+#[derive(Default)]
 struct M<'a> {
     b: B<'a>,
     localize: bool,
@@ -306,22 +312,9 @@ struct M<'a> {
     cv_content: Option<(f64, f64)>,
 }
 
-impl<'a> M<'a> {
+impl M<'_> {
     fn new(ctx: &Ctx, localize: bool, proto: bool) -> Self {
-        M {
-            b: B::new(ctx),
-            localize,
-            proto,
-            ids: HashMap::new(),
-            lates: vec![],
-            pool: HashMap::new(),
-            cons_order: HashMap::new(),
-            grids: HashMap::new(),
-            images: HashMap::new(),
-            named: HashMap::new(),
-            cv_rect: None,
-            cv_content: None,
-        }
+        M { b: B::new(ctx), localize, proto, ..Default::default() }
     }
 
     fn o(&mut self, cls: &'static str) -> Id {
@@ -583,29 +576,21 @@ impl<'a> M<'a> {
 
     /// A catalog wrapper (NSColorSpace 6) around INNER, made after the wrapper unless `inner_first`
     fn wrapper(&mut self, catalog: &str, name: &str, inner: impl FnOnce(&mut Self) -> R<Id>, inner_first: bool) -> R<Id> {
-        let mut first = None;
-        if inner_first {
-            first = Some(inner(self)?);
-            return self.wrap(catalog, name, first.unwrap());
-        }
-        let o = self.o("NSColor");
-        self.i8(o, "NSColorSpace", 6);
-        self.s(o, "NSCatalogName", catalog);
-        self.s(o, "NSColorName", name);
-        let i = match first {
-            Some(i) => i,
-            None => inner(self)?,
+        let head = |m: &mut Self| {
+            let o = m.o("NSColor");
+            m.i8(o, "NSColorSpace", 6);
+            m.s(o, "NSCatalogName", catalog);
+            m.s(o, "NSColorName", name);
+            o
+        };
+        let (o, i) = if inner_first {
+            let i = inner(self)?;
+            (head(self), i)
+        } else {
+            let o = head(self);
+            (o, inner(self)?)
         };
         self.r(o, "NSColor", i);
-        Ok(o)
-    }
-
-    fn wrap(&mut self, catalog: &str, name: &str, inner: Id) -> R<Id> {
-        let o = self.o("NSColor");
-        self.i8(o, "NSColorSpace", 6);
-        self.s(o, "NSCatalogName", catalog);
-        self.s(o, "NSColorName", name);
-        self.r(o, "NSColor", inner);
         Ok(o)
     }
 
@@ -1100,7 +1085,7 @@ impl<'a> M<'a> {
     }
 
     /// An NSNibBindingConnector; a userDefaultsController destination builds here (its row: controller, owner)
-    fn binding(&mut self, d: &mut Doc<'a>, src_el: &'a El, conn: &'a El) -> R<(Id, Option<Pr<'a>>)> {
+    fn binding(&mut self, d: &Doc<'a>, src_el: &'a El, conn: &'a El) -> R<(Id, Option<Pr<'a>>)> {
         let c = self.o("NSNibBindingConnector");
         let Some(src) = self.get(src_el.get("id")) else { fail!("binding source {:?} not built", src_el.get("id")) };
         self.r(c, "NSSource", src);
@@ -1219,7 +1204,7 @@ impl<'a> M<'a> {
     }
 
     /// A grid's rows: rows, columns, then per gridCell: cell, content, the content's cell and constraints
-    fn grid_keys(&mut self, el: &'a El, obj: Id, keys: &mut Vec<Pr<'a>>) -> R<()> {
+    fn grid_keys(&self, el: &'a El, obj: Id, keys: &mut Vec<Pr<'a>>) -> R<()> {
         let (rows, cols, cells) = self.grids.get(&key(el.get("id"))).cloned().unwrap_or_default();
         for o in rows.into_iter().chain(cols) {
             keys.push(Pr::P(o, Some(obj)));

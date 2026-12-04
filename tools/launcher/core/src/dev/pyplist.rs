@@ -199,30 +199,31 @@ fn escape(s: &str) -> Option<String> {
 }
 
 fn xml_value(v: &V, depth: usize, out: &mut String) -> Option<()> {
+    use std::fmt::Write;
     let ind = "\t".repeat(depth);
-    match v {
-        V::Str(s) => out.push_str(&format!("{ind}<string>{}</string>\n", escape(s)?)),
-        V::Int(i) => out.push_str(&format!("{ind}<integer>{i}</integer>\n")),
-        V::Real(r) => out.push_str(&format!("{ind}<real>{}</real>\n", super::py::repr_f64(*r))),
-        V::Bool(b) => out.push_str(&format!("{ind}<{b}/>\n")),
-        V::Dict(d) if d.is_empty() => out.push_str(&format!("{ind}<dict/>\n")),
+    let _ = match v {
+        V::Str(s) => writeln!(out, "{ind}<string>{}</string>", escape(s)?),
+        V::Int(i) => writeln!(out, "{ind}<integer>{i}</integer>"),
+        V::Real(r) => writeln!(out, "{ind}<real>{}</real>", super::py::repr_f64(*r)),
+        V::Bool(b) => writeln!(out, "{ind}<{b}/>"),
+        V::Dict(d) if d.is_empty() => writeln!(out, "{ind}<dict/>"),
         V::Dict(d) => {
-            out.push_str(&format!("{ind}<dict>\n"));
+            let _ = writeln!(out, "{ind}<dict>");
             for (k, x) in sorted(d) {
-                out.push_str(&format!("{ind}\t<key>{}</key>\n", escape(k)?));
+                let _ = writeln!(out, "{ind}\t<key>{}</key>", escape(k)?);
                 xml_value(x, depth + 1, out)?;
             }
-            out.push_str(&format!("{ind}</dict>\n"));
+            writeln!(out, "{ind}</dict>")
         }
-        V::Array(a) if a.is_empty() => out.push_str(&format!("{ind}<array/>\n")),
+        V::Array(a) if a.is_empty() => writeln!(out, "{ind}<array/>"),
         V::Array(a) => {
-            out.push_str(&format!("{ind}<array>\n"));
+            let _ = writeln!(out, "{ind}<array>");
             for x in a {
                 xml_value(x, depth + 1, out)?;
             }
-            out.push_str(&format!("{ind}</array>\n"));
+            writeln!(out, "{ind}</array>")
         }
         V::Data(_) | V::Uid(..) => return None,
-    }
+    };
     Some(())
 }

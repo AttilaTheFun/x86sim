@@ -3,8 +3,8 @@
 //! .storyboardc's Info.plist, each in the object order of Apple's goldens
 use super::nib::Val;
 use super::xib::{
-    self, attr, autoresizing_mask, bounds_center, build_color, build_label, build_slider, check_shape, color_el, constraint_order, constraints_block, frame, get, image_ref, localizable,
-    symbol_config, uda_build, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
+    self, add_frame, attr, autoresizing_mask, bounds_center, build_color, build_label, build_slider, check_shape, color_el, constraint_order, constraints_block, frame, get, image_ref, localizable,
+    own_constraints, set_id, symbol_config, uda_build, view_tail, Cell, Guides, Ids, Res, ATTRIBUTES, CONTENT_MODES, EVENT_MASKS, FRAMELESS_TAGS,
 };
 use super::{crash, keyorder, pf, refuse, swift_class, Ctx, Fail, Kv, B, P, R};
 use crate::dev::py::{repr_dict, repr_list, repr_opt, repr_str};
@@ -63,12 +63,6 @@ fn none(s: Option<&str>) -> &str {
     s.unwrap_or("None")
 }
 
-fn set_id(id_map: &mut Ids, el: &El, o: usize) {
-    if let Some(i) = id(el) {
-        id_map.insert(i.into(), o);
-    }
-}
-
 /// Apple stores UI* flags inverted: YES -> false; otherwise nothing
 fn bool_key(b: &mut B, o: usize, el: &El, name: &str, key: &str) {
     if el.get(name) == Some("YES") {
@@ -80,11 +74,6 @@ fn translates(b: &mut B, o: usize, el: &El) {
     if let Some(tr) = el.get("translatesAutoresizingMaskIntoConstraints") {
         b.add_bool(o, "UIViewDoesNotTranslateAutoresizingMaskIntoConstraints", tr != "NO");
     }
-}
-
-fn tail(b: &mut B, o: usize) {
-    b.add_i8(o, "UIViewSemanticContentAttribute", 0);
-    b.add_nil(o, "UIViewLargeContentStoredProperties");
 }
 
 fn content_mode_or_crash(cm: &str) -> R<i64> {
@@ -179,11 +168,9 @@ fn scene_element<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id_m
 /// The view object of a plain-view scene element: frame, subviews, kids, legacy layout guides, background color.
 /// Returns (obj, legacy guide constraints).
 fn view_obj<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id_map: &mut Ids<'a>, st: &mut State<'a>, cls: Option<&str>) -> R<(usize, Vec<usize>)> {
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj(if cls.is_some() { "UIClassSwapper" } else { "UIView" });
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     // the scene's legacy top/bottom layout guides live in its root view
     let legacy: Vec<&El> = if st.legacy_root.is_some_and(|r| std::ptr::eq(r, el)) { st.legacy_guides.clone() } else { vec![] };
     let (mut subs, mut slot) = (None, None);
@@ -235,7 +222,7 @@ fn view_obj<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id_map: &
 
 /// Autolayout constraints, layout guides and the trailing view keys: the view's own constraint group
 #[allow(clippy::too_many_arguments)]
-fn view_tails<'a>(b: &mut B<'a>, el: &'a El, o: usize, id_map: &mut Ids<'a>, where_: &str, st: &mut State<'a>, cls: Option<&str>, legacy: &[usize]) -> R<Vec<Vec<usize>>> {
+fn view_tails<'a>(b: &mut B<'a>, el: &'a El, o: usize, id_map: &mut Ids<'a>, where_: &str, st: &State<'a>, cls: Option<&str>, legacy: &[usize]) -> R<Vec<Vec<usize>>> {
     let mut group = vec![];
     let mut guides: (Guides, Option<usize>) = (vec![], None);
     if let Some(g) = el.find("viewLayoutGuide[@key='safeArea']") {
@@ -270,7 +257,7 @@ fn view_tails<'a>(b: &mut B<'a>, el: &'a El, o: usize, id_map: &mut Ids<'a>, whe
     if el.has("insetsLayoutMarginsFromSafeArea") {
         b.add_i8(o, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
     }
-    tail(b, o);
+    view_tail(b, o);
     if cls.is_some() {
         b.add_str(o, "UIClassName", &swift_class(&b.ctx, el).unwrap());
         b.add_str(o, "UIOriginalClassName", "UIView");
@@ -316,7 +303,7 @@ fn legacy_layout_guide(b: &mut B, g_el: &El, view: usize, where_: &str) -> R<(us
     b.add_bool(g, "UIAutoresizeSubviews", false);
     b.add_bool(g, "UIViewDoesNotTranslateAutoresizingMaskIntoConstraints", false);
     b.add_ref(g, "UIViewAutolayoutConstraints", own);
-    tail(b, g);
+    view_tail(b, g);
     b.add_ref(g, "_UILayoutGuideIdentifier", ident);
     b.add_ref(g, "_UILayoutGuideConstraintsToRemove", remove);
     b.fill(own, &[support]);
@@ -331,11 +318,9 @@ fn legacy_layout_guide(b: &mut B, g_el: &El, view: usize, where_: &str) -> R<(us
 
 /// Storyboard imageView: no UIOpaque unless frame-based; tint before DoesNotTranslate; image and symbol config last
 fn scene_image_view(b: &mut B, el: &El, where_: &str, res: &Res, id_map: &mut Ids) -> R<(usize, Vec<Vec<usize>>)> {
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIImageView");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     // a frame-based image view (fixedFrame="YES", MAUI's splash) stores UIOpaque=false and no DoesNotTranslate
     let fixed = el.get("fixedFrame") == Some("YES");
@@ -367,14 +352,9 @@ fn scene_image_view(b: &mut B, el: &El, where_: &str, res: &Res, id_map: &mut Id
     if !fixed {
         translates(b, o, el);
     }
-    let mut group = vec![];
-    if el.find("constraints").is_some() {
-        let (arr, cons) = constraints_block(b, el, o, id_map, where_, None, None, None)?;
-        b.add_ref(o, "UIViewAutolayoutConstraints", arr);
-        group.push(cons);
-    }
+    let group = own_constraints(b, el, o, id_map, where_)?;
     xib::hugging(b, o, el, where_)?;
-    tail(b, o);
+    view_tail(b, o);
     if let Some(img) = el.find("imageReference[@key='image']") {
         let i = image_ref(b, img, where_)?;
         b.add_ref(o, "UIImage", i);
@@ -383,13 +363,7 @@ fn scene_image_view(b: &mut B, el: &El, where_: &str, res: &Res, id_map: &mut Id
         if let Some(cat) = el.get("catalog") {
             refuse!("<imageView image=... catalog={}> not supported in a scene ({where_})", repr_str(cat));
         }
-        let ph = b.new_obj("UIImageNibPlaceholder");
-        b.add_f32(ph, "UIImageWidth", 1.0);
-        b.add_f32(ph, "UIImageHeight", 1.0);
-        b.add_str(ph, "UIResourceName", name);
-        b.add_nil(ph, "UISystemSymbolResourceName");
-        b.add_nil(ph, "UISymbolImageConfiguration");
-        b.add_nil(ph, "UIResourceCatalogName");
+        let ph = b.image_nib(name, false);
         b.add_ref(o, "UIImage", ph);
     }
     if let Some(cfg) = symbol_config(b, el, "preferredSymbolConfiguration", where_)? {
@@ -412,22 +386,15 @@ fn scene_button(b: &mut B, el: &El, where_: &str, id_map: &mut Ids) -> R<(usize,
     }) {
         refuse!("<button> state shape unsupported ({where_})");
     }
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIButton");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     b.add_bool(o, "UIAutoresizeSubviews", false);
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
     translates(b, o, el);
-    let mut group = vec![];
-    if el.find("constraints").is_some() {
-        let (arr, cons) = constraints_block(b, el, o, id_map, where_, None, None, None)?;
-        b.add_ref(o, "UIViewAutolayoutConstraints", arr);
-        group.push(cons);
-    }
-    tail(b, o);
+    let group = own_constraints(b, el, o, id_map, where_)?;
+    view_tail(b, o);
     b.add_bool(o, "UIAdjustsImageWhenHighlighted", false);
     b.add_bool(o, "UIAdjustsImageWhenDisabled", false);
     b.add_i8(o, "UIButtonType", 1);
@@ -489,18 +456,16 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
     }
     let Some(style) = el.find("blurEffect").and_then(|b| b.get("style")) else { refuse!("<visualEffectView> needs <blurEffect style=.../> ({where_})") };
     let Some((m, a, s)) = get(&BLUR_MATERIALS, style) else { refuse!("<blurEffect> style={} unsupported ({where_})", repr_str(style)) };
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UIVisualEffectView");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     b.add_bool(o, "UIAutoresizeSubviews", false);
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
     b.add_bool(o, "UIShouldNotAdaptToMaterials", false);
     b.add_bool(o, "UIClipsToBounds", el.get("clipsSubviews") != Some("YES"));
     translates(b, o, el);
-    tail(b, o);
+    view_tail(b, o);
     let effect = b.new_obj("UIBlurEffect");
     b.add_i8(effect, "UIBlurEffectMaterialStyle", m);
     b.add_i8(effect, "UIBlurEffectAutomaticStyle", a);
@@ -508,11 +473,9 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
     b.add_ref(o, "UIVisualEffectViewEffect", effect);
     b.add_nil(o, "UIVisualEffectViewGroupName");
     let Some(content) = el.find("view[@key='contentView']") else { refuse!("<visualEffectView> has no contentView ({where_})") };
-    let (cb, cc) = bounds_center(content)?;
     let cv = b.new_obj("_UIVisualEffectContentView");
     set_id(id_map, content, cv);
-    b.add_geom(cv, "UIBounds", &cb);
-    b.add_geom(cv, "UICenter", &cc);
+    add_frame(b, cv, content)?;
     b.add_bool(cv, "UIDeepDrawRect", false);
     bool_key(b, cv, content, "multipleTouchEnabled", "UIMultipleTouchEnabled");
     b.add_bool(cv, "UIAutoresizeSubviews", false);
@@ -525,7 +488,7 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
     if content.has("insetsLayoutMarginsFromSafeArea") {
         b.add_i8(cv, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
     }
-    tail(b, cv);
+    view_tail(b, cv);
     b.add_ref(o, "UIVisualEffectViewContentView", cv);
     st.vev.push(cv);
     Ok(o)
@@ -534,11 +497,9 @@ fn visual_effect_view(b: &mut B, el: &El, where_: &str, id_map: &mut Ids, st: &m
 /// <scrollView>: scroll keys, no delegate slot, its guides as decode-list placeholders only
 fn scroll_view<'a>(b: &mut B, el: &'a El, where_: &str, id_map: &mut Ids, st: &mut State<'a>) -> R<usize> {
     let cls = el.get("customClass").filter(|c| !c.is_empty());
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj(if cls.is_some() { "UIClassSwapper" } else { "UIScrollView" });
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     b.add_bool(o, "UIDeepDrawRect", false);
     b.add_bool(o, "UIOpaque", false);
     bool_key(b, o, el, "multipleTouchEnabled", "UIMultipleTouchEnabled");
@@ -546,7 +507,7 @@ fn scroll_view<'a>(b: &mut B, el: &'a El, where_: &str, id_map: &mut Ids, st: &m
     b.add_i8(o, "UIAutoresizingMask", autoresizing_mask(el, where_, 36)?);
     b.add_bool(o, "UIClipsToBounds", el.get("clipsSubviews") != Some("YES"));
     translates(b, o, el);
-    tail(b, o);
+    view_tail(b, o);
     b.add_i8(o, "UIScrollViewIndicatorInsetAdjustmentBehavior", 1);
     b.add_bool(o, "UIBouncesZoom", false);
     b.add_i8(o, "UIScrollViewContentInsetAdjustmentBehavior", 0);
@@ -610,11 +571,9 @@ fn collection_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id
     if let Some(m) = el.get("dataMode").filter(|m| *m != "prototypes") {
         refuse!("<collectionView> dataMode={} unsupported ({where_})", repr_str(m));
     }
-    let (bounds, c) = bounds_center(el)?;
     let o = b.new_obj("UICollectionView");
     set_id(id_map, el, o);
-    b.add_geom(o, "UIBounds", &bounds);
-    b.add_geom(o, "UICenter", &c);
+    add_frame(b, o, el)?;
     if let Some(bg) = el.find("color[@key='backgroundColor']") {
         let c = color_el(b, Some(bg), where_, Some(res))?;
         b.add_ref(o, "UIBackgroundColor", c);
@@ -630,7 +589,7 @@ fn collection_view<'a>(b: &mut B<'a>, el: &'a El, where_: &str, res: &'a Res, id
         b.add_ref(o, "UITintColor", c);
     }
     translates(b, o, el);
-    tail(b, o);
+    view_tail(b, o);
     b.add_i8(o, "UIScrollViewIndicatorInsetAdjustmentBehavior", 1);
     b.add_bool(o, "UIBouncesZoom", false);
     b.add_nil(o, "UIDelegate");
@@ -776,11 +735,9 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
     if is_cell {
         let Some(content) = el.find("collectionViewCellContentView[@key='contentView']") else { refuse!("<collectionViewCell> has no contentView ({where_})") };
         check_shape(content, where_, None)?;
-        let (cb, cc) = bounds_center(content)?;
         let cv = b.new_obj("UIView");
         set_id(&mut id_map, content, cv);
-        b.add_geom(cv, "UIBounds", &cb);
-        b.add_geom(cv, "UICenter", &cc);
+        add_frame(&mut b, cv, content)?;
         let cvsubs = b.array("NSMutableArray", &[]);
         b.add_ref(cv, "UISubviews", cvsubs);
         let (ckids, cgroups) = build_kids(&mut b, content, where_, res, &mut id_map, &mut st)?;
@@ -801,7 +758,7 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
         if content.has("insetsLayoutMarginsFromSafeArea") {
             b.add_i8(cv, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
         }
-        tail(&mut b, cv);
+        view_tail(&mut b, cv);
         prototype_view_keys(&mut b, cell, el, where_, res)?;
         // the four system constraints that pin the content view to the cell
         let sysarr = b.array("NSMutableArray", &[]);
@@ -821,7 +778,7 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
             b.add_ref(c, "NSLayoutIdentifier", s);
             b.push(sysarr, c);
         }
-        tail(&mut b, cell);
+        view_tail(&mut b, cell);
         b.add_str(cell, "UIReuseIdentifier", attr(el, "reuseIdentifier", where_)?);
         b.add_nil(cell, "UISystemBackgroundView");
         b.add_nil(cell, "UIContentConfigurationView");
@@ -839,7 +796,7 @@ fn prototype_archive(ctx: &Ctx, el: &El, where_: &str, res: &Res) -> R<Vec<u8>> 
         kids.iter().for_each(|k| b.push(subs, *k));
         prototype_view_keys(&mut b, cell, el, where_, res)?;
         let (own, has_guide) = prototype_constraints(&mut b, el, cell, &id_map, where_, None)?;
-        tail(&mut b, cell);
+        view_tail(&mut b, cell);
         b.add_str(cell, "UIReuseIdentifier", attr(el, "reuseIdentifier", where_)?);
         b.add_str(cell, "UIClassName", &swift_class(&b.ctx, el).unwrap());
         b.add_str(cell, "UIOriginalClassName", "UICollectionReusableView");
@@ -1064,19 +1021,7 @@ fn bar_button_item(b: &mut B, el: &El, where_: &str) -> R<usize> {
         b.add_ref(o, "UITitle", s);
     }
     if let Some(name) = el.get("image") {
-        let img = b.new_obj("UIImageNibPlaceholder");
-        let catalog = el.get("catalog") == Some("system");
-        let side = if catalog { 0.0 } else { 1.0 };
-        b.add_f32(img, "UIImageWidth", side);
-        b.add_f32(img, "UIImageHeight", side);
-        b.add_str(img, "UIResourceName", name);
-        if catalog {
-            b.add_str(img, "UISystemSymbolResourceName", name);
-        } else {
-            b.add_nil(img, "UISystemSymbolResourceName");
-        }
-        b.add_nil(img, "UISymbolImageConfiguration");
-        b.add_nil(img, "UIResourceCatalogName");
+        let img = b.image_nib(name, el.get("catalog") == Some("system"));
         b.add_ref(o, "UIImage", img);
     }
     Ok(o)
@@ -1466,7 +1411,7 @@ fn scene_split_nib(ctx: &Ctx, split: &El, children: &[&El], where_: &str) -> R<(
     }
     b.add_str(sw, "UIClassName", &swift_class(&b.ctx, split).unwrap_or("UISplitViewController".into()));
     b.add_str(sw, "UIOriginalClassName", "UISplitViewController");
-    let mut tops = top_phs.clone();
+    let mut tops = top_phs;
     tops.extend([fo, fr, split_ph, sw]);
     b.fill(top, &tops);
     // decode: children sorted by storyboard identifier (missing last), each with nav + toolbar items, then right items
@@ -1539,7 +1484,7 @@ fn nav_bar(b: &mut B, bar: usize, items: usize, hugging: usize, item: usize, nav
     if insets {
         b.add_i8(bar, "UIViewInsetsLayoutMarginsFromSafeArea", 0);
     }
-    tail(b, bar);
+    view_tail(b, bar);
     b.add_bool(bar, "UIIsLocked", false);
     b.add_ref(bar, "UIItems", items);
     b.add_ref(bar, "UIDelegate", nav_sw);
@@ -1823,7 +1768,7 @@ fn table_view<'a>(b: &mut B<'a>, tv: &'a El, where_: &str, res: &'a Res, id_map:
     if let Some(cs) = tv.get("clipsSubviews") {
         b.add_bool(o, "UIClipsToBounds", cs != "YES");
     }
-    tail(b, o);
+    view_tail(b, o);
     if tv.find("view[@key='tableFooterView']").is_none() && tv.find("color[@key='backgroundColor']").is_none() {
         let c = build_color(b, "systemGroupedBackgroundColor", where_, Some(res))?;
         b.insert(o, 2, "UIBackgroundColor", Val::Ref(c));

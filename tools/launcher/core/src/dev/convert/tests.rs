@@ -186,7 +186,7 @@ fn helpers() {
     assert_eq!(packages::package_label("https://example.com/org/Repo/"), "Repo");
     assert_eq!(sw_sy("a\"b\\c"), "\"a\\\"b\\\\c\"");
     assert_eq!(sw_sy("Café\u{1}"), "\"Café\\u{1}\"");
-    assert_eq!(repr("it's"), "\"it's\"");
+    assert_eq!(repr_str("it's"), "\"it's\"");
     assert_eq!(relpath("/a/b/c", "/a/d"), "../b/c");
     assert_eq!(expand("$(A)-$(inherited)$(B)$(C)", &[[("A".to_string(), "$(B)".to_string()), ("B".into(), "b".into())].into_iter().collect()]), "b-b$(C)");
 }
