@@ -6,7 +6,10 @@
 // Modes:
 //   mach      raw mach_msg round trip to a thread of this process (send + wait for the send-once reply)
 //   machx     raw mach_msg round trip to the serve process
+//   machxc    machx as one mach_msg (send + receive in the same call, as MIG routines and XPC's sync sends)
 //   machool   machx with an out-of-line buffer each way (QS / RS bytes, default 64 / 256)
+//   xsend     one-way mach_msg send to a thread of the serve process that waits for it (the sender's cost)
+//   trap      one Mach trap without IPC (semaphore_signal, nobody waiting): the cost of entering the kernel
 //   xpc       xpc_connection_send_message_with_reply_sync to the serve process
 //   nsxpc     NSXPCConnection synchronous proxy call to the serve process
 //   connect   a new xpc connection + its first reply per sample (server running)
@@ -264,6 +267,38 @@ static void run_series(const char* mode, int n, int ms, sample_fn f, void* ctx, 
 
 typedef struct { mach_port_t dst, reply; } machctx;
 static int s_mach(void* c, double* a, double* b, double* d) { machctx* m = c; return mach_rt(m->dst, m->reply, a, b, d); }
+// the round trip as one mach_msg (send the request and wait for the reply in the same call), as MIG routines and
+// xpc_connection_send_message_with_reply_sync do
+static int s_machc(void* c, double* rt, double* req, double* rep) {
+	machctx* x = c;
+	union { pmsg_t m; prcv_t r; } u = {0};
+	u.m.h.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND_ONCE);
+	u.m.h.msgh_size = sizeof u.m; u.m.h.msgh_remote_port = x->dst; u.m.h.msgh_local_port = x->reply; u.m.h.msgh_id = 0x1000;
+	uint64_t t0 = now(); u.m.t_send = t0;
+	if (mach_msg(&u.m.h, MACH_SEND_MSG | MACH_RCV_MSG | MACH_RCV_TIMEOUT, sizeof u.m, sizeof u.r, x->reply, 10000, 0)) return -1;
+	uint64_t t1 = now();
+	*rt = us(t1 - t0); *req = us(u.r.m.t_srv_rcv - t0); *rep = us(t1 - u.r.m.t_srv_send);
+	return 0;
+}
+// a one-way send to another process, whose thread waits for it (os_log's reflection to diagnosticd, notifications):
+// the sender's cost; the receiver drops it (no reply port)
+static int s_xsend(void* c, double* a, double* b, double* d) {
+	machctx* x = c;
+	pmsg_t m = {0};
+	m.h.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0); m.h.msgh_size = sizeof m; m.h.msgh_remote_port = x->dst;
+	uint64_t t0 = now();
+	if (mach_msg(&m.h, MACH_SEND_MSG, sizeof m, 0, 0, 0, 0)) return -1;
+	*a = us(now() - t0); *b = *d = 0; return 0;
+}
+// one Mach trap that does no IPC (semaphore_signal of a semaphore nobody waits on): what entering the kernel costs
+static int s_trap(void* c, double* a, double* b, double* d) {
+	semaphore_t s = (semaphore_t)(uintptr_t)c;
+	uint64_t t0 = now();
+	kern_return_t k = semaphore_signal(s);
+	*a = us(now() - t0); *b = *d = 0;
+	semaphore_wait(s);
+	return k ? -1 : 0;
+}
 static size_t ool_qs = 64, ool_rs = 256;
 static int s_mach_ool(void* c, double* a, double* b, double* d) { machctx* m = c; return mach_ool_rt(m->dst, m->reply, ool_qs, ool_rs, a, b, d); }
 
@@ -404,6 +439,16 @@ int main(int argc, char** argv) {
 			kern_return_t k = peer.pid ? (m.dst = peer.mach, 0) : bootstrap_look_up(bootstrap_port, SVC ".mach", &m.dst);
 			if (k) { printf("machx: look-up failed %d (job not loaded?)\n", k); return 1; }
 			run_series("machx", n, ms, s_mach, &m, 3);
+		} else if (!strcmp(mode, "machxc") || !strcmp(mode, "xsend")) {
+			machctx m = { MACH_PORT_NULL, mkport() };
+			need_peer();
+			kern_return_t k = peer.pid ? (m.dst = peer.mach, 0) : bootstrap_look_up(bootstrap_port, SVC ".mach", &m.dst);
+			if (k) { printf("%s: look-up failed %d (job not loaded?)\n", mode, k); return 1; }
+			if (!strcmp(mode, "machxc")) run_series("machxc", n, ms, s_machc, &m, 3);
+			else run_series("xsend", n, ms, s_xsend, &m, 5);
+		} else if (!strcmp(mode, "trap")) {
+			semaphore_t s; semaphore_create(mach_task_self(), &s, SYNC_POLICY_FIFO, 0);
+			run_series("trap", n, ms, s_trap, (void*)(uintptr_t)s, 5);
 		} else if (!strcmp(mode, "machool")) {
 			// machool N MS [QS RS]: request / reply out-of-line sizes (default 64 / 256 bytes, as a configget)
 			if (argc > 4) ool_qs = strtoul(argv[4], NULL, 0);
@@ -457,7 +502,7 @@ int main(int argc, char** argv) {
 		} else if (!strcmp(mode, "sys")) {
 			return sysprobe(n, ms);
 		} else {
-			fprintf(stderr, "usage: ipclat serve | mach|machx|machool|xpc|nsxpc|connect|spawn|ondemand|send|qlimit|oslog|localtime|notifycheck|sys [N] [MS]\n");
+			fprintf(stderr, "usage: ipclat serve | trap|mach|machx|machxc|machool|xsend|xpc|nsxpc|connect|spawn|ondemand|send|qlimit|oslog|localtime|notifycheck|sys [N] [MS]\n");
 			return 2;
 		}
 	}
