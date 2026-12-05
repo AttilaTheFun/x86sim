@@ -183,6 +183,13 @@ const MIN: &str = "com.apple.cfprefsd.xpc.daemon com.apple.cfprefsd.xpc.daemon.s
 // tvOS, watchOS and visionOS too (the same Mach services; the job lists below): Apple's 27.2 simulators run akd and hold
 // the request with "Sign in to your Apple Account" (tvOS, visionOS) or "Create Passcode to Continue" (watchOS); without
 // akd tvOS answered ASAuthorizationError 1000 at once (tests/apps/x86signin-<platform>.app: same answers as Apple now).
+// rapportd (iOS, tvOS, visionOS: on demand, pressured exit, as in Apple's 27.2 simulators): Rapport's
+// com.apple.CompanionLink and the other com.apple.rapport.* services. Without it homed's ConfiguringStateController
+// retried a CLinkClient every 2 min and each failed lookup scheduled two more: 2, 4, 8 ... ~1000 clients a round after
+// 30 min, homed at ~1 core and ~680 MB until libxpc ran out of Mach port names ("kr" -> 3, KERN_NO_SPACE) and it
+// aborted ~40 min after boot, every boot. Apple's simulator runs rapportd (homed ~15 MB, seconds of CPU a day); with
+// rapportd booted out it does the same doubling. callservicesd, healthd, locationd, mediaremoted and sharingd look it
+// up too.
 const UI: &str = "com.apple.installcoordinationd com.apple.mobiletimerd com.apple.backboardd com.apple.SpringBoard
     com.apple.sleepd com.apple.TextInput.kbd com.apple.FileCoordination com.apple.usernotificationsd
     com.apple.InputUI com.apple.assistantd com.apple.assetsd com.apple.geod com.apple.navd com.apple.Maps.mapssyncd
@@ -198,7 +205,7 @@ const UI: &str = "com.apple.installcoordinationd com.apple.mobiletimerd com.appl
     com.apple.PointerUI.pointeruid com.apple.DragUI.druid com.apple.ctkd com.apple.syncdefaultsd com.apple.accountsd
     com.apple.amsaccountsd com.apple.devicemanagementclient.managedappsd com.apple.devicecheckd
     com.apple.AuthenticationServicesCore.AuthenticationServicesAgent com.apple.contactsd com.apple.calaccessd
-    com.apple.remindd com.apple.managedconfiguration.profiled com.apple.mediaremoted com.apple.gamed
+    com.apple.remindd com.apple.managedconfiguration.profiled com.apple.mediaremoted com.apple.gamed com.apple.rapportd
     com.apple.gamesaved com.apple.homed com.apple.linkd com.apple.mediaanalysisd com.apple.mediaanalysisd.service
     com.apple.translationd com.apple.telephonyutilities.callservicesd com.apple.UsageTrackingAgent
     com.apple.ScreenTimeAgent com.apple.dmd com.apple.videosubscriptionsd com.apple.managedappdistributiond
@@ -292,7 +299,7 @@ fn ours(platform: &str, hostdir: &str, fm: bool, hid: bool) -> Vec<String> {
 // iOS / visionOS the same: fetchCurrentDownloads / scheduleDownload / cancel failed (_GenericObjCError 0, NSCocoaErrorDomain
 // 4099) where Apple's iOS 27.2 simulator schedules, lists and cancels (P21_Gaps.swift download-manager-schedule-cancel).
 const TV_UI: &str = "com.apple.installcoordinationd com.apple.backboardd com.apple.Pineboard com.apple.TextInput.kbd com.apple.homed
-    com.apple.locationd com.apple.FileCoordination com.apple.usernotificationsd com.apple.assistantd
+    com.apple.rapportd com.apple.locationd com.apple.FileCoordination com.apple.usernotificationsd com.apple.assistantd
     com.apple.TVSystemUIService com.apple.PosterBoard com.apple.campo com.apple.splashboardd com.apple.MediaRemoteUI
     com.apple.assetsubscriptiond com.apple.mobileassetd com.apple.tvremoted com.apple.CoreAuthentication.daemon
     com.apple.storekitd com.apple.voiced com.apple.accessibility.axassetsd com.apple.geod com.apple.mediaremoted
@@ -369,7 +376,7 @@ const WATCH_UI_SLIM: &str = "com.apple.backboardd com.apple.Carousel com.apple.T
 // ~300 MB of file pages (a busy process never gets the idle file trim) on an idle Vision Pro. (FaceTimeSupportService,
 // which callservicesd also asks for, ran the same loop on togetherd and leaked ~40 MB/s.)
 const XR_UI: &str = "com.apple.togetherd com.apple.installcoordinationd com.apple.backboardd com.apple.SurfBoard com.apple.vhmdd
-    com.apple.wakeboardd com.apple.homed com.apple.healthd com.apple.geod com.apple.navd
+    com.apple.wakeboardd com.apple.homed com.apple.rapportd com.apple.healthd com.apple.geod com.apple.navd
     com.apple.RealityEnvironment com.apple.PointerUI.pointeruid com.apple.sleepd com.apple.TextInput.kbd
     com.apple.FileCoordination com.apple.usernotificationsd com.apple.assistantd com.apple.splashboardd
     com.apple.assetsubscriptiond com.apple.mobileassetd com.apple.searchd com.apple.corespotlightservice
