@@ -285,9 +285,14 @@ pub fn start(device: &Path) -> Result<u32> {
 
 /// `start`, waiting up to `wait_s` for room at a host limit (crate::limits)
 pub fn start_wait(device: &Path, wait_s: u64) -> Result<u32> {
+    start_as(device, wait_s, &crate::queue::Who::me("cli"))
+}
+
+/// `start_wait` as `who` in the queue (crate::queue)
+pub fn start_as(device: &Path, wait_s: u64, who: &crate::queue::Who) -> Result<u32> {
     let inst = crate::instance::load(device);
     let others = crate::instance::Monitor::default().poll(&crate::instance::list());
-    crate::instance::start_wait(&inst, &others, wait_s)
+    crate::instance::start_as(&inst, &others, wait_s, who)
 }
 
 pub fn stop(device: &Path) -> Result<()> {

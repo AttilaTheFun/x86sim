@@ -273,7 +273,7 @@ pub fn start(extra: &[String]) -> Result<i32> {
     let devs = dev.display().to_string();
     if env("X86SIM_LIMITS") != "0" {
         let wait = env("X86SIM_LIMITS_WAIT").parse().unwrap_or(0.0);
-        let why = crate::limits::gate_wait(&devs, std::process::id() as i64, 0.0, wait, true, Some(&|m: &str| info!("{m}")))?;
+        let why = crate::limits::gate_wait(std::slice::from_ref(&devs), std::process::id() as i64, 0.0, wait, &crate::queue::Who::me("boot"), Some(&|m: &str| info!("{m}")))?;
         if !why.is_empty() {
             return Err(fail(crate::limits::EXIT_LIMIT, format!("x86sim: not booting {}: {}", dev.file_name().unwrap_or_default().to_string_lossy(), why.join("; "))));
         }

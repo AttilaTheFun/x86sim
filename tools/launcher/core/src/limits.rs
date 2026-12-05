@@ -7,6 +7,7 @@
 use crate::aot::repo_root;
 use crate::devlife::realpath;
 use crate::exit::fail;
+use crate::queue::{Hold, Queue, Waiter, Who};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -209,17 +210,17 @@ fn write_claims(d: &Path, c: &Claims) -> Result<()> {
     std::fs::write(&tmp, serde_json::to_string_pretty(c)?).and_then(|_| std::fs::rename(&tmp, &p)).with_context(|| p.display().to_string())
 }
 
-fn now() -> f64 {
+pub fn now() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
 /// The host-wide limits lock (flock, exclusive): held while a gate reads, decides and claims. Let go when dropped.
-struct Lock {
+pub(crate) struct Lock {
     _f: std::fs::File,
 }
 
 impl Lock {
-    fn take(d: &Path) -> Result<Lock> {
+    pub(crate) fn take(d: &Path) -> Result<Lock> {
         let f = std::fs::OpenOptions::new().append(true).create(true).open(d.join("lock")).with_context(|| format!("{}/lock", d.display()))?;
         // SAFETY: a valid open descriptor (EINTR: try again)
         while unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX) } != 0 {
@@ -230,12 +231,14 @@ impl Lock {
     }
 }
 
-/// What counts now: the running devices, the live claims, and the counted devices (each once, sorted)
-fn usage(lim: &Limits, claims: Claims) -> (BTreeMap<String, u32>, Claims, Vec<String>) {
+/// What counts now: the running devices, the live claims, and the counted devices (each once, sorted): those two and
+/// the devices a holder keeps a slot for while they are off (crate::queue)
+fn usage(lim: &Limits, claims: Claims, q: &Queue) -> (BTreeMap<String, u32>, Claims, Vec<String>) {
     let run = running_devices();
     let t = now();
     let live: Claims = claims.into_iter().filter(|(_, c)| c.valid(t)).collect();
-    let devs: BTreeSet<&String> = run.keys().chain(live.keys()).collect();
+    let kept = q.holds.iter().filter(|(d, h)| h.slot(t) && Path::new(d).exists()).map(|(d, _)| d);
+    let devs: BTreeSet<&String> = run.keys().chain(live.keys()).chain(kept).collect();
     let counted = devs.into_iter().filter(|x| lim.count_watches || !is_watch(x)).cloned().collect();
     (run, live, counted)
 }
@@ -267,62 +270,163 @@ fn short(x: &str) -> String {
     basename(x).replace("device-a64-", "")
 }
 
-/// Why `device` may not boot now (empty: it may)
-pub fn reasons_for(lim: &Limits, device: &str, counted: &[String]) -> Vec<String> {
+/// Why `need` more counted devices may not boot now beside `others` (empty: they may), and whether stopping a device
+/// would help (the device count or memory is short, not only the load)
+fn reasons_for(lim: &Limits, need: u64, others: &[String]) -> (Vec<String>, bool) {
     let mut why = vec![];
-    let others: Vec<String> = counted.iter().filter(|x| *x != device).map(|x| short(x)).collect();
-    if lim.max_devices > 0 && (lim.count_watches || !is_watch(device)) && others.len() as u64 >= lim.max_devices {
-        why.push(format!("{} of {} devices running (X86SIM_MAX_DEVICES): {}", others.len(), lim.max_devices, others.join(", ")));
+    if lim.max_devices > 0 && need > 0 && others.len() as u64 + need > lim.max_devices {
+        let names: Vec<String> = others.iter().map(|x| short(x)).collect();
+        why.push(format!("{} of {} devices running (X86SIM_MAX_DEVICES): {}", others.len(), lim.max_devices, names.join(", ")));
     }
     let avail = mem_avail();
     if lim.min_free_mb > 0.0 && avail < lim.min_free_mb {
         why.push(format!("{:.1} GB of memory available, a boot needs {:.1} GB free (X86SIM_MIN_FREE_MEM)", avail / 1024.0, lim.min_free_mb / 1024.0));
     }
+    let room = !why.is_empty();
     let l1 = load1();
     if lim.max_load > 0.0 && l1 >= lim.max_load {
         why.push(format!("load {l1:.1}, a boot needs it under {:.1} (X86SIM_MAX_LOAD={}, {} CPUs)", lim.max_load, lim.raw("X86SIM_MAX_LOAD"), lim.nproc));
     }
-    why
+    (why, room)
 }
 
-/// One attempt: the reasons `device` (a real path) may not boot (empty: it may). With `claim`, a slot is claimed for
-/// it when it may, owned by `owner` (for `ttl` seconds too when not 0).
-pub fn try_gate(device: &str, owner: i64, ttl: f64, claim: bool) -> Result<Vec<String>> {
+/// A boot's question to the gate
+pub struct Ask<'a> {
+    /// the devices to boot (real paths), together or not at all (a phone with its watch)
+    pub devices: &'a [String],
+    /// with `claim`: who owns the slots claimed for them when they may boot, for `ttl` seconds too when not 0
+    pub owner: i64,
+    pub ttl: f64,
+    pub claim: bool,
+    pub who: &'a Who,
+    /// its place in the queue while it is refused (none: it asks once and does not wait)
+    pub ticket: Option<&'a str>,
+}
+
+/// The gate's answer
+#[derive(Debug, Default)]
+pub struct Gate {
+    /// why not (empty: the devices may boot)
+    pub why: Vec<String>,
+    /// a device whose room this boot was given (parked, or a pool's free member): the asker stops it
+    pub reclaim: Option<String>,
+    /// its waiter was told to give up
+    pub cancelled: bool,
+}
+
+/// A device of this checkout (one this process can stop)
+fn ours(device: &str) -> bool {
+    Path::new(device).starts_with(realpath(&repo_root().join("var")))
+}
+
+/// One attempt. A device that runs, was let through already or is held has its slot; the others need room, after
+/// those ahead in the queue (crate::queue). Refused with a ticket, the asker waits in the queue, and when it is the
+/// next and a device's room may go to a waiter, that device is named for it to stop.
+pub fn try_gate(a: &Ask) -> Result<Gate> {
+    let mut g = Gate::default();
     if std::env::var("X86SIM_LIMITS").as_deref() == Ok("0") {
-        return Ok(vec![]);
+        return Ok(g);
     }
     let lim = limits();
     let d = state_dir();
     let _l = Lock::take(&d)?;
-    let (run, mut live, counted) = usage(&lim, read_claims(&d));
+    let mut q = Queue::read(&d);
+    let was = serde_json::to_string(&q)?;
+    let (run, mut live, counted) = usage(&lim, read_claims(&d), &q);
+    let t = now();
     // a device that runs or was let through already (the launcher's gate before its boot) holds its slot
-    let held = run.contains_key(device) || live.contains_key(device);
-    let why = if held { vec![] } else { reasons_for(&lim, device, &counted) };
-    if claim {
-        if let (true, Some(start)) = (why.is_empty(), proc_start(owner)) {
-            live.insert(device.to_string(), Claim { pid: owner, start, t: now(), ttl });
+    let new: Vec<&String> = a.devices.iter().filter(|x| !run.contains_key(*x) && !live.contains_key(*x) && !q.holds.get(*x).is_some_and(|h| h.slot(t))).collect();
+    let me = Waiter { who: a.who.clone(), devices: a.devices.to_vec(), t, seen: t, ..Default::default() };
+    let ticket = a.ticket.unwrap_or("");
+    if q.waiters.get(ticket).is_some_and(|w| w.cancelled) {
+        q.waiters.remove(ticket);
+        g.cancelled = true;
+        g.why.push("taken out of the queue".into());
+    } else if !new.is_empty() || a.devices.is_empty() {
+        let counts = |x: &String| lim.count_watches || !is_watch(x);
+        let need = if a.devices.is_empty() { 1 } else { new.iter().filter(|x| counts(x)).count() as u64 };
+        let others: Vec<String> = counted.iter().filter(|x| !a.devices.contains(x)).cloned().collect();
+        let (why, room) = reasons_for(&lim, need, &others);
+        g.why = why;
+        // those ahead in the queue: the room is theirs first
+        let slots = |w: &Waiter| w.devices.iter().filter(|x| counts(x) && !counted.contains(x)).count() as u64;
+        let ahead: u64 = q.ahead("", &counted, ticket, &me).iter().map(|w| slots(w)).sum();
+        if g.why.is_empty() && lim.max_devices > 0 && need > 0 && ahead > 0 && others.len() as u64 + ahead + need > lim.max_devices {
+            g.why.push(format!("{ahead} waiting ahead for a device slot (x86sim limits)"));
+        } else if room && ahead == 0 && a.ticket.is_some() && a.who.may_reclaim() {
+            // the next in line: a free pool member's room first, then the device parked the longest
+            let since = |h: &Hold| (!(h.who.holder.starts_with("pool:") && h.who.pid.is_none()), h.parked.unwrap_or(h.expires));
+            let give = q.holds.iter().filter(|(x, h)| run.contains_key(*x) && ours(x) && !a.devices.contains(x) && h.yields(t));
+            g.reclaim = give.min_by(|x, y| since(x.1).partial_cmp(&since(y.1)).unwrap_or(std::cmp::Ordering::Equal)).map(|(x, _)| x.clone());
+            if let Some(x) = &g.reclaim {
+                q.holds.remove(x);
+            }
+        }
+    }
+    if a.claim || a.ticket.is_some() {
+        match (g.why.is_empty(), a.ticket) {
+            (true, _) => {
+                q.waiters.remove(ticket);
+            }
+            (false, Some(k)) if !g.cancelled => q.waiters.entry(k.into()).or_insert(me).seen = t,
+            _ => {}
+        }
+    }
+    if a.claim {
+        if let (true, Some(start)) = (g.why.is_empty(), proc_start(a.owner)) {
+            // (one let through already is taken over: the boot's own gate after the launcher's)
+            for x in a.devices {
+                live.insert(x.clone(), Claim { pid: a.owner, start, t, ttl: a.ttl });
+            }
         }
         // (ended claims go)
         write_claims(&d, &live)?;
     }
-    Ok(why)
+    if serde_json::to_string(&q)? != was {
+        q.write(&d)?;
+    }
+    Ok(g)
 }
 
-/// Gates `device` (a real path), trying again every 2 s for up to `wait_s` while at a limit; `say` hears each new
-/// reason it waits for. The reasons it may not boot (empty: it may).
-pub fn gate_wait(device: &str, owner: i64, ttl: f64, wait_s: f64, claim: bool, say: Option<&dyn Fn(&str)>) -> Result<Vec<String>> {
+/// how long a boot waits for the device it was given the room of to stop, whatever its own wait
+const RECLAIM_WAIT_S: f64 = 120.0;
+
+/// Gates `devices` (real paths, together), waiting in the queue for up to `wait_s` while at a limit and looking again
+/// every 2 s; `say` hears each new reason it waits for. A device whose room it is given (crate::queue) is stopped
+/// here. The reasons they may not boot (empty: they may; their slots are claimed for `owner`).
+pub fn gate_wait(devices: &[String], owner: i64, ttl: f64, wait_s: f64, who: &Who, say: Option<&dyn Fn(&str)>) -> Result<Vec<String>> {
     let t0 = std::time::Instant::now();
-    let mut last = None;
+    let ticket = crate::queue::Ticket::new();
+    let name = devices.first().map(|x| basename(x)).unwrap_or_default();
+    let (mut last, mut until) = (None, wait_s);
     loop {
-        let why = try_gate(device, owner, ttl, claim)?;
-        let left = wait_s - t0.elapsed().as_secs_f64();
-        if why.is_empty() || left <= 0.0 {
-            return Ok(why);
+        let g = try_gate(&Ask { devices, owner, ttl, claim: true, who, ticket: Some(&ticket.0) })?;
+        if let Some(x) = &g.reclaim {
+            let m = format!("x86sim: making room for {name}: stopping {} (parked)", short(x));
+            tracing::info!(component = "limits", "{m}");
+            if let Some(say) = say {
+                say(&m);
+            }
+            // (X86SIM_LIMITS_STOP: a command that stops the device instead, for tests)
+            let r = match env_set("X86SIM_LIMITS_STOP") {
+                Some(c) => Command::new("sh").args(["-c", &c, "sh", x]).status().map(|_| ()).map_err(Into::into),
+                None => crate::sim::stop(Path::new(x)),
+            };
+            if let Err(e) = r {
+                tracing::warn!(component = "limits", "stopping {}: {e:#}", short(x));
+            }
+            until = until.max(t0.elapsed().as_secs_f64() + RECLAIM_WAIT_S);
+            continue;
         }
-        if let Some(say) = say.filter(|_| last.as_ref() != Some(&why)) {
-            say(&format!("x86sim: waiting to boot {}: {}", basename(device), why.join("; ")));
+        let left = until - t0.elapsed().as_secs_f64();
+        if g.why.is_empty() || g.cancelled || left <= 0.0 {
+            return Ok(g.why);
         }
-        last = Some(why);
+        crate::cancel::check()?;
+        if let Some(say) = say.filter(|_| last.as_ref() != Some(&g.why)) {
+            say(&format!("x86sim: waiting to boot {name}: {}", g.why.join("; ")));
+        }
+        last = Some(g.why);
         std::thread::sleep(std::time::Duration::from_secs_f64(left.clamp(0.1, 2.0)));
     }
 }
@@ -371,6 +475,10 @@ pub struct Status {
     pub can_boot: bool,
     /// why not
     pub reasons: Vec<String>,
+    /// the devices someone holds (crate::queue): an agent's session, the hub, a pool
+    pub held: Vec<crate::queue::Held>,
+    /// boots and pool takes waiting for room, in the order they get it
+    pub waiting: Vec<crate::queue::Waiting>,
 }
 
 /// `x86sim limits check|gate --json`: may the device start
@@ -445,13 +553,20 @@ fn names<'a>(it: impl Iterator<Item = &'a String>) -> Vec<String> {
 pub fn status_now() -> Result<Status> {
     let lim = limits();
     let d = state_dir();
-    let (run, live, counted) = {
+    let (q, (run, live, counted)) = {
         let _l = Lock::take(&d)?;
-        usage(&lim, read_claims(&d))
+        let q = Queue::read(&d);
+        let u = usage(&lim, read_claims(&d), &q);
+        (q, u)
     };
+    let (held, waiting) = crate::queue::view(&q, &run, &counted);
     let all: BTreeSet<&String> = run.keys().chain(live.keys()).collect();
     let (swap, swap_why) = device_swap(lim.raw("X86SIM_DEVICE_SWAP"));
-    let reasons = reasons_for(&lim, "", &counted);
+    let mut reasons = reasons_for(&lim, 1, &counted).0;
+    let ahead = waiting.iter().filter(|w| w.pool.is_empty()).count();
+    if reasons.is_empty() && lim.max_devices > 0 && ahead > 0 && (counted.len() + ahead) as u64 >= lim.max_devices {
+        reasons.push(format!("{ahead} waiting ahead for a device slot"));
+    }
     Ok(Status {
         schema: Default::default(),
         limits: StatusLimits {
@@ -476,6 +591,8 @@ pub fn status_now() -> Result<Status> {
         },
         can_boot: reasons.is_empty(),
         reasons,
+        held,
+        waiting,
     })
 }
 
@@ -495,7 +612,17 @@ impl std::fmt::Display for Status {
         let cur = u.slice.memory_current.filter(|c| *c > 0).map_or("-".into(), |c| format!("{:.1} GB", c as f64 / (1u64 << 30) as f64));
         writeln!(f, "all devs   {cur} used / {} (x86sim.slice)", or(l.total_mem_max.clone(), "no cap"))?;
         writeln!(f, "swap       devices {} (X86SIM_DEVICE_SWAP {})", if l.device_swap { "may swap" } else { "do not swap" }, l.device_swap_why)?;
-        writeln!(f, "boot now   {}", if self.can_boot { "yes".into() } else { format!("no: {}", self.reasons.join("; ")) })
+        writeln!(f, "boot now   {}", if self.can_boot { "yes".into() } else { format!("no: {}", self.reasons.join("; ")) })?;
+        for h in &self.held {
+            let lease = h.expires_in_ms.filter(|_| h.state == "held").map(|ms| format!(", lease {} min", (ms / 60000).max(0))).unwrap_or_default();
+            let why = if h.parked_why.is_empty() { String::new() } else { format!(" ({})", h.parked_why) };
+            writeln!(f, "{:<10} {:<20} {}{why} by {} [{} {}]{lease}", if h.running { "held" } else { "held, off" }, h.phone, h.state, h.holder, h.group, h.priority)?;
+        }
+        for w in &self.waiting {
+            let what = if w.phones.is_empty() { format!("a device of pool {}", w.pool) } else { w.phones.join(" + ") };
+            writeln!(f, "waiting    {}. {what} for {} [{} {}] {} s{}  ({})", w.place, w.holder, w.group, w.priority, w.waited_ms / 1000, if w.front { ", moved to the front" } else { "" }, w.id)?;
+        }
+        Ok(())
     }
 }
 
@@ -607,17 +734,17 @@ pub fn device_of(arg: &str) -> PathBuf {
 
 // ---- for the launcher, hub, MCP and pool ----
 
-/// Claims a slot for `device` to boot (owned by this process for CLAIM_TTL_S), waiting up to `wait_s` for room.
-/// Err at a limit: "host limit reached: <reasons>" (exit status EXIT_LIMIT).
-pub fn gate(device: &Path, wait_s: u64) -> Result<()> {
-    let d = realpath(device).display().to_string();
-    verdict(gate_wait(&d, std::process::id() as i64, (CLAIM_TTL_S + wait_s) as f64, wait_s as f64, true, None)?)
+/// Claims a slot for each of `devices` to boot together (owned by this process for CLAIM_TTL_S), waiting in the
+/// queue as `who` for up to `wait_s`. Err at a limit: "host limit reached: <reasons>" (exit status EXIT_LIMIT).
+pub fn gate(devices: &[&Path], wait_s: u64, who: &Who) -> Result<()> {
+    let d: Vec<String> = devices.iter().map(|d| realpath(d).display().to_string()).collect();
+    verdict(gate_wait(&d, std::process::id() as i64, (CLAIM_TTL_S + wait_s) as f64, wait_s as f64, who, None)?)
 }
 
 /// Would `device` (None: any device) be let through now? Claims nothing. Err with the reasons when not.
 pub fn check(device: Option<&Path>) -> Result<()> {
-    let d = device.map(|d| realpath(d).display().to_string()).unwrap_or_default();
-    verdict(try_gate(&d, 0, 0.0, false)?)
+    let d: Vec<String> = device.map(|d| realpath(d).display().to_string()).into_iter().collect();
+    verdict(try_gate(&Ask { devices: &d, owner: 0, ttl: 0.0, claim: false, who: &Who::me("cli"), ticket: None })?.why)
 }
 
 fn verdict(why: Vec<String>) -> Result<()> {

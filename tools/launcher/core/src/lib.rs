@@ -75,6 +75,7 @@ pub mod pairs;
 /// The AOT placement table of a device's apps (placeapp, mkplacement)
 pub mod placement;
 pub mod pool;
+pub mod queue;
 pub mod procs;
 /// Permission prompts answered from the screen's text (x86sim dismiss)
 pub mod prompts;
