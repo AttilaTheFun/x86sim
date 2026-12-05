@@ -56,7 +56,19 @@ fn load_pref() -> Pref {
 
 pub async fn power(p: Phone, what: &'static str) {
     match api::post(&api::phone_path(&p.id, what), json!({})).await {
-        Ok(_) => toast(format!("{} {}", match what { "start" => "Starting", "stop" => "Stopping", _ => "Restarting" }, p.name)),
+        Ok(_) => toast(format!(
+            "{} {}",
+            match what {
+                "start" => "Starting",
+                "stop" => "Stopping",
+                "park" => "Parked",
+                "unpark" => "Took back",
+                "keep" => "Keeping",
+                "unkeep" => "No longer keeping",
+                _ => "Restarting",
+            },
+            p.name
+        )),
         Err(e) => toast_err(e),
     }
     hub().reload();
@@ -171,6 +183,7 @@ pub fn Devices() -> Element {
                 }
             }
             div { "data-groups": "1",
+                if h.control() { crate::pages::limits::Waiting {} }
                 if owner {
                     crate::pages::pools::PoolGroups { list: pool_list.clone(), visible: visible.clone(), filtering, order: order.clone(), acted: move |_| pools.reload() }
                 }
@@ -252,6 +265,13 @@ fn Badges(p: Phone) -> Element {
             Badge { tone: "outline", tip: "Paired, not active", Icon { name: "arrow-left-right", class: "size-3" } "Inactive" }
         }
         if p.needs_restart { Badge { tone: "warning", tip: "Settings changed: restart to apply", "Restart to apply" } }
+        if let Some(h) = &p.hold {
+            match h.state.as_str() {
+                "parked" => rsx! { Badge { tone: "warning", tip: format!("By {} · Stopped when a boot waits for room", h.holder), "Parked" } },
+                "kept" => rsx! { Badge { tone: "outline", tip: format!("By {} · Never stopped for a boot that waits", h.holder), "Kept" } },
+                _ => rsx! { Badge { tone: "outline", tip: format!("By {}", h.holder), "Held" } },
+            }
+        }
         if let Some(f) = fetch { Badge { tone: "info", "{f}" } }
     }
 }
@@ -262,6 +282,8 @@ fn Actions(p: Phone) -> Element {
     let control = h.control();
     let owner = h.owner();
     let (p1, p2, p4, p5, p6, p7, p8) = (p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone());
+    let (p9, p10) = (p.clone(), p.clone());
+    let hold = p.hold.as_ref().map(|h| h.state.clone());
     let off = p.state == "off";
     let name = p.name.clone();
     let id = p.id.clone();
@@ -291,6 +313,19 @@ fn Actions(p: Phone) -> Element {
                     MenuItem { onclick: move |_| go(Route::phone(&id)), "Open" }
                     if p.state == "running" { MenuItem { onclick: move |_| { spawn(power(p4.clone(), "restart")); }, "Restart" } }
                     MenuItem { onclick: move |_| { let _ = api::window().open_with_url_and_target_and_features(&format!("#/phone/{}", api::enc(&id2)), &format!("x86sim-{id2}"), "popup,width=520,height=980"); }, "Open in own window" }
+                    if let Some(st) = hold {
+                        MenuSep {}
+                        if st == "held" {
+                            MenuItem { tip: "Stopped when a boot waits for room", onclick: move |_| { spawn(power(p9.clone(), "park")); }, "Park" }
+                        } else if st == "parked" {
+                            MenuItem { onclick: move |_| { spawn(power(p9.clone(), "unpark")); }, "Take back" }
+                        }
+                        if st == "kept" {
+                            MenuItem { onclick: move |_| { spawn(power(p10.clone(), "unkeep")); }, "Stop keeping" }
+                        } else {
+                            MenuItem { tip: "Never stopped for a boot that waits", onclick: move |_| { spawn(power(p10.clone(), "keep")); }, "Keep" }
+                        }
+                    }
                     MenuSep {}
                     MenuItem { onclick: move |_| dialogs::open("rename", Some(p5.clone())), "Rename…" }
                     MenuItem { disabled: !off, tip: stop_first, onclick: move |_| dialogs::open("clone", Some(p6.clone())), "Clone…" }

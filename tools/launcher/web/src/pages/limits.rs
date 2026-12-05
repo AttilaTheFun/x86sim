@@ -74,6 +74,56 @@ pub fn LimitsBadge() -> Element {
     }
 }
 
+/// The Devices page's Waiting group (core queue.rs): the boots and pool takes that wait for room, in the order they
+/// get it; the owner moves one first or takes it out. Nothing while nobody waits.
+#[component]
+pub fn Waiting() -> Element {
+    let data = use_poll::<Value>(|| Some("/api/limits".into()), 3_000);
+    let Some(v) = data.get() else { return rsx! {} };
+    let list: Vec<Value> = v["status"]["waiting"].as_array().cloned().unwrap_or_default();
+    if list.is_empty() {
+        return rsx! {};
+    }
+    let owner = v["owner"] == true;
+    let act = move |id: String, what: &'static str| {
+        spawn(async move {
+            if let Err(e) = api::post(&format!("/api/queue/{}/{what}", api::enc(&id)), json!({})).await {
+                toast_err(e);
+            }
+            data.reload();
+        });
+    };
+    rsx! {
+        crate::pages::pools::Group { title: "Waiting", count: list.len(),
+            for w in list {
+                {
+                    let id = w["id"].as_str().unwrap_or("").to_string();
+                    let (id1, id2) = (id.clone(), id.clone());
+                    let phones: Vec<&str> = w["phones"].as_array().into_iter().flatten().filter_map(|p| p.as_str()).collect();
+                    let what = if phones.is_empty() { format!("Pool {}", w["pool"].as_str().unwrap_or("")) } else { phones.join(" + ") };
+                    let holder = w["holder"].as_str().unwrap_or("").to_string();
+                    let group = w["group"].as_str().filter(|g| *g != holder).map(|g| format!(" · {g}")).unwrap_or_default();
+                    let s = w["waited_ms"].as_i64().unwrap_or(0) / 1000;
+                    rsx! {
+                        li { key: "{id}", class: "flex min-h-11 flex-wrap items-center gap-3 px-4 py-1.5 text-sm",
+                            span { class: "w-5 shrink-0 text-xs tabular-nums text-zinc-600 dark:text-zinc-400", span { class: "sr-only", "Place " } "{w[\"place\"]}" }
+                            span { class: "min-w-32 flex-1 truncate font-medium", "{what}" }
+                            span { class: "text-xs tabular-nums text-zinc-600 dark:text-zinc-400", "{holder}{group} · {w[\"priority\"].as_str().unwrap_or(\"\")} · {s / 60}:{s % 60:02}" }
+                            if w["front"] == true { Badge { tone: "info", "First" } }
+                            if owner {
+                                if w["front"] != true {
+                                    Tip { text: "Gets the next room", button { class: "btn outline xs", r#type: "button", "aria-label": "Move {what} for {holder} first", onclick: move |_| act(id1.clone(), "front"), "First" } }
+                                }
+                                Tip { text: "Ends its wait", button { class: "btn outline xs", r#type: "button", "aria-label": "Cancel the wait of {holder} for {what}", onclick: move |_| act(id2.clone(), "cancel"), "Cancel" } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Settings › Limits: ~/.config/x86sim/limits.env (x86sim.env and the environment override it)
 #[component]
 pub fn LimitsSection() -> Element {
