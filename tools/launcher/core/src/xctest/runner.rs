@@ -1850,7 +1850,7 @@ impl<'c> Runner<'c> {
                     ttl_s: 0,
                     reset: "apps".into(),
                     wait_s: 120,
-                    paired_watch: false,
+                    ..Default::default()
                 };
                 match crate::pool::take(&pool, &o).ok().map(|t| t.phone).filter(|n| super::device_path(n).is_some()) {
                     Some(n) => clones.push(n),

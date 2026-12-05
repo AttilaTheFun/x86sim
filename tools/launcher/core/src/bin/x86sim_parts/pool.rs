@@ -9,7 +9,7 @@ const USAGE: &str = "usage: x86sim pool <command> [--pool NAME] [--json]
                     make the pool N phones (clones of <pool>-template) and boot them one at a time while memory allows;
                     --from: the template is made from a saved state (x86sim saved), its model and apps;
                     --watch: each with a paired Apple Watch (<pool>-<n>-watch, clones of <pool>-watch-template)
-  take [--ttl S] [--reset none|apps|restart|erase] [--pid PID | --hold-parent] [--holder TEXT] [--wait S] [--paired-watch]
+  take [--ttl S] [--reset none|apps|restart|erase] [--pid PID | --hold-parent] [--holder TEXT] [--wait S] [--paired-watch] [--priority background|normal|high]
                     a booted free phone (prints its name; --paired-watch: and its booted paired watch, made if needed,
                     on the next line). The lease ends at --ttl (default 1800 s) or when the --pid
                     process (--hold-parent: the calling shell) exits; then the phone is reset and free again
@@ -80,6 +80,8 @@ fn run(a: &mut Vec<String>) -> anyhow::Result<()> {
                 reset: opt(a, "--reset").unwrap_or_default(),
                 wait_s: num(opt(a, "--wait"), "--wait")?.unwrap_or(0),
                 paired_watch: flag(a, "--paired-watch"),
+                priority: opt(a, "--priority").unwrap_or_default(),
+                ..Default::default()
             };
             let t = pool::take(&name, &o)?;
             if json {

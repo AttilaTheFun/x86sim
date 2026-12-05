@@ -692,6 +692,8 @@ impl Server {
         let pairs = crate::pairs::list();
         let sts = self.devices.statuses();
         let fetches = crate::host::fetches();
+        let holds = crate::queue::with(|q| q.holds.clone()).unwrap_or_default();
+        let now = crate::limits::now();
         let v: Vec<Value> = insts
             .iter()
             .map(|i| {
@@ -751,6 +753,10 @@ impl Server {
                         pct: f.pct.map(|p| p as f64),
                         ..Default::default()
                     }),
+                    hold: holds
+                        .get(&crate::devlife::realpath(&i.dir).display().to_string())
+                        .filter(|h| on || h.slot(now))
+                        .map(|h| x86sim_hubapi::Hold { holder: h.who.holder.clone(), state: h.state(now).into() }),
                 };
                 serde_json::to_value(p).unwrap_or_default()
             })
@@ -1077,10 +1083,31 @@ fn handle(srv: &Arc<Server>, mut s: TcpStream, peer: SocketAddr) {
             srv.forget_phones();
             result(&mut s, r, 400)
         }
+        // its holder and the queue (crate::queue): the owner parks a device or takes it back, keeps one from ever
+        // being given to a waiter, and moves a waiter to the front or out
+        ("POST", ["api", "phones", id, act @ ("park" | "unpark" | "keep" | "unkeep")]) if owner => {
+            let Some(inst) = device(&mut s, id) else { return };
+            let r = match *act {
+                "park" | "unpark" => crate::queue::park(&inst.dir, None, *act == "park"),
+                _ => crate::queue::keep(&inst.dir, *act == "keep"),
+            };
+            srv.forget_phones();
+            result(&mut s, r.map(|h| json!({"holder": h.who.holder, "state": h.state(crate::limits::now())})), 400)
+        }
+        ("POST", ["api", "queue", ticket, act @ ("front" | "cancel")]) if owner => result(&mut s, crate::queue::steer(ticket, *act == "front").map(|_| json!({"ok": true})), 400),
         ("POST", ["api", "phones", id, act]) if control && srv.visible(&g, id) => {
             let Some(inst) = device(&mut s, id) else { return };
             let r = match *act {
-                "start" => crate::sim::start(&inst.dir).map(|pid| json!({"starting": true, "pid": pid})),
+                // a device started here is the hub's: its lease runs while its screen is watched (hub tick)
+                "start" => {
+                    let off = !crate::limits::running_devices().contains_key(&crate::devlife::realpath(&inst.dir).display().to_string());
+                    crate::sim::start_as(&inst.dir, 0, &crate::queue::Who::hub()).and_then(|pid| {
+                        if off {
+                            crate::queue::started(&inst.dir, crate::queue::Who::hub())?;
+                        }
+                        Ok(json!({"starting": true, "pid": pid}))
+                    })
+                }
                 "stop" => {
                     // a stop waits for the phone to go down: answer at once
                     let dir = inst.dir.clone();

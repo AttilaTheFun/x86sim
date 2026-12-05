@@ -215,7 +215,7 @@ struct Pool {
 
 impl Devices for Pool {
     fn take(&mut self) -> Option<PathBuf> {
-        let o = crate::pool::TakeOpts { holder: "x86sim test --shards".into(), holder_pid: Some(std::process::id()), ttl_s: 0, reset: String::new(), wait_s: 600, paired_watch: false };
+        let o = crate::pool::TakeOpts { holder: "x86sim test --shards".into(), holder_pid: Some(std::process::id()), ttl_s: 0, reset: String::new(), wait_s: 600, ..Default::default() };
         let name = match crate::pool::take(&self.pool, &o) {
             Ok(t) => t.phone,
             Err(e) => {

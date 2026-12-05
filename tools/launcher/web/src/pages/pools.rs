@@ -13,6 +13,8 @@ fn look(m: &Value) -> (&'static str, &'static str) {
     let phase = m["phase"].as_str().unwrap_or("");
     if m["hung"] == true {
         ("Hung", "error")
+    } else if m["state"] == "leased" && m["parked"] == true {
+        ("Parked", "warning")
     } else if m["state"] == "leased" {
         ("Taken", "info")
     } else if m["state"] == "resetting" {
@@ -117,6 +119,26 @@ pub fn PoolGroups(list: Vec<Value>, visible: std::collections::HashSet<String>, 
                                         if l != "Off" && l != "Ready" { Badge { tone, tip: m["note"].as_str().unwrap_or("").to_string(), "{l}" } }
                                         if l == "Off" || l == "Ready" { span { class: "sr-only", "{l}" } }
                                         if m["state"] == "leased" {
+                                            {
+                                                let parked = m["parked"] == true;
+                                                let (id3, what) = (id.clone(), if parked { "unpark" } else { "park" });
+                                                rsx! {
+                                                    Tip { text: if parked { "Its holder's again" } else { "Stays with its holder until a take waits; then reset and handed over" },
+                                                        button { class: "btn outline xs", r#type: "button", "aria-label": if parked { format!("Take back {phone}") } else { format!("Park {phone}") }, disabled: busy,
+                                                            onclick: move |_| {
+                                                                let id = id3.clone();
+                                                                spawn(async move {
+                                                                    if let Err(e) = api::post(&api::phone_path(&id, what), json!({})).await {
+                                                                        toast_err(e);
+                                                                    }
+                                                                    acted.call(());
+                                                                });
+                                                            },
+                                                            if parked { "Take back" } else { "Park" }
+                                                        }
+                                                    }
+                                                }
+                                            }
                                             Tip { text: "Give it back now; it is reset as its holder asked", button { class: "btn outline xs", r#type: "button", "aria-label": "Release {phone}", disabled: busy, onclick: move |_| act(p.clone(), "release", json!({"id": id2})), "Release" } }
                                         }
                                     }

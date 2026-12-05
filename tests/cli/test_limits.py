@@ -34,6 +34,8 @@ class Base(unittest.TestCase):
         for p in self.holders:
             p.kill()
             p.wait()
+            if p.stderr:
+                p.stderr.close()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def dev(self, name, runtime="ios-27.2-24B8117-arm64"):
@@ -276,6 +278,154 @@ class Scan(Base):
         r = subprocess.run(LIMITS + ["status", "--json"], env=env, capture_output=True, text=True, timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout)["usage"]["running"], ["phone"])
+
+
+class Queue(Scan):
+    """the queue (core queue.rs): boots that wait get room in order, and a parked device's room goes to the next"""
+
+    def waiter(self, name, **env):
+        """a gate that waits (a boot in the queue)"""
+        p = subprocess.Popen(LIMITS + ["gate", self.dev(name), "--owner", str(self.holder().pid), "--wait", "30"],
+                             env=dict(self.env, **env), stderr=subprocess.PIPE, text=True)
+        self.holders.append(p)
+        return p
+
+    def waiting(self, n):
+        """the waiters, once there are n"""
+        for _ in range(100):
+            w = json.loads(self.run_limits("status", "--json").stdout)["waiting"]
+            if len(w) == n:
+                return w
+            time.sleep(0.1)
+        self.fail("%d waiting, expected %d: %r" % (len(w), n, w))
+
+    def test_a_later_boot_does_not_pass_a_waiter(self):
+        first = self.holder()
+        self.assertEqual(self.run_limits("gate", self.dev("a"), "--owner", str(first.pid)).returncode, 0)
+        b = self.waiter("b")
+        self.waiting(1)
+        first.kill()
+        first.wait()
+        # the slot is free, and b's: c is refused whether b has looked again yet or not
+        r = self.run_limits("gate", self.dev("c"), "--owner", str(self.holder().pid))
+        self.assertEqual(r.returncode, EXIT_LIMIT, r.stderr)
+        self.assertRegex(r.stderr, "waiting ahead|devices running")
+        self.assertEqual(b.wait(timeout=20), 0, b.stderr.read())
+        self.assertIn(os.path.realpath(self.dev("b")), self.claims())
+
+    def test_priority_within_a_group_front_and_cancel(self):
+        first = self.holder()
+        self.assertEqual(self.run_limits("gate", self.dev("a"), "--owner", str(first.pid)).returncode, 0)
+        low = self.waiter("low", X86SIM_GROUP="team", X86SIM_PRIORITY="background")
+        self.waiting(1)
+        self.waiter("normal", X86SIM_GROUP="team")
+        self.waiting(2)
+        self.waiter("high", X86SIM_GROUP="team", X86SIM_PRIORITY="high")
+        w = self.waiting(3)
+        self.assertEqual([x["phones"] for x in w], [["high"], ["normal"], ["low"]])
+        self.assertEqual([x["place"] for x in w], [1, 2, 3])
+        # another group that came later goes after team's first: a priority does not move one group ahead of another
+        self.waiter("other", X86SIM_GROUP="solo", X86SIM_PRIORITY="high")
+        self.assertEqual([x["phones"][0] for x in self.waiting(4)], ["high", "other", "normal", "low"])
+        ticket = [x["id"] for x in w if x["phones"] == ["low"]][0]
+        self.assertEqual(self.run_limits("front", ticket).returncode, 0)
+        self.assertEqual(self.waiting(4)[0]["phones"], ["low"])
+        self.assertEqual(self.run_limits("cancel", ticket).returncode, 0)
+        self.assertEqual(low.wait(timeout=20), EXIT_LIMIT)
+        self.assertIn("taken out of the queue", low.stderr.read())
+        self.assertNotEqual(self.run_limits("cancel", ticket).returncode, 0)
+
+    def running(self, name, **hold):
+        """a running device (the fake /proc) of this test's own root, held as `hold` says"""
+        d = os.path.realpath(self.dev(name))
+        self.p(10, 1, "darlingserver", {"X86SIM_DEVICE": d})
+        self.p(11, 10, "launchd_sim")
+        if hold:
+            state = os.path.join(self.tmp, "state")
+            os.makedirs(state, exist_ok=True)
+            q = {"holds": {}}
+            if os.path.exists(os.path.join(state, "queue.json")):
+                with open(os.path.join(state, "queue.json")) as f:
+                    q = json.load(f)
+            q["holds"][d] = dict({"holder": "mcp:1", "group": "mcp:1", "priority": "normal", "t": time.time()}, **hold)
+            with open(os.path.join(state, "queue.json"), "w") as f:
+                json.dump(q, f)
+        return d
+
+    def gate_on_proc(self, name, *args, **env):
+        e = {k: v for k, v in self.env.items() if k != "X86SIM_LIMITS_SCAN"}
+        # the "stop": the device's darlingserver leaves the fake /proc
+        e.update(X86SIM_LIMITS_PROC=self.proc, X86SIM_ROOT=self.tmp, X86SIM_LIMITS_STOP='echo "$1" >> "%s/stopped"; rm -rf "%s/10" "%s/11"' % (self.tmp, self.proc, self.proc), **env)
+        return subprocess.run(LIMITS + ["gate", self.dev(name), "--owner", str(self.holder().pid)] + list(args), env=e, capture_output=True, text=True, timeout=30)
+
+    def stopped(self):
+        p = os.path.join(self.tmp, "stopped")
+        if not os.path.exists(p):
+            return []
+        with open(p) as f:
+            return f.read().split()
+
+    def test_a_parked_device_makes_room(self):
+        a = self.running("a", parked=time.time())
+        r = self.gate_on_proc("b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("making room", r.stderr)
+        self.assertEqual(self.stopped(), [a])
+        with open(os.path.join(self.tmp, "state", "queue.json")) as f:
+            self.assertNotIn(a, json.load(f)["holds"])
+
+    def test_a_lease_that_ran_out_makes_room(self):
+        self.running("a", expires=time.time() - 1)
+        self.assertEqual(self.gate_on_proc("b").returncode, 0)
+        self.assertEqual(len(self.stopped()), 1)
+
+    def test_a_dead_holder_makes_room(self):
+        gone = subprocess.Popen(["true"])
+        gone.wait()
+        self.running("a", pid=gone.pid, start=1)
+        self.assertEqual(self.gate_on_proc("b").returncode, 0)
+        self.assertEqual(len(self.stopped()), 1)
+
+    def test_held_kept_and_unheld_devices_are_never_stopped(self):
+        for hold in ({"expires": time.time() + 600}, {"parked": time.time(), "keep": True}, {}):
+            shutil.rmtree(self.proc, ignore_errors=True)
+            shutil.rmtree(os.path.join(self.tmp, "state"), ignore_errors=True)
+            self.running("a", **hold)
+            r = self.gate_on_proc("b")
+            self.assertEqual(r.returncode, EXIT_LIMIT, (hold, r.stderr))
+            self.assertEqual(self.stopped(), [])
+
+    def test_nothing_is_stopped_for_a_background_boot(self):
+        self.running("a", parked=time.time())
+        r = self.gate_on_proc("b", X86SIM_PRIORITY="background")
+        self.assertEqual(r.returncode, EXIT_LIMIT, r.stderr)
+        self.assertEqual(self.stopped(), [])
+
+    def test_park_unpark_keep(self):
+        a = self.running("a", expires=time.time() + 600, ttl=600)
+        e = {"X86SIM_ROOT": self.tmp}
+        self.assertIn("parked", self.run_limits("park", "a", env=e).stdout)
+        held = json.loads(self.run_limits("status", "--json", env=dict(e, X86SIM_LIMITS_PROC=self.proc, X86SIM_LIMITS_SCAN="1")).stdout)["held"]
+        self.assertEqual([(h["phone"], h["state"], h["parked_why"], h["path"]) for h in held], [("a", "parked", "asked", a)])
+        self.assertIn("held", self.run_limits("unpark", "a", env=e).stdout)
+        self.assertIn("kept", self.run_limits("keep", "a", env=e).stdout)
+        self.assertIn("held", self.run_limits("keep", "a", "off", env=e).stdout)
+        # a device nobody holds has nothing to park
+        self.dev("b")
+        self.assertNotEqual(self.run_limits("park", "b", env=e).returncode, 0)
+
+    def test_a_held_device_keeps_its_slot_while_off(self):
+        # held (a restart, a reset): not running, and still counted; parked: its slot is free
+        d = os.path.realpath(self.dev("a"))
+        os.makedirs(os.path.join(self.tmp, "state"))
+        for hold, code in (({"expires": time.time() + 600}, EXIT_LIMIT), ({"parked": time.time()}, 0)):
+            with open(os.path.join(self.tmp, "state", "queue.json"), "w") as f:
+                json.dump({"holds": {d: dict({"holder": "mcp:1", "group": "g", "priority": "normal"}, **hold)}}, f)
+            self.assertEqual(self.run_limits("check", self.dev("b")).returncode, code, hold)
+        # and its own boot passes
+        with open(os.path.join(self.tmp, "state", "queue.json"), "w") as f:
+            json.dump({"holds": {d: {"holder": "mcp:1", "group": "g", "priority": "normal", "expires": time.time() + 600}}}, f)
+        self.assertEqual(self.run_limits("gate", d, "--owner", str(self.holder().pid)).returncode, 0)
 
 
 if __name__ == "__main__":

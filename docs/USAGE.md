@@ -183,6 +183,12 @@ x86sim pool down --delete
 - **Leases** end at their TTL (`--ttl`, default 30 min; `pool renew`) or when the holder process exits (`--pid`,
   `--hold-parent`; the MCP server holds with its own process, so a session that ends frees its devices). Any pool
   command reaps them. Taking is atomic across processes (a lock around the pool's state in `var/pool/`).
+- **Sharing a full pool** ([LIMITS.md](LIMITS.md#holders-and-the-queue)): a take that waits (`--wait S`, MCP
+  `wait_s`) is in the pool's queue, served fairly between groups of agents. An MCP session's lease is renewed by its
+  use of the device and, when it runs out, parks the device instead of resetting it; a holder also parks it itself
+  (MCP `phone_park`, `x86sim limits park NAME`, the hub). A parked device stays its holder's until a take waits:
+  then it is reset and handed over. A free member can be stopped for another device's boot when the host is at its
+  device limit; the next take that waits boots it again.
 - **Reset on release** (`--reset` at take or release): `apps` (default: uninstall the apps installed during the
   lease, with their data, then Home), `restart` (a fresh boot), `erase` (re-cloned from the template), `none`.
 - **Hung devices**: a device whose SpringBoard stops answering (its simax reader, asked on SpringBoard's main

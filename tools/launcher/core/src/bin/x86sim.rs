@@ -214,7 +214,7 @@ fn run(c: &str, a: Vec<String>, picked: bool, ring_given: bool) -> Result<Done> 
         "debug" => ctl(ctl::debug::main, a),
         c if SIMCTL.contains(&c) => ctl(ctl::simctl::main, with(c, a)),
         "limits" => match a.first().map(String::as_str) {
-            Some("set" | "device" | "check" | "gate" | "release" | "status") => ctl(ctl::limits::main, a),
+            Some("set" | "device" | "check" | "gate" | "release" | "status" | "park" | "unpark" | "keep" | "front" | "cancel") => ctl(ctl::limits::main, a),
             _ => ctl(ctl::limits::main, with("status", a)),
         },
         "start" | "stop" | "restart" => sim(c, &a, picked),

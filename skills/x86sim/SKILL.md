@@ -43,6 +43,11 @@ phone=$(x86sim pool take --ttl 1800)          # atomic; prints the name; reset +
 x86sim pool release "$phone"                  # uninstalls what you installed (default --reset apps)
 ```
 
+The host runs only so many devices at once (`x86sim limits`: who holds what, who waits). When it is full, wait in the
+queue instead of failing (`x86sim start NAME --wait 600`, `x86sim pool take --wait 600`); and a device you hold but
+will not need for a while (a build, a long read, waiting on another agent), park: `x86sim limits park "$phone"`
+(`unpark` takes it back). Parked, it stays yours and as it is unless someone waits for room.
+
 `--hold-parent` ties the lease to the calling shell. If each of your commands runs in a fresh shell, that shell exits
 at once and the lease ends with it: use `--ttl` (or `--pid` of a process that lives as long as your job).
 
@@ -370,7 +375,19 @@ claude mcp add x86sim -- /path/to/x86sim/tools/launcher/target/release/x86sim mc
 "expect", "target": "Welcome", "timeout": 10}, {"tool": "screenshot"}]`: one line per step, the screen once at the
 end; it stops at the first failing step (an expect's FAIL too) unless `stop_on_error=false`.
 
-`phone_take` leases are held by the MCP server's process: they end with the session or at `ttl_s`.
+`phone_take` leases are held by the MCP server's process: they end with the session. A device you `sim_start` is
+yours the same way. Sharing the host's few device slots with other agents:
+
+- Take a device when you need it, not at the start of the task, and `phone_release` / `sim_stop` it when done.
+- `wait_s` on `phone_take` / `sim_start` waits in a fair queue (`sim_limits`: `held`, `waiting`) instead of failing.
+- `phone_park` before a build, a long read or a wait on another agent: the device stays yours, running and as it
+  is, and your next call on it takes it back. Only if someone waits for room meanwhile does it go to them; your next
+  call says so, and you take one again. Keep your built app, so getting back is one `app_install`.
+- Do not park in the middle of something you cannot cheaply get back to (a signed-in flow, a long setup).
+- `priority` (`background` for a nice-to-have check, `high` for what your team needs first) orders you among the
+  agents you work with (the same `X86SIM_GROUP`), never ahead of other groups.
+- Each call renews a 30 min lease (`ttl_s`); one that runs out parks the device, which costs nothing unless someone
+  waits. An answer says when others wait for a device while you hold one.
 
 An agent on another machine uses the same tools over HTTP: `x86sim serve --bg --tailscale`, then `x86sim serve link
 --agent --ttl 1d` prints the `/mcp` URL and a token (`claude mcp add --transport http x86sim <url> --header

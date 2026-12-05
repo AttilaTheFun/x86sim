@@ -54,9 +54,12 @@ mod mcp_targets;
 // ---- capture bundles and the frame keeper: sim_capture ----
 #[path = "capture.rs"]
 mod mcp_capture;
+#[path = "hold.rs"]
+mod mcp_hold;
 
 fn tools() -> Value {
     let phone = json!({"type": "string", "description": "the device: its name (as in the hub, e.g. \"QA\"), folder (device-a64-qa) or path. Default: the only running device, else the configured one"});
+    let priority = json!({"type": "string", "enum": x86sim_core::queue::PRIORITIES, "description": "your place among those you work with (the same X86SIM_GROUP; default: this session alone) while you wait: background (nice to have: takes free room only, nothing is stopped for it), normal (default), high. It never moves you ahead of another group"});
     let after = json!({"type": "string", "enum": ["full", "diff", "none"], "description": "what to answer with after the action settled: the whole screen (default), only what changed, or nothing"});
     let mut t = json!([
         {"name": "phones_list", "description": "Every device, as the hub shows it: name, model, iOS version and whether it is installed, state (off / starting / running / stopping, or unresponsive: its processes run but SpringBoard has not answered for 10 s or more, restart it with sim_restart), home screen reached, memory (MB), CPU %, processes, uptime; the GPU helper's memory and the GPU it renders on (gpu_name, gpu_id; sim_gpu); responsive (SpringBoard answers; null while not known) and hung (running, but SpringBoard has not answered for 10 s or more: restart the device).",
@@ -75,8 +78,8 @@ fn tools() -> Value {
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": "sim_add_device", "description": "Make a new device of a model (see sim_devices models), optional name and version (ios, e.g. \"27.2\": iOS for an iPhone or iPad, tvOS for an Apple TV, watchOS for an Apple Watch, or a build such as \"24B91016s\"; see sim_devices runtimes; a model with a runtime of its own, the iPhone Duo's 24B91016s, gets that one). Start it with sim_start phone=<name>. Its first start can take a few minutes.",
          "inputSchema": {"type": "object", "properties": {"model": {"type": "string"}, "name": {"type": "string"}, "ios": {"type": "string"}}, "required": ["model"]}},
-        {"name": "sim_start", "description": "Start a device (its own container, so other devices keep running). Returns at once; poll phones_list for state running. The host limits (sim_limits: devices running at once, free memory, load) apply: at a limit it fails with the reason, or with wait_s waits up to that long for room first.", "inputSchema": {"type": "object", "properties": {"phone": phone, "wait_s": {"type": "integer", "description": "at a host limit, wait up to this long for room (default 0: fail at once)"}}}},
-        {"name": "sim_limits", "description": "Resource limits. Host-wide (read only here; the user sets them: x86sim limits set, the web hub's Settings): devices running at once (max_devices; watches counted or not), free memory and load a boot needs, all devices' memory together; with their use now, whether a boot would start now and why not. Per device (phone): its caps, mem_max (MemoryMax, e.g. 6G), cpu_quota (CPUQuota, e.g. 400% = four cores), cpu_weight, io_max (disk bytes/s, e.g. 40M), io_iops; empty = the host-wide default. Pass any of them to change it (applies at the device's next start: sim_restart); \"\" resets it to the default.",
+        {"name": "sim_start", "description": "Start a device (its own container, so other devices keep running). Returns at once; poll phones_list for state running. The host limits (sim_limits: devices running at once, free memory, load) apply: at a limit it fails with the reason, or with wait_s waits in the queue for up to that long (room goes to the waiting in order: the group holding the fewest devices first, then by priority within a group, then by arrival; a parked device or a pool's free one is stopped for the next in line). A device this session starts is its own (as one it took from the pool): its use renews its lease, phone_park it when you will not need it for a while, sim_stop it when done.", "inputSchema": {"type": "object", "properties": {"phone": phone, "wait_s": {"type": "integer", "description": "at a host limit, wait in the queue for up to this long (default 0: fail at once)"}, "priority": priority}}},
+        {"name": "sim_limits", "description": "Resource limits. Host-wide (read only here; the user sets them: x86sim limits set, the web hub's Settings): devices running at once (max_devices; watches counted or not), free memory and load a boot needs, all devices' memory together; with their use now, whether a boot would start now and why not, who holds which device (held: holder, group, priority, state held / parked / kept) and who waits for room, in the order they get it (waiting). Per device (phone): its caps, mem_max (MemoryMax, e.g. 6G), cpu_quota (CPUQuota, e.g. 400% = four cores), cpu_weight, io_max (disk bytes/s, e.g. 40M), io_iops; empty = the host-wide default. Pass any of them to change it (applies at the device's next start: sim_restart); \"\" resets it to the default.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "mem_max": {"type": "string"}, "cpu_quota": {"type": "string"}, "cpu_weight": {"type": "string"}, "io_max": {"type": "string"}, "io_iops": {"type": "string"}}}},
         {"name": "sim_fold", "description": "Fold or unfold a two-screen device (iPhone Duo): open=true opens it flat (the large inner screen takes over), open=false closes it (the outer screen); or angle in degrees (0 closed .. 180 flat; SpringBoard swaps screens at 85); or pose, a preset as in Xcode's DeviceHub: closed, half-portrait (90 degrees, portrait), half-landscape (90 degrees, landscape), open. The hinge moves over ms (default 600) as a hand would.",
          "inputSchema": {"type": "object", "properties": {"phone": phone, "open": {"type": "boolean"}, "angle": {"type": "number"}, "pose": {"type": "string", "enum": ["closed", "half-portrait", "half-landscape", "open"]}, "ms": {"type": "integer"}}}},
@@ -283,6 +286,13 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     // role=icon target=Siri: the target icon:Siri
     let folded = mcp_targets::apply_role(a)?;
     let a = folded.as_ref().unwrap_or(a);
+    // a device this session holds: its use renews the lease and takes it back when parked (mcp_hold)
+    if mcp_hold::holds_any() && !matches!(name, "phone_take" | "phone_release" | "phone_park" | "sim_start" | "sim_stop" | "sim_delete") && has_phone(name) {
+        let cfg = aot::Paths::new(&aot::Paths::default_jc()).load_config();
+        if let Ok(i) = phone_of(a, &cfg) {
+            mcp_hold::used(&i.dir, &i.name)?;
+        }
+    }
     // tools that need the device running: on one that is off they waited for simctl / launchd answers (app_launch
     // 2 min, app_list and app_state 70 s each) before failing; say it is off at once instead
     if NEEDS_RUNNING.contains(&name) {
@@ -294,6 +304,11 @@ fn call(name: &str, a: &Value) -> anyhow::Result<Answer> {
     let r = call_json(name, a);
     note_use(name, a);
     r
+}
+
+/// The tool takes a device
+fn has_phone(name: &str) -> bool {
+    all_tools().as_array().into_iter().flatten().any(|t| t["name"] == name && t["inputSchema"]["properties"].get("phone").is_some())
 }
 
 /// Issue #60: jetsam (x86sim ctl jetsam) spares the app that was in front when the device was last used: host/indigohid marks
@@ -444,7 +459,20 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         }
         "app_list" => json!({"phone": inst.name, "answer": apps::list(&inst)?}),
         "sim_restart" => json!({"phone": inst.name, "restarting": true, "pid": sim::restart(&device)?}),
-        "sim_start" => json!({"phone": inst.name, "starting": true, "pid": sim::start_wait(&device, a["wait_s"].as_u64().unwrap_or(0).min(3600))?}),
+        "sim_start" => {
+            let who = mcp_hold::who(a)?;
+            let off = ax::device_off(&inst).is_some();
+            let pid = sim::start_as(&device, a["wait_s"].as_u64().unwrap_or(0).min(3600), &who)?;
+            if off {
+                mcp_hold::started(&device, who)?;
+            }
+            json!({"phone": inst.name, "starting": true, "pid": pid})
+        }
+        "phone_park" => {
+            let on = a["park"].as_bool().unwrap_or(true);
+            let h = mcp_hold::park(&device, on)?;
+            json!({"phone": inst.name, "state": h.state(x86sim_core::limits::now()), "waiting": x86sim_core::queue::waiting_for_room(std::process::id() as i64)})
+        }
         "sim_limits" => {
             let mut s = instance::load_settings(&device);
             let mut changed = vec![];
@@ -576,6 +604,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
         }
         "sim_stop" => {
             sim::stop(&device)?;
+            mcp_hold::gave(&device);
             json!({"phone": inst.name, "stopped": true})
         }
         "snapshot" => {
@@ -686,7 +715,7 @@ fn call_json(name: &str, a: &Value) -> anyhow::Result<Answer> {
 }
 
 /// What every MCP client gets in initialize: how to use these tools well (shown to the model by most clients)
-const INSTRUCTIONS: &str = "x86Sim runs iPhone, iPad, Apple TV, Apple Watch and Vision Pro simulators on Linux. Each tool that acts on a device takes `phone` (its name; default: the only running device). Start with phones_list. To get a device of your own when several agents share this machine, phone_take one from the pool (it is reset and given back when you phone_release it or your session ends) and pass its name as `phone`. Read the screen with snapshot (every element with a ref: tap / type / scroll by ref, cheaper than screenshots); use screenshot to see pixels. batch runs a known flow in one call; wait_for / expect wait for a state instead of sleeping. app_install takes a simulator or device build (also an http(s) URL); app_logs gives the crash report and log of an app. Long calls report progress and can be cancelled. Tools marked read-only change nothing.";
+const INSTRUCTIONS: &str = "x86Sim runs iPhone, iPad, Apple TV, Apple Watch and Vision Pro simulators on Linux. Each tool that acts on a device takes `phone` (its name; default: the only running device). Start with phones_list. To get a device of your own when several agents share this machine, phone_take one from the pool (it is reset and given back when you phone_release it or your session ends) and pass its name as `phone`; a device you sim_start is yours the same way. The machine runs only so many devices at once: take one when you need it, not at the start of a task; when none is free, wait_s waits in a fair queue (sim_limits shows who holds and who waits) instead of failing; and when you will not need yours for a while (a build, a long read, waiting on another agent), phone_park it: it stays yours and as it is unless someone waits for room, and your next call takes it back. Read the screen with snapshot (every element with a ref: tap / type / scroll by ref, cheaper than screenshots); use screenshot to see pixels. batch runs a known flow in one call; wait_for / expect wait for a state instead of sleeping. app_install takes a simulator or device build (also an http(s) URL); app_logs gives the crash report and log of an app. Long calls report progress and can be cancelled. Tools marked read-only change nothing.";
 
 /// MCP tool annotations: which tools only read, which destroy something, which ask the same twice to the same end
 fn annotate(tools: &mut Value) {
@@ -702,7 +731,7 @@ fn annotate(tools: &mut Value) {
     ];
     const IDEMPOTENT: &[&str] = &[
         "feature_set", "features_preset", "sim_location", "sim_privacy", "sim_ui", "sim_status_bar", "sim_locale", "sim_timezone", "sim_orientation",
-        "sim_gpu", "sim_translator", "set_value", "sim_fidelity", "sim_logverbose", "sim_limits", "sim_pair_set", "sim_stop", "app_terminate",
+        "sim_gpu", "sim_translator", "set_value", "sim_fidelity", "sim_logverbose", "sim_limits", "sim_pair_set", "sim_stop", "app_terminate", "phone_park",
         "sim_delete", "sim_erase", "app_uninstall", "sim_env",
     ];
     const OPEN_WORLD: &[&str] = &["open_url", "app_install", "web_eval", "share_start", "share_link", "dev_setup", "sim_push"];
@@ -738,7 +767,7 @@ fn call_result(name: &str, args: &Value) -> Value {
         }
         v
     };
-    match r {
+    let mut out = match r {
         Ok(Answer::Json(v)) => {
             let v = versioned(v);
             json!({"content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}], "structuredContent": v})
@@ -755,7 +784,12 @@ fn call_result(name: &str, args: &Value) -> Value {
             }
             json!({"content": [{"type": "text", "text": t}], "isError": true})
         }
+    };
+    // others wait for a device and this session holds some: say so (mcp_hold)
+    if let (Some(h), Some(c)) = (mcp_hold::hint(), out["content"].as_array_mut()) {
+        c.push(json!({"type": "text", "text": h}));
     }
+    out
 }
 
 type Out = std::sync::Arc<std::sync::Mutex<std::io::Stdout>>;
@@ -885,12 +919,15 @@ mod pool_mcp {
                 }
             }
             let pool = json!({"type": "string", "description": "the pool (default \"pool\"; x86sim pool up N --pool NAME makes one)"});
+            let priority = json!({"type": "string", "enum": x86sim_core::queue::PRIORITIES, "description": "your place among those you work with (the same X86SIM_GROUP; default: this session alone) while you wait: background (nice to have: takes free room only, nothing is stopped for it), normal (default), high. It never moves you ahead of another group"});
             let reset = json!({"type": "string", "enum": pool::RESETS, "description": "what happens when it is given back: none, apps (default: uninstall the apps installed during the lease, with their data, then Home), restart (fresh boot), erase (re-cloned from the pool's template, then booted)"});
-            arr.push(json!({"name": "pool_status", "description": "The device pool (devices kept booted for agents; made with `x86sim pool up N`): each device's state (free / leased / resetting), whether it is at its home screen, its paired watch (watch: name, ready, phase), who holds it and for how long, memory per device, free pairs, how many more fit in memory and under the host limits (room_for; limits: the host limits and their use, as sim_limits), KSM sharing and reflink cloning.",
+            arr.push(json!({"name": "pool_status", "description": "The device pool (devices kept booted for agents; made with `x86sim pool up N`): each device's state (free / leased / resetting), whether it is at its home screen, its paired watch (watch: name, ready, phase), who holds it and for how long, whether its holder parked it (parked: the next take that waits gets it), memory per device, free pairs, how many more fit in memory and under the host limits (room_for; limits: the host limits and their use, as sim_limits), KSM sharing and reflink cloning.",
                 "inputSchema": {"type": "object", "properties": {"pool": pool}}}));
-            arr.push(json!({"name": "phone_take", "description": "Take a booted device from the pool (atomic: no other caller gets it). Returns its name: pass it as `phone` to the other tools. The lease ends when this MCP session ends (the server's process is the holder) or after ttl_s (default 1800; renew by taking again is not needed: call phone_take with renew=<device>); then the device is reset and free again. Give it back with phone_release.",
-                "inputSchema": {"type": "object", "properties": {"pool": pool, "ttl_s": {"type": "integer"}, "reset": reset, "wait_s": {"type": "integer", "description": "wait up to this long for a device to be free (default 0)"}, "renew": {"type": "string", "description": "extend the lease of this device you hold instead of taking another"}, "paired_watch": {"type": "boolean", "description": "an iPhone with its paired Apple Watch, both booted (answers watch: its name; released and reset with the phone). A pool phone without a watch gets one made (the phone's watchOS version) and both are booted: the first time takes minutes"}}}}));
-            arr.push(json!({"name": "phone_release", "description": "Give a pool device back (its paired watch, if taken with paired_watch, goes with it; naming the watch gives back both). It is reset in the background (reset, default: the mode given at phone_take; the watch too) and free again when done.",
+            arr.push(json!({"name": "phone_take", "description": "Take a booted device from the pool (atomic: no other caller gets it). Returns its name: pass it as `phone` to the other tools. It is yours until you phone_release it or this MCP session ends (the server's process is the holder); then it is reset and free again. Every call on it renews its lease (ttl_s, default 1800); when you will not need it for a while, phone_park it. A lease that runs out parks it too: nothing is lost unless someone waits for a device. With wait_s you wait in the pool's queue (the order: the group holding the fewest devices first, then by priority within a group, then by arrival): the next in line gets the first free device, or a parked one (reset first), or has one that is off booted for it.",
+                "inputSchema": {"type": "object", "properties": {"pool": pool, "ttl_s": {"type": "integer"}, "reset": reset, "wait_s": {"type": "integer", "description": "wait in the queue for up to this long for a device (default 0: only one that is free now, or parked)"}, "priority": priority, "renew": {"type": "string", "description": "extend the lease of this device you hold instead of taking another (a call on the device does it too)"}, "paired_watch": {"type": "boolean", "description": "an iPhone with its paired Apple Watch, both booted (answers watch: its name; released and reset with the phone). A pool phone without a watch gets one made (the phone's watchOS version) and both are booted: the first time takes minutes"}}}}));
+            arr.push(json!({"name": "phone_park", "description": "Say that you will not need a device you hold (taken from the pool, or started by this session) for a while: it stays yours, running and as it is, and your next call on it takes it back. Only if someone waits for room in the meantime does it go to them (a pool device is reset and handed over; another is stopped), and your next call on it says so: take one again then. Park before a build, a long read, a wait on another agent; do not park in the middle of something you cannot cheaply get back to (a signed-in flow, a long setup). Costs nothing while nobody waits.",
+                "inputSchema": {"type": "object", "properties": {"phone": {"type": "string"}, "park": {"type": "boolean", "description": "false: take it back now (any other call on the device does that too)"}}, "required": ["phone"]}}));
+            arr.push(json!({"name": "phone_release", "description": "Give a pool device back for good (its paired watch, if taken with paired_watch, goes with it; naming the watch gives back both). It is reset in the background (reset, default: the mode given at phone_take; the watch too) and free again when done. To keep it but let a waiter have it meanwhile, phone_park instead. A device this session started itself (not a pool's) is parked for good: it stays up until its room is needed (sim_stop stops it now).",
                 "inputSchema": {"type": "object", "properties": {"pool": pool, "phone": {"type": "string"}, "reset": reset}, "required": ["phone"]}}));
         }
         tools
@@ -911,11 +948,28 @@ mod pool_mcp {
                     reset: a["reset"].as_str().unwrap_or("").into(),
                     wait_s: a["wait_s"].as_u64().unwrap_or(0),
                     paired_watch: a["paired_watch"].as_bool().unwrap_or(false),
+                    priority: a["priority"].as_str().unwrap_or("").into(),
+                    parks: true,
+                    ..Default::default()
                 };
-                pool::take(&p, &o).and_then(|t| Ok(serde_json::to_value(t)?))
+                pool::take(&p, &o).and_then(|t| {
+                    super::mcp_hold::took(&t.path);
+                    Ok(serde_json::to_value(t)?)
+                })
             }
             "phone_release" => match a["phone"].as_str() {
-                Some(ph) => pool::release(&p, ph, a["reset"].as_str()).map(|m| json!({"phone": ph, "released": true, "reset": m})),
+                Some(ph) => {
+                    let dir = x86sim_core::instance::find(ph).map(|i| i.dir);
+                    // a device this session started itself: parked for good
+                    if let Some(d) = dir.as_ref().filter(|d| x86sim_core::queue::get(d).is_some_and(|h| h.pool.is_empty() && h.who.pid == Some(std::process::id() as i64))) {
+                        return Some(x86sim_core::queue::park(d, None, true).map(|_| json!({"phone": ph, "released": true, "parked": true})));
+                    }
+                    let r = pool::release(&p, ph, a["reset"].as_str()).map(|m| json!({"phone": ph, "released": true, "reset": m}));
+                    if let (Ok(_), Some(d)) = (&r, &dir) {
+                        super::mcp_hold::gave(d);
+                    }
+                    r
+                }
                 None => Err(anyhow::anyhow!("device required")),
             },
             _ => return None,

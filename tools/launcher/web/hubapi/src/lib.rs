@@ -117,6 +117,18 @@ pub struct Phone {
     pub created: u64,
     pub needs_restart: bool,
     pub fetch: Option<Fetch>,
+    /// who holds it (core queue.rs): an agent's session, the hub, a pool
+    pub hold: Option<Hold>,
+}
+
+/// A device's holder
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct Hold {
+    pub holder: String,
+    /// held | parked (a boot that waits may have its room) | kept (never)
+    pub state: String,
 }
 
 /// GET /api/phones: the devices this link may see

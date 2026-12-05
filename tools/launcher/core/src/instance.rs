@@ -884,23 +884,11 @@ pub fn start(inst: &Instance, others: &[Status]) -> Result<u32> {
 /// `start`, waiting up to `wait_s` for room when a host limit (crate::limits) is reached; at a limit it fails with
 /// the reason (after the wait)
 pub fn start_wait(inst: &Instance, others: &[Status], wait_s: u64) -> Result<u32> {
-    let pid = start_one(inst, others, None, wait_s)?;
-    if let Some(p) = crate::pairs::together_partner(inst) {
-        let st = Monitor::default().poll(std::slice::from_ref(&p));
-        if st.first().is_none_or(|s| s.phase == Phase::Off) && p.runtime_present && p.unavailable.is_none() {
-            let (a, b) = (load_settings(&inst.dir), load_settings(&p.dir));
-            // the same GPU wanted: the partner's boot waits for this one's helper and shares it (crate::boot
-            // A64_MTLVK_WAIT), unless this boot itself shares a running one (then the partner finds that one too)
-            let wait = (a.gpu == b.gpu && a.share_mtlvk && b.share_mtlvk && a.metal != "0").then(|| inst.state_dir.clone());
-            if let Err(e) = start_one(&p, others, wait.as_deref(), wait_s) {
-                tracing::warn!(device = %inst.name, "starting {} with {}: {e:#}", p.name, inst.name);
-            }
-        }
-    }
-    Ok(pid)
+    start_as(inst, others, wait_s, &crate::queue::Who::me("cli"))
 }
 
-fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait_s: u64) -> Result<u32> {
+/// `start_wait` as `who` in the queue (crate::queue): its group and priority decide its place among those waiting
+pub fn start_as(inst: &Instance, others: &[Status], wait_s: u64, who: &crate::queue::Who) -> Result<u32> {
     if !crate::sim::is_device(&inst.dir) {
         return Err(crate::sim::no_device(&inst.dir));
     }
@@ -908,8 +896,28 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
     if let Some(why) = &inst.unavailable {
         anyhow::bail!("{} is unavailable: {why}", inst.name);
     }
-    // the host limits: refused here with the reason (the boot checks again and takes this claim over)
-    crate::limits::gate(&inst.dir, wait_s).with_context(|| format!("not starting {}", inst.name))?;
+    let partner = crate::pairs::together_partner(inst).filter(|p| {
+        let st = Monitor::default().poll(std::slice::from_ref(p));
+        st.first().is_none_or(|s| s.phase == Phase::Off) && p.runtime_present && p.unavailable.is_none() && crate::sim::is_device(&p.dir)
+    });
+    // the host limits: refused here with the reason (each boot checks again and takes its claim over). A pair that
+    // goes together gets both slots or none.
+    let devs: Vec<&Path> = std::iter::once(inst.dir.as_path()).chain(partner.as_ref().map(|p| p.dir.as_path())).collect();
+    crate::limits::gate(&devs, wait_s, who).with_context(|| format!("not starting {}", inst.name))?;
+    let pid = start_one(inst, others, None)?;
+    if let Some(p) = partner {
+        let (a, b) = (load_settings(&inst.dir), load_settings(&p.dir));
+        // the same GPU wanted: the partner's boot waits for this one's helper and shares it (crate::boot
+        // A64_MTLVK_WAIT), unless this boot itself shares a running one (then the partner finds that one too)
+        let wait = (a.gpu == b.gpu && a.share_mtlvk && b.share_mtlvk && a.metal != "0").then(|| inst.state_dir.clone());
+        if let Err(e) = start_one(&p, others, wait.as_deref()) {
+            tracing::warn!(device = %inst.name, "starting {} with {}: {e:#}", p.name, inst.name);
+        }
+    }
+    Ok(pid)
+}
+
+fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>) -> Result<u32> {
     let s = load_settings(&inst.dir);
     let log = std::fs::File::create(boot_log(inst))?;
     let mut cmd = Command::new("setsid");
@@ -960,7 +968,11 @@ fn start_one(inst: &Instance, others: &[Status], mtlvk_wait: Option<&Path>, wait
 /// whichever phone started it); a restart keeps it (`restart`).
 /// A device of a pair set to go together (crate::pairs) stops its running partner too, side by side.
 pub fn stop(inst: &Instance, st: Option<&Status>) -> Result<()> {
+    // stopped for good: its holder's slot goes with it (a holder that stops its own device to start it again, a
+    // pool's reset, keeps it)
+    let _ = crate::queue::stopped(&inst.dir);
     let partner = crate::pairs::together_partner(inst).and_then(|p| {
+        let _ = crate::queue::stopped(&p.dir);
         let s = Monitor::default().poll(std::slice::from_ref(&p)).into_iter().next();
         s.filter(|s| s.phase != Phase::Off).map(|s| (p, s))
     });
@@ -1012,7 +1024,7 @@ pub fn restart(inst: &Instance, st: Option<&Status>, others: &[Status]) -> Resul
         return Err(crate::sim::no_device(&inst.dir));
     }
     // its slot under the host limits is claimed before the stop, so no other boot takes it in between
-    crate::limits::gate(&inst.dir, 0).with_context(|| format!("not restarting {}", inst.name))?;
+    crate::limits::gate(&[&inst.dir], 0, &crate::queue::Who::me("cli")).with_context(|| format!("not restarting {}", inst.name))?;
     stop_container(inst, st)?;
     start(inst, others)
 }

@@ -103,6 +103,19 @@ impl Hub {
 
     /// The upkeep, every second (hub/mod.rs doc): pre-translate, the first-boot restart, the update check
     pub fn tick(&self, srv: &Server) {
+        // a device started from the hub is held by it (crate::queue): its lease runs on while its screen is watched
+        {
+            static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let now = now_s();
+            if now.saturating_sub(LAST.load(Ordering::Relaxed)) >= 30 {
+                LAST.store(now, Ordering::Relaxed);
+                for (k, _) in crate::share::video::streams().into_iter().filter(|(_, st)| st.viewers > 0) {
+                    if let Some(i) = instance::find(&k.phone) {
+                        let _ = crate::queue::watched(&i.dir);
+                    }
+                }
+            }
+        }
         // the Apple Account with renewal on: asked every 30 min whether the session still works (it is used, and an
         // ended one is signed in again with the kept password: crate::account::renew), page open or not
         {
