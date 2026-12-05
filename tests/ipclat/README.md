@@ -15,14 +15,17 @@ idle ms between samples, so the receiver sleeps as a daemon mostly does when an 
 
 | mode | what |
 |---|---|
+| `trap` | one Mach trap that does no IPC (`semaphore_signal`, nobody waiting): what entering the kernel costs (x86Sim: one darlingserver call) |
 | `mach N 0` / `mach N 20` | raw `mach_msg` round trip to a thread of the same process, back to back / with the receiver idle |
 | `machx` | raw `mach_msg` round trip to another process |
+| `machxc` | `machx` as one `mach_msg` that sends and then waits for the reply, as MIG routines and XPC's synchronous sends do |
 | `machool` | `machx` with an out-of-line buffer each way (64 / 256 bytes, deallocated by the sender, as an `SCDynamicStore` call carries its key and value); `machool N MS QS RS` sets the sizes |
 | `xpc`, `nsxpc` | `xpc_connection_send_message_with_reply_sync` / an NSXPC synchronous proxy call to another process |
 | `connect` | a new XPC connection and its first reply |
 | `spawn` | `posix_spawn` of a server and its first reply (the process-start part of an on-demand launch) |
 | `ondemand` | the first message to a launchd job that is not running (launchd starts it); x86Sim only, see below |
 | `send` | a one-way `mach_msg` send (the sender's cost of a fire-and-forget message) |
+| `xsend` | a one-way send to another process whose thread waits for it (os_log's reflection to diagnosticd, notifications) |
 | `qlimit` | how many messages a port queues before a send blocks (default and `MACH_PORT_QLIMIT_LARGE`) |
 | `oslog` | one `os_log_error`; with `OS_ACTIVITY_DT_MODE=YES` (as Xcode runs apps and XCUITest's target) it is mirrored to stderr and reflected to the activity stream |
 | `localtime`, `notifycheck` | `localtime_r` and `notify_check` (os_log's stderr mirror stamps every line with both) |
