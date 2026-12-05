@@ -5,8 +5,8 @@ use metal2vulkan::library::{FunctionConstantValue, FunctionConstantValues, Funct
 use metal2vulkan::metal::state::{DepthStencilDescriptor, StencilDescriptor};
 use metal2vulkan::metal::{
     AttributeFormat, BlendFactor, BlendOperation, ColorWriteMask, CompareFunction, CullMode, DataType, DepthClipMode, IndexType, PixelFormat, PrimitiveTopologyClass, PrimitiveType,
-    SamplerAddressMode, SamplerBorderColor, SamplerMinMagFilter, SamplerMipFilter, StencilOperation, StepFunction, TextureType, TextureUsage, TriangleFillMode, VertexFormat, VertexStepFunction,
-    Winding,
+    SamplerAddressMode, SamplerBorderColor, SamplerMinMagFilter, SamplerMipFilter, StencilOperation, StepFunction, TextureSwizzle, TextureSwizzleChannels, TextureType, TextureUsage, TriangleFillMode,
+    VertexFormat, VertexStepFunction, Winding,
 };
 use metal2vulkan::pipeline::{
     ColorAttachmentDescriptor, FunctionDescriptor, RenderPipelineDescriptor, StageInputAttributeDescriptor, StageInputDescriptor, StageInputLayoutDescriptor, VertexAttributeDescriptor,
@@ -161,6 +161,13 @@ fn texture_reached(pf: PixelFormat, usage: TextureUsage) -> bool {
     let reached = TextureUsage::SHADER_READ | TextureUsage::SHADER_WRITE;
     let color_target = usage.contains(TextureUsage::RENDER_TARGET) && !metal2vulkan::metal::format::is_depth_stencil(pf);
     usage.is_empty() || usage.intersects(reached) || color_target
+}
+
+/// MTLTextureSwizzleChannels as metalhostd packs it (vk_swizzle_bits): red's source in the low byte, then green's,
+/// blue's and alpha's.
+fn swizzle_channels(bits: u32) -> Res<TextureSwizzleChannels> {
+    let c = |b: u32| TextureSwizzle::try_from((bits >> b) & 0xff).map_err(err("swizzle"));
+    Ok(TextureSwizzleChannels::new(c(0)?, c(8)?, c(16)?, c(24)?))
 }
 
 fn origin3(x: u64, y: u64, z: u64) -> [u32; 3] {
@@ -1232,10 +1239,14 @@ impl State {
                     Ok(v)
                 }
                 None => {
+                    // x86Sim (issue #197): every texture over the surface shares this one, whichever was made first.
+                    // An app's drawable is a render target only; one made over the same surface later may be
+                    // sampled, and the runtime refuses a draw that samples a texture made without ShaderRead.
                     let mut d2 = desc;
                     d2.storage_mode = StorageMode::Private;
+                    d2.usage = desc.usage | TextureUsage::SHADER_READ;
                     let (w, h) = (desc.width, desc.height);
-                    self.indexed(id, desc.pixel_format, desc.usage, |s, i| {
+                    self.indexed(id, desc.pixel_format, d2.usage, |s, i| {
                         let v = s.device.new_texture(&d2, i).map_err(err("new_texture"))?;
                         let layout = BufferLayout { offset, bytes_per_row: bpr, bytes_per_image: bpr * h as u64 };
                         s.helper_blit(|e| e.copy_from_buffer(&b, layout, [w, h, 1], &v, place(0, 0, [0; 3])))?;
@@ -1284,12 +1295,7 @@ impl State {
         let pf = PixelFormat::try_from(pf).map_err(err("pixel format"))?;
         let tt = TextureType::try_from(ttype).map_err(err("texture type"))?;
         let (levels, slices) = (l0 as u32..(l0 + ln) as u32, s0 as u32..(s0 + sn) as u32);
-        let swz = if has_swizzle != 0 {
-            let c = |b: u32| metal2vulkan::metal::TextureSwizzle::try_from((sw >> b) & 0xff).map_err(err("swizzle"));
-            Some(metal2vulkan::metal::TextureSwizzleChannels::new(c(0)?, c(8)?, c(16)?, c(24)?))
-        } else {
-            None
-        };
+        let swz = if has_swizzle != 0 { Some(swizzle_channels(sw)?) } else { None };
         let usage = t.descriptor().usage;
         let v = self.indexed(id, pf, usage, |_, i| match swz {
             Some(swz) => t.new_texture_view_with_swizzle(pf, tt, levels, slices, swz, i).map_err(err("new_texture_view_with_swizzle")),
@@ -1311,7 +1317,7 @@ impl State {
         let array = r.u64();
         let mut options = r.u64();
         let usage = r.u64();
-        let _swizzle = r.u32();
+        let swizzle = r.u32();
         let _allow_opt = r.u32();
         if (options >> 4) & 0xf == 3 {
             // memoryless: no tile memory here
@@ -1325,6 +1331,12 @@ impl State {
         desc.sample_count = samples.max(1);
         desc.array_length = array.max(1) as u32;
         desc.usage = TextureUsage::try_from(usage as u32).map_err(err("usage"))?;
+        // x86Sim (issue #197): the descriptor's swizzle. Metal defines one for a texture shaders only read, and the
+        // runtime refuses it with any other usage (no usage is every usage): there it stays unread, as it always
+        // was here.
+        if !desc.usage.is_empty() && !desc.usage.intersects(TextureUsage::SHADER_WRITE | TextureUsage::RENDER_TARGET) {
+            desc.swizzle = swizzle_channels(swizzle)?;
+        }
         // Managed textures are Shared here: the runtime's Managed texture names bytes of the consumer's, which
         // metalhostd does not hand over (its replaceRegion goes through TEX_REPLACE)
         desc.storage_mode = match (options >> 4) & 0xf {
@@ -2463,7 +2475,7 @@ pub fn selftest(device: &Device) -> Res<()> {
     }
     // texture 64x64 RGBA8, private, render target
     let mut w = Wr::default();
-    w.u64(2).u32(2).u32(70).u64(64).u64(64).u64(1).u32(1).u32(1).u64(1).u64(0x20).u64(0x4 | 0x1).u32(0x03020100).u32(1);
+    w.u64(2).u32(2).u32(70).u64(64).u64(64).u64(1).u32(1).u32(1).u64(1).u64(0x20).u64(0x4 | 0x1).u32(0x05040302).u32(1);
     let rep = s.handle(TEX_NEW, &w.0, None).unwrap();
     if rep[0] != 0 {
         return Err("TEX_NEW failed".into());
@@ -2564,7 +2576,7 @@ pub fn selftest(device: &Device) -> Res<()> {
         // TEX_NEW_BUF: id, buffer, texdesc, offset, bytesPerRow, iosurface=1, planar=0
         // BGRA8Unorm=80, Type2D=2, Shared=0, usage RenderTarget|ShaderRead = 0x4|0x1
         let mut w = Wr::default();
-        w.u64(0x102).u64(0x101).u32(2).u32(80).u64(W).u64(H).u64(1).u32(1).u32(1).u64(1).u64(0).u64(0x4 | 0x1).u32(0x03020100).u32(1).u64(0).u64(BPR).u32(1).u32(0);
+        w.u64(0x102).u64(0x101).u32(2).u32(80).u64(W).u64(H).u64(1).u32(1).u32(1).u64(1).u64(0).u64(0x4 | 0x1).u32(0x05040302).u32(1).u64(0).u64(BPR).u32(1).u32(0);
         let rep = s.handle(TEX_NEW_BUF, &w.0, None).unwrap();
         if rep[0] != 0 {
             return Err(format!("stride TEX_NEW_BUF failed: {:?}", &rep[..4.min(rep.len())]));
@@ -2678,28 +2690,28 @@ pub fn selftest_compute(device: &Device, metallib: &[u8]) -> Res<()> {
     func(&mut s, 230, "via_ptr", &[])?;
 
     const N: usize = 1024;
-    let mk = |s: &mut State, id: u64, init: &dyn Fn(usize) -> f32| -> Res<&'static mut [f32]> {
+    let mk = |s: &mut State, id: u64, n: usize, init: &dyn Fn(usize) -> f32| -> Res<&'static mut [f32]> {
         // SAFETY: plain syscalls; the mapping is leaked for the test.
         let fd = unsafe { libc::memfd_create(c"selftest".as_ptr(), 0) };
-        unsafe { libc::ftruncate(fd, (N * 4) as i64) };
-        let p = unsafe { libc::mmap(std::ptr::null_mut(), N * 4, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, fd, 0) } as *mut f32;
-        let v = unsafe { std::slice::from_raw_parts_mut(p, N) };
+        unsafe { libc::ftruncate(fd, (n * 4) as i64) };
+        let p = unsafe { libc::mmap(std::ptr::null_mut(), n * 4, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, fd, 0) } as *mut f32;
+        let v = unsafe { std::slice::from_raw_parts_mut(p, n) };
         for (i, x) in v.iter_mut().enumerate() {
             *x = init(i);
         }
         let mut w = Wr::default();
-        w.u64(id).u64((N * 4) as u64).u64(0).u64(0).u32(1).u32(1);
+        w.u64(id).u64((n * 4) as u64).u64(0).u64(0).u32(1).u32(1);
         let rep = s.handle(BUF_NEW, &w.0, Some(unsafe { OwnedFd::from_raw_fd(fd) })).unwrap();
         if rep[0..4] != [0, 0, 0, 0] {
             return Err("BUF_NEW".into());
         }
         Ok(v)
     };
-    let a = mk(&mut s, 301, &|i| i as f32)?;
-    let b = mk(&mut s, 302, &|i| 2.0 * i as f32)?;
-    let c = mk(&mut s, 303, &|_| -1.0)?;
-    let d = mk(&mut s, 304, &|_| -1.0)?;
-    let e = mk(&mut s, 306, &|_| -1.0)?;
+    let a = mk(&mut s, 301, N, &|i| i as f32)?;
+    let b = mk(&mut s, 302, N, &|i| 2.0 * i as f32)?;
+    let c = mk(&mut s, 303, N, &|_| -1.0)?;
+    let d = mk(&mut s, 304, N, &|_| -1.0)?;
+    let e = mk(&mut s, 306, N, &|_| -1.0)?;
     let gpu_of = |s: &State, id: u64| s.buf(id).unwrap().gpu_address();
     let mut w = Wr::default();
     w.u64(400);
@@ -2771,6 +2783,119 @@ pub fn selftest_compute(device: &Device, metallib: &[u8]) -> Res<()> {
     println!("vadd: {bad_add} wrong; fconst: {bad_fc} wrong (d[1] = {}); via_ptr: {bad_ptr} wrong (e[1] = {})", d[1], e[1]);
     if bad_add + bad_fc + bad_ptr != 0 {
         return Err("compute results".into());
+    }
+
+    // x86Sim (issue #197): sample_tex copies a texture's first 4x4 texels into a buffer through a sampler (nearest,
+    // clamped to the edge), after an optional render pass in the same command buffer.
+    func(&mut s, 240, "sample_tex", &[])?;
+    let mut w = Wr::default();
+    w.u64(600).u32(0).u32(0).u32(0).u32(0).u32(0).u32(0).u32(0).u32(1).bytes(&0f32.to_le_bytes()).bytes(&f32::MAX.to_le_bytes()).u32(0).u32(1).u32(0);
+    if s.handle(SAMPLER_NEW, &w.0, None).unwrap()[0..4] != [0, 0, 0, 0] {
+        return Err("SAMPLER_NEW failed".into());
+    }
+    let sample = |s: &mut State, pass: Option<&Wr>, tex: u64, out: u64, cb: u64| -> Res<()> {
+        let mut cmds = Wr::default();
+        let mut n = 0u32;
+        let mut cmd = |k: u32, body: &Wr| {
+            cmds.u32(k).u32(body.0.len() as u32).bytes(&body.0);
+            n += 1;
+        };
+        if let Some(pass) = pass {
+            cmd(C_RENDER_PASS, pass);
+        }
+        let mut x = Wr::default();
+        x.u32(0).u32(0);
+        cmd(C_CS_BEGIN, &x);
+        let mut x = Wr::default();
+        x.u64(241);
+        cmd(C_CS_PIPELINE, &x);
+        let mut x = Wr::default();
+        x.u64(tex).u32(0).u32(0);
+        cmd(C_CS_TEXTURE, &x);
+        let mut x = Wr::default();
+        x.u64(600).u32(0).u32(0).bytes(&0f32.to_le_bytes()).bytes(&0f32.to_le_bytes());
+        cmd(C_CS_SAMPLER, &x);
+        let mut x = Wr::default();
+        x.u64(out).u64(0).u32(0).u32(0);
+        cmd(C_CS_BUFFER, &x);
+        let mut x = Wr::default();
+        x.u32(0).u32(0).u64(4).u64(4).u64(1).u64(4).u64(4).u64(1);
+        cmd(C_CS_DISPATCH, &x);
+        cmd(C_CS_END, &Wr::default());
+        let mut w = Wr::default();
+        w.u64(400).u64(cb).u32(n).u32(0).bytes(&cmds.0);
+        s.handle(CB_COMMIT, &w.0, None);
+        let (_, p) = rx.recv_timeout(std::time::Duration::from_secs(20)).map_err(err("completion"))?;
+        let mut r = Rd::new(&p);
+        let (_, status) = (r.u64(), r.u32());
+        if status != 4 {
+            Err(format!("sample_tex command buffer {cb} status {status}"))
+        } else {
+            Ok(())
+        }
+    };
+    // the 4x4 texels sample_tex wrote for a texture `width` wide that are not `want` (to 1/255)
+    let wrong = |out: &[f32], width: usize, want: [f32; 4]| -> usize { (0..16).filter(|i| (0..4).any(|c| (out[((i / 4) * width + i % 4) * 4 + c] - want[c]).abs() > 1.0 / 255.0)).count() };
+
+    // A texture made with a swizzle is read through it: RGBA8Unorm texels (0.2, 0.4, 0.8, 1) through
+    // [blue, one, red, alpha] (MTLTextureSwizzle: zero 0, one 1, red 2, green 3, blue 4, alpha 5).
+    let mut w = Wr::default();
+    w.u64(610).u32(2).u32(70).u64(4).u64(4).u64(1).u32(1).u32(1).u64(1).u64(0x20).u64(0x1).u32(4 | 1 << 8 | 2 << 16 | 5 << 24).u32(1);
+    if s.handle(TEX_NEW, &w.0, None).unwrap()[0] != 0 {
+        return Err("swizzle TEX_NEW failed".into());
+    }
+    let mut w = Wr::default();
+    w.u64(610).u64(0).u64(0).u64(0).u64(4).u64(4).u64(1).u32(0).u32(0).u64(16).u64(64).u64(64).bytes(&[51u8, 102, 204, 255].repeat(16));
+    s.handle(TEX_REPLACE, &w.0, None);
+    let o = mk(&mut s, 307, 64, &|_| -1.0)?;
+    sample(&mut s, None, 610, 307, 501)?;
+    let bad = wrong(o, 4, [0.8, 1.0, 0.2, 1.0]);
+    println!("descriptor swizzle [blue, one, red, alpha]: texel {:?}, {bad} wrong", &o[..4]);
+    if bad != 0 {
+        return Err("a texture descriptor's swizzle is not read through".into());
+    }
+
+    // An app's drawable is a render target only; a texture made later over the same surface shares its VRAM
+    // texture and is sampled, so it reads what the first one drew.
+    const W: u64 = 1206;
+    const H: u64 = 900; // >= VRAM_MIN_PIXELS
+    const BPR: u64 = 4864;
+    // SAFETY: plain syscalls; the surface's pages are only mtlvk's here.
+    let fd = unsafe { libc::memfd_create(c"surface".as_ptr(), 0) };
+    unsafe { libc::ftruncate(fd, (BPR * H) as i64) };
+    let mut w = Wr::default();
+    w.u64(700).u64(BPR * H).u64(0).u64(0).u32(1).u32(1);
+    if s.handle(BUF_NEW, &w.0, Some(unsafe { OwnedFd::from_raw_fd(fd) })).unwrap()[0..4] != [0, 0, 0, 0] {
+        return Err("surface BUF_NEW failed".into());
+    }
+    // BGRA8Unorm over the surface (iosurface = 1): RenderTarget, then RenderTarget | ShaderRead
+    for (id, usage) in [(701u64, 0x4u64), (702, 0x4 | 0x1)] {
+        let mut w = Wr::default();
+        w.u64(id).u64(700).u32(2).u32(80).u64(W).u64(H).u64(1).u32(1).u32(1).u64(1).u64(0).u64(usage).u32(0x05040302).u32(1);
+        w.u64(0).u64(BPR).u32(1).u32(0);
+        if s.handle(TEX_NEW_BUF, &w.0, None).unwrap()[0] != 0 {
+            return Err(format!("surface TEX_NEW_BUF {id} failed"));
+        }
+    }
+    if !s.proxy_keys.contains_key(&701) || s.proxy_keys.get(&701) != s.proxy_keys.get(&702) {
+        return Err("expected the two textures over one surface to share a VRAM texture".into());
+    }
+    // clear the first to (1, 0, 0, 1), then sample the second
+    let mut pass = Wr::default();
+    for i in 0..MAX_COLOR {
+        pass.u64(if i == 0 { 701 } else { 0 }).u32(0).u32(0).u32(0).u32(2).u32(1).u32(0);
+        pass.f64(1.0).f64(0.0).f64(0.0).f64(1.0).u64(0).u32(0).u32(0);
+    }
+    for _ in 0..2 {
+        pass.u64(0).u32(0).u32(0).u32(0).u32(0).u32(0).u32(0).f64(0.0).f64(0.0).f64(0.0).f64(0.0).u64(0).u32(0).u32(0);
+    }
+    pass.u64(W).u64(H).u64(0).u64(1);
+    let o = mk(&mut s, 308, 4 * W as usize * 4, &|_| -1.0)?;
+    sample(&mut s, Some(&pass), 702, 308, 502)?;
+    let bad = wrong(o, W as usize, [1.0, 0.0, 0.0, 1.0]);
+    println!("sampled texture over a render-target-only drawable's surface: texel {:?}, {bad} wrong", &o[..4]);
+    if bad != 0 {
+        return Err("a texture sharing a render-target-only VRAM texture reads nothing".into());
     }
     Ok(())
 }
