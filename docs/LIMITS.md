@@ -90,14 +90,80 @@ when it may write the setting, and otherwise says to run `x86sim pool ksm idle` 
 | Entry point | At a limit |
 |---|---|
 | web hub Start / Restart | refused; the reason shows as a message |
-| MCP `sim_start` | refused with the reason; `wait_s` waits up to that long for room first |
+| MCP `sim_start` | refused with the reason; `wait_s` waits in the queue for up to that long |
 | MCP `sim_restart`, `x86sim aot sim restart` | the device keeps its slot across the restart; refused only if it was not running and there is no room |
-| `x86sim start NAME [--wait S]` | refused (exit 1, the reason), or waits up to S seconds |
+| `x86sim start NAME [--wait S]` | refused (exit 1, the reason), or waits in the queue for up to S seconds |
 | `x86sim pool up N` | boots as many as fit and stops there, saying why (as for memory). `--force` passes the pool's own memory reserve, never the host limits. Its reserve is the larger of 3 GB and `X86SIM_MIN_FREE_MEM` |
 | `x86sim test` (clones), stand-in `xcodebuild` | go through the pool: fewer clones, the rest of the tests run on the device itself |
-| `x86sim ctl boot` by hand | exit 3 with the reason; `X86SIM_LIMITS_WAIT=S` waits up to S seconds |
+| `x86sim ctl boot` by hand | exit 3 with the reason; `X86SIM_LIMITS_WAIT=S` waits in the queue for up to S seconds |
+| MCP `phone_take`, `x86sim pool take` | a free device of the pool, or with `wait_s` / `--wait` its queue (below) |
 
 `X86SIM_LIMITS=0` in the environment turns the checks off for that boot (the only way past them).
+
+Whatever starts a boot, a device in the way is first stopped for it when its room may go to a waiter (a parked
+device, a pool's free one: below), so a boot at the limit often still starts, a little later.
+
+## Holders and the queue
+
+When the host is full, who gets the next room is decided by a queue, and a device nobody needs right now is what
+makes room. `tools/launcher/core/src/queue.rs`; its state is `queue.json` beside the claims, under the same lock.
+
+**Holders.** A device can have a holder:
+
+| Started or taken by | Holder | Lease renewed by |
+|---|---|---|
+| MCP `phone_take`, MCP `sim_start` (a device that was off) | the session (`mcp:<pid>`); ends with it | every tool call on the device |
+| the hub's Start | the hub | its screen being watched |
+| `x86sim pool take` | the text given, and `--pid` / `--hold-parent` | `x86sim pool renew` |
+| a pool, for a free member | the pool | (always parked) |
+| `x86sim start`, `x86sim ctl boot` from a terminal | none | |
+
+A held device keeps its slot while it is off for a moment (a restart, a pool's erase), so nothing takes its place.
+
+**Parked.** A holder that will not need its device for a while parks it: MCP `phone_park`, the hub's device menu
+(**Park**), `x86sim limits park NAME`. A parked device stays up, as it was left, and is its holder's again at the next
+use (`phone_park park=false`, **Take back**, `limits unpark`, or simply the next tool call on it). Only when someone
+waits for room does it go: stopped for a boot that waits, or, a pool member, reset and handed to the take that waits.
+Its former holder is told at its next call on it and takes one again. These count as parked too:
+
+- a lease that ran out (30 min by default, `ttl_s`): the safeguard for a holder that forgot. A lease from
+  `x86sim pool take` still ends with a reset, as before, since nothing renews it by use
+- a holder process that is gone (a pool member of one is reset at once, as before)
+- a pool's free member
+
+Nothing else is ever taken: not a held device, however long unused, and not one started from a terminal. **Keep** (the
+hub's device menu, `x86sim limits keep NAME [off]`) makes a held device exempt even when parked.
+
+**The queue.** A boot that finds no room waits when asked to (`wait_s`, `--wait`, `X86SIM_LIMITS_WAIT`), and a boot
+that comes later does not pass it, waiting or not ("N waiting ahead"). Room goes to the waiting in this order:
+
+1. the group that holds the fewest devices
+2. among groups that hold the same, the one that has waited longest
+3. within a group, by priority (`high`, `normal`, `background`), then by arrival
+
+A group is the processes that work together: `X86SIM_GROUP` (default: each MCP session, with its sub-agents, is its
+own). The priority is a call's `priority` (MCP `sim_start`, `phone_take`; `x86sim pool take --priority`) or
+`X86SIM_PRIORITY`. It orders a group among itself and never moves it ahead of another group. Nothing is stopped
+for a `background` boot: it takes room that is free anyway.
+
+The first in line gets the room of a device that may go: a pool's free member first, then the device parked the
+longest. A device paired to go together with it (a phone's watch) needs its slot at the same time: both or neither.
+
+**Pools** have the same queue for their members, beside the host's for device slots; a take passes both. The first
+in line for a pool gets, in this order: a free booted member; a parked member (reset, then handed over); and, when it
+waits, a member that is off, booted for it through the host's queue as the taker (which may stop a parked device or
+another pool's free member). A pool member stopped for someone's boot stays off until a take that waits needs it, or
+`x86sim pool up`.
+
+```sh
+x86sim limits                    # ... and who holds what (held / parked / kept), and who waits, in order
+x86sim limits park NAME          # unpark NAME; keep NAME [off]
+x86sim limits front TICKET       # a waiter goes first (the ticket is in `x86sim limits`); cancel TICKET: it gives up
+X86SIM_GROUP=release X86SIM_PRIORITY=high x86sim start qa --wait 600
+```
+
+The hub's Devices page shows a **Waiting** group while anyone waits (the owner: **First**, **Cancel**), and each
+device's holder as a badge (Held, Parked, Kept).
 
 ## How the count works
 
@@ -116,5 +182,7 @@ when it may write the setting, and otherwise says to run `x86sim pool ksm idle` 
   refusal comes back at once; the boot checks again, finds that claim for its device and takes it over with its
   own pid. A device that already runs, or holds a claim, always passes (a restart).
 
-Read-only views: `x86sim limits [--json]`, `x86sim check` (a **Limits** line, Warn while a boot would be refused),
+- A device a holder keeps a slot for while it is off counts as well (above).
+
+Read-only views: `x86sim limits [--json]` (with `held` and `waiting`), `x86sim check` (a **Limits** line, Warn while a boot would be refused),
 MCP `sim_limits`, `phones_list` and `pool_status` (`limits`, and `room_for` counts the device limit too), the hub's pill.

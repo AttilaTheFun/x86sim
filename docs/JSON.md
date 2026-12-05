@@ -771,6 +771,23 @@ One request (URLSession) or connection (other stacks)
 | `phones` | [Summary] | always |  |
 | `schema` | 1 | always | the layout version of this JSON |
 
+`Held`
+
+A device someone holds, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expires_in_ms` | integer | optional | the time left on its lease (none: no lease) |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `parked_why` | string | optional | why it is parked: asked (its holder parked it) \| lease (its lease ran out) \| gone (its holder ended) \| pool (a pool's free member) |
+| `path` | string | always | the device's folder |
+| `phone` | string | always |  |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `running` | boolean | always |  |
+| `state` | string | always | held \| parked (a waiter may have its room) \| kept (never given to a waiter) |
+
 `Slice`
 
 | field | type | present | meaning |
@@ -785,10 +802,12 @@ One request (URLSession) or connection (other stacks)
 | field | type | present | meaning |
 |---|---|---|---|
 | `can_boot` | boolean | always | a device may start now |
+| `held` | [Held] | always | the devices someone holds (crate::queue): an agent's session, the hub, a pool |
 | `limits` | StatusLimits | always |  |
 | `reasons` | [string] | always | why not |
 | `schema` | 1 | always | the layout version of this JSON |
 | `usage` | Usage | always |  |
+| `waiting` | [Waiting] | always | boots and pool takes waiting for room, in the order they get it |
 
 `StatusLimits`
 
@@ -846,6 +865,22 @@ One device for tools: what the hub shows on a card.
 | `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
 | `starting` | [string] | always |  |
 | `watches` | [string] | always |  |
+
+`Waiting`
+
+One that waits, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `front` | boolean | always |  |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `id` | string | always | its ticket (`x86sim limits front\|cancel`) |
+| `phones` | [string] | always | the devices it waits to boot (none: any free device of `pool`) |
+| `place` | integer | always | its place among those waiting for the same thing (1: next) |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `waited_ms` | integer | always |  |
 <!-- /fields -->
 
 ### device-delete
@@ -982,10 +1017,29 @@ A runtime in Apple's catalogue
 | field | type | present | meaning |
 |---|---|---|---|
 | `can_boot` | boolean | always | a device may start now |
+| `held` | [Held] | always | the devices someone holds (crate::queue): an agent's session, the hub, a pool |
 | `limits` | StatusLimits | always |  |
 | `reasons` | [string] | always | why not |
 | `schema` | 1 | always | the layout version of this JSON |
 | `usage` | Usage | always |  |
+| `waiting` | [Waiting] | always | boots and pool takes waiting for room, in the order they get it |
+
+`Held`
+
+A device someone holds, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expires_in_ms` | integer | optional | the time left on its lease (none: no lease) |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `parked_why` | string | optional | why it is parked: asked (its holder parked it) \| lease (its lease ran out) \| gone (its holder ended) \| pool (a pool's free member) |
+| `path` | string | always | the device's folder |
+| `phone` | string | always |  |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `running` | boolean | always |  |
+| `state` | string | always | held \| parked (a waiter may have its room) \| kept (never given to a waiter) |
 
 `Slice`
 
@@ -1019,6 +1073,22 @@ A runtime in Apple's catalogue
 | `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
 | `starting` | [string] | always |  |
 | `watches` | [string] | always |  |
+
+`Waiting`
+
+One that waits, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `front` | boolean | always |  |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `id` | string | always | its ticket (`x86sim limits front\|cancel`) |
+| `phones` | [string] | always | the devices it waits to boot (none: any free device of `pool`) |
+| `place` | integer | always | its place among those waiting for the same thing (1: next) |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `waited_ms` | integer | always |  |
 <!-- /fields -->
 
 ### limits-check
@@ -1193,6 +1263,23 @@ A step of the plan (--dry-run) or of its run
 | `ready` | boolean | always | nothing failed: a phone can boot here |
 | `schema` | 1 | always | the layout version of this JSON |
 
+`Held`
+
+A device someone holds, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expires_in_ms` | integer | optional | the time left on its lease (none: no lease) |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `parked_why` | string | optional | why it is parked: asked (its holder parked it) \| lease (its lease ran out) \| gone (its holder ended) \| pool (a pool's free member) |
+| `path` | string | always | the device's folder |
+| `phone` | string | always |  |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `running` | boolean | always |  |
+| `state` | string | always | held \| parked (a waiter may have its room) \| kept (never given to a waiter) |
+
 `Item`
 
 | field | type | present | meaning |
@@ -1231,10 +1318,12 @@ A step of the plan (--dry-run) or of its run
 | field | type | present | meaning |
 |---|---|---|---|
 | `can_boot` | boolean | always | a device may start now |
+| `held` | [Held] | always | the devices someone holds (crate::queue): an agent's session, the hub, a pool |
 | `limits` | StatusLimits | always |  |
 | `reasons` | [string] | always | why not |
 | `schema` | 1 | always | the layout version of this JSON |
 | `usage` | Usage | always |  |
+| `waiting` | [Waiting] | always | boots and pool takes waiting for room, in the order they get it |
 
 `StatusLimits`
 
@@ -1261,6 +1350,22 @@ A step of the plan (--dry-run) or of its run
 | `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
 | `starting` | [string] | always |  |
 | `watches` | [string] | always |  |
+
+`Waiting`
+
+One that waits, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `front` | boolean | always |  |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `id` | string | always | its ticket (`x86sim limits front\|cancel`) |
+| `phones` | [string] | always | the devices it waits to boot (none: any free device of `pool`) |
+| `place` | integer | always | its place among those waiting for the same thing (1: next) |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `waited_ms` | integer | always |  |
 <!-- /fields -->
 
 ### pool-status
@@ -1286,6 +1391,23 @@ A step of the plan (--dry-run) or of its run
 | `schema` | 1 | always | the layout version of this JSON |
 | `template` | string or null | always |  |
 | `watch_model` | string | always | the members' paired watch model ("" = no watches) |
+
+`Held`
+
+A device someone holds, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `expires_in_ms` | integer | optional | the time left on its lease (none: no lease) |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `parked_why` | string | optional | why it is parked: asked (its holder parked it) \| lease (its lease ran out) \| gone (its holder ended) \| pool (a pool's free member) |
+| `path` | string | always | the device's folder |
+| `phone` | string | always |  |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `running` | boolean | always |  |
+| `state` | string | always | held \| parked (a waiter may have its room) \| kept (never given to a waiter) |
 
 `Ksm`
 
@@ -1314,6 +1436,7 @@ A step of the plan (--dry-run) or of its run
 | `id` | string | always |  |
 | `memory_mb` | number | always |  |
 | `note` | string | always |  |
+| `parked` | boolean | always | its holder parked it, or its lease ran out: the next take that waits gets it (reset first) |
 | `phase` | string | always | off \| starting \| running \| stopping |
 | `phone` | string | always |  |
 | `ready` | boolean | always | booted, at its home screen and its SpringBoard answers |
@@ -1335,10 +1458,12 @@ A step of the plan (--dry-run) or of its run
 | field | type | present | meaning |
 |---|---|---|---|
 | `can_boot` | boolean | always | a device may start now |
+| `held` | [Held] | always | the devices someone holds (crate::queue): an agent's session, the hub, a pool |
 | `limits` | StatusLimits | always |  |
 | `reasons` | [string] | always | why not |
 | `schema` | 1 | always | the layout version of this JSON |
 | `usage` | Usage | always |  |
+| `waiting` | [Waiting] | always | boots and pool takes waiting for room, in the order they get it |
 
 `StatusLimits`
 
@@ -1365,6 +1490,22 @@ A step of the plan (--dry-run) or of its run
 | `slice` | Slice | always | x86sim.slice's MemoryCurrent / MemoryMax (bytes), from systemd |
 | `starting` | [string] | always |  |
 | `watches` | [string] | always |  |
+
+`Waiting`
+
+One that waits, as `x86sim limits` shows it
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `front` | boolean | always |  |
+| `group` | string | always |  |
+| `holder` | string | always |  |
+| `id` | string | always | its ticket (`x86sim limits front\|cancel`) |
+| `phones` | [string] | always | the devices it waits to boot (none: any free device of `pool`) |
+| `place` | integer | always | its place among those waiting for the same thing (1: next) |
+| `pool` | string | optional |  |
+| `priority` | string | always |  |
+| `waited_ms` | integer | always |  |
 
 `WatchStatus`
 
@@ -2772,6 +2913,15 @@ GET /api/phones: the devices this link may see
 | `name` | string | always |  |
 | `short` | string | always |  |
 
+`Hold`
+
+A device's holder
+
+| field | type | present | meaning |
+|---|---|---|---|
+| `holder` | string | always |  |
+| `state` | string | always | held \| parked (a boot that waits may have its room) \| kept (never) |
+
 `Pair`
 
 | field | type | present | meaning |
@@ -2795,6 +2945,7 @@ GET /api/phones: the devices this link may see
 | `fetch` | Fetch or null | always |  |
 | `gpu` | Gpu or null | always |  |
 | `hinge` | number or null | always |  |
+| `hold` | Hold or null | always | who holds it (core queue.rs): an agent's session, the hub, a pool |
 | `home` | boolean | always |  |
 | `id` | string | always |  |
 | `inner_active` | boolean | always |  |

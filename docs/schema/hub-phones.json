@@ -83,6 +83,25 @@
       ],
       "type": "object"
     },
+    "Hold": {
+      "description": "A device's holder",
+      "properties": {
+        "holder": {
+          "default": "",
+          "type": "string"
+        },
+        "state": {
+          "default": "",
+          "description": "held | parked (a boot that waits may have its room) | kept (never)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "holder",
+        "state"
+      ],
+      "type": "object"
+    },
     "Pair": {
       "properties": {
         "active": {
@@ -184,6 +203,18 @@
             "number",
             "null"
           ]
+        },
+        "hold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hold"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "who holds it (core queue.rs): an agent's session, the hub, a pool"
         },
         "home": {
           "default": false,
@@ -329,7 +360,8 @@
         "build",
         "created",
         "needs_restart",
-        "fetch"
+        "fetch",
+        "hold"
       ],
       "type": "object"
     }
