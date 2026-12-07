@@ -35,7 +35,25 @@ pub fn build_simulator(d: &Path, triple: &str, conf: &str, say: Say) -> Result<P
     say("== 6. Placeholder check");
     check_placeholders(&app)?;
     say(&format!("no unresolved $(...) placeholders in {}", app.display()));
+    say("== 7. Ad hoc signature with the simulated entitlements");
+    let yml = std::fs::read_to_string(d.join("xtool.yml")).unwrap_or_default();
+    crate::dev::simsign::sign(&app, &entitlements_paths(d, &yml), None)?;
     Ok(app)
+}
+
+/// xtool.yml's entitlementsPath of the app ("") and of each extension (by product), relative to D
+fn entitlements_paths(d: &Path, yml: &str) -> HashMap<String, PathBuf> {
+    let (mut out, mut product) = (HashMap::new(), String::new());
+    for l in yml.lines() {
+        let l = l.split(" #").next().unwrap_or("").trim_end();
+        let field = |k: &str| l.trim_start().trim_start_matches("- ").strip_prefix(k).and_then(|v| v.strip_prefix(':')).map(|v| v.trim().trim_matches(['"', '\'']).to_string());
+        if let Some(p) = field("product").filter(|_| l.starts_with([' ', '-'])) {
+            product = p;
+        } else if let Some(e) = field("entitlementsPath").filter(|v| !v.is_empty()) {
+            out.insert(if l.starts_with([' ', '-']) { product.clone() } else { String::new() }, d.join(e));
+        }
+    }
+    out
 }
 
 /// Steps 1-3: `xtool dev build` (TRIPLE: xtool's default when None), Interface Builder and extension files placed,
@@ -360,6 +378,15 @@ pub fn compile_icon(d: &Path, app: &Path, env: &HashMap<String, String>, say: Sa
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn xtool_entitlements_paths() {
+        let yml = "version: 1\nbundleID: com.x.App\nentitlementsPath: \"App.entitlements\"\nextensions:\n  - product: Widget\n    infoPath: W/Info.plist\n    entitlementsPath: W/W.entitlements # its own\n  - product: Share\n    infoPath: S/Info.plist\n";
+        let got = entitlements_paths(Path::new("/p"), yml);
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[""], Path::new("/p/App.entitlements"));
+        assert_eq!(got["Widget"], Path::new("/p/W/W.entitlements"));
+    }
 
     fn w(p: &Path, s: &str) {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();

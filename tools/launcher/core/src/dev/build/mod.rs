@@ -95,6 +95,11 @@ pub fn build(p: &Project, platform: &str, device: bool, release: bool, say: Say)
     let t = triple(platform);
     say(&format!("== build {} for {t} ({})", p.name, if release { "release" } else { "debug" }));
     match p.kind {
+        Kind::Rust if !device => {
+            let app = rust::build(d, device, release, say)?;
+            super::simsign::sign(&app, &Default::default(), None)?;
+            Ok(app)
+        }
         Kind::Rust => rust::build(d, device, release, say),
         Kind::Dotnet => dotnet::build(d, device, release, say),
         _ if kmp::gradle_root(d).is_some() => kmp::build(d, &t, release, say),
