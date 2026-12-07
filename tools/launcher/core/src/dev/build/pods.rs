@@ -1,6 +1,6 @@
 //! React Native and Expo apps: the iOS project from `expo prebuild` (or the app's own ios/), its pods from `pod install`
 //! (`x86sim dev setup cocoapods`), the build by the CocoaPods workspace builder (`x86sim tool xcbuild`). Metro for their
-//! Debug builds: the JavaScript is served from this computer (localhost:8081, which the phones reach as their own
+//! Debug builds: the JavaScript is served from this computer (127.0.0.1:8081 only, which the phones reach as their own
 //! localhost); started by `x86sim dev run`, reloaded by `x86sim dev reload`.
 use super::{titled, tool, Say};
 use crate::dev::project::entries;
@@ -201,10 +201,13 @@ pub fn start_metro(dir: &Path, kind: &str, say: &mut dyn FnMut(&str)) -> Result<
     std::fs::create_dir_all(work_dir())?;
     let mut c = Js::of(dir)?.cmd("setsid");
     c.arg("npx");
+    // on this computer only: both listen on every interface by default (Expo's host type lan, React Native's empty
+    // --host), which serves the app's source to the network; the phones reach it as their own localhost, and device
+    // builds (dev device) are Release builds with the JavaScript inside
     if kind == "expo" {
-        c.args(["expo", "start", "--port", "8081"]);
+        c.args(["expo", "start", "--port", "8081", "--host", "localhost"]);
     } else {
-        c.args(["react-native", "start", "--port", "8081"]);
+        c.args(["react-native", "start", "--port", "8081", "--host", "127.0.0.1"]);
     }
     c.current_dir(dir).env("BROWSER", "none").env("EXPO_NO_TELEMETRY", "1").env_remove("CI");
     let f = std::fs::File::create(&log)?;

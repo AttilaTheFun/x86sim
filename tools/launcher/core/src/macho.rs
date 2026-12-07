@@ -177,6 +177,36 @@ pub struct Header {
     pub dylibs: Vec<String>,
     /// LC_BUILD_VERSION's platform (simulators: 7 iOS, 8 tvOS, 9 watchOS, 12 visionOS)
     pub platform: Option<u32>,
+    /// LC_BUILD_VERSION's minimum OS and SDK, X.Y.Z packed as xxxx.yy.zz (version())
+    pub minos: Option<u32>,
+    pub sdk: Option<u32>,
+}
+
+/// A packed LC_BUILD_VERSION version (xxxx.yy.zz) as Apple writes it: 17.0, 27.0.1
+pub fn version(v: u32) -> String {
+    let (x, y, z) = (v >> 16, (v >> 8) & 0xff, v & 0xff);
+    if z == 0 {
+        format!("{x}.{y}")
+    } else {
+        format!("{x}.{y}.{z}")
+    }
+}
+
+/// An LC_BUILD_VERSION platform's name, as Apple's PLATFORM_* constants (vtool, otool -l)
+pub fn platform_name(p: u32) -> String {
+    match p {
+        1 => "macos".into(),
+        2 => "ios".into(),
+        3 => "tvos".into(),
+        4 => "watchos".into(),
+        6 => "maccatalyst".into(),
+        7 => "iossimulator".into(),
+        8 => "tvossimulator".into(),
+        9 => "watchossimulator".into(),
+        11 => "xros".into(),
+        12 => "xrossimulator".into(),
+        n => n.to_string(),
+    }
 }
 
 impl Header {
@@ -224,7 +254,12 @@ impl Header {
                         h.dylibs.push(cstr(&b[off + no..off + cs]));
                     }
                 }
-                0x32 if cs >= 12 => h.platform = Some(u32le(b, off + 8)),
+                0x32 if cs >= 12 => {
+                    h.platform = Some(u32le(b, off + 8));
+                    if cs >= 20 {
+                        (h.minos, h.sdk) = (Some(u32le(b, off + 12)), Some(u32le(b, off + 16)));
+                    }
+                }
                 LC_UUID if cs >= 24 => h.uuid = Some(b[off + 8..off + 24].try_into().unwrap()),
                 LC_FUNCTION_STARTS => h.function_starts = Some((u32le(b, off + 8), u32le(b, off + 12))),
                 LC_SYMTAB => h.symtab = Some((u32le(b, off + 8), u32le(b, off + 12), u32le(b, off + 16), u32le(b, off + 20))),
@@ -512,5 +547,16 @@ mod tests {
         assert_eq!((bare.count, bare.archs().count()), (None, 0));
         assert!(Fat::parse(&f[..3]).is_none());
         assert_eq!(arm64_slice(&f[..6]), None);
+    }
+
+    #[test]
+    fn build_version() {
+        let mut b = thin(&[(0x32, 24)]);
+        for (at, v) in [(40, 7u32), (44, 17 << 16), (48, 27 << 16 | 1)] {
+            b[at..at + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        let h = Header::parse(&b).unwrap();
+        assert_eq!((h.platform, h.minos.map(version), h.sdk.map(version)), (Some(7), Some("17.0".into()), Some("27.0.1".into())));
+        assert_eq!((platform_name(7), platform_name(2), platform_name(99)), ("iossimulator".into(), "ios".into(), "99".into()));
     }
 }

@@ -149,9 +149,10 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
     let actool = sdkb.join("Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/actool");
     let swift = crate::dev::which("swift").ok_or_else(|| fail("swift is not installed: x86sim dev setup swift"))?;
     let tc = std::fs::canonicalize(&swift)?.parent().unwrap().to_path_buf();
-    // the shims forward to LLVM's binutils, which neither the Swift toolchain nor the SDK bundle ships; flutter
-    // assemble runs rsync
-    let missing: Vec<&str> = ["llvm-strip", "llvm-lipo", "llvm-otool", "llvm-install-name-tool", "llvm-ar", "rsync"].into_iter().filter(|t| crate::dev::which(t).is_none()).collect();
+    // the shims forward to LLVM's binutils, which neither the Swift toolchain nor the SDK bundle ships (but for lipo,
+    // in the bundle's toolset); flutter assemble runs rsync
+    let has_lipo = sdkb.join("toolset/bin/lipo").is_file();
+    let missing: Vec<&str> = ["llvm-strip", "llvm-lipo", "llvm-otool", "llvm-install-name-tool", "llvm-ar", "rsync"].into_iter().filter(|t| !(has_lipo && *t == "llvm-lipo") && crate::dev::which(t).is_none()).collect();
     ensure!(missing.is_empty(), fail(format!("missing: {} (the llvm and rsync packages; docs/BUILDING-APPS.md lists them per distribution)", missing.join(" "))));
     // a release build compiles Dart ahead of time with gen_snapshot; a debug (simulator) one ships the kernel snapshot
     if !sim {

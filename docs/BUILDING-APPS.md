@@ -99,7 +99,7 @@ Notes per toolchain:
   one. What it cannot carry over (CocoaPods, ObjC sources, run-script phases, unmapped settings, Interface Builder
   files `ibtool` refuses) is one `warning:` line each.
 - **React Native and Expo.** Debug builds load their JavaScript from Metro on the host, which the devices reach as
-  their own localhost (port 8081); `x86sim dev run` starts it and edits arrive by Fast Refresh. `x86sim dev reload`
+  their own localhost (port 8081; Metro listens on 127.0.0.1 only, not on the network); `x86sim dev run` starts it and edits arrive by Fast Refresh. `x86sim dev reload`
   reloads the JavaScript (`r` in Metro), `x86sim dev metro DIR --stop` ends Metro. `x86sim dev device` makes a
   Release device build and installs it with `xtool install`.
 - **Flutter on the simulator.** `x86sim dev build` / `x86sim dev run` (MCP `dev_build` / `dev_run`) in a Flutter app,

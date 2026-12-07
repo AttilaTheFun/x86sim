@@ -252,6 +252,8 @@ fn general(args: &[String], l: &dyn Look) -> Do {
     let clangxx = || l.shim("clang-darwin.d/clang++").unwrap_or_else(|| "clang++".into());
     // Xcode's libtool (`-static -o`, not GNU's): llvm-libtool-darwin, the SDK toolset's llvm-lib
     let libtool = || l.which(&bundle.join("toolset/bin/llvm-lib").to_string_lossy()).or_else(|| l.which("llvm-libtool-darwin"));
+    // LLVM's lipo: the SDK toolset's, so a host without LLVM still runs CocoaPods' `lipo -remove`
+    let lipo = || l.which(&bundle.join("toolset/bin/lipo").to_string_lossy()).or_else(|| l.which("llvm-lipo"));
     // xcrun reads all its options before it acts: `--show-sdk-path --sdk iphonesimulator` (Dart's objective_c hook)
     // names the simulator SDK as `--sdk iphonesimulator --show-sdk-path` does
     let (mut rest, mut action, mut find) = (vec![], None::<&str>, None::<String>);
@@ -282,7 +284,11 @@ fn general(args: &[String], l: &dyn Look) -> Do {
         if matches!(n.as_str(), "clang++" | "c++") {
             return Do::Out(clangxx().display().to_string(), 0);
         }
-        let found = if n == "libtool" { libtool() } else { None };
+        let found = match n.as_str() {
+            "libtool" => libtool(),
+            "lipo" => lipo(),
+            _ => None,
+        };
         return match found.or_else(|| l.shim(&n)).or_else(|| l.which(&format!("llvm-{n}"))).or_else(|| l.which(&n)) {
             Some(p) => Do::Out(p.display().to_string(), 0),
             None => Do::Status(1),
@@ -306,6 +312,7 @@ fn general(args: &[String], l: &dyn Look) -> Do {
         }
         "codesign" => Do::Status(0),
         "libtool" if libtool().is_some() => Do::Exec(libtool().unwrap_or_default(), rest.to_vec()),
+        "lipo" if lipo().is_some() => Do::Exec(lipo().unwrap_or_default(), rest.to_vec()),
         t => match l.shim(t).or_else(|| l.which(&format!("llvm-{}", t.replace('_', "-")))) {
             Some(p) => Do::Exec(p, rest.to_vec()),
             None => Do::Exec(t.into(), rest.to_vec()),
@@ -463,7 +470,8 @@ fn dotnet(args: &[String], l: &dyn Look) -> Do {
             a.extend(out);
             Do::Exec(cc.into(), a)
         }
-        "install_name_tool" | "lipo" | "strip" | "otool" | "nm" | "objdump" | "size" => Do::Exec(format!("llvm-{}", tool.replace('_', "-")).into(), rest.to_vec()),
+        "lipo" => Do::Exec(l.which(&toolset.join("lipo").to_string_lossy()).unwrap_or_else(|| "llvm-lipo".into()), rest.to_vec()),
+        "install_name_tool" | "strip" | "otool" | "nm" | "objdump" | "size" => Do::Exec(format!("llvm-{}", tool.replace('_', "-")).into(), rest.to_vec()),
         "libtool" => Do::Exec("llvm-libtool-darwin".into(), rest.to_vec()),
         "dsymutil" => Do::Exec(toolset.join("dsymutil"), rest.to_vec()),
         "ld" => Do::Exec(toolset.join("ld64.lld"), rest.to_vec()),
@@ -600,7 +608,7 @@ mod tests {
             matches!(n, "strip" | "clang-darwin.d/clang" | "clang-darwin.d/clang++").then(|| PathBuf::from(format!("/fl/{n}")))
         }
         fn which(&self, n: &str) -> Option<PathBuf> {
-            if n == "/b/toolset/bin/llvm-lib" {
+            if n == "/b/toolset/bin/llvm-lib" || n == "/b/toolset/bin/lipo" {
                 return Some(n.into());
             }
             matches!(n, "llvm-strip" | "llvm-ar" | "llvm-install-name-tool" | "ar" | "libtool").then(|| PathBuf::from(format!("/usr/bin/{n}")))
@@ -676,6 +684,9 @@ mod tests {
         // Xcode's libtool, not GNU libtool on PATH (CMake's iOS toolchain files archive with `libtool -static`)
         assert_eq!(g("-sdk iphonesimulator -f libtool"), out("/b/toolset/bin/llvm-lib"));
         assert_eq!(g("libtool -static -o a.a b.o"), exec("/b/toolset/bin/llvm-lib", "-static -o a.a b.o"));
+        // the SDK toolset's lipo, not llvm-lipo on PATH (a host without LLVM)
+        assert_eq!(g("-f lipo"), out("/b/toolset/bin/lipo"));
+        assert_eq!(g("lipo -remove x86_64 -output a a"), exec("/b/toolset/bin/lipo", "-remove x86_64 -output a a"));
         assert_eq!(g(""), Do::Status(0));
         assert_eq!(g("--sdk iphonesimulator clang -arch x86_64 a.c"), exec("/fl/clang-darwin.d/clang", &format!("-target x86_64-apple-ios-simulator -isysroot {SIM} -arch x86_64 a.c")));
         assert_eq!(g("clang -target t -isysroot /s a.c"), exec("/fl/clang-darwin.d/clang", "-target t -isysroot /s a.c"));
@@ -700,7 +711,7 @@ mod tests {
         assert!(matches!(c("simctl boot x"), Do::Err(_, 72)));
         // (anything else: .NET's)
         assert_eq!(c("-sdk iphonesimulator --show-sdk-path"), out(SIM));
-        assert_eq!(c("lipo -info a"), exec("llvm-lipo", "-info a"));
+        assert_eq!(c("lipo -info a"), exec("/b/toolset/bin/lipo", "-info a"));
         assert!(matches!(c("bogus"), Do::Err(_, 72)));
     }
 
