@@ -129,16 +129,20 @@ fn golden_storyboards() {
 
 #[test]
 fn command_line() {
-    assert_eq!(swift_module("Pkg_My-Target", &["a/Intermediates.noindex/Pkg.build/x".into(), "y".into()]), "My_Target");
-    assert_eq!(swift_module("Pkg_1x", &["Intermediates.noindex/Pkg.build/x".into()]), "_1x");
-    assert_eq!(swift_module("Other", &["Intermediates.noindex/Pkg.build/x".into()]), "Other");
+    assert_eq!(swift_module("Pkg_My-Target", &["a/Intermediates.noindex/Pkg.build/Debug-iphonesimulator/Pkg_My-Target.build/x".into(), "y".into()]), "My_Target");
+    assert_eq!(swift_module("Pkg_1x", &["Intermediates.noindex/Pkg.build/Debug/Pkg_1x-b.build/x".into()]), "_1x");
+    assert_eq!(swift_module("Other", &["Intermediates.noindex/Pkg.build/Debug/Other.build/x".into()]), "Other");
+    // an Xcode project's target whose module starts with the project name
+    let pomosh = "D/Build/Intermediates.noindex/Pomosh.build/Debug-watchsimulator/Pomosh Watch.build/Base.lproj";
+    assert_eq!(swift_module("Pomosh_Watch_Extension", &["--compilation-directory".into(), pomosh.into()]), "Pomosh_Watch_Extension");
     assert_eq!(deployment_target("16.6"), Some((16, 6)));
     assert_eq!(deployment_target("17"), Some((17, 0)));
     assert_eq!(deployment_target("x"), None);
     assert_eq!(deployment_target(""), None);
 }
 
-/// Refusals keep their exact `error:` text (Swift Build shows it; the refused set must not move)
+/// Refusals keep their exact `error:` text (Swift Build shows it); documents outside the byte-identical compiler's
+/// shapes go to the general compiler (gen/), which refuses only what it does not know
 #[test]
 fn refusals() {
     let tmp = std::env::temp_dir().join(format!("x86sim-ibtool-refuse-{}", std::process::id()));
@@ -148,20 +152,156 @@ fn refusals() {
     };
     let ph = "<placeholder placeholderIdentifier=\"IBFilesOwner\" id=\"-1\"/><placeholder placeholderIdentifier=\"IBFirstResponder\" id=\"-2\"/>";
     for (doc, want) in [
-        (xib(ph, "AppleTV.CocoaTouch"), "T.xib: targetRuntime 'AppleTV.CocoaTouch' is not iOS.CocoaTouch"),
-        (xib(ph, "iOS.CocoaTouch"), "T.xib: no top-level object"),
-        (xib("<placeholder placeholderIdentifier=\"IBToolBar\" id=\"-3\"/>", "iOS.CocoaTouch"), "unsupported placeholder 'IBToolBar' (t.xib object #0)"),
-        (xib(&format!("{ph}<button id=\"b\"/>"), "iOS.CocoaTouch"), "unsupported element <button> (t.xib object #2)"),
-        ("<document targetRuntime=\"iOS.CocoaTouch\"/>".into(), "T.xib: no <objects> element"),
-        ("<document".into(), "unclosed token: line 1, column 0"),
+        (xib(ph, "AppleTV.CocoaTouch"), Some("T.xib: targetRuntime \"AppleTV.CocoaTouch\" is not iOS or tvOS")),
+        (xib(&format!("{ph}<button id=\"b\" frobnicate=\"YES\"/>"), "iOS.CocoaTouch"), Some("T.xib: <button> frobnicate=\"YES\" isn't something x86Sim's ibtool compiles yet")),
+        (xib(&format!("{ph}<pickerView id=\"b\"/>"), "iOS.CocoaTouch"), Some("T.xib: <pickerView> isn't an object x86Sim's ibtool compiles yet")),
+        ("<document targetRuntime=\"iOS.CocoaTouch\"/>".into(), Some("T.xib: no <objects>")),
+        ("<document".into(), Some("unclosed token: line 1, column 0")),
+        // the general compiler's: placeholders only, a bare button
+        (xib(ph, "iOS.CocoaTouch"), None),
+        (xib(&format!("{ph}<button id=\"b\"/>"), "iOS.CocoaTouch"), None),
     ] {
         let p = tmp.join("t.xib");
         std::fs::write(&p, &doc).unwrap();
         let path = p.to_str().unwrap();
-        match compile_xib(&Ctx::default(), path) {
-            Err(Fail::Refuse(m)) => assert_eq!(m.replace(path, "T.xib"), want),
-            r => panic!("{want}: {r:?}"),
+        match (compile_xib(&Ctx::default(), path), want) {
+            (Err(Fail::Refuse(m)), Some(want)) => assert_eq!(m.replace(path, "T.xib"), want),
+            (Ok(_), None) => {}
+            (r, want) => panic!("{want:?}: {r:?}"),
         }
     }
     let _ = std::fs::remove_dir_all(&tmp);
+}
+
+/// An archive as a multiset of object signatures: each object's class and values, references as the class they point
+/// at (an array's items as the multiset of theirs), floats to 1e-3, so object order, key order and identity aside
+fn signatures(raw: &[u8]) -> BTreeMap<String, i64> {
+    let a = Archive::parse(raw).unwrap();
+    let mut out = BTreeMap::new();
+    let class = |o: usize| a.class_of(o);
+    let leaf = |o: usize| -> Option<String> {
+        let vals = &a.values[a.objects[o].values.clone()];
+        match (class(o).as_str(), vals) {
+            ("NSString" | "NSMutableString" | "NSLocalizableString", [v, ..]) => Some(format!("{:?}", v.val)),
+            ("NSNumber", [v]) => Some(format!("{:?}", v.val)),
+            _ => None,
+        }
+    };
+    let val = |v: &Val| match v {
+        Val::F32(f) => format!("f{:.3}", f),
+        Val::F64(f) => format!("f{:.3}", f),
+        Val::Ref(r) => leaf(*r).unwrap_or_else(|| format!("->{}", class(*r))),
+        // embedded nibs (prototype cells) compare by their own signatures
+        Val::Data(d) if d.starts_with(b"NIBArchive") => format!("{:?}", signatures(d)),
+        v => format!("{v:?}"),
+    };
+    for o in 0..a.objects.len() {
+        let vals = &a.values[a.objects[o].values.clone()];
+        let mut items: Vec<String> = vals.iter().filter(|v| a.keys[v.key] == "UINibEncoderEmptyKey").map(|v| val(&v.val)).collect();
+        items.sort();
+        let mut kv: Vec<String> = vals.iter().filter(|v| a.keys[v.key] != "UINibEncoderEmptyKey").map(|v| format!("{}={}", a.keys[v.key], val(&v.val))).collect();
+        kv.sort();
+        *out.entry(format!("{} {:?} {:?}", class(o), kv, items)).or_insert(0) += 1;
+    }
+    out
+}
+
+/// The general compiler on probe documents (tests/dev/fixtures/ibtool/gen/src; golden: Apple's ibtool 27.2 with
+/// Swift Build's arguments, --module Probe): Apple's objects and values, order and identity aside. What is known not
+/// to match is listed in `known`: ColorSync's float32 rounding of converted colors (to 1e-3 it matches), trait storage
+/// lists' duplicates and set order.
+#[test]
+fn gen_probes() {
+    let base = fixtures().join("gen");
+    let (src, golden) = (base.join("src"), base.join("golden"));
+    let tmp = std::env::temp_dir().join(format!("x86sim-ibtool-gen-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(tmp.join("Base.lproj")).unwrap();
+    let c = Ctx { module: Some("Probe".into()), min_deploy: Some((16, 0)), ..Default::default() };
+    let mut pairs: Vec<(String, Vec<u8>, Vec<u8>)> = vec![];
+    for x in ["Controls", "Cell", "Lists"] {
+        let ours = compile_xib(&c, src.join(format!("{x}.xib")).to_str().unwrap()).unwrap_or_else(|e| panic!("{x}: {e:?}"));
+        pairs.push((x.into(), ours, std::fs::read(golden.join(format!("{x}.nib"))).unwrap()));
+    }
+    let sbc = compile_storyboard(&c, src.join("Base.lproj/Scenes.storyboard").to_str().unwrap(), tmp.join("Base.lproj").to_str().unwrap()).unwrap();
+    let want = tree(&golden.join("Base.lproj/Scenes.storyboardc"));
+    let got = tree(Path::new(&sbc));
+    assert_eq!(got.keys().collect::<Vec<_>>(), want.keys().collect::<Vec<_>>());
+    for (k, v) in &want {
+        if k.ends_with(".nib") {
+            pairs.push((k.clone(), got[k].clone(), v.clone()));
+        }
+    }
+    // Pocket Casts' shapes: a tab bar controller, a plain table with prototype cells, a storyboard's float32 color
+    let tabs = compile_storyboard(&c, src.join("Tabs.storyboard").to_str().unwrap(), tmp.to_str().unwrap()).unwrap();
+    let want = tree(&golden.join("Tabs.storyboardc"));
+    let got = tree(Path::new(&tabs));
+    assert_eq!(got.keys().collect::<Vec<_>>(), want.keys().collect::<Vec<_>>());
+    for (k, v) in &want {
+        if k.ends_with(".nib") {
+            pairs.push((format!("Tabs/{k}"), got[k].clone(), v.clone()));
+        }
+    }
+    let known = ["NSSet ", "NSOrderedSet ", "UITraitCollection ", "_NSLayoutConstraintConstant ", "UIColor "];
+    for (name, ours, apple) in pairs {
+        let (o, a) = (signatures(&ours), signatures(&apple));
+
+        let diff: Vec<String> = a.keys().chain(o.keys()).filter(|k| a.get(*k) != o.get(*k)).filter(|k| !known.iter().any(|p| k.starts_with(p)) && !k.contains("TraitStorage")).cloned().collect();
+        assert!(diff.is_empty(), "{name}: {} differences, e.g.\n{}", diff.len(), diff.iter().take(6).cloned().collect::<Vec<_>>().join("\n"));
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+/// The general compiler, byte for byte, on two probe storyboards in the shapes of an older app's (tests/dev/fixtures/
+/// ibtool/gen/src/{Legacy,TV}.storyboard; golden: Apple's ibtool 27.2, --module Probe): an iPad document without safe
+/// areas (push and custom segues, a bare navigation controller, an old-form collection cell, fixed-frame controls,
+/// segmented controls, a slider) and a tvOS one (an untranslucent bar, tvOS activity indicators). The Info.plists are
+/// compared as plists: the order Apple adds a map's keys in is only modelled (see info_order).
+#[test]
+fn gen_storyboards_byte_identical() {
+    let base = fixtures().join("gen");
+    let tmp = std::env::temp_dir().join(format!("x86sim-ibtool-gen-sb-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp).unwrap();
+    let c = Ctx { module: Some("Probe".into()), min_deploy: Some((16, 0)), ..Default::default() };
+    for name in ["Legacy", "TV"] {
+        let sbc = compile_storyboard(&c, base.join(format!("src/{name}.storyboard")).to_str().unwrap(), tmp.to_str().unwrap()).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let (got, want) = (tree(Path::new(&sbc)), tree(&base.join(format!("golden/{name}.storyboardc"))));
+        assert_eq!(got.keys().collect::<Vec<_>>(), want.keys().collect::<Vec<_>>(), "{name}");
+        for (k, v) in &want {
+            if k.ends_with(".plist") {
+                let p = |b: &[u8]| plist::Value::from_reader(std::io::Cursor::new(b.to_vec())).unwrap();
+                assert_eq!(p(&got[k]), p(v), "{name}/{k}");
+            } else {
+                assert!(got[k] == *v, "{name}/{k} differs from Apple's");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+/// --companion-strings-file: Xcode 27.2's ibtool writes StringsFiles.plist into the .storyboardc (this content, for
+/// two regions), and its --link copies each strings file into <out>/<region>.lproj under its own name
+#[test]
+fn companion_strings_files() {
+    let apple = "62706c6973743030d201020304577a682d48616e735266725f10332f55736572732f626f6262792f736372617463682f63732f7a682d48616e732e6c70726f6a2f4f746865722e737472696e67735f10322f55736572732f626f6262792f736372617463682f63732f7a682d48616e732e6c70726f6a2f4d61696e2e737472696e6773080d15184e0000000000000101000000000000000500000000000000000000000000000083";
+    let apple: Vec<u8> = (0..apple.len()).step_by(2).map(|i| u8::from_str_radix(&apple[i..i + 2], 16).unwrap()).collect();
+    let d = std::env::temp_dir().join(format!("x86sim-ibcs-{}", std::process::id()));
+    let sbc = d.join("out/Main.storyboardc");
+    std::fs::create_dir_all(&sbc).unwrap();
+    std::fs::write(sbc.join("Info.plist"), b"x").unwrap();
+    let argv: Vec<String> = ["--companion-strings-file", "zh-Hans:/Users/bobby/scratch/cs/zh-Hans.lproj/Other.strings", "--companion-strings-file", "fr:/Users/bobby/scratch/cs/zh-Hans.lproj/Main.strings", "Main.storyboard"].map(String::from).to_vec();
+    super::companion_strings(&argv, "Base.lproj/Main.storyboard", d.join("out").to_str().unwrap()).unwrap();
+    let ours = plist::Value::from_file(sbc.join("StringsFiles.plist")).unwrap();
+    assert_eq!(ours, plist::Value::from_reader(std::io::Cursor::new(apple)).unwrap());
+    // the link, with strings files that exist here
+    let strings = d.join("zh-Hans.lproj/Other.strings");
+    std::fs::create_dir_all(strings.parent().unwrap()).unwrap();
+    std::fs::write(&strings, "\"a\" = \"b\";\n").unwrap();
+    let argv: Vec<String> = ["--companion-strings-file".into(), format!("zh-Hans:{}", strings.display()), "Main.storyboard".into()].to_vec();
+    super::companion_strings(&argv, "Main.storyboard", d.join("out").to_str().unwrap()).unwrap();
+    super::link_storyboards(d.join("link").to_str().unwrap(), &[sbc.display().to_string()]).unwrap();
+    assert_eq!(std::fs::read(d.join("link/zh-Hans.lproj/Other.strings")).unwrap(), b"\"a\" = \"b\";\n");
+    assert!(d.join("link/Main.storyboardc/Info.plist").is_file());
+    assert!(!d.join("link/Main.storyboardc/StringsFiles.plist").exists());
+    std::fs::remove_dir_all(&d).unwrap();
 }

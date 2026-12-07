@@ -92,6 +92,38 @@ pub fn command_v(name: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).map(|d| d.join(name)).find(|p| ok(p))
 }
 
+/// xcrun's options as `--NAME`, a find last (`--find TOOL`): Apple's xcrun takes `-find`, `-show-sdk-path`, ... too, and
+/// its find names the tool where the tool goes (React Native's ios-configure-glog.sh runs `xcrun -find -sdk iphoneos
+/// cc`); the tool's own arguments stay as they are
+fn long_options(args: Vec<String>) -> Vec<String> {
+    const LONG: &[&str] = &["sdk", "toolchain", "run", "log", "verbose", "no-cache", "kill-cache", "version", "show-sdk-path", "show-sdk-version",
+        "show-sdk-build-version", "show-sdk-platform-path", "show-sdk-platform-version", "show-toolchain-path"];
+    let (mut out, mut find) = (vec![], false);
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        let name = a.trim_start_matches('-').to_string();
+        match name.as_str() {
+            _ if !a.starts_with('-') => {
+                if find {
+                    out.push("--find".into());
+                }
+                out.push(a);
+                break;
+            }
+            "find" | "f" => find = true,
+            n if LONG.contains(&n) => {
+                out.push(format!("--{n}"));
+                if matches!(n, "sdk" | "toolchain") {
+                    out.extend(it.next());
+                }
+            }
+            _ => out.push(a),
+        }
+    }
+    out.extend(it);
+    out
+}
+
 fn log_call(var: &str, args: &[String]) {
     if let Some(f) = std::env::var_os(var).filter(|v| !v.is_empty()) {
         use std::io::Write;
@@ -112,6 +144,20 @@ const PLATFORMS: [(&str, &str, &str); 9] = [
     ("xros", "XROS", "xros"),
     ("macosx", "MacOSX", "macos"),
 ];
+
+/// clang's `-target ARCH-apple-OS` for arguments with no target and an -isysroot in an Apple SDK, as Apple's clang reads
+/// the platform from the SDK (`$(xcrun -find cc) -arch arm64 -isysroot .../iPhoneOS.sdk`, RN's ios-configure-glog.sh);
+/// the deployment target stays clang's (-m*-version-min, else the SDK's)
+pub(crate) fn sysroot_target(args: &[String]) -> Option<[String; 2]> {
+    if args.iter().any(|x| matches!(x.as_str(), "-target" | "--target" | "-triple") || x.starts_with("--target=") || x.starts_with("-target=")) {
+        return None;
+    }
+    let root = args.windows(2).filter(|w| w[0] == "-isysroot").map(|w| w[1].as_str()).next_back()?;
+    let sdk = Path::new(root).file_name()?.to_str()?;
+    let os = PLATFORMS.iter().find(|p| sdk.starts_with(p.1))?.2;
+    let arch = args.windows(2).filter(|w| w[0] == "-arch").map(|w| w[1].as_str()).next_back().unwrap_or("arm64");
+    Some(["-target".into(), format!("{arch}-apple-{os}")])
+}
 
 /// SDK name (or a name it starts with: iphonesimulator27.2) -> (platform dir, clang's OS)
 fn platform_of(sdk: &str) -> Option<(&'static str, &'static str)> {
@@ -157,7 +203,7 @@ fn exec_do(d: Do) -> Result<i32> {
 // ------------------------------------------------------------------------------------------------ the general xcrun
 
 pub fn run(argv: Vec<OsString>) -> Result<i32> {
-    let args = strings(argv);
+    let args = long_options(strings(argv));
     if args.first().is_some_and(|a| a == "xcresulttool") {
         // Apple's own xcresulttool, from the user's Xcode.xip, run in a booted device
         let e = Command::new(crate::aot::bin()).arg("xcresulttool").args(&args[1..]).exec();
@@ -167,6 +213,16 @@ pub fn run(argv: Vec<OsString>) -> Result<i32> {
         log_call("XCRUN_SHIM_LOG", &args);
     }
     exec_do(general(&args, &Host))
+}
+
+/// `libtool` in x86Sim's bin dir: Xcode's (as `xcrun libtool`), so a Makefile's or a CMake iOS toolchain's
+/// `libtool -static -o OUT A.a B.o` merges archives as on a Mac instead of reaching GNU libtool
+pub fn run_libtool(argv: Vec<OsString>) -> Result<i32> {
+    let args: Vec<String> = std::iter::once("libtool".to_string()).chain(strings(argv)).collect();
+    match general(&args, &Host) {
+        Do::Exec(p, _) if p == Path::new("libtool") => anyhow::bail!("libtool: no llvm-libtool-darwin (the SDK toolset's llvm-lib, or LLVM's on PATH)"),
+        d => exec_do(d),
+    }
 }
 
 fn general(args: &[String], l: &dyn Look) -> Do {
@@ -193,6 +249,9 @@ fn general(args: &[String], l: &dyn Look) -> Do {
         None => "iphoneos".into(),
     };
     let clang = || l.shim("clang-darwin.d/clang").unwrap_or_else(|| "clang".into());
+    let clangxx = || l.shim("clang-darwin.d/clang++").unwrap_or_else(|| "clang++".into());
+    // Xcode's libtool (`-static -o`, not GNU's): llvm-libtool-darwin, the SDK toolset's llvm-lib
+    let libtool = || l.which(&bundle.join("toolset/bin/llvm-lib").to_string_lossy()).or_else(|| l.which("llvm-libtool-darwin"));
     // xcrun reads all its options before it acts: `--show-sdk-path --sdk iphonesimulator` (Dart's objective_c hook)
     // names the simulator SDK as `--sdk iphonesimulator --show-sdk-path` does
     let (mut rest, mut action, mut find) = (vec![], None::<&str>, None::<String>);
@@ -217,17 +276,21 @@ fn general(args: &[String], l: &dyn Look) -> Do {
         None => {}
     }
     if let Some(n) = find {
-        if matches!(n.as_str(), "clang" | "clang++" | "cc") {
+        if matches!(n.as_str(), "clang" | "cc") {
             return Do::Out(clang().display().to_string(), 0);
         }
-        return match l.shim(&n).or_else(|| l.which(&format!("llvm-{n}"))).or_else(|| l.which(&n)) {
+        if matches!(n.as_str(), "clang++" | "c++") {
+            return Do::Out(clangxx().display().to_string(), 0);
+        }
+        let found = if n == "libtool" { libtool() } else { None };
+        return match found.or_else(|| l.shim(&n)).or_else(|| l.which(&format!("llvm-{n}"))).or_else(|| l.which(&n)) {
             Some(p) => Do::Out(p.display().to_string(), 0),
             None => Do::Status(1),
         };
     }
     let Some((tool, rest)) = rest.split_first() else { return Do::Status(0) };
     match tool.as_str() {
-        "clang" | "clang++" | "cc" => {
+        "clang" | "clang++" | "cc" | "c++" => {
             // Apple's clang targets the SDK xcrun picked; the Linux one targets Linux. Without -target / -isysroot in the
             // arguments (`xcrun --sdk macosx clang -dynamiclib ...` in CocoaPods hooks), the SDK's own
             let mut a = vec![];
@@ -239,9 +302,10 @@ fn general(args: &[String], l: &dyn Look) -> Do {
                 a.extend(["-isysroot".to_string(), path_of(&sdk).display().to_string()]);
             }
             a.extend(rest.iter().cloned());
-            Do::Exec(clang(), a)
+            Do::Exec(if tool.ends_with("++") { clangxx() } else { clang() }, a)
         }
         "codesign" => Do::Status(0),
+        "libtool" if libtool().is_some() => Do::Exec(libtool().unwrap_or_default(), rest.to_vec()),
         t => match l.shim(t).or_else(|| l.which(&format!("llvm-{}", t.replace('_', "-")))) {
             Some(p) => Do::Exec(p, rest.to_vec()),
             None => Do::Exec(t.into(), rest.to_vec()),
@@ -252,7 +316,7 @@ fn general(args: &[String], l: &dyn Look) -> Do {
 // ------------------------------------------------------------------------------------------------ Carthage's
 
 pub fn run_carthage(argv: Vec<OsString>) -> Result<i32> {
-    let args = strings(argv);
+    let args = long_options(strings(argv));
     log_call("XCRUN_LOG", &args);
     exec_do(carthage(&args, &Host)?)
 }
@@ -312,7 +376,7 @@ struct SdkSimulator {
 // ------------------------------------------------------------------------------------------------ .NET's
 
 pub fn run_dotnet(argv: Vec<OsString>) -> Result<i32> {
-    let args = strings(argv);
+    let args = long_options(strings(argv));
     log_call("XCRUN_LOG", &args);
     exec_do(dotnet(&args, &Host))
 }
@@ -422,6 +486,7 @@ fn dotnet(args: &[String], l: &dyn Look) -> Do {
         }
         "simctl" => Do::Err(format!("xcrun (linux): simctl {}: use x86sim (install, launch)", rest.join(" ")), 72),
         "momc" | "xcstringstool" => Do::Exec(dev.join(tool), rest.to_vec()),
+        "metal" | "metallib" => Do::Exec(dev.join(tool), rest.to_vec()),
         t => Do::Err(format!("xcrun (linux): no {t}"), 72),
     }
 }
@@ -532,10 +597,13 @@ mod tests {
 
     impl Look for Fake {
         fn shim(&self, n: &str) -> Option<PathBuf> {
-            matches!(n, "strip" | "clang-darwin.d/clang").then(|| PathBuf::from(format!("/fl/{n}")))
+            matches!(n, "strip" | "clang-darwin.d/clang" | "clang-darwin.d/clang++").then(|| PathBuf::from(format!("/fl/{n}")))
         }
         fn which(&self, n: &str) -> Option<PathBuf> {
-            matches!(n, "llvm-strip" | "llvm-ar" | "llvm-install-name-tool" | "ar").then(|| PathBuf::from(format!("/usr/bin/{n}")))
+            if n == "/b/toolset/bin/llvm-lib" {
+                return Some(n.into());
+            }
+            matches!(n, "llvm-strip" | "llvm-ar" | "llvm-install-name-tool" | "ar" | "libtool").then(|| PathBuf::from(format!("/usr/bin/{n}")))
         }
         fn version(&self, f: &Path) -> Option<String> {
             f.starts_with("/b/Developer/Platforms/iPhoneSimulator.platform").then(|| "27.2".into())
@@ -568,6 +636,26 @@ mod tests {
 
     const SIM: &str = "/b/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk";
 
+    #[test]
+    fn sysroot_targets() {
+        let t = |x: &str| super::sysroot_target(&v(x)).map(|a| a.join(" "));
+        assert_eq!(t("-arch arm64 -isysroot /b/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk c.c").as_deref(), Some("-target arm64-apple-ios"));
+        assert_eq!(t("-arch x86_64 -isysroot /s/iPhoneSimulator27.0.sdk c.c").as_deref(), Some("-target x86_64-apple-ios-simulator"));
+        assert_eq!(t("-target arm64-apple-ios -isysroot /s/iPhoneOS.sdk c.c"), None);
+        assert_eq!(t("-isysroot /usr c.c"), None);
+    }
+
+    #[test]
+    fn single_dash_options() {
+        let l = |x: &str| super::long_options(v(x)).join(" ");
+        assert_eq!(l("-find -sdk iphoneos cc"), "--sdk iphoneos --find cc");
+        assert_eq!(l("--find xcodebuild"), "--find xcodebuild");
+        assert_eq!(l("-f clang"), "--find clang");
+        assert_eq!(l("-sdk iphonesimulator -show-sdk-path"), "--sdk iphonesimulator --show-sdk-path");
+        assert_eq!(l("-sdk iphoneos clang -version"), "--sdk iphoneos clang -version");
+        assert_eq!(l("clang -find x"), "clang -find x");
+    }
+
     /// the general xcrun (the fork's linux-bin/xcrun over flutter/shims/xcrun; rust/bin/xcrun was a link to it)
     #[test]
     fn general_rows() {
@@ -580,13 +668,18 @@ mod tests {
         assert_eq!(g("--show-sdk-version -sdk iphonesimulator27.2"), out("27.2"));
         assert_eq!(g("--show-sdk-path"), out("/b/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk")); // (iphoneos)
         assert_eq!(g("-sdk iphonesimulator27.2 --show-sdk-version"), out("27.2"));
-        assert_eq!(g("-f clang++"), out("/fl/clang-darwin.d/clang"));
+        assert_eq!(g("-f clang++"), out("/fl/clang-darwin.d/clang++"));
+        assert_eq!(g("-f cc"), out("/fl/clang-darwin.d/clang"));
         assert_eq!(g("-f strip"), out("/fl/strip"));
         assert_eq!(g("-f ar"), out("/usr/bin/llvm-ar"));
         assert_eq!(g("-f bogus"), Do::Status(1));
+        // Xcode's libtool, not GNU libtool on PATH (CMake's iOS toolchain files archive with `libtool -static`)
+        assert_eq!(g("-sdk iphonesimulator -f libtool"), out("/b/toolset/bin/llvm-lib"));
+        assert_eq!(g("libtool -static -o a.a b.o"), exec("/b/toolset/bin/llvm-lib", "-static -o a.a b.o"));
         assert_eq!(g(""), Do::Status(0));
         assert_eq!(g("--sdk iphonesimulator clang -arch x86_64 a.c"), exec("/fl/clang-darwin.d/clang", &format!("-target x86_64-apple-ios-simulator -isysroot {SIM} -arch x86_64 a.c")));
         assert_eq!(g("clang -target t -isysroot /s a.c"), exec("/fl/clang-darwin.d/clang", "-target t -isysroot /s a.c"));
+        assert_eq!(g("clang++ -target t -isysroot /s a.cc"), exec("/fl/clang-darwin.d/clang++", "-target t -isysroot /s a.cc"));
         assert_eq!(g("--sdk macosx cc a.c"), exec("/fl/clang-darwin.d/clang", "-target arm64-apple-macos -isysroot /b/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk a.c"));
         assert_eq!(g("codesign -s - x"), Do::Status(0));
         assert_eq!(g("strip -x a"), exec("/fl/strip", "-x a"));

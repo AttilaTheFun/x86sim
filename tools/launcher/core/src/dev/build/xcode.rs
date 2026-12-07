@@ -1,15 +1,16 @@
 //! Xcode projects and workspaces: built with Swift Build by the xcodebuild stand-in (`x86sim tool xcodebuild`, a child
-//! process: its console is the build log), products in DIR/build/x86sim (the derived data dir).
+//! process: its console is the build log), products in project::derived_data(DIR) (Xcode's DerivedData layout).
 use super::{tool, Say};
 use crate::dev::project::{entries, xcode_last_app};
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
 /// The workspace or project in D, as xcodebuild picks it: the .xcworkspace (a CocoaPods workspace sits next to its
-/// project: the workspace wins), else the .xcodeproj. (flag, path)
+/// project: the workspace wins), else the .xcodeproj. (flag, path). A folder named .xcworkspace with no
+/// contents.xcworkspacedata (only shared data left behind) is no workspace, for Xcode either
 pub fn container(d: &Path) -> Option<(&'static str, PathBuf)> {
     let e = entries(d);
-    let with = |x: &str| e.iter().find(|p| p.extension().is_some_and(|v| v == x)).cloned();
+    let with = |x: &str| e.iter().find(|p| p.extension().is_some_and(|v| v == x) && (x != "xcworkspace" || p.join("contents.xcworkspacedata").is_file())).cloned();
     with("xcworkspace").map(|p| ("-workspace", p)).or_else(|| with("xcodeproj").map(|p| ("-project", p)))
 }
 
@@ -48,11 +49,18 @@ pub fn build(d: &Path, platform: &str, device: bool, release: bool, say: Say) ->
     let (flag, path) = container(d).context("no .xcodeproj or .xcworkspace")?;
     anyhow::ensure!(crate::dev::setup::swiftbuild::sweetpad().is_some(), "Swift Build is not installed: x86sim dev setup swiftbuild");
     let s = scheme(d, flag, &path)?;
+    let platform = match platform == "xros" && designed_for_ipad(d, flag, &path, &s) {
+        true => {
+            say("== the scheme's app has no visionOS: built for iPad, as Xcode's \"Apple Vision Pro (Designed for iPad)\" destination does");
+            "ios"
+        }
+        false => platform,
+    };
     let dest = format!("generic/platform={}{}", crate::sim::platform_name(platform), if device { "" } else { " Simulator" });
     let cfg = if release { "Release" } else { "Debug" };
     say(&format!("== build {s} ({dest}, {cfg}{})", if device { ", unsigned: converted for the simulator at install" } else { "" }));
     let mut c = tool("xcodebuild");
-    c.arg(flag).arg(&path).args(["-scheme", &s, "-configuration", cfg, "-destination", &dest, "-derivedDataPath"]).arg(d.join("build/x86sim")).current_dir(d);
+    c.arg(flag).arg(&path).args(["-scheme", &s, "-configuration", cfg, "-destination", &dest, "-derivedDataPath"]).arg(crate::dev::project::derived_data(d)).current_dir(d);
     if device {
         c.arg("CODE_SIGNING_ALLOWED=NO");
     }
@@ -70,4 +78,18 @@ pub fn build(d: &Path, platform: &str, device: bool, release: bool, say: Say) ->
         Some(a) => Ok(a),
         None => bail!("the build named no .app (is the scheme an app?)"),
     }
+}
+
+/// Whether the scheme's app runs on Apple Vision Pro only as an iPad app ("Designed for iPad"): its target supports
+/// the iOS simulator and not visionOS's, and doesn't turn that off (SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD)
+fn designed_for_ipad(d: &Path, flag: &str, path: &Path, scheme: &str) -> bool {
+    let mut c = tool("xcodebuild");
+    c.arg(flag).arg(path).args(["-scheme", scheme, "-destination", "generic/platform=iOS Simulator", "-showBuildSettings", "-json"]).current_dir(d);
+    let Ok(o) = c.stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() else { return false };
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&o.stdout).unwrap_or_default();
+    let app = rows.iter().map(|r| &r["buildSettings"]).find(|b| b["WRAPPER_EXTENSION"] == "app");
+    app.is_some_and(|b| {
+        let p: Vec<&str> = b["SUPPORTED_PLATFORMS"].as_str().unwrap_or("").split_whitespace().collect();
+        p.contains(&"iphonesimulator") && !p.contains(&"xrsimulator") && b["SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD"] != "NO"
+    })
 }

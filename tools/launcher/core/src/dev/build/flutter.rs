@@ -12,6 +12,9 @@
 //!   <app>/build/ios-linux-sim/Runner.app, ad-hoc signed. A release device build's engine (Impeller over
 //!   wide-gamut BGRA10_XR drawables) draws nothing on the simulator's Metal here: that is what this build is for.
 //!
+//! Flutter: FLUTTER, else the version the project pins for FVM (.fvmrc, .fvm/fvm_config.json) when FVM has it
+//! (the project's .fvm/flutter_sdk, $FVM_CACHE_PATH/versions/<v>, ~/fvm/versions/<v>), else flutter on PATH.
+//!
 //! Env: FLUTTER, BUNDLE_ID, BUILD_NAME, BUILD_NUMBER, MIN_IOS (defaults: the Runner target's settings in the
 //! configuration, pubspec.yaml); FLAVOR / TARGET (`flutter build ios --flavor` / `-t`); STRIP_FRAMEWORKS (frameworks left
 //! out); SPLIT_DEBUG_INFO, DART_OBFUSCATION; WEAK_FRAMEWORKS (default SwiftUICore; empty: none), WEAK_IMPORTS; XTOOL.
@@ -28,6 +31,32 @@ use std::process::{Command, Stdio};
 
 fn fail(msg: impl Into<String>) -> anyhow::Error {
     Exit(1, msg.into()).into()
+}
+
+/// The Flutter version an FVM pin names for APP: (version, the directory holding the pin), from the nearest .fvmrc
+/// (FVM 3: "flutter") or .fvm/fvm_config.json (FVM 2: "flutterSdkVersion") at or above it
+pub fn fvm_pin(app: &Path) -> Option<(String, PathBuf)> {
+    app.ancestors().find_map(|d| {
+        [(".fvmrc", "flutter"), (".fvm/fvm_config.json", "flutterSdkVersion")].iter().find_map(|(f, k)| {
+            let j: serde_json::Value = serde_json::from_slice(&std::fs::read(d.join(f)).ok()?).ok()?;
+            Some((j[*k].as_str().filter(|v| !v.is_empty())?.to_string(), d.to_path_buf()))
+        })
+    })
+}
+
+/// The flutter that builds APP (see the module comment) and, when the project pins one FVM lacks, a note
+fn flutter_for(app: &Path) -> Result<(PathBuf, Option<String>)> {
+    if let Some(f) = env("FLUTTER") {
+        return Ok((PathBuf::from(f), None));
+    }
+    let path = || crate::dev::which("flutter").ok_or_else(|| fail("flutter is not on PATH; set FLUTTER"));
+    let Some((v, at)) = fvm_pin(app) else { return Ok((path()?, None)) };
+    let cache = std::env::var_os("FVM_CACHE_PATH").filter(|c| !c.is_empty()).map(PathBuf::from).unwrap_or_else(|| crate::dev::home().join("fvm"));
+    let pinned = [at.join(".fvm/flutter_sdk"), cache.join("versions").join(&v)].into_iter().map(|r| r.join("bin/flutter")).find(|f| f.is_file());
+    match pinned {
+        Some(f) => Ok((f, None)),
+        None => Ok((path()?, Some(format!("the project pins Flutter {v} for FVM ({}), not installed: building with flutter on PATH (`fvm install {v}`, or a clone of that tag in {})", at.display(), cache.join("versions").join(&v).display())))),
+    }
 }
 
 /// The last N lines of a log, or its lines matching "error" (the first N)
@@ -105,7 +134,10 @@ pub fn app_path(dir: &Path, sim: bool) -> PathBuf {
 fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say) -> Result<PathBuf> {
     let app = std::fs::canonicalize(dir).with_context(|| dir.display().to_string())?;
     let ios = app.join("ios");
-    let flutter = env("FLUTTER").map(PathBuf::from).or_else(|| crate::dev::which("flutter")).ok_or_else(|| fail("flutter is not on PATH; set FLUTTER"))?;
+    let (flutter, note) = flutter_for(&app)?;
+    if let Some(n) = note {
+        say(&n);
+    }
     let flutter_root = std::fs::canonicalize(&flutter)?.parent().and_then(Path::parent).map(Path::to_path_buf).unwrap_or_default();
     let sdkb = crate::dev::shims::bundle();
     ensure!(sdkb.is_dir(), fail("no Darwin SDK bundle: x86sim dev setup sdk"));
@@ -124,7 +156,7 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
     // a release build compiles Dart ahead of time with gen_snapshot; a debug (simulator) one ships the kernel snapshot
     if !sim {
         let gs = std::fs::read(flutter_root.join("bin/cache/artifacts/engine/ios-release/gen_snapshot_arm64")).unwrap_or_default();
-        ensure!(gs.starts_with(b"\x7fELF"), fail("Flutter's iOS gen_snapshot is not the Linux build: x86sim dev setup flutter"));
+        ensure!(gs.starts_with(b"\x7fELF"), fail(format!("Flutter's iOS gen_snapshot is not the Linux build: {}x86sim dev setup flutter", if crate::dev::which("flutter").is_some_and(|p| p == flutter) { String::new() } else { format!("FLUTTER={} ", flutter.display()) })));
     }
 
     // the configuration and scheme (flutter build ios --flavor), then the Runner's settings in it
@@ -141,7 +173,13 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
     };
     let st = settings::Settings::new(&ios, &configuration, "Runner")?;
     let bundle_id = env("BUNDLE_ID").unwrap_or_else(|| st.value("PRODUCT_BUNDLE_IDENTIFIER"));
-    let min_ios = env("MIN_IOS").unwrap_or_else(|| st.value("IPHONEOS_DEPLOYMENT_TARGET"));
+    let mut min_ios = env("MIN_IOS").unwrap_or_else(|| st.value("IPHONEOS_DEPLOYMENT_TARGET"));
+    // as Xcode builds a target set below what the SDK supports: for the SDK's lowest
+    let sdk_min = settings::sdk_min_ios(&ios_sdk)?;
+    if extensions::version_key(&min_ios) < extensions::version_key(&sdk_min) {
+        say(&format!("iOS {min_ios} is below the SDK's lowest deployment target: building for {sdk_min}"));
+        min_ios = sdk_min.clone();
+    }
     let families = Some(st.value("TARGETED_DEVICE_FAMILY")).filter(|v| !v.is_empty()).unwrap_or_else(|| "1,2".into());
     let info_file = Some(st.value("INFOPLIST_FILE")).filter(|v| !v.is_empty()).unwrap_or_else(|| "Runner/Info.plist".into());
     ensure!(
@@ -233,11 +271,24 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
     e.run(&mut a, &alog, true, || tail(&alog, 40, false))?;
 
     say("== 2. Native: Runner and plugins as one Swift package");
+    // the extensions first: the app's Podfile may give them pods
+    let ext_pkg = out.join("extensions");
+    std::fs::create_dir_all(&ext_pkg)?;
+    let mut plan = extensions::plan(&app, &ext_pkg, &configuration)?;
+    if extensions::version_key(&plan.platform) < extensions::version_key(&sdk_min) {
+        plan.platform = sdk_min.clone();
+    }
+    let names: Vec<&str> = plan.exts.iter().map(|x| x.name.as_str()).collect();
     let pod_target = package::PodTarget { sdk: sdk_name, configuration: mode };
-    let (line, pod_plugins) = package::shell(&app, &shell_pkg, &min_ios, &pod_target)?;
+    let mut pods = package::Pods::default();
+    let line = package::shell(&app, &shell_pkg, &min_ios, |plugins| {
+        let ext_names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+        let plog = out.join("pod-plugins.log");
+        pods = package::pods(&app, &shell_pkg, &asm, plugins, &ext_names, &min_ios, &pod_target, &plog).map_err(|err| fail(format!("{err:#}\n{}", tail(&plog, 40, false))))?;
+        Ok(pods.registrant.clone())
+    })?;
     say(&line);
-    let pods = package::pods(&app, &shell_pkg, &asm, &pod_plugins, &min_ios, &pod_target, &out.join("pod-plugins.log"))
-        .map_err(|err| fail(format!("{err:#}\n{}", tail(&out.join("pod-plugins.log"), 40, false))))?;
+    extensions::manifest(&ext_pkg, &plan, &pods.exts)?;
     let toolset = sdkb.join("toolset-swb.json");
     let swift_build = |dir: &Path, min: &str| {
         let mut c = e.cmd(&swift);
@@ -263,7 +314,7 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
             xl(&mut c, &["-framework", &f.file_stem().unwrap().to_string_lossy()]);
         }
     }
-    c.args(&pods.swift_args);
+    c.args(pods.runner.swift_args());
     xl(&mut c, &["-rpath", "@executable_path/Frameworks", "-platform_version", ld_platform, &min_ios, &sdk_version]);
     let slog = out.join("shell-build.log");
     e.run(&mut c, &slog, false, || {
@@ -280,10 +331,6 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
     let products = shell_pkg.join(".build/out/Products").join(conf_dir);
 
     say("== 2b. Extensions: the app extensions the Runner embeds (widgets and friends)");
-    let ext_pkg = out.join("extensions");
-    std::fs::create_dir_all(&ext_pkg)?;
-    let plan = extensions::plan(&app, &ext_pkg, &configuration)?;
-    let names: Vec<&str> = plan.exts.iter().map(|x| x.name.as_str()).collect();
     say(&if names.is_empty() { "no embedded app extensions; nothing to build".into() } else { format!("extensions: {} (iOS {}+)", names.join(", "), plan.platform) });
     plan.warnings.iter().for_each(|w| say(w));
     let ext_products = ext_pkg.join(".build/out/Products").join(conf_dir);
@@ -389,7 +436,7 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
     for f in &pods.embed {
         cp(&["-RL".as_ref(), f.as_os_str(), fws.as_os_str()])?;
     }
-    for b in &pods.bundles {
+    for b in &pods.runner.bundles {
         cp(&["-RL".as_ref(), b.as_os_str(), bundle.as_os_str()])?;
     }
     for _ in 0..64 {
@@ -440,9 +487,25 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
             c.args(["tool", "xcstringstool", "compile"]).arg(s).arg("--output-dir").arg(&appex).args(["--serialization-format", "binary"]);
             e.run(&mut c, &xlog, true, || tail(&xlog, 10, false))?;
         }
-        for (src, dst) in &x.resources {
-            std::fs::create_dir_all(appex.join(dst).parent().unwrap())?;
-            cp(&["-R".as_ref(), src.as_os_str(), appex.join(dst).as_os_str()])?;
+        for (src, rel) in &x.resources {
+            // at the extension's root as Copy Bundle Resources puts them (its group folders dropped), an X.lproj kept
+            let rel = Path::new(rel);
+            let lproj = rel.parent().and_then(Path::file_name).filter(|p| Path::new(p).extension().is_some_and(|e| e == "lproj"));
+            let dir = lproj.map_or(appex.clone(), |l| appex.join(l));
+            let to = dir.join(rel.file_name().unwrap());
+            std::fs::create_dir_all(&dir)?;
+            if to.extension().is_some_and(|e| e.eq_ignore_ascii_case("storyboard")) {
+                // compiled, as Xcode does
+                let mut c = e.cmd(crate::dev::tools::exe());
+                c.arg("tool").arg("ibtool").args(["--module", &crate::dev::convert::c99_identifier(&x.name)]);
+                c.args(["--minimum-deployment-target", &plan.platform, "--target-device", "iphone", "--target-device", "ipad"]).arg(src).arg("--compilation-directory").arg(&dir);
+                e.run(c.stdout(Stdio::null()), &iblog, true, || tail(&iblog, 1000, false))?;
+            } else {
+                cp(&["-R".as_ref(), src.as_os_str(), to.as_os_str()])?;
+            }
+        }
+        for b in pods.exts.get(&x.name).map_or(&[][..], |p| &p.bundles[..]) {
+            cp(&["-RL".as_ref(), b.as_os_str(), appex.as_os_str()])?;
         }
         std::fs::write(appex.join("PkgInfo"), "BNDL????")?;
     }
@@ -545,4 +608,21 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
         super::step(c, "xtool install", say)?;
     }
     Ok(bundle)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn fvm_pins() {
+        let t = std::env::temp_dir().join(format!("x86sim-fvm-{}", std::process::id()));
+        let app = t.join("repo/app");
+        std::fs::create_dir_all(app.join(".fvm")).unwrap();
+        assert_eq!(super::fvm_pin(&app), None);
+        // FVM 2 beside the app; FVM 3's .fvmrc above it loses to the nearer pin
+        std::fs::write(t.join("repo/.fvmrc"), r#"{"flutter": "3.41.9"}"#).unwrap();
+        assert_eq!(super::fvm_pin(&app), Some(("3.41.9".into(), t.join("repo"))));
+        std::fs::write(app.join(".fvm/fvm_config.json"), r#"{"flutterSdkVersion": "3.24.0", "flavors": {}}"#).unwrap();
+        assert_eq!(super::fvm_pin(&app), Some(("3.24.0".into(), app.clone())));
+        std::fs::remove_dir_all(&t).unwrap();
+    }
 }

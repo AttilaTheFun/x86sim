@@ -168,15 +168,17 @@ impl Build {
         hits.into_iter().find(|c| c.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)).map_or(p.to_string(), |c| c.to_string_lossy().into_owned())
     }
 
-    pub(super) fn swift_flags(&self, s: &Settings, hmaps: &[String], objc_module: Option<&str>) -> Vec<String> {
+    /// UNDERLYING: how the target imports its own Objective-C module (-import-underlying-module and its module map)
+    pub(super) fn swift_flags(&self, s: &Settings, hmaps: &[String], underlying: &[String]) -> Vec<String> {
         let mut f: Vec<String> = vec![];
         let mut add = |xs: &[&str]| f.extend(xs.iter().map(|x| x.to_string()));
         let rd = path::join(&self.toolchain, "usr/lib/swift");
         add(&["-target", &self.triple(s), "-sdk", &self.sdkroot, "-resource-dir", &rd, "-module-name", &s.get("SWIFT_MODULE_NAME")]);
         add(&["-module-cache-path", &s.get("MODULE_CACHE_DIR"), "-Xfrontend", "-enable-cross-import-overlays", "-Xfrontend", "-disable-autolink-framework", "-Xfrontend", "XCTest"]);
         let ver = s.get("SWIFT_VERSION");
-        let major = ver.split('.').next().filter(|m| matches!(*m, "4" | "5" | "6")).unwrap_or("5");
-        add(&["-swift-version", major]);
+        // Swift's language modes: 4, 4.2 (UIKit's renamed constants), 5, 6
+        let mode = if ver.starts_with("4.2") { "4.2" } else { ver.split('.').next().filter(|m| matches!(*m, "4" | "5" | "6")).unwrap_or("5") };
+        add(&["-swift-version", mode]);
         let opt = Some(s.get("SWIFT_OPTIMIZATION_LEVEL")).filter(|o| !o.is_empty()).unwrap_or_else(|| if debug(&self.cfg) { "-Onone" } else { "-O" }.into());
         add(&[&opt]);
         if opt == "-Onone" && s.yes("GCC_GENERATE_DEBUGGING_SYMBOLS", true) {
@@ -187,6 +189,14 @@ impl Build {
         }
         if s.yes("APPLICATION_EXTENSION_API_ONLY", false) {
             add(&["-application-extension"]);
+        }
+        // Swift / C++ interoperability (React Native Nitro modules), its clang in the target's C++ standard, as Xcode's
+        if s.get("SWIFT_OBJC_INTEROP_MODE") == "objcxx" {
+            add(&["-cxx-interoperability-mode=default"]);
+            let std = s.get("CLANG_CXX_LANGUAGE_STANDARD");
+            if !std.is_empty() && std != "compiler-default" {
+                add(&["-Xcc", &format!("-std={}", std.replace("c++0x", "c++11").replace("gnu++0x", "gnu++11"))]);
+            }
         }
         let sc = s.get("SWIFT_STRICT_CONCURRENCY");
         if matches!(sc.as_str(), "complete" | "targeted") {
@@ -212,9 +222,7 @@ impl Build {
         }
         xcc(&mut f, &["-I".into(), s.get("DERIVED_FILE_DIR")]);
         xcc(&mut f, &s.list("GCC_PREPROCESSOR_DEFINITIONS").into_iter().map(|d| format!("-D{d}")).collect::<Vec<_>>());
-        if let Some(mm) = objc_module {
-            f.extend(["-import-underlying-module".into(), "-Xcc".into(), format!("-fmodule-map-file={mm}")]);
-        }
+        f.extend(underlying.iter().cloned());
         let bh = s.get("SWIFT_OBJC_BRIDGING_HEADER");
         if !bh.is_empty() {
             f.extend(["-import-objc-header".into(), path::join(&s.get("SRCROOT"), &bh)]);

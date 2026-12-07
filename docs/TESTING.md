@@ -576,3 +576,30 @@ them from a run (review the diff). The shared pieces are in `tests/dev/devrig.py
   20 s; `--full` also builds the Swift modules); `upgrade` (about 3 minutes) makes an omarchy-apple-dev install
   (commit 3de456a, fetched into the home), removes its checkout and runs `x86sim dev setup repair` without network:
   every tool file must then be this x86sim's.
+
+## The app corpus
+
+`tests/corpus/run.py` builds real open-source apps on Linux and runs them on x86Sim, as a check that goes past the
+fixture apps. `tests/corpus/corpus.json` lists each app (one entry per device kind: iPhone, iPad, Apple TV, Apple
+Watch, Vision Pro) with its repository, pinned commit, license, project folder, scheme, tier and the Apple frameworks
+and extension points its source uses. The apps are fetched at their commit into the work folder
+(`~/scratch/corpus/src`) and never committed or shipped: they are development checks only.
+
+For each app, MCP `dev_test` builds it for its device (Swift Build for Xcode projects, the app's own kind otherwise),
+installs and launches it, waits (`--secs`, default 15; an entry's `secs` for a slow starter such as a Flutter debug
+build), checks it still runs and takes a screenshot; when it died,
+`app_logs` adds the crash report. One device per kind (`corpus-iphone`, `-ipad`, `-tv`, `-watch`, `-vision`, made
+when missing) is booted while the run holds a phone slot and stopped after its apps. Results are
+`~/scratch/corpus/results/<id>.json` (+ the screenshot and the MCP log) and `~/scratch/corpus/report.md`: the table,
+the frameworks the passing apps use and those no passing app covers yet.
+
+- `--tier N` (default 1): tier 1 are small apps with few dependencies; 2 adds mid-size apps (Swiftfin, Yattee, Ice
+  Cubes, isowords, Flutter / KMP / Capacitor apps); 3 the large ones (Firefox, Signal, WordPress, Home Assistant,
+  Provenance, Pocket Casts).
+- `--only ID,...`, `--device iphone,tv`, `--rerun` (a kept result is skipped otherwise), `--report` (rewrite the
+  report only), `--list`, `--build-timeout S` (default 2400 per app).
+- An entry's `prep` steps run in a clean checkout before the build: `scene-manifest:<Info.plist>` (iOS 27 launches
+  no app without a UIScene life cycle) or `run:<command>` (the project's own setup, with x86Sim's `xcodebuild`, `xcrun`
+  and `libtool` first on `PATH` as Xcode's are on a Mac, and the build timeout). `apple` marks an app Xcode 27.2
+  fails to build too, `toolchain` one the swift.org toolchain fails (the report shows why). The corpus builds with
+  x86Sim's swift-frontend when it is set up ([BUILDING-APPS.md](BUILDING-APPS.md#x86sims-swift-compiler)).

@@ -1,5 +1,5 @@
 //! `x86sim tool NAME ARGS`: the programs other programs run by name (Swift Build, sweetpad, xtool, CocoaPods,
-//! Carthage and users' CI run xcodebuild, xcrun, ibtool, momc, xcstringstool and the PATH shims). Setup writes a
+//! Carthage and users' CI run xcodebuild, xcrun, ibtool, momc, coremlc, xcstringstool and the PATH shims). Setup writes a
 //! wrapper for each where they are looked for (`exec "<x86sim>" tool NAME "$@"`, the one exception to "no links"):
 //! on x86Sim's bin dir, in the Darwin SDK bundle, in a shim dir a caller puts on PATH.
 //!
@@ -16,7 +16,7 @@ use std::process::ExitCode;
 /// Where a tool's wrapper goes
 #[derive(Debug, Clone, Copy)]
 pub enum Place {
-    /// x86Sim's bin dir for users and CI (dev_home()/bin: xcodebuild, xcrun, xcode-select, fastlane)
+    /// x86Sim's bin dir for users and CI (dev_home()/bin: xcodebuild, xcrun, xcode-select, fastlane, Xcode's libtool)
     Bin,
     /// the SDK bundle's Developer/usr/bin (Xcode's; `xcode-select -p` points there)
     SdkDeveloper,
@@ -41,9 +41,10 @@ pub struct Tool {
 pub const TOOLS: &[Tool] = &[
     Tool { name: "pod", places: &[Place::Dir(super::setup::pods::bin_dir)], run: super::setup::pods::run },
     Tool { name: "xcbuild", places: &[], run: super::xcbuild::run },
-    Tool { name: "intentbuilderc", places: &[], run: super::intentbuilder::run },
+    Tool { name: "intentbuilderc", places: &[Place::Shims("apple-tool-lines")], run: super::intentbuilder::run },
     Tool { name: "plutil", places: &[Place::Shims("cocoapods")], run: super::shims::plutil },
     Tool { name: "ditto", places: &[Place::Shims("cocoapods")], run: super::shims::ditto },
+    Tool { name: "PlistBuddy", places: &[Place::Shims("cocoapods")], run: super::plistbuddy::run },
     Tool { name: "command", places: &[Place::Shims("cocoapods")], run: super::shims::command },
     Tool { name: "codesign@cocoapods", places: &[Place::Shims("cocoapods")], run: super::shims::codesign },
     Tool { name: "codesign@flutter", places: &[Place::Shims("flutter"), Place::Dir(super::nosdk::shims_dir)], run: super::shims::codesign_flutter },
@@ -51,6 +52,7 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "strip", places: &[Place::Shims("flutter")], run: super::shims::strip },
     Tool { name: "install_name_tool", places: &[Place::Shims("flutter")], run: super::shims::install_name_tool },
     Tool { name: "clang", places: &[Place::Shims("flutter/clang-darwin.d")], run: super::shims::clang },
+    Tool { name: "clang++", places: &[Place::Shims("flutter/clang-darwin.d")], run: super::shims::clangxx },
     Tool { name: "dsymutil", places: &[Place::Shims("flutter")], run: super::shims::dsymutil },
     Tool { name: "ld", places: &[Place::Shims("flutter")], run: super::shims::ld },
     Tool { name: "lipo", places: &[Place::Shims("flutter"), Place::Shims("carthage")], run: super::shims::lipo },
@@ -75,23 +77,45 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "xcodebuild", places: &[Place::Bin, Place::SdkDeveloper], run: xb::run },
     Tool { name: "xcode-select", places: &[Place::Bin, Place::SdkDeveloper], run: xb::helpers::xcode_select_main },
     Tool { name: "fastlane", places: &[Place::Bin], run: xb::helpers::fastlane_main },
+    Tool { name: "libtool@xcode", places: &[Place::Bin], run: super::xcrun::run_libtool },
     Tool { name: "xcrun", places: &[Place::Bin, Place::Shims("flutter"), Place::Shims("rust")], run: super::xcrun::run },
     Tool { name: "xcrun@carthage", places: &[Place::Shims("carthage")], run: super::xcrun::run_carthage },
     Tool { name: "xcrun@dotnet", places: &[Place::Shims("dotnet")], run: super::xcrun::run_dotnet },
+    // Swift Build's namespace (macos.rs), their wrappers in a dir of that build's only, bound into the namespace:
+    // `swift` in script phases (first on their PATH: Swift Build's universal platform), where `swift run` builds the
+    // tool for macOS and runs it under Darling, and `swiftc -sdk <MacOSX SDK>` builds for macOS; binfmt_misc's interpreter for macOS executables (macho); its
+    // /usr/bin/grep, with `\d` as BSD grep reads it (PlistBuddy, above, is its /usr/libexec/PlistBuddy too)
+    Tool { name: "swift@macos", places: &[], run: super::macos::swift },
+    Tool { name: "swiftc@macos", places: &[], run: super::macos::swiftc },
+    Tool { name: "binfmt", places: &[], run: super::macos::binfmt },
+    Tool { name: "macho", places: &[], run: super::macos::macho },
+    Tool { name: "grep@mac", places: &[], run: super::macos::grep },
     Tool { name: "swbuild-events", places: &[Place::Shims("swiftbuild")], run: xb::helpers::swbuild_events_main },
+    Tool { name: "manifest-swiftc", places: &[Place::Shims("swiftbuild")], run: xb::manifest::main },
     Tool { name: "xcode-provisioning", places: &[Place::Shims("swiftbuild")], run: xb::helpers::provisioning_main },
     Tool { name: "ld@swiftbuild", places: &[Place::Shims("swiftbuild-bin")], run: xb::helpers::ld_main },
     Tool { name: "codesign@lines", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::codesign_lines },
-    Tool { name: "appintentsmetadataprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::metadata_lines },
-    Tool { name: "appintentsnltrainingprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::nltraining_lines },
+    Tool { name: "strip@lines", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::strip_lines },
+    Tool { name: "appintentsmetadataprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::metadata_main },
+    Tool { name: "appintentsnltrainingprocessor", places: &[Place::Shims("apple-tool-lines")], run: xb::helpers::nltraining_main },
+    // Swift Build's ASSETCATALOG_EXEC (swbuild-events sets it): asset symbols as Xcode writes them, the rest sweetpad's
+    Tool { name: "actool", places: &[Place::Shims("apple-tool-lines")], run: super::actool::run },
+    // embedAndSignAppleFrameworkForXcode of KMP's Xcode script phase (build/kmp.rs; run from Gradle)
+    Tool { name: "kmp-xcode", places: &[Place::Shims("kmp")], run: super::build::kmp::xcode_main },
     // the Xcode-project kinds' tools (build/): Carthage and Tuist as the build runs them, NativeScript's CLI for iOS,
     // Unity's libtool (its wrapper written into the exported project)
     Tool { name: "carthage", places: &[], run: super::build::gen::carthage_main },
     Tool { name: "tuist", places: &[], run: super::build::tuist::main },
     Tool { name: "ns", places: &[Place::Shims("nativescript")], run: super::build::shells::ns_main },
+    Tool { name: "llvm@swiftbuild", places: &[Place::Shims("swiftbuild")], run: super::shims::llvm_swiftbuild },
     Tool { name: "libtool", places: &[], run: super::build::shells::libtool },
     Tool { name: "ibtool", places: &[Place::SdkPlatforms], run: super::ib::run },
     Tool { name: "momc", places: &[Place::SdkPlatforms], run: super::momc::run },
+    Tool { name: "metal", places: &[Place::SdkDeveloper, Place::SdkPlatforms], run: super::shims::metal },
+    Tool { name: "metallib", places: &[Place::SdkDeveloper, Place::SdkPlatforms], run: super::shims::metallib },
+    Tool { name: "coremlc", places: &[Place::SdkPlatforms], run: super::coremlc::run },
+    // /usr/bin/what for swbuild (bound there by swbuild-events: Swift Build reads coremlc's version with it)
+    Tool { name: "what", places: &[], run: super::what::run },
     Tool { name: "xcstringstool", places: &[Place::SdkPlatforms], run: super::xcstrings::run },
 ];
 

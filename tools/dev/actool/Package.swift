@@ -18,7 +18,13 @@ let package = Package(
         // tvOS .brandassets: layered App Icon image stacks (flattened and radiosity images,
         // App Store icon) and Top Shelf images, as actool 27.2 (x86sim/AssetKit
         // omarchy/tvos-brandassets, on top of the revision above).
-        .package(url: "https://github.com/x86sim/AssetKit", revision: "ef657de4db8f395d5510efe997cecec8f94e2cea"),
+        // actool 27.2 parity on the x86Sim corpus (x86sim branch): paged FACETKEYS, unique identifiers, layout
+        // direction, template intent on PNG / SVG, light and high-contrast appearances, Icon Composer gray / gradient
+        // axis / named groups, platform screen scales, Sketch-style symbol templates.
+        // tvOS image stacks with JPEG/HEIC layers get their flattened image (PineBoard aborts without one), standalone
+        // .imagestacks compile under their own names.
+        // A JPEG under a .png name is drawn as a bitmap (Productivity Pro), as actool 27.2.
+        .package(url: "https://github.com/x86sim/AssetKit", revision: "53cf4cccceea0b593b51545a6816db1ebac8946c"),
         .package(url: "https://github.com/tayloraswift/swift-png", from: "4.5.0"),
     ],
     targets: [
@@ -29,7 +35,7 @@ let package = Package(
                 .product(name: "PNG", package: "swift-png"),
             ]
         ),
-        // Linux stand-in for Apple's actool: SwiftBuild under xtool, and ship.sh for the app icon.
+        // Linux stand-in for Apple's actool: Swift Build (Xcode projects, xtool packages) and ship.sh.
         .executableTarget(name: "actool", dependencies: ["DarwinAssets", .product(name: "AssetKit", package: "AssetKit")]),
     ]
 )

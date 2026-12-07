@@ -23,6 +23,7 @@ pub mod buildlog;
 mod console;
 mod destinations;
 pub mod helpers;
+pub mod manifest;
 mod package;
 pub mod sweetpad;
 pub mod xctestrun;
@@ -129,13 +130,13 @@ pub struct Ctx {
     pub held: Option<Vec<String>>,
     /// what the test engine gets from this run besides its arguments
     pub xcb: crate::xctest::Xcodebuild,
-    /// files removed at the end (the build events)
+    /// files (the build events) and dirs (the namespace's wrappers) removed at the end
     pub temp_events: Vec<PathBuf>,
 }
 
 impl Drop for Ctx {
     fn drop(&mut self) {
-        self.temp_events.iter().for_each(|e| drop(std::fs::remove_file(e)));
+        self.temp_events.iter().for_each(|e| drop(if e.is_dir() { std::fs::remove_dir_all(e) } else { std::fs::remove_file(e) }));
     }
 }
 
@@ -186,6 +187,9 @@ fn main(argv: Vec<String>) -> Result<i32> {
     }
     if argv.iter().any(|a| a == "-create-xcframework") {
         return archive::create_xcframework(&argv);
+    }
+    if argv.iter().any(|a| a == "-version") && argv.iter().any(|a| a == "-sdk") {
+        return archive::sdk_info(&argv);
     }
     let a = args::parse(&argv)?;
     if a.flag("-version") {
@@ -265,9 +269,28 @@ fn main(argv: Vec<String>) -> Result<i32> {
                 }
             }
             "build" | "analyze" | "install" | "docbuild" => {
-                let (ok, data, _) = console::logged_build(&mut x, &["build", "start"], None, false)?;
+                let products = x.a.opt("-derivedDataPath").map(|d| Path::new(d).join("Build/Products"));
+                if let Some(p) = &products {
+                    framework_case_aliases(p);
+                }
+                let (mut ok, mut data, _) = console::logged_build(&mut x, &["build", "start"], None, false)?;
+                // a framework the build made (a package's binary target, a target's product) that sources include in
+                // another case: build again with its alias
+                if !ok && products.as_deref().is_some_and(|p| framework_case_aliases(p) > 0) {
+                    if !x.a.quiet() {
+                        out("note: frameworks included by another case found; building again (Linux file names are case-sensitive)");
+                    }
+                    (ok, data, _) = console::logged_build(&mut x, &["build", "start"], None, false)?;
+                }
                 if let Some(p) = data["productPath"].as_str().filter(|_| ok) {
-                    out(&format!("product: {p}"));
+                    // sweetpad takes a project's empty SYMROOT literally (/Debug-iphonesimulator/App.app); Swift Build
+                    // builds into the derived data's products, as Xcode does
+                    let p = Path::new(p);
+                    let found = match (p.exists(), &products, p.parent().and_then(Path::file_name), p.file_name()) {
+                        (false, Some(dir), Some(conf), Some(name)) => Some(dir.join(conf).join(name)).filter(|q| q.exists()),
+                        _ => None,
+                    };
+                    out(&format!("product: {}", found.as_deref().unwrap_or(p).display()));
                 }
                 if ok || x.a.quiet() {
                     out(if ok { "** BUILD SUCCEEDED **" } else { "** BUILD FAILED **" });
@@ -288,6 +311,28 @@ fn main(argv: Vec<String>) -> Result<i32> {
         }
     }
     Ok(0)
+}
+
+/// Xcode's file system ignores case: `#include <openssl/evp.h>` finds OpenSSL.framework's headers through -F
+/// (krzyzanowskim's OpenSSL-Package, Moonlight). For each framework with a capital letter in BUILT_PRODUCTS_DIR
+/// (PRODUCTS/<configuration>-<sdk>/), a lowercase link to it, made once; the number made. Embed phases copy the
+/// frameworks by their own names, so the links stay in the build folder.
+pub fn framework_case_aliases(products: &Path) -> usize {
+    let mut n = 0;
+    for dir in std::fs::read_dir(products).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+        for f in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let name = f.file_name().to_string_lossy().into_owned();
+            let lower = name.to_lowercase();
+            if !name.ends_with(".framework") || lower == name || f.file_type().is_ok_and(|t| t.is_symlink()) {
+                continue;
+            }
+            let alias = dir.join(&lower);
+            if std::fs::symlink_metadata(&alias).is_err() && std::os::unix::fs::symlink(&name, &alias).is_ok() {
+                n += 1;
+            }
+        }
+    }
+    n
 }
 
 /// xcodebuild's "Build settings from command line:" (Xcode 27.2): each KEY=VALUE argument and -sdk's SDKROOT (an SDK
@@ -650,8 +695,13 @@ fn xcode_xctestruns(x: &Ctx, xctestrun: Option<PathBuf>) -> Result<Option<PathBu
     let defaults: Vec<&String> = plans.iter().filter(|p| p.1).map(|p| &p.0).collect();
     let deps = xctestrun::built_products(&root);
     // the installed toolchains Xcode lists for each product: its own and the Metal toolchain (x86Sim's sdks/metal-*,
-    // fetched from Apple: the same identifier)
-    let metal = args::glob(crate::aot::repo_root().join("sdks/metal-toolchain-*/root/Metal.xctoolchain/ToolchainInfo.plist"));
+    // fetched from Apple: the same identifier): build/metal-toolchain.py's sdks/metal-<build>/, or an older install's
+    // sdks/metal-toolchain-<build>/root/Metal.xctoolchain/
+    let root_dir = crate::aot::repo_root();
+    let mut metal = args::glob(root_dir.join("sdks/metal-*/ToolchainInfo.plist"));
+    if metal.is_empty() {
+        metal = args::glob(root_dir.join("sdks/metal-toolchain-*/root/Metal.xctoolchain/ToolchainInfo.plist"));
+    }
     let common = xctestrun::Common {
         scheme: scheme.clone(),
         project_name: projs.first().map(|p| args::stem(&p.to_string_lossy())).unwrap_or(pname.clone()),

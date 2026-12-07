@@ -333,7 +333,8 @@ impl Build {
     }
 
     /// The targets a target needs built first: its dependencies (in its project, or another project's by its proxy),
-    /// and the owners of built products its Frameworks phase links (libPods-App.a, a framework another target makes)
+    /// and, as Xcode's implicit dependencies, the owners of built products its Frameworks phase links (libPods-App.a, a
+    /// framework another target makes) or its Copy Files phases embed (an extension's .appex, an App Clip)
     fn deps(&self, t: usize) -> Vec<usize> {
         let tg = &self.ws.targets[t];
         let p = &self.ws.projects[tg.proj];
@@ -356,7 +357,7 @@ impl Build {
                 deps.extend(self.ws.targets.iter().position(|x| x.name == n));
             }
         }
-        for ph in self.ws.phases(t).into_iter().filter(|ph| s(ph, "isa") == "PBXFrameworksBuildPhase") {
+        for ph in self.ws.phases(t).into_iter().filter(|ph| matches!(s(ph, "isa"), "PBXFrameworksBuildPhase" | "PBXCopyFilesBuildPhase")) {
             for bf in project::ids(ph, "files") {
                 let r = p.obj(s(p.obj(bf), "fileRef"));
                 if let Some(&owner) = self.product_owner.get(path::basename(s(r, "path"))) {
@@ -454,7 +455,7 @@ impl Build {
 }
 
 // Xcode's own settings: KEY=VALUE;... with {name}s filled in by defaults()
-const COMMON: &str = "ACTION=build;ARCHS={arch};ARCHS_STANDARD={arch};CURRENT_ARCH={arch};NATIVE_ARCH={arch};NATIVE_ARCH_ACTUAL=x86_64;arch={arch};\
+const COMMON: &str = "ACTION=build;ARCHS={arch};ARCHS_STANDARD={arch};ARCHS_STANDARD_64_BIT={arch};ARCHS_STANDARD_INCLUDING_64_BIT={arch};CURRENT_ARCH={arch};NATIVE_ARCH={arch};NATIVE_ARCH_ACTUAL=x86_64;arch={arch};\
     VALID_ARCHS=arm64 arm64e x86_64;ONLY_ACTIVE_ARCH=YES;CONFIGURATION={cfg};PLATFORM_NAME={sdk};EFFECTIVE_PLATFORM_NAME=-{sdk};SDK_NAME={sdk}{ver};\
     SDKROOT={sdkroot};SDK_DIR={sdkroot};SDK_VERSION={ver};SDK_VERSION_MAJOR={major};SDK_NAMES={sdk}{ver};PLATFORM_DIR={platdir};\
     PLATFORM_DEVELOPER_DIR={platdir}/Developer;PLATFORM_DISPLAY_NAME={display};PLATFORM_FAMILY_NAME={os};DEVELOPER_DIR={bundle}/Developer;\
@@ -470,7 +471,7 @@ const COMMON: &str = "ACTION=build;ARCHS={arch};ARCHS_STANDARD={arch};CURRENT_AR
     DERIVED_FILES_DIR=$(DERIVED_FILE_DIR);DERIVED_SOURCES_DIR=$(DERIVED_FILE_DIR);OBJECT_FILE_DIR=$(TARGET_TEMP_DIR)/Objects;\
     OBJECT_FILE_DIR_normal=$(OBJECT_FILE_DIR)-normal;MODULE_CACHE_DIR={dd}/ModuleCache.noindex;SHARED_DERIVED_FILE_DIR=$(BUILT_PRODUCTS_DIR)/DerivedSources;\
     DWARF_DSYM_FOLDER_PATH=$(CONFIGURATION_BUILD_DIR);DWARF_DSYM_FILE_NAME=$(FULL_PRODUCT_NAME).dSYM;\
-    SWIFT_OBJC_INTERFACE_HEADER_NAME=$(SWIFT_MODULE_NAME)-Swift.h;OTHER_CPLUSPLUSFLAGS=$(OTHER_CFLAGS);USE_HEADERMAP=YES;CLANG_CXX_LIBRARY=libc++;\
+    SWIFT_OBJC_INTERFACE_HEADER_NAME=$(SWIFT_MODULE_NAME)-Swift.h;OTHER_CPLUSPLUSFLAGS=$(OTHER_CFLAGS);USE_HEADERMAP=YES;HEADERMAP_USES_VFS=$(DEFINES_MODULE);CLANG_CXX_LIBRARY=libc++;\
     ENABLE_BITCODE=NO;TARGETED_DEVICE_FAMILY=1;CODE_SIGNING_ALLOWED={signing};CODE_SIGNING_REQUIRED=NO;CODE_SIGN_IDENTITY=;EXPANDED_CODE_SIGN_IDENTITY=;\
     INSTALL_PATH=;SKIP_INSTALL=NO;PODS_PARALLEL_CODE_SIGN=NO;DEBUG_INFORMATION_FORMAT=dwarf;GCC_GENERATE_DEBUGGING_SYMBOLS=YES;XCODE_VERSION_MAJOR=2700;\
     XCODE_VERSION_ACTUAL=2700;XCODE_PRODUCT_BUILD_VERSION=27A0;MAC_OS_X_VERSION_MAJOR=260000;USER={user};HOME={home};\

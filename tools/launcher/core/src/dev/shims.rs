@@ -13,10 +13,10 @@ use std::ffi::OsString;
 use std::io::Write;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// exec a program (127 when it can't run, as the shell's exec)
-fn exec(prog: impl AsRef<std::ffi::OsStr>, args: &[impl AsRef<std::ffi::OsStr>]) -> Result<i32> {
+pub(crate) fn exec(prog: impl AsRef<std::ffi::OsStr>, args: &[impl AsRef<std::ffi::OsStr>]) -> Result<i32> {
     let e = Command::new(prog.as_ref()).args(args).exec();
     eprintln!("{}: {e}", prog.as_ref().to_string_lossy());
     Ok(127)
@@ -66,13 +66,35 @@ pub fn bundle() -> PathBuf {
 
 /// A program on PATH
 pub fn on_path(name: &str) -> Option<PathBuf> {
+    on_path_where(name, |_| true)
+}
+
+/// The `swift` on PATH that is no x86Sim wrapper (any x86sim's `swift@macos`, first on the PATH of Swift Build's
+/// script phases in its namespace, macos.rs)
+pub fn real_swift() -> Option<PathBuf> {
+    real("swift")
+}
+
+/// The `swiftc` on PATH that is no x86Sim wrapper (`swiftc@macos`, as `swift@macos`)
+pub fn real_swiftc() -> Option<PathBuf> {
+    real("swiftc")
+}
+
+fn real(name: &str) -> Option<PathBuf> {
+    let tail = format!(" tool {name}@macos \"$@\"\n");
+    on_path_where(name, |p| !(p.metadata().is_ok_and(|m| m.len() < 4096) && std::fs::read_to_string(p).is_ok_and(|s| s.starts_with("#!/bin/sh\nexec ") && s.ends_with(&tail))))
+}
+
+fn on_path_where(name: &str, keep: impl Fn(&Path) -> bool) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
-    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).map(|d| d.join(name)).find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0))
+    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .map(|d| d.join(name))
+        .find(|p| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0) && keep(p))
 }
 
 /// The Swift toolchain's bin dir (where `swift` on PATH really is)
 pub fn toolchain() -> PathBuf {
-    let swift = on_path("swift").unwrap_or_else(|| "/usr/bin/swift".into());
+    let swift = real_swift().unwrap_or_else(|| "/usr/bin/swift".into());
     std::fs::canonicalize(&swift).unwrap_or(swift).parent().map(Path::to_path_buf).unwrap_or_default()
 }
 
@@ -447,10 +469,21 @@ pub fn codesign_flutter(args: Vec<OsString>) -> Result<i32> {
 }
 
 /// The toolchain's clang, linking with the SDK bundle's ld64.lld (the toolchain's lld refuses iOS; without
-/// -mlinker-version clang assumes an old linker and leaves out -platform_version)
+/// -mlinker-version clang assumes an old linker and leaves out -platform_version); the platform from -isysroot's SDK
+/// when the arguments name no target, as Apple's clang
 pub fn clang(args: Vec<OsString>) -> Result<i32> {
+    clang_driver("clang", args)
+}
+
+/// clang++ beside it (`xcrun -find clang++`): C++ links get libc++, and CMake finds its Objective-C++ compiler there
+pub fn clangxx(args: Vec<OsString>) -> Result<i32> {
+    clang_driver("clang++", args)
+}
+
+fn clang_driver(name: &str, args: Vec<OsString>) -> Result<i32> {
     let ld = format!("-fuse-ld={}", bundle().join("toolset/bin/ld64.lld").display());
-    exec(toolchain().join("clang"), &[vec![OsString::from(ld), "-mlinker-version=1200".into()], args].concat())
+    let target = super::xcrun::sysroot_target(&strings(args.clone())).map_or(vec![], |t| t.map(OsString::from).to_vec());
+    exec(toolchain().join(name), &[vec![OsString::from(ld), "-mlinker-version=1200".into()], target, args].concat())
 }
 
 pub fn dsymutil(args: Vec<OsString>) -> Result<i32> {
@@ -459,6 +492,203 @@ pub fn dsymutil(args: Vec<OsString>) -> Result<i32> {
 
 pub fn ld(args: Vec<OsString>) -> Result<i32> {
     exec(bundle().join("toolset/bin/ld64.lld"), &args)
+}
+
+/// sweetpad's LLVM ($SWEETPAD_LLVM, set by the xcodebuild stand-in): what its sdk-ld64.lld and sdk-dsymutil run. A
+/// link (it has -platform_version, or -dylib / -execute / -bundle / -r) goes to ld64.lld with two changes: Xcode 27
+/// links a Debug app extension's code as <Name>.debug.dylib with `-alias <entry> ___debug_main_executable_dylib_entry_point`,
+/// the entry (_NSExtensionMain, _WKExtensionMain, ...) being a system dylib's symbol: Apple's ld64 aliases it, lld
+/// refuses ("aliasing to symbols of kind 3"). Each such alias becomes a one-branch trampoline object of that name,
+/// which the stub executable calls the same way; and a -dead_strip link lets duplicates from static libraries through
+/// as Apple's ld does (link_dead_strip). Anything else is dsymutil, unchanged.
+pub fn llvm_swiftbuild(args: Vec<OsString>) -> Result<i32> {
+    let real = match std::env::var_os("X86SIM_SWEETPAD_LLVM").filter(|v| !v.is_empty()) {
+        Some(r) => PathBuf::from(r),
+        None => {
+            let sp = super::setup::swiftbuild::sweetpad().context("Swift Build is not installed: x86sim dev setup swiftbuild")?;
+            std::fs::canonicalize(&sp).unwrap_or(sp).parent().unwrap_or(Path::new(".")).join("libexec/sweetpad/llvm")
+        }
+    };
+    let mut a = strings(args);
+    if !a.iter().any(|x| matches!(x.as_str(), "-platform_version" | "-dylib" | "-execute" | "-bundle" | "-r")) {
+        let e = Command::new(&real).arg0("dsymutil").args(&a).exec();
+        return Err(e).with_context(|| real.display().to_string());
+    }
+    let val = |k: &str, n: usize| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1 + n)).cloned();
+    let arch = val("-arch", 0).unwrap_or_else(|| "arm64".into());
+    let triple = match (val("-platform_version", 0), val("-platform_version", 1)) {
+        (Some(p), Some(min)) => {
+            let (os, sim) = p.strip_suffix("-simulator").map_or((p.as_str(), ""), |o| (o, "-simulator"));
+            let os = if os == "visionos" { "xros" } else { os };
+            format!("{arch}-apple-{os}{min}{sim}")
+        }
+        _ => format!("{arch}-apple-ios17.0-simulator"),
+    };
+    let mut i = 0;
+    let mut n = 0;
+    while i + 2 < a.len() {
+        if a[i] == "-alias" && a[i + 2] == "___debug_main_executable_dylib_entry_point" && a[i + 1] != "_main" {
+            let (entry, name) = (a[i + 1].clone(), a[i + 2].clone());
+            let jump = if arch.starts_with("x86_64") { "jmp" } else { "b" };
+            // the same for every link of this target and entry: kept, made once (a rename: no half-written file)
+            let dir = super::dev_home().join("cache/ld-entry");
+            std::fs::create_dir_all(&dir)?;
+            let obj = dir.join(format!("{triple}-{entry}.o"));
+            if !obj.is_file() {
+                let tmp = dir.join(format!(".{}-{n}", std::process::id()));
+                std::fs::write(tmp.with_extension("s"), format!(".text\n.globl {name}\n.p2align 2\n{name}:\n  {jump} {entry}\n"))?;
+                let st = Command::new(toolchain().join("clang")).args(["-target", &triple, "-c"]).arg(tmp.with_extension("s")).arg("-o").arg(tmp.with_extension("o")).status().context("clang")?;
+                let _ = std::fs::remove_file(tmp.with_extension("s"));
+                anyhow::ensure!(st.success(), "assembling the {entry} trampoline failed");
+                std::fs::rename(tmp.with_extension("o"), &obj)?;
+            }
+            log(&format!("ld64.lld: -alias {entry} {name} -> {}", obj.display()));
+            a.splice(i..i + 3, [obj.display().to_string()]);
+            n += 1;
+        } else {
+            i += 1;
+        }
+    }
+    if a.iter().any(|x| x == "-dead_strip") {
+        return link_dead_strip(&real, a, &arch);
+    }
+    let e = Command::new(&real).arg0("ld64.lld").args(&a).exec();
+    Err(e).with_context(|| real.display().to_string())
+}
+
+/// The symbols lld reports defined twice, each with its definers ("a.o", "/x/libz.a(m.o)") in load order
+fn duplicates(stderr: &str) -> Vec<(String, Vec<String>)> {
+    let mut out: Vec<(String, Vec<String>)> = vec![];
+    let mut open = false;
+    for line in stderr.lines() {
+        if let Some((_, sym)) = line.split_once("error: duplicate symbol: ") {
+            out.push((sym.into(), vec![]));
+            open = true;
+        } else if let (true, Some(last)) = (open, out.last_mut()) {
+            // with debug info a definer is a source line, then the file on a line of its own
+            if let Some(f) = line.strip_prefix(">>> defined in ") {
+                last.1.push(f.into());
+            } else if let (Some(f), Some(prev)) = (line.strip_prefix(">>>            "), last.1.last_mut()) {
+                *prev = f.into();
+            } else {
+                open = false;
+            }
+        }
+    }
+    out
+}
+
+/// "/x/libz.a(m.o)" -> ("/x/libz.a", "m.o")
+fn archive_member(definer: &str) -> Option<(&str, &str)> {
+    let (lib, member) = definer.strip_suffix(')')?.split_once(".a(")?;
+    Some((&definer[..lib.len() + 2], member))
+}
+
+/// A -dead_strip link as Apple's ld does it: a symbol defined twice where a definition comes from a static library
+/// is a warning, the first definition kept (two object files, or a link without -dead_strip, stay an error). lld
+/// refuses them all, so each such definition is made weak in a copy of its library (the link's slice of a universal
+/// one) and the link run again: Element X's two Rust libraries (MatrixRTC, the WYSIWYG composer) both define
+/// rust_eh_personality. Anything else lld refuses: the link run as given, for lld's own messages.
+fn link_dead_strip(real: &Path, mut a: Vec<String>, arch: &str) -> Result<i32> {
+    let work = super::dev_home().join(format!("cache/ld-weak/{}", std::process::id()));
+    let lld = || {
+        let mut c = Command::new(real);
+        c.arg0("ld64.lld");
+        c
+    };
+    let mut copies: Vec<(String, PathBuf)> = vec![];
+    let mut weakened: Vec<(String, String)> = vec![];
+    let mut link = || -> Result<i32> {
+        loop {
+            // raw symbol names, every error
+            let out = lld().args(a.iter().filter(|x| *x != "-demangle")).arg("--error-limit=0").stdout(std::process::Stdio::inherit()).output().with_context(|| real.display().to_string())?;
+            let err = String::from_utf8_lossy(&out.stderr);
+            if out.status.success() {
+                eprint!("{err}");
+                return Ok(0);
+            }
+            let dups = duplicates(&err);
+            let fixes: Option<Vec<(&str, &str, &str)>> = dups
+                .iter()
+                .map(|(sym, defs)| defs.iter().rev().find_map(|d| archive_member(d)).map(|(lib, m)| (lib, m, sym.as_str())))
+                .filter(|f| f.is_none_or(|(lib, m, sym)| !weakened.contains(&(format!("{lib}({m})"), sym.to_string()))))
+                .collect();
+            let errors = err.lines().filter(|l| l.contains(": error: ")).count();
+            let Some(fixes) = fixes.filter(|f| !f.is_empty() && f.len() == errors) else {
+                return Ok(lld().args(&a).status().with_context(|| real.display().to_string())?.code().unwrap_or(1));
+            };
+            std::fs::create_dir_all(&work)?;
+            let tc = toolchain();
+            let ok = |c: &mut Command| c.current_dir(&work).status().is_ok_and(|s| s.success());
+            for ((lib, member, sym), (_, defs)) in fixes.into_iter().zip(&dups) {
+                eprintln!("ld: warning: duplicate symbol '{sym}' in:{}", defs.iter().map(|d| format!("\n    {d}")).collect::<String>());
+                let copy = match copies.iter().find(|(l, c)| l == lib || c.as_os_str() == lib) {
+                    Some((_, c)) => c.clone(),
+                    None => {
+                        let file = Path::new(lib).file_name().unwrap().to_string_lossy().into_owned();
+                        let c = work.join(format!("{}-{file}", copies.len()));
+                        // llvm-ar edits thin archives only
+                        let b = std::fs::read(lib).with_context(|| lib.to_string())?;
+                        let cpu = if arch.starts_with("x86_64") { 0x0100_0007 } else { 0x0100_000c };
+                        let slice = Fat::parse(&b).map(|f| f.archs().find(|x| x.cputype == cpu).map(|x| &b[x.offset as usize..(x.offset + x.size) as usize]));
+                        std::fs::write(&c, slice.unwrap_or(Some(&b)).with_context(|| format!("{lib} has no {arch}"))?)?;
+                        for x in a.iter_mut() {
+                            if x == lib || x.strip_prefix("-l").is_some_and(|l| format!("lib{l}.a") == file) {
+                                *x = c.display().to_string();
+                            }
+                        }
+                        copies.push((lib.into(), c.clone()));
+                        c
+                    }
+                };
+                anyhow::ensure!(
+                    ok(Command::new(tc.join("llvm-ar")).arg("x").arg(&copy).arg(member))
+                        && ok(Command::new(tc.join("llvm-objcopy")).arg(format!("--weaken-symbol={sym}")).arg(member))
+                        && ok(Command::new(tc.join("llvm-ar")).arg("r").arg(&copy).arg(member)),
+                    "weakening {sym} in {lib}({member}) failed"
+                );
+                let _ = std::fs::remove_file(work.join(member));
+                weakened.push((format!("{lib}({member})"), sym.into()));
+            }
+        }
+    };
+    let code = link();
+    let _ = std::fs::remove_dir_all(&work);
+    code
+}
+
+/// `metal` / `metallib` for Swift Build's Metal compile and link tasks (it runs them by name from the SDK's
+/// Developer/usr/bin; xcrun from the platform's): Apple's own Metal toolchain under Darling, build/linux-metal.sh (sdks/metal-toolchain-<build>,
+/// fetched from Apple by build/metal-toolchain.py; same output as a Mac's)
+pub fn metal(args: Vec<OsString>) -> Result<i32> {
+    metal_tool("metal", args)
+}
+
+pub fn metallib(args: Vec<OsString>) -> Result<i32> {
+    metal_tool("metallib", args)
+}
+
+fn metal_tool(tool: &str, args: Vec<OsString>) -> Result<i32> {
+    let root = crate::aot::repo_root();
+    let script = root.join("build/linux-metal.sh");
+    if !script.is_file() {
+        bail!("{} is missing: this x86Sim has no Metal shader compiler", script.display());
+    }
+    let has_toolchain = std::fs::read_dir(root.join("sdks")).into_iter().flatten().flatten().any(|e| e.file_name().to_string_lossy().starts_with("metal-toolchain-"));
+    if !has_toolchain {
+        bail!("Metal shaders need Apple's Metal toolchain: {} fetch (downloads it from Apple, no Apple ID)", root.join("build/metal-toolchain.py").display());
+    }
+    // inside Swift Build's user namespace (xcodebuild/helpers.rs) setuid is gone: Darling runs rootless there, in a
+    // prefix of its own (a root-made prefix is not one a rootless container can use), as dev/macos.rs runs macOS tools
+    if super::macos::in_user_namespace() {
+        let prefix = std::env::var_os("X86SIM_METAL_DPREFIX").map(PathBuf::from).unwrap_or_else(|| crate::aot::scratch().join("metal-prefix-rootless"));
+        let rc = Command::new(&script).arg(tool).args(&args).env("DARLING_ROOTLESS", "1").env("X86SIM_METAL_DPREFIX", &prefix).status()?.code().unwrap_or(1);
+        // a rootless container left up holds the user's one rootless darlingserver socket: the next rootless
+        // container (a macOS tool of a script phase, dev/macos.rs) could not start
+        let _ = Command::new(super::macos::darling()).arg("shutdown").env("DARLING_ROOTLESS", "1").env("DPREFIX", &prefix).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        return Ok(rc);
+    }
+    exec(&script, &[vec![OsString::from(tool)], args].concat())
 }
 
 pub fn lipo(args: Vec<OsString>) -> Result<i32> {
@@ -521,11 +751,15 @@ pub fn install_name_tool(args: Vec<OsString>) -> Result<i32> {
 }
 
 /// xcodebuild for Flutter, CocoaPods and xcbuild's script phases: -version from the SDK xtool built (Flutter and React
-/// Native ask it); builds of a workspace, a project or a Swift package go to xcbuild
+/// Native ask it); -create-xcframework as xcodebuild's (a Podfile's own script runs it); builds of a workspace, a project
+/// or a Swift package go to xcbuild
 pub fn xcodebuild_flutter(args: Vec<OsString>) -> Result<i32> {
     if args.iter().all(|a| a.is_empty()) || args.iter().any(|a| a == "-version") {
         xcode_version();
         return Ok(0);
+    }
+    if args.iter().any(|a| a == "-create-xcframework") {
+        return super::xcodebuild::archive::create_xcframework(&args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>());
     }
     super::xcbuild::run(args)
 }
@@ -630,6 +864,26 @@ pub fn align(path: &Path) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lld_duplicates() {
+        let err = "ld64.lld: warning: auto-linked framework not found for -framework UIUtilities\n\
+ld64.lld: error: duplicate symbol: _rust_eh_personality\n\
+>>> defined in /d/libmatrix_rtc_ffi.a(matrix_rtc_ffi.cgu.0.rcgu.o)\n\
+>>> defined in map.rs:106 (/rustc/x/library/core/src/iter/adapters/map.rs:106)\n\
+>>>            /d/libuniffi_wysiwyg_composer.a(uniffi.cgu.0.rcgu.o)\n\
+\n\
+ld64.lld: error: duplicate symbol: _dup\n\
+>>> defined in a.o\n\
+>>> defined in ./libb.a(b.o)\n";
+        let d = duplicates(err);
+        assert_eq!(d.len(), 2);
+        assert_eq!(d[0].0, "_rust_eh_personality");
+        assert_eq!(d[0].1, ["/d/libmatrix_rtc_ffi.a(matrix_rtc_ffi.cgu.0.rcgu.o)", "/d/libuniffi_wysiwyg_composer.a(uniffi.cgu.0.rcgu.o)"]);
+        assert_eq!(d[1].1, ["a.o", "./libb.a(b.o)"]);
+        assert_eq!(archive_member(&d[1].1[1]), Some(("./libb.a", "b.o")));
+        assert_eq!(archive_member("a.o"), None);
+    }
 
     /// a 64-bit image: header, __LINKEDIT, LC_SYMTAB [, LC_CODE_SIGNATURE], symbols, `indirect` 4-byte entries, strings
     fn image(indirect: usize, signed: bool) -> Vec<u8> {
