@@ -67,12 +67,15 @@ enum Cmd {
         #[arg(value_parser = ["reset"])]
         action: String,
     },
-    /// AppleLanguages / AppleLocale (apps pick them up at their next start)
+    /// AppleLanguages / AppleLocale (apps pick them up at their next start). A new language order restarts
+    /// SpringBoard, as on Apple's simulator: waits until the new one takes launches (--no-wait: returns at once)
     Locale {
         #[arg(long, alias = "languages", value_delimiter = ',')]
         language: Vec<String>,
         #[arg(long)]
         locale: Option<String>,
+        #[arg(long)]
+        no_wait: bool,
     },
     /// The device's time zone (an Olson name, or host: the host's); applies at its next boot
     Timezone { zone: Option<String> },
@@ -292,7 +295,7 @@ impl Ctx<'_, '_> {
             }
             Cmd::Pbsync { interval } => self.pbsync(interval),
             Cmd::Keychain { .. } => self.keychain(),
-            Cmd::Locale { language, locale } => self.locale(language, locale.filter(|l| !l.is_empty())),
+            Cmd::Locale { language, locale, no_wait } => self.locale(language, locale.filter(|l| !l.is_empty()), no_wait),
             Cmd::Timezone { zone } => self.timezone(zone),
             Cmd::Fidelity { mode } => self.fidelity(mode),
             Cmd::Erase { force } => self.erase(force),
@@ -467,7 +470,7 @@ impl Ctx<'_, '_> {
         Ok(())
     }
 
-    fn locale(&mut self, langs: Vec<String>, loc: Option<String>) -> Result<()> {
+    fn locale(&mut self, langs: Vec<String>, loc: Option<String>, no_wait: bool) -> Result<()> {
         let langs: Vec<String> = langs.into_iter().filter(|l| !l.is_empty()).collect();
         if let Some(l) = langs.iter().find(|l| !valid_language(l)) {
             return Err(fail(2, format!("x86sim locale: {l:?} is not a language code (en, fr-CA, zh-Hans)")));
@@ -484,11 +487,26 @@ impl Ctx<'_, '_> {
                 kw["locale"] = json!(l);
             }
             let set = kw.as_object().is_some_and(|m| !m.is_empty());
+            let langs_of = |r: &Value| -> Vec<String> { r["languages"].as_array().into_iter().flatten().map(text).collect() };
+            // SpringBoard relaunches itself when the preferred languages it started with changed (its language-change
+            // backstop, ~5 s after com.apple.language.changed), as on Apple's simulator; a new region alone keeps it
+            let before = if langs.is_empty() { None } else { Some(langs_of(&self.helper("globalprefs", json!({}))?)) };
+            let inst = crate::instance::load(&self.dev);
+            let shell = before.as_ref().and_then(|_| crate::liveness::shell_pid(&inst));
             let r = self.helper("globalprefs", kw)?;
-            if set {
-                self.note("x86sim locale: set; running apps take it at their next start (SpringBoard: x86sim restart)");
+            let now = langs_of(&r);
+            if before.is_some_and(|b| b != now) {
+                match shell.filter(|_| !no_wait) {
+                    Some(old) => {
+                        self.note("x86sim locale: set; the language changed, so SpringBoard restarts (as on Apple's simulator; running apps close): waiting for it");
+                        crate::liveness::wait_new_shell(&inst, Some(old), Duration::from_secs(120)).context("x86sim locale: SpringBoard did not come back after the language change")?;
+                    }
+                    None => self.note("x86sim locale: set; the language changed, so SpringBoard restarts in a few seconds (as on Apple's simulator; running apps close)"),
+                }
+            } else if set {
+                self.note("x86sim locale: set; running apps take it at their next start");
             }
-            (r["languages"].as_array().into_iter().flatten().map(text).collect(), r["locale"].as_str().unwrap_or("").to_string())
+            (now, r["locale"].as_str().unwrap_or("").to_string())
         } else {
             let mut kv: Vec<(&str, Option<plist::Value>)> = vec![];
             if !langs.is_empty() {
@@ -1007,7 +1025,7 @@ mod tests {
         assert_eq!(run(&["ui", "reduce_motion", "on"]), 0);
         assert_eq!(run(&["ui", "reduce_motion", "maybe"]), 2);
         assert_eq!(run(&["ui", "frob"]), 2);
-        assert_eq!(run(&["locale", "--language", "fr-CA,en", "--locale", "fr_CA"]), 0);
+        assert_eq!(run(&["locale", "--language", "fr-CA,en", "--locale", "fr_CA", "--no-wait"]), 0);
         let s = String::from_utf8(out).unwrap();
         assert!(s.ends_with("appearance: dark\ncontent_size: accessibility-extra-large\nincrease_contrast: disabled\nreduce_transparency: disabled\nreduce_motion: enabled\nnote: device off: applies at its next boot\nlanguages: fr-CA,en\nlocale: fr_CA\n"), "{s}");
         assert!(String::from_utf8(err).unwrap().starts_with("x86sim ui reduce_motion: enabled or disabled\n"));

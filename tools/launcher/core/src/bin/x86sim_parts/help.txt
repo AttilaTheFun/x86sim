@@ -40,9 +40,10 @@ Devices
   pbcopy [--host] [TEXT] | pbpaste [--host] | pbsync
                        the device's pasteboard (simctl pbcopy / pbpaste: TEXT or stdin); --host takes / puts the host
                        clipboard (wl-clipboard, xclip or xsel); pbsync keeps both the same until Ctrl-C
-  keychain reset | locale [--language fr-CA,en] [--locale fr_CA] | timezone [ZONE|host]
-                       delete every keychain item; the language / region (apps pick it up at their next start); the
-                       device's time zone (next boot)
+  keychain reset | locale [--language fr-CA,en] [--locale fr_CA] [--no-wait] | timezone [ZONE|host]
+                       delete every keychain item; the language / region (apps pick it up at their next start; a new
+                       language order restarts SpringBoard as on Apple's simulator, closing running apps: locale waits
+                       until the new one takes launches, --no-wait returns at once); the device's time zone (next boot)
   pair WATCH PHONE | unpair PAIR | pair_activate PAIR | list pairs [--json]
                        as simctl: pair an Apple Watch with an iPhone (prints the pair's UUID; it becomes the phone's
                        active pair), remove a pair, make a pair the phone's active one, list them. Both devices booted:

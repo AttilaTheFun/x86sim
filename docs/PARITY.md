@@ -79,7 +79,7 @@ performance metrics); repetitions, retries, time limits, test plan configuration
 | Appearance, Dynamic Type, Increase Contrast, Reduce Transparency / Motion | `x86sim ui`, MCP `sim_ui` | same; appearance is "unsupported" on tvOS and watchOS, as Apple's (`simctl ui appearance`: ENOTSUP) | on phones, iPad, Vision Pro; Apple's answers on the Mac (2026-11-24) |
 | Status bar overrides | `x86sim status_bar`, MCP `sim_status_bar` | same; not supported on tvOS and watchOS, as Apple's | on phones (dark at 9:41), iPad, Vision Pro |
 | Pasteboard | `pbcopy`, `pbpaste`, `pbsync` (Linux clipboard) | same | on phones |
-| Language, region, time zone | `locale`, `timezone` | same (time zone applies at the next boot) | on phones |
+| Language, region, time zone | `locale`, `timezone` | same (time zone applies at the next boot; a new language restarts SpringBoard as on Apple's simulator, and `locale` returns once the new one takes launches) | on phones |
 | Keychain | `keychain reset` | close: no `add-cert` / `add-root-cert` | reset checked with a probe app |
 | Audio output | every device has audio devices; heard on Linux (PipeWire) with `X86SIM_AUDIO=1` and in the browser view (`x86sim serve`) | close | sdkcov audio checks with `X86SIM_AUDIO=1`; the browser view's sound (a 440 Hz tone from AudioDemo) on iPad, Apple TV, Apple Watch and Vision Pro (2026-11-24) |
 | Microphone | simaudio's microphone | same, or better than a Mac without an input device | sdkcov P12 |
