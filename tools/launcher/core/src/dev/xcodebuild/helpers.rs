@@ -515,27 +515,41 @@ pub fn provisioning_main(argv: Vec<OsString>) -> Result<i32> {
 
 // ------------------------------------------------------------------------------------------------ ld
 
+const PLATFORM: [(&str, &str); 9] = [
+    ("-ios_simulator_version_min", "ios-simulator"),
+    ("-iphoneos_version_min", "ios"),
+    ("-macosx_version_min", "macos"),
+    ("-tvos_simulator_version_min", "tvos-simulator"),
+    ("-tvos_version_min", "tvos"),
+    ("-watchos_simulator_version_min", "watchos-simulator"),
+    ("-watchos_version_min", "watchos"),
+    ("-xros_simulator_version_min", "xros-simulator"),
+    ("-xros_version_min", "xros"),
+];
+
+/// A Mach-O link: ld64's arguments (also in a response file); anything else (GNU ld's, a Linux host link: SwiftPM
+/// linking a package manifest) is the system ld's
+pub fn darwin_link(args: &[String]) -> bool {
+    let darwin = |a: &str| matches!(a, "-arch" | "-platform_version" | "-dylib" | "-syslibroot" | "-dynamic") || PLATFORM.iter().any(|p| p.0 == a);
+    args.iter().any(|a| {
+        darwin(a) || a.strip_prefix('@').and_then(|f| std::fs::read_to_string(f).ok()).is_some_and(|t| t.split_whitespace().any(|w| darwin(w.trim_matches(['"', '\'']))))
+    })
+}
+
+/// The system ld, for a host link
+pub fn host_ld(args: &[String]) -> Result<i32> {
+    let e = Command::new("/usr/bin/ld").arg0("ld").args(args).exec();
+    anyhow::bail!("/usr/bin/ld: {e}")
+}
+
 /// `x86sim tool ld@swiftbuild`: ld for clang links that name no linker (-fuse-ld): a Darwin link goes to the SDK
 /// bundle's ld64.lld, anything else to the system ld. Swift Build makes the stub binary of an embedded static
 /// framework that way (clang -dynamiclib with no -mlinker-version), so clang passes the old -<os>_version_min flags,
 /// which ld64.lld does not take: they become -platform_version
 pub fn ld_main(argv: Vec<OsString>) -> Result<i32> {
     let args = strings(argv);
-    const PLATFORM: [(&str, &str); 9] = [
-        ("-ios_simulator_version_min", "ios-simulator"),
-        ("-iphoneos_version_min", "ios"),
-        ("-macosx_version_min", "macos"),
-        ("-tvos_simulator_version_min", "tvos-simulator"),
-        ("-tvos_version_min", "tvos"),
-        ("-watchos_simulator_version_min", "watchos-simulator"),
-        ("-watchos_version_min", "watchos"),
-        ("-xros_simulator_version_min", "xros-simulator"),
-        ("-xros_version_min", "xros"),
-    ];
-    let darwin = |a: &str| matches!(a, "-arch" | "-platform_version" | "-dylib" | "-syslibroot" | "-dynamic") || PLATFORM.iter().any(|p| p.0 == a);
-    if !args.iter().any(|a| darwin(a)) {
-        let e = Command::new("/usr/bin/ld").arg0("ld").args(&args).exec();
-        anyhow::bail!("/usr/bin/ld: {e}");
+    if !darwin_link(&args) {
+        return host_ld(&args);
     }
     let mut out = vec![];
     let mut have_pv = args.iter().any(|a| a == "-platform_version");
