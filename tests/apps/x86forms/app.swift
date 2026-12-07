@@ -5,6 +5,9 @@
 //   controls        a slider (0-100), a switch, a stepper (0-10), a segmented control, a wheel picker, two date
 //                   pickers (wheels, date and time), each value shown in a text with an identifier
 //   list            a list whose rows reorder by drag (edit mode's handles) and a box that takes a dropped item
+//   settings        a navigation list whose "Profile" row pushes a SwiftUI Form with two placeholder-only fields
+//                   ("Name", "Email"): the focus goes to the UITextField SwiftUI makes for each; "Alias" hands its
+//                   focus to Name
 //   --exit-early    exits with status 3 right after launch (app_launch must say the app died)
 //   --abort-reason  calls abort_with_reason at once (the reason must reach app_launch's error, app_logs, app_state)
 // Each change is logged as an X86TEST line and shown on screen.
@@ -135,6 +138,39 @@ struct ListScreen: View {
     }
 }
 
+struct SettingsScreen: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Screens") { NavigationLink("Profile", value: "profile") }
+                Section("Device") { Text("Appearance: Light"); Text("Language: en") }
+            }
+            .navigationTitle("Settings")
+            .navigationDestination(for: String.self) { _ in ProfileForm(m: m) }
+        }
+    }
+}
+
+struct ProfileForm: View {
+    enum Field { case name, email, alias }
+    @ObservedObject var m: Model
+    @FocusState var focus: Field?
+    var body: some View {
+        Form {
+            TextField("Name", text: $m.name).textContentType(.name).focused($focus, equals: .name)
+            TextField("Email", text: $m.email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                .autocorrectionDisabled().focused($focus, equals: .email)
+            // hands its focus to Name: text typed after a tap on it would land in Name
+            TextField("Alias", text: $m.city).focused($focus, equals: .alias)
+            Button("Save") { m.submitted = "saved" }
+            Text("profile name=\(m.name) email=\(m.email) alias=\(m.city)").accessibilityIdentifier("settings-state")
+        }
+        .onChange(of: focus) { if focus == .alias { focus = .name } }
+        .navigationTitle("Profile")
+    }
+}
+
 struct Root: View {
     @StateObject var m = Model()
     let screen: String
@@ -143,6 +179,7 @@ struct Root: View {
             switch screen {
             case "controls": ControlsScreen(m: m)
             case "list": ListScreen(m: m)
+            case "settings": SettingsScreen(m: m)
             default: FormScreen(m: m)
             }
         }
@@ -160,7 +197,7 @@ struct X86FormsApp: App {
     init() {
         X86Test.reset()
         let args = ProcessInfo.processInfo.arguments
-        screen = ["controls", "list", "form"].first(where: { args.contains($0) }) ?? "form"
+        screen = ["controls", "list", "settings", "form"].first(where: { args.contains($0) }) ?? "form"
         if args.contains("--exit-early") {
             X86Test.log("exit-early", true)
             exit(3)

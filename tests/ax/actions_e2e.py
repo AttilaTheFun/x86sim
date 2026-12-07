@@ -6,6 +6,8 @@ test app tests/apps/x86forms (tests/apps/build.sh x86forms):
            its own text (the second used to race the focus move); typing into a button (no field) is an error
   fill     a sign-up form in one call: fields by placeholder ("Email"), by the label beside them ("Name", "City"), a
            secure field, a field far down (scrolled into view), then a tap on Sign Up; again with Return as submit
+  form     fill in a SwiftUI Form (pushed by a navigation link), whose fields' focus is the UITextField SwiftUI makes:
+           both fields filled, each value where it belongs; a field whose focus another field keeps is still an error
   controls set_value on a slider (number, percentage), switch, stepper, segmented control, wheel picker, date and
            time pickers: the app's bindings see each value; a value a control does not take is an error naming them
   drag     a list row dragged by its reorder handle to another place; an item dragged (held to lift) onto a drop box
@@ -104,6 +106,26 @@ class Run:
         # a field that does not exist: an error naming it
         text, _, err, _ = self.m.call("fill", fields=[{"target": "Email", "text": "x@y.z"}, {"target": "No such field", "text": "x"}], after="none")
         self.check("fill: a missing field is an error after the ones before it", err and "No such field" in text and "filled before it" in text, text[:300].replace("\n", " | "))
+
+    # -- form: fill in a SwiftUI Form
+    def form(self):
+        if not self.launch("settings", wait="Profile"):
+            return
+        self.m.call("tap", target="Profile", after="none")
+        if self.m.call("wait_for", target="Save", timeout=30)[2]:
+            self.check("form: the Profile form opened", False)
+            return
+        fields = [{"target": "Name", "text": "Ada Lovelace"}, {"target": "Email", "text": "ada@example.com"}]
+        text, _, err, dt = self.m.call("fill", fields=fields, after="none")
+        self.check("form: fill a SwiftUI Form's two fields", not err, "%.1f s: %s" % (dt, text[:400].replace("\n", " | ")))
+        st = self.state("settings-state")
+        self.check("form: each value in its own field", st == "profile name=Ada Lovelace email=ada@example.com alias=", st)
+        self.check("form: no wait for a focus that was there", dt < 15, "%.1f s" % dt)
+        # Alias hands its focus to Name: an error naming Name, nothing typed
+        text, _, err, _ = self.m.call("fill", fields=[{"target": "Alias", "text": "zzz"}], after="none")
+        self.check("form: a field that hands its focus on is an error", err and "would land there" in text and '"Name"' in text, text[:300].replace("\n", " | "))
+        st = self.state("settings-state")
+        self.check("form: nothing typed after the error", "zzz" not in st, st)
 
     # -- controls: set_value
     def controls(self):
@@ -293,7 +315,7 @@ def main():
     only = set(filter(None, a.only.split(",")))
     want = lambda n: (not only or n in only)
     try:
-        for name in ["focus", "fill", "controls", "drag", "expect", "match", "kbd", "far", "batch"]:
+        for name in ["focus", "fill", "form", "controls", "drag", "expect", "match", "kbd", "far", "batch"]:
             if want(name):
                 getattr(r, name)()
     finally:
