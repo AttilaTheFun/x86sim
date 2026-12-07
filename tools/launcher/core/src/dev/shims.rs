@@ -64,6 +64,11 @@ pub fn bundle() -> PathBuf {
     }
 }
 
+/// LLVM's lipo: the Darwin SDK toolset's (every simulator build has the SDK), else llvm-lipo on PATH
+pub fn llvm_lipo() -> Option<PathBuf> {
+    Some(bundle().join("toolset/bin/lipo")).filter(|p| p.is_file()).or_else(|| on_path("llvm-lipo"))
+}
+
 /// A program on PATH
 pub fn on_path(name: &str) -> Option<PathBuf> {
     on_path_where(name, |_| true)
@@ -703,7 +708,10 @@ fn metal_tool(tool: &str, args: Vec<OsString>) -> Result<i32> {
 }
 
 pub fn lipo(args: Vec<OsString>) -> Result<i32> {
-    exec("llvm-lipo", &args)
+    match llvm_lipo() {
+        Some(p) => exec(p, &args),
+        None => bail!("no Darwin SDK (x86sim dev setup sdk) and no llvm-lipo on PATH"),
+    }
 }
 
 pub fn otool(args: Vec<OsString>) -> Result<i32> {

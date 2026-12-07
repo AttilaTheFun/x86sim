@@ -175,7 +175,8 @@ fn value<'a>(a: &'a [String], flag: &str) -> Option<&'a str> {
     a.iter().position(|x| x == flag).and_then(|i| a.get(i + 1)).map(String::as_str)
 }
 
-/// lipo: -info, -archs, -verify_arch, -thin ARCH -output OUT, a one-file -create; the rest to llvm-lipo
+/// lipo: -info, -archs, -verify_arch, -thin ARCH -output OUT, a one-file -create (a thin copy: llvm-lipo would write a
+/// one-slice fat file); the rest to LLVM's lipo, the Darwin SDK's when it is installed, else llvm-lipo on PATH
 pub fn lipo(argv: Vec<OsString>) -> Result<i32> {
     let a = strings(argv.clone());
     let has = |f: &str| a.iter().any(|x| x == f);
@@ -213,7 +214,7 @@ pub fn lipo(argv: Vec<OsString>) -> Result<i32> {
             return Ok(0);
         }
     }
-    match on_path("llvm-lipo") {
+    match crate::dev::shims::llvm_lipo() {
         Some(p) => exec(p, argv),
         None => bail!(Exit(1, format!("unsupported arguments: {}", a.join(" ")))),
     }

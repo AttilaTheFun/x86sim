@@ -291,9 +291,13 @@ fn llvm(name: &str) -> Result<PathBuf> {
     }
 }
 
-/// a binary's architectures (llvm-lipo), arm64 first
+/// a binary's architectures (LLVM's lipo), arm64 first
 fn archs(binary: &Path) -> Result<Vec<String>> {
-    let r = Command::new(llvm("lipo")?).arg("-archs").arg(binary).output()?;
+    let lipo = match crate::dev::shims::llvm_lipo() {
+        Some(p) => p,
+        None => llvm("lipo")?,
+    };
+    let r = Command::new(lipo).arg("-archs").arg(binary).output()?;
     if !r.status.success() {
         return die(&format!("{}: not a Mach-O binary ({})", binary.display(), String::from_utf8_lossy(&r.stderr).trim()), 64);
     }

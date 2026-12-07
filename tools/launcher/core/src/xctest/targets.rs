@@ -300,7 +300,7 @@ pub fn thin_platform(src: &Path, p: &Platform) -> Result<PathBuf> {
     }
     let tmp = PathBuf::from(format!("{}.tmp.{}", dst.display(), std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
-    let lipo = super::which("llvm-lipo").or_else(|| super::which("lipo"));
+    let lipo = crate::dev::shims::llvm_lipo().or_else(|| super::which("lipo"));
     for part in PLATFORM_PARTS {
         let s = if part == "Library/Xcode/Agents/xctest" { agent.clone() } else { src.join("Developer").join(part) };
         if s.exists() {
@@ -315,7 +315,7 @@ pub fn thin_platform(src: &Path, p: &Platform) -> Result<PathBuf> {
         if fat {
             let Some(l) = &lipo else {
                 let _ = std::fs::remove_dir_all(&tmp);
-                return Err(fail(2, format!("x86sim test: llvm-lipo is needed to thin {} (install llvm)", f.display())));
+                return Err(fail(2, format!("x86sim test: lipo is needed to thin {} (x86sim dev setup sdk, or install llvm)", f.display())));
             };
             let thin = PathBuf::from(format!("{}.thin", f.display()));
             anyhow::ensure!(Command::new(l).args(["-thin", "arm64"]).arg(f).arg("-output").arg(&thin).status()?.success(), "lipo -thin {} failed", f.display());
