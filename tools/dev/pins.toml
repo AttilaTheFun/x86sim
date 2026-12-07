@@ -6,7 +6,7 @@
 # commit writes into the SDKs it builds (darwin-sdk-version.txt): change both together.
 [xtool]
 repo = "https://github.com/x86sim/xtool"
-commit = "0a2b5d077d44daf97789573602e8858d2c0e9024"
+commit = "7a243e2f7efceaa059b40f4e5eb4860e22d9215e"
 sdk_stamp = "epoch=6,darwinTools=1.2.0-x86sim.1,oam=1.4.1"
 
 # OpenAppleMacros with SwiftData, #Preview and #Predicate macros (the SDK's macro plugin server), + patches/
