@@ -490,8 +490,19 @@ pub fn dsymutil(args: Vec<OsString>) -> Result<i32> {
     exec(bundle().join("toolset/bin/dsymutil"), &args)
 }
 
+/// ld on the shims' PATH: ld64.lld, but a Linux host link (clang linking a SwiftPM manifest from a script phase) goes
+/// to the system ld
 pub fn ld(args: Vec<OsString>) -> Result<i32> {
-    exec(bundle().join("toolset/bin/ld64.lld"), &args)
+    let a = strings(args.clone());
+    if !host_link(&a) {
+        return exec(bundle().join("toolset/bin/ld64.lld"), &args);
+    }
+    super::xcodebuild::helpers::host_ld(&a)
+}
+
+/// Not ld64's arguments, nor only its version query
+pub fn host_link(a: &[String]) -> bool {
+    !(a.is_empty() || a.iter().all(|x| matches!(x.as_str(), "-v" | "-version_details")) || super::xcodebuild::helpers::darwin_link(a))
 }
 
 /// sweetpad's LLVM ($SWEETPAD_LLVM, set by the xcodebuild stand-in): what its sdk-ld64.lld and sdk-dsymutil run. A
@@ -864,6 +875,20 @@ pub fn align(path: &Path) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ld_host_or_darwin() {
+        let v = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();
+        // clang's link of a SwiftPM manifest for the Linux host
+        assert!(host_link(&v("-pie --hash-style=gnu --build-id --eh-frame-hdr -m elf_x86_64 -dynamic-linker /lib64/ld-linux-x86-64.so.2 -o m /usr/lib64/crt1.o m.o --as-needed -lgcc_s --no-as-needed -lc")));
+        assert!(!host_link(&v("-demangle -dynamic -arch arm64 -platform_version ios-simulator 17.0 27.0 -syslibroot /S -o a a.o")));
+        assert!(!host_link(&v("-v")));
+        assert!(!host_link(&[]));
+        let rsp = std::env::temp_dir().join(format!("x86sim-ld-{}.rsp", std::process::id()));
+        std::fs::write(&rsp, "\"-arch\"\narm64\n-dylib\n").unwrap();
+        assert!(!host_link(&[format!("@{}", rsp.display())]));
+        std::fs::remove_file(&rsp).unwrap();
+    }
 
     #[test]
     fn lld_duplicates() {

@@ -654,9 +654,26 @@ pub fn run(argv: Vec<OsString>) -> Result<i32> {
     if a.quiet {
         c.arg("--quiet");
     }
+    let notes = || std::fs::read_dir(path::join(&g.out, "steps")).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "failed"));
+    notes().for_each(|p| drop(std::fs::remove_file(p)));
     if !c.arg(&g.done[&root]).status().context("running ninja")?.success() {
+        // what failed, after the other jobs' output
+        notes().filter_map(|p| std::fs::read_to_string(p).ok()).for_each(|t| eprint!("{t}"));
         println!("** BUILD FAILED **");
         return Ok(1);
+    }
+    if let Some(app) = rt.product_path.as_deref().filter(|_| rt.kind == Kind::App && b.sdk.ends_with("simulator")) {
+        // Xcode's ad hoc signature: each app / extension built with its CODE_SIGN_ENTITLEMENTS
+        let ents = order
+            .iter()
+            .map(|&i| &b.ws.targets[i])
+            .filter(|t| matches!(t.kind, Kind::App | Kind::Appex))
+            .filter_map(|t| {
+                let e = Some(t.s.get("CODE_SIGN_ENTITLEMENTS")).filter(|e| !e.is_empty())?;
+                Some((if t.kind == Kind::App { String::new() } else { t.s.get("EXECUTABLE_NAME") }, Path::new(&t.s.get("SRCROOT")).join(e)))
+            })
+            .collect();
+        crate::dev::simsign::sign(Path::new(app), &ents, Some(&rt.s.get("DEVELOPMENT_TEAM")))?;
     }
     println!("** BUILD SUCCEEDED **");
     if let Some(p) = &rt.product_path {

@@ -41,6 +41,10 @@ pub fn dsymutil(args: Vec<OsString>) -> Result<i32> {
 }
 
 pub fn ld(args: Vec<OsString>) -> Result<i32> {
+    let a = strings(args.clone());
+    if crate::dev::shims::host_link(&a) {
+        return crate::dev::xcodebuild::helpers::host_ld(&a);
+    }
     exec(home().join("toolset/ld64.lld"), args)
 }
 

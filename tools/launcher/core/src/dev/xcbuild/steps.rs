@@ -113,34 +113,38 @@ fn mkdirs(p: &str) -> Result<()> {
     std::fs::create_dir_all(if p.is_empty() { "." } else { p }).with_context(|| p.to_string())
 }
 
-/// A file copied with its mode and times (a link's target)
+/// A file copied with its mode (made user-writable, as Xcode's copy does) and times (a link's target)
 pub fn copy2(src: &Path, dst: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let at = || format!("copying {} to {}", src.display(), dst.display());
     // a read-only copy (CocoaPods' sources are 0444) is replaced, and its times set through a read-only handle
     let _ = std::fs::remove_file(dst);
-    std::fs::copy(src, dst).with_context(|| format!("copying {} to {}", src.display(), dst.display()))?;
-    let m = std::fs::metadata(src)?;
+    std::fs::copy(src, dst).with_context(at)?;
+    let m = std::fs::metadata(src).with_context(at)?;
     let times = std::fs::FileTimes::new().set_accessed(m.accessed()?).set_modified(m.modified()?);
-    std::fs::File::open(dst)?.set_times(times)?;
-    Ok(())
+    std::fs::File::open(dst).and_then(|f| f.set_times(times)).with_context(at)?;
+    std::fs::set_permissions(dst, std::fs::Permissions::from_mode(m.permissions().mode() | 0o200)).with_context(at)
 }
 
-/// A directory merged into DST: links kept as links, files copied with copy2
+/// A directory merged into DST: links kept as links, files copied with copy2, directories user-writable
 pub fn copy_tree(src: &Path, dst: &Path) -> Result<()> {
-    std::fs::create_dir_all(dst)?;
-    for e in std::fs::read_dir(src)?.flatten() {
+    use std::os::unix::fs::PermissionsExt;
+    let at = |s: &Path, d: &Path| format!("copying {} to {}", s.display(), d.display());
+    std::fs::create_dir_all(dst).with_context(|| at(src, dst))?;
+    for e in std::fs::read_dir(src).with_context(|| at(src, dst))?.flatten() {
         let (s, d) = (e.path(), dst.join(e.file_name()));
-        let ft = e.file_type()?;
+        let ft = e.file_type().with_context(|| at(&s, &d))?;
         if ft.is_symlink() {
             let _ = std::fs::remove_file(&d);
-            std::os::unix::fs::symlink(std::fs::read_link(&s)?, &d)?;
+            std::fs::read_link(&s).and_then(|l| std::os::unix::fs::symlink(l, &d)).with_context(|| at(&s, &d))?;
         } else if ft.is_dir() {
             copy_tree(&s, &d)?;
         } else {
             copy2(&s, &d)?;
         }
     }
-    std::fs::set_permissions(dst, std::fs::metadata(src)?.permissions())?;
-    Ok(())
+    let mode = std::fs::metadata(src).with_context(|| at(src, dst))?.permissions().mode() | 0o700;
+    std::fs::set_permissions(dst, std::fs::Permissions::from_mode(mode)).with_context(|| at(src, dst))
 }
 
 /// A binary plist, keys sorted
@@ -156,9 +160,28 @@ fn run_cmd(c: &mut Command) -> Result<i32> {
     Ok(exit_code(c.status().with_context(|| format!("running {}", c.get_program().to_string_lossy()))?))
 }
 
-/// One step file
+/// The failure a step left next to its file, for the end of a failed build
+pub fn failed_note(file: &Path) -> std::path::PathBuf {
+    file.with_extension("failed")
+}
+
+/// One step file; a failure is also noted beside it (failed_note)
 pub fn run(file: &Path) -> Result<i32> {
     let f: StepFile = serde_json::from_slice(&std::fs::read(file).with_context(|| file.display().to_string())?)?;
+    let kind = serde_json::to_value(&f.step).ok().and_then(|v| v["kind"].as_str().map(String::from)).unwrap_or_default();
+    let target = f.target.clone();
+    let r = run_step(f);
+    let why = match &r {
+        Ok(0) => return r,
+        Ok(rc) => format!("exit {rc}"),
+        Err(e) => format!("{e:#}"),
+    };
+    let note = if why.starts_with("error: ") { why } else { format!("error: {kind} step of {target} failed: {why}") };
+    let _ = std::fs::write(failed_note(file), note + "\n");
+    r
+}
+
+fn run_step(f: StepFile) -> Result<i32> {
     match f.step {
         Step::Prepare { dirs, stamp } => {
             dirs.iter().try_for_each(|d| mkdirs(d))?;
@@ -507,6 +530,34 @@ mod tests {
         super::copy2(&src, &dst).unwrap();
         assert_eq!(std::fs::read_to_string(&dst).unwrap(), "two");
         assert_eq!(std::fs::metadata(&dst).unwrap().modified().unwrap(), std::fs::metadata(&src).unwrap().modified().unwrap());
+        std::fs::remove_dir_all(&t).unwrap();
+    }
+
+    /// read-only resources (0555 files and directories, a link) copied twice: user-writable copies, no EACCES
+    #[test]
+    fn copy_tree_read_only_twice() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = std::env::temp_dir().join(format!("x86sim-copytree-{}", std::process::id()));
+        let src = t.join("src/Model.bundle");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("m.tflite"), "m").unwrap();
+        std::fs::write(src.join("sub/x.bin"), "x").unwrap();
+        std::os::unix::fs::symlink("m.tflite", src.join("link")).unwrap();
+        let ro = |p: &std::path::Path| std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o555)).unwrap();
+        for p in ["m.tflite", "sub/x.bin", "sub", ""] {
+            ro(&src.join(p));
+        }
+        let dst = t.join("out/Model.bundle");
+        for _ in 0..2 {
+            super::copy_tree(&src, &dst).unwrap();
+        }
+        for (p, mode) in [("", 0o755), ("sub", 0o755), ("m.tflite", 0o755), ("sub/x.bin", 0o755)] {
+            assert_eq!(std::fs::metadata(dst.join(p)).unwrap().permissions().mode() & 0o777, mode, "{p}");
+        }
+        assert_eq!(std::fs::read_link(dst.join("link")).unwrap(), std::path::Path::new("m.tflite"));
+        for p in ["sub", ""] {
+            std::fs::set_permissions(src.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
         std::fs::remove_dir_all(&t).unwrap();
     }
 }

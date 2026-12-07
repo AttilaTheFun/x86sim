@@ -536,9 +536,8 @@ fn build_for(dir: &Path, defines: &[String], sim: bool, install: bool, say: Say)
     if sim {
         // as Xcode signs a simulator build: ad hoc, the configuration's entitlements on the app (the weak-linking above
         // changed the binaries after the linker signed them)
-        let ents: Vec<(String, PathBuf)> =
-            Some(st.value("CODE_SIGN_ENTITLEMENTS")).filter(|v| !v.is_empty()).map(|v| ios.join(v)).filter(|p| p.is_file()).map(|p| ("Runner".to_string(), p)).into_iter().collect();
-        crate::devapp::sign(&bundle, &ents).map_err(|err| fail(format!("signing {}: {err:#}", bundle.display())))?;
+        let ents = Some(st.value("CODE_SIGN_ENTITLEMENTS")).filter(|v| !v.is_empty()).map(|v| ios.join(v)).filter(|p| p.is_file()).map(|p| (String::new(), p)).into_iter().collect();
+        crate::dev::simsign::sign(&bundle, &ents, Some(&st.value("DEVELOPMENT_TEAM"))).map_err(|err| fail(format!("{err:#}")))?;
         say(&format!("Built {} ({bundle_id} {build_name}+{build_number}, debug, iOS Simulator {min_ios}+{})", bundle.display(), env("FLAVOR").map(|_| format!(", {configuration}")).unwrap_or_default()));
         return Ok(bundle);
     }
