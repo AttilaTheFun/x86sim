@@ -110,6 +110,31 @@ pub fn check_bridge(r: Value, verb: &str, bid: Option<&str>) -> Result<Value> {
     Err(sim_error(dom, code, &lines, Some((dom, code, &under))))
 }
 
+/// FrontBoard's "The system shell (SpringBoard:<pid>) probably crashed" (FBSOpenApplicationServiceErrorDomain 5,
+/// InvalidResponse) in a failed answer, or under its underlying errors: Some(that shell's pid, when it says)
+fn shell_crashed(r: &Value) -> Option<Option<u32>> {
+    fn find(e: &Value) -> Option<&Value> {
+        let code = e["error_code"].as_i64().or_else(|| e["error_code"].as_str()?.trim().parse().ok());
+        if e["error_domain"] == "FBSOpenApplicationServiceErrorDomain" && code == Some(5) {
+            return Some(e);
+        }
+        e["userInfo"].as_object()?.values().find_map(find)
+    }
+    let e = find(r.get("nserror").filter(|_| !ok(r))?)?;
+    Some(e["description"].as_str().and_then(|d| d.split_once('(')?.1.split_once(')')?.0.rsplit(':').next()?.parse().ok()))
+}
+
+/// A launch request (FBSOpenApplicationService through the Bridge). A SpringBoard that took it and exited before it
+/// was done (a language change relaunches it, as on Apple's simulator) fails it with FrontBoard's error 5: once the
+/// next SpringBoard answers, the request goes once more.
+pub fn request_launch(dev: &Dev, kw: Value) -> Result<Value> {
+    let r = request(dev, "launch", kw.clone(), 50)?;
+    let Some(old) = shell_crashed(&r) else { return Ok(r) };
+    let inst = crate::instance::load(&dev.dir);
+    crate::liveness::wait_new_shell(&inst, old, Duration::from_secs(120)).context("x86sim launch: SpringBoard exited during the launch and did not come back")?;
+    request(dev, "launch", kw, 50)
+}
+
 /// The installed app's record (Path, CFBundleExecutable, DataContainer, GroupContainers ...)
 pub fn app_info(dev: &Dev, bid: &str) -> Result<Value> {
     let r = check(request(dev, "container", json!({"bundle": bid}), 60)?, "get_app_container")?;
@@ -210,7 +235,7 @@ pub fn launch(dev: &Dev, l: &Launch) -> Result<i64> {
     if l.terminate {
         kw["terminate"] = json!(true);
     }
-    let r = check_bridge(request(dev, "launch", kw, 50)?, "launch", Some(&l.bundle))?;
+    let r = check_bridge(request_launch(dev, kw)?, "launch", Some(&l.bundle))?;
     let mut pid = r["pid"].as_f64().map(|p| p as i64).unwrap_or(-1);
     if r["waiting"].as_bool() == Some(true) {
         pid = pidof(dev, &l.bundle, 20.0)?.map_or(-1, |p| p as i64);
@@ -415,7 +440,7 @@ pub fn addmedia(dev: &Dev, files: &[String]) -> Result<i64> {
 
 /// (Re)launches an app with its os_log to a file (log stream --app): the launch's answer
 pub fn relaunch_with_oslog(dev: &Dev, bid: &str) -> Result<Value> {
-    check(request(dev, "launch", json!({"bundle": bid, "env": oslog_env(dev), "terminate": true}), 50)?, "launch")
+    check(request_launch(dev, json!({"bundle": bid, "env": oslog_env(dev), "terminate": true}))?, "launch")
 }
 
 /// Follows the os_log files the diag shim writes (data/var/log/oslog.<prog>.<pid>.log): those written from now on (2 s
@@ -874,9 +899,18 @@ mod tests {
         assert_eq!(e.to_string(), "An error was encountered processing the command (domain=com.apple.CoreSimulator.SimError, code=405):\nUnable to lookup in current state: Shutdown");
         let r = json!({"ok": false, "nserror": {"error_domain": "FBSOpenApplicationServiceErrorDomain", "error_code": 4, "description": "The request to open \"x\" failed.",
             "userInfo": {"NSLocalizedFailureReason": "why"}}});
+        assert_eq!(shell_crashed(&r), None);
         let e = check_bridge(r, "launch", Some("x")).unwrap_err();
         assert_eq!(code(&e), 4);
         assert_eq!(e.to_string(), "An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):\nSimulator device failed to launch x.\nwhy\nUnderlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):\n\tThe request to open \"x\" failed.\n\twhy");
+        // FrontBoard's error 5, as the Bridge answers it and wrapped under another error
+        let crashed = json!({"error_domain": "FBSOpenApplicationServiceErrorDomain", "error_code": 5, "description": "The system shell (SpringBoard:30672) probably crashed.",
+            "userInfo": {"BSErrorCodeDescription": "InvalidResponse"}});
+        assert_eq!(shell_crashed(&json!({"ok": false, "nserror": crashed})), Some(Some(30672)));
+        let wrapped = json!({"ok": false, "nserror": {"error_domain": "NSPOSIXErrorDomain", "error_code": "3", "description": "x", "userInfo": {"NSUnderlyingError": crashed}}});
+        assert_eq!(shell_crashed(&wrapped), Some(Some(30672)));
+        assert_eq!(shell_crashed(&json!({"ok": false, "nserror": {"error_domain": "FBSOpenApplicationServiceErrorDomain", "error_code": "5", "description": "gone"}})), Some(None));
+        assert_eq!(shell_crashed(&json!({"ok": true, "nserror": crashed})), None);
         assert_eq!(check(json!({"ok": false, "error": "nope"}), "privacy").unwrap_err().to_string(), "x86sim privacy: nope");
         assert_eq!(latlon(" 37.33, -122.03").unwrap(), [37.33, -122.03]);
         assert_eq!(code(&latlon("1,2,3").unwrap_err()), 2);
