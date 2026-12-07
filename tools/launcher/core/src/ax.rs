@@ -1963,9 +1963,9 @@ fn wait_screen(inst: &Instance, timeout: Duration, done: impl Fn(&Snapshot) -> b
     false
 }
 
-/// Waits until `bundle` is in front, showing something
-fn wait_front_is(inst: &Instance, bundle: &str, timeout: Duration) {
-    wait_screen(inst, timeout, |s| s.front.first().map(|f| f.as_str()) == Some(bundle) && s.elements.iter().any(|e| e.app == bundle && e.layer == "app"));
+/// Waits until `bundle` is in front, showing something; false when it was not in time
+fn wait_front_is(inst: &Instance, bundle: &str, timeout: Duration) -> bool {
+    wait_screen(inst, timeout, |s| s.front.first().map(|f| f.as_str()) == Some(bundle) && s.elements.iter().any(|e| e.app == bundle && e.layer == "app"))
 }
 
 /// Waits until the apps in front differ from `front`; false when they did not in time
@@ -2522,7 +2522,7 @@ pub fn open_url(inst: &Instance, url: &str, after: After) -> Result<Outcome> {
         let l = url.to_lowercase();
         // (no Safari on an Apple TV or a watch: there a web link opens what claims it, if anything)
         if (l.starts_with("http:") || l.starts_with("https:")) && !matches!(inst.platform.as_str(), "tvos" | "watchos") {
-            wait_front_is(inst, "com.apple.mobilesafari", Duration::from_secs(20));
+            let _ = wait_front_is(inst, "com.apple.mobilesafari", Duration::from_secs(20));
         } else {
             wait_front_change(inst, before.as_ref().map(|b| b.front.clone()).unwrap_or_default(), Duration::from_secs(5));
         }
@@ -2539,10 +2539,11 @@ pub fn launch_env(inst: &Instance, bundle: &str, args: &[String], env: &[(String
     let before = last(inst);
     // a launch that started nothing, or an app that died at once, is an error with why (appstate.rs)
     let a = crate::appstate::launch_checked(inst, bundle, args, env)?;
-    if after != After::None {
-        wait_front_is(inst, bundle, Duration::from_secs(20));
-    }
-    Ok(outcome(inst, format!("launched {a}"), before, after))
+    // the app in front with elements of its own: a launch screen alone is not yet the app; when that takes longer,
+    // the answer says so instead of passing a half-started screen off as the app's
+    let shown = after == After::None || wait_front_is(inst, bundle, Duration::from_secs(20));
+    let did = if shown { format!("launched {a}") } else { format!("launched {a}; its interface was not showing after 20 s (still starting: wait_for it)") };
+    Ok(outcome(inst, did, before, after))
 }
 
 pub fn terminate(inst: &Instance, bundle: &str, after: After) -> Result<Outcome> {

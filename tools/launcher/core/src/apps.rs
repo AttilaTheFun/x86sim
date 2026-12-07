@@ -24,6 +24,26 @@ pub struct Installed {
     /// a device build (.ipa, .xcarchive, device .app) converted for the simulator first (crate::devapp)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub converted: Option<crate::devapp::Prepared>,
+    /// what the app's executable was built for (its LC_BUILD_VERSION)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub build: Option<Build>,
+}
+
+/// An executable's LC_BUILD_VERSION: the platform, the minimum OS it runs on and the SDK it was linked with
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Build {
+    pub platform: String,
+    pub minos: String,
+    pub sdk: String,
+}
+
+/// The LC_BUILD_VERSION of an app's executable (its arm64 slice)
+pub fn build_of(app: &Path) -> Option<Build> {
+    let exe = plist::Value::from_file(app.join("Info.plist")).ok()?.as_dictionary()?.get("CFBundleExecutable")?.as_string().map(String::from)?;
+    let b = std::fs::read(app.join(exe)).ok()?;
+    let (o, n) = crate::macho::arm64_slice(&b)?;
+    let h = crate::macho::Header::parse(b.get(o..o + n)?)?;
+    Some(Build { platform: crate::macho::platform_name(h.platform?), minos: crate::macho::version(h.minos?), sdk: crate::macho::version(h.sdk?) })
 }
 
 /// Sends `line` to the device's host/openurl and waits for its answer line in the openurl log (the first new line
@@ -102,7 +122,7 @@ pub fn install_at(dev: &Path, input: &str) -> Result<Installed> {
     let r = crate::devapp::prepare(&src, &work).and_then(|p| {
         anyhow::ensure!(p.app.join("Info.plist").is_file(), "{input}: not an app (no Info.plist)");
         let answer = install_app(dev, &p.app)?;
-        Ok(Installed { bundle_id: bundle_id(&p.app).unwrap_or_default(), answer, converted: p.converted.then_some(p) })
+        Ok(Installed { bundle_id: bundle_id(&p.app).unwrap_or_default(), answer, build: build_of(&p.app), converted: p.converted.then_some(p) })
     });
     let _ = std::fs::remove_dir_all(&work);
     r
