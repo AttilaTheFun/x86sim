@@ -654,7 +654,11 @@ pub fn run(argv: Vec<OsString>) -> Result<i32> {
     if a.quiet {
         c.arg("--quiet");
     }
+    let notes = || std::fs::read_dir(path::join(&g.out, "steps")).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "failed"));
+    notes().for_each(|p| drop(std::fs::remove_file(p)));
     if !c.arg(&g.done[&root]).status().context("running ninja")?.success() {
+        // what failed, after the other jobs' output
+        notes().filter_map(|p| std::fs::read_to_string(p).ok()).for_each(|t| eprint!("{t}"));
         println!("** BUILD FAILED **");
         return Ok(1);
     }
