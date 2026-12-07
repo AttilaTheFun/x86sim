@@ -374,7 +374,11 @@ pub fn swbuild_events_main(argv: Vec<OsString>) -> Result<i32> {
             if let Some(mut r) = std::fs::read(req).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) {
                 if r["continueBuildingAfterErrors"] == false {
                     r["continueBuildingAfterErrors"] = true.into();
-                    let _ = std::fs::write(req, r.to_string());
+                    // through a temporary file: swbuild cannot read a half-written request
+                    let tmp = format!("{req}.x86sim-tmp");
+                    if std::fs::write(&tmp, r.to_string()).is_ok() {
+                        let _ = std::fs::rename(&tmp, req);
+                    }
                 }
             }
         }

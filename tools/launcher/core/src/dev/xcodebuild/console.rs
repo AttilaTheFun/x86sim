@@ -60,17 +60,8 @@ pub fn write_build_log(x: &mut Ctx, ok: bool, out_dir: &Path) -> Result<Option<P
     let mut events = buildlog::read_events(x.last.events.as_deref());
     if !events.iter().any(|e| matches!(e["kind"].as_str(), Some("error" | "warning"))) {
         // sweetpad's own errors when the build stopped before Swift Build had a word (the project, its packages)
-        static LOC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.*?):(\d+)(?::(\d+))?$").unwrap());
         for d in &x.last.diagnostics {
-            let loc = match &d["location"] {
-                J::String(s) => LOC.captures(s).map(|m| {
-                    let col = m.get(3).and_then(|c| c.as_str().parse::<i64>().ok()).filter(|c| *c != 0);
-                    json!({"path": &m[1], "line": m[2].parse::<i64>().unwrap_or(0), "column": col})
-                }),
-                l @ J::Object(_) => Some(l.clone()),
-                _ => None,
-            }
-            .unwrap_or(json!({}));
+            let loc = diagnostic_location(&d["location"]);
             if let Some(sev @ ("error" | "warning")) = d["severity"].as_str() {
                 let location = if loc["path"].as_str().is_some_and(|p| !p.is_empty()) {
                     let mut l = loc;
@@ -158,4 +149,34 @@ pub fn default_result_bundle(a: &super::args::Args, derived: &Path, xctestrun: O
     let dir = std::path::absolute(derived)?.join("Logs/Test");
     std::fs::create_dir_all(&dir)?;
     Ok(dir.join(format!("Test-{scheme}-{}.xcresult", crate::xctest::strftime(super::now(), "%Y.%m.%d_%H-%M-%S-%z", false))).display().to_string())
+}
+
+/// A sweetpad diagnostic's location ("path:line[:column]" or an object) as the build log's {path, line, column};
+/// {} when it names none. An explicit ":0" column is a column: null only when the location names no column
+fn diagnostic_location(loc: &J) -> J {
+    static LOC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.*?):(\d+)(?::(\d+))?$").unwrap());
+    match loc {
+        J::String(s) => LOC.captures(s).map(|m| {
+            let col = m.get(3).and_then(|c| c.as_str().parse::<i64>().ok());
+            json!({"path": &m[1], "line": m[2].parse::<i64>().unwrap_or(0), "column": col})
+        }),
+        l @ J::Object(_) => Some(l.clone()),
+        _ => None,
+    }
+    .unwrap_or(json!({}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locations() {
+        assert_eq!(diagnostic_location(&json!("/p/A.swift:3:0")), json!({"path": "/p/A.swift", "line": 3, "column": 0}));
+        assert_eq!(diagnostic_location(&json!("/p/A.swift:3:7")), json!({"path": "/p/A.swift", "line": 3, "column": 7}));
+        assert_eq!(diagnostic_location(&json!("/p/A.swift:3")), json!({"path": "/p/A.swift", "line": 3, "column": null}));
+        assert_eq!(diagnostic_location(&json!("Package.swift")), json!({}));
+        assert_eq!(diagnostic_location(&json!({"path": "/p"})), json!({"path": "/p"}));
+        assert_eq!(diagnostic_location(&J::Null), json!({}));
+    }
 }
