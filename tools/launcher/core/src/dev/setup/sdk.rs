@@ -202,10 +202,44 @@ pub fn register(dir: &Path, say: Say) -> Result<()> {
     Ok(())
 }
 
+/// macOS tar without COPYFILE_DISABLE=1 adds an AppleDouble ._NAME file beside every file with extended attributes;
+/// in an Xcode.app tree copied that way they end up in the SDK (a ._iPhoneOS.sdk next to iPhoneOS.sdk). Deletes only
+/// regular files named ._* that carry the AppleDouble magic (00 05 16 07); the count removed
+pub fn remove_appledouble(root: &Path) -> Result<usize> {
+    const MAGIC: [u8; 4] = [0x00, 0x05, 0x16, 0x07];
+    let hint = "Make the tree readable and writable, or copy it again with COPYFILE_DISABLE=1.";
+    let mut n = 0;
+    let mut todo = vec![root.to_path_buf()];
+    while let Some(dir) = todo.pop() {
+        let rd = std::fs::read_dir(&dir).with_context(|| format!("{}: {hint}", dir.display()))?;
+        for e in rd {
+            let e = e.with_context(|| format!("{}: {hint}", dir.display()))?;
+            let (p, t) = (e.path(), e.file_type()?);
+            if t.is_dir() {
+                todo.push(p);
+            } else if t.is_file() && e.file_name().as_encoded_bytes().starts_with(b"._") {
+                let mut magic = [0u8; 4];
+                let full = std::fs::File::open(&p).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok();
+                if full && magic == MAGIC {
+                    std::fs::remove_file(&p).with_context(|| format!("{}: {hint}", p.display()))?;
+                    n += 1;
+                }
+            }
+        }
+    }
+    Ok(n)
+}
+
 /// Builds the portable darwin.xtoolsdk from an Xcode.xip or Xcode.app, keeps it in the cache (it survives toolchain
 /// swaps and re-registers with no .xip and no network) and registers it
 pub fn build_and_register(src: &Source, say: Say) -> Result<PathBuf> {
     let (Source::Xip(from) | Source::App(from)) = src;
+    if let Source::App(app) = src {
+        let n = remove_appledouble(app)?;
+        if n > 0 {
+            say(&format!("Removed {n} AppleDouble ._ files from {} (copy with COPYFILE_DISABLE=1 next time)", app.display()));
+        }
+    }
     let cache = cache_dir();
     std::fs::create_dir_all(&cache)?;
     let tmp = super::pods::tempdir(&cache, ".build")?;
@@ -568,6 +602,30 @@ mod tests {
         assert!(!current(&sdk(&t.join("old"), Some(STALE)), EXP), "older stamp: stale");
         assert!(!current(&sdk(&t.join("nover"), None), EXP), "no stamp file: stale");
         assert!(!current(&t.join("absent"), EXP), "missing dir: stale");
+        std::fs::remove_dir_all(&t).unwrap();
+    }
+
+    #[test]
+    fn appledouble() {
+        let t = tmp("appledouble");
+        let sdks = t.join("Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs");
+        std::fs::create_dir_all(sdks.join("iPhoneOS.sdk")).unwrap();
+        let ad = [0x00, 0x05, 0x16, 0x07, 0, 2, 0, 0];
+        std::fs::write(sdks.join("._iPhoneOS.sdk"), ad).unwrap();
+        std::fs::write(sdks.join("iPhoneOS.sdk/._SDKSettings.json"), ad).unwrap();
+        // kept: a ._ file without the magic, a short one, a ._ directory, a link, an ordinary file
+        std::fs::write(sdks.join("._notes"), b"plain text").unwrap();
+        std::fs::write(sdks.join("._x"), [0x00, 0x05]).unwrap();
+        std::fs::create_dir(sdks.join("._dir")).unwrap();
+        std::os::unix::fs::symlink("._iPhoneOS.sdk", sdks.join("._link")).unwrap();
+        std::fs::write(sdks.join("iPhoneOS.sdk/SDKSettings.json"), ad).unwrap();
+        assert_eq!(remove_appledouble(&t.join("Xcode.app")).unwrap(), 2);
+        assert!(!sdks.join("._iPhoneOS.sdk").exists() && !sdks.join("iPhoneOS.sdk/._SDKSettings.json").exists());
+        for kept in ["._notes", "._x", "._dir", "iPhoneOS.sdk/SDKSettings.json"] {
+            assert!(sdks.join(kept).exists(), "{kept} kept");
+        }
+        assert!(sdks.join("._link").symlink_metadata().is_ok(), "link kept");
+        assert_eq!(remove_appledouble(&t.join("Xcode.app")).unwrap(), 0, "second run: nothing left");
         std::fs::remove_dir_all(&t).unwrap();
     }
 
