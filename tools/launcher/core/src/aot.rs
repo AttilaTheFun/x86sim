@@ -1513,6 +1513,7 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
         }
         if !lazy.is_empty() {
             eprintln!("x86sim-aot: slab full, {} library chunks stay lazy (colder than every chunk in the image): {}", lazy.len(), lazy.iter().take(8).cloned().collect::<Vec<_>>().join(", "));
+            record_lazy(p, &mut man, &todo, &lazy)?;
             todo.retain(|c| !lazy.contains(&c.src.name));
             prog.chunks_total = todo.len();
         }
@@ -1617,7 +1618,10 @@ fn build_once(p: &Paths, cfg: &Config, opts: &BuildOpts, on_progress: &mut dyn F
     let placements: HashMap<String, discover::Placement> = discover::read_placement(&p.placement()).into_iter().map(|x| (x.key.clone(), x)).collect();
     let mut ent_paths: HashMap<String, PathBuf> = HashMap::new();
     for c in &todo {
-        let statics = if cfg.scope == "hot" && !opts.measure && !whole_static(c) {
+        // the plan's scope, not the config's: with no training yet the plan widens "hot" to "all", and these builders,
+        // given no hot blocks and no static entries, built every chunk empty (#225: `aot update` on a cache dir no phone
+        // had run in ended "nothing to pre-translate yet")
+        let statics = if plan.cfg.scope == "hot" && !opts.measure && !whole_static(c) {
             vec![]
         } else {
             match c.src.kind {
@@ -2156,7 +2160,8 @@ pub fn assemble(p: &Paths, plan: &Plan, man: &mut Manifest, dropped: &mut Vec<St
         dropped.reverse();
     }
     if files.is_empty() {
-        bail!("nothing to pre-translate yet");
+        // say where and what next (#225: the bare message after an upgrade said neither)
+        bail!("nothing to pre-translate yet in {}: every chunk came out empty. Is it the cache dir of the phone's iOS version? (x86sim aot --device NAME update picks it)", p.jc.display());
     }
     let f0 = &files[0];
     let cb = 0usize;
@@ -2304,6 +2309,32 @@ pub fn evict_past_room(p: &Paths) -> Result<Vec<String>> {
     }
     write_json(&p.manifest(), &man)?;
     Ok(names)
+}
+
+/// Library chunks an update left lazy (no room in the slab, colder than every chunk in it) are recorded evicted under
+/// their current key, as a full build's trim records them: up to date, out of the image, re-admitted by a later update
+/// when room frees. Unrecorded, the ones with no build under their key (chunks evicted before a codegen bump, or never
+/// built) stayed stale for good: every update listed them again and the image never read as current (#225: "1370 of
+/// 1381 chunks current" right after a build). A chunk with a build under its key keeps its record.
+fn record_lazy(p: &Paths, man: &mut Manifest, todo: &[&PlanChunk], lazy: &[String]) -> Result<()> {
+    let dir = p.aot.join("evicted");
+    let mut changed = false;
+    for c in todo.iter().filter(|c| lazy.contains(&c.src.name)) {
+        let old = man.chunks.get(&c.src.name);
+        if old.is_some_and(|r| r.key == c.key) {
+            continue;
+        }
+        if let Some(f) = old.and_then(|r| r.file.clone()) {
+            std::fs::create_dir_all(&dir)?;
+            let _ = std::fs::rename(p.chunks().join(&f), dir.join(&f));
+        }
+        man.chunks.insert(c.src.name.clone(), ChunkRec::unbuilt(c, "evicted"));
+        changed = true;
+    }
+    if changed {
+        write_json(&p.manifest(), man)?;
+    }
+    Ok(())
 }
 
 /// Marks a chunk record evicted: same key, no slot, no file (up to date, not in the image; a later update re-admits it
@@ -2580,6 +2611,45 @@ mod tests {
         let (state, why) = chunk_state(&p, &m, &c);
         assert_eq!(state, "stale");
         assert!(why[0].starts_with("translator update"), "{why:?}");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn lazy_chunks_are_recorded_evicted_under_their_new_key() {
+        // #225: after a codegen bump, chunks evicted before it (no slot) found no room again and stayed lazy; with no
+        // record under their new key they read stale for good ("1370 of 1381 chunks current" right after a build)
+        let d = std::env::temp_dir().join(format!("aot-lazy-test-{}", std::process::id()));
+        let p = Paths::new(&d);
+        std::fs::create_dir_all(p.chunks()).unwrap();
+        let chunk = |name: &str, key: &str| {
+            let src = Source { name: name.into(), kind: Kind::Cache, ident: "u.1".into(), addr: 0x1_8000_0000, ranges: vec![], code_bytes: 0 };
+            PlanChunk { key: key.into(), src, hot: vec![(0x1_8000_0000, 1)], est_hot: 0, est_full: 0, want: 1 << 20, feature: None, placed_path: None, foreign: false }
+        };
+        // a: evicted under the old key; b: built under the old key (its file); c: never built; e: built under its key
+        let (a, b, c, e) = (chunk("/usr/lib/a", "a2"), chunk("/usr/lib/b", "b2"), chunk("/usr/lib/c", "c2"), chunk("/usr/lib/e", "e1"));
+        let mut man = Manifest::default();
+        let rec = |n: &str, key: &str, file: Option<&str>, state: &str| ChunkRec { name: n.into(), key: key.into(), file: file.map(String::from), state: state.into(), ..Default::default() };
+        man.chunks.insert(a.src.name.clone(), rec(&a.src.name, "a1", None, "evicted"));
+        std::fs::write(p.chunks().join("b.aotc"), b"x").unwrap();
+        man.chunks.insert(b.src.name.clone(), rec(&b.src.name, "b1", Some("b.aotc"), "built"));
+        std::fs::write(p.chunks().join("e.aotc"), b"x").unwrap();
+        man.chunks.insert(e.src.name.clone(), rec(&e.src.name, "e1", Some("e.aotc"), "truncated"));
+        for x in [&a, &b] {
+            assert_eq!(chunk_state(&p, &man, x).0, "stale");
+        }
+        assert_eq!(chunk_state(&p, &man, &c).0, "missing");
+        let todo = vec![&a, &b, &c, &e];
+        let lazy: Vec<String> = todo.iter().map(|x| x.src.name.clone()).collect();
+        record_lazy(&p, &mut man, &todo, &lazy).unwrap();
+        let m = p.load_manifest();
+        for x in [&a, &b, &c] {
+            let r = &m.chunks[&x.src.name];
+            assert_eq!((r.state.as_str(), r.key.as_str(), r.slot_size, r.file.is_none()), ("evicted", x.key.as_str(), 0, true));
+            assert_eq!(chunk_state(&p, &m, x).0, "up-to-date");
+        }
+        // the old build's file is moved aside (the cleanup removes it); a build under the current key stays as it was
+        assert!(!p.chunks().join("b.aotc").exists() && p.aot.join("evicted/b.aotc").exists());
+        assert_eq!((m.chunks[&e.src.name].state.as_str(), m.chunks[&e.src.name].file.as_deref()), ("truncated", Some("e.aotc")));
         std::fs::remove_dir_all(&d).ok();
     }
 

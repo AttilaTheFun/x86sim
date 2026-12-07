@@ -143,7 +143,10 @@ per-process caches nothing uses any more) and `x86sim aot status`, which notes i
 need rebuilding. After a translator update (chunks stale for a new codegen, new code flags or other host CPU features) or with no image, `x86sim aot update` runs
 right away, so headless phones (MCP, CLI, no launcher) do not run without one; `X86SIM_AOT_AUTOUPDATE=1` does that for a partly stale
 image too, `=0` never. Only stale chunks are rebuilt, each
-into its own slot. The hub runs the same update by itself (while a page of it is open): at start, after a device stops, when versions
+into its own slot; a library chunk that finds no room (colder than every chunk in the slab, such as one evicted before a
+codegen bump) is recorded evicted under its new key, as a full build's trim records it, so the image reads current
+and a later update re-admits it when room frees. Run by hand, `x86sim aot` with neither `--jc` nor `--device` works on
+the cache dir of the configured phone's iOS version. The hub runs the same update by itself (while a page of it is open): at start, after a device stops, when versions
 change and every 30 min (Pre-translate > Options > Automatic, or `X86SIM_NO_AUTO_AOT=1`, turns that off: runs
 then start only from Start / Update).
 
