@@ -90,6 +90,14 @@ fn holds_focus(e: &El, f: &Value) -> bool {
     false
 }
 
+/// Is `f` (simax `focus`, of any process) the focus of e: a web field the DOM says is focused, else e's first responder
+fn takes_focus(e: &El, f: &Value) -> bool {
+    if e.web {
+        return e.focused;
+    }
+    f["pid"].as_u64() == Some(e.pid as u64) && holds_focus(e, f)
+}
+
 /// A field an engine reader in simax made (Unity's uGUI: key "unity:<instance id>"): its focus is the engine's, with
 /// no UIKit first responder; UIKit's and the web's fields keep the first-responder checks
 fn engine_field(e: &El) -> bool {
@@ -129,6 +137,14 @@ pub fn tap_focus(inst: &Instance, target: &str) -> Result<(El, Value)> {
                 }
             } else if holds_focus(&e, &f) {
                 return Ok((e, f));
+            } else if f["text_input"].as_bool() == Some(true) && last.as_ref().map(|l| &l["oid"]) != Some(&f["oid"]) {
+                // a field newly focused: against where the element is now, not after FOCUS_WAIT
+                if let Some(x) = ax::snapshot(inst, SnapOpts::default()).ok().and_then(|s| s.get(&e.r).cloned()) {
+                    if holds_focus(&x, &f) {
+                        return Ok((x, f));
+                    }
+                    e = x;
+                }
             }
             last = Some(f);
         }
@@ -152,15 +168,16 @@ pub fn tap_focus(inst: &Instance, target: &str) -> Result<(El, Value)> {
         }
         ring.wait(seq, left.min(Duration::from_millis(250)));
     }
-    // once more against where the element is now
-    if let (Some(f), Some(x)) = (focus_of(inst, e.pid), ax::snapshot(inst, SnapOpts::default()).ok().and_then(|s| s.get(&e.r).cloned())) {
-        if (x.web && x.focused) || (!x.web && holds_focus(&x, &f)) {
-            return Ok((x, f));
-        }
+    // once more against where the element is now, with the focus the error would name: a busy app (its first
+    // keyboard loading) can miss one query and answer the next
+    let x = ax::snapshot(inst, SnapOpts::default()).ok().and_then(|s| s.get(&e.r).cloned()).unwrap_or(e);
+    let found = focus_of(inst, x.pid).or(last).or_else(|| focus_any(inst));
+    if let Some(f) = found.as_ref().filter(|f| takes_focus(&x, f)) {
+        return Ok((x, f.clone()));
     }
-    let what = e.brief();
+    let what = x.brief();
     let waited = t0.elapsed().as_secs_f64();
-    match last.or_else(|| focus_any(inst)) {
+    match found {
         Some(f) if f["text_input"].as_bool() == Some(true) => {
             bail!("tapped {what}, but after {waited:.1} s the focus is on {}{} in pid {}: the text would land there", describe_focus(&f), frame_of(&f), f["pid"])
         }
@@ -886,6 +903,18 @@ mod tests {
         // a button is first responder: no text input
         let b = json!({"focused": true, "text_input": false, "oid": "a1"});
         assert!(!holds_focus(&el("a1", [0.0, 0.0, 1.0, 1.0]), &b));
+    }
+
+    #[test]
+    fn a_swiftui_fields_uikit_field_is_its_focus_in_its_own_process() {
+        // SwiftUI's TextField in a Form: the first responder is the UIKitTextField it makes, another object
+        let f = json!({"pid": 7, "focused": true, "text_input": true, "oid": "ui1", "class": "SwiftUI.UIKitTextField", "label": "Name", "frame": [36.0, 180.0, 321.0, 22.0], "kind": "textfield"});
+        let e = El { pid: 7, ..el("sw1", [36.0, 180.0, 321.0, 22.0]) };
+        assert!(takes_focus(&e, &f));
+        // the field below it ("Email") does not have it
+        assert!(!takes_focus(&El { pid: 7, ..el("sw2", [36.0, 232.0, 321.0, 22.0]) }, &f));
+        // the same place in another process (SpringBoard's field over the app) is not it
+        assert!(!takes_focus(&El { pid: 8, ..el("sw1", [36.0, 180.0, 321.0, 22.0]) }, &f));
     }
 
     fn lab(r: &str, role: &str, label: &str, frame: [f64; 4]) -> El {

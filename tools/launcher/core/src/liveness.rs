@@ -153,6 +153,30 @@ pub fn check(inst: &Instance, boot: f64) -> Liveness {
     verdict(&st, now())
 }
 
+/// The pid (inside the phone) of a shell on screen that answers on its main queue, other than `not`
+fn answering_shell(inst: &Instance, not: Option<u32>) -> Option<u32> {
+    let shells = ax::endpoints(inst).into_iter().filter(|e| e.fg && ax::SHELLS.contains(&ax::fg_bundle(&e.sock).as_str()));
+    shells.map(|e| e.sock).filter(|s| Some(ax::pid_of_sock(s)) != not).find(|s| matches!(ax::ask(s, &json!({"op": "info"}), PROBE_TIMEOUT), Ok(Some(v)) if v.get("error").is_none())).map(|s| ax::pid_of_sock(&s))
+}
+
+/// The shell answering now (its pid inside the phone), None when none does
+pub fn shell_pid(inst: &Instance) -> Option<u32> {
+    answering_shell(inst, None)
+}
+
+/// Waits until a shell other than `old` is on screen and answers on its main queue (it took over from `old`, a
+/// SpringBoard that restarted or crashed: launches go to it); its pid
+pub fn wait_new_shell(inst: &Instance, old: Option<u32>, timeout: Duration) -> anyhow::Result<u32> {
+    let end = std::time::Instant::now() + timeout;
+    loop {
+        if let Some(p) = answering_shell(inst, old) {
+            return Ok(p);
+        }
+        anyhow::ensure!(std::time::Instant::now() < end, "no new SpringBoard answered within {} s", timeout.as_secs());
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
 /// Does an error read as a phone that did not answer in time (a snapshot, tap, launch or wait that timed out)?
 fn reads_as_timeout(err: &str) -> bool {
     let l = err.to_lowercase();

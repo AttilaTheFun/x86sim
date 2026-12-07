@@ -28,8 +28,8 @@ pub fn tools(phone: &Value) -> Vec<Value> {
         json!({"name": "app_logs", "description": "An app's logs in one answer: the crash report of its last run that crashed (the translator's guest backtrace, symbolicated against the dyld cache and the app) and the tail of its os_log file (recorded when it was launched with os_log on: relaunch=true restarts it that way and returns what it logs in the next `secs` seconds).",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "bundle_id": {"type": "string"}, "lines": {"type": "integer"}, "relaunch": {"type": "boolean"}, "secs": {"type": "number"}}, "required": ["bundle_id"]}}),
         json!({"name": "sim_keychain_reset", "description": "Delete every keychain item (simctl keychain reset).", "inputSchema": {"type": "object", "properties": {"phone": phone}}}),
-        json!({"name": "sim_locale", "description": "The device's language order and region (Settings > Language & Region): languages e.g. [\"fr-CA\", \"en\"], locale e.g. \"fr_CA\". Without either: reads them. Apps take it at their next start.",
-               "inputSchema": {"type": "object", "properties": {"phone": phone, "languages": {"type": "array", "items": {"type": "string"}}, "locale": {"type": "string"}}}}),
+        json!({"name": "sim_locale", "description": "The device's language order and region (Settings > Language & Region): languages e.g. [\"fr-CA\", \"en\"], locale e.g. \"fr_CA\". Without either: reads them. Apps take it at their next start. A new language order restarts SpringBoard, as on Apple's simulator (running apps close): the call returns once the new SpringBoard takes launches (wait=false: at once, while it restarts). A new region alone restarts nothing.",
+               "inputSchema": {"type": "object", "properties": {"phone": phone, "languages": {"type": "array", "items": {"type": "string"}}, "locale": {"type": "string"}, "wait": {"type": "boolean", "description": "after a new language order, wait for SpringBoard's restart (default true)"}}}}),
         json!({"name": "sim_timezone", "description": "The device's time zone (an Olson name such as Europe/Paris, or \"host\" for the computer's); applies at its next boot. Without zone: reads it.",
                "inputSchema": {"type": "object", "properties": {"phone": phone, "zone": {"type": "string"}}}}),
         json!({"name": "sim_fidelity", "description": "Speed vs looks per device: fast = a 3x iPhone drawn at 2x (same layout, 4/9 of the pixels) plus Reduce Transparency and Reduce Motion; high = native scale and every effect. Effects change at once on a running device, the scale at its next boot (sim_restart). Without preset: reads it.",
@@ -223,6 +223,9 @@ pub fn call(name: &str, a: &Value, phone: &dyn Fn() -> anyhow::Result<instance::
                     if let Some(l) = opt("locale") {
                         v.push("--locale".into());
                         v.push(l);
+                    }
+                    if a["wait"] == false {
+                        v.push("--no-wait".into());
                     }
                     devctl(&d, "locale", &v).map(|t| json!({"phone": inst.name, "locale": t}))
                 }

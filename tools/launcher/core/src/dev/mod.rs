@@ -52,6 +52,7 @@ pub mod setup;
 pub mod shims;
 pub mod ship;
 pub mod shipmac;
+pub mod simsign;
 pub mod status;
 pub mod tools;
 pub mod xcbuild;

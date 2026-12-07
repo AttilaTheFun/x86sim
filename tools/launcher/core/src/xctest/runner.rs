@@ -311,7 +311,7 @@ impl IdeLaunches {
                     Some(u) => kw["url"] = u.into(),
                     None => kw["terminate"] = true.into(),
                 }
-                let r = crate::simctl::request(&d, "launch", kw, 50).unwrap_or_else(|e| json!({"ok": false, "error": e.to_string()}));
+                let r = crate::simctl::request_launch(&d, kw).unwrap_or_else(|e| json!({"ok": false, "error": e.to_string()}));
                 let pid = if r["ok"] == true { r["pid"].as_i64().unwrap_or(0) } else { 0 };
                 note(format!("launch {bid}{}: {r}", url.map(|u| format!(" with {u}")).unwrap_or_default()));
                 if pid > 0 {
