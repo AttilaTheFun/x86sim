@@ -36,6 +36,18 @@
   pattern) and kills it, and it can hit the user's processes (another phone, a running build).
 - To stop a phone, use its own stop (`x86sim` / the MCP `sim_stop phone=<name>`), not a signal to Darling processes.
 
+## Temporary files
+
+- Don't put your work files in /tmp. It is RAM (tmpfs), and what you leave there stays in memory or swap until
+  reboot. Use a directory of your own under ~/scratch (one per task, e.g. ~/scratch/<task>) for downloads, logs,
+  rigs, browser profiles and build output.
+- Point tools that write to the temp dir at it too: `export TMPDIR=~/scratch/<task>/tmp` before headless Chrome,
+  cargo/skia builds, AppImage runs, test harnesses and the like. Each of these leaves 100+ MB per run in /tmp otherwise.
+- Use /tmp only with a real reason (a socket path that must be short, something small that has to be in RAM),
+  and remove it as soon as you're done.
+- Clean up after yourself: delete your ~/scratch directory and anything you made in /tmp when the task ends,
+  including after a failed or abandoned run. Delete only what you created; never clear other people's files in /tmp.
+
 ## The hub's web UI
 
 - Any change to tools/launcher/web (the hub page) follows .claude/skills/hub-ui/SKILL.md: accessible to people and
