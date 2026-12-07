@@ -16,6 +16,7 @@
 //!   x86sim aot sim status|start|stop|restart [--device DIR|NAME]   status: every phone
 //!   x86sim aot check [--json] [--no-aot]                  can a phone run here: host, GPU, runtimes + AOT, devices
 //!   x86sim aot setup check|install-darling|link-runtime DIR|done [--json]   the launcher's setup steps (docs/RELEASE.md)
+//! With neither --jc nor --device: the cache dir of the configured phone's iOS version (the one its boot uses).
 use super::args::{flag as has, opt_drop as take};
 use anyhow::{bail, Context, Result};
 use std::path::PathBuf;
@@ -64,11 +65,18 @@ fn run(mut args: Vec<String>) -> Result<()> {
         }
     });
     let rt = dev.as_deref().map(sim::device_runtime);
-    let jc = take(&mut args, "--jc").map(PathBuf::from).or_else(|| rt.as_deref().map(sim::jc_for)).unwrap_or_else(aot::Paths::default_jc);
+    let jc_arg = take(&mut args, "--jc").map(PathBuf::from);
+    // #225: with neither --jc nor --device, the configured phone's iOS version and its cache dir (the one its boot
+    // uses). The default dir is 27.0's: on a 27.2 install `aot update` rebuilt an image there that no phone reads
+    // ($X86SIM_A64_JITCACHE_DIR still names the dir)
+    let implicit_rt = (dev.is_none() && jc_arg.is_none() && std::env::var_os("X86SIM_A64_JITCACHE_DIR").is_none()).then(|| sim::device_runtime(&x86sim_core::devlife::configured_device()));
+    let jc = jc_arg.or_else(|| rt.as_deref().or(implicit_rt.as_deref()).map(sim::jc_for)).unwrap_or_else(aot::Paths::default_jc);
     let p = aot::Paths::new(&jc);
     let mut cfg = p.load_config();
     if let (Some(d), Some(r)) = (dev, rt) {
         cfg.device = Some(d);
+        cfg.runtime_root = r;
+    } else if let Some(r) = implicit_rt {
         cfg.runtime_root = r;
     }
     let json = has(&mut args, "--json");
